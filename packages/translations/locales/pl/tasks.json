@@ -1,5 +1,6 @@
 {
   "name": "Zadania",
+  "summary": "Obowiązki i sprawy do zrobienia oraz kto je robi.",
   "views": {
     "label": "Które zadania",
     "mine": "Moje zadania",

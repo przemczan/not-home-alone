@@ -1,5 +1,6 @@
 {
   "name": "Calendar",
+  "summary": "Events, birthdays and reminders.",
   "loadFailed": "The events couldn't be loaded.",
   "views": {
     "month": "Month",
@@ -175,6 +176,7 @@
       "change": "Change",
       "turnOff": "Turn off",
       "useDefault": "Use my default",
+      "editorTitle": "Change my reminders",
       "editorHint_one": "Choose up to {{count}} reminder.",
       "editorHint_other": "Choose up to {{count}} reminders.",
       "reminder": "Reminder {{number}}",
@@ -184,6 +186,7 @@
       "same": "Each reminder must be different.",
       "save": "Save",
       "cancel": "Cancel",
+      "close": "Close",
       "loadFailed": "Your reminders couldn't be loaded.",
       "saveFailed": "Your reminders couldn't be saved. Try again."
     }

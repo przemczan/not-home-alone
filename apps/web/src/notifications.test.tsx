@@ -79,6 +79,11 @@ function notificationsApi(initial: readonly Notification[], routes: ApiRoutes = 
   };
 }
 
+/** A moment in December 2026, in this machine's time zone, as an ISO time. */
+function at(day: number, hour: number, minute: number): string {
+  return new Date(2026, 11, day, hour, minute).toISOString();
+}
+
 function rowOf(text: string): HTMLElement {
   const item = screen.getByText(text).closest("li");
   if (item === null) throw new Error(`No notification row for ${text}`);
@@ -140,18 +145,51 @@ describe("the notifications page", () => {
     expect(within(unread).getByText("Shopping list")).toHaveClass("font-semibold");
     expect(unread.querySelector("time")).toHaveAttribute("datetime", itemsToBuy.createdAt);
 
+    // One about something is a link to it.
+    expect(within(unread).getByRole("link")).toHaveAttribute("href", itemsToBuy.link);
+
     const read = rowOf("Shopping lists");
     expect(within(read).queryByText("Unread:")).toBeNull();
     expect(within(read).getByText("Shopping lists")).not.toHaveClass("font-semibold");
-    // Read, with nowhere to go, it has nothing to do.
+    // With nowhere to go, it is plain text: nothing to click.
+    expect(within(read).queryByRole("link")).toBeNull();
     expect(within(read).queryByRole("button")).toBeNull();
+  });
+
+  it("says when each came: the time today, yesterday with it, then the day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 12, 12, 0) });
+    try {
+      notificationsApi([
+        { ...itemsToBuy, createdAt: at(12, 10, 42) },
+        { ...listsReady, createdAt: at(11, 18, 5) },
+        {
+          ...listsReady,
+          id: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+          titleKey: "name",
+          createdAt: at(5, 9, 0),
+        },
+      ]);
+      renderApp("/notifications");
+
+      const time = new Intl.DateTimeFormat("en", { timeStyle: "short" });
+      const times = (await screen.findAllByRole("time")).map((shown) => shown.textContent);
+      expect(times).toEqual([
+        time.format(new Date(2026, 11, 12, 10, 42)),
+        `Yesterday, ${time.format(new Date(2026, 11, 11, 18, 5))}`,
+        new Intl.DateTimeFormat("en", { weekday: "short", day: "numeric", month: "short" }).format(
+          new Date(2026, 11, 5),
+        ),
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("marks a chosen notification read and opens what it is about", async () => {
     const { calls } = notificationsApi([itemsToBuy, listsReady]);
     const { user, router } = renderApp("/notifications");
 
-    await user.click(await screen.findByRole("button", { name: /Shopping list/ }));
+    await user.click(await screen.findByRole("link", { name: /Shopping list/ }));
 
     await vi.waitFor(() => {
       expect(router.state.location.pathname).toBe("/shopping-list/lists/list-1");
@@ -161,17 +199,21 @@ describe("the notifications page", () => {
     ]);
   });
 
-  it("marks a notification with no link read and stays on the page", async () => {
-    const { calls } = notificationsApi([{ ...itemsToBuy, link: null }]);
-    const { user, router } = renderApp("/notifications");
+  it("shows a notification with nothing to open as plain text, read by Mark all as read", async () => {
+    notificationsApi([{ ...itemsToBuy, link: null }]);
+    const { user } = renderApp("/notifications");
 
-    await user.click(await screen.findByRole("button", { name: /Shopping list/ }));
+    await screen.findByText("3 items to buy");
+    const row = rowOf("3 items to buy");
+    expect(within(row).queryByRole("link")).toBeNull();
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(within(row).getByText("Unread:")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Mark all as read" }));
 
     await vi.waitFor(() => {
       expect(within(rowOf("3 items to buy")).queryByText("Unread:")).toBeNull();
     });
-    expect(router.state.location.pathname).toBe("/notifications");
-    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
     expect(await screen.findByRole("link", { name: "Notifications" })).toBeVisible();
   });
 
@@ -179,7 +221,9 @@ describe("the notifications page", () => {
     notificationsApi([{ ...itemsToBuy, link: "//elsewhere.example/phish" }]);
     const { user, router } = renderApp("/notifications");
 
-    await user.click(await screen.findByRole("button", { name: /Shopping list/ }));
+    const link = await screen.findByRole("link", { name: /Shopping list/ });
+    expect(link).toHaveAttribute("href", "/");
+    await user.click(link);
 
     await vi.waitFor(() => {
       expect(router.state.location.pathname).toBe("/");
@@ -234,34 +278,47 @@ describe("the notifications page", () => {
     notificationsApi([]);
     renderApp("/notifications");
 
+    expect(await screen.findByText("No notifications yet")).toBeVisible();
     expect(
-      await screen.findByText(
-        "No notifications yet. When something needs your attention, it shows up here.",
-      ),
+      screen.getByText("When something needs your attention, it shows up here."),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Mark all as read" })).toBeNull();
   });
 
   it("says when they can't be loaded", async () => {
-    notificationsApi([], { [`GET ${listUrl}`]: () => problem("/problems/internal", 500) });
-    renderApp("/notifications");
-
-    expect(
-      await screen.findByText("The notifications couldn't be loaded. Try again."),
-    ).toBeVisible();
-  });
-
-  it("says when a notification can't be marked read", async () => {
-    notificationsApi([{ ...itemsToBuy, link: null }], {
-      [`PUT ${listUrl}/${itemsToBuy.id}/read`]: () => problem("/problems/internal", 500),
+    let failing = true;
+    notificationsApi([itemsToBuy], {
+      [`GET ${listUrl}`]: (): NotificationPage | Response =>
+        failing
+          ? problem("/problems/internal", 500)
+          : { notifications: [itemsToBuy], nextCursor: null },
     });
     const { user } = renderApp("/notifications");
 
-    await user.click(await screen.findByRole("button", { name: /Shopping list/ }));
+    expect(await screen.findByText("The notifications couldn't be loaded.")).toBeVisible();
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("3 items to buy")).toBeVisible();
+  });
 
-    expect(
-      await screen.findByText("The notification couldn't be marked read. Try again."),
-    ).toBeVisible();
+  it("shows skeletons while the notifications load", async () => {
+    notificationsApi([], { [`GET ${listUrl}`]: () => new Promise<never>(() => undefined) });
+    renderApp("/notifications");
+
+    expect(await screen.findByRole("status", { name: "Loading the notifications" })).toBeVisible();
+  });
+
+  it("still opens what a notification is about when it can't be marked read", async () => {
+    notificationsApi([itemsToBuy], {
+      [`PUT ${listUrl}/${itemsToBuy.id}/read`]: () => problem("/problems/internal", 500),
+    });
+    const { user, router } = renderApp("/notifications");
+
+    await user.click(await screen.findByRole("link", { name: /Shopping list/ }));
+
+    await vi.waitFor(() => {
+      expect(router.state.location.pathname).toBe("/shopping-list/lists/list-1");
+    });
   });
 
   it("refetches the list and the count when the server says they changed", async () => {

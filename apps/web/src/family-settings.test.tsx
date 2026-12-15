@@ -127,7 +127,7 @@ describe("Settings › Family", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
     expect(await screen.findByText("Family settings saved.")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();

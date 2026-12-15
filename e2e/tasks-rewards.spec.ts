@@ -53,7 +53,7 @@ test("a Child buys a reward with their points, and a Parent gives one purchase a
       .filter({ hasText: reward });
     await expect(row).toContainText(`${childName} bought a reward`);
     await expect(row).toContainText(`${reward} is waiting for you to hand it over, for 15 points`);
-    await row.getByRole("button").click();
+    await row.getByRole("link").click();
     await expect(parent).toHaveURL(/\/rewards$/);
     await expect(parent.getByRole("heading", { name: "Rewards", level: 1 })).toBeVisible();
 

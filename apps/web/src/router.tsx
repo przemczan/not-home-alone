@@ -48,7 +48,7 @@ function createRouteTree(
   const homeRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/",
-    component: HomePage,
+    component: () => <HomePage surfaces={surfaces} />,
   });
   const signInRoute = createRoute({
     getParentRoute: () => rootRoute,

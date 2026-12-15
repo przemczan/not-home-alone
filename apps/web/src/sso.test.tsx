@@ -84,7 +84,10 @@ describe("signing in with a provider", () => {
 
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Continue with/ })).toBeNull();
-    expect(screen.queryByText("or")).toBeNull();
+    // A passkey is the only other way in.
+    expect(
+      within(screen.getByRole("group", { name: "Other ways to sign in" })).getAllByRole("button"),
+    ).toEqual([screen.getByRole("button", { name: "Sign in with a passkey" })]);
   });
 
   it("says when the provider's sign-in failed, and takes it off the address", async () => {

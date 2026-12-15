@@ -4,7 +4,6 @@ import {
   Avatar,
   Card,
   ErrorState,
-  Icon,
   LoadingState,
   PageHeader,
   PageLayout,
@@ -16,6 +15,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
+import { BackLink as ShellBackLink } from "../../shell/back-link.tsx";
 import { formatBirthday, turningAge } from "../../shell/profile/birthday.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
@@ -119,7 +119,7 @@ function MemberDetails({
   return (
     <PageLayout width="narrow">
       <PageHeader
-        eyebrow={backLink}
+        back={backLink}
         leading={
           // The name beside it says who it is; the avatar is decoration here.
           <span aria-hidden="true" className="grid">
@@ -172,7 +172,12 @@ function MemberDetails({
           {self && current === "access" ? (
             <p className="m-0 type-body-sm text-muted-foreground">
               {t("member.nothingForSelf")}{" "}
-              <Link to="/account/profile">{t("member.openAccount")}</Link>
+              <Link
+                to="/account/profile"
+                className="relative cursor-pointer text-indicator underline hit-area hover:text-foreground"
+              >
+                {t("member.openAccount")}
+              </Link>
             </p>
           ) : null}
         </TabPanel>
@@ -219,16 +224,8 @@ function BirthdayLine({ birthday }: { readonly birthday: Birthday }) {
   );
 }
 
-/** Back to all the members: a 44px-high link with an arrow. */
+/** Back to all the members: the shell's 44px back button. */
 function BackLink() {
   const { t } = useTranslation("accounts");
-  return (
-    <Link
-      to="/members"
-      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-muted-foreground no-underline hover:text-foreground"
-    >
-      <Icon name="arrow-left" size={16} />
-      {t("member.backToMembers")}
-    </Link>
-  );
+  return <ShellBackLink to="/members" label={t("member.backToMembers")} />;
 }

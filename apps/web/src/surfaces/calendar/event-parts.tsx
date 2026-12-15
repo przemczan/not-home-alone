@@ -1,8 +1,8 @@
 import { EARLIEST_BIRTH_YEAR, problemTypes, type CalendarEvent } from "@nothomealone/contracts";
 import { Icon } from "@nothomealone/design-system";
-import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { BackLink as ShellBackLink } from "../../shell/back-link.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { calendarPath } from "./paths.ts";
 import { formatDates, formatMoments } from "./time.ts";
@@ -58,16 +58,8 @@ export function PrivateMark() {
   );
 }
 
-/** Back to the calendar: a 44px-high link with an arrow. */
+/** Back to the calendar: the shell's 44px back button. */
 export function BackLink() {
   const { t } = useTranslation("calendar");
-  return (
-    <Link
-      to={calendarPath}
-      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-muted-foreground no-underline hover:text-foreground"
-    >
-      <Icon name="arrow-left" size={16} />
-      {t("event.backToCalendar")}
-    </Link>
-  );
+  return <ShellBackLink to={calendarPath} label={t("event.backToCalendar")} />;
 }

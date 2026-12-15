@@ -6,31 +6,38 @@ import {
   type SignInMethods,
   type TotpEnrolment,
 } from "@nothomealone/contracts";
-import { Alert, Button, Card, Dialog, Icon, Input, useToast } from "@nothomealone/design-system";
-import { useId, useState, type FormEvent } from "react";
+import {
+  Alert,
+  Button,
+  Card,
+  Dialog,
+  Field,
+  FormDialog,
+  Input,
+  QrCodePanel,
+  useToast,
+} from "@nothomealone/design-system";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useAddTotp,
   useRemoveSecondFactor,
   useStartTotpEnrolment,
 } from "../../../api/sign-in-methods.ts";
-import { RecoveryCodes } from "../../../shell/second-factor/recovery-codes.tsx";
-import {
-  secondFactorFailureOf,
-  TotpCodeInput,
-  TotpQrCode,
-} from "../../../shell/second-factor/totp-fields.tsx";
+import { secondFactorFailureOf, TotpCodeInput } from "../../../shell/second-factor/totp-fields.tsx";
+import { AddButton, MethodList, MethodRow, RowAction } from "./method-parts.tsx";
 import { passkeysOf } from "./passkeys-section.tsx";
-import { momentFormatter, writeErrorOf } from "./write-error.ts";
+import { RecoveryCodesDialog } from "./recovery-codes-dialog.tsx";
+import { writeErrorOf } from "./write-error.ts";
 
 /**
- * The member's authenticator apps: add one by scanning its QR code and entering its first code,
- * or remove one. The first one also brings the member's recovery codes, shown only this once.
+ * The member's authenticator apps: add one in a three-step dialog (scan its QR code, name it,
+ * enter its first code), or remove one. The first one also brings the member's recovery codes,
+ * shown only this once.
  */
 export function AuthenticatorAppsSection({ methods }: { readonly methods: SignInMethods }) {
   const { t } = useTranslation("accounts");
   const toast = useToast();
-  const headingId = useId();
   const startEnrolment = useStartTotpEnrolment();
   const removeSecondFactor = useRemoveSecondFactor();
   const [enrolment, setEnrolment] = useState<TotpEnrolment | undefined>(undefined);
@@ -38,7 +45,6 @@ export function AuthenticatorAppsSection({ methods }: { readonly methods: SignIn
   const [removing, setRemoving] = useState<SecondFactor | undefined>(undefined);
   const apps = methods.secondFactors.filter((secondFactor) => secondFactor.kind === "totp");
   const factorCount = apps.length + passkeysOf(methods).length;
-  const lastForAdminId = useId();
   // An admin keeps a passkey or an app; the server refuses their last one too.
   const lastForAdmin = methods.secondFactorRequired && factorCount === 1;
 
@@ -51,94 +57,89 @@ export function AuthenticatorAppsSection({ methods }: { readonly methods: SignIn
     setRemoving(undefined);
   }
 
+  // A failed restart shows in the dialog it was asked from; a failed start, here.
   const startError =
-    startEnrolment.error === null ? undefined : writeErrorOf(startEnrolment.error, t);
+    startEnrolment.error === null || enrolment !== undefined
+      ? undefined
+      : writeErrorOf(startEnrolment.error, t);
   const removeError =
     removeSecondFactor.error === null ? undefined : writeErrorOf(removeSecondFactor.error, t);
 
   return (
-    <Card title={t("signInMethods.authenticatorApps.title")}>
+    <Card
+      title={t("signInMethods.authenticatorApps.title")}
+      subtitle={t("signInMethods.authenticatorApps.body")}
+      actions={
+        <AddButton
+          label={t("signInMethods.authenticatorApps.add")}
+          loading={startEnrolment.isPending && enrolment === undefined}
+          onClick={start}
+        />
+      }
+    >
       <div className="flex min-w-0 flex-col gap-4">
-        <p className="m-0 type-body break-words text-muted-foreground">
-          {t("signInMethods.authenticatorApps.body")}
-        </p>
         {methods.secondFactorRequired && factorCount === 0 ? (
           <Alert tone="warning">{t("secondFactorPrompt.body", { ns: "common" })}</Alert>
         ) : null}
         {apps.length === 0 ? null : (
-          <>
-            <p id={headingId} className="sr-only">
-              {t("signInMethods.authenticatorApps.title")}
-            </p>
-            <ul
-              aria-labelledby={headingId}
-              className="m-0 flex list-none flex-col rounded-lg border border-solid border-border p-0"
-            >
-              {apps.map((app) => (
-                <AppRow
-                  key={app.id}
-                  app={app}
-                  disabled={enrolment !== undefined || recoveryCodes !== undefined || lastForAdmin}
-                  describedBy={lastForAdmin ? lastForAdminId : undefined}
-                  onRemove={() => {
+          <MethodList label={t("signInMethods.authenticatorApps.title")}>
+            {apps.map((app) => (
+              <MethodRow key={app.id} factor={app} icon="shield">
+                <RowAction
+                  label={t("signInMethods.authenticatorApps.removeNamed", { name: app.name })}
+                  hint={
+                    lastForAdmin
+                      ? t("signInMethods.lastForAdmin")
+                      : t("signInMethods.authenticatorApps.remove")
+                  }
+                  icon="trash-2"
+                  danger
+                  disabled={lastForAdmin}
+                  onClick={() => {
                     removeSecondFactor.reset();
                     setRemoving(app);
                   }}
                 />
-              ))}
-            </ul>
-            {lastForAdmin ? (
-              <p
-                id={lastForAdminId}
-                className="m-0 type-body-sm break-words text-subtle-foreground"
-              >
-                {t("signInMethods.lastForAdmin")}
-              </p>
-            ) : null}
-          </>
+              </MethodRow>
+            ))}
+          </MethodList>
         )}
-        {removeError === undefined ? null : <Alert tone="danger">{removeError}</Alert>}
-        {recoveryCodes === undefined ? null : (
-          <div className="flex min-w-0 flex-col gap-2">
-            <h3 className="m-0 type-label text-foreground">{t("recoveryCodes.title")}</h3>
-            <RecoveryCodes
-              codes={recoveryCodes}
-              continueLabel={t("signInMethods.done")}
-              onContinue={() => {
-                setRecoveryCodes(undefined);
-              }}
-            />
-          </div>
-        )}
-        {enrolment === undefined ? null : (
-          <AddAppForm
-            key={enrolment.enrolmentToken}
-            enrolment={enrolment}
-            onRestart={start}
-            onCancel={() => {
-              setEnrolment(undefined);
-            }}
-            onAdded={(codes) => {
-              setEnrolment(undefined);
-              toast.show({ tone: "success", title: t("signInMethods.authenticatorApps.added") });
-              if (codes !== null) setRecoveryCodes(codes);
-            }}
-          />
-        )}
-        {enrolment === undefined && recoveryCodes === undefined ? (
-          <div>
-            <Button
-              variant="secondary"
-              iconLeft={<Icon name="plus" size={14} />}
-              loading={startEnrolment.isPending}
-              onClick={start}
-            >
-              {t("signInMethods.authenticatorApps.add")}
-            </Button>
-          </div>
+        {apps.length > 0 && lastForAdmin ? (
+          <p className="m-0 type-body-sm break-words text-subtle-foreground">
+            {t("signInMethods.lastForAdmin")}
+          </p>
         ) : null}
+        {removeError === undefined ? null : <Alert tone="danger">{removeError}</Alert>}
         {startError === undefined ? null : <Alert tone="danger">{startError}</Alert>}
       </div>
+      {enrolment === undefined ? null : (
+        <AddAppDialog
+          // A new enrolment, after Start again, starts the form over.
+          key={enrolment.enrolmentToken}
+          enrolment={enrolment}
+          restarting={startEnrolment.isPending}
+          restartError={
+            startEnrolment.error === null ? undefined : writeErrorOf(startEnrolment.error, t)
+          }
+          onRestart={start}
+          onClose={() => {
+            setEnrolment(undefined);
+            startEnrolment.reset();
+          }}
+          onAdded={(codes) => {
+            setEnrolment(undefined);
+            toast.show({ tone: "success", title: t("signInMethods.authenticatorApps.added") });
+            // The first one goes straight on to the recovery codes.
+            if (codes !== null) setRecoveryCodes(codes);
+          }}
+        />
+      )}
+      <RecoveryCodesDialog
+        codes={recoveryCodes}
+        onDone={() => {
+          setRecoveryCodes(undefined);
+        }}
+      />
       <Dialog
         open={removing !== undefined}
         tone="danger"
@@ -183,52 +184,47 @@ export function AuthenticatorAppsSection({ methods }: { readonly methods: SignIn
   );
 }
 
-interface AppRowProps {
-  readonly app: SecondFactor;
-  readonly disabled: boolean;
-  /** The id of what says why it can't be removed, if anything does. */
-  readonly describedBy: string | undefined;
-  readonly onRemove: () => void;
-}
-
-function AppRow({ app, disabled, describedBy, onRemove }: AppRowProps) {
-  const { t, i18n } = useTranslation("accounts");
-  const format = momentFormatter(i18n.language);
+/** One numbered step of adding an app: its number in a circle, then what it asks. */
+function Step({ number, children }: { readonly number: number; readonly children: ReactNode }) {
   return (
-    <li className="flex min-h-row min-w-0 flex-wrap items-center gap-3 border-b border-solid border-border px-4 py-2 last:border-b-0">
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="type-body font-semibold break-words text-foreground">{app.name}</span>
-        <span className="type-body-sm text-subtle-foreground">
-          {t("signInMethods.authenticatorApps.addedAt", { moment: format(app.createdAt) })}
-          {" · "}
-          {app.lastUsedAt === null
-            ? t("signInMethods.authenticatorApps.neverUsed")
-            : t("signInMethods.authenticatorApps.lastUsedAt", { moment: format(app.lastUsedAt) })}
-        </span>
-      </span>
-      <Button
-        variant="danger-ghost"
-        disabled={disabled}
-        aria-describedby={describedBy}
-        aria-label={t("signInMethods.authenticatorApps.removeNamed", { name: app.name })}
-        onClick={onRemove}
+    <li className="flex min-w-0 gap-3">
+      {/* The list numbers the steps for screen readers; the circle is for the eye. */}
+      <span
+        aria-hidden="true"
+        className="grid size-6 flex-none place-items-center rounded-full bg-secondary type-label text-foreground"
       >
-        {t("signInMethods.authenticatorApps.remove")}
-      </Button>
+        {number}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">{children}</div>
     </li>
   );
 }
 
-interface AddAppFormProps {
+interface AddAppDialogProps {
   readonly enrolment: TotpEnrolment;
+  /** True while a new enrolment is asked for, after this one expired. */
+  readonly restarting: boolean;
+  /** Why asking for a new enrolment failed, if it did. */
+  readonly restartError: string | undefined;
   /** Starts a new enrolment, as this one expired. */
   readonly onRestart: () => void;
-  readonly onCancel: () => void;
+  readonly onClose: () => void;
   /** With the member's new recovery codes when this was their first second factor. */
   readonly onAdded: (recoveryCodes: readonly string[] | null) => void;
 }
 
-function AddAppForm({ enrolment, onRestart, onCancel, onAdded }: AddAppFormProps) {
+/**
+ * Adds an app in three numbered steps: scan the QR code (or type its key), name it, and enter the
+ * code it shows. An expired QR code turns into a warning with "Start again" in its place.
+ */
+function AddAppDialog({
+  enrolment,
+  restarting,
+  restartError,
+  onRestart,
+  onClose,
+  onAdded,
+}: AddAppDialogProps) {
   const { t } = useTranslation("accounts");
   const addTotp = useAddTotp();
   const [name, setName] = useState(() => t("signInMethods.authenticatorApps.defaultName"));
@@ -237,8 +233,7 @@ function AddAppForm({ enrolment, onRestart, onCancel, onAdded }: AddAppFormProps
   const nameValid = secondFactorNameSchema.safeParse(name).success;
   const codeValid = totpCodeSchema.safeParse(code).success;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     setChecked(true);
     if (!nameValid || !codeValid) return;
     addTotp.mutate(
@@ -255,6 +250,7 @@ function AddAppForm({ enrolment, onRestart, onCancel, onAdded }: AddAppFormProps
   }
 
   const failure = secondFactorFailureOf(addTotp.error);
+  const expired = failure === "enrolment-expired";
   const codeError =
     failure === "wrong-code"
       ? t("secondFactor.wrongCode")
@@ -262,63 +258,89 @@ function AddAppForm({ enrolment, onRestart, onCancel, onAdded }: AddAppFormProps
         ? t("secondFactor.codeRequired")
         : undefined;
   const formError =
-    addTotp.error === null || failure !== undefined ? undefined : writeErrorOf(addTotp.error, t);
+    restartError ??
+    (addTotp.error === null || failure !== undefined ? undefined : writeErrorOf(addTotp.error, t));
 
   return (
-    <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
-      <h3 className="m-0 type-label text-foreground">
-        {t("signInMethods.authenticatorApps.addTitle")}
-      </h3>
-      <TotpQrCode enrolment={enrolment} />
-      <Input
-        label={t("signInMethods.authenticatorApps.nameLabel")}
-        autoComplete="off"
-        value={name}
-        onChange={(event) => {
-          setName(event.target.value);
-        }}
-        hint={t("signInMethods.authenticatorApps.nameHint", {
-          max: SECOND_FACTOR_NAME_MAX_LENGTH,
-        })}
-        error={
-          checked && !nameValid
-            ? t("signInMethods.authenticatorApps.nameInvalid", {
-                max: SECOND_FACTOR_NAME_MAX_LENGTH,
-              })
-            : undefined
-        }
-      />
-      <TotpCodeInput
-        label={t("secondFactor.codeLabel")}
-        hint={t("secondFactor.codeHint")}
-        value={code}
-        onChange={(value) => {
-          setCode(value);
-          if (failure === "wrong-code") addTotp.reset();
-        }}
-        error={codeError}
-      />
-      {failure === "enrolment-expired" ? (
-        <Alert
-          tone="warning"
-          action={
-            <Button variant="secondary" onClick={onRestart}>
-              {t("signInMethods.authenticatorApps.restart")}
-            </Button>
-          }
-        >
-          {t("signInMethods.authenticatorApps.expired")}
-        </Alert>
-      ) : null}
-      {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="primary" loading={addTotp.isPending}>
-          {t("signInMethods.authenticatorApps.save")}
-        </Button>
-        <Button variant="ghost" disabled={addTotp.isPending} onClick={onCancel}>
-          {t("signInMethods.cancel")}
-        </Button>
-      </div>
-    </form>
+    <FormDialog
+      open
+      onOpenChange={(open) => {
+        // Closed mid-save, it would drop the first recovery codes, shown only once.
+        if (!open && !addTotp.isPending) onClose();
+      }}
+      title={t("signInMethods.authenticatorApps.addTitle")}
+      primary={{ label: t("signInMethods.authenticatorApps.add"), loading: addTotp.isPending }}
+      cancelLabel={t("signInMethods.cancel")}
+      closeLabel={t("signInMethods.close")}
+      error={formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
+      onSubmit={submit}
+    >
+      <ol className="m-0 flex list-none flex-col gap-5 p-0">
+        <Step number={1}>
+          <p className="m-0 type-label text-foreground">
+            {t("signInMethods.authenticatorApps.scanStep")}
+          </p>
+          {expired ? (
+            <Alert
+              tone="warning"
+              action={
+                <Button variant="secondary" loading={restarting} onClick={onRestart}>
+                  {t("signInMethods.authenticatorApps.restart")}
+                </Button>
+              }
+            >
+              {t("signInMethods.authenticatorApps.expired")}
+            </Alert>
+          ) : (
+            <QrCodePanel
+              qrCode={enrolment.qrCode}
+              alt={t("secondFactor.qrCodeAlt")}
+              setupKey={enrolment.setupKey}
+              setupKeyLabel={t("signInMethods.authenticatorApps.setupKey")}
+              copyMessages={{
+                copy: () => t("signInMethods.authenticatorApps.copySetupKey"),
+                copied: t("secondFactor.copied"),
+                failed: () => t("secondFactor.copySetupKeyFailed"),
+              }}
+            />
+          )}
+        </Step>
+        <Step number={2}>
+          <Field
+            label={t("signInMethods.authenticatorApps.nameStep")}
+            width="lg"
+            hint={t("signInMethods.authenticatorApps.nameHint", {
+              max: SECOND_FACTOR_NAME_MAX_LENGTH,
+            })}
+            error={
+              checked && !nameValid
+                ? t("signInMethods.authenticatorApps.nameInvalid", {
+                    max: SECOND_FACTOR_NAME_MAX_LENGTH,
+                  })
+                : undefined
+            }
+          >
+            <Input
+              autoComplete="off"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
+          </Field>
+        </Step>
+        <Step number={3}>
+          <TotpCodeInput
+            label={t("signInMethods.authenticatorApps.codeStep")}
+            value={code}
+            onChange={(value) => {
+              setCode(value);
+              if (failure === "wrong-code") addTotp.reset();
+            }}
+            error={codeError}
+          />
+        </Step>
+      </ol>
+    </FormDialog>
   );
 }

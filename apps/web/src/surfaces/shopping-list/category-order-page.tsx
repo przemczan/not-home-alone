@@ -42,7 +42,7 @@ export function CategoryOrderPage() {
       width="narrow"
       header={
         <PageHeader
-          eyebrow={<BackLink />}
+          back={<BackLink />}
           title={<span id={headingId}>{t("categoryOrder.title")}</span>}
           description={t("categoryOrder.description")}
         />

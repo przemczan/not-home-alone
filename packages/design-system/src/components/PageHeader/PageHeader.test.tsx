@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PageHeader } from "./PageHeader.tsx";
+import { PageNoticeProvider } from "./PageNotice.tsx";
 
 describe("PageHeader", () => {
   it("renders exactly one truncating h1", () => {
@@ -37,11 +38,11 @@ describe("PageHeader", () => {
     ).toBeTruthy();
   });
 
-  it("places eyebrow, meta and actions", () => {
+  it("places the way back, meta and actions on the title row", () => {
     render(
       <PageHeader
         title="Marta Kowalska"
-        eyebrow={<a href="/users">Users</a>}
+        back={<a href="/users">Users</a>}
         meta={<span>Active</span>}
         actions={<button type="button">Edit</button>}
         className="mb-6"
@@ -49,8 +50,24 @@ describe("PageHeader", () => {
     );
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading.nextElementSibling?.textContent).toBe("Active");
-    expect(screen.getByRole("link", { name: "Users" })).toBeTruthy();
+    // The way back starts the title row, beside the title rather than above it.
+    const back = screen.getByRole("link", { name: "Users" });
+    expect(heading.previousElementSibling?.contains(back)).toBe(true);
     expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+  });
+
+  it("puts the way back before the leading picture", () => {
+    render(
+      <PageHeader
+        title="Marta Kowalska"
+        back={<a href="/users">Users</a>}
+        leading={<span role="img" aria-label="Marta" />}
+      />,
+    );
+    const back = screen.getByRole("link", { name: "Users" });
+    const picture = screen.getByRole("img", { name: "Marta" });
+    expect(back.compareDocumentPosition(picture) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(back.parentElement?.parentElement).toBe(picture.parentElement?.parentElement);
   });
 
   it("places the details between the title row and the tab bar", () => {
@@ -77,6 +94,36 @@ describe("PageHeader", () => {
       picture.compareDocumentPosition(screen.getByRole("heading", { level: 1 })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("shows the provided notice right after the header, outside it", () => {
+    const { container } = render(
+      <PageNoticeProvider notice={<p>Add a second step</p>}>
+        <PageHeader title="Users" description="Everyone with access." />
+      </PageNoticeProvider>,
+    );
+    const header = container.querySelector("[data-slot=page-header]");
+    const notice = screen.getByText("Add a second step");
+    expect(header?.contains(notice)).toBe(false);
+    expect(header?.nextElementSibling).toBe(notice);
+  });
+
+  it("shows the provided notice after the tab bar and the intro", () => {
+    render(
+      <PageNoticeProvider notice={<p>Add a second step</p>}>
+        <PageHeader title="Settings" description="Who the family is.">
+          <div role="tablist" aria-label="Sections" />
+        </PageHeader>
+      </PageNoticeProvider>,
+    );
+    expect(screen.getByText("Who the family is.").nextElementSibling).toBe(
+      screen.getByText("Add a second step"),
+    );
+  });
+
+  it("shows no notice without a provider", () => {
+    const { container } = render(<PageHeader title="Users" />);
+    expect(container.querySelector("[data-slot=page-header]")?.nextElementSibling).toBeNull();
   });
 
   it("leaves out the optional parts", () => {

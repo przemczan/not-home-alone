@@ -54,7 +54,9 @@ async function signOut(page: Page, displayName: string): Promise<void> {
 /** Opens Account › Sign-in methods. */
 async function openSignInMethods(page: Page): Promise<void> {
   await page.goto("/account/sign-in-methods");
-  await expect(page.getByRole("heading", { level: 1, name: "Metody logowania" })).toBeVisible();
+  // The Account tabs' title; the Linked sign-ins card is this tab's.
+  await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Połączone logowania" })).toBeVisible();
 }
 
 /** Links the provider on Account › Sign-in methods, as the subject. */
@@ -273,16 +275,14 @@ test("an invitee joins with the provider, with the invitation's role, and can't 
           }),
         { times: 1 },
       );
-      await invitee.getByRole("button", { name: "Dodaj aplikację uwierzytelniającą" }).click();
+      await invitee.getByRole("button", { name: "Dodaj aplikację", exact: true }).click();
       const confirm = invitee.getByRole("dialog", { name: "Potwierdź, że to Ty" });
       await expect(confirm).toBeVisible();
       await expect(confirm.getByLabel("Hasło", { exact: true })).toHaveCount(0);
       await confirm.getByRole("button", { name: `Potwierdź przez ${PROVIDER_NAME}` }).click();
       await signInAtProvider(invitee, subject);
       await expect(invitee).toHaveURL(`${ORIGIN}/account/sign-in-methods`);
-      await expect(
-        invitee.getByRole("heading", { level: 1, name: "Metody logowania" }),
-      ).toBeVisible();
+      await expect(invitee.getByRole("region", { name: "Połączone logowania" })).toBeVisible();
       const after = textOf(await sessionOf(invitee), "recentSignInUntil");
       expect(Date.parse(after)).toBeGreaterThan(Date.parse(before));
     });

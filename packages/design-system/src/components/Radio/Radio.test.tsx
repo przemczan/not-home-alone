@@ -123,4 +123,28 @@ describe("RadioGroup", () => {
       true,
     );
   });
+
+  it("draws each option as a card whose whole box selects it, with its icon", async () => {
+    const onChange = vi.fn<(value: string) => void>();
+    render(
+      <RadioGroup
+        label="Second step"
+        variant="card"
+        onChange={onChange}
+        options={[
+          { value: "passkey", label: "Passkey", icon: <svg data-testid="key" /> },
+          { value: "totp", label: "Authenticator app", description: "A 6-digit code" },
+        ]}
+      />,
+    );
+    const card = screen.getByText("A 6-digit code").closest("label");
+    expect(card?.className).toEqual(expect.stringContaining("cursor-pointer"));
+    expect(card?.className).toEqual(expect.stringContaining("rounded-md"));
+    expect(screen.getByTestId("key").parentElement?.getAttribute("aria-hidden")).toBe("true");
+
+    // A click anywhere on the card, not only on its dot, selects it.
+    await userEvent.click(screen.getByText("A 6-digit code"));
+    expect(onChange).toHaveBeenLastCalledWith("totp");
+    expect(isChecked("Authenticator app")).toBe(true);
+  });
 });

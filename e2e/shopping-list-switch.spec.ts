@@ -36,7 +36,7 @@ async function switchModule(admin: Page, on: boolean): Promise<void> {
 
   const dialog = admin.getByRole("dialog", { name: "Potwierdź hasło" });
   const password = dialog.getByLabel("Hasło", { exact: true });
-  const confirm = dialog.getByRole("button", { name: "Potwierdź hasło" });
+  const confirm = dialog.getByRole("button", { name: "Potwierdź", exact: true });
   await password.fill("not the password");
   await confirm.click();
   await expect(dialog.getByText("To hasło jest nieprawidłowe. Spróbuj ponownie.")).toBeVisible();
@@ -80,9 +80,7 @@ test("switching the module off hides it from an open screen, and back on leaves 
 
     await test.step("off: B's screen loses the entry and says so", async () => {
       await switchModule(admin, false);
-      await expect(
-        ben.getByRole("heading", { name: `Moduł ${MODULE_NAME} jest wyłączony` }),
-      ).toBeVisible();
+      await expect(ben.getByText(`Moduł ${MODULE_NAME} jest wyłączony`)).toBeVisible();
       await expect(nav.getByRole("link", { name: MODULE_NAME })).toHaveCount(0);
       await expect(ben.getByRole("checkbox", { name: item })).toHaveCount(0);
       await expectTouchFriendly(ben);
@@ -123,7 +121,7 @@ test("switching notes off takes their entry from an open screen's navigation, an
 
     await toggle.click();
     await expect(row.getByText("Wyłączony", { exact: true })).toBeVisible();
-    await expect(ben.getByRole("heading", { name: "Moduł Notatki jest wyłączony" })).toBeVisible();
+    await expect(ben.getByText("Moduł Notatki jest wyłączony")).toBeVisible();
     await expect(nav.getByRole("link", { name: "Notatki" })).toHaveCount(0);
     // The other module stays.
     await expect(nav.getByRole("link", { name: MODULE_NAME })).toBeVisible();

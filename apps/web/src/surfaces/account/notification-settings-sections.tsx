@@ -5,17 +5,29 @@ import {
   type NotificationTypeSetting,
   type QuietHours,
 } from "@nothomealone/contracts";
-import { Alert, Button, Card, Input, Switch, useToast } from "@nothomealone/design-system";
+import {
+  Alert,
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  FieldRow,
+  Input,
+  LoadingState,
+  Section,
+  Switch,
+  cn,
+  useToast,
+} from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { useId, useState, type ComponentType, type FormEvent } from "react";
+import { useId, useState, type ComponentType, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useNotificationSettings,
   useSetNotificationTypeSetting,
   useSetQuietHours,
 } from "../../api/notification-settings.ts";
-import { SectionGroup } from "../../shell/action-section.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 
@@ -31,8 +43,25 @@ export function NotificationSettingsSections({
 }) {
   const { t } = useTranslation("notifications");
   const settings = useNotificationSettings();
-  if (settings.isError) return <Alert tone="danger">{t("settings.loadFailed")}</Alert>;
-  if (!settings.isSuccess) return null;
+  if (!settings.isSuccess) {
+    // Both Sections wait in one card's place, so the page doesn't jump when they come.
+    return (
+      <Card>
+        {settings.isError ? (
+          <ErrorState
+            title={t("settings.loadFailed")}
+            retryLabel={t("page.tryAgain")}
+            retrying={settings.isFetching}
+            onRetry={() => {
+              void settings.refetch();
+            }}
+          />
+        ) : (
+          <LoadingState label={t("settings.loading")} rows={3} slowMessage={t("page.slow")} />
+        )}
+      </Card>
+    );
+  }
   return (
     <>
       <QuietHoursSection settings={settings.data} />
@@ -46,10 +75,11 @@ function zoneLabel(zone: string): string {
   return zone.replaceAll("_", " ");
 }
 
-/** Quiet hours: a switch that saves at once, and when on, From and To saved together. */
+/** Quiet hours: a switch that saves at once, and when on, From and To saved by the card's foot. */
 function QuietHoursSection({ settings }: { readonly settings: NotificationSettings }) {
   const { t } = useTranslation("notifications");
   const toast = useToast();
+  const formId = useId();
   const setQuietHours = useSetQuietHours();
   const { quietHours } = settings;
   const [from, setFrom] = useState(quietHours.from);
@@ -80,8 +110,9 @@ function QuietHoursSection({ settings }: { readonly settings: NotificationSettin
     save({ enabled, from, to });
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (setQuietHours.isPending) return;
     setChecked(true);
     setQuietHours.reset();
     if (sameTimes || !timesValid) return;
@@ -102,13 +133,21 @@ function QuietHoursSection({ settings }: { readonly settings: NotificationSettin
       : t(commonErrorKey(setQuietHours.error), { ns: "common" });
 
   return (
-    <SectionGroup
-      title={t("settings.quietHours.title")}
-      after={saveError === undefined ? null : <Alert tone="danger">{saveError}</Alert>}
-    >
-      <div className="flex min-h-row min-w-0 items-center border-b border-solid border-border px-4 py-1 last:border-b-0">
-        <Switch
-          label={<span className="break-words">{t("settings.quietHours.label")}</span>}
+    <Section title={t("settings.quietHours.title")}>
+      <Card
+        padding="none"
+        footer={
+          quietHours.enabled ? (
+            <div className="flex justify-end">
+              <Button type="submit" form={formId} loading={setQuietHours.isPending}>
+                {t("settings.quietHours.save")}
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        <SwitchRow
+          label={t("settings.quietHours.label")}
           description={t(
             quietHours.enabled ? "settings.quietHours.on" : "settings.quietHours.off",
             { from: quietHours.from, to: quietHours.to },
@@ -116,49 +155,95 @@ function QuietHoursSection({ settings }: { readonly settings: NotificationSettin
           checked={quietHours.enabled}
           disabled={setQuietHours.isPending}
           onChange={switchQuietHours}
-          className="min-w-0"
+          className="rounded-t-lg"
         />
-      </div>
-      <div className="flex min-w-0 flex-col gap-4 px-4 py-4">
-        {quietHours.enabled ? (
-          <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
-            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input
-                type="time"
-                label={t("settings.quietHours.from")}
-                value={from}
-                onChange={(event) => {
-                  setFrom(event.target.value);
-                }}
-                error={invalidError}
-              />
-              <Input
-                type="time"
-                label={t("settings.quietHours.to")}
-                value={to}
-                onChange={(event) => {
-                  setTo(event.target.value);
-                }}
-                error={sameTimesError ?? invalidError}
-              />
-            </div>
-            <div>
-              <Button type="submit" loading={setQuietHours.isPending}>
-                {t("settings.quietHours.save")}
-              </Button>
-            </div>
-          </form>
-        ) : sameTimesError === undefined ? null : (
-          <Alert tone="danger">{sameTimesError}</Alert>
-        )}
-        <p className="m-0 type-caption text-subtle-foreground">
-          {t("settings.quietHours.timeZone", { zone: zoneLabel(settings.timeZone) })}{" "}
-          <Link to="/account/profile" className="text-indicator underline hover:text-foreground">
-            {t("settings.quietHours.changeTimeZone")}
-          </Link>
-        </p>
-      </div>
-    </SectionGroup>
+        <div className="flex min-w-0 flex-col gap-4 border-t border-solid border-border px-4 py-4 md:px-5">
+          {quietHours.enabled ? (
+            <form id={formId} onSubmit={submit} noValidate>
+              <fieldset
+                disabled={setQuietHours.isPending}
+                className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
+              >
+                {/* From and To side by side, on a phone too. */}
+                <FieldRow>
+                  <Field label={t("settings.quietHours.from")} width="sm" error={invalidError}>
+                    <Input
+                      type="time"
+                      value={from}
+                      onChange={(event) => {
+                        setFrom(event.target.value);
+                      }}
+                    />
+                  </Field>
+                  <Field
+                    label={t("settings.quietHours.to")}
+                    width="sm"
+                    error={sameTimesError ?? invalidError}
+                  >
+                    <Input
+                      type="time"
+                      value={to}
+                      onChange={(event) => {
+                        setTo(event.target.value);
+                      }}
+                    />
+                  </Field>
+                </FieldRow>
+              </fieldset>
+            </form>
+          ) : sameTimesError === undefined ? null : (
+            <Alert tone="danger">{sameTimesError}</Alert>
+          )}
+          <p className="m-0 type-caption text-subtle-foreground">
+            {t("settings.quietHours.timeZone", { zone: zoneLabel(settings.timeZone) })}{" "}
+            <Link
+              to="/account/profile"
+              className="relative cursor-pointer text-indicator underline hit-area hover:text-foreground"
+            >
+              {t("settings.quietHours.changeTimeZone")}
+            </Link>
+          </p>
+          {saveError === undefined ? null : <Alert tone="danger">{saveError}</Alert>}
+        </div>
+      </Card>
+    </Section>
+  );
+}
+
+interface SwitchRowProps {
+  readonly label: string;
+  readonly description: string;
+  readonly checked: boolean;
+  readonly disabled: boolean;
+  readonly onChange: (checked: boolean) => void;
+  /** Rounds the corners the row shares with its card, so its hover fill keeps them. */
+  readonly className?: string;
+}
+
+/**
+ * A setting that applies the moment it's switched: the whole row is the switch's label, so a tap
+ * anywhere on it switches, with a hover fill and the pointer while it can be switched.
+ */
+export function SwitchRow({
+  label,
+  description,
+  checked,
+  disabled,
+  onChange,
+  className,
+}: SwitchRowProps) {
+  return (
+    <Switch
+      label={<span className="break-words">{label}</span>}
+      description={description}
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+      className={cn(
+        "min-h-row min-w-0 px-4 py-3 hover:not-has-disabled:bg-accent md:px-5",
+        className,
+      )}
+    />
   );
 }
 
@@ -201,7 +286,7 @@ function groupTypes(
   return groups;
 }
 
-/** In-app and push for each type, a card per module. */
+/** In-app and push for each type, a card per module, the columns named once at its top. */
 function TypesSection({
   types,
   surfaces,
@@ -210,7 +295,6 @@ function TypesSection({
   readonly surfaces: readonly WebSurface[];
 }) {
   const { t } = useTranslation("notifications");
-  const headingId = useId();
   const setType = useSetNotificationTypeSetting();
   const groups = groupTypes(types, surfaces, t);
   const error =
@@ -229,13 +313,7 @@ function TypesSection({
   }
 
   return (
-    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 id={headingId} className="m-0 type-section-title text-foreground">
-          {t("settings.types.title")}
-        </h2>
-        <p className="m-0 type-body text-muted-foreground">{t("settings.types.intro")}</p>
-      </div>
+    <Section title={t("settings.types.title")} description={t("settings.types.intro")}>
       {groups.length === 0 ? (
         <p className="m-0 type-body text-muted-foreground">{t("settings.types.empty")}</p>
       ) : null}
@@ -246,6 +324,16 @@ function TypesSection({
               <group.settings />
             </div>
           )}
+          {/* The column names, once per card, so a row stays one line on a phone. */}
+          <div aria-hidden="true" className="flex min-w-0 items-end px-4 pt-3 pb-1 md:px-5">
+            <span className="min-w-0 flex-1" />
+            <span className="w-22 flex-none text-center type-caption text-subtle-foreground">
+              {t("settings.types.inApp")}
+            </span>
+            <span className="w-22 flex-none text-center type-caption text-subtle-foreground">
+              {t("settings.types.push")}
+            </span>
+          </div>
           <ul aria-label={group.title} className="m-0 flex list-none flex-col p-0">
             {group.types.map((type) => (
               <TypeRow
@@ -261,7 +349,7 @@ function TypesSection({
         </Card>
       ))}
       {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
-    </section>
+    </Section>
   );
 }
 
@@ -277,33 +365,35 @@ function TypeRow({
 }) {
   const { t } = useTranslation("notifications");
   const nameId = useId();
+  // Each switch's cell is its 44px target, with the row's hover fill.
+  const cell = "w-22 flex-none justify-center rounded-md hover:not-has-disabled:bg-accent";
   return (
-    <li className="flex min-w-0 flex-col gap-1 border-b border-solid border-border px-4 py-3 last:border-b-0">
-      <span id={nameId} className="type-body font-semibold break-words text-foreground">
-        {t(type.labelKey, { ns: type.namespace })}
-      </span>
+    <li className="border-t border-solid border-border first:border-t-0">
       <div
         role="group"
         aria-labelledby={nameId}
-        className="grid min-w-0 grid-cols-1 gap-x-6 sm:grid-cols-2"
+        className="flex min-h-row min-w-0 items-center px-4 py-1 md:px-5"
       >
+        <span id={nameId} className="min-w-0 flex-1 type-body break-words text-foreground">
+          {t(type.labelKey, { ns: type.namespace })}
+        </span>
         <Switch
-          label={t("settings.types.inApp")}
+          aria-label={t("settings.types.inApp")}
           checked={type.inApp}
           disabled={disabled}
           onChange={(inApp) => {
             onChange({ inApp, push: type.push });
           }}
-          className="min-w-0"
+          className={cell}
         />
         <Switch
-          label={t("settings.types.push")}
+          aria-label={t("settings.types.push")}
           checked={type.push}
           disabled={disabled}
           onChange={(push) => {
             onChange({ inApp: type.inApp, push });
           }}
-          className="min-w-0"
+          className={cell}
         />
       </div>
     </li>

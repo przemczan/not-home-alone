@@ -443,7 +443,7 @@ describe("the points page", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Rewards" })).toBeVisible();
     expect(
-      within(screen.getByRole("navigation", { name: "Rewards" })).getByRole("link", {
+      within(await screen.findByRole("navigation", { name: "Rewards" })).getByRole("link", {
         name: "Points",
       }),
     ).toHaveAttribute("aria-current", "page");

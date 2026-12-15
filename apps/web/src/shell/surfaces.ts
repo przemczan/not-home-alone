@@ -18,6 +18,11 @@ export interface WebSurface {
   /** The icon of its navigation entry, in the bottom bar, the More sheet and the side bar. */
   readonly navIcon: IconName;
   /**
+   * The i18n key of one line about the module, under its name on its link card on Today, such as
+   * `shopping-list:summary`; the card shows the name alone without it.
+   */
+  readonly summaryKey?: string;
+  /**
    * The badge slot of its navigation entry: the query of the member's unread count there. The
    * shell reads every surface's with one `useQueries`; a count of 0 shows no badge.
    */

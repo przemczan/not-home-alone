@@ -1,11 +1,8 @@
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
-import { createContext, use, useId } from "react";
+import { useId } from "react";
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
 import { clickable, interactive } from "../../lib/interactive.ts";
-
-/** True inside a RadioGroup, whose Radix root a Radio's item joins. */
-const InRadioGroup = createContext(false);
 
 export interface RadioProps extends Omit<
   React.ComponentProps<typeof RadioGroupPrimitive.Item>,
@@ -39,7 +36,20 @@ export interface RadioProps extends Omit<
 type RadioRowProps = Omit<
   RadioProps,
   "checked" | "defaultChecked" | "name" | "onChange" | "value" | "required"
-> & { value: string };
+> & {
+  value: string;
+  /** Drawn as a radio card: a bordered box, the whole of it the label. */
+  card?: boolean;
+  /** A radio card's icon, between the dot and the text. */
+  icon?: React.ReactNode;
+};
+
+/** A radio card's box: hover shows on the unchecked ones, the checked one is tinted and ringed. */
+const cardClasses = [
+  "flex w-full gap-3 rounded-md border border-solid border-border-strong bg-card px-3.5 py-3 text-left",
+  "transition-colors duration-fast ease-out hover:not-has-disabled:not-has-aria-checked:bg-accent",
+  "has-aria-checked:border-transparent has-aria-checked:bg-brand-subtle has-aria-checked:ring-2 has-aria-checked:ring-indicator has-aria-checked:ring-inset",
+];
 
 /** The label row around a Radix radio item: the dot, then its label and description. */
 function RadioRow({
@@ -47,6 +57,8 @@ function RadioRow({
   label,
   description,
   disabled = false,
+  card = false,
+  icon,
   className,
   "aria-describedby": ariaDescribedBy,
   ...rest
@@ -63,6 +75,7 @@ function RadioRow({
       className={cn(
         "group inline-flex min-h-control-md min-w-control-md items-center gap-2 has-disabled:cursor-not-allowed",
         clickable,
+        card && cardClasses,
         className,
       )}
     >
@@ -85,8 +98,16 @@ function RadioRow({
           className="block size-2 rounded-full bg-indicator transition-opacity duration-fast ease-out data-[state=unchecked]:opacity-0"
         />
       </RadioGroupPrimitive.Item>
+      {card && icon != null && (
+        <span
+          aria-hidden="true"
+          className="grid size-9 flex-none place-items-center rounded-md bg-secondary text-muted-foreground group-has-disabled:opacity-50"
+        >
+          {icon}
+        </span>
+      )}
       {label != null && (
-        <span className="flex flex-col group-has-disabled:opacity-50">
+        <span className="flex min-w-0 flex-col group-has-disabled:opacity-50">
           <span id={labelId} className="type-label text-foreground">
             {label}
           </span>
@@ -105,7 +126,7 @@ function RadioRow({
  * A single radio on Radix RadioGroup, with optional label and description: a `role="radio"`
  * button, with a hidden native radio inside a form so it submits its `name` and `value`. On its own
  * it is a group of one: radios that share a `name` don't uncheck each other, so a list of options
- * is always a `RadioGroup`, which gives the arrow keys; inside one, a Radio is one of its items.
+ * is always a `RadioGroup`, which gives the arrow keys.
  *
  * @example
  * <Radio name="consent" value="yes" label="I agree" checked={agreed} onChange={() => setAgreed(true)} />
@@ -120,8 +141,6 @@ export function Radio({
   disabled,
   ...rest
 }: RadioProps) {
-  const inGroup = use(InRadioGroup);
-  if (inGroup) return <RadioRow value={value} disabled={disabled} {...rest} />;
   return (
     // A radio on its own still needs Radix's group around it; it adds no role of its own.
     <RadioGroupPrimitive.Root
@@ -145,6 +164,8 @@ export interface RadioGroupOption {
   label: React.ReactNode;
   /** Secondary text under the label. */
   description?: React.ReactNode;
+  /** An icon beside the label, shown by the `card` variant. */
+  icon?: React.ReactNode;
   /** @defaultValue false */
   disabled?: boolean;
 }
@@ -169,6 +190,12 @@ export interface RadioGroupProps extends Omit<
    * @defaultValue "column"
    */
   direction?: "row" | "column";
+  /**
+   * `plain` rows of a dot and its text, or `card`: each option a bordered radio card, the whole
+   * card its label, for a choice that changes the rest of a form.
+   * @defaultValue "plain"
+   */
+  variant?: "plain" | "card";
   /** The group's visible label, naming the `radiogroup`. Without it, give the group an `aria-label`. */
   label?: React.ReactNode;
   /** The `name` the radios are submitted under inside a form. */
@@ -201,6 +228,7 @@ export function RadioGroup({
   defaultValue,
   onChange,
   direction = "column",
+  variant = "plain",
   label,
   name,
   required = false,
@@ -231,21 +259,22 @@ export function RadioGroup({
       <div
         className={cn(
           "flex",
-          // Each row is already 44px tall, so a column needs no gap between them.
+          // Each row is already 44px tall, so a column needs no gap between them; cards do.
           direction === "row" ? "flex-row flex-wrap gap-x-5" : "flex-col",
+          variant === "card" && "gap-2",
         )}
       >
-        <InRadioGroup value>
-          {options.map((option) => (
-            <Radio
-              key={option.value}
-              value={option.value}
-              label={option.label}
-              description={option.description}
-              disabled={disabled || option.disabled}
-            />
-          ))}
-        </InRadioGroup>
+        {options.map((option) => (
+          <RadioRow
+            key={option.value}
+            value={option.value}
+            label={option.label}
+            description={option.description}
+            disabled={disabled || option.disabled}
+            card={variant === "card"}
+            icon={option.icon}
+          />
+        ))}
       </div>
     </RadioGroupPrimitive.Root>
   );

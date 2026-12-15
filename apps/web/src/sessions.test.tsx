@@ -1,6 +1,6 @@
 import type { AccountSession } from "@nothomealone/contracts";
 import { screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { describeDevice } from "./surfaces/account/describe-device.ts";
 import { problem, renderApp, signedInAs, signedOut, stubApi } from "./test-app.tsx";
 
@@ -33,37 +33,57 @@ const libraryComputer: AccountSession = {
   endsAt: "2026-12-12T10:30:00.000Z",
 };
 
-function cardOf(name: string): HTMLElement {
+function rowOf(name: string): HTMLElement {
   const item = screen.getByText(name).closest("li");
-  if (item === null) throw new Error(`No session card for ${name}`);
+  if (item === null) throw new Error(`No session row for ${name}`);
   return item;
 }
 
 describe("Account › Sessions", () => {
-  it("opens from the account menu and lists each device with its details", async () => {
+  beforeEach(() => {
+    // Only the clock: "Last used" counts from now, and user events still run on real timers.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-12T10:00:00.000Z") });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("opens from the account menu and lists each device, this one first", async () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs(),
       "GET /api/v1/modules": () => ({ modules: [] }),
-      [`GET ${url}`]: () => ({ sessions: [thisLaptop, libraryComputer] }),
+      [`GET ${url}`]: () => ({ sessions: [libraryComputer, thisLaptop] }),
     });
     const { user, router } = renderApp("/");
 
     await user.click(await screen.findByRole("button", { name: "Account: Anna" }));
     await user.click(await screen.findByRole("menuitem", { name: "Sessions" }));
 
-    expect(await screen.findByRole("heading", { name: "Sessions", level: 1 })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Account", level: 1 })).toBeVisible();
     expect(router.state.location.pathname).toBe("/account/sessions");
-    const laptop = cardOf("Firefox on Windows");
+    const section = await screen.findByRole("region", { name: "Signed in on 2" });
+    const rows = within(section).getAllByRole("listitem");
+    expect(rows.map((row) => within(row).getByText(/ on /).textContent)).toEqual([
+      "Firefox on Windows",
+      "Safari on macOS",
+    ]);
+    const laptop = rowOf("Firefox on Windows");
     expect(within(laptop).getByText("This device")).toBeVisible();
     expect(within(laptop).queryByText("Shared device")).toBeNull();
-    expect(within(laptop).getByText("192.168.1.20")).toBeVisible();
-    const library = cardOf("Safari on macOS");
+    expect(within(laptop).getByText("Last used 1 minute ago · 192.168.1.20")).toBeVisible();
+    expect(within(laptop).getByText(/^Signed in Dec 1 · ends if unused by /)).toBeVisible();
+    const library = rowOf("Safari on macOS");
     expect(within(library).getByText("Shared device")).toBeVisible();
     expect(within(library).queryByText("This device")).toBeNull();
-    expect(within(library).getByText("Unknown")).toBeVisible();
+    // No address known: the line says when, and nothing more.
+    expect(within(library).getByText("Last used 30 minutes ago")).toBeVisible();
+    expect(
+      within(library).getByRole("button", { name: "Sign out of Safari on macOS" }),
+    ).toBeVisible();
   });
 
-  it("ends another session and lists the sessions again", async () => {
+  it("signs another device out once confirmed, and lists the sessions again", async () => {
     let sessions = [thisLaptop, libraryComputer];
     const calls = stubApi({
       "GET /api/v1/session": () => signedInAs(),
@@ -76,14 +96,29 @@ describe("Account › Sessions", () => {
     const { user, router } = renderApp("/account/sessions");
 
     await screen.findByText("Safari on macOS");
-    await user.click(
-      within(cardOf("Safari on macOS")).getByRole("button", { name: "End session" }),
+    const signOut = within(rowOf("Safari on macOS")).getByRole("button", {
+      name: "Sign out of Safari on macOS",
+    });
+    await user.click(signOut);
+    const asked = await screen.findByRole("dialog", { name: "Sign out of Safari on macOS?" });
+    expect(asked).toHaveTextContent(
+      "That device needs your password or a passkey to sign in again.",
     );
+    await user.click(within(asked).getByRole("button", { name: "Cancel" }));
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
 
+    await user.click(signOut);
+    const confirm = await screen.findByRole("dialog", { name: "Sign out of Safari on macOS?" });
+    await user.click(within(confirm).getByRole("button", { name: "Sign out" }));
+
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Safari on macOS signed out.")).toBeVisible();
     await vi.waitFor(() => {
       expect(screen.queryByText("Safari on macOS")).toBeNull();
     });
     expect(screen.getByText("Firefox on Windows")).toBeVisible();
+    // Only this device is left.
+    expect(screen.getByText("Only this device")).toBeVisible();
     expect(router.state.location.pathname).toBe("/account/sessions");
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
   });
@@ -102,8 +137,12 @@ describe("Account › Sessions", () => {
 
     await screen.findByText("Safari on macOS");
     await user.click(
-      within(cardOf("Safari on macOS")).getByRole("button", { name: "End session" }),
+      within(rowOf("Safari on macOS")).getByRole("button", {
+        name: "Sign out of Safari on macOS",
+      }),
     );
+    const confirm = await screen.findByRole("dialog", { name: "Sign out of Safari on macOS?" });
+    await user.click(within(confirm).getByRole("button", { name: "Sign out" }));
 
     await vi.waitFor(() => {
       expect(screen.queryByText("Safari on macOS")).toBeNull();
@@ -123,13 +162,15 @@ describe("Account › Sessions", () => {
     });
     const { user, router } = renderApp("/account/sessions");
 
-    await user.click(await screen.findByRole("button", { name: "End session" }));
+    await user.click(await screen.findByRole("button", { name: "Sign out of Firefox on Windows" }));
+    const confirm = await screen.findByRole("dialog", { name: "Sign out of Firefox on Windows?" });
+    await user.click(within(confirm).getByRole("button", { name: "Sign out" }));
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/sign-in");
   });
 
-  it("ends all sessions once the member confirms, which signs this device out", async () => {
+  it("signs out everywhere once the member confirms, which signs this device out", async () => {
     let session = signedInAs();
     const calls = stubApi({
       "GET /api/v1/session": () => session,
@@ -141,14 +182,14 @@ describe("Account › Sessions", () => {
     });
     const { user, router } = renderApp("/account/sessions");
 
-    await user.click(await screen.findByRole("button", { name: "End all sessions" }));
-    const dialog = await screen.findByRole("dialog", { name: "End all sessions?" });
+    await user.click(await screen.findByRole("button", { name: "Sign out everywhere" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign out everywhere?" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(calls.some((call) => call.method === "DELETE")).toBe(false);
 
-    await user.click(screen.getByRole("button", { name: "End all sessions" }));
-    const confirm = await screen.findByRole("dialog", { name: "End all sessions?" });
-    await user.click(within(confirm).getByRole("button", { name: "End all sessions" }));
+    await user.click(screen.getByRole("button", { name: "Sign out everywhere" }));
+    const confirm = await screen.findByRole("dialog", { name: "Sign out everywhere?" });
+    await user.click(within(confirm).getByRole("button", { name: "Sign out everywhere" }));
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/sign-in");
@@ -157,14 +198,29 @@ describe("Account › Sessions", () => {
     ]);
   });
 
-  it("says when the sessions can't be loaded", async () => {
+  it("shows skeletons while the sessions load", async () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs(),
-      [`GET ${url}`]: () => problem("/problems/internal", 500),
+      [`GET ${url}`]: () => new Promise<never>(() => undefined),
     });
     renderApp("/account/sessions");
 
-    expect(await screen.findByText("Couldn't load your sessions. Try again.")).toBeVisible();
+    expect(await screen.findByRole("status", { name: "Loading" })).toBeVisible();
+  });
+
+  it("says when the sessions can't be loaded, and tries again", async () => {
+    let failing = true;
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${url}`]: () =>
+        failing ? problem("/problems/internal", 500) : { sessions: [thisLaptop] },
+    });
+    const { user } = renderApp("/account/sessions");
+
+    expect(await screen.findByText("Your sessions couldn't be loaded.")).toBeVisible();
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Firefox on Windows")).toBeVisible();
   });
 });
 

@@ -152,7 +152,7 @@ function EventHeading({
   return (
     <>
       <PageHeader
-        eyebrow={backLink}
+        back={backLink}
         title={<span className="wrap-anywhere">{event.title}</span>}
         meta={event.private ? <PrivateMark /> : null}
         description={event.private ? t("event.privateHint") : undefined}

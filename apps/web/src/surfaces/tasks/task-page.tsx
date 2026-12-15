@@ -189,7 +189,7 @@ function TaskHeader({
 
   return (
     <PageHeader
-      eyebrow={<BackLink />}
+      back={<BackLink />}
       title={
         <span
           className={

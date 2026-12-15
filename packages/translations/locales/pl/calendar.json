@@ -1,5 +1,6 @@
 {
   "name": "Kalendarz",
+  "summary": "Wydarzenia, urodziny i przypomnienia.",
   "loadFailed": "Nie udało się wczytać wydarzeń.",
   "views": {
     "month": "Miesiąc",
@@ -185,6 +186,7 @@
       "change": "Zmień",
       "turnOff": "Wyłącz",
       "useDefault": "Użyj domyślnych",
+      "editorTitle": "Zmień moje przypomnienia",
       "editorHint_one": "Wybierz najwyżej {{count}} przypomnienie.",
       "editorHint_few": "Wybierz najwyżej {{count}} przypomnienia.",
       "editorHint_many": "Wybierz najwyżej {{count}} przypomnień.",
@@ -196,6 +198,7 @@
       "same": "Każde przypomnienie musi być inne.",
       "save": "Zapisz",
       "cancel": "Anuluj",
+      "close": "Zamknij",
       "loadFailed": "Nie udało się wczytać twoich przypomnień.",
       "saveFailed": "Nie udało się zapisać twoich przypomnień. Spróbuj ponownie."
     }

@@ -61,6 +61,7 @@ import {
   MessageQuote,
   PageHeader,
   PageLayout,
+  PageNoticeProvider,
   Pagination,
   PasswordInput,
   ProgressBar,
@@ -835,7 +836,22 @@ const cases: Readonly<Record<string, Case>> = {
     targets: 1,
   },
   PageHeader: {
-    element: <PageHeader title="Users" actions={<Button>New</Button>} />,
+    element: (
+      <PageHeader
+        title="Users"
+        back={<IconButtonLink href="/" label="Home" icon={<Icon name="arrow-left" />} />}
+        actions={<Button>New</Button>}
+      />
+    ),
+    // The way back and the action.
+    targets: 2,
+  },
+  PageNoticeProvider: {
+    element: (
+      <PageNoticeProvider notice={<Alert tone="warning">Add a second step</Alert>}>
+        <PageHeader title="Users" actions={<Button>New</Button>} />
+      </PageNoticeProvider>
+    ),
     targets: 1,
   },
   Pagination: {

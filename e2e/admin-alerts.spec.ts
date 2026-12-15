@@ -42,7 +42,7 @@ test("an admin reset from the server's command alerts the other admins, and the 
         .getByRole("list", { name: "Powiadomienia" })
         .getByRole("listitem")
         .filter({ hasText: credentials.username })
-        .getByRole("button")
+        .getByRole("link")
         .click();
       await expect(watcher).toHaveURL(/\/settings\/audit-log$/);
     });

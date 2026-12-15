@@ -53,7 +53,8 @@ export const settingsDestination: Destination = {
   icon: "settings",
 };
 
-function moduleDestination(surface: WebSurface): Destination {
+/** A module's place in the navigation, and its link card on Today. */
+export function moduleDestination(surface: WebSurface): Destination {
   return {
     id: surface.key,
     path: surfacePath(surface),

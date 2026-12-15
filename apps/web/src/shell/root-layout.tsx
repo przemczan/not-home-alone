@@ -2,6 +2,7 @@ import type { SignedInMember } from "@nothomealone/contracts";
 import {
   Alert,
   Icon,
+  PageNoticeProvider,
   ToastProvider,
   cn,
   useMediaQuery,
@@ -26,7 +27,6 @@ import { useLanguage } from "./i18n.ts";
 import { LiveUpdatesProvider } from "./live-updates-provider.tsx";
 import { navigationFor } from "./navigation.ts";
 import { reconcile } from "./push-device.ts";
-import { ShownThemeContext } from "./shown-theme.ts";
 import { SideBar } from "./side-bar.tsx";
 import { SsoConfirmErrorToast } from "./sso-confirm-error.tsx";
 import { forgetSsoJoinDraft } from "./sso-join-draft.ts";
@@ -134,39 +134,38 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
 
   return (
     <LiveUpdatesProvider surfaces={surfaces} createClient={createLiveUpdatesClient}>
-      <ShownThemeContext value={theme.theme}>
-        <ToastProvider>
-          {/* Signed in, from md the frame is the viewport's height and only <main> scrolls beside the side bar. */}
-          <div
-            className={cn(
-              "flex min-h-dvh flex-col",
-              member !== undefined && (fullScreenOnPhone ? "h-dvh" : "md:h-dvh"),
-            )}
-          >
-            {member === undefined ? (
-              <>
-                <AppHeader familyName={familyName} />
-                <main className="flex flex-1 flex-col pr-safe pl-safe">
-                  <div className="flex flex-1 flex-col p-4 md:p-page">{content}</div>
-                </main>
-              </>
-            ) : (
-              <SignedInFrame
-                member={member}
-                familyName={familyName}
-                surfaces={surfaces}
-                theme={theme}
-                fullScreenOnPhone={fullScreenOnPhone}
-                ownFooterOnPhone={ownFooterOnPhone}
-              >
-                {content}
-              </SignedInFrame>
-            )}
-          </div>
-          <ConfirmSignInDialog />
-          {signedIn ? <SsoConfirmErrorToast /> : null}
-        </ToastProvider>
-      </ShownThemeContext>
+      <ToastProvider>
+        {/* Signed in, from md the frame is the viewport's height and only <main> scrolls beside the side bar. */}
+        <div
+          className={cn(
+            "flex min-h-dvh flex-col",
+            member !== undefined && (fullScreenOnPhone ? "h-dvh" : "md:h-dvh"),
+          )}
+        >
+          {member === undefined ? (
+            <>
+              {/* Signed out, or on a page standing alone, the bar says "NotHomeAlone", never the family's name. */}
+              <AppHeader />
+              <main className="flex flex-1 flex-col pr-safe pl-safe">
+                <div className="flex flex-1 flex-col p-4 md:p-page">{content}</div>
+              </main>
+            </>
+          ) : (
+            <SignedInFrame
+              member={member}
+              familyName={familyName}
+              surfaces={surfaces}
+              theme={theme}
+              fullScreenOnPhone={fullScreenOnPhone}
+              ownFooterOnPhone={ownFooterOnPhone}
+            >
+              {content}
+            </SignedInFrame>
+          )}
+        </div>
+        <ConfirmSignInDialog />
+        {signedIn ? <SsoConfirmErrorToast /> : null}
+      </ToastProvider>
     </LiveUpdatesProvider>
   );
 }
@@ -235,13 +234,19 @@ function SignedInFrame({
         >
           {/* A page that fills the height scrolls its own panes, so this column keeps to main's height. */}
           <div className="flex flex-1 flex-col p-4 pb-0 has-[[data-fill]]:min-h-0 md:p-page">
-            {/* Sign-in methods and each Settings page say so themselves, in place of the banner. */}
-            {member.secondFactorEnrolmentRequired &&
-            pathname !== signInMethodsPath &&
-            !pathname.startsWith(settingsPathPrefix) ? (
-              <SecondFactorBanner recoveryCodesRequired={member.recoveryCodesRequired} />
-            ) : null}
-            {children}
+            {/* Each page's header shows the banner under itself, so the page's title never moves.
+                Sign-in methods and each Settings page say so themselves, in place of the banner. */}
+            <PageNoticeProvider
+              notice={
+                member.secondFactorEnrolmentRequired &&
+                pathname !== signInMethodsPath &&
+                !pathname.startsWith(settingsPathPrefix) ? (
+                  <SecondFactorBanner recoveryCodesRequired={member.recoveryCodesRequired} />
+                ) : null
+              }
+            >
+              {children}
+            </PageNoticeProvider>
           </div>
         </main>
       </div>

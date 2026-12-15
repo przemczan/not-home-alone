@@ -75,6 +75,7 @@ function movedRoute(parent: AnyRoute, path: string, to: string): AnyRoute {
 export const tasksSurface: WebSurface = {
   key: TASKS_MODULE_KEY,
   navLabelKey: `${TASKS_MODULE_KEY}:name`,
+  summaryKey: `${TASKS_MODULE_KEY}:summary`,
   navIcon: "list-checks",
   routes: (parent) => {
     const tasksRoute = createRoute({

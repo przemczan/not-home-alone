@@ -10,6 +10,9 @@ import {
 import {
   Alert,
   Button,
+  cn,
+  Field,
+  Icon,
   Input,
   PasswordInput,
   RadioGroup,
@@ -40,9 +43,10 @@ import {
   TotpCodeInput,
   TotpQrCode,
 } from "../../shell/second-factor/totp-fields.tsx";
-import { SignedOutCard } from "../../shell/signed-out-card.tsx";
+import { SignedOutActions, SignedOutCard, SignedOutForm } from "../../shell/signed-out-card.tsx";
 import { passwordLengthRejection, passwordRejectionsOf } from "../../shell/password-rules.ts";
 import { timeZoneOptions } from "../../shell/time-zones.ts";
+import { useFieldValidation } from "../../shell/use-field-validation.ts";
 
 export function SetupPage() {
   const { t } = useTranslation("accounts");
@@ -148,6 +152,17 @@ type SecondStep = "totp" | "passkey";
 /** How a member added beforehand signs in. */
 type Credential = "password" | "passkey";
 
+/** The fields whose errors show once they lose focus after a change, or on Continue. */
+type SetupField = "username" | "displayName" | "password" | "code" | "familyName";
+
+/** The fields each step checks on Continue. */
+const fieldsOfStep = {
+  account: ["username", "displayName", "password"],
+  "second-factor": ["code"],
+  family: ["familyName"],
+  password: ["password"],
+} as const satisfies Record<SetupStep, readonly SetupField[]>;
+
 function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormProps) {
   const { t } = useTranslation("accounts");
   const navigate = useNavigate();
@@ -180,8 +195,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
   const [timeZone, setTimeZone] = useState(
     details.purpose === "first-admin" ? details.serverTimeZone : "",
   );
-  // The steps whose Continue or submit was pressed, whose fields now say what's wrong.
-  const [checkedSteps, setCheckedSteps] = useState<ReadonlySet<SetupStep>>(new Set());
+  const validation = useFieldValidation<SetupField>();
 
   const usernameValid = usernameSchema.safeParse(username).success;
   const displayNameValid = displayNameSchema.safeParse(displayName).success;
@@ -244,6 +258,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
           if (type === problemTypes.secondFactorFailed && secondFactorStep !== -1) {
             restartEnrolment();
             setStepIndex(secondFactorStep);
+            validation.focusFirstError();
           }
           // The admin's passkey was refused, as when its challenge ran out: they make it again.
           if (type === problemTypes.passkeyFailed && secondFactorStep !== -1) {
@@ -256,6 +271,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
               (candidate) => candidate === "account" || candidate === "password",
             );
             if (passwordStep !== -1) setStepIndex(passwordStep);
+            validation.focusFirstError();
           }
         },
       },
@@ -288,7 +304,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setCheckedSteps((checked) => new Set([...checked, step]));
+    validation.checkAll(step === "password" && memberPasskey ? [] : fieldsOfStep[step]);
     if (step === "password" && memberPasskey) {
       makePasskey((made) => {
         send(undefined, made);
@@ -329,18 +345,19 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
           if (problemTypeOf(error) === problemTypes.setupLinkInvalid) onLinkUsedUp();
           else if (secondFactorFailureOf(error) === "enrolment-expired") restartEnrolment();
           else setCode("");
+          validation.focusFirstError();
         },
       },
     );
   }
 
-  const checked = checkedSteps.has(step);
   const error = completeSetup.error;
   const errorType = problemTypeOf(error);
   const rejections = passwordRejectionsOf(error);
-  const usernameError = checked && !usernameValid ? t("validation.username") : undefined;
+  const usernameError =
+    validation.shows("username") && !usernameValid ? t("validation.username") : undefined;
   const passwordError =
-    checked && lengthRejection !== undefined
+    validation.shows("password") && lengthRejection !== undefined
       ? t(`passwordRejected.${lengthRejection}`)
       : rejections.length > 0
         ? rejections.map((reason) => t(`passwordRejected.${reason}`)).join(" ")
@@ -352,7 +369,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
       ? t("secondFactor.expired")
       : secondFactorFailure === "wrong-code"
         ? t("secondFactor.wrongCode")
-        : checked && !totpCodeSchema.safeParse(code).success
+        : validation.shows("code") && !totpCodeSchema.safeParse(code).success
           ? t("secondFactor.codeRequired")
           : undefined;
   const otherError =
@@ -380,6 +397,10 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
       value={password}
       onChange={(event) => {
         setPassword(event.target.value);
+        validation.changed("password");
+      }}
+      onBlur={() => {
+        validation.blurred("password");
       }}
       hint={t("passwordHint")}
       error={passwordError}
@@ -398,6 +419,10 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
             value={username}
             onChange={(event) => {
               setUsername(event.target.value);
+              validation.changed("username");
+            }}
+            onBlur={() => {
+              validation.blurred("username");
             }}
             hint={t("usernameHint")}
             error={
@@ -411,8 +436,16 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
             value={displayName}
             onChange={(event) => {
               setDisplayName(event.target.value);
+              validation.changed("displayName");
             }}
-            error={checked && !displayNameValid ? t("validation.displayName") : undefined}
+            onBlur={() => {
+              validation.blurred("displayName");
+            }}
+            error={
+              validation.shows("displayName") && !displayNameValid
+                ? t("validation.displayName")
+                : undefined
+            }
           />
           {passwordField}
         </>
@@ -423,6 +456,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
         <>
           <RadioGroup
             label={t("setup.secondStep.label")}
+            variant="card"
             value={secondStep}
             onChange={(value) => {
               setSecondStep(value === "passkey" ? "passkey" : "totp");
@@ -434,6 +468,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
               {
                 value: "passkey",
                 label: t("setup.secondStep.passkey"),
+                icon: <Icon name="key-round" size={20} />,
                 description: passkeys
                   ? t("setup.secondStep.passkeyHint")
                   : t("credentialChoice.unsupported"),
@@ -442,6 +477,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
               {
                 value: "totp",
                 label: t("setup.secondStep.totp"),
+                icon: <Icon name="smartphone" size={20} />,
                 description: t("setup.secondStep.totpHint"),
               },
             ]}
@@ -477,20 +513,28 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
     if (step === "family") {
       return (
         <>
-          <Input
+          <Field
             label={t("setup.family.name.label")}
-            autoComplete="off"
-            value={familyName}
-            onChange={(event) => {
-              setFamilyName(event.target.value);
-            }}
+            optional={t("settings.optional", { ns: "common" })}
             hint={t("setup.family.name.hint", { max: FAMILY_NAME_MAX_LENGTH })}
             error={
-              checked && !familyNameValid
+              validation.shows("familyName") && !familyNameValid
                 ? t("setup.family.name.tooLong", { max: FAMILY_NAME_MAX_LENGTH })
                 : undefined
             }
-          />
+          >
+            <Input
+              autoComplete="off"
+              value={familyName}
+              onChange={(event) => {
+                setFamilyName(event.target.value);
+                validation.changed("familyName");
+              }}
+              onBlur={() => {
+                validation.blurred("familyName");
+              }}
+            />
+          </Field>
           <Select
             label={t("setup.family.timeZone.label")}
             hint={t("setup.family.timeZone.hint")}
@@ -529,37 +573,74 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
       title={heading.title}
       description={heading.description}
       familyName={details.familyName ?? undefined}
+      above={
+        steps.length > 1 ? (
+          <StepsBar index={stepIndex} total={steps.length} title={t(`setup.steps.${step}`)} />
+        ) : null
+      }
     >
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {steps.length > 1 ? (
-          <p className="m-0 type-body-sm text-muted-foreground">
-            {t("setup.stepOf", { step: stepIndex + 1, count: steps.length })}
-          </p>
-        ) : null}
+      <SignedOutForm formRef={validation.formRef} busy={pending} onSubmit={submit}>
         {fields()}
-        {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
-        <Button type="submit" variant="accent" size="lg" fullWidth loading={pending}>
-          {!lastStep
-            ? t("setup.continue")
-            : memberPasskey
-              ? t("setup.member.submitPasskey")
-              : t(submitLabelKeys[details.purpose])}
-        </Button>
-        {stepIndex > 0 ? (
-          <Button
-            variant="secondary"
-            size="lg"
-            fullWidth
-            disabled={pending}
-            onClick={() => {
-              goTo(stepIndex - 1);
-            }}
-          >
-            {t("setup.back")}
-          </Button>
-        ) : null}
-      </form>
+        <SignedOutActions
+          error={formError}
+          secondary={
+            stepIndex > 0 ? (
+              <Button
+                variant="secondary"
+                size="lg"
+                iconLeft={<Icon name="arrow-left" size={16} />}
+                onClick={() => {
+                  goTo(stepIndex - 1);
+                }}
+              >
+                {t("setup.back")}
+              </Button>
+            ) : undefined
+          }
+          primary={
+            <Button type="submit" size="lg" loading={pending}>
+              {!lastStep
+                ? t("setup.continue")
+                : memberPasskey
+                  ? t("setup.member.submitPasskey")
+                  : t(submitLabelKeys[details.purpose])}
+            </Button>
+          }
+        />
+      </SignedOutForm>
     </SignedOutCard>
+  );
+}
+
+interface StepsBarProps {
+  /** The step shown, from 0. */
+  readonly index: number;
+  readonly total: number;
+  /** The step's name, after the count. */
+  readonly title: string;
+}
+
+/** The wizard's progress: a segment per step, filled up to the one shown, and its count and name. */
+function StepsBar({ index, total, title }: StepsBarProps) {
+  const { t } = useTranslation("accounts");
+  return (
+    <div className="flex flex-col gap-2">
+      <div aria-hidden="true" className="flex gap-1.5">
+        {Array.from({ length: total }, (_, position) => (
+          <span
+            // Positions, never reordered.
+            key={position}
+            className={cn(
+              "h-1 flex-1 rounded-full",
+              position <= index ? "bg-indicator" : "bg-border-strong",
+            )}
+          />
+        ))}
+      </div>
+      <p className="m-0 type-label text-muted-foreground">
+        {t("setup.stepOf", { step: index + 1, total, title })}
+      </p>
+    </div>
   );
 }
 

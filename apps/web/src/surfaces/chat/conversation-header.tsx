@@ -2,24 +2,18 @@ import type { ChatConversation } from "@nothomealone/contracts";
 import { Avatar, Badge, Icon, useMediaQuery } from "@nothomealone/design-system";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { RouterIconButtonLink } from "../../shell/router-button-link.tsx";
 import { SIDE_BAR_QUERY } from "../../shell/side-bar-query.ts";
 import { ConversationActions } from "./conversation-actions.tsx";
 import { conversationIcons } from "./conversation-list.tsx";
-import { chatPath } from "./paths.ts";
 import type { ChatMembers } from "./use-chat-members.ts";
 
-/** The header's frame: 64px, 56px on a phone, with the back arrow to the list there. */
+/**
+ * The header's frame: 64px, 56px on a phone. The way back to the list on a phone is in Chat's
+ * PageHeader (chat-layout.tsx).
+ */
 export function ConversationHeaderFrame({ children }: { readonly children?: ReactNode }) {
-  const { t } = useTranslation("chat");
   return (
-    <header className="flex h-14 flex-none items-center gap-3 border-0 border-b border-solid border-border bg-card px-2 md:h-16 md:pr-3 md:pl-6">
-      <RouterIconButtonLink
-        to={chatPath}
-        label={t("conversation.backToChat")}
-        icon={<Icon name="arrow-left" size={20} />}
-        className="md:hidden"
-      />
+    <header className="flex h-14 flex-none items-center gap-3 border-0 border-b border-solid border-border bg-card px-4 md:h-16 md:pr-3 md:pl-6">
       {children}
     </header>
   );

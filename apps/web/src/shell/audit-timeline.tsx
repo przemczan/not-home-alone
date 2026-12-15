@@ -1,17 +1,12 @@
 import type { AuditEntry, AuditOutcome } from "@nothomealone/contracts";
-import {
-  Badge,
-  Timeline,
-  type IconName,
-  type TimelineGroup,
-  type TimelineItem,
-} from "@nothomealone/design-system";
+import { Badge, Icon, cn, type BadgeProps, type IconName } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { localDay, useFormatDay } from "./format-moment.ts";
 import { formatDuration, formatSize } from "./units.ts";
 
-interface AuditTimelineProps {
+interface AuditRowsProps {
   /** The entries, newest first. */
   readonly entries: readonly AuditEntry[];
   /** The name of a member by their id, or undefined when no member has it. */
@@ -26,14 +21,7 @@ const outcomeTone = {
   succeeded: "success",
   failed: "danger",
   refused: "warning",
-} as const satisfies Record<AuditOutcome, TimelineItem["tone"]>;
-
-/** The node's tone: a plain success stays neutral, so failures and refusals stand out. */
-const nodeTone = {
-  succeeded: "neutral",
-  failed: "danger",
-  refused: "warning",
-} as const satisfies Record<AuditOutcome, TimelineItem["tone"]>;
+} as const satisfies Record<AuditOutcome, NonNullable<BadgeProps["tone"]>>;
 
 function iconOf(entry: AuditEntry): IconName {
   switch (entry.type) {
@@ -97,42 +85,45 @@ function titleOf(entry: AuditEntry, t: TFunction<"accounts">): string {
   }
 }
 
-/** The local day of a time, such as `2026-12-12`, which groups the entries. */
-function dayOf(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${String(date.getFullYear())}-${month}-${day}`;
+/** The tile's look: a sign-in that worked is green, a failure red, a refusal amber, the rest plain. */
+const toneClasses = {
+  success: "bg-success-subtle text-success-foreground",
+  danger: "bg-destructive-subtle text-destructive-text",
+  warning: "bg-warning-subtle text-warning-foreground",
+  neutral: "bg-muted text-subtle-foreground",
+} as const;
+
+function toneOf(entry: AuditEntry): keyof typeof toneClasses {
+  if (entry.outcome === "failed") return "danger";
+  if (entry.outcome === "refused") return "warning";
+  return entry.type === "sign-in.succeeded" || entry.type === "sign-in.confirmed"
+    ? "success"
+    : "neutral";
+}
+
+/** The entries of one local day, under its heading. */
+interface DayGroup {
+  readonly day: string;
+  readonly heading: string;
+  readonly entries: AuditEntry[];
 }
 
 /**
- * Security events grouped by day, newest first: each with its time, what happened, its outcome,
- * who did it and to whom, and the address and device it came from.
+ * Security events as the rows of a list card, grouped by day under a muted heading, newest first:
+ * each with an icon and its name (never colour alone), its outcome, who did it and to whom, the
+ * address and device it came from, and its time on the right.
  */
-export function AuditTimeline({
-  entries,
-  memberName,
-  moduleName,
-  showPeople = true,
-}: AuditTimelineProps) {
+export function AuditRows({ entries, memberName, moduleName, showPeople = true }: AuditRowsProps) {
   const { t, i18n } = useTranslation("accounts");
   const language = i18n.language;
-  const timeFormat = new Intl.DateTimeFormat(language, { timeStyle: "medium" });
-  const dayFormat = new Intl.DateTimeFormat(language, { dateStyle: "full" });
+  const timeFormat = new Intl.DateTimeFormat(language, { timeStyle: "short" });
   const momentFormat = new Intl.DateTimeFormat(language, {
     dateStyle: "medium",
     timeStyle: "short",
   });
-
   // Read once: "Today" and "Yesterday" stay as the page first showed them.
   const [now] = useState(() => new Date());
-  const today = dayOf(now);
-  const yesterday = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
-
-  function headingOf(day: string, date: Date): string {
-    if (day === today) return t("audit.today");
-    if (day === yesterday) return t("audit.yesterday");
-    return dayFormat.format(date);
-  }
+  const formatDay = useFormatDay(now);
 
   function actorOf(entry: AuditEntry): string {
     if (entry.actor.kind === "member") return nameOrUnknown(entry.actor.memberId);
@@ -144,52 +135,110 @@ export function AuditTimeline({
     return name ?? t("audit.actors.unknownMember");
   }
 
-  const groups: TimelineGroup[] = [];
+  const groups: DayGroup[] = [];
   for (const entry of entries) {
     const at = new Date(entry.at);
-    const day = dayOf(at);
+    const day = localDay(at);
     let group = groups.at(-1);
-    if (group?.id !== day) {
-      group = { id: day, heading: headingOf(day, at), items: [] };
+    if (group?.day !== day) {
+      group = { day, heading: formatDay(at), entries: [] };
       groups.push(group);
     }
-    group.items.push({
-      id: entry.id,
-      title: <span className="font-semibold text-foreground">{titleOf(entry, t)}</span>,
-      time: timeFormat.format(at),
-      dateTime: entry.at,
-      icon: iconOf(entry),
-      tone: nodeTone[entry.outcome],
-      description: detailsOf(entry, t, {
-        language,
-        moment: (iso) => momentFormat.format(new Date(iso)),
-        moduleName,
-        duration: (minutes) => formatDuration(minutes, language),
-      }),
-      meta: (
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-muted-foreground">
-          <Badge tone={outcomeTone[entry.outcome]}>{t(`audit.outcomes.${entry.outcome}`)}</Badge>
-          {showPeople ? <span>{t("audit.by", { name: actorOf(entry) })}</span> : null}
-          {showPeople && entry.targetMemberId !== null ? (
-            <span>{t("audit.target", { name: nameOrUnknown(entry.targetMemberId) })}</span>
-          ) : null}
-          {entry.ip === null ? null : (
-            <span className="break-all">{t("audit.ip", { ip: entry.ip })}</span>
-          )}
-          {entry.userAgent === null ? null : (
-            <span className="min-w-0 break-words">
-              {t("audit.device", { userAgent: entry.userAgent })}
-            </span>
-          )}
-        </div>
-      ),
-    });
-  }
-  for (const group of groups) {
-    group.description = t("audit.eventCount", { count: group.items.length });
+    group.entries.push(entry);
   }
 
-  return <Timeline groups={groups} />;
+  return (
+    <div className="flex min-w-0 flex-col">
+      {groups.map((group) => (
+        <DaySection key={group.day} heading={group.heading}>
+          {group.entries.map((entry) => {
+            const description = detailsOf(entry, t, {
+              language,
+              moment: (iso) => momentFormat.format(new Date(iso)),
+              moduleName,
+              duration: (minutes) => formatDuration(minutes, language),
+            });
+            return (
+              <li
+                key={entry.id}
+                className="flex min-h-row min-w-0 items-start gap-3 border-t border-solid border-border px-4 py-3 md:px-5"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "grid size-10 flex-none place-items-center rounded-md",
+                    toneClasses[toneOf(entry)],
+                  )}
+                >
+                  <Icon name={iconOf(entry)} size={20} />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="type-body font-semibold break-words text-foreground">
+                      {titleOf(entry, t)}
+                    </span>
+                    <Badge tone={outcomeTone[entry.outcome]}>
+                      {t(`audit.outcomes.${entry.outcome}`)}
+                    </Badge>
+                  </span>
+                  {description === undefined ? null : (
+                    <span className="type-body-sm break-words text-foreground">{description}</span>
+                  )}
+                  <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 type-body-sm text-muted-foreground">
+                    {showPeople ? <span>{t("audit.by", { name: actorOf(entry) })}</span> : null}
+                    {showPeople && entry.targetMemberId !== null ? (
+                      <span>
+                        {t("audit.target", { name: nameOrUnknown(entry.targetMemberId) })}
+                      </span>
+                    ) : null}
+                    {entry.ip === null ? null : (
+                      <span className="break-all">{t("audit.ip", { ip: entry.ip })}</span>
+                    )}
+                    {entry.userAgent === null ? null : (
+                      <span className="min-w-0 break-words">
+                        {t("audit.device", { userAgent: entry.userAgent })}
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <time
+                  dateTime={entry.at}
+                  className="flex-none pt-0.5 type-body-sm text-subtle-foreground tabular-nums"
+                >
+                  {timeFormat.format(new Date(entry.at))}
+                </time>
+              </li>
+            );
+          })}
+        </DaySection>
+      ))}
+    </div>
+  );
+}
+
+/** One day's rows: a region named by its muted heading. */
+function DaySection({
+  heading,
+  children,
+}: {
+  readonly heading: string;
+  readonly children: ReactNode;
+}) {
+  const headingId = useId();
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="min-w-0 border-t border-solid border-border first:border-t-0"
+    >
+      <h3
+        id={headingId}
+        className="m-0 bg-muted px-4 py-2 type-caption font-semibold text-subtle-foreground md:px-5"
+      >
+        {heading}
+      </h3>
+      <ul className="m-0 flex list-none flex-col p-0">{children}</ul>
+    </section>
+  );
 }
 
 interface DetailsFormat {

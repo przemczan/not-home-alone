@@ -51,7 +51,7 @@ async function savePermissions(admin: Page, memberId: string): Promise<void> {
 
   const dialog = admin.getByRole("dialog", { name: "Potwierdź hasło" });
   await dialog.getByLabel("Hasło", { exact: true }).fill(firstAdmin().password);
-  await dialog.getByRole("button", { name: "Potwierdź hasło" }).click();
+  await dialog.getByRole("button", { name: "Potwierdź", exact: true }).click();
   await expect(dialog).toBeHidden();
   // The first save's toast may still be there at the second.
   await expect(admin.getByText("Zapisano uprawnienia.").last()).toBeVisible();

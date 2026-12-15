@@ -146,7 +146,7 @@ function NoteHeader({ note, onDeleted }: { readonly note: Note; readonly onDelet
   const wide = useMediaQuery(SIDE_BAR_QUERY);
   return (
     <PageHeader
-      eyebrow={<BackLink />}
+      back={<BackLink />}
       title={
         <span className="wrap-anywhere">{note.title === "" ? t("untitled") : note.title}</span>
       }

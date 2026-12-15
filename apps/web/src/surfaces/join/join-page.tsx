@@ -15,7 +15,12 @@ import { CredentialChoice } from "../../shell/credential-choice.tsx";
 import { commonErrorKey, passkeyErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useTokenFromAddress } from "../../shell/fragment-token.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
-import { SignedOutCard } from "../../shell/signed-out-card.tsx";
+import {
+  SignedOutActions,
+  SignedOutAlternatives,
+  SignedOutCard,
+  SignedOutForm,
+} from "../../shell/signed-out-card.tsx";
 import { passwordLengthRejection, passwordRejectionsOf } from "../../shell/password-rules.ts";
 import { useSsoCallbackError } from "../../shell/sso-callback-error.ts";
 import { SsoProviderButtons } from "../../shell/sso-provider-buttons.tsx";
@@ -25,6 +30,7 @@ import {
   readSsoJoinDraft,
   type SsoJoinDraft,
 } from "../../shell/sso-join-draft.ts";
+import { useFieldValidation } from "../../shell/use-field-validation.ts";
 
 /** Why joining with a provider came back here. */
 const joinErrors = [
@@ -134,9 +140,7 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
   const [displayName, setDisplayName] = useState(draft?.displayName ?? "");
   const [credential, setCredential] = useState<"passkey" | "password">("password");
   const [password, setPassword] = useState("");
-  const [checked, setChecked] = useState(false);
-  // Joining with a provider checks the names only.
-  const [passwordChecked, setPasswordChecked] = useState(false);
+  const validation = useFieldValidation<"username" | "displayName" | "password">();
   // What the provider's round trip said, until the invitee changes the username or tries again.
   const [shownCallbackError, setShownCallbackError] = useState(callbackError);
   const providerList = providers.data?.providers ?? [];
@@ -147,9 +151,10 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setChecked(true);
     const withPasskey = credential === "passkey";
-    if (!withPasskey) setPasswordChecked(true);
+    validation.checkAll(
+      withPasskey ? ["username", "displayName"] : ["username", "displayName", "password"],
+    );
     if (!usernameValid || !displayNameValid) return;
     if (!withPasskey && lengthRejection !== undefined) return;
     setShownCallbackError(undefined);
@@ -164,6 +169,7 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
       },
       onError: (error: Error) => {
         if (problemTypeOf(error) === problemTypes.invitationInvalid) onUsedUp();
+        else validation.focusFirstError();
       },
     };
     if (withPasskey) joinWithPasskey.mutate(joining, handlers);
@@ -172,7 +178,8 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
 
   /** Joins with the provider instead of a password, which isn't needed then. */
   function joinWith(providerId: string) {
-    setChecked(true);
+    // Joining with a provider checks the names only.
+    validation.checkAll(["username", "displayName"]);
     if (!usernameValid || !displayNameValid) return;
     setShownCallbackError(undefined);
     accept.reset();
@@ -194,13 +201,13 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
   const errorType = problemTypeOf(error);
   const rejections = passwordRejectionsOf(error);
   const usernameError =
-    checked && !usernameValid
+    validation.shows("username") && !usernameValid
       ? t("validation.username")
       : errorType === problemTypes.usernameTaken || shownCallbackError === "username-taken"
         ? t("usernameTaken")
         : undefined;
   const passwordError =
-    passwordChecked && lengthRejection !== undefined
+    validation.shows("password") && lengthRejection !== undefined
       ? t(`passwordRejected.${lengthRejection}`)
       : rejections.length > 0
         ? rejections.map((reason) => t(`passwordRejected.${reason}`)).join(" ")
@@ -225,7 +232,11 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
       })}
       familyName={familyName}
     >
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <SignedOutForm
+        formRef={validation.formRef}
+        busy={accept.isPending || joinWithPasskey.isPending || leavingFor !== undefined}
+        onSubmit={submit}
+      >
         <Input
           label={t("fields.username")}
           autoComplete="username"
@@ -234,7 +245,16 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
           value={username}
           onChange={(event) => {
             setUsername(event.target.value);
+            validation.changed("username");
             if (shownCallbackError === "username-taken") setShownCallbackError(undefined);
+            // The server's verdict was on the username as it was.
+            if (errorType === problemTypes.usernameTaken) {
+              accept.reset();
+              joinWithPasskey.reset();
+            }
+          }}
+          onBlur={() => {
+            validation.blurred("username");
           }}
           hint={t("usernameHint")}
           error={usernameError}
@@ -245,8 +265,16 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
           value={displayName}
           onChange={(event) => {
             setDisplayName(event.target.value);
+            validation.changed("displayName");
           }}
-          error={checked && !displayNameValid ? t("validation.displayName") : undefined}
+          onBlur={() => {
+            validation.blurred("displayName");
+          }}
+          error={
+            validation.shows("displayName") && !displayNameValid
+              ? t("validation.displayName")
+              : undefined
+          }
         />
         <CredentialChoice
           value={credential}
@@ -264,32 +292,39 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
+              validation.changed("password");
+              if (rejections.length > 0) accept.reset();
+            }}
+            onBlur={() => {
+              validation.blurred("password");
             }}
             hint={t("passwordHint")}
             error={passwordError}
           />
         ) : null}
-        {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
-        <Button
-          type="submit"
-          variant="accent"
-          size="lg"
-          fullWidth
-          loading={accept.isPending || joinWithPasskey.isPending}
-          disabled={leavingFor !== undefined}
-        >
-          {t("join.submit")}
-        </Button>
-      </form>
-      <SsoProviderButtons
-        providers={providerList}
-        label={(provider) => t("join.withProvider", { name: provider.name })}
-        pendingId={leavingFor}
-        disabled={accept.isPending || joinWithPasskey.isPending}
-        onPick={(provider) => {
-          joinWith(provider.id);
-        }}
-      />
+        <SignedOutActions
+          error={formError}
+          primary={
+            <Button type="submit" size="lg" loading={accept.isPending || joinWithPasskey.isPending}>
+              {t("join.submit")}
+            </Button>
+          }
+        />
+      </SignedOutForm>
+      {providerList.length === 0 ? null : (
+        <SignedOutAlternatives label={t("join.otherWays")}>
+          <SsoProviderButtons
+            providers={providerList}
+            label={(provider) => t("join.withProvider", { name: provider.name })}
+            pendingId={leavingFor}
+            disabled={accept.isPending || joinWithPasskey.isPending}
+            divider={false}
+            onPick={(provider) => {
+              joinWith(provider.id);
+            }}
+          />
+        </SignedOutAlternatives>
+      )}
     </SignedOutCard>
   );
 }

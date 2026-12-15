@@ -124,9 +124,19 @@ function ownProfileApi(routes: ApiRoutes = {}, start: Profile = profileOf(anna))
 async function openOwnProfile(routes: ApiRoutes = {}, start?: Profile) {
   const api = ownProfileApi(routes, start);
   const app = renderApp("/account/profile");
-  expect(await screen.findByRole("heading", { name: "Profile", level: 1 })).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "Account", level: 1 })).toBeVisible();
   await screen.findByLabelText("Display name");
   return { ...api, ...app };
+}
+
+/** A card of the profile, by its title: each saves on its own. */
+function card(name: string): HTMLElement {
+  return screen.getByRole("region", { name });
+}
+
+/** Saves one card of the profile. */
+async function saveCard(user: ReturnType<typeof renderApp>["user"], name: string) {
+  await user.click(within(card(name)).getByRole("button", { name: "Save changes" }));
 }
 
 describe("the own profile page", () => {
@@ -137,8 +147,12 @@ describe("the own profile page", () => {
     await user.click(await screen.findByRole("button", { name: "Account: Anna" }));
     await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
 
-    expect(await screen.findByRole("heading", { name: "Profile", level: 1 })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Account", level: 1 })).toBeVisible();
     expect(router.state.location.pathname).toBe("/account/profile");
+    // Each part saves on its own, in its own card.
+    for (const name of ["Photo", "Details", "Language and time zone", "Email"]) {
+      expect(await screen.findByRole("region", { name })).toBeVisible();
+    }
   });
 
   it("saves the changed name, username, colour and birthday", async () => {
@@ -175,10 +189,10 @@ describe("the own profile page", () => {
     await user.selectOptions(screen.getByLabelText("Day"), "12");
     expect(screen.getByText("Turns 11")).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await saveCard(user, "Details");
 
     const notifications = screen.getByRole("region", { name: "Notifications" });
-    expect(await within(notifications).findByText("Profile saved")).toBeVisible();
+    expect(await within(notifications).findByText("Changes saved.")).toBeVisible();
     expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
       displayName: "Anna K",
       username: "anka",
@@ -202,13 +216,13 @@ describe("the own profile page", () => {
     await user.selectOptions(screen.getByLabelText("Day"), "31");
     await user.selectOptions(screen.getByLabelText("Month"), "April");
     expect(screen.getByText("That month has no such day.")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await saveCard(user, "Details");
     expect(calls.some((call) => call.method === "PATCH")).toBe(false);
 
     await user.selectOptions(screen.getByLabelText("Day"), "—");
     await user.selectOptions(screen.getByLabelText("Month"), "—");
     await user.clear(screen.getByLabelText("Year (optional)"));
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await saveCard(user, "Details");
 
     await waitFor(() => {
       expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ birthday: null });
@@ -223,7 +237,7 @@ describe("the own profile page", () => {
     const username = screen.getByLabelText("Username");
     await user.clear(username);
     await user.type(username, "piotr");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await saveCard(user, "Details");
 
     expect(await screen.findByText("That username is taken. Choose another.")).toBeVisible();
     expect(screen.getByLabelText("Username")).toHaveAttribute("aria-invalid", "true");
@@ -235,9 +249,9 @@ describe("the own profile page", () => {
     const language = screen.getByLabelText("Language");
     expect(language).toHaveDisplayValue("The family's language (English)");
     await user.selectOptions(language, "Polski");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await saveCard(user, "Language and time zone");
 
-    expect(await screen.findByRole("heading", { name: "Profil", level: 1 })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Konto", level: 1 })).toBeVisible();
     expect(document.documentElement.lang).toBe("pl");
     expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ language: "pl" });
   });
@@ -248,9 +262,9 @@ describe("the own profile page", () => {
     const timeZone = screen.getByLabelText("Time zone");
     expect(timeZone).toHaveDisplayValue("The family's (Europe/Warsaw)");
     await user.selectOptions(timeZone, "Asia/Tokyo");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await saveCard(user, "Language and time zone");
 
-    expect(await screen.findByText("Profile saved")).toBeVisible();
+    expect(await screen.findByText("Changes saved.")).toBeVisible();
     expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
       timeZone: "Asia/Tokyo",
     });
@@ -265,7 +279,7 @@ describe("the own profile page", () => {
     const timeZone = screen.getByLabelText("Time zone");
     expect(timeZone).toHaveDisplayValue("Europe/London");
     await user.selectOptions(timeZone, "The family's (Europe/Warsaw)");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await saveCard(user, "Language and time zone");
 
     await waitFor(() => {
       expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ timeZone: null });
@@ -282,7 +296,7 @@ describe("the own profile page", () => {
 
     expect(screen.getByLabelText("Time zone")).toHaveDisplayValue("America/New York");
     expect(screen.queryByRole("button", { name: /Use this device's zone/ })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await saveCard(user, "Language and time zone");
     await waitFor(() => {
       expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
         timeZone: "America/New_York",
@@ -311,18 +325,42 @@ describe("the own profile page", () => {
           : problem(problemTypes.recentSignInRequired, 403),
     });
 
-    await user.type(screen.getByLabelText("Email address"), "Anna@Example.com");
-    await user.click(screen.getByRole("button", { name: "Save email" }));
+    expect(within(card("Email")).getByText("No email address")).toBeVisible();
+    await user.click(within(card("Email")).getByRole("button", { name: "Add email" }));
+    const form = await screen.findByRole("dialog", { name: "Change your email address" });
+    // Nothing to remove yet.
+    expect(within(form).queryByRole("button", { name: "Remove email" })).toBeNull();
+    await user.type(within(form).getByLabelText(/Email address/), "Anna@Example.com");
+    await user.click(within(form).getByRole("button", { name: "Save email" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.type(within(dialog).getByLabelText("Password"), "my long password");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
     const notifications = screen.getByRole("region", { name: "Notifications" });
-    expect(await within(notifications).findByText("Email saved")).toBeVisible();
+    expect(await within(notifications).findByText("Email saved.")).toBeVisible();
     const puts = calls.filter((call) => call.method === "PUT");
     expect(puts).toHaveLength(2);
     expect(puts.at(-1)?.body).toEqual({ email: "anna@example.com" });
+    expect(screen.queryByRole("dialog", { name: "Change your email address" })).toBeNull();
+    expect(await within(card("Email")).findByText("anna@example.com")).toBeVisible();
+  });
+
+  it("removes the email from its dialog", async () => {
+    const { calls, user } = await openOwnProfile(
+      { "PUT /api/v1/account/email": () => profileOf(anna) },
+      profileOf(anna, { email: "anna@example.com" }),
+    );
+
+    await user.click(within(card("Email")).getByRole("button", { name: "Change" }));
+    const form = await screen.findByRole("dialog", { name: "Change your email address" });
+    expect(within(form).getByLabelText(/Email address/)).toHaveValue("anna@example.com");
+    await user.click(within(form).getByRole("button", { name: "Remove email" }));
+
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Email removed.")).toBeVisible();
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ email: null });
+    expect(await within(card("Email")).findByText("No email address")).toBeVisible();
   });
 
   it("says when another member uses the email", async () => {
@@ -330,10 +368,15 @@ describe("the own profile page", () => {
       "PUT /api/v1/account/email": () => problem(problemTypes.emailTaken, 409),
     });
 
-    await user.type(screen.getByLabelText("Email address"), "piotr@example.com");
-    await user.click(screen.getByRole("button", { name: "Save email" }));
+    await user.click(within(card("Email")).getByRole("button", { name: "Add email" }));
+    const form = await screen.findByRole("dialog", { name: "Change your email address" });
+    await user.type(within(form).getByLabelText(/Email address/), "piotr@example.com");
+    await user.click(within(form).getByRole("button", { name: "Save email" }));
 
-    expect(await screen.findByText("Another member uses that email. Enter another.")).toBeVisible();
+    expect(
+      await within(form).findByText("Another member uses that email. Enter another."),
+    ).toBeVisible();
+    expect(within(form).getByLabelText(/Email address/)).toHaveAttribute("aria-invalid", "true");
   });
 
   it("uploads a photo over tus, then makes it the avatar", async () => {
@@ -485,7 +528,9 @@ describe("the Profile section of a member's page", () => {
     );
     const colours = await screen.findByRole("radiogroup", { name: "Colour" });
     expect(within(colours).getByRole("radio", { name: "Pink" })).toBeChecked();
-    expect(screen.queryByLabelText("Email address")).toBeNull();
+    // Only the details: the email, language and time zone are the member's own to change.
+    expect(screen.queryByRole("region", { name: "Email" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Language and time zone" })).toBeNull();
     expect(screen.queryByLabelText("Language")).toBeNull();
     expect(screen.queryByLabelText("Time zone")).toBeNull();
 

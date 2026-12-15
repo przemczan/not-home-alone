@@ -1,8 +1,14 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** The setup key a new authenticator app's QR code panel shows, as a member types it into the app. */
-export async function readSetupKey(scope: Page | Locator): Promise<string> {
-  const key = scope.getByRole("group", { name: "Klucz konfiguracji" }).locator("code");
+/**
+ * The setup key a new authenticator app's QR code panel shows, as a member types it into the app,
+ * under its label: "Klucz konfiguracji" when setting up, another in Account › Sign-in methods.
+ */
+export async function readSetupKey(
+  scope: Page | Locator,
+  label = "Klucz konfiguracji",
+): Promise<string> {
+  const key = scope.getByRole("group", { name: label }).locator("code");
   await expect(key).toHaveText(/^[A-Z2-7]{16,}$/);
   return (await key.textContent()) ?? "";
 }

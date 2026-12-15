@@ -48,7 +48,7 @@ test("a Parent gives a Child a task, who sees it live, is notified, ticks a step
     const rows = child.getByRole("list", { name: "Notifications" }).getByRole("listitem");
     await expect(rows.first()).toContainText(`${parentName} gave you a task`);
     await expect(rows.first()).toContainText(title);
-    await rows.first().getByRole("button").click();
+    await rows.first().getByRole("link").click();
     await expect(child).toHaveURL(/\/tasks\/[^/]+$/);
     await expect(child.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   });

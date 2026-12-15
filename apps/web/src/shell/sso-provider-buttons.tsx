@@ -1,6 +1,6 @@
 import type { EnabledSsoProvider } from "@nothomealone/contracts";
 import { Button } from "@nothomealone/design-system";
-import { useTranslation } from "react-i18next";
+import { OrLine } from "./signed-out-card.tsx";
 
 interface SsoProviderButtonsProps {
   readonly providers: readonly EnabledSsoProvider[];
@@ -9,7 +9,7 @@ interface SsoProviderButtonsProps {
   /** The provider being started, whose button spins; the others wait. */
   readonly pendingId: string | undefined;
   readonly disabled?: boolean;
-  /** Whether an "or" leads them, after a form. */
+  /** Whether an "or" leads them, after a form; not inside `SignedOutAlternatives`, which has its own. */
   readonly divider?: boolean;
   readonly onPick: (provider: EnabledSsoProvider) => void;
 }
@@ -26,17 +26,9 @@ export function SsoProviderButtons({
   divider = true,
   onPick,
 }: SsoProviderButtonsProps) {
-  const { t } = useTranslation("accounts");
   if (providers.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-3">
-      {divider ? (
-        <p className="m-0 flex items-center gap-3 type-body-sm text-subtle-foreground">
-          <span aria-hidden="true" className="h-px flex-1 bg-border" />
-          {t("sso.or")}
-          <span aria-hidden="true" className="h-px flex-1 bg-border" />
-        </p>
-      ) : null}
+  const buttons = (
+    <div className="flex flex-col gap-2">
       {providers.map((provider) => (
         <Button
           key={provider.id}
@@ -52,6 +44,13 @@ export function SsoProviderButtons({
           {label(provider)}
         </Button>
       ))}
+    </div>
+  );
+  if (!divider) return buttons;
+  return (
+    <div className="flex flex-col gap-3">
+      <OrLine />
+      {buttons}
     </div>
   );
 }

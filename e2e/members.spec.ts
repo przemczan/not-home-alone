@@ -64,7 +64,7 @@ test("an admin invites a Parent, who joins from the link, then marks them admin"
       await invitee.goto(invitationLink);
       await expect(invitee.getByRole("heading", { name: "Dołącz do rodziny" })).toBeVisible();
       await expect(invitee.getByText("Dołączasz jako Rodzic.")).toBeVisible();
-      await expect(invitee.getByText(`Rodzina: ${FAMILY_NAME}`)).toBeVisible();
+      await expect(invitee.getByText(FAMILY_NAME, { exact: true })).toBeVisible();
       // The token is read, then cleared from the address, so it isn't left in the history.
       await expect(invitee).toHaveURL(`${ORIGIN}/join`);
       await expectTouchFriendly(invitee);
@@ -114,10 +114,12 @@ test("an admin invites a Parent, who joins from the link, then marks them admin"
       await expect(invitee.getByRole("tab", { name: /^Zaproszenia/ })).toHaveCount(0);
       await invitee.getByRole("link", { name: "Dodaj klucz dostępu lub aplikację" }).click();
       await expect(invitee).toHaveURL(`${ORIGIN}/account/sign-in-methods`);
-      await invitee.getByRole("button", { name: "Dodaj aplikację uwierzytelniającą" }).click();
-      const { code } = await nextTotpCode(await readSetupKey(invitee), null);
-      await enterCode(invitee, "Kod z aplikacji", code);
       await invitee.getByRole("button", { name: "Dodaj aplikację", exact: true }).click();
+      const dialog = invitee.getByRole("dialog", { name: "Dodaj aplikację uwierzytelniającą" });
+      const setupKey = await readSetupKey(dialog, "Nie możesz zeskanować? Wpisz ten klucz");
+      const { code } = await nextTotpCode(setupKey, null);
+      await enterCode(dialog, "Wpisz kod, który pokazuje", code);
+      await dialog.getByRole("button", { name: "Dodaj aplikację", exact: true }).click();
       await saveRecoveryCodes(invitee, "Gotowe");
     });
 
@@ -219,7 +221,7 @@ test("a Parent gives their Child a one-time password, which the Child replaces b
 
       // Done, the other pages open again.
       await child.goto("/account/sessions");
-      await expect(child.getByRole("heading", { name: "Sesje", level: 1 })).toBeVisible();
+      await expect(child.getByRole("heading", { name: "Konto", level: 1 })).toBeVisible();
     });
   } finally {
     await childContext.close();

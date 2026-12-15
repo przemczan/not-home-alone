@@ -83,7 +83,7 @@ test("`pnpm reset-admin` signs a locked-out admin out, and its link sets a new p
     await expect(device.getByRole("heading", { name: "Ustaw nowe hasło" })).toBeVisible();
     await expect(device).toHaveURL(`${ORIGIN}/setup`);
     await expectTouchFriendly(device);
-    await expect(device.getByText("Krok 1 z 2")).toBeVisible();
+    await expect(device.getByText("Krok 1 z 2 · Twoje hasło")).toBeVisible();
     await device.getByLabel("Hasło", { exact: true }).fill(`e2e ${randomUUID()}`);
     await device.getByRole("button", { name: "Dalej" }).click();
     await expect(

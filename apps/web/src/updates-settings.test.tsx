@@ -438,7 +438,7 @@ describe("Settings › Updates", () => {
     await user.click(await screen.findByRole("button", { name: "Install update" }));
     const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
     expect(
       await screen.findByRole("progressbar", { name: "Step 1 of 5: Downloading" }),

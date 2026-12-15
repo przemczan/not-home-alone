@@ -32,7 +32,7 @@ describe("joining by an invitation", () => {
         "You're joining as a Child. Choose your username and your name, then a passkey or a password.",
       ),
     ).toBeVisible();
-    expect(screen.getByText("Family: Kowalscy")).toBeVisible();
+    expect(screen.getByText("Kowalscy")).toBeVisible();
     expect(window.location.hash).toBe("");
     expect(calls.find((call) => call.path === "/api/v1/invitations/inspect")?.body).toEqual({
       token: "invite-token",
@@ -51,7 +51,7 @@ describe("joining by an invitation", () => {
     await user.type(screen.getByLabelText("Password"), "blue kite over the river");
     await user.click(screen.getByRole("button", { name: "Join" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Today" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/");
     expect(calls.find((call) => call.path === "/api/v1/invitations/accept")?.body).toEqual({
       token: "invite-token",

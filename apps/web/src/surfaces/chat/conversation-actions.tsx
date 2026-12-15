@@ -6,6 +6,7 @@ import {
   Button,
   Dialog,
   Drawer,
+  FormDialog,
   Icon,
   IconButton,
   Input,
@@ -15,7 +16,7 @@ import {
   useMediaQuery,
 } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import { useId, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useAddMembers,
@@ -234,7 +235,7 @@ function ActionsSheet({
   );
 }
 
-/** A room's new name; rendered only while open, starting from its name now. */
+/** A room's new name, in a FormDialog; rendered only while open, starting from its name now. */
 function RenameDialog({
   conversation,
   onClose,
@@ -243,13 +244,11 @@ function RenameDialog({
   readonly onClose: () => void;
 }) {
   const { t } = useTranslation("chat");
-  const formId = useId();
   const [name, setName] = useState(conversation.name ?? "");
   const [needsName, setNeedsName] = useState(false);
   const rename = useRenameConversation(conversation.id);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     const trimmed = name.trim();
     if (trimmed === "") {
       setNeedsName(true);
@@ -259,39 +258,34 @@ function RenameDialog({
   }
 
   return (
-    <Dialog
+    <FormDialog
       open
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
       title={t("rename.title")}
+      primary={{ label: t("rename.save"), loading: rename.isPending }}
+      cancelLabel={t("dialog.cancel")}
       closeLabel={t("dialog.close")}
-      onClose={onClose}
-      actions={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {t("dialog.cancel")}
-          </Button>
-          <Button type="submit" form={formId} loading={rename.isPending}>
-            {t("rename.save")}
-          </Button>
-        </>
-      }
-    >
-      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Input
-          label={t("new.name")}
-          autoComplete="off"
-          maxLength={ROOM_NAME_MAX_LENGTH}
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-            setNeedsName(false);
-          }}
-        />
-        {needsName ? <Alert tone="danger">{t("new.needsName")}</Alert> : null}
-        {rename.isError ? (
+      error={
+        rename.isError ? (
           <Alert tone="danger">{t(commonErrorKey(rename.error), { ns: "common" })}</Alert>
-        ) : null}
-      </form>
-    </Dialog>
+        ) : null
+      }
+      onSubmit={submit}
+    >
+      <Input
+        label={t("new.name")}
+        autoComplete="off"
+        maxLength={ROOM_NAME_MAX_LENGTH}
+        value={name}
+        error={needsName ? t("new.needsName") : undefined}
+        onChange={(event) => {
+          setName(event.target.value);
+          setNeedsName(false);
+        }}
+      />
+    </FormDialog>
   );
 }
 

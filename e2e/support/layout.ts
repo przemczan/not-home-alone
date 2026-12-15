@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** Below this width the app lays out for a phone (the shell's `md` breakpoint). */
 const PHONE_WIDTH_BELOW = 768;
@@ -32,6 +32,150 @@ export async function expectFormOpensForTheWidth(page: Page, form: Locator): Pro
     expect(box.y + box.height, "the dialog's foot").toBeLessThan(viewport.height);
     expect(box.width, "the dialog's width").toBeLessThanOrEqual(560);
   }
+}
+
+export interface ConsistentScreenOptions {
+  /**
+   * Whether the page's h1 must sit where the first such page measured it in this Playwright
+   * project: true for signed-in pages, whose header is in one place at a given viewport.
+   */
+  readonly sameHeaderPosition?: boolean;
+}
+
+/** The h1's top the first signed-in page measured, by Playwright project. */
+const headerTops = new Map<string, number>();
+
+/**
+ * Checks the screen against the consistency rules (docs/design-system/research/remaining-screens.html
+ * › The consistency pass): every visible control shows the pointer cursor, or not-allowed while
+ * disabled; there is exactly one visible h1, on signed-in pages at the same y as every other's;
+ * then everything expectTouchFriendly checks.
+ */
+export async function expectConsistentScreen(
+  page: Page,
+  options: ConsistentScreenOptions = {},
+): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+  const cursors = await page.evaluate(cursorFailures);
+  expect(cursors, `cursors at ${page.url()}`).toEqual([]);
+
+  const headings = await page.evaluate(visibleHeadingTops);
+  expect(headings, `visible h1 at ${page.url()}`).toHaveLength(1);
+  const [top] = headings;
+  if (options.sameHeaderPosition === true && top !== undefined) {
+    const project = test.info().project.name;
+    const first = headerTops.get(project);
+    if (first === undefined) headerTops.set(project, top);
+    else
+      expect(
+        Math.abs(top - first),
+        `the h1's top at ${page.url()}: ${String(top)}px, first ${String(first)}px`,
+      ).toBeLessThanOrEqual(1);
+  }
+
+  await expectTouchFriendly(page);
+}
+
+/** Runs in the page: the top of each visible h1. Self-contained, as it is serialised. */
+function visibleHeadingTops(): number[] {
+  // A page's h1 under an open dialog, which hides the page from assistive technology, still shows.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- page.evaluate sends this function alone.
+  function isShown(element: Element): boolean {
+    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const box = element.getBoundingClientRect();
+    return box.width > 1 && box.height > 1 && box.right > 0 && box.left < window.innerWidth;
+  }
+  // Measured from the top of <main>, under the phone's app bar: a page full screen on a phone (an
+  // open chat conversation) has no app bar, and its title row sits as far below the top.
+  const mainTop = document.querySelector("main")?.getBoundingClientRect().top ?? 0;
+  return [...document.querySelectorAll("h1")]
+    .filter((heading) => isShown(heading))
+    .map((heading) => Math.round((heading.getBoundingClientRect().top - mainTop) * 10) / 10);
+}
+
+/** Runs in the page: each visible control whose cursor is wrong. Self-contained, as it is serialised. */
+function cursorFailures(): string[] {
+  const CLICKABLE = [
+    "a[href]",
+    "button",
+    "[role=tab]",
+    "[role=switch]",
+    "[role=checkbox]",
+    "[role=radio]",
+    "[role=menuitem]",
+    "summary",
+    "label[for]",
+  ].join(",");
+
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- page.evaluate sends this function alone.
+  function isShown(element: Element): boolean {
+    if (element.closest("[aria-hidden=true], [inert]") !== null) return false;
+    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const box = element.getBoundingClientRect();
+    return box.width > 1 && box.height > 1 && box.right > 0 && box.left < window.innerWidth;
+  }
+
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- page.evaluate sends this function alone.
+  function isTextEntry(element: Element | null): boolean {
+    if (element === null) return false;
+    if (element instanceof HTMLTextAreaElement) return true;
+    if (element instanceof HTMLElement && element.isContentEditable) return true;
+    return (
+      element instanceof HTMLInputElement &&
+      ![
+        "checkbox",
+        "radio",
+        "button",
+        "submit",
+        "reset",
+        "file",
+        "range",
+        "color",
+        "image",
+      ].includes(element.type)
+    );
+  }
+
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- page.evaluate sends this function alone.
+  function isDisabled(element: Element): boolean {
+    if (element.matches(":disabled")) return true;
+    if (element.closest("[aria-disabled=true]") !== null) return true;
+    return element.closest("fieldset:disabled") !== null;
+  }
+
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- page.evaluate sends this function alone.
+  function describe(element: Element): string {
+    const tag = element.tagName.toLowerCase();
+    const role = element.getAttribute("role");
+    const name =
+      element.getAttribute("aria-label") ??
+      (element.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+    return `<${tag}${role === null ? "" : ` role=${role}`}> "${name}"`;
+  }
+
+  const failures: string[] = [];
+  for (const element of document.querySelectorAll(CLICKABLE)) {
+    if (!isShown(element) || isTextEntry(element)) continue;
+    if (element instanceof HTMLLabelElement) {
+      // `control` is only a labelable element: a rich text editor's contenteditable is found by id.
+      const control =
+        element.control ??
+        (element.htmlFor === "" ? null : document.getElementById(element.htmlFor)) ??
+        element.querySelector("input, textarea, select");
+      // A text field's label leads to it, and keeps its own cursor; so does a select's.
+      if (isTextEntry(control) || control instanceof HTMLSelectElement) continue;
+    }
+    const cursor = getComputedStyle(element).cursor;
+    const expected = isDisabled(element) ? "not-allowed" : "pointer";
+    if (cursor !== expected) {
+      failures.push(`${describe(element)} has cursor ${cursor}, not ${expected}`);
+    }
+  }
+  return failures;
 }
 
 interface LayoutLimits {

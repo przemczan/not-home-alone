@@ -162,7 +162,7 @@ describe("Account › Notifications › settings", () => {
     await user.type(to, "06:30");
     await user.click(screen.getByRole("button", { name: "Save quiet hours" }));
 
-    expect(await screen.findByText("Quiet hours saved")).toBeVisible();
+    expect(await screen.findByText("Quiet hours saved.")).toBeVisible();
     expect(calls.filter((call) => call.path === quietHoursUrl).at(-1)?.body).toEqual({
       enabled: true,
       from: "22:00",

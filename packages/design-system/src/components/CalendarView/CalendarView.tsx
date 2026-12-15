@@ -504,7 +504,8 @@ export function CalendarView({
             ),
         );
       },
-      dayCellTopClass: cn("flex justify-end", compact ? "p-0.5" : "px-1.5 pt-1.5 pb-0.5"),
+      // The compact month's link fills its cell, so a phone's seventh of the width is still 44px.
+      dayCellTopClass: cn("flex justify-end", compact ? "p-0" : "px-1.5 pt-1.5 pb-0.5"),
       dayCellBottomClass: cn("min-h-1"),
       fillerClass: cn("border border-border"),
 
@@ -515,13 +516,14 @@ export function CalendarView({
           toneOf(info),
         ),
       eventContent: renderEvent,
-      rowEventClass: cn("mx-0.5 mb-px"),
+      // A month's event and its "+N more" are 44px rows, as every tappable row is (decision 0006).
+      rowEventClass: cn("mx-0.5 mb-px min-h-row items-center"),
       columnEventClass: cn("ring-1 ring-card"),
 
       moreLinkClass: cn(
         "cursor-pointer rounded-xs text-muted-foreground transition-colors duration-fast ease-out hover:bg-accent hover:text-foreground focus-ring-inset",
       ),
-      rowMoreLinkClass: cn("mx-0.5 px-1.5 type-body-sm"),
+      rowMoreLinkClass: cn("mx-0.5 flex min-h-row items-center px-1.5 type-body-sm"),
       columnMoreLinkClass: cn("bg-muted px-1 type-body-sm ring-1 ring-card"),
       popoverClass: cn(
         "min-w-56 overflow-hidden rounded-lg border border-border bg-popover text-foreground shadow-lg",

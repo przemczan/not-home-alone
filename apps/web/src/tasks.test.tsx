@@ -190,7 +190,7 @@ describe("the tasks screen", () => {
     const { user } = renderApp("/tasks", surfaces);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Tasks" })).toBeVisible();
-    const tabs = within(screen.getByRole("tablist", { name: "Which tasks" }));
+    const tabs = within(await screen.findByRole("tablist", { name: "Which tasks" }));
     expect(tabs.getByRole("tab", { name: "My tasks" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByRole("link", { name: /^Feed the cat/ })).toHaveAttribute(
       "href",

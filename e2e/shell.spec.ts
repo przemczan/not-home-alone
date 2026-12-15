@@ -18,9 +18,12 @@ test("a client path the server doesn't know falls back to the shell", async ({ b
 
   await page.goto("/no/such/page");
 
-  await expect(page.getByRole("heading", { name: "Nie ma takiej strony" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Nie znaleziono strony" }),
+  ).toBeVisible();
+  await expect(page.getByText("Nie ma takiej strony")).toBeVisible();
   await expectTouchFriendly(page);
-  await page.getByRole("link", { name: "Przejdź na stronę główną" }).click();
+  await page.getByRole("link", { name: "Przejdź do ekranu Dziś" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 

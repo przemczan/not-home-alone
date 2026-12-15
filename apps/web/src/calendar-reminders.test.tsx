@@ -248,14 +248,15 @@ describe("My reminders on the event's screen", () => {
     const block = await myReminders();
 
     await user.click(await within(block).findByRole("button", { name: "Change" }));
-    // The editor starts from the reminders the member gets now.
-    expect(within(block).getByLabelText("Reminder 1")).toHaveDisplayValue("1 hour before");
-    await user.click(within(block).getByRole("button", { name: "Add a reminder" }));
-    await user.click(within(block).getByRole("button", { name: "Add a reminder" }));
-    expect(within(block).queryByRole("button", { name: "Add a reminder" })).toBeNull();
-    await user.selectOptions(within(block).getByLabelText("Reminder 2"), "1 day before");
-    await user.selectOptions(within(block).getByLabelText("Reminder 3"), "At start");
-    await user.click(within(block).getByRole("button", { name: "Save" }));
+    // The editor opens in a FormDialog, starting from the reminders the member gets now.
+    const editor = await screen.findByRole("dialog", { name: "Change my reminders" });
+    expect(within(editor).getByLabelText("Reminder 1")).toHaveDisplayValue("1 hour before");
+    await user.click(within(editor).getByRole("button", { name: "Add a reminder" }));
+    await user.click(within(editor).getByRole("button", { name: "Add a reminder" }));
+    expect(within(editor).queryByRole("button", { name: "Add a reminder" })).toBeNull();
+    await user.selectOptions(within(editor).getByLabelText("Reminder 2"), "1 day before");
+    await user.selectOptions(within(editor).getByLabelText("Reminder 3"), "At start");
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
 
     expect(
       await within(block).findByText("Your reminders: 1 hour before, 1 day before, at start"),
@@ -266,6 +267,9 @@ describe("My reminders on the event's screen", () => {
     });
     expect(put?.query.toString()).toBe("");
     expect(within(block).getByRole("button", { name: "Use my default" })).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Change my reminders" })).toBeNull();
+    });
   });
 
   it("turns the reminders off, then takes the member back to their default", async () => {
@@ -330,17 +334,18 @@ describe("My reminders on the event's screen", () => {
 
     expect(await within(block).findByText("Birthday default: on the day at 08:00")).toBeVisible();
     await user.click(within(block).getByRole("button", { name: "Change" }));
-    const day = within(block).getByLabelText("Reminder 1");
+    const editor = await screen.findByRole("dialog", { name: "Change my reminders" });
+    const day = within(editor).getByLabelText("Reminder 1");
     expect(
       within(day)
         .getAllByRole("option")
         .map((option) => option.textContent),
     ).toEqual(["On the day", "1 day before", "2 days before", "1 week before"]);
     await user.selectOptions(day, "1 week before");
-    const time = within(block).getByLabelText("Reminder 1: at");
+    const time = within(editor).getByLabelText("Reminder 1: at");
     await user.clear(time);
     await user.type(time, "09:15");
-    await user.click(within(block).getByRole("button", { name: "Save" }));
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
 
     expect(await within(block).findByText("Your reminders: 1 week before at 09:15")).toBeVisible();
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({

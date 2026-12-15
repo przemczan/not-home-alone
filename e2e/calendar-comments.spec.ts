@@ -71,7 +71,7 @@ test("a Parent mentions a Child in a repeating event's comment, who sees it live
       .filter({ hasText: title });
     await expect(row).toContainText(`${parentName} mentioned you`);
     await expect(row).toContainText(`In the event "${title}"`);
-    await row.getByRole("button").click();
+    await row.getByRole("link").click();
     await expect(child).toHaveURL(new RegExp(`${eventPath}(\\?.*)?$`));
     await expect(child.getByRole("heading", { name: title, level: 1 })).toBeVisible();
     await expect(commentRow(child, question)).toBeVisible();
@@ -95,7 +95,7 @@ test("a Parent mentions a Child in a repeating event's comment, who sees it live
     );
     await child.getByRole("link", { name: /^Notifications/ }).click();
     // The mention was the Child's one notification, so the list is empty once it is withdrawn.
-    await expect(child.getByText("No notifications yet.", { exact: false })).toBeVisible();
+    await expect(child.getByText("No notifications yet", { exact: true })).toBeVisible();
     await expect(child.getByRole("list", { name: "Notifications" })).toHaveCount(0);
   });
 });

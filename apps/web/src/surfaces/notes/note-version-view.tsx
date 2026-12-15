@@ -29,7 +29,7 @@ import { useMemberName } from "./use-member-name.ts";
  * One version of a note from its history, read-only: its title, its text and its checklist, ticked
  * items ticked. A member who may edit the note restores it, unless it is the current one; the note
  * then opens. Beside the versions it is a card with its number and who saved it; on its own page,
- * as on phones, those head the page under `eyebrow`.
+ * as on phones, those head the page beside `back`.
  */
 export function NoteVersionView({
   noteId,
@@ -46,8 +46,8 @@ export function NoteVersionView({
   /** The newest version's number, once the history loads. */
   readonly currentNumber: number | undefined;
   readonly canRestore: boolean;
-  /** On its own page: the back link heading it. Beside the versions when left out. */
-  readonly page?: { readonly eyebrow: ReactNode };
+  /** On its own page: the way back, at the start of its title row. Beside the versions when left out. */
+  readonly page?: { readonly back: ReactNode };
 }) {
   const { t } = useTranslation("notes");
   const version = useNoteVersion(noteId, versionId);
@@ -98,7 +98,7 @@ export function NoteVersionView({
   return (
     <>
       <PageHeader
-        eyebrow={page.eyebrow}
+        back={page.back}
         title={label ?? t("history.title")}
         description={saved === null ? undefined : <span className="flex flex-col">{saved}</span>}
       />

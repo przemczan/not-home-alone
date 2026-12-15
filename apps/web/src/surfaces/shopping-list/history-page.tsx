@@ -76,7 +76,7 @@ export function HistoryPage() {
     <PageLayout
       header={
         <PageHeader
-          eyebrow={<BackLink />}
+          back={<BackLink />}
           title={t("history.title")}
           description={t("history.description")}
         />

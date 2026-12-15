@@ -69,7 +69,10 @@ function TimeZoneNote() {
         ? t("reminderSetting.timeZone")
         : // A zone as people read it: `America/New York`, not `America/New_York`.
           t("reminderSetting.timeZoneNamed", { zone: zone.replaceAll("_", " ") })}{" "}
-      <Link to="/account/profile" className="text-indicator underline hover:text-foreground">
+      <Link
+        to="/account/profile"
+        className="relative cursor-pointer text-indicator underline hit-area hover:text-foreground"
+      >
         {t("reminderSetting.changeTimeZone")}
       </Link>
     </>

@@ -56,6 +56,7 @@ function deletedListQueries(event: LiveEvent): readonly QueryKey[] {
 export const shoppingListSurface: WebSurface = {
   key: SHOPPING_LIST_MODULE_KEY,
   navLabelKey: `${SHOPPING_LIST_MODULE_KEY}:name`,
+  summaryKey: `${SHOPPING_LIST_MODULE_KEY}:summary`,
   navIcon: "shopping-cart",
   routes: (parent) => {
     const listsRoute = createRoute({

@@ -57,7 +57,7 @@ test("a Child sees the birthday a Parent set in their profile, which opens the p
     await parent.getByLabel("Month", { exact: true }).selectOption(String(born.getUTCMonth() + 1));
     await parent.getByLabel("Year (optional)").fill(String(born.getUTCFullYear() - 8));
     await parent.getByRole("button", { name: "Save changes" }).click();
-    await expect(parent.getByText("Profile saved")).toBeVisible();
+    await expect(parent.getByText("Changes saved.")).toBeVisible();
   });
 
   // The Child's own events alone, so another test's events never fill today's cell.

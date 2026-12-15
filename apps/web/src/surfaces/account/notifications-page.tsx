@@ -1,11 +1,10 @@
 import { problemTypes } from "@nothomealone/contracts";
-import { Alert, PageHeader, PageLayout, Switch } from "@nothomealone/design-system";
+import { Alert, Card, Section } from "@nothomealone/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ApiProblem, ServerUnreachable } from "../../api/client.ts";
 import { useWebPush, webPushQueryKey } from "../../api/web-push.ts";
-import { SectionGroup } from "../../shell/action-section.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import {
   PushPermissionNotGranted,
@@ -16,7 +15,8 @@ import {
   type PushSupport,
 } from "../../shell/push-device.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
-import { NotificationSettingsSections } from "./notification-settings-sections.tsx";
+import { AccountLayout } from "./account-layout.tsx";
+import { NotificationSettingsSections, SwitchRow } from "./notification-settings-sections.tsx";
 
 /**
  * Account › Notifications: how the member is told about what needs their attention. One section
@@ -30,11 +30,10 @@ export function NotificationSettingsPage({
 }) {
   const { t } = useTranslation("notifications");
   return (
-    <PageLayout width="narrow">
-      <PageHeader title={t("settings.title")} description={t("settings.intro")} />
+    <AccountLayout current="notifications" intro={t("settings.intro")}>
       <PushSection />
       <NotificationSettingsSections surfaces={surfaces} />
-    </PageLayout>
+    </AccountLayout>
   );
 }
 
@@ -156,25 +155,19 @@ function PushSection() {
   }
 
   return (
-    <SectionGroup
-      title={t("settings.push.title")}
-      after={
-        <>
-          {webPush.isError ? <Alert tone="danger">{t("settings.push.loadFailed")}</Alert> : null}
-          {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
-        </>
-      }
-    >
-      <div className="flex min-h-row min-w-0 items-center px-4 py-1">
-        <Switch
-          label={<span className="break-words">{t("settings.push.label")}</span>}
+    <Section title={t("settings.push.title")}>
+      <Card padding="none">
+        <SwitchRow
+          label={t("settings.push.label")}
           description={hint ?? t(on ? "settings.push.on" : "settings.push.off")}
           checked={on}
           disabled={!usable || pending}
           onChange={change}
-          className="min-w-0"
+          className="rounded-lg"
         />
-      </div>
-    </SectionGroup>
+      </Card>
+      {webPush.isError ? <Alert tone="danger">{t("settings.push.loadFailed")}</Alert> : null}
+      {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
+    </Section>
   );
 }

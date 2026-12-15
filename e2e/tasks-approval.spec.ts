@@ -69,7 +69,7 @@ test("a Child's task with points waits for a Parent, who approves one, sends ano
       .filter({ hasText: approved });
     await expect(row).toContainText(`${childName} finished a task`);
     await expect(row).toContainText(`${approved} is waiting for your approval, for 10 points`);
-    await row.getByRole("button").click();
+    await row.getByRole("link").click();
     await expect(parent.getByRole("heading", { name: approved, level: 1 })).toBeVisible();
     await expect(parent.getByText("Waiting for approval")).toBeVisible();
 

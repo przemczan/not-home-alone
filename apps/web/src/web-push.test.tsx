@@ -4,7 +4,7 @@ import {
   type PushSubscriptionJson,
   type WebPush,
 } from "@nothomealone/contracts";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { reconcile, turnOn } from "./shell/push-device.ts";
 import { registerServiceWorker } from "./shell/service-worker.ts";
@@ -157,7 +157,12 @@ describe("Account › Notifications", () => {
     await user.click(await screen.findByRole("button", { name: "Account: Anna" }));
     await user.click(await screen.findByRole("menuitem", { name: "Notifications" }));
 
-    expect(await screen.findByRole("heading", { name: "Notifications", level: 1 })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Account", level: 1 })).toBeVisible();
+    const tabs = screen.getByRole("navigation", { name: "Account sections" });
+    expect(within(tabs).getByRole("link", { name: "Notifications" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(router.state.location.pathname).toBe("/account/notifications");
     expect(screen.getByRole("heading", { name: "Push on this device", level: 2 })).toBeVisible();
   });

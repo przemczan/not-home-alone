@@ -1,5 +1,6 @@
 {
   "name": "Rewards",
+  "summary": "Points from tasks, spent on rewards.",
   "unknownMember": "someone no longer in the family",
   "tabs": {
     "rewards": "Rewards",

@@ -61,6 +61,7 @@ import {
   MessageQuote,
   PageHeader,
   PageLayout,
+  PageNoticeProvider,
   Pagination,
   PasswordInput,
   ProgressBar,
@@ -538,10 +539,17 @@ const cases: Readonly<Record<string, Case>> = {
       <PageHeader
         title="Users"
         description="Everyone"
-        eyebrow="Admin"
+        back={<IconButtonLink href="/" label="Admin" icon={<Icon name="arrow-left" />} />}
         meta="3"
         actions={<Button>New</Button>}
       />
+    ),
+  },
+  PageNoticeProvider: {
+    element: (
+      <PageNoticeProvider notice={<Alert tone="warning">Add a second step</Alert>}>
+        <PageHeader title="Users" />
+      </PageNoticeProvider>
     ),
   },
   PasswordInput: {

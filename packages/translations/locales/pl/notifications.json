@@ -10,8 +10,13 @@
     "title": "Powiadomienia",
     "markAllRead": "Oznacz wszystkie jako przeczytane",
     "loadMore": "Pokaż więcej",
-    "empty": "Nie masz jeszcze powiadomień. Gdy coś będzie wymagać Twojej uwagi, pojawi się tutaj.",
-    "loadFailed": "Nie udało się wczytać powiadomień. Spróbuj ponownie.",
+    "loadMoreFailed": "Nie udało się wczytać starszych powiadomień. Spróbuj ponownie.",
+    "empty": "Nie masz jeszcze powiadomień",
+    "emptyBody": "Gdy coś będzie wymagać Twojej uwagi, pojawi się tutaj.",
+    "loadFailed": "Nie udało się wczytać powiadomień.",
+    "loading": "Wczytywanie powiadomień",
+    "slow": "To trwa dłużej niż zwykle.",
+    "tryAgain": "Spróbuj ponownie",
     "unread": "Nieprzeczytane",
     "markReadFailed": "Nie udało się oznaczyć powiadomienia jako przeczytanego. Spróbuj ponownie."
   },
@@ -38,7 +43,6 @@
     "body": "Codzienna kopia i jej kopia poza serwerem udały się."
   },
   "settings": {
-    "title": "Powiadomienia",
     "intro": "Jak aplikacja daje Ci znać, że coś wymaga Twojej uwagi.",
     "push": {
       "title": "Powiadomienia push na tym urządzeniu",
@@ -54,7 +58,8 @@
       "browserFailed": "Przeglądarka nie włączyła powiadomień push. Spróbuj ponownie.",
       "loadFailed": "Nie udało się wczytać ustawień powiadomień push. Spróbuj ponownie."
     },
-    "loadFailed": "Nie udało się wczytać ustawień powiadomień. Spróbuj ponownie.",
+    "loadFailed": "Nie udało się wczytać ustawień powiadomień.",
+    "loading": "Wczytywanie ustawień powiadomień",
     "quietHours": {
       "title": "Godziny ciszy",
       "label": "Godziny ciszy",
@@ -63,7 +68,7 @@
       "from": "Od",
       "to": "Do",
       "save": "Zapisz godziny ciszy",
-      "saved": "Zapisano godziny ciszy",
+      "saved": "Zapisano godziny ciszy.",
       "sameTimes": "Godziny „Od” i „Do” nie mogą być takie same.",
       "invalidTime": "Wpisz godzinę, np. 22:00.",
       "timeZone": "Według Twojej strefy czasowej ({{zone}}).",

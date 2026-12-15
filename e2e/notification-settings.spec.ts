@@ -25,9 +25,12 @@ test("an admin's own time zone, settings per type and quiet hours are kept, and 
 
     await test.step("the admin picks their own time zone in their profile", async () => {
       await admin.goto("/account/profile");
-      await admin.getByLabel("Strefa czasowa").selectOption(OWN_TIME_ZONE);
-      await admin.getByRole("button", { name: "Zapisz zmiany" }).click();
-      await expect(admin.getByText("Profil zapisany")).toBeVisible();
+      await admin.getByLabel("Strefa czasowa", { exact: true }).selectOption(OWN_TIME_ZONE);
+      await admin
+        .getByRole("region", { name: "Język i strefa czasowa" })
+        .getByRole("button", { name: "Zapisz zmiany" })
+        .click();
+      await expect(admin.getByText("Zmiany zapisane.")).toBeVisible();
     });
 
     await test.step("they turn the in-app list off for admin resets and set quiet hours", async () => {
@@ -43,7 +46,7 @@ test("an admin's own time zone, settings per type and quiet hours are kept, and 
       await admin.getByLabel("Od", { exact: true }).fill("21:30");
       await admin.getByLabel("Do", { exact: true }).fill("06:45");
       await admin.getByRole("button", { name: "Zapisz godziny ciszy" }).click();
-      await expect(admin.getByText("Zapisano godziny ciszy")).toBeVisible();
+      await expect(admin.getByText("Zapisano godziny ciszy.")).toBeVisible();
     });
 
     await test.step("after a reload all three are kept", async () => {
@@ -62,7 +65,7 @@ test("an admin's own time zone, settings per type and quiet hours are kept, and 
       );
 
       await admin.goto("/account/profile");
-      await expect(admin.getByLabel("Strefa czasowa")).toHaveValue(OWN_TIME_ZONE);
+      await expect(admin.getByLabel("Strefa czasowa", { exact: true })).toHaveValue(OWN_TIME_ZONE);
     });
 
     // The command is its own process, with the same settings gate as the server's.

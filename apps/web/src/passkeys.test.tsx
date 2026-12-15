@@ -324,13 +324,16 @@ describe("Account › Sign-in methods › Passkeys", () => {
     const { user } = renderApp("/account/sign-in-methods");
 
     await user.click(await screen.findByRole("button", { name: "Add passkey" }));
-    const name = screen.getByLabelText("Name");
+    const dialog = await screen.findByRole("dialog", { name: "Add a passkey" });
+    const name = within(dialog).getByLabelText("Name");
     expect(name).toHaveValue("Passkey");
     await user.clear(name);
     await user.type(name, "Laptop");
-    await user.click(screen.getByRole("button", { name: "Create passkey" }));
+    await user.click(within(dialog).getByRole("button", { name: "Create passkey" }));
 
-    const list = await screen.findByRole("list", { name: "Your recovery codes" });
+    // An admin's first passkey goes straight on to their recovery codes.
+    const codes = await screen.findByRole("dialog", { name: "Save your recovery codes" });
+    const list = within(codes).getByRole("list", { name: "Your recovery codes" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(10);
     expect(webAuthn.startRegistration).toHaveBeenCalledWith({
       optionsJSON: creationOptions.options,
@@ -342,7 +345,7 @@ describe("Account › Sign-in methods › Passkeys", () => {
 
     const passkeys = screen.getByRole("list", { name: "Passkeys" });
     expect(within(passkeys).getByText("Laptop")).toBeVisible();
-    expect(await screen.findByText("10 of 10 recovery codes left.")).toBeVisible();
+    expect(await screen.findByText("10 of 10 left")).toBeVisible();
   });
 
   it("keeps the form when the member cancels the browser's prompt, and says why it failed", async () => {
@@ -357,15 +360,38 @@ describe("Account › Sign-in methods › Passkeys", () => {
     const { user } = renderApp("/account/sign-in-methods");
 
     await user.click(await screen.findByRole("button", { name: "Add passkey" }));
-    await user.click(screen.getByRole("button", { name: "Create passkey" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a passkey" });
+    await user.click(within(dialog).getByRole("button", { name: "Create passkey" }));
     await vi.waitFor(() => {
       expect(webAuthn.startRegistration).toHaveBeenCalledTimes(1);
     });
-    expect(screen.getByLabelText("Name")).toBeVisible();
+    expect(await within(dialog).findByRole("button", { name: "Create passkey" })).toBeEnabled();
+    expect(within(dialog).getByLabelText("Name")).toBeVisible();
     expect(bodiesTo(calls, "/api/v1/account/passkeys")).toEqual([]);
 
-    await user.click(screen.getByRole("button", { name: "Create passkey" }));
-    expect(await screen.findByText("That passkey is already added to your account.")).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "Create passkey" }));
+    expect(
+      await within(dialog).findByText("That passkey is already added to your account."),
+    ).toBeVisible();
+  });
+
+  it("says it waits for the device while the browser's prompt is open", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs({ isAdmin: false }),
+      [`GET ${methodsUrl}`]: () => withPasskeys([laptop]),
+      "POST /api/v1/account/passkeys/options": () => creationOptions,
+    });
+    webAuthn.startRegistration.mockReturnValueOnce(new Promise(ignore));
+    const { user } = renderApp("/account/sign-in-methods");
+
+    await user.click(await screen.findByRole("button", { name: "Add passkey" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a passkey" });
+    await user.click(within(dialog).getByRole("button", { name: "Create passkey" }));
+
+    expect(
+      await within(dialog).findByRole("button", { name: "Waiting for your device…" }),
+    ).toBeDisabled();
+    expect(within(dialog).getByLabelText("Name")).toBeDisabled();
   });
 
   it("renames a passkey once the member confirms it's them with a passkey", async () => {
@@ -389,7 +415,7 @@ describe("Account › Sign-in methods › Passkeys", () => {
     const { user } = renderApp("/account/sign-in-methods");
 
     await user.click(await screen.findByRole("button", { name: "Rename Laptop" }));
-    const dialog = await screen.findByRole("dialog", { name: "Rename Laptop" });
+    const dialog = await screen.findByRole("dialog", { name: "Rename the passkey" });
     const name = within(dialog).getByLabelText("Name");
     await user.clear(name);
     await user.type(name, "Work laptop");

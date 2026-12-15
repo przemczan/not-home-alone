@@ -127,6 +127,7 @@ function isFolderEvent(
 export const notesSurface: WebSurface = {
   key: NOTES_MODULE_KEY,
   navLabelKey: `${NOTES_MODULE_KEY}:name`,
+  summaryKey: `${NOTES_MODULE_KEY}:summary`,
   navIcon: "notebook-pen",
   routes: (parent) => {
     const notesRoute = createRoute({

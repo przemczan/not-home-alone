@@ -72,8 +72,7 @@ export function ConversationList({
       aria-label={t("list.title")}
       className={cn("flex min-h-0 min-w-0 flex-col bg-card", className)}
     >
-      <div className="flex flex-col gap-3 px-4 pt-4 pb-2">
-        <h1 className="m-0 type-page-title text-foreground">{t("list.title")}</h1>
+      <div className="flex flex-col px-4 pt-3 pb-2">
         <Input
           type="search"
           aria-label={t("list.search")}

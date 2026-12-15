@@ -1,41 +1,99 @@
 import { emailSchema, problemTypes, type Profile } from "@nothomealone/contracts";
-import { Alert, Button, Card, Input, useToast } from "@nothomealone/design-system";
+import {
+  Alert,
+  Button,
+  Card,
+  Field,
+  FormDialog,
+  Input,
+  useToast,
+} from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
-import { useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeOwnEmail } from "../../api/profile.ts";
+import { ActionRow } from "../action-section.tsx";
 import { commonErrorKey, problemTypeOf } from "../errors.ts";
 
 /**
- * The member's own optional email, saved on its own: changing it asks for their password first
- * when they haven't signed in recently (the confirm-sign-in dialog of the shell).
+ * The member's own optional email: a row with the address and "Change" (or "Add email"), which
+ * opens the form in a dialog. Saving asks for their password first when they haven't signed in
+ * recently (the confirm-sign-in dialog of the shell), and then runs again.
  */
-export function EmailForm({ profile }: { readonly profile: Profile }) {
+export function EmailCard({ profile }: { readonly profile: Profile }) {
+  const { t } = useTranslation("accounts");
+  const [open, setOpen] = useState(false);
+  return (
+    <Card title={t("profile.email.title")} padding="none">
+      <ActionRow
+        title={profile.email ?? t("profile.email.none")}
+        description={t("profile.email.rowHint")}
+        button={
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            {profile.email === null ? t("profile.email.add") : t("profile.email.change")}
+          </Button>
+        }
+      >
+        {/* Mounted only while open, so it starts from the saved address each time. */}
+        {open ? (
+          <EmailDialog
+            profile={profile}
+            onClose={() => {
+              setOpen(false);
+            }}
+          />
+        ) : null}
+      </ActionRow>
+    </Card>
+  );
+}
+
+function EmailDialog({
+  profile,
+  onClose,
+}: {
+  readonly profile: Profile;
+  readonly onClose: () => void;
+}) {
   const { t } = useTranslation("accounts");
   const toast = useToast();
   const changeEmail = useChangeOwnEmail();
   const [email, setEmail] = useState(profile.email ?? "");
   const [checked, setChecked] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  // Remove spins its own button; Save spins only for a saved address.
+  const removing = changeEmail.isPending && changeEmail.variables === null;
 
   const trimmed = email.trim().toLowerCase();
   const valid = trimmed === "" || emailSchema.safeParse(trimmed).success;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setChecked(true);
+  function save(newEmail: string | null) {
     changeEmail.reset();
-    if (!valid) return;
-    const newEmail = trimmed === "" ? null : trimmed;
-    if (newEmail === profile.email) return;
+    if (newEmail === profile.email) {
+      onClose();
+      return;
+    }
     changeEmail.mutate(newEmail, {
       onSuccess: () => {
-        setChecked(false);
         toast.show({
           tone: "success",
           title: newEmail === null ? t("profile.email.removed") : t("profile.email.saved"),
         });
+        onClose();
       },
     });
+  }
+
+  function submit() {
+    if (changeEmail.isPending) return;
+    setChecked(true);
+    if (!valid) return;
+    save(trimmed === "" ? null : trimmed);
   }
 
   const errorType = problemTypeOf(changeEmail.error);
@@ -53,10 +111,42 @@ export function EmailForm({ profile }: { readonly profile: Profile }) {
       : emailError(changeEmail.error, t);
 
   return (
-    <Card title={t("profile.email.title")}>
-      <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
+    <FormDialog
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      title={t("profile.email.dialogTitle")}
+      primary={{ label: t("profile.email.save"), loading: changeEmail.isPending && !removing }}
+      cancelLabel={t("profile.email.cancel")}
+      closeLabel={t("profile.email.close")}
+      destructive={
+        profile.email === null ? undefined : (
+          <Button
+            variant="danger-ghost"
+            loading={removing}
+            disabled={changeEmail.isPending}
+            onClick={() => {
+              setChecked(false);
+              save(null);
+            }}
+          >
+            {t("profile.email.remove")}
+          </Button>
+        )
+      }
+      error={formError === undefined ? undefined : <Alert tone="danger">{formError}</Alert>}
+      initialFocus={field}
+      onSubmit={submit}
+    >
+      <Field
+        label={t("profile.email.label")}
+        optional={t("profile.email.optional")}
+        hint={t("profile.email.hint")}
+        error={fieldError}
+      >
         <Input
-          label={t("profile.email.label")}
+          ref={field}
           type="email"
           autoComplete="email"
           autoCapitalize="none"
@@ -64,18 +154,12 @@ export function EmailForm({ profile }: { readonly profile: Profile }) {
           value={email}
           onChange={(event) => {
             setEmail(event.target.value);
+            // The server's verdict was on the address as it was.
+            if (changeEmail.isError) changeEmail.reset();
           }}
-          hint={t("profile.email.hint")}
-          error={fieldError}
         />
-        {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
-        <div>
-          <Button type="submit" variant="secondary" loading={changeEmail.isPending}>
-            {t("profile.email.save")}
-          </Button>
-        </div>
-      </form>
-    </Card>
+      </Field>
+    </FormDialog>
   );
 }
 

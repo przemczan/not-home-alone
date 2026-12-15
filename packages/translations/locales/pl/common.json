@@ -2,16 +2,21 @@
   "appName": "NotHomeAlone",
   "removedMember": "{{name}} (konto usunięte)",
   "home": {
-    "welcome": "Witaj w NotHomeAlone"
+    "greeting": "Cześć, {{name}}. Dziś {{date}}.",
+    "modulesLabel": "Twoje moduły",
+    "allOff": {
+      "title": "Wszystkie moduły są wyłączone",
+      "body": "Administrator może je włączyć w Ustawieniach › Moduły."
+    }
   },
   "notFound": {
-    "title": "Nie ma takiej strony",
-    "backHome": "Przejdź na stronę główną",
-    "body": "Link może być stary albo z literówką. Przejdź na stronę główną i stamtąd znajdź to, czego szukasz."
+    "title": "Nie znaleziono strony",
+    "heading": "Nie ma takiej strony",
+    "backHome": "Przejdź do ekranu Dziś",
+    "body": "Link może być stary albo z literówką. Znajdź to, czego szukasz, zaczynając od ekranu Dziś."
   },
   "serverUnreachable": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
   "offline": "Brak połączenia",
-  "familyName": "Rodzina: {{name}}",
   "nav": {
     "label": "Główne",
     "today": "Dziś",
@@ -30,6 +35,15 @@
     "cancel": "Nie wylogowuj",
     "close": "Zamknij"
   },
+  "account": {
+    "title": "Konto",
+    "sectionsLabel": "Sekcje konta"
+  },
+  "moments": {
+    "today": "Dziś",
+    "yesterday": "Wczoraj",
+    "yesterdayAt": "Wczoraj, {{time}}"
+  },
   "accountMenu": {
     "label": "Konto: {{name}}",
     "profile": "Profil",
@@ -45,13 +59,17 @@
     "dark": "Ciemny"
   },
   "modules": {
+    "loading": "Wczytywanie modułów",
+    "loadFailed": "Nie udało się wczytać modułów.",
+    "openModules": "Otwórz Moduły",
     "switchedOff": {
       "title": "Moduł {{module}} jest wyłączony",
       "body": "Administrator może go ponownie włączyć w Ustawieniach › Moduły."
     },
     "notAvailable": {
       "title": "Niedostępne",
-      "body": "Ta część nie jest dla Ciebie dostępna. Jeśli jej potrzebujesz, poproś rodzica lub administratora."
+      "heading": "To nie jest dla Ciebie dostępne",
+      "body": "Jeśli tego potrzebujesz, poproś rodzica lub administratora."
     }
   },
   "settings": {
@@ -534,9 +552,10 @@
     "title": "Potwierdź hasło",
     "body": "Aby to zrobić, wpisz ponownie swoje hasło.",
     "password": "Hasło",
-    "confirm": "Potwierdź hasło",
+    "confirm": "Potwierdź",
     "cancel": "Anuluj",
     "wrongPassword": "To hasło jest nieprawidłowe. Spróbuj ponownie.",
+    "passwordRequired": "Wpisz swoje hasło.",
     "close": "Zamknij",
     "ssoTitle": "Potwierdź, że to Ty",
     "ssoBody": "Aby to zrobić, zaloguj się ponownie jednym z połączonych logowań.",
@@ -599,6 +618,7 @@
   },
   "secondFactorPrompt": {
     "title": "Dodaj klucz dostępu lub aplikację uwierzytelniającą",
+    "bannerTitle": "Dodaj drugi krok logowania",
     "body": "Jako administrator potrzebujesz klucza dostępu lub aplikacji uwierzytelniającej jako drugiego kroku logowania. Dopóki ich nie dodasz, działasz jak Rodzic.",
     "action": "Dodaj klucz dostępu lub aplikację"
   },
@@ -614,6 +634,7 @@
   },
   "recoveryCodesPrompt": {
     "title": "Zapisz kody odzyskiwania",
+    "bannerTitle": "Dokończ drugi krok logowania",
     "body": "Jako administrator potrzebujesz kodów odzyskiwania na wypadek, gdyby klucz dostępu był poza zasięgiem. Dopóki ich nie zapiszesz, działasz jak Rodzic.",
     "action": "Zapisz kody odzyskiwania",
     "done": "Gotowe"

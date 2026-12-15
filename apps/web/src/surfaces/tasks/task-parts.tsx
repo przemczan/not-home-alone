@@ -5,6 +5,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
+import { BackLink as ShellBackLink } from "../../shell/back-link.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { memberName } from "../../shell/member-name.ts";
 import { formatDay, localDate, repeatSummary } from "../../shell/repeat/repeat-summary.ts";
@@ -199,18 +200,10 @@ export function Assignee({
   );
 }
 
-/** Back to the tasks: a 44px-high link with an arrow. */
+/** Back to the tasks: the shell's 44px back button. */
 export function BackLink() {
   const { t } = useTranslation("tasks");
-  return (
-    <Link
-      to={tasksPath}
-      className="inline-flex min-h-control-md items-center gap-1.5 type-label text-muted-foreground no-underline hover:text-foreground"
-    >
-      <Icon name="arrow-left" size={16} />
-      {t("task.backToTasks")}
-    </Link>
-  );
+  return <ShellBackLink to={tasksPath} label={t("task.backToTasks")} />;
 }
 
 /**

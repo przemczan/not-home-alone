@@ -106,7 +106,7 @@ describe("Settings › Sign-in", () => {
     await user.click(await screen.findByRole("button", { name: "Save changes" }));
     const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
     expect(await screen.findByText("Failed sign-in limits saved.")).toBeVisible();
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2);

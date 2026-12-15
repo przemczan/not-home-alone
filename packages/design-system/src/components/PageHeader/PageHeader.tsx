@@ -1,5 +1,6 @@
 import type * as React from "react";
 import { cn } from "../../lib/cn.ts";
+import { usePageNotice } from "./PageNotice.tsx";
 
 export interface PageHeaderProps {
   /** The page's title, its one `h1`: one line, truncated when it doesn't fit. */
@@ -13,8 +14,12 @@ export interface PageHeaderProps {
   actions?: React.ReactNode;
   /** Inline after the title: a status Badge, an ID. */
   meta?: React.ReactNode;
-  /** Above the title: a back link or Breadcrumbs. */
-  eyebrow?: React.ReactNode;
+  /**
+   * A way back, usually a 44px icon-only link named by where it leads, at the start of the title
+   * row (before the `leading` picture when there is one), so the title stays on the same line as on
+   * a page without one.
+   */
+  back?: React.ReactNode;
   /**
    * Under the title row and above the tab bar: who or what the page is about, such as a member's
    * @username and badges. The same on every tab, so the tabs stay put as they change.
@@ -32,7 +37,8 @@ export interface PageHeaderProps {
  * with the page's actions, then a fixed 48px tab bar that scrolls sideways when the tabs are given
  * as `children`. On phones the title row scrolls away and the tab bar sticks under the app bar;
  * from 768px the title row and tab bar stick together at the top of the content. Put it first in a
- * PageLayout, whose box is what they stick within.
+ * PageLayout, whose box is what they stick within. The notice of a PageNoticeProvider around it
+ * shows right after it (after the intro with tabs), outside the sticky part.
  *
  * @example
  * <PageHeader title="Settings" description="Who the family is and how it signs in.">
@@ -44,13 +50,14 @@ export function PageHeader({
   description,
   actions,
   meta,
-  eyebrow,
+  back,
   details,
   leading,
   children,
   className,
 }: PageHeaderProps) {
   const tabbed = children != null;
+  const notice = usePageNotice();
   const intro =
     description != null ? (
       <p className="m-0 max-w-180 type-body text-muted-foreground">{description}</p>
@@ -58,9 +65,11 @@ export function PageHeader({
 
   const heading = (
     <>
-      {/* Actions too wide to leave the title 160px drop under it, rather than truncate it away. */}
+      {/* Actions too wide to leave the title 160px drop under it, rather than truncate it away; the
+          title keeps its 44px line then, so the h1 stays where it is on every page. */}
       <div className="flex min-h-row flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex min-w-0 grow basis-40 items-center gap-2.5">
+        <div className="flex min-h-row min-w-0 grow basis-40 items-center gap-2.5">
+          {back != null && leading == null && <div className="flex flex-none">{back}</div>}
           <h1 className="m-0 min-w-0 truncate type-page-title text-foreground">{title}</h1>
           {meta != null && <div className="flex flex-none items-center gap-2">{meta}</div>}
         </div>
@@ -83,9 +92,9 @@ export function PageHeader({
           className,
         )}
       >
-        {eyebrow != null && <div>{eyebrow}</div>}
         {leading != null ? (
           <div className="flex min-w-0 items-center gap-4">
+            {back != null && <div className="flex flex-none">{back}</div>}
             <div className="flex flex-none">{leading}</div>
             <div className="flex min-w-0 flex-1 flex-col">{heading}</div>
           </div>
@@ -103,6 +112,7 @@ export function PageHeader({
         )}
       </div>
       {tabbed && intro}
+      {notice}
     </>
   );
 }

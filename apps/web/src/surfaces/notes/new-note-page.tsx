@@ -38,7 +38,7 @@ export function NewNotePage({ checklist }: { readonly checklist: boolean }) {
   const canEdit = useCanEdit();
   const header = (
     <PageHeader
-      eyebrow={<BackLink />}
+      back={<BackLink />}
       title={t(checklist ? "newNote.checklistTitle" : "newNote.title")}
     />
   );
@@ -207,7 +207,7 @@ function AddPart({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-md border border-dashed border-border-strong bg-transparent px-3.5 text-left type-label text-muted-foreground hover:border-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
+      className="flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-md border border-dashed border-border-strong bg-transparent px-3.5 text-left type-label text-muted-foreground hover:border-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
     >
       <Icon name={icon} size={16} />
       {label}

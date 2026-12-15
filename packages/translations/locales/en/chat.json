@@ -1,5 +1,6 @@
 {
   "name": "Chat",
+  "summary": "Talk together, or one to one.",
   "general": "General",
   "unknownMember": "someone no longer in the family",
   "list": {

@@ -8,8 +8,13 @@
     "title": "Notifications",
     "markAllRead": "Mark all as read",
     "loadMore": "Load more",
-    "empty": "No notifications yet. When something needs your attention, it shows up here.",
-    "loadFailed": "The notifications couldn't be loaded. Try again.",
+    "loadMoreFailed": "Older notifications couldn't be loaded. Try again.",
+    "empty": "No notifications yet",
+    "emptyBody": "When something needs your attention, it shows up here.",
+    "loadFailed": "The notifications couldn't be loaded.",
+    "loading": "Loading the notifications",
+    "slow": "This is taking longer than usual.",
+    "tryAgain": "Try again",
     "unread": "Unread",
     "markReadFailed": "The notification couldn't be marked read. Try again."
   },
@@ -36,7 +41,6 @@
     "body": "The daily backup and its copy off the server succeeded."
   },
   "settings": {
-    "title": "Notifications",
     "intro": "How the app lets you know when something needs your attention.",
     "push": {
       "title": "Push on this device",
@@ -52,7 +56,8 @@
       "browserFailed": "The browser couldn't turn on push. Try again.",
       "loadFailed": "Push settings couldn't be loaded. Try again."
     },
-    "loadFailed": "Notification settings couldn't be loaded. Try again.",
+    "loadFailed": "Notification settings couldn't be loaded.",
+    "loading": "Loading the notification settings",
     "quietHours": {
       "title": "Quiet hours",
       "label": "Quiet hours",
@@ -61,7 +66,7 @@
       "from": "From",
       "to": "To",
       "save": "Save quiet hours",
-      "saved": "Quiet hours saved",
+      "saved": "Quiet hours saved.",
       "sameTimes": "From and To can't be the same time.",
       "invalidTime": "Enter a time, such as 22:00.",
       "timeZone": "In your time zone ({{zone}}).",

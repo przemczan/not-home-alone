@@ -1,5 +1,5 @@
 import { problemTypes } from "@nothomealone/contracts";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionQueryKey } from "./api/session.ts";
 import { problem, renderApp, signedInAs, signedOut, stubApi } from "./test-app.tsx";
@@ -10,7 +10,10 @@ afterEach(() => {
 
 describe("replacing a one-time password", () => {
   it("leads every page here until the member has chosen their own password, then goes home", async () => {
-    let session = signedInAs({ passwordChangeRequired: true });
+    let session = signedInAs(
+      { passwordChangeRequired: true },
+      { name: "Kowalscy", timeZone: "Europe/Warsaw" },
+    );
     let attempts = 0;
     const calls = stubApi({
       "GET /api/v1/session": () => session,
@@ -30,6 +33,9 @@ describe("replacing a one-time password", () => {
     // Nowhere else to go: no navigation, no account menu.
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Account: Anna" })).toBeNull();
+    // The app bar says NotHomeAlone here, never the family's name.
+    expect(within(screen.getByRole("banner")).getByText("NotHomeAlone")).toBeVisible();
+    expect(screen.queryByText("Kowalscy")).toBeNull();
 
     await user.type(screen.getByLabelText("New password"), "the one-time one");
     await user.click(screen.getByRole("button", { name: "Save password" }));
@@ -42,7 +48,7 @@ describe("replacing a one-time password", () => {
     await user.type(screen.getByLabelText("New password"), "blue kite over the river");
     await user.click(screen.getByRole("button", { name: "Save password" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Today" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/");
     expect(calls.filter((call) => call.method === "POST").at(-1)?.body).toEqual({
       password: "blue kite over the river",
@@ -96,7 +102,7 @@ describe("replacing a one-time password", () => {
     queryClient.setQueryData(sessionQueryKey, signedInAs({ passwordChangeRequired: true }));
     void queryClient.invalidateQueries({ refetchType: "none" });
 
-    expect(await screen.findByRole("heading", { name: "Sessions", level: 1 })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Account", level: 1 })).toBeVisible();
     expect(router.state.location.pathname).toBe("/account/sessions");
   });
 
@@ -104,7 +110,7 @@ describe("replacing a one-time password", () => {
     stubApi({ "GET /api/v1/session": () => signedInAs() });
     const { router } = renderApp("/account/new-password");
 
-    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Today" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/");
   });
 });

@@ -51,9 +51,10 @@ export function AdminGate({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * Above every page while the member is an admin without a second factor, or without recovery
- * codes: they act as a Parent until they add a passkey or an authenticator app, or save their
- * codes, in Account › Sign-in methods.
+ * Under every page's header while the member is an admin without a second factor, or without
+ * recovery codes: they act as a Parent until they add a passkey or an authenticator app, or save
+ * their codes, in Account › Sign-in methods. root-layout gives it to the pages as their PageNotice,
+ * so it never moves the page's title.
  */
 export function SecondFactorBanner({
   recoveryCodesRequired,
@@ -65,7 +66,7 @@ export function SecondFactorBanner({
   return (
     <Alert
       tone="warning"
-      className="mb-4"
+      title={t(`${prompt}.bannerTitle`)}
       action={
         <RouterButtonLink to={signInMethodsPath} variant="secondary">
           {t(`${prompt}.action`)}

@@ -144,7 +144,7 @@ export function AccountMenu({ account, trigger }: AccountMenuProps) {
               type="button"
               aria-label={label}
               className={cn(
-                "flex h-control-md w-full min-w-0 items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-sidebar-foreground",
+                "flex h-control-md w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-sidebar-foreground",
                 "transition-colors duration-fast ease-out hover:bg-accent focus-ring-inset",
               )}
             >

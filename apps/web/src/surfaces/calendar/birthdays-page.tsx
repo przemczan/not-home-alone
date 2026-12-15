@@ -38,7 +38,7 @@ export function BirthdaysPage() {
   return (
     <PageLayout>
       <PageHeader
-        eyebrow={<BackLink />}
+        back={<BackLink />}
         title={t("birthdays.upcoming")}
         actions={viewer !== undefined && mayEdit(viewer) ? <AddBirthdayLink /> : null}
       />

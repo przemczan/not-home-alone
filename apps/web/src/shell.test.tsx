@@ -5,7 +5,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { createRoute } from "@tanstack/react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { atDesktopWidth } from "../test/viewport.ts";
-import { renderApp, signedInAs, signedOut, stubApi } from "./test-app.tsx";
+import { problem, renderApp, signedInAs, signedOut, stubApi } from "./test-app.tsx";
 import { i18n } from "./shell/i18n.ts";
 import type { WebSurface } from "./shell/surfaces.ts";
 
@@ -286,6 +286,77 @@ describe("the side bar", () => {
     await waitFor(() => {
       expect(linkNames(nav)).toEqual(["Today", "One", "Members"]);
     });
+  });
+});
+
+describe("Today", () => {
+  it("greets the member with the date and links each module on, in the navigation's order", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-15T09:00:00Z"), toFake: ["Date"] });
+    const counting = surfaceOf("shelf-counting", "Counting", {
+      summaryKey: "shelf-counting:summary",
+      unreadCount: { queryKey: ["shelf-counting", "unread"], queryFn: async () => 2 },
+    });
+    i18n.addResourceBundle("en", "shelf-counting", { summary: "What it counts." }, true);
+    const surfaces = [fiveSurfaces[0], counting].filter((surface) => surface !== undefined);
+    signedInWith(surfaces);
+    renderApp("/", surfaces);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+    expect(screen.getByText("Hello, Anna. It's Tuesday, December 15.")).toBeVisible();
+    const cards = await screen.findByRole("list", { name: "Your modules" });
+    await waitFor(() => {
+      expect(
+        within(cards)
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toEqual(["/shelf-one", "/shelf-counting"]);
+    });
+    const link = await within(cards).findByRole("link", { name: /^Counting\s*2 unread$/ });
+    expect(link).toHaveAccessibleDescription("What it counts.");
+    vi.useRealTimers();
+  });
+
+  it("says every module is switched off, with the way to Modules for an admin", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      "GET /api/v1/modules": () => ({
+        modules: [{ key: "shelf-one", on: false, requires: [], permission: "edit" }],
+      }),
+    });
+    renderApp("/", fiveSurfaces.slice(0, 1));
+
+    expect(await screen.findByText("Every module is switched off")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open Modules" })).toHaveAttribute(
+      "href",
+      "/settings/modules",
+    );
+  });
+
+  it("offers to try again when the modules can't be loaded", async () => {
+    let fail = true;
+    stubApi({
+      "GET /api/v1/session": () => signedInAs({ isAdmin: false }),
+      "GET /api/v1/modules": () =>
+        fail ? problem("about:blank", 500) : allOn(fiveSurfaces.slice(0, 1)),
+    });
+    const { user } = renderApp("/", fiveSurfaces.slice(0, 1));
+
+    expect(await screen.findByText("The modules couldn't be loaded.")).toBeVisible();
+    fail = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    const cards = await screen.findByRole("list", { name: "Your modules" });
+    expect(within(cards).getByRole("link", { name: "One" })).toHaveAttribute("href", "/shelf-one");
+  });
+});
+
+describe("a page that doesn't exist", () => {
+  it("names itself and leads back to Today", async () => {
+    signedInWith([]);
+    renderApp("/no-such-page");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+    expect(screen.getByText("There is no such page")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Go to Today" })).toHaveAttribute("href", "/");
   });
 });
 

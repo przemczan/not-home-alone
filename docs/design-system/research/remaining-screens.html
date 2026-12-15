@@ -1,0 +1,1811 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotHomeAlone · The remaining screens and the consistency pass</title>
+<style>
+/* ==========================================================================
+   1. Tokens, copied from docs/design-system/research/redesign-direction.html
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --nha-background: #f4f4f2;
+  --nha-foreground: #0f0f0e;
+  --nha-card: #ffffff;
+  --nha-card-foreground: #0f0f0e;
+  --nha-popover: #ffffff;
+  --nha-popover-foreground: #0f0f0e;
+  --nha-primary: #181817;
+  --nha-primary-foreground: #ffffff;
+  --nha-primary-hover: #3a3a37;
+  --nha-primary-pressed: #50504c;
+  --nha-secondary: #e9e9e6;
+  --nha-secondary-foreground: #0f0f0e;
+  --nha-muted: #f4f4f2;
+  --nha-muted-foreground: #50504c;
+  --nha-subtle-foreground: #6b6b66;
+  --nha-accent: #f4f4f2;
+  --nha-accent-pressed: #e9e9e6;
+  --nha-accent-foreground: #0f0f0e;
+  --nha-destructive: #c8102e;
+  --nha-destructive-hover: #aa0d27;
+  --nha-destructive-pressed: #8e0b20;
+  --nha-destructive-foreground: #ffffff;
+  --nha-destructive-text: #8e0b20;
+  --nha-destructive-subtle: #fdeef0;
+  --nha-destructive-border: #fad9dd;
+  --nha-border: #dededa;
+  --nha-border-strong: #d1d1cc;
+  --nha-input: #8a8a84;
+  --nha-ring: #f23d0f;
+  --nha-ring-halo: rgba(242, 61, 15, 0.24);
+  --nha-brand: #cc2f07;
+  --nha-brand-hover: #9e2406;
+  --nha-brand-pressed: #6e1906;
+  --nha-brand-foreground: #ffffff;
+  --nha-brand-subtle: #fff2ed;
+  --nha-brand-subtle-foreground: #9e2406;
+  --nha-indicator: #f23d0f;
+  --nha-success: #1e9e57;
+  --nha-success-subtle: #edf8f1;
+  --nha-success-foreground: #106a3b;
+  --nha-warning: #e5a00d;
+  --nha-warning-subtle: #fff8e6;
+  --nha-warning-foreground: #865b05;
+  --nha-info: #2f6bdb;
+  --nha-info-subtle: #eef3fd;
+  --nha-info-foreground: #1d4699;
+  --nha-sidebar: #ffffff;
+  --nha-sidebar-foreground: #50504c;
+  --nha-sidebar-accent: #f4f4f2;
+  --nha-sidebar-accent-foreground: #0f0f0e;
+  --nha-sidebar-border: #dededa;
+  --nha-overlay: rgba(15, 15, 14, 0.45);
+
+  --nha-member-red: #d63a3a; --nha-member-red-subtle: #fdecec; --nha-member-red-foreground: #9e1f1f;
+  --nha-member-orange: #d15a06; --nha-member-orange-subtle: #fff0e3; --nha-member-orange-foreground: #8f3c00;
+  --nha-member-yellow: #a77c00; --nha-member-yellow-subtle: #fff6d6; --nha-member-yellow-foreground: #6e5200;
+  --nha-member-green: #2b9149; --nha-member-green-subtle: #e6f6ea; --nha-member-green-foreground: #1b6331;
+  --nha-member-teal: #0f8a7e; --nha-member-teal-subtle: #e1f5f2; --nha-member-teal-foreground: #0a5c55;
+  --nha-member-blue: #2f6bdb; --nha-member-blue-subtle: #e8effc; --nha-member-blue-foreground: #1d4699;
+  --nha-member-violet: #7c5cd6; --nha-member-violet-subtle: #f0ebfc; --nha-member-violet-foreground: #5032a6;
+  --nha-member-pink: #cc3d88; --nha-member-pink-subtle: #fcebf4; --nha-member-pink-foreground: #951d5d;
+
+  --nha-shadow-xs: 0 1px 2px rgba(16, 16, 15, 0.05);
+  --nha-shadow-sm: 0 1px 2px rgba(16, 16, 15, 0.04), 0 2px 6px -2px rgba(16, 16, 15, 0.06);
+  --nha-shadow-md: 0 10px 28px -8px rgba(16, 16, 15, 0.16), 0 2px 6px rgba(16, 16, 15, 0.06);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(16, 16, 15, 0.28), 0 4px 12px rgba(16, 16, 15, 0.08);
+
+  --nha-radius-xs: 6px;
+  --nha-radius-sm: 8px;
+  --nha-radius-md: 12px;
+  --nha-radius-lg: 16px;
+  --nha-radius-xl: 20px;
+  --nha-radius-full: 999px;
+
+  --nha-control: 44px;
+  --nha-control-lg: 48px;
+  --nha-app-bar: 56px;
+  --nha-tab-bar: 48px;
+  --nha-bottom-bar: 64px;
+  --nha-sidebar-width: 240px;
+  --nha-field-xs: 112px;
+  --nha-field-sm: 128px;
+  --nha-field-md: 176px;
+  --nha-field-lg: 272px;
+  --nha-form-max: 560px;
+  --nha-content-narrow: 720px;
+  --nha-content-max: 1440px;
+
+  --nha-duration-instant: 80ms;
+  --nha-duration-fast: 120ms;
+  --nha-duration-base: 200ms;
+  --nha-duration-slow: 280ms;
+  --nha-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nha-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --nha-press-scale: 0.97;
+
+  --font-sans: "Geist", "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --nha-type-page-title: 600 24px/1.25 var(--font-sans);
+  --nha-type-dialog-title: 600 20px/1.3 var(--font-sans);
+  --nha-type-section-title: 600 18px/1.4 var(--font-sans);
+  --nha-type-card-title: 600 16px/1.4 var(--font-sans);
+  --nha-type-body: 400 16px/1.5 var(--font-sans);
+  --nha-type-body-sm: 400 14px/1.45 var(--font-sans);
+  --nha-type-label: 500 14px/1.3 var(--font-sans);
+  --nha-type-caption: 400 14px/1.4 var(--font-sans);
+  --nha-type-mono: 400 14px/1.5 var(--font-mono);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --nha-background: #0f0f0e;
+  --nha-foreground: #f4f4f2;
+  --nha-card: #181817;
+  --nha-card-foreground: #f4f4f2;
+  --nha-popover: #181817;
+  --nha-popover-foreground: #f4f4f2;
+  --nha-primary: #f4f4f2;
+  --nha-primary-foreground: #0f0f0e;
+  --nha-primary-hover: #dededa;
+  --nha-primary-pressed: #d1d1cc;
+  --nha-secondary: #262624;
+  --nha-secondary-foreground: #f4f4f2;
+  --nha-muted: #262624;
+  --nha-muted-foreground: #b1b1ab;
+  --nha-subtle-foreground: #8a8a84;
+  --nha-accent: #262624;
+  --nha-accent-pressed: #3a3a37;
+  --nha-accent-foreground: #f4f4f2;
+  --nha-destructive-text: #ff8a97;
+  --nha-destructive-subtle: rgba(200, 16, 46, 0.2);
+  --nha-destructive-border: rgba(200, 16, 46, 0.36);
+  --nha-border: #262624;
+  --nha-border-strong: #3a3a37;
+  --nha-input: #6b6b66;
+  --nha-ring-halo: rgba(242, 61, 15, 0.32);
+  --nha-brand-subtle: rgba(242, 61, 15, 0.16);
+  --nha-brand-subtle-foreground: #ff9370;
+  --nha-success-subtle: rgba(30, 158, 87, 0.16);
+  --nha-success-foreground: #6fd69b;
+  --nha-warning-subtle: rgba(229, 160, 13, 0.16);
+  --nha-warning-foreground: #ffc266;
+  --nha-info-subtle: rgba(47, 107, 219, 0.18);
+  --nha-info-foreground: #93b5f5;
+  --nha-sidebar: #0f0f0e;
+  --nha-sidebar-foreground: #b1b1ab;
+  --nha-sidebar-accent: #262624;
+  --nha-sidebar-accent-foreground: #f4f4f2;
+  --nha-sidebar-border: #262624;
+  --nha-overlay: rgba(0, 0, 0, 0.65);
+
+  --nha-member-red: #f06b6b; --nha-member-red-subtle: #432928; --nha-member-red-foreground: #ffb3b3;
+  --nha-member-orange: #f58a3d; --nha-member-orange-subtle: #442f1f; --nha-member-orange-foreground: #ffc196;
+  --nha-member-yellow: #e8b43a; --nha-member-yellow-subtle: #42371e; --nha-member-yellow-foreground: #f6d88a;
+  --nha-member-green: #4cc472; --nha-member-green-subtle: #223a29; --nha-member-green-foreground: #a3e6b6;
+  --nha-member-teal: #33bfb0; --nha-member-teal-subtle: #1d3936; --nha-member-teal-foreground: #94e2d9;
+  --nha-member-blue: #6a9bf0; --nha-member-blue-subtle: #283242; --nha-member-blue-foreground: #b5cdf8;
+  --nha-member-violet: #a48cf0; --nha-member-violet-subtle: #342f42; --nha-member-violet-foreground: #d2c5f8;
+  --nha-member-pink: #ef75b4; --nha-member-pink-subtle: #432b36; --nha-member-pink-foreground: #f9bcdc;
+
+  --nha-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   2. The document around the samples
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: var(--nha-type-body); background: #ebebe8; color: #0f0f0e; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p, ol, ul { margin: 0; }
+[hidden] { display: none !important; }
+code, .mono { font: var(--nha-type-mono); }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.doc-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 32px; background: rgba(255, 255, 255, 0.9); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid #dededa; }
+.doc-top .mark { width: 32px; height: 32px; flex: none; }
+.doc-top strong { font: 600 16px/1.3 var(--font-sans); white-space: nowrap; }
+.doc-toc { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+.doc-toc a { display: inline-flex; align-items: center; height: 44px; padding: 0 10px; border-radius: 8px; color: #50504c; font: var(--nha-type-label); text-decoration: none; white-space: nowrap; transition: background-color var(--nha-duration-fast) var(--nha-ease-out), color var(--nha-duration-fast) var(--nha-ease-out); }
+.doc-toc a:hover { background: #f4f4f2; color: #0f0f0e; }
+.doc-toc a:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.theme-switch { display: inline-flex; height: 40px; padding: 3px; border-radius: 12px; background: #e9e9e6; flex: none; }
+.theme-switch button { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 9px; font: var(--nha-type-label); color: #50504c; }
+.theme-switch button[aria-pressed="true"] { background: #fff; color: #0f0f0e; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 2px 6px -2px rgba(0,0,0,.1); }
+.theme-switch button:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 1px; }
+.theme-switch .i { width: 16px; height: 16px; }
+
+.doc { max-width: 1520px; margin: 0 auto; padding: 48px 32px 96px; }
+.doc-hero { display: grid; gap: 16px; max-width: 900px; margin-bottom: 40px; }
+.doc-hero h1 { font: 600 36px/1.15 var(--font-sans); letter-spacing: -0.015em; }
+.doc-hero p { color: #50504c; font-size: 18px; line-height: 1.55; }
+.doc-section { padding-top: 64px; scroll-margin-top: 64px; }
+.doc-section > h2 { font: 600 30px/1.2 var(--font-sans); letter-spacing: -0.015em; margin-bottom: 8px; }
+.doc-section > .lede { color: #50504c; max-width: 900px; margin-bottom: 24px; }
+.doc-section h3.sub { font: 600 20px/1.3 var(--font-sans); margin: 40px 0 8px; }
+.doc-section p.note { color: #50504c; font: var(--nha-type-body-sm); max-width: 900px; margin: 0 0 16px; }
+.eyebrow { font: 500 14px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #9e2406; }
+.hint-line { display: inline-flex; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid #dededa; font: var(--nha-type-body-sm); color: #3a3a37; justify-self: start; }
+.hint-line .i { width: 16px; height: 16px; color: #cc2f07; }
+
+.changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+.change { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 16px 20px; }
+.change .tag { font: 500 14px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #fff2ed; color: #9e2406; white-space: nowrap; }
+.change .tag.fix { background: #fdeef0; color: #8e0b20; }
+.change .tag.keep { background: #edf8f1; color: #106a3b; }
+.change .tag.found { background: #eef3fd; color: #1d4699; }
+.change p { font: var(--nha-type-body-sm); color: #3a3a37; }
+.change strong { display: block; font: 600 16px/1.4 var(--font-sans); color: #0f0f0e; margin-bottom: 2px; }
+
+.stack { display: grid; gap: 28px; }
+.frames { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.slot { display: contents; }
+.frame-wrap { min-width: 0; }
+.frame-caption { font: var(--nha-type-label); color: #50504c; margin: 0 0 8px; }
+.scroll-x { overflow-x: auto; padding-bottom: 8px; }
+.themed { position: relative; background: var(--nha-background); color: var(--nha-foreground); border: 1px solid #d1d1cc; border-radius: 20px; padding: 24px; margin-bottom: 16px; }
+.themed[data-theme="dark"] { border-color: #262624; }
+
+.spec-table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #dededa; border-radius: 16px; overflow: hidden; margin-bottom: 8px; }
+.spec-table th, .spec-table td { padding: 10px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid #e9e9e6; font: var(--nha-type-body-sm); color: #3a3a37; }
+.spec-table tr:last-child td { border-bottom: 0; }
+.spec-table th { font: var(--nha-type-label); color: #50504c; background: #fafaf9; }
+.spec-table td:first-child { white-space: nowrap; }
+.spec-table td:first-child code { color: #0f0f0e; font-weight: 500; }
+.spec-table.wrap td:first-child { white-space: normal; }
+
+/* ==========================================================================
+   3. Components, as the design system builds them
+   ========================================================================== */
+button, a, label.choice, [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], .switch-row, .mod-card, .nrow[href] { cursor: pointer; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+input, textarea { font: inherit; color: inherit; margin: 0; }
+.link { color: var(--nha-foreground); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--nha-border-strong); border-radius: 4px; }
+@media (hover: hover) { .link:hover { text-decoration-color: currentColor; } }
+.link:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none;
+  min-height: var(--nha-control); min-width: var(--nha-control); padding: 0 16px;
+  border-radius: var(--nha-radius-md); border: 1px solid transparent;
+  font: var(--nha-type-label); white-space: nowrap; user-select: none;
+  transition: background-color var(--nha-duration-fast) var(--nha-ease-out), border-color var(--nha-duration-fast) var(--nha-ease-out), color var(--nha-duration-fast) var(--nha-ease-out), box-shadow var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out);
+}
+.btn .i { width: 18px; height: 18px; }
+.btn:not(:disabled):active { transform: scale(var(--nha-press-scale)); }
+.btn:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.btn:disabled { opacity: 0.5; }
+.btn-icon { padding: 0; width: var(--nha-control); }
+.btn-lg { min-height: var(--nha-control-lg); }
+.btn-wide { width: 100%; }
+.btn-primary { background: var(--nha-primary); color: var(--nha-primary-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-outline { background: var(--nha-card); color: var(--nha-foreground); border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-xs); }
+.btn-ghost { color: var(--nha-foreground); }
+.btn-ghost.muted { color: var(--nha-muted-foreground); }
+.btn-danger { background: var(--nha-destructive); color: var(--nha-destructive-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-danger-ghost { color: var(--nha-destructive-text); }
+.btn-danger-outline { background: var(--nha-card); color: var(--nha-destructive-text); border-color: var(--nha-destructive-border); box-shadow: var(--nha-shadow-xs); }
+@media (hover: hover) {
+  .btn-primary:not(:disabled):hover { background: var(--nha-primary-hover); }
+  .btn-outline:not(:disabled):hover, .btn-ghost:not(:disabled):hover { background: var(--nha-accent); }
+  .btn-danger:not(:disabled):hover { background: var(--nha-destructive-hover); }
+  .btn-danger-ghost:not(:disabled):hover, .btn-danger-outline:not(:disabled):hover { background: var(--nha-destructive-subtle); }
+}
+.btn-primary:not(:disabled):active { background: var(--nha-primary-pressed); }
+.btn-outline:not(:disabled):active, .btn-ghost:not(:disabled):active { background: var(--nha-accent-pressed); }
+.btn-danger:not(:disabled):active { background: var(--nha-destructive-pressed); }
+.btn.is-loading { cursor: progress; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.count { position: absolute; top: 4px; right: 4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--nha-radius-full); display: grid; place-items: center; background: var(--nha-brand); color: var(--nha-brand-foreground); font: 600 12px/1 var(--font-sans); box-shadow: 0 0 0 2px var(--nha-card); }
+.has-count { position: relative; }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: var(--nha-radius-full); border: 1px solid var(--nha-border); background: var(--nha-secondary); color: var(--nha-muted-foreground); font: 500 14px/1 var(--font-sans); white-space: nowrap; flex: none; }
+.badge .i { width: 14px; height: 14px; }
+.badge.info { background: var(--nha-info-subtle); color: var(--nha-info-foreground); border-color: transparent; }
+.badge.brand { background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); border-color: transparent; }
+
+.avatar { --m: var(--nha-member-violet); --m-subtle: var(--nha-member-violet-subtle); --m-fg: var(--nha-member-violet-foreground); width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--m-subtle); color: var(--m-fg); font: 600 14px/1 var(--font-sans); box-shadow: inset 0 0 0 2px var(--m); }
+.avatar.sm { width: 28px; height: 28px; }
+.avatar.xl { width: 72px; height: 72px; font-size: 26px; box-shadow: inset 0 0 0 3px var(--m); }
+
+.card { background: var(--nha-card); color: var(--nha-card-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg); box-shadow: var(--nha-shadow-sm); min-width: 0; }
+.card.list { overflow: hidden; }
+.card-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 0; }
+.card-head > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.card-title { font: var(--nha-type-card-title); }
+.card-desc { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.card-body { padding: 20px; }
+.card-head + .card-body { padding-top: 16px; }
+.card-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--nha-border); }
+.card-foot .help { flex: 1; }
+.card.danger-zone { border-color: var(--nha-destructive-border); }
+
+/* Fields: label above, help below, width by content (spec.md › Forms) */
+.form { display: grid; gap: 16px; }
+.field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.label { font: var(--nha-type-label); color: var(--nha-foreground); }
+.label .opt { font-weight: 400; color: var(--nha-subtle-foreground); }
+.help { font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+.error-text { display: flex; gap: 6px; align-items: flex-start; font: 500 14px/1.4 var(--font-sans); color: var(--nha-destructive-text); }
+.error-text .i { width: 16px; height: 16px; margin-top: 1px; }
+.input, .select, .picker {
+  display: flex; align-items: center; gap: 8px; height: var(--nha-control); width: 100%; max-width: 100%; padding: 0 12px;
+  background: var(--nha-card); color: var(--nha-foreground); border: 1px solid var(--nha-input); border-radius: var(--nha-radius-md);
+  box-shadow: var(--nha-shadow-xs); font: var(--nha-type-body); text-align: left; outline: none;
+  transition: border-color var(--nha-duration-fast) var(--nha-ease-out), box-shadow var(--nha-duration-fast) var(--nha-ease-out);
+}
+.input { cursor: text; }
+.input::placeholder { color: var(--nha-subtle-foreground); }
+.input[readonly] { background: var(--nha-muted); }
+.select .value, .picker .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select .i, .picker .i { width: 18px; height: 18px; color: var(--nha-muted-foreground); }
+@media (hover: hover) { .input:not(:focus):not([readonly]):hover, .select:hover, .picker:hover { border-color: var(--nha-muted-foreground); } }
+.input:focus, .input.is-focus, .select:focus-visible, .picker:focus-visible { border-color: var(--nha-ring); box-shadow: 0 0 0 3px var(--nha-ring-halo); }
+.input[aria-invalid="true"], .pw[aria-invalid="true"] .input, .code[aria-invalid="true"] .code-box { border-color: var(--nha-destructive-text); }
+.w-xs { width: var(--nha-field-xs); }
+.w-sm { width: var(--nha-field-sm); }
+.w-md { width: var(--nha-field-md); }
+.w-lg { width: var(--nha-field-lg); }
+.field-row { display: flex; gap: 8px; align-items: start; }
+.field-row.wrap { flex-wrap: wrap; row-gap: 16px; }
+.pw { position: relative; display: flex; }
+.pw .input { padding-right: 48px; }
+.pw .btn-icon { position: absolute; right: 0; top: 0; color: var(--nha-muted-foreground); border-radius: 0 var(--nha-radius-md) var(--nha-radius-md) 0; }
+.code { display: flex; gap: 8px; }
+.code-box { width: 44px; height: 52px; display: grid; place-items: center; border: 1px solid var(--nha-input); border-radius: var(--nha-radius-md); background: var(--nha-card); font: 600 22px/1 var(--font-mono); box-shadow: var(--nha-shadow-xs); cursor: text; }
+.code-box.is-focus { border-color: var(--nha-ring); box-shadow: 0 0 0 3px var(--nha-ring-halo); }
+.code-box.is-focus::after { content: ""; width: 2px; height: 24px; background: var(--nha-foreground); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.frame-phone .so-card .code { gap: 6px; }
+.frame-phone .so-card .code-box { width: 40px; }
+
+.checkrow { display: flex; align-items: flex-start; gap: 12px; min-height: var(--nha-control); padding: 10px 0; }
+.checkbox { width: 20px; height: 20px; flex: none; display: grid; place-items: center; margin-top: 2px; border: 1.5px solid var(--nha-input); border-radius: var(--nha-radius-xs); background: var(--nha-card); color: var(--nha-brand-foreground); transition: background-color var(--nha-duration-fast) var(--nha-ease-out), border-color var(--nha-duration-fast) var(--nha-ease-out); }
+.checkbox .i { width: 14px; height: 14px; stroke-width: 3; opacity: 0; }
+[aria-checked="true"] > .checkbox { background: var(--nha-brand); border-color: var(--nha-brand); }
+[aria-checked="true"] > .checkbox .i { opacity: 1; }
+.checkrow:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; border-radius: var(--nha-radius-sm); }
+@media (hover: hover) { .checkrow:hover .checkbox { box-shadow: 0 0 0 4px var(--nha-accent); } }
+.checkrow .row-text { display: grid; gap: 2px; text-align: left; }
+.checkrow .row-label { font: 500 16px/1.35 var(--font-sans); }
+
+/* Radio choices: a card each, the choice is the whole card */
+.choices { display: grid; gap: 8px; }
+.choice { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--nha-border-strong); border-radius: var(--nha-radius-md); background: var(--nha-card); text-align: left; transition: background-color var(--nha-duration-fast) var(--nha-ease-out), border-color var(--nha-duration-fast) var(--nha-ease-out); }
+.choice .radio { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--nha-input); display: grid; place-items: center; }
+.choice .radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: transparent; }
+.choice .ch-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.choice .ch-icon .i { width: 18px; height: 18px; }
+.choice b { display: block; font: 500 16px/1.35 var(--font-sans); }
+.choice small { display: block; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.choice[aria-checked="true"] { background: var(--nha-brand-subtle); border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--nha-indicator); }
+.choice[aria-checked="true"] .radio { border-color: var(--nha-brand); }
+.choice[aria-checked="true"] .radio::after { background: var(--nha-brand); }
+.choice[aria-checked="true"] small { color: var(--nha-muted-foreground); }
+@media (hover: hover) { .choice:not([aria-checked="true"]):hover { background: var(--nha-accent); border-color: var(--nha-muted-foreground); } }
+.choice:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 20px; text-align: left; width: 100%; }
+.switch-row + .switch-row { border-top: 1px solid var(--nha-border); }
+.switch-row .row-text { display: grid; gap: 2px; }
+.switch-row .switch-label { font: 500 16px/1.35 var(--font-sans); }
+.switch-row .switch-desc { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.switch { position: relative; width: 40px; height: 24px; flex: none; border-radius: var(--nha-radius-full); background: var(--nha-input); transition: background-color var(--nha-duration-base) var(--nha-ease-out); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform var(--nha-duration-base) var(--nha-ease-out); }
+.switch[aria-checked="true"] { background: var(--nha-indicator); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.switch-row:focus-visible, .sw-cell:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+@media (hover: hover) { .switch-row:hover, .sw-cell:hover { background: var(--nha-accent); } }
+
+.alert { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: var(--nha-radius-md); border: 1px solid var(--nha-destructive-border); background: var(--nha-destructive-subtle); color: var(--nha-destructive-text); font: var(--nha-type-body-sm); }
+.alert .i { margin-top: 1px; }
+.alert strong { display: block; font-weight: 600; }
+.alert .alert-text { flex: 1; min-width: 0; }
+.alert .alert-action { flex: none; margin: -6px -6px -6px 0; color: inherit; }
+.alert.warning { border-color: color-mix(in srgb, var(--nha-warning) 36%, transparent); background: var(--nha-warning-subtle); color: var(--nha-warning-foreground); }
+.alert.warning .alert-text { color: var(--nha-foreground); }
+.alert.warning .alert-text strong { color: var(--nha-warning-foreground); }
+.alert.warning > .i { color: var(--nha-warning-foreground); }
+.alert.info { border-color: color-mix(in srgb, var(--nha-info) 28%, transparent); background: var(--nha-info-subtle); color: var(--nha-info-foreground); }
+.alert.with-btn { align-items: center; }
+.alert .btn-outline { color: var(--nha-foreground); }
+.frame-phone .alert.with-btn { flex-wrap: wrap; }
+.frame-phone .alert.with-btn .btn { margin-left: 32px; }
+
+.skel { display: block; border-radius: var(--nha-radius-sm); background: var(--nha-secondary); animation: pulse 1.6s var(--nha-ease-in-out) infinite; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+
+.toast { display: flex; align-items: center; gap: 12px; width: 380px; max-width: 100%; min-height: 60px; padding: 8px 8px 8px 16px; background: var(--nha-popover); color: var(--nha-popover-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg); box-shadow: var(--nha-shadow-md); }
+.toast .msg { flex: 1; min-width: 0; font: 500 14px/1.4 var(--font-sans); padding: 8px 0; }
+.toast .lead { color: var(--nha-success); }
+.toaster { position: absolute; right: 24px; bottom: 24px; z-index: 8; }
+.frame-phone .toaster { left: 12px; right: 12px; bottom: 96px; display: grid; justify-items: center; }
+
+.menu-anchor { position: relative; display: inline-flex; flex: none; }
+.menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; width: 220px; display: grid; gap: 2px; padding: 6px; background: var(--nha-popover); color: var(--nha-popover-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-md); text-align: left; }
+.menu.up { top: auto; bottom: calc(100% + 6px); left: 0; right: auto; width: 216px; }
+.menu-label { padding: 8px 10px 4px; font: var(--nha-type-label); color: var(--nha-subtle-foreground); }
+.menu-item { display: flex; align-items: center; gap: 10px; min-height: var(--nha-control); padding: 0 10px; border-radius: var(--nha-radius-sm); font: var(--nha-type-label); color: var(--nha-foreground); width: 100%; }
+.menu-item .i { width: 18px; height: 18px; color: var(--nha-muted-foreground); }
+.menu-item[aria-current="page"] { background: var(--nha-accent); }
+.menu-item[aria-current="page"] .i { color: var(--nha-indicator); }
+.menu-item.danger, .menu-item.danger .i { color: var(--nha-destructive-text); }
+@media (hover: hover) { .menu-item:hover { background: var(--nha-accent); } }
+.menu-sep { height: 1px; background: var(--nha-border); margin: 4px 6px; }
+
+/* Overlays: FormDialog is a Dialog from 768px and a bottom sheet below */
+.scene { position: absolute; inset: 0; z-index: 30; display: flex; }
+.scene .overlay { position: absolute; inset: 0; background: var(--nha-overlay); }
+.scene.center { align-items: center; justify-content: center; padding: 24px; }
+.fd { position: relative; display: flex; flex-direction: column; width: var(--nha-form-max); max-width: 100%; max-height: 100%; background: var(--nha-popover); color: var(--nha-popover-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-xl); box-shadow: var(--nha-shadow-lg); }
+.fd .sheet-handle { display: none; }
+.fd-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 8px 0 24px; flex: none; }
+.fd-head h2 { flex: 1; font: var(--nha-type-dialog-title); padding-top: 8px; }
+.fd-head .btn-icon { margin-top: -2px; }
+.fd-desc { padding: 4px 24px 0; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); flex: none; }
+.fd-body { padding: 20px 24px 24px; overflow: auto; flex: 1; min-height: 0; display: grid; gap: 16px; align-content: start; }
+.fd-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--nha-border); flex: none; }
+.fd-foot .far { margin-right: auto; }
+.sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--nha-border-strong); margin: 8px auto 0; flex: none; }
+.frame-phone .scene.center { align-items: flex-end; padding: 0; }
+.frame-phone .fd { width: 100%; max-height: 92%; border-width: 1px 0 0; border-radius: var(--nha-radius-xl) var(--nha-radius-xl) 0 0; }
+.frame-phone .fd .sheet-handle { display: block; }
+.frame-phone .fd-head { align-items: center; min-height: 52px; padding: 4px 4px 0 16px; }
+.frame-phone .fd-head h2 { padding-top: 0; }
+.frame-phone .fd-desc { padding: 0 16px; }
+.frame-phone .fd-body { padding: 16px 16px 20px; }
+.frame-phone .fd-foot { display: grid; grid-template-columns: 1fr 1.6fr; padding: 12px 16px 28px; }
+.frame-phone .fd-foot.single { grid-template-columns: 1fr; }
+.frame-phone .fd-foot .far { display: none; }
+.alertdialog { position: relative; display: grid; gap: 8px; width: 440px; max-width: 100%; padding: 24px; background: var(--nha-popover); color: var(--nha-popover-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-xl); box-shadow: var(--nha-shadow-lg); }
+.alertdialog h2 { font: var(--nha-type-dialog-title); }
+.alertdialog p { font: var(--nha-type-body); color: var(--nha-muted-foreground); }
+.alertdialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.frame-phone .scene.alert-scene { align-items: center; padding: 16px; }
+.frame-phone .alertdialog { padding: 20px; }
+.frame-phone .alertdialog .actions { flex-direction: column-reverse; }
+.frame-phone .alertdialog .actions .btn { width: 100%; }
+
+/* ==========================================================================
+   4. App shell and page (from the App shell Task)
+   ========================================================================== */
+.frame { position: relative; overflow: hidden; flex: none; border: 1px solid #c9c9c4; background: var(--nha-background); color: var(--nha-foreground); box-shadow: 0 30px 60px -30px rgba(16, 16, 15, 0.35); }
+.frame[data-theme="dark"] { border-color: #2b2b29; }
+.frame-desktop { width: 1280px; border-radius: 16px; }
+.frame-phone { width: 360px; border-radius: 32px; }
+
+.app { display: grid; grid-template-columns: var(--nha-sidebar-width) 1fr; height: 100%; }
+.sidebar { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: var(--nha-sidebar); border-right: 1px solid var(--nha-sidebar-border); }
+.sb-brand { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 0 0 6px; margin-bottom: 8px; }
+.sb-brand .mark, .app-bar .mark { width: 32px; height: 32px; flex: none; }
+.sb-family { flex: 1; font: 600 16px/1.3 var(--font-sans); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav { display: grid; gap: 2px; }
+.nav-sep { height: 1px; background: var(--nha-sidebar-border); margin: 8px 6px; }
+.nav-item { display: flex; align-items: center; gap: 12px; height: var(--nha-control); padding: 0 12px; border-radius: var(--nha-radius-sm); color: var(--nha-sidebar-foreground); font: var(--nha-type-label); }
+.nav-item[aria-current="page"] { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); }
+.nav-item[aria-current="page"] .i { color: var(--nha-indicator); }
+@media (hover: hover) { .nav-item:hover { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); } }
+.nav-item:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.nav-item .count { position: static; margin-left: auto; box-shadow: none; }
+.sb-foot { margin-top: auto; position: relative; }
+.sb-foot .nav-item { height: 52px; padding-left: 8px; width: 100%; }
+.sb-foot .nav-item .chev { margin-left: auto; }
+
+.main { position: relative; display: flex; flex-direction: column; overflow: auto; min-width: 0; }
+.page-head { position: sticky; top: 0; z-index: 5; flex: none; background: var(--nha-background); padding: 24px 32px 0; }
+.page-head:not(.has-tabs) { padding-bottom: 4px; position: static; }
+.page-head.narrow, .page-body.narrow { width: 100%; max-width: calc(var(--nha-content-narrow) + 64px); margin: 0 auto; }
+.title-row { display: flex; align-items: center; gap: 8px; min-height: var(--nha-control); }
+.page-title { flex: 1; min-width: 0; font: var(--nha-type-page-title); letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-desc { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); margin-top: 2px; }
+.page-body { flex: 1 0 auto; padding: 24px 32px 40px; display: grid; gap: 32px; align-content: start; }
+.page-body.tight { gap: 16px; }
+.tab-intro { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); max-width: 64ch; margin-bottom: -8px; }
+.section { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.sec-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.sec-head > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sec-head .grow { flex: 1; }
+.section-title { font: var(--nha-type-section-title); }
+.sec-count { font: var(--nha-type-label); color: var(--nha-subtle-foreground); font-variant-numeric: tabular-nums; }
+.section-desc { color: var(--nha-muted-foreground); font: var(--nha-type-body-sm); }
+
+.tabbar { display: flex; align-items: stretch; height: var(--nha-tab-bar); margin-top: 8px; border-bottom: 1px solid var(--nha-border); }
+.tablist { position: relative; display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tablist::-webkit-scrollbar { display: none; }
+.tab { position: relative; display: inline-flex; align-items: center; gap: 8px; flex: none; height: 100%; padding: 0 12px; font: var(--nha-type-label); color: var(--nha-muted-foreground); white-space: nowrap; border-radius: var(--nha-radius-sm) var(--nha-radius-sm) 0 0; transition: color var(--nha-duration-fast) var(--nha-ease-out); }
+.tab::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: transparent; transition: background-color var(--nha-duration-fast) var(--nha-ease-out); }
+.tab[aria-selected="true"] { color: var(--nha-foreground); }
+.tab[aria-selected="true"]::after { background: var(--nha-indicator); }
+.tab:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+@media (hover: hover) { .tab:hover { color: var(--nha-foreground); } .tab:not([aria-selected="true"]):hover::after { background: var(--nha-border-strong); } }
+
+.phone-app { display: flex; flex-direction: column; height: 100%; }
+.app-bar { display: flex; align-items: center; gap: 10px; height: var(--nha-app-bar); flex: none; padding: 0 4px 0 16px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); position: relative; z-index: 6; }
+.app-bar .grow { flex: 1; }
+.avatar-btn { width: var(--nha-control); height: var(--nha-control); display: grid; place-items: center; border-radius: 50%; }
+.avatar-btn:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.phone-scroll { flex: 1; overflow: auto; position: relative; min-height: 0; display: flex; flex-direction: column; }
+.phone-scroll .page-head { padding: 16px 16px 0; }
+/* The title row (16 + 44) and the tab bar's 8px margin scroll away; the tab bar sticks under the app bar. */
+.phone-scroll .page-head.has-tabs { top: -68px; }
+.phone-scroll .tabbar { margin: 8px -16px 0; padding: 0 0 0 4px; }
+.phone-scroll .page-body { padding: 16px 16px 32px; gap: 24px; }
+.phone-scroll .page-body.tight { gap: 16px; }
+.phone-scroll .card-head { padding: 16px 16px 0; }
+.phone-scroll .card-body { padding: 16px; }
+.phone-scroll .card-foot { padding-left: 16px; padding-right: 16px; }
+.phone-scroll .switch-row { padding: 10px 16px; }
+.btn-collapse .lbl { display: inline; }
+.phone-scroll .btn-collapse { width: var(--nha-control); padding: 0; }
+.phone-scroll .btn-collapse .lbl { display: none; }
+.bottom-bar { display: grid; grid-template-columns: repeat(5, 1fr); flex: none; height: calc(var(--nha-bottom-bar) + 16px); padding-bottom: 16px; background: var(--nha-card); border-top: 1px solid var(--nha-border); }
+.bb-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--nha-muted-foreground); font: 500 14px/1 var(--font-sans); }
+.bb-item .i { width: 24px; height: 24px; }
+.bb-item[aria-current="page"] { color: var(--nha-foreground); }
+.bb-item[aria-current="page"] .i { color: var(--nha-indicator); }
+
+/* Shared states in the content slot */
+.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.state { display: grid; gap: 8px; align-content: start; }
+.state-cap { font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.state-slot { display: grid; place-items: center; align-content: center; gap: 10px; min-height: 240px; padding: 32px 24px; text-align: center; }
+.state-slot.compact { min-height: 0; padding: 28px 24px; }
+.state-icon { width: 44px; height: 44px; border-radius: var(--nha-radius-md); display: grid; place-items: center; border: 1px solid var(--nha-border); background: var(--nha-muted); color: var(--nha-subtle-foreground); }
+.state-icon.lg { width: 56px; height: 56px; border-radius: var(--nha-radius-lg); }
+.state-icon.lg .i { width: 24px; height: 24px; }
+.state-title { font: var(--nha-type-card-title); }
+.state-text { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); max-width: 38ch; }
+.state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.slow { font: var(--nha-type-caption); color: var(--nha-subtle-foreground); text-align: center; }
+
+/* Rows shared by the account lists: an icon tile, two lines, actions */
+.rows { list-style: none; padding: 0; }
+.rows > li + li { border-top: 1px solid var(--nha-border); }
+.card-head + .rows { margin-top: 12px; border-top: 1px solid var(--nha-border); }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 68px; padding: 12px 12px 12px 20px; }
+.icon-tile { width: 40px; height: 40px; border-radius: var(--nha-radius-md); display: grid; place-items: center; flex: none; background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.icon-tile .i { width: 18px; height: 18px; }
+.icon-tile.ok { background: var(--nha-success-subtle); color: var(--nha-success-foreground); }
+.icon-tile.bad { background: var(--nha-destructive-subtle); color: var(--nha-destructive-text); }
+.icon-tile.brand { background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); }
+.row-main { display: grid; gap: 2px; min-width: 0; }
+.row-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font: 500 16px/1.4 var(--font-sans); overflow-wrap: anywhere; }
+.row-sub { font: var(--nha-type-body-sm); color: var(--nha-subtle-foreground); }
+.row-actions { display: flex; align-items: center; gap: 4px; }
+.row-actions .btn-icon { color: var(--nha-muted-foreground); }
+.row-actions .btn-icon.danger { color: var(--nha-destructive-text); }
+.row-time { font: var(--nha-type-body-sm); color: var(--nha-subtle-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 8px; }
+.phone-scroll .row { padding: 12px 8px 12px 16px; }
+.more-row { display: flex; justify-content: center; padding: 8px; border-top: 1px solid var(--nha-border); }
+.day-head { padding: 10px 20px 6px; font: var(--nha-type-label); color: var(--nha-muted-foreground); background: var(--nha-muted); border-top: 1px solid var(--nha-border); }
+.rows > li.day-head + li { border-top: 0; }
+.rows > li:first-child.day-head { border-top: 0; }
+.phone-scroll .day-head { padding-left: 16px; }
+
+/* Action rows: what is set, and the button that changes it */
+.action-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: center; padding: 16px 20px; }
+.card-head + .action-row { padding-top: 12px; }
+.action-row b { font: 500 16px/1.35 var(--font-sans); overflow-wrap: anywhere; }
+.action-row p { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); grid-column: 1; max-width: 60ch; }
+.action-row .acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 8px; }
+.phone-scroll .action-row { grid-template-columns: minmax(0, 1fr); padding: 12px 16px 16px; }
+.phone-scroll .action-row .acts { grid-column: 1; grid-row: auto; margin-top: 8px; }
+
+/* ==========================================================================
+   5. New in this mockup
+   ========================================================================== */
+
+/* Signed-out: the app bar at every width, one centred card */
+.out-app { display: flex; flex-direction: column; height: 100%; }
+.out-app .app-bar { padding-right: 16px; }
+.out-app .app-bar .sb-family { flex: none; }
+.out-app .app-bar .lang { margin-left: auto; color: var(--nha-muted-foreground); }
+.out-scroll { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 64px 24px 48px; }
+.frame-phone .out-scroll { padding: 16px 16px 32px; }
+.so-card { width: 100%; max-width: 440px; padding: 32px; display: grid; gap: 24px; box-shadow: var(--nha-shadow-md); }
+.frame-phone .so-card { padding: 24px 20px; box-shadow: var(--nha-shadow-sm); }
+.so-head { display: grid; gap: 6px; }
+.so-family { display: inline-flex; align-items: center; gap: 6px; font: var(--nha-type-label); color: var(--nha-brand-subtle-foreground); }
+.so-family .i { width: 16px; height: 16px; }
+.so-title { font: var(--nha-type-page-title); letter-spacing: -0.015em; }
+.so-desc { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.so-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.so-actions .far { margin-right: auto; }
+.frame-phone .so-actions { display: grid; grid-template-columns: 1fr 1.6fr; }
+.frame-phone .so-actions.single { grid-template-columns: 1fr; }
+.frame-phone .so-actions .far { grid-column: 1 / -1; order: 3; justify-self: center; margin: 0; }
+.or { display: flex; align-items: center; gap: 12px; font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--nha-border); }
+.alts { display: grid; gap: 8px; }
+.alts .btn { width: 100%; }
+.alts .help { text-align: center; }
+.so-note { font: var(--nha-type-caption); color: var(--nha-subtle-foreground); text-align: center; max-width: 440px; margin-top: 16px; }
+.steps { display: grid; gap: 8px; }
+.steps-bar { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 6px; }
+.steps-bar i { height: 4px; border-radius: 2px; background: var(--nha-border-strong); }
+.steps-bar i.done { background: var(--nha-indicator); }
+.steps-cap { font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.g-logo { width: 18px; height: 18px; flex: none; }
+
+/* QR code panel */
+.qr-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px; border: 1px solid var(--nha-border); border-radius: var(--nha-radius-md); background: var(--nha-muted); }
+.qr { width: 136px; height: 136px; padding: 8px; border-radius: var(--nha-radius-sm); background: #fff; box-shadow: var(--nha-shadow-xs); }
+.qr svg { width: 100%; height: 100%; display: block; }
+.qr-side { display: grid; gap: 6px; min-width: 0; }
+.qr-side b { font: var(--nha-type-label); }
+.qr-key { display: flex; align-items: center; gap: 4px; }
+.qr-key code { flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--nha-radius-sm); background: var(--nha-card); border: 1px solid var(--nha-border); overflow-wrap: anywhere; letter-spacing: 0.04em; }
+.frame-phone .qr-panel { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+.frame-phone .qr-side { justify-items: center; width: 100%; }
+.frame-phone .qr-key { width: 100%; }
+.numbered { display: grid; gap: 20px; }
+.nstep { display: grid; gap: 10px; }
+.nlabel { display: flex; align-items: center; gap: 10px; font: var(--nha-type-label); }
+.nlabel .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--nha-secondary); color: var(--nha-muted-foreground); font: 600 13px/1 var(--font-sans); flex: none; }
+.nstep > :not(.nlabel) { margin-left: 34px; }
+.frame-phone .nstep > :not(.nlabel) { margin-left: 0; }
+
+/* Recovery codes */
+.codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; padding: 16px 20px; border: 1px dashed var(--nha-border-strong); border-radius: var(--nha-radius-md); background: var(--nha-muted); font: 500 16px/1.6 var(--font-mono); letter-spacing: 0.03em; }
+.codes span::before { content: attr(data-n); display: inline-block; width: 24px; color: var(--nha-subtle-foreground); font-size: 14px; }
+.code-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.frame-phone .code-tools { display: grid; grid-template-columns: 1fr 1fr; }
+.frame-phone .codes { gap: 4px 12px; padding: 12px 14px; font-size: 15px; }
+
+/* Home: one card per module */
+.mod-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.mod-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 84px; padding: 16px 14px 16px 16px; background: var(--nha-card); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg); box-shadow: var(--nha-shadow-sm); transition: border-color var(--nha-duration-fast) var(--nha-ease-out), box-shadow var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out), background-color var(--nha-duration-fast) var(--nha-ease-out); }
+.mod-card .icon-tile { width: 44px; height: 44px; background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); }
+.mod-card .icon-tile .i { width: 20px; height: 20px; }
+.mod-name { display: flex; align-items: center; gap: 8px; font: var(--nha-type-card-title); }
+.mod-desc { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.mod-card .chev { width: 18px; height: 18px; color: var(--nha-subtle-foreground); transition: transform var(--nha-duration-fast) var(--nha-ease-out); }
+.mod-card .count { position: static; box-shadow: none; }
+@media (hover: hover) { .mod-card:hover { border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-md); } .mod-card:hover .chev { transform: translateX(2px); color: var(--nha-foreground); } }
+.mod-card:active { transform: scale(0.99); background: var(--nha-accent); }
+.mod-card:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.mod-card.is-hover { border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-md); }
+.mod-card.is-focus { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.phone-scroll .mod-grid { grid-template-columns: 1fr; gap: 8px; }
+.phone-scroll .mod-card { min-height: 72px; padding: 12px 12px 12px 14px; }
+
+/* Notifications */
+.nrow { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: start; gap: 14px; min-height: 68px; padding: 14px 12px 14px 16px; transition: background-color var(--nha-duration-fast) var(--nha-ease-out); }
+a.nrow:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+@media (hover: hover) { a.nrow:hover { background: var(--nha-accent); } }
+a.nrow:active { background: var(--nha-accent-pressed); }
+.ndot { width: 8px; height: 8px; border-radius: 50%; margin-top: 8px; background: transparent; }
+.unread .ndot { background: var(--nha-indicator); }
+.nmain { display: grid; gap: 2px; min-width: 0; }
+.ntitle { font: 400 16px/1.4 var(--font-sans); overflow-wrap: anywhere; }
+.unread .ntitle { font-weight: 600; }
+.nbody { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); overflow-wrap: anywhere; }
+.ntime { font: var(--nha-type-caption); color: var(--nha-subtle-foreground); font-variant-numeric: tabular-nums; }
+.nrow .chev { width: 18px; height: 18px; color: var(--nha-subtle-foreground); margin-top: 3px; }
+.nrow .no-chev { width: 18px; }
+
+/* Profile */
+.photo-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px 20px; }
+.photo-row .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo-row .help { margin-top: 8px; }
+.phone-scroll .photo-row { padding: 12px 16px 16px; align-items: flex-start; }
+.swatches { display: flex; flex-wrap: wrap; gap: 0; margin-left: -6px; }
+.swatch { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+.swatch span { width: 30px; height: 30px; border-radius: 50%; background: var(--m); display: grid; place-items: center; color: #fff; transition: transform var(--nha-duration-fast) var(--nha-ease-out); }
+.swatch span .i { width: 16px; height: 16px; stroke-width: 3; opacity: 0; }
+.swatch[aria-checked="true"] span { box-shadow: 0 0 0 2px var(--nha-card), 0 0 0 4px var(--m); }
+.swatch[aria-checked="true"] span .i { opacity: 1; }
+@media (hover: hover) { .swatch:hover span { transform: scale(1.08); } }
+.swatch:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: -2px; }
+.m-red { --m: var(--nha-member-red); } .m-orange { --m: var(--nha-member-orange); } .m-yellow { --m: var(--nha-member-yellow); } .m-green { --m: var(--nha-member-green); }
+.m-teal { --m: var(--nha-member-teal); } .m-blue { --m: var(--nha-member-blue); } .m-violet { --m: var(--nha-member-violet); } .m-pink { --m: var(--nha-member-pink); }
+.avatar.m-blue { --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+/* Notification types: a name and two switch columns */
+.ntable { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px; }
+.ntable > * { min-height: 56px; display: flex; align-items: center; border-top: 1px solid var(--nha-border); }
+.ntable .th { min-height: 36px; font: var(--nha-type-label); color: var(--nha-subtle-foreground); justify-content: center; border-top: 0; }
+.ntable .th:first-child { justify-content: flex-start; }
+.ntable .tname { padding: 8px 12px 8px 20px; font: 500 16px/1.35 var(--font-sans); }
+.sw-cell { justify-content: center; width: 100%; transition: background-color var(--nha-duration-fast) var(--nha-ease-out); }
+.phone-scroll .ntable { grid-template-columns: minmax(0, 1fr) 64px 64px; }
+.phone-scroll .ntable .tname { padding-left: 16px; font-size: 15px; }
+.phone-scroll .ntable .th { padding-left: 16px; }
+.phone-scroll .ntable .th + .th { padding-left: 0; }
+.ntable .th:first-child { padding-left: 20px; }
+
+/* Annotations drawn over a frame, for the consistency rules */
+.guide { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed #2f6bdb; z-index: 40; pointer-events: none; }
+.guide span { position: absolute; right: 8px; top: -24px; padding: 2px 8px; border-radius: 6px; background: #2f6bdb; color: #fff; font: 500 12px/1.5 var(--font-mono); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
+  .btn:active, .mod-card:active { transform: none !important; }
+}
+@media (max-width: 900px) {
+  .doc { padding: 32px 16px 80px; }
+  .doc-top { padding: 0 16px; }
+  .doc-top strong { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Icons: Lucide outlines, inlined so the file loads nothing -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" style="fill: var(--nha-background)"/><path d="M5 15l11-9 11 9" fill="none" stroke="#f23d0f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="21.5" r="4.25" fill="#f23d0f"/><circle cx="21.5" cy="23" r="2.75" fill="#f23d0f"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-check-all" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5M22 10l-7.5 7.5L13 16"/></symbol>
+    <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-triangle" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+    <symbol id="i-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M15 12h-5M15 8h-5M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+    <symbol id="i-house-heart" viewBox="0 0 24 24"><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8.62 13.8A2.25 2.25 0 1 1 12 10.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"/></symbol>
+  </defs>
+</svg>
+
+<header class="doc-top">
+  <svg class="mark" data-theme="light" aria-hidden="true"><use href="#mark"/></svg>
+  <strong>Remaining screens</strong>
+  <nav class="doc-toc" aria-label="Sections">
+    <a href="#summary">Summary</a>
+    <a href="#signed-out">Signed out</a>
+    <a href="#home">Home</a>
+    <a href="#notifications">Notifications</a>
+    <a href="#profile">Profile</a>
+    <a href="#methods">Sign-in methods</a>
+    <a href="#notification-settings">Notification settings</a>
+    <a href="#history">History and sessions</a>
+    <a href="#messages">404 and gates</a>
+    <a href="#states">States</a>
+    <a href="#consistency">Consistency</a>
+    <a href="#build">For Implement</a>
+  </nav>
+  <div class="theme-switch" role="group" aria-label="Theme of the samples">
+    <button type="button" data-theme-choice="light" aria-pressed="true"><svg class="i"><use href="#i-sun"/></svg>Light</button>
+    <button type="button" data-theme-choice="dark" aria-pressed="false"><svg class="i"><use href="#i-moon"/></svg>Dark</button>
+  </div>
+</header>
+
+<main class="doc">
+
+  <div class="doc-hero">
+    <span class="eyebrow">NotHomeAlone · redesign · the last screens</span>
+    <h1>Every remaining screen on the shared layout, and one set of rules that makes the app feel like one product</h1>
+    <p>Sign-in, set-up, join and new password; Home; Notifications; the five account pages; and the 404 and "not available" screens. They're built only from what the App shell Task made: <code>PageLayout</code>, <code>PageHeader</code> with its 48px tab bar, Section, Card, the shared empty, loading and error states, and <code>FormDialog</code> with <code>Field</code>, <code>FieldRow</code> and the field widths. No new tokens and no server or contract change. Every frame is drawn at 1280px or 360px; the switch at the top shows them all in light or dark.</p>
+    <p class="hint-line"><svg class="i"><use href="#i-mouse"/></svg>Live: switches, choices, colour swatches, the "I saved my recovery codes" box and tabs respond to clicks. Frames scroll inside.</p>
+  </div>
+
+  <section class="doc-section" id="summary" style="padding-top:0">
+    <h2>Summary</h2>
+    <p class="lede">What changes, and what stays.</p>
+    <div class="changes">
+      <div class="change"><span class="tag">signed out</span><p><strong>One centred card, the form pattern inside it</strong>The app bar sits on top at every width, and the logo leaves the card. The card has a 24px title, a line under it, then fields with their labels above and help under them. The primary action is on the right with a spinner; on phones the actions fill the row. A server error is an Alert above the actions. Passkey and providers sit under an "or" line.</p></div>
+      <div class="change"><span class="tag">account</span><p><strong>One Account page with five tabs</strong>Profile, Sign-in methods, Notifications, Sign-in history and Sessions become tabs under one "Account" header, as Settings has them. Each tab keeps its own route. The avatar menu still links to each tab, and the h1 no longer changes from page to page.</p></div>
+      <div class="change"><span class="tag">forms</span><p><strong>Inline forms move into dialogs</strong>These open in a dialog from 768px and a sheet below it: change email, change or set the password, add a passkey, rename a passkey, set up an authenticator app, make new recovery codes and confirm it's you. The settings cards (Details, Language and time zone, Quiet hours) stay on the page, and each saves on its own.</p></div>
+      <div class="change"><span class="tag">home</span><p><strong>Today: a greeting and a card per module</strong>The title is "Today", as in the nav, with "Hello, Ola. It's Tuesday 15 December." under it. Each module that's switched on gets a card with its icon, its name and a line about it, and the whole card is the link. No new widgets: the Today screen Idea will fill this page later.</p></div>
+      <div class="change"><span class="tag">lists</span><p><strong>Notifications, Sign-in history and Sessions: one card of rows</strong>All three use the same row: an icon or dot, two lines, then the time or an action. They share the empty, loading and error states. A row that opens something shows a hover state and a pointer; a row that doesn't is plain. On Sessions, "Sign out" asks first.</p></div>
+      <div class="change"><span class="tag fix">fix</span><p><strong>404, Not available and Switched off: one layout</strong>The page's name is the h1 in its usual place, then a card with an icon, a title, one sentence and the way back ("Go to Today", or "Open Modules" for an admin). The second-step banner becomes a warning Alert under the page header, so the header never moves.</p></div>
+      <div class="change"><span class="tag found">found</span><p><strong>Where the screens differed</strong>The h1 moved down when the second-step banner showed. Account pages had different titles, and no way between them except the avatar menu. Lists showed nothing while loading. Read notification rows had a hover state but did nothing. Profile had a left-aligned save button.</p></div>
+      <div class="change"><span class="tag keep">kept</span><p><strong>Behaviour and data</strong>The sign-in steps, second factor, set-up wizard steps, passkey and authenticator enrolment, recovery-code rules, the confirm-it's-you retry and the linked sign-ins card from the Settings Task all keep working as they do now. Only how they look and where the forms open change.</p></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       1. SIGNED OUT
+       ====================================================================== -->
+  <section class="doc-section" id="signed-out">
+    <h2>Signed-out screens</h2>
+    <p class="lede"><code>SignedOutCard</code> restyled. The app bar shows the logo and "NotHomeAlone" (never the family name, as now). Under it is one raised card, 440px wide at most, 64px from the top from 768px and 16px on phones. The card's title is the page's one <code>h1</code>. The fields follow the form pattern: label above, help under, and an error that replaces the help. Text fields take the card's width (they hold free text); the six-digit code is sized to its digits.</p>
+
+    <h3 class="sub">Sign in</h3>
+    <p class="note">"Sign in" is the primary on the right. The shared-device box sits above the actions, as it belongs to this sign-in. Passkey and providers are other ways in, so they sit under the "or" line as full-width outline buttons in one list. Errors: a wrong password is a server answer, so it's an Alert above the actions. An empty field shows its error under the field, once it loses focus after a change or on submit, and focus moves to the first error.</p>
+    <div class="frames">
+      <div class="slot" data-tpl="t-signin" data-shell="out-desktop" data-caption="Sign in"></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-tpl="t-signin" data-shell="out-phone" data-caption="Sign in"></div>
+      <div class="slot" data-tpl="t-signin" data-shell="out-phone" data-variant="error" data-caption="Wrong password, after Sign in"></div>
+      <div class="slot" data-tpl="t-signin" data-shell="out-phone" data-variant="busy empty" data-caption="Signing in, and a field left empty"></div>
+    </div>
+
+    <h3 class="sub">The second step, set-up, join and new password</h3>
+    <p class="note">The second step puts "Start over" on the far left and "Verify" on the right; the other methods sit under the "or" line. The set-up wizard shows its progress as a bar of steps, with "Back" to the left of "Continue". The choice of second step is a radio card each, and the whole card is the target. Join has the same form as set-up's account step. New password has "Sign out" on the far left.</p>
+    <div class="frames">
+      <div class="slot" data-tpl="t-second" data-shell="out-phone" data-caption="Enter your code"></div>
+      <div class="slot" data-tpl="t-join" data-shell="out-phone" data-caption="Join the family"></div>
+      <div class="slot" data-tpl="t-newpw" data-shell="out-phone" data-caption="Choose a new password"></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-tpl="t-setup" data-shell="out-desktop" data-caption="Set up, step 2 of 3, an authenticator app"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       2. HOME
+       ====================================================================== -->
+  <section class="doc-section" id="home">
+    <h2>Home</h2>
+    <p class="lede"><code>PageLayout</code> wide, <code>PageHeader</code> "Today" (the nav's name) with the greeting and date as its description. Then one Card link per module that's switched on, in the nav's order. On hover a card gets <code>border-strong</code> and <code>shadow-md</code>, and its chevron moves 2px. On press it scales to 0.99. Focus shows the ring 2px outside. The chat card carries the unread count the nav already has. Nothing else is new.</p>
+    <div class="stack">
+      <div class="slot" data-tpl="t-home" data-shell="desktop" data-nav="today" data-caption="Today, an admin, with the second-step banner" data-variant="banner"></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-tpl="t-home" data-shell="phone" data-nav="today" data-caption="Today"></div>
+      <div class="slot" data-tpl="t-home" data-shell="phone" data-nav="today" data-variant="banner" data-caption="With the second-step banner"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       3. NOTIFICATIONS
+       ====================================================================== -->
+  <section class="doc-section" id="notifications">
+    <h2>Notifications</h2>
+    <p class="lede"><code>PageLayout</code> narrow (720px), <code>PageHeader</code> "Notifications" with "Mark all as read" in its actions, shown only while something is unread; on phones it collapses to its icon. One card of rows, newest first. An unread row has the Ember dot and a semibold title. A row with a link is the link: hover fill, pointer, focus ring inset and a chevron. A row with nothing to open is plain text, with no hover and no pointer. "Load more" sits in the card's foot.</p>
+    <div class="stack">
+      <div class="slot" data-tpl="t-notifs" data-shell="desktop" data-nav="bell" data-caption="Notifications"></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-tpl="t-notifs" data-shell="phone" data-nav="bell" data-caption="Notifications"></div>
+      <div class="slot" data-tpl="t-notifs-empty" data-shell="phone" data-nav="bell" data-caption="Nothing yet"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       4. ACCOUNT › PROFILE
+       ====================================================================== -->
+  <section class="doc-section" id="profile">
+    <h2>Account › Profile</h2>
+    <p class="lede">The Account frame is <code>PageLayout</code> narrow and <code>PageHeader</code> "Account" with five route tabs, the same on every tab, so moving between them moves nothing. A tab's intro sits under the tabs. Profile is a settings page: each card saves on its own, and its save button sits in the card's foot on the right. Photo applies at once, as now. Details and Language and time zone are two cards (today they're one), and only Details shows on a Parent's manage-member page. Email is a row with "Change", which opens a dialog.</p>
+    <div class="stack">
+      <div class="slot" data-tpl="t-profile" data-shell="desktop" data-nav="account" data-caption="Account › Profile"></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-tpl="t-profile" data-shell="phone" data-nav="account" data-caption="Account › Profile"></div>
+      <div class="slot" data-tpl="t-email" data-under="t-profile" data-shell="phone" data-nav="account" data-variant="error" data-caption="Change email, sheet, an error"></div>
+    </div>
+    <div class="stack" style="margin-top:28px">
+      <div class="slot" data-tpl="t-email" data-under="t-profile" data-shell="desktop" data-nav="account" data-caption="Change email, dialog"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       5. ACCOUNT › SIGN-IN METHODS
+       ====================================================================== -->
+  <section class="doc-section" id="methods">
+    <h2>Account › Sign-in methods</h2>
+    <p class="lede">Five cards in today's order: Password, Passkeys, Linked sign-ins (as the Settings Task left it), Authenticator apps and Recovery codes. A card that holds a list has its "Add" button in the card's head. Each row has icon buttons, Rename (pencil) and Remove (trash). They have the same 44px targets and tooltips at every width, so a row never wraps at 360px. A Remove that isn't allowed is disabled, with its reason in the tooltip and under the row. Every form here opens in a <code>FormDialog</code>: a dialog from 768px, a sheet below it.</p>
+    <div class="stack">
+      <div class="slot" data-tpl="t-methods" data-shell="desktop" data-nav="account" data-caption="Account › Sign-in methods, an admin"></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-tpl="t-methods" data-shell="phone" data-nav="account" data-caption="Account › Sign-in methods"></div>
+      <div class="slot" data-tpl="t-password" data-under="t-methods" data-shell="phone" data-nav="account" data-caption="Change password, sheet"></div>
+      <div class="slot" data-tpl="t-passkey" data-under="t-methods" data-shell="phone" data-nav="account" data-caption="Add a passkey, waiting for the device"></div>
+    </div>
+
+    <h3 class="sub">Authenticator app and recovery codes</h3>
+    <p class="note">Setting up an app is one dialog with three numbered steps: scan, name it, and enter the code. An expired QR code turns into a warning Alert with "Start again" in the same place. New recovery codes are two steps in one dialog: first the consequence and "Make new codes", then the codes. The codes step has no Cancel and no ✕, and its "Done" works only once "I saved my recovery codes" is ticked. An admin's first app or passkey leads straight into that step too.</p>
+    <div class="stack">
+      <div class="slot" data-tpl="t-totp" data-under="t-methods" data-shell="desktop" data-nav="account" data-caption="Add an authenticator app, dialog"></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-tpl="t-totp" data-under="t-methods" data-shell="phone" data-nav="account" data-caption="Add an authenticator app, sheet"></div>
+      <div class="slot" data-tpl="t-codes" data-under="t-methods" data-shell="phone" data-nav="account" data-variant="ask" data-caption="New recovery codes, step 1"></div>
+      <div class="slot" data-tpl="t-codes" data-under="t-methods" data-shell="phone" data-nav="account" data-variant="show" data-caption="New recovery codes, step 2"></div>
+    </div>
+
+    <h3 class="sub">Confirm it's you</h3>
+    <p class="note"><code>confirm-sign-in-dialog</code> becomes a <code>FormDialog</code>, so it's a sheet on phones like every other form. It still opens over whatever asked for it, and the request it holds runs again once it's answered. Its title follows the member's methods, as now.</p>
+    <div class="frames">
+      <div class="slot" data-tpl="t-confirm" data-under="t-methods" data-shell="phone" data-nav="account" data-caption="Confirm it's you, sheet"></div>
+    </div>
+    <div class="stack" style="margin-top:28px">
+      <div class="slot" data-tpl="t-confirm" data-under="t-profile" data-shell="desktop" data-nav="account" data-variant="error" data-caption="Confirm it's you, a wrong password"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       6. ACCOUNT › NOTIFICATIONS
+       ====================================================================== -->
+  <section class="doc-section" id="notification-settings">
+    <h2>Account › Notifications</h2>
+    <p class="lede">Three Sections. "Push on this device" and each type's switches save the moment they're switched, as now. The whole row is the switch's target, with a hover fill. Quiet hours is a settings card: its switch saves at once, and the From and To fields (<code>sm</code>, on one row at 360px too) save with "Save quiet hours" in the card's foot. The types table has its column names once per card, so a phone row stays one line. Module sections such as Task reminders come after the types, each a card that saves on its own.</p>
+    <div class="stack">
+      <div class="slot" data-tpl="t-notif-settings" data-shell="desktop" data-nav="account" data-caption="Account › Notifications"></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-tpl="t-notif-settings" data-shell="phone" data-nav="account" data-caption="Account › Notifications"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       7. ACCOUNT › SIGN-IN HISTORY AND SESSIONS
+       ====================================================================== -->
+  <section class="doc-section" id="history">
+    <h2>Account › Sign-in history and Sessions</h2>
+    <p class="lede">Both are one card of rows. Sign-in history groups by day, with a muted day heading. A sign-in is green, a failed one red and a sign-out neutral, each with an icon and a word, never colour alone. "Load older events" sits in the card's foot. Sessions lists this device first. Each row has "Sign out", and the Section's action is "Sign out everywhere". Both ask first, as neither can be undone.</p>
+    <div class="stack">
+      <div class="slot" data-tpl="t-history" data-shell="desktop" data-nav="account" data-caption="Account › Sign-in history"></div>
+      <div class="slot" data-tpl="t-sessions" data-shell="desktop" data-nav="account" data-caption="Account › Sessions"></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-tpl="t-history" data-shell="phone" data-nav="account" data-caption="Sign-in history"></div>
+      <div class="slot" data-tpl="t-sessions" data-shell="phone" data-nav="account" data-caption="Sessions"></div>
+      <div class="slot" data-tpl="t-signout" data-under="t-sessions" data-shell="phone" data-nav="account" data-caption="Sign out, asked first"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       8. 404, NOT AVAILABLE, SWITCHED OFF
+       ====================================================================== -->
+  <section class="doc-section" id="messages">
+    <h2>404, Not available and Switched off</h2>
+    <p class="lede"><code>PageMessage</code> becomes one layout for all three, which keeps the header where every page has it. The h1 is the page's name, then a card holding <code>EmptyState</code>: an icon, a title, one sentence and the way back. A switched-off module keeps its own name as the h1, so the page reads as the one the member asked for.</p>
+    <div class="stack">
+      <div class="slot" data-tpl="t-message" data-shell="desktop" data-nav="none" data-variant="nf" data-caption="A page that doesn't exist"></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-tpl="t-message" data-shell="phone" data-nav="none" data-variant="nf" data-caption="404"></div>
+      <div class="slot" data-tpl="t-message" data-shell="phone" data-nav="none" data-variant="na" data-caption="Not available, a Child on Settings"></div>
+      <div class="slot" data-tpl="t-message" data-shell="phone" data-nav="none" data-variant="off" data-caption="Switched off, an admin"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       9. STATES
+       ====================================================================== -->
+  <section class="doc-section" id="states">
+    <h2>Empty, loading and error</h2>
+    <p class="lede">The shared <code>EmptyState</code>, <code>LoadingState</code> and <code>ErrorState</code>, each where its content would be and in the same card, so nothing jumps when data arrives. Every list on these screens shows skeletons while it loads; today they show nothing.</p>
+    <div class="slot" data-tpl="t-states" data-shell="panel"></div>
+  </section>
+
+  <!-- ======================================================================
+       10. CONSISTENCY
+       ====================================================================== -->
+  <section class="doc-section" id="consistency">
+    <h2>The consistency pass</h2>
+    <p class="lede">The rules every screen is checked against, the screens done by the earlier Tasks included. The frame below marks the measurements the e2e sweep checks: the h1 sits on the same line on every signed-in page, for a given viewport.</p>
+    <div class="frames">
+      <div class="slot" data-tpl="t-measure" data-shell="desktop" data-nav="account" data-variant="guides" data-caption="Where the header sits"></div>
+      <div class="slot" data-tpl="t-measure" data-shell="phone" data-nav="account" data-variant="guides" data-caption="Where the header sits"></div>
+    </div>
+
+    <h3 class="sub">The rules</h3>
+    <table class="spec-table wrap">
+      <thead><tr><th style="width:200px">Rule</th><th>What it means</th><th style="width:300px">Checked by</th></tr></thead>
+      <tbody>
+        <tr><td><b>One header, one place</b></td><td>Every signed-in page renders <code>PageLayout</code> and <code>PageHeader</code>, whose title is the page's only <code>h1</code>. From 768px the title row starts 24px below the content's top; on phones it starts 16px under the 56px app bar. Nothing renders above the header: the second-step banner, alerts and toolbars sit under it.</td><td><code>consistency.test.ts</code> (PageLayout in each <code>*-page.tsx</code>); <code>expectConsistentScreen</code> (one h1, same y)</td></tr>
+        <tr><td><b>Actions in the title row</b></td><td>The page's own actions sit on the right of the title row: at most one primary, the rest outline or behind ⋯. Under 768px a labelled action collapses to its icon with an aria-label. An action that belongs to one tab or group goes in its Section head, not the header.</td><td>Review of the screenshots</td></tr>
+        <tr><td><b>Tabs</b></td><td>A tabbed page keeps the same tabs in the same order on every tab, in the 48px bar. A tab's intro sits under the bar. Settings, Account, Tasks and Rewards follow this.</td><td>Review</td></tr>
+        <tr><td><b>Spacing</b></td><td>Sections are 32px apart from 768px and 24px on phones. Within a Section, the head is 12px from its card. Cards have 20px padding (16px on phones). Rows are at least 44px, and 68px when they have two lines.</td><td>Review</td></tr>
+        <tr><td><b>Forms</b></td><td>A form opens in a <code>FormDialog</code>, except quick-add (shopping), the chat composer, comments, settings cards that save on their own and the signed-out cards. Label above, "(optional)" where it applies, help under, and the error in the help's place. The primary is on the right with a spinner, and a server error is an Alert above the actions.</td><td><code>consistency.test.ts</code> (where <code>&lt;form</code> may appear); review</td></tr>
+        <tr><td><b>Pointer and hover</b></td><td>Everything clickable has <code>cursor: pointer</code> and a hover state under <code>(hover: hover)</code>: rows, cards, tabs, switch rows, swatches and radio cards included. Disabled means <code>not-allowed</code> and 50% opacity. Text fields keep the text cursor. A row with nothing to open has neither.</td><td><code>expectConsistentScreen</code> (cursor on every visible control)</td></tr>
+        <tr><td><b>Focus</b></td><td>A 2px <code>ring</code> outline, 2px outside; inset 2px in rows, tabs and nav. Never clipped by <code>overflow: hidden</code>, so a list card clips its rows' corners with <code>border-radius</code> on the rows' container, not on the focusable row.</td><td>Review, with Tab through each screen</td></tr>
+        <tr><td><b>States</b></td><td>Each list or card that loads shows <code>LoadingState</code> skeletons, then <code>EmptyState</code> (icon, title, one sentence, the action that fills it when the member may take it) or <code>ErrorState</code> with "Try again".</td><td>Unit tests per screen; review</td></tr>
+        <tr><td><b>Dialog or sheet</b></td><td><code>FormDialog</code> is a dialog from 768px and a sheet below. A confirm is a centred alert dialog at every width, its title a question, Cancel first.</td><td><code>screens.spec.ts</code> at the phone and desktop projects</td></tr>
+        <tr><td><b>Touch</b></td><td>44 × 44px at least for every control and tappable row; no text under 14px.</td><td><code>expectTouchFriendly</code> inside <code>expectConsistentScreen</code></td></tr>
+        <tr><td><b>Wording</b></td><td>Sentence case and verb + object on buttons ("Sign out", "Make new codes"). Toasts in the past tense with a full stop ("Changes saved."). No exclamation marks.</td><td>Review of the en and pl strings</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub">Screens from the earlier Tasks to check</h3>
+    <p class="note">These were redesigned by their own Tasks. The pass only checks them against the rules above and fixes small differences. Anything bigger becomes a Bug Task.</p>
+    <table class="spec-table wrap">
+      <thead><tr><th style="width:200px">Screen</th><th>What to look at</th></tr></thead>
+      <tbody>
+        <tr><td>Chat (<code>fill</code> layout)</td><td>The split view has no page padding, so its h1 is the likeliest to sit elsewhere. It must have one h1 at the same y as every other page, or the e2e check names the route. If the conversation pane draws its own title, make that title an <code>h2</code>.</td></tr>
+        <tr><td>Calendar, Notes, Tasks, Rewards, Shopping, Members</td><td>Pages with a back link (<code>eyebrow</code>) push the title row down by the link's height. Either every detail page has the back link, so the check is per kind of page, or the back link moves into the title row's leading slot. Recommended: the leading slot, a 44px back button left of the title, so the h1 is on the same line everywhere.</td></tr>
+        <tr><td>Settings (every tab)</td><td>The tab intro and Section spacing match Account's. Each card's save sits in its foot on the right.</td></tr>
+        <tr><td>Every dialog</td><td>At 767px it's a sheet; at 768px it's a dialog. The footer stays in view while the body scrolls.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ======================================================================
+       11. FOR IMPLEMENT
+       ====================================================================== -->
+  <section class="doc-section" id="build">
+    <h2>For Implement</h2>
+    <p class="lede">What each screen is built from, the checks, and the strings.</p>
+
+    <table class="spec-table wrap">
+      <thead><tr><th style="width:240px">Where</th><th>Built from</th></tr></thead>
+      <tbody>
+        <tr><td><code>shell/signed-out-card.tsx</code></td><td>Keeps the props <code>title</code>, <code>description</code>, <code>familyName</code> and <code>children</code>. The logo goes, since the standalone app bar already shows it. Raised <code>Card</code> (440px max, 32px padding from 768px, 24px/20px on phones), the title as the <code>h1</code> at <code>type-page-title</code>, the family name above it in <code>brand-subtle-foreground</code> with the house-heart icon. Add a small <code>SignedOutActions</code> (or reuse <code>FormActions</code>): the server-error Alert, then a far-left action, then the primary on the right; on phones a grid with the primary 1.6× wider, or full width when it's alone. Add <code>SignedOutAlternatives</code>: the "or" line and full-width outline buttons (passkey, then <code>SsoProviderButtons</code>).</td></tr>
+        <tr><td>Sign-in, setup, join, new password</td><td>Fields through <code>Field</code>. Validation: a field is checked on blur once it has changed, and everything on submit, then focus moves to the first <code>aria-invalid</code> field. Primary <code>loading</code> while the request runs, with the form read-only. Second step: "Start over" far left, "Verify" right, the other methods under the "or" line. Setup: a <code>StepsBar</code> ("Step 2 of 3 · Your second step"); "Back" sits left of "Continue". <code>CredentialChoice</code> and the second-step choice are radio cards (the whole card is the label).</td></tr>
+        <tr><td><code>home-page.tsx</code></td><td><code>PageLayout</code> wide; <code>PageHeader</code> title "Today", description "Hello, {{name}}. It's {{date}}." (the date in the family's time zone, long weekday, day and month). A grid of <code>ModuleCard</code> links (<code>Card</code> with the interactive variant) from the same list the nav uses, in the nav's order, with the chat unread count. States: <code>LoadingState</code> as three card skeletons while modules load; <code>ErrorState</code> if they fail; <code>EmptyState</code> when every module is off (an admin gets "Open Modules").</td></tr>
+        <tr><td><code>notifications-page.tsx</code></td><td><code>PageLayout</code> narrow; header action "Mark all as read" (outline, <code>check-all</code> icon, collapses on phones). One <code>Card padding="none"</code> with rows. A row with a link is an <code>&lt;a&gt;</code> (it marks the item read, then goes there); a row without one is a <code>&lt;div&gt;</code> with no hover. "Load more" goes in the card's foot. Time: "10:42" today, "Yesterday, 18:05", then "Sat 12 Dec".</td></tr>
+        <tr><td><code>AccountLayout</code> (new, <code>surfaces/account/</code>)</td><td>Mirrors <code>SettingsLayout</code>: <code>PageLayout</code> narrow, <code>PageHeader</code> "Account" whose <code>children</code> are <code>Tabs</code> Profile / Sign-in methods / Notifications / Sign-in history / Sessions (route links), and the tab's intro under them. Each of the five pages renders it. The avatar menu keeps its five entries, which lead to the tabs. Routes stay as they are.</td></tr>
+        <tr><td>Profile</td><td><code>Section</code>-less, four cards then the delete Section. Photo: <code>Avatar</code> xl with Upload and Remove, applied at once. Details: <code>ProfileForm</code> with Display name (<code>lg</code>), Username (<code>lg</code>), Colour (swatches), and Birthday as a <code>FieldRow</code> wrap of Day (<code>xs</code>), Month (<code>md</code>) and Year (<code>xs</code>, optional). "Save changes" sits in the card's foot. Language and time zone (own profile only): Language (<code>md</code>) and Time zone (<code>lg</code>) with "Use this device's zone" as a link button under it, then "Save changes". It sends the same update the form sends today, with the other fields unchanged, so no contract change. Email: an action row with "Change" or "Add email", which opens <code>FormDialog</code> "Change your email address", with "Remove email" on the far left when one is set. Delete account: a danger card with an outline danger button, then the confirm as now.</td></tr>
+        <tr><td>Sign-in methods</td><td>Password: an action row, "Change password" (or "Set password") opens <code>FormDialog</code> with one <code>PasswordInput</code>. "Remove password" is a danger icon button, disabled with its reason when it's the only method. Passkeys: a list with Rename and Remove icon buttons, and "Add passkey" in the card head. Add and Rename are <code>FormDialog</code>s, Name <code>lg</code>; while the browser prompt is open the primary shows its spinner. Authenticator apps: the same list, Remove only, and "Add app" opens the three-step <code>FormDialog</code>. Recovery codes: an action row with "Make new codes", which opens a <code>FormDialog</code> with two steps; the second is <code>RecoveryCodes</code> with its own "Done" and is not dismissible. The warning Alert at 2 codes or fewer stays in the card. Linked sign-ins: unchanged.</td></tr>
+        <tr><td>Notification settings</td><td>Sections Push on this device, Quiet hours and Notification types, each a <code>Section</code> with one card per group. Switch rows are full-width buttons. Quiet hours: when the switch is on, a <code>FieldRow</code> with From and To (<code>sm</code> time) and "Save quiet hours" in the card's foot. Types: a grid with column headers "In the app" and "Push" once per card. Module-injected sections follow, unchanged.</td></tr>
+        <tr><td>Sign-in history, Sessions</td><td>Sign-in history keeps <code>AuditEntriesList</code>, restyled to the shared rows with day headings. Sessions: <code>Section</code> "Signed in on" with the count and "Sign out everywhere" (danger outline) in its head. Rows show the device, the badges "This device" and "Shared device", "Last used … · IP", and "Signed in … · ends if unused by …". "Sign out" (outline, collapses to the logout icon on phones) opens a confirm. Toast: "Firefox on Windows signed out."</td></tr>
+        <tr><td><code>page-message.tsx</code></td><td><code>PageMessage({ title, icon, heading, body, action })</code>: <code>PageLayout</code> narrow, <code>PageHeader title</code>, then a <code>Card</code> with <code>EmptyState</code>. <code>NotFound</code>, <code>NotAvailable</code> and <code>SwitchedOff</code> use it. Action: "Go to Today" (outline, home icon); an admin on a switched-off module gets "Open Modules" (primary) as well.</td></tr>
+        <tr><td><code>SecondFactorBanner</code></td><td>A warning <code>Alert</code> with a title and an outline action. It renders under the page header, not above it, so the h1 doesn't move. Suggested: <code>PageLayout</code> renders a <code>notice</code> slot between header and content, fed from <code>root-layout</code> through a small context, so no page passes it by hand.</td></tr>
+        <tr><td><code>confirm-sign-in-dialog.tsx</code></td><td><code>FormDialog</code> "Confirm it's you" (or "Confirm your password"): the description says why, Password (<code>PasswordInput</code>), primary "Confirm". When the member has a passkey or a linked sign-in, "Use a passkey" and "Confirm with {{name}}" sit under an "or" line in the body. A wrong password is the field's error.</td></tr>
+        <tr><td><code>consistency.test.ts</code></td><td>Reads <code>surfaces/**/*-page.tsx</code>. Each must import and render <code>PageLayout</code> (directly, or through a known layout: <code>SettingsLayout</code>, <code>AccountLayout</code>, <code>PageMessage</code>). The allowlist is the four signed-out pages, which render <code>SignedOutCard</code>. <code>&lt;form</code> may appear only in files that render <code>FormDialog</code>, in the named settings cards, in the signed-out pages, and in the shopping quick-add, chat composer and comments. Every allowlist entry carries a one-line reason, so adding one is a visible choice.</td></tr>
+        <tr><td><code>e2e/support/layout.ts</code></td><td><code>expectConsistentScreen(page)</code>: every visible <code>a, button, [role=tab|switch|checkbox|radio|menuitem], summary, label[for]</code> has the computed cursor <code>pointer</code>, or <code>not-allowed</code> when disabled (text inputs, textareas and contenteditable are exempt). There is exactly one visible <code>h1</code>. Its top is equal, within 1px, to the value the first signed-in page measured for this project. Then <code>expectTouchFriendly(page)</code>.</td></tr>
+        <tr><td><code>e2e/screens.spec.ts</code></td><td>An admin visits every route in <code>router.tsx</code>, plus <code>/no-such-page</code>; signed out, it visits <code>/sign-in</code>, <code>/setup</code> without a link and <code>/join</code> without a link. Both the <code>phone</code> and <code>desktop</code> projects run it. For each it waits for the content (no <code>aria-busy</code>), calls <code>expectConsistentScreen</code> (the h1 position only for signed-in routes), and saves <code>screens/&lt;project&gt;/&lt;route&gt;.png</code> full page for review.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub">New and changed strings (en; pl to match)</h3>
+    <table class="spec-table wrap">
+      <thead><tr><th style="width:360px">Where</th><th>en</th></tr></thead>
+      <tbody>
+        <tr><td>Home</td><td>Today · Hello, {{name}}. It's {{date}}. · The module lines: "What the family needs from the shop." / "Events, birthdays and reminders." / "Talk together, or one to one." / "Chores and to-dos, and who does them." / "Points from tasks, spent on rewards." / "Notes and checklists the family shares." (reuse the Settings › Modules descriptions where they exist) · Every module is switched off · An admin can switch them on in Settings › Modules. · Open Modules · The modules couldn't be loaded.</td></tr>
+        <tr><td>Signed out</td><td>or · Other ways to sign in (aria-label of the list) · Step {{step}} of {{total}} · {{title}} (the step's name after the count)</td></tr>
+        <tr><td>Account frame</td><td>Account · Profile · Sign-in methods · Notifications · Sign-in history · Sessions (tab labels; the old page titles become them) · the five intros as today</td></tr>
+        <tr><td>Profile</td><td>Language and time zone · Email · No email address · Add email · Change · Change your email address · Leave it empty to remove it. Changing it asks for your password. · Save email · Remove email · Changes saved. (replaces "Profile saved") · Email saved. / Email removed. · Upload photo · Remove photo</td></tr>
+        <tr><td>Sign-in methods</td><td>Change your password · Set a password · Change password · Remove password · Add a passkey · Your device asks for your fingerprint, face or screen lock. · Waiting for your device… · Rename the passkey · Add an authenticator app · Scan the QR code with the app · Can't scan it? Enter this key · Copy the key · Name it · Enter the code it shows · Add app · Make new recovery codes? (now a dialog title) · Your old codes stop working once the new ones are made. · Save your recovery codes · Done · {{count}} of {{total}} left · Password changed. / Passkey added. / Passkey renamed. / Passkey removed. / Authenticator app added. / Authenticator app removed.</td></tr>
+        <tr><td>Sessions</td><td>Signed in on · Sign out (replaces "End session") · Sign out everywhere (replaces "End all sessions") · Sign out of {{device}}? · That device needs your password or a passkey to sign in again. · Sign out everywhere? (body as today) · Last used {{when}} · Signed in {{date}} · ends if unused by {{date}} · {{device}} signed out.</td></tr>
+        <tr><td>Notifications</td><td>No notifications yet · When something needs your attention, it shows up here. (split from today's one string) · Yesterday, {{time}} · Load more</td></tr>
+        <tr><td>Page messages</td><td>Page not found · There is no such page · The link may be old or mistyped. Find it from Today instead. · Not available · This isn't open to you · Ask a parent or an admin if you need it. · {{module}} is switched off (as now) · Go to Today (replaces "Go to the home page")</td></tr>
+        <tr><td>Second step banner</td><td>Add a second step (title) · the two bodies as today · Add a passkey or app / Save your recovery codes (as today)</td></tr>
+        <tr><td>Confirm it's you</td><td>Confirm (replaces "Confirm password") · the rest as today</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub">Left out</h3>
+    <p class="note">A forgotten-password flow (an admin resets it, as now), notification grouping by day or module, filters on the sign-in history, and widgets on Today (the Today screen Idea waits for this Initiative). Each can be captured as an Idea.</p>
+  </section>
+</main>
+
+<!-- =========================================================================
+     TEMPLATES: each screen is written once; the script draws it in the
+     desktop or phone shell. data-under draws a page beneath a dialog.
+     ========================================================================= -->
+
+<!-- Sign in -->
+<template id="t-signin">
+  <div class="card so-card">
+    <div class="so-head">
+      <h1 class="so-title">Sign in</h1>
+      <p class="so-desc">Welcome back. Sign in to see what's going on at home.</p>
+    </div>
+    <form class="form" novalidate onsubmit="return false">
+      <div class="field"><label class="label">Username</label>
+        <input class="input" value="ola" data-hide="empty" autocomplete="username"><input class="input" value="" aria-invalid="true" data-show="empty">
+        <p class="error-text" data-show="empty"><svg class="i"><use href="#i-alert"/></svg>Enter your username.</p></div>
+      <div class="field"><label class="label">Password</label>
+        <div class="pw"><input class="input is-focus" type="password" value="correct horse"><button type="button" class="btn btn-ghost btn-icon" aria-label="Show the password"><svg class="i"><use href="#i-eye"/></svg></button></div></div>
+      <button type="button" class="checkrow" role="checkbox" aria-checked="false"><span class="checkbox"><svg class="i"><use href="#i-check"/></svg></span><span class="row-text"><span class="row-label">This is a shared device</span><span class="help">You're signed out after 1 hour unused, and 12 hours at most.</span></span></button>
+      <div class="alert" role="alert" data-show="error"><svg class="i"><use href="#i-alert"/></svg><div class="alert-text">The username or password is wrong.</div></div>
+      <div class="so-actions single">
+        <button class="btn btn-primary btn-lg" data-hide="busy">Sign in</button>
+        <button class="btn btn-primary btn-lg is-loading" data-show="busy" aria-disabled="true"><span class="spinner"></span>Signing in…</button>
+      </div>
+    </form>
+    <div class="or">or</div>
+    <div class="alts" aria-label="Other ways to sign in">
+      <button class="btn btn-outline btn-lg"><svg class="i"><use href="#i-key"/></svg>Sign in with a passkey</button>
+      <button class="btn btn-outline btn-lg"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h6a5.1 5.1 0 0 1-2.2 3.4v2.8h3.6c2.1-1.9 3.2-4.8 3.2-8.2Z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.9A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.7 14a6.6 6.6 0 0 1 0-4.2V7H2a11 11 0 0 0 0 9.9L5.7 14Z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 7l3.7 2.9C6.6 7.3 9.1 5.4 12 5.4Z"/></svg>Continue with Google</button>
+    </div>
+  </div>
+  <p class="so-note">New here? Ask the family's admin for an invitation.</p>
+</template>
+
+<!-- The second step -->
+<template id="t-second">
+  <div class="card so-card">
+    <div class="so-head">
+      <h1 class="so-title">Enter your code</h1>
+      <p class="so-desc">Open your authenticator app and enter the 6-digit code it shows for NotHomeAlone.</p>
+    </div>
+    <form class="form" novalidate onsubmit="return false">
+      <div class="field"><label class="label">Authenticator code</label>
+        <div class="code" role="group" aria-label="Authenticator code"><span class="code-box">4</span><span class="code-box">8</span><span class="code-box">1</span><span class="code-box is-focus"></span><span class="code-box"></span><span class="code-box"></span></div></div>
+      <div class="so-actions">
+        <button class="btn btn-ghost muted far">Start over</button>
+        <button class="btn btn-primary btn-lg">Verify</button>
+      </div>
+    </form>
+    <div class="or">or</div>
+    <div class="alts">
+      <button class="btn btn-outline"><svg class="i"><use href="#i-key"/></svg>Use a passkey</button>
+      <button class="btn btn-outline"><svg class="i"><use href="#i-shield"/></svg>Use a recovery code</button>
+    </div>
+  </div>
+</template>
+
+<!-- Join -->
+<template id="t-join">
+  <div class="card so-card">
+    <div class="so-head">
+      <span class="so-family"><svg class="i"><use href="#i-house-heart"/></svg>The Nowaks</span>
+      <h1 class="so-title">Join the family</h1>
+      <p class="so-desc">You're joining as a Child. Choose how you sign in.</p>
+    </div>
+    <form class="form" novalidate onsubmit="return false">
+      <div class="field"><label class="label">Username</label><input class="input" value="zosia"><p class="help">3 to 32 letters, digits, dots, underscores or hyphens.</p></div>
+      <div class="field"><label class="label">Display name</label><input class="input" value="Zosia"></div>
+      <div class="field"><span class="label">How you sign in</span>
+        <div class="choices" role="radiogroup">
+          <button type="button" class="choice" role="radio" aria-checked="true"><span class="radio"></span><span class="ch-icon"><svg class="i"><use href="#i-key"/></svg></span><span><b>Set a passkey</b><small>This device's fingerprint, face or screen lock.</small></span></button>
+          <button type="button" class="choice" role="radio" aria-checked="false"><span class="radio"></span><span class="ch-icon"><svg class="i"><use href="#i-lock"/></svg></span><span><b>Set a password</b><small>At least 12 characters.</small></span></button>
+        </div></div>
+      <div class="so-actions single"><button class="btn btn-primary btn-lg">Join</button></div>
+    </form>
+  </div>
+</template>
+
+<!-- New password -->
+<template id="t-newpw">
+  <div class="card so-card">
+    <div class="so-head">
+      <h1 class="so-title">Choose a new password</h1>
+      <p class="so-desc">You signed in with a one-time password. Choose your own to go on.</p>
+    </div>
+    <form class="form" novalidate onsubmit="return false">
+      <div class="field"><label class="label">New password</label>
+        <div class="pw" aria-invalid="true"><input class="input" type="password" value="summer2026"><button type="button" class="btn btn-ghost btn-icon" aria-label="Show the password"><svg class="i"><use href="#i-eye"/></svg></button></div>
+        <p class="error-text"><svg class="i"><use href="#i-alert"/></svg>Use at least 12 characters. A few words in a row make a good one.</p></div>
+      <div class="so-actions">
+        <button class="btn btn-ghost muted far">Sign out</button>
+        <button class="btn btn-primary btn-lg">Save password</button>
+      </div>
+    </form>
+  </div>
+</template>
+
+<!-- Setup, step 2 -->
+<template id="t-setup">
+  <div class="card so-card" style="max-width:520px">
+    <div class="steps"><div class="steps-bar" style="--n:3"><i class="done"></i><i class="done"></i><i></i></div><p class="steps-cap">Step 2 of 3 · Your second step</p></div>
+    <div class="so-head">
+      <h1 class="so-title">Add a second step</h1>
+      <p class="so-desc">As the admin, you confirm each sign-in with a second step, so nobody gets in with your password alone.</p>
+    </div>
+    <form class="form" novalidate onsubmit="return false">
+      <div class="field"><span class="label">Your second step</span>
+        <div class="choices" role="radiogroup">
+          <button type="button" class="choice" role="radio" aria-checked="false"><span class="radio"></span><span class="ch-icon"><svg class="i"><use href="#i-key"/></svg></span><span><b>Passkey</b><small>This device's fingerprint, face or screen lock.</small></span></button>
+          <button type="button" class="choice" role="radio" aria-checked="true"><span class="radio"></span><span class="ch-icon"><svg class="i"><use href="#i-phone"/></svg></span><span><b>Authenticator app</b><small>A 6-digit code from an app on your phone.</small></span></button>
+        </div></div>
+      <div class="qr-panel"><div class="qr"><svg data-qr viewBox="0 0 25 25" aria-label="QR code for NotHomeAlone"></svg></div>
+        <div class="qr-side"><b>Scan it with the app</b><p class="help">Can't scan it? Enter this key:</p><div class="qr-key"><code>JBSW Y3DP EHPK 3PXP</code><button type="button" class="btn btn-ghost btn-icon" aria-label="Copy the key"><svg class="i"><use href="#i-copy"/></svg></button></div></div></div>
+      <div class="field"><label class="label">Code from the app</label>
+        <div class="code"><span class="code-box is-focus"></span><span class="code-box"></span><span class="code-box"></span><span class="code-box"></span><span class="code-box"></span><span class="code-box"></span></div>
+        <p class="help">The 6 digits the app shows for NotHomeAlone.</p></div>
+      <div class="so-actions">
+        <button class="btn btn-outline btn-lg far"><svg class="i"><use href="#i-back"/></svg>Back</button>
+        <button class="btn btn-primary btn-lg">Continue</button>
+      </div>
+    </form>
+  </div>
+</template>
+
+<!-- Home -->
+<template id="t-home">
+  <div class="page-head">
+    <div class="title-row"><h1 class="page-title">Today</h1></div>
+    <p class="page-desc">Hello, Ola. It's Tuesday 15 December.</p>
+  </div>
+  <div class="page-body tight">
+    <div class="alert warning with-btn" data-show="banner"><svg class="i"><use href="#i-triangle"/></svg><div class="alert-text"><strong>Add a second step</strong>As an admin, you need a passkey or an authenticator app when you sign in. Until you add one, you act as a Parent.</div><a class="btn btn-outline" href="#methods">Add a passkey or app</a></div>
+    <ul class="mod-grid">
+      <li><a class="mod-card" href="#home"><span class="icon-tile"><svg class="i"><use href="#i-cart"/></svg></span><span><span class="mod-name">Shopping</span><span class="mod-desc">What the family needs from the shop.</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+      <li><a class="mod-card is-hover" href="#home"><span class="icon-tile"><svg class="i"><use href="#i-cal"/></svg></span><span><span class="mod-name">Calendar</span><span class="mod-desc">Events, birthdays and reminders.</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+      <li><a class="mod-card" href="#home"><span class="icon-tile"><svg class="i"><use href="#i-chat"/></svg></span><span><span class="mod-name">Chat<span class="count">2</span></span><span class="mod-desc">Talk together, or one to one.</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+      <li><a class="mod-card" href="#home"><span class="icon-tile"><svg class="i"><use href="#i-tasks"/></svg></span><span><span class="mod-name">Tasks</span><span class="mod-desc">Chores and to-dos, and who does them.</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+      <li><a class="mod-card is-focus" href="#home"><span class="icon-tile"><svg class="i"><use href="#i-gift"/></svg></span><span><span class="mod-name">Rewards</span><span class="mod-desc">Points from tasks, spent on rewards.</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+      <li><a class="mod-card" href="#home"><span class="icon-tile"><svg class="i"><use href="#i-notes"/></svg></span><span><span class="mod-name">Notes</span><span class="mod-desc">Notes and checklists the family shares.</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+    </ul>
+  </div>
+</template>
+
+<!-- Notifications -->
+<template id="t-notifs">
+  <div class="page-head narrow">
+    <div class="title-row"><h1 class="page-title">Notifications</h1><button class="btn btn-outline btn-collapse" aria-label="Mark all as read"><svg class="i"><use href="#i-check-all"/></svg><span class="lbl">Mark all as read</span></button></div>
+  </div>
+  <div class="page-body narrow">
+    <div class="card list">
+      <ul class="rows">
+        <li><a class="nrow unread" href="#notifications"><span class="ndot"></span><span class="nmain"><span class="ntitle">Tomek mentioned you in Swimming lessons</span><span class="nbody">"@Ola can you take Zosia on Thursday?"</span><span class="ntime">10:42</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+        <li><a class="nrow unread" href="#notifications"><span class="ndot"></span><span class="nmain"><span class="ntitle">Jan marked Tidy your room done</span><span class="nbody">It waits for your approval.</span><span class="ntime">09:15</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+        <li><a class="nrow unread" href="#notifications"><span class="ndot"></span><span class="nmain"><span class="ntitle">Dentist, Zosia starts in 1 hour</span><span class="ntime">08:00</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+        <li><a class="nrow" href="#notifications"><span class="ndot"></span><span class="nmain"><span class="ntitle">Ola added 6 items to Groceries</span><span class="ntime">Yesterday, 18:05</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+        <li><div class="nrow"><span class="ndot"></span><span class="nmain"><span class="ntitle">A backup was made</span><span class="nbody">The nightly backup finished. 1.2 GB.</span><span class="ntime">Yesterday, 03:00</span></span><span class="no-chev"></span></div></li>
+        <li><a class="nrow" href="#notifications"><span class="ndot"></span><span class="nmain"><span class="ntitle">It's Babcia's birthday on Friday</span><span class="nbody">She turns 70.</span><span class="ntime">Sat 12 Dec</span></span><svg class="i chev"><use href="#i-right"/></svg></a></li>
+      </ul>
+      <div class="more-row"><button class="btn btn-ghost">Load more</button></div>
+    </div>
+  </div>
+</template>
+
+<template id="t-notifs-empty">
+  <div class="page-head narrow">
+    <div class="title-row"><h1 class="page-title">Notifications</h1></div>
+  </div>
+  <div class="page-body narrow">
+    <div class="card state-slot"><span class="state-icon"><svg class="i"><use href="#i-bell"/></svg></span><p class="state-title">No notifications yet</p><p class="state-text">When something needs your attention, it shows up here.</p></div>
+  </div>
+</template>
+
+<!-- Account › Profile -->
+<template id="t-profile">
+  <div data-account="profile" data-intro="How the family sees you, and the language the app is in for you."></div>
+  <div class="page-body narrow tight">
+    <p class="tab-intro">How the family sees you, and the language the app is in for you.</p>
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Photo</h2></div></div>
+      <div class="photo-row"><span class="avatar xl">O</span>
+        <div><div class="acts"><button class="btn btn-outline"><svg class="i"><use href="#i-upload"/></svg>Upload photo</button><button class="btn btn-danger-ghost">Remove photo</button></div><p class="help">A JPEG, PNG or WebP photo, cropped to its centre square.</p></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Details</h2></div></div>
+      <div class="card-body">
+        <form class="form" novalidate onsubmit="return false">
+          <div class="field"><label class="label">Display name</label><input class="input w-lg" value="Ola"></div>
+          <div class="field"><label class="label">Username</label><input class="input w-lg" value="ola"><p class="help">3 to 32 letters, digits, dots, underscores or hyphens. Signing in uses the new one at once.</p></div>
+          <div class="field"><span class="label">Colour</span>
+            <div class="swatches" role="radiogroup" aria-label="Colour">
+              <button type="button" class="swatch m-red" role="radio" aria-checked="false" aria-label="Red"><span><svg class="i"><use href="#i-check"/></svg></span></button>
+              <button type="button" class="swatch m-orange" role="radio" aria-checked="false" aria-label="Orange"><span><svg class="i"><use href="#i-check"/></svg></span></button>
+              <button type="button" class="swatch m-yellow" role="radio" aria-checked="false" aria-label="Yellow"><span><svg class="i"><use href="#i-check"/></svg></span></button>
+              <button type="button" class="swatch m-green" role="radio" aria-checked="false" aria-label="Green"><span><svg class="i"><use href="#i-check"/></svg></span></button>
+              <button type="button" class="swatch m-teal" role="radio" aria-checked="false" aria-label="Teal"><span><svg class="i"><use href="#i-check"/></svg></span></button>
+              <button type="button" class="swatch m-blue" role="radio" aria-checked="false" aria-label="Blue"><span><svg class="i"><use href="#i-check"/></svg></span></button>
+              <button type="button" class="swatch m-violet" role="radio" aria-checked="true" aria-label="Violet"><span><svg class="i"><use href="#i-check"/></svg></span></button>
+              <button type="button" class="swatch m-pink" role="radio" aria-checked="false" aria-label="Pink"><span><svg class="i"><use href="#i-check"/></svg></span></button>
+            </div></div>
+          <div class="field"><span class="label">Birthday <span class="opt">(optional)</span></span>
+            <div class="field-row wrap">
+              <button type="button" class="select w-xs" aria-label="Day"><span class="value">14</span><svg class="i"><use href="#i-down"/></svg></button>
+              <button type="button" class="select w-md" aria-label="Month"><span class="value">March</span><svg class="i"><use href="#i-down"/></svg></button>
+              <input class="input w-xs" value="1988" aria-label="Year (optional)">
+            </div>
+            <p class="help">Turns 39. Every member sees the day and month.</p></div>
+        </form>
+      </div>
+      <div class="card-foot"><button class="btn btn-primary">Save changes</button></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Language and time zone</h2></div></div>
+      <div class="card-body">
+        <form class="form" novalidate onsubmit="return false">
+          <div class="field"><label class="label">Language</label><button type="button" class="select w-md"><span class="value">Polski</span><svg class="i"><use href="#i-down"/></svg></button></div>
+          <div class="field"><label class="label">Time zone</label><button type="button" class="select w-lg"><span class="value">Family's: Europe/Warsaw</span><svg class="i"><use href="#i-down"/></svg></button><p class="help">Your quiet hours and reminders follow it. <a class="link" href="#profile">Use this device's zone (Europe/London)</a></p></div>
+        </form>
+      </div>
+      <div class="card-foot"><button class="btn btn-primary">Save changes</button></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Email</h2></div></div>
+      <div class="action-row"><b>ola.nowak@example.com</b><p>Only you and the admins see it.</p><div class="acts"><button class="btn btn-outline">Change</button></div></div>
+    </div>
+    <section class="section" style="margin-top:16px">
+      <div class="sec-head"><div><h2 class="section-title">Delete account</h2></div></div>
+      <div class="card danger-zone"><div class="action-row"><b>Delete my account</b><p>Your private items, photo and sign-in methods are deleted. Shared items stay, marked removed.</p><div class="acts"><button class="btn btn-danger-outline">Delete my account</button></div></div></div>
+    </section>
+  </div>
+  <div class="toaster" data-hide="under"><div class="toast" role="status"><svg class="i lead"><use href="#i-circle-check"/></svg><p class="msg">Changes saved.</p><button class="btn btn-ghost btn-icon" aria-label="Dismiss"><svg class="i"><use href="#i-x"/></svg></button></div></div>
+</template>
+
+<!-- Change email -->
+<template id="t-email">
+  <div class="scene center">
+    <div class="overlay"></div>
+    <div class="fd" role="dialog" aria-modal="true" aria-label="Change your email address">
+      <div class="sheet-handle"></div>
+      <div class="fd-head"><h2>Change your email address</h2><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <form class="fd-body" novalidate onsubmit="return false">
+        <div class="field"><label class="label">Email address <span class="opt">(optional)</span></label>
+          <input class="input is-focus" value="ola.nowak@example.com" data-hide="error"><input class="input" value="tomek@example.com" aria-invalid="true" data-show="error">
+          <p class="help" data-hide="error">Leave it empty to remove it. Changing it asks for your password.</p>
+          <p class="error-text" data-show="error"><svg class="i"><use href="#i-alert"/></svg>Another member uses that email. Enter another.</p></div>
+      </form>
+      <div class="fd-foot"><button class="btn btn-danger-ghost far">Remove email</button><button class="btn btn-outline">Cancel</button><button class="btn btn-primary">Save email</button></div>
+    </div>
+  </div>
+</template>
+
+<!-- Account › Sign-in methods -->
+<template id="t-methods">
+  <div data-account="methods"></div>
+  <div class="page-body narrow tight">
+    <p class="tab-intro">How you sign in, and the second step that proves it's you.</p>
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Password</h2></div></div>
+      <div class="action-row"><b>You sign in with your username and password.</b><p>Changing it signs out your other devices.</p>
+        <div class="acts"><button class="btn btn-outline">Change password</button><button class="btn btn-danger-ghost btn-icon" aria-label="Remove password" title="Remove password"><svg class="i"><use href="#i-trash"/></svg></button></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Passkeys</h2><p class="card-desc">Sign in with your fingerprint, face or screen lock instead of a password.</p></div><button class="btn btn-outline btn-collapse" aria-label="Add passkey"><svg class="i"><use href="#i-plus"/></svg><span class="lbl">Add passkey</span></button></div>
+      <ul class="rows">
+        <li class="row"><span class="icon-tile"><svg class="i"><use href="#i-fingerprint"/></svg></span><span class="row-main"><span class="row-title">Ola's iPhone</span><span class="row-sub">Added 14 Oct · last used today</span></span>
+          <span class="row-actions"><button class="btn btn-ghost btn-icon" aria-label="Rename Ola's iPhone" title="Rename"><svg class="i"><use href="#i-pencil"/></svg></button><button class="btn btn-ghost btn-icon danger" aria-label="Remove Ola's iPhone" title="Remove"><svg class="i"><use href="#i-trash"/></svg></button></span></li>
+        <li class="row"><span class="icon-tile"><svg class="i"><use href="#i-fingerprint"/></svg></span><span class="row-main"><span class="row-title">Work laptop</span><span class="row-sub">Added 2 Nov · never used</span></span>
+          <span class="row-actions"><button class="btn btn-ghost btn-icon" aria-label="Rename Work laptop" title="Rename"><svg class="i"><use href="#i-pencil"/></svg></button><button class="btn btn-ghost btn-icon danger" aria-label="Remove Work laptop" title="Remove"><svg class="i"><use href="#i-trash"/></svg></button></span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Linked sign-ins</h2><p class="card-desc">Sign in with an account you already have, instead of your password.</p></div></div>
+      <ul class="rows">
+        <li class="row"><span class="icon-tile"><svg class="i"><use href="#i-globe"/></svg></span><span class="row-main"><span class="row-title">Google</span><span class="row-sub">ola.nowak@gmail.com</span></span><span class="row-actions"><button class="btn btn-danger-ghost">Unlink</button></span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Authenticator apps</h2><p class="card-desc">An app on your phone that shows a new 6-digit code every 30 seconds.</p></div><button class="btn btn-outline btn-collapse" aria-label="Add app"><svg class="i"><use href="#i-plus"/></svg><span class="lbl">Add app</span></button></div>
+      <ul class="rows">
+        <li class="row"><span class="icon-tile"><svg class="i"><use href="#i-phone"/></svg></span><span class="row-main"><span class="row-title">Phone</span><span class="row-sub">Added 20 Sep · last used 3 Dec</span></span>
+          <span class="row-actions"><button class="btn btn-ghost btn-icon danger" aria-label="Remove Phone" title="Remove"><svg class="i"><use href="#i-trash"/></svg></button></span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Recovery codes</h2><p class="card-desc">Each code signs you in once if you lose your phone.</p></div></div>
+      <div class="action-row"><b>7 of 10 left</b><p>Make new ones if you think someone has seen them.</p><div class="acts"><button class="btn btn-outline">Make new codes</button></div></div>
+    </div>
+  </div>
+</template>
+
+<!-- Change password -->
+<template id="t-password">
+  <div class="scene center">
+    <div class="overlay"></div>
+    <div class="fd" role="dialog" aria-modal="true" aria-label="Change your password">
+      <div class="sheet-handle"></div>
+      <div class="fd-head"><h2>Change your password</h2><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <form class="fd-body" novalidate onsubmit="return false">
+        <div class="field"><label class="label">New password</label>
+          <div class="pw"><input class="input is-focus" type="password" value="three blue whales sing"><button type="button" class="btn btn-ghost btn-icon" aria-label="Show the password"><svg class="i"><use href="#i-eye"/></svg></button></div>
+          <p class="help">At least 12 characters. A few words in a row make a good one. Your other devices are signed out.</p></div>
+      </form>
+      <div class="fd-foot"><button class="btn btn-outline">Cancel</button><button class="btn btn-primary">Change password</button></div>
+    </div>
+  </div>
+</template>
+
+<!-- Add a passkey -->
+<template id="t-passkey">
+  <div class="scene center">
+    <div class="overlay"></div>
+    <div class="fd" role="dialog" aria-modal="true" aria-label="Add a passkey">
+      <div class="sheet-handle"></div>
+      <div class="fd-head"><h2>Add a passkey</h2><button class="btn btn-ghost btn-icon" aria-label="Close" disabled><svg class="i"><use href="#i-x"/></svg></button></div>
+      <p class="fd-desc">Your device asks for your fingerprint, face or screen lock.</p>
+      <form class="fd-body" novalidate onsubmit="return false">
+        <div class="field"><label class="label">Name</label><input class="input w-lg" value="Ola's laptop" readonly><p class="help">So you can tell your passkeys apart. Up to 60 characters.</p></div>
+      </form>
+      <div class="fd-foot"><button class="btn btn-outline" disabled>Cancel</button><button class="btn btn-primary is-loading" aria-disabled="true"><span class="spinner"></span>Waiting for your device…</button></div>
+    </div>
+  </div>
+</template>
+
+<!-- Add an authenticator app -->
+<template id="t-totp">
+  <div class="scene center">
+    <div class="overlay"></div>
+    <div class="fd" role="dialog" aria-modal="true" aria-label="Add an authenticator app" style="max-height:94%">
+      <div class="sheet-handle"></div>
+      <div class="fd-head"><h2>Add an authenticator app</h2><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <form class="fd-body" novalidate onsubmit="return false">
+        <div class="numbered">
+          <div class="nstep"><span class="nlabel"><span class="n">1</span>Scan the QR code with the app</span>
+            <div class="qr-panel"><div class="qr"><svg data-qr viewBox="0 0 25 25" aria-label="QR code for NotHomeAlone"></svg></div>
+              <div class="qr-side"><b>Can't scan it?</b><p class="help">Enter this key in the app instead.</p><div class="qr-key"><code>JBSW Y3DP EHPK 3PXP</code><button type="button" class="btn btn-ghost btn-icon" aria-label="Copy the key"><svg class="i"><use href="#i-copy"/></svg></button></div></div></div></div>
+          <div class="nstep"><label class="nlabel"><span class="n">2</span>Name it</label>
+            <div class="field"><input class="input w-lg" value="Phone"><p class="help">So you can tell your apps apart, such as "Phone".</p></div></div>
+          <div class="nstep"><label class="nlabel"><span class="n">3</span>Enter the code it shows</label>
+            <div class="field"><div class="code"><span class="code-box">2</span><span class="code-box">0</span><span class="code-box is-focus"></span><span class="code-box"></span><span class="code-box"></span><span class="code-box"></span></div></div></div>
+        </div>
+      </form>
+      <div class="fd-foot"><button class="btn btn-outline">Cancel</button><button class="btn btn-primary">Add app</button></div>
+    </div>
+  </div>
+</template>
+
+<!-- New recovery codes -->
+<template id="t-codes">
+  <div class="scene center">
+    <div class="overlay"></div>
+    <div class="fd" role="dialog" aria-modal="true" aria-label="Recovery codes">
+      <div class="sheet-handle" data-show="ask"></div>
+      <div class="fd-head" data-show="ask"><h2>Make new recovery codes?</h2><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div class="fd-head" data-show="show" style="padding-right:24px"><h2>Save your recovery codes</h2></div>
+      <div class="fd-body" data-show="ask"><p style="color:var(--nha-muted-foreground)">Your old codes stop working once the new ones are made. You see the new ones once, so have somewhere to keep them.</p></div>
+      <div class="fd-body" data-show="show">
+        <p class="help" style="font-size:16px;line-height:1.5;color:var(--nha-muted-foreground)">Each code signs you in once if you lose your phone. You won't see them again.</p>
+        <div class="codes"><span data-n="1">k3f9a-27mq4</span><span data-n="2">p8x2r-dn6vh</span><span data-n="3">b4wt7-9zc1e</span><span data-n="4">u6jq3-h2s8l</span><span data-n="5">r9e5c-m4ytw</span><span data-n="6">a2nv8-q7kx3</span><span data-n="7">t5hd1-c8pzr</span><span data-n="8">w7gm4-e3bu9</span><span data-n="9">y1sk6-f5na2</span><span data-n="10">h8lr3-v6jd7</span></div>
+        <div class="code-tools"><button class="btn btn-outline"><svg class="i"><use href="#i-copy"/></svg>Copy codes</button><button class="btn btn-outline"><svg class="i"><use href="#i-download"/></svg>Download</button></div>
+        <button type="button" class="checkrow" role="checkbox" aria-checked="false" data-saved><span class="checkbox"><svg class="i"><use href="#i-check"/></svg></span><span class="row-text"><span class="row-label">I saved my recovery codes</span></span></button>
+      </div>
+      <div class="fd-foot" data-show="ask"><button class="btn btn-outline">Cancel</button><button class="btn btn-primary">Make new codes</button></div>
+      <div class="fd-foot single" data-show="show"><button class="btn btn-primary" disabled data-done>Done</button></div>
+    </div>
+  </div>
+</template>
+
+<!-- Confirm it's you -->
+<template id="t-confirm">
+  <div class="scene center">
+    <div class="overlay"></div>
+    <div class="fd" role="dialog" aria-modal="true" aria-label="Confirm it's you" style="width:480px">
+      <div class="sheet-handle"></div>
+      <div class="fd-head"><h2>Confirm it's you</h2><button class="btn btn-ghost btn-icon" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <p class="fd-desc">To do this, enter your password again, or use a passkey.</p>
+      <form class="fd-body" novalidate onsubmit="return false">
+        <div class="field"><label class="label">Password</label>
+          <div class="pw" data-hide="error"><input class="input is-focus" type="password" value=""><button type="button" class="btn btn-ghost btn-icon" aria-label="Show the password"><svg class="i"><use href="#i-eye"/></svg></button></div>
+          <div class="pw" aria-invalid="true" data-show="error"><input class="input" type="password" value="password1"><button type="button" class="btn btn-ghost btn-icon" aria-label="Show the password"><svg class="i"><use href="#i-eye"/></svg></button></div>
+          <p class="error-text" data-show="error"><svg class="i"><use href="#i-alert"/></svg>That password is wrong. Try again.</p></div>
+        <div class="or">or</div>
+        <div class="alts"><button type="button" class="btn btn-outline"><svg class="i"><use href="#i-key"/></svg>Use a passkey</button></div>
+      </form>
+      <div class="fd-foot"><button class="btn btn-outline">Cancel</button><button class="btn btn-primary">Confirm</button></div>
+    </div>
+  </div>
+</template>
+
+<!-- Account › Notifications -->
+<template id="t-notif-settings">
+  <div data-account="notifications"></div>
+  <div class="page-body narrow">
+    <p class="tab-intro" style="margin-bottom:-16px">How the app lets you know when something needs your attention.</p>
+    <section class="section">
+      <div class="sec-head"><div><h2 class="section-title">Push on this device</h2></div></div>
+      <div class="card">
+        <button type="button" class="switch-row"><span class="row-text"><span class="switch-label">Push notifications</span><span class="switch-desc">You get notifications on this device, even when the app is closed.</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
+      </div>
+    </section>
+    <section class="section">
+      <div class="sec-head"><div><h2 class="section-title">Quiet hours</h2></div></div>
+      <div class="card">
+        <button type="button" class="switch-row"><span class="row-text"><span class="switch-label">Quiet hours</span><span class="switch-desc">No push between these times. Notifications still wait in the app.</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
+        <div class="card-body" style="border-top:1px solid var(--nha-border)">
+          <form class="form" novalidate onsubmit="return false">
+            <div class="field-row"><div class="field"><label class="label">From</label><button type="button" class="picker w-sm"><svg class="i"><use href="#i-clock"/></svg><span class="value">22:00</span></button></div><div class="field"><label class="label">To</label><button type="button" class="picker w-sm"><svg class="i"><use href="#i-clock"/></svg><span class="value">07:00</span></button></div></div>
+            <p class="help">In your time zone, Europe/Warsaw. <a class="link" href="#profile">Change it on your profile</a></p>
+          </form>
+        </div>
+        <div class="card-foot"><button class="btn btn-primary">Save quiet hours</button></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="sec-head"><div><h2 class="section-title">Notification types</h2><p class="section-desc">Choose what reaches you in the app and as a push.</p></div></div>
+      <div class="card">
+        <div class="card-head"><div><h3 class="card-title">Calendar</h3></div></div>
+        <div class="ntable" style="margin-top:8px">
+          <span class="th"></span><span class="th">In the app</span><span class="th">Push</span>
+          <span class="tname">Event reminders</span><button type="button" class="sw-cell" aria-label="Event reminders in the app"><span class="switch" role="switch" aria-checked="true"></span></button><button type="button" class="sw-cell" aria-label="Event reminders as a push"><span class="switch" role="switch" aria-checked="true"></span></button>
+          <span class="tname">Birthdays</span><button type="button" class="sw-cell" aria-label="Birthdays in the app"><span class="switch" role="switch" aria-checked="true"></span></button><button type="button" class="sw-cell" aria-label="Birthdays as a push"><span class="switch" role="switch" aria-checked="false"></span></button>
+          <span class="tname">Comments on your events</span><button type="button" class="sw-cell" aria-label="Comments in the app"><span class="switch" role="switch" aria-checked="true"></span></button><button type="button" class="sw-cell" aria-label="Comments as a push"><span class="switch" role="switch" aria-checked="false"></span></button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3 class="card-title">Chat</h3></div></div>
+        <div class="ntable" style="margin-top:8px">
+          <span class="th"></span><span class="th">In the app</span><span class="th">Push</span>
+          <span class="tname">New messages</span><button type="button" class="sw-cell" aria-label="New messages in the app"><span class="switch" role="switch" aria-checked="true"></span></button><button type="button" class="sw-cell" aria-label="New messages as a push"><span class="switch" role="switch" aria-checked="true"></span></button>
+          <span class="tname">Mentions</span><button type="button" class="sw-cell" aria-label="Mentions in the app"><span class="switch" role="switch" aria-checked="true"></span></button><button type="button" class="sw-cell" aria-label="Mentions as a push"><span class="switch" role="switch" aria-checked="true"></span></button>
+        </div>
+      </div>
+    </section>
+  </div>
+</template>
+
+<!-- Account › Sign-in history -->
+<template id="t-history">
+  <div data-account="history"></div>
+  <div class="page-body narrow tight">
+    <p class="tab-intro">Your sign-ins, failed sign-ins and sign-outs. If you see one that wasn't you, tell an admin.</p>
+    <div class="card list">
+      <ul class="rows">
+        <li class="day-head">Today</li>
+        <li class="row"><span class="icon-tile ok"><svg class="i"><use href="#i-login"/></svg></span><span class="row-main"><span class="row-title">Sign-in</span><span class="row-sub">Firefox on Windows · 83.24.110.7</span></span><span class="row-time">09:41</span></li>
+        <li class="row"><span class="icon-tile bad"><svg class="i"><use href="#i-x"/></svg></span><span class="row-main"><span class="row-title">Failed sign-in</span><span class="row-sub">Firefox on Windows · 83.24.110.7</span></span><span class="row-time">09:40</span></li>
+        <li class="day-head">Yesterday</li>
+        <li class="row"><span class="icon-tile"><svg class="i"><use href="#i-logout"/></svg></span><span class="row-main"><span class="row-title">Sign-out</span><span class="row-sub">Safari on iPhone · 31.0.44.12</span></span><span class="row-time">22:17</span></li>
+        <li class="row"><span class="icon-tile ok"><svg class="i"><use href="#i-login"/></svg></span><span class="row-main"><span class="row-title">Sign-in</span><span class="row-sub">Safari on iPhone · with a passkey</span></span><span class="row-time">07:58</span></li>
+        <li class="day-head">Sat 12 Dec</li>
+        <li class="row"><span class="icon-tile bad"><svg class="i"><use href="#i-shield"/></svg></span><span class="row-main"><span class="row-title">Wrong sign-in code</span><span class="row-sub">Chrome on Android · 5.173.2.91</span></span><span class="row-time">18:03</span></li>
+      </ul>
+      <div class="more-row"><button class="btn btn-ghost">Load older events</button></div>
+    </div>
+  </div>
+</template>
+
+<!-- Account › Sessions -->
+<template id="t-sessions">
+  <div data-account="sessions"></div>
+  <div class="page-body narrow tight">
+    <p class="tab-intro">Every device you're signed in on. Sign out of one you don't recognise, or no longer use.</p>
+    <section class="section">
+      <div class="sec-head"><div><h2 class="section-title">Signed in on <span class="sec-count">3</span></h2></div><button class="btn btn-danger-outline btn-collapse" aria-label="Sign out everywhere"><svg class="i"><use href="#i-logout"/></svg><span class="lbl">Sign out everywhere</span></button></div>
+      <div class="card list">
+        <ul class="rows">
+          <li class="row"><span class="icon-tile brand"><svg class="i"><use href="#i-monitor"/></svg></span><span class="row-main"><span class="row-title">Firefox on Windows<span class="badge brand">This device</span></span><span class="row-sub">Last used now · 83.24.110.7</span><span class="row-sub">Signed in 2 Dec · ends if unused by 15 Jan</span></span><span class="row-actions"><button class="btn btn-outline btn-collapse" aria-label="Sign out of Firefox on Windows"><svg class="i"><use href="#i-logout"/></svg><span class="lbl">Sign out</span></button></span></li>
+          <li class="row"><span class="icon-tile"><svg class="i"><use href="#i-phone"/></svg></span><span class="row-main"><span class="row-title">Safari on iPhone</span><span class="row-sub">Last used yesterday · 31.0.44.12</span><span class="row-sub">Signed in 20 Nov · ends if unused by 14 Jan</span></span><span class="row-actions"><button class="btn btn-outline btn-collapse" aria-label="Sign out of Safari on iPhone"><svg class="i"><use href="#i-logout"/></svg><span class="lbl">Sign out</span></button></span></li>
+          <li class="row"><span class="icon-tile"><svg class="i"><use href="#i-monitor"/></svg></span><span class="row-main"><span class="row-title">Chrome on ChromeOS<span class="badge info">Shared device</span></span><span class="row-sub">Last used 40 minutes ago · 83.24.110.7</span><span class="row-sub">Signed in today · ends at 21:15 at the latest</span></span><span class="row-actions"><button class="btn btn-outline btn-collapse" aria-label="Sign out of Chrome on ChromeOS"><svg class="i"><use href="#i-logout"/></svg><span class="lbl">Sign out</span></button></span></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</template>
+
+<template id="t-signout">
+  <div class="scene center alert-scene">
+    <div class="overlay"></div>
+    <div class="alertdialog" role="alertdialog" aria-modal="true" aria-labelledby="so-t">
+      <h2 id="so-t">Sign out of Safari on iPhone?</h2>
+      <p>That device needs your password or a passkey to sign in again.</p>
+      <div class="actions"><button class="btn btn-outline is-focus" style="outline:2px solid var(--nha-ring);outline-offset:2px">Cancel</button><button class="btn btn-danger">Sign out</button></div>
+    </div>
+  </div>
+</template>
+
+<!-- PageMessage: 404, not available, switched off -->
+<template id="t-message">
+  <div class="page-head narrow">
+    <div class="title-row"><h1 class="page-title" data-show="nf">Page not found</h1><h1 class="page-title" data-show="na">Not available</h1><h1 class="page-title" data-show="off">Calendar</h1></div>
+  </div>
+  <div class="page-body narrow">
+    <div class="card state-slot" style="min-height:320px">
+      <span class="state-icon lg" data-show="nf"><svg class="i"><use href="#i-compass"/></svg></span>
+      <span class="state-icon lg" data-show="na"><svg class="i"><use href="#i-lock"/></svg></span>
+      <span class="state-icon lg" data-show="off"><svg class="i"><use href="#i-power"/></svg></span>
+      <p class="state-title" data-show="nf">There is no such page</p>
+      <p class="state-title" data-show="na">This isn't open to you</p>
+      <p class="state-title" data-show="off">Calendar is switched off</p>
+      <p class="state-text" data-show="nf">The link may be old or mistyped. Find it from Today instead.</p>
+      <p class="state-text" data-show="na">Ask a parent or an admin if you need it.</p>
+      <p class="state-text" data-show="off">An admin can switch it on again in Settings › Modules.</p>
+      <div class="state-actions"><a class="btn btn-primary" data-show="off" href="#messages"><svg class="i"><use href="#i-sliders"/></svg>Open Modules</a><a class="btn btn-outline" href="#messages"><svg class="i"><use href="#i-home"/></svg>Go to Today</a></div>
+    </div>
+  </div>
+</template>
+
+<!-- Measurements: the header, with guides -->
+<template id="t-measure">
+  <div data-account="methods"></div>
+  <div class="page-body narrow tight">
+    <p class="tab-intro">How you sign in, and the second step that proves it's you.</p>
+    <div class="alert warning with-btn"><svg class="i"><use href="#i-triangle"/></svg><div class="alert-text"><strong>Add a second step</strong>Until you add a passkey or an app, you act as a Parent.</div></div>
+    <div class="card"><div class="card-head"><div><h2 class="card-title">Password</h2></div></div><div class="action-row"><b>You sign in with your username and password.</b><p>Changing it signs out your other devices.</p><div class="acts"><button class="btn btn-outline">Change password</button></div></div></div>
+  </div>
+  <div class="guide g-h1" data-show="guides"><span>h1 · same y on every page</span></div>
+  <div class="guide g-tabs" data-show="guides" style="border-color:#1e9e57"><span style="background:#1e9e57">tab bar · 48px, sticks</span></div>
+</template>
+
+<!-- The shared states -->
+<template id="t-states">
+  <div class="states">
+    <div class="state"><p class="state-cap">Home · loading the modules</p>
+      <div style="display:grid;gap:8px" aria-busy="true">
+        <div class="card" style="display:flex;gap:14px;align-items:center;padding:16px"><span class="skel" style="width:44px;height:44px;border-radius:12px"></span><span style="display:grid;gap:8px;flex:1"><span class="skel" style="width:40%;height:16px"></span><span class="skel" style="width:72%;height:12px"></span></span></div>
+        <div class="card" style="display:flex;gap:14px;align-items:center;padding:16px"><span class="skel" style="width:44px;height:44px;border-radius:12px"></span><span style="display:grid;gap:8px;flex:1"><span class="skel" style="width:52%;height:16px"></span><span class="skel" style="width:60%;height:12px"></span></span></div>
+        <div class="card" style="display:flex;gap:14px;align-items:center;padding:16px"><span class="skel" style="width:44px;height:44px;border-radius:12px"></span><span style="display:grid;gap:8px;flex:1"><span class="skel" style="width:34%;height:16px"></span><span class="skel" style="width:66%;height:12px"></span></span></div>
+      </div></div>
+    <div class="state"><p class="state-cap">Home · every module switched off, an admin</p>
+      <div class="card state-slot"><span class="state-icon"><svg class="i"><use href="#i-power"/></svg></span><p class="state-title">Every module is switched off</p><p class="state-text">An admin can switch them on in Settings › Modules.</p><div class="state-actions"><button class="btn btn-primary"><svg class="i"><use href="#i-sliders"/></svg>Open Modules</button></div></div></div>
+    <div class="state"><p class="state-cap">Home · error</p>
+      <div class="alert" role="alert"><svg class="i"><use href="#i-alert"/></svg><div class="alert-text"><strong>The modules couldn't be loaded.</strong>Check your connection, then try again.</div><button class="btn btn-ghost alert-action"><svg class="i"><use href="#i-refresh"/></svg>Try again</button></div></div>
+    <div class="state"><p class="state-cap">Notifications, Sign-in history, Sessions · loading, after 10 seconds</p>
+      <div class="card list" aria-busy="true">
+        <div style="display:flex;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--nha-border)"><span class="skel" style="width:40px;height:40px;border-radius:12px"></span><span style="display:grid;gap:8px;flex:1"><span class="skel" style="width:58%;height:16px"></span><span class="skel" style="width:36%;height:12px"></span></span></div>
+        <div style="display:flex;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--nha-border)"><span class="skel" style="width:40px;height:40px;border-radius:12px"></span><span style="display:grid;gap:8px;flex:1"><span class="skel" style="width:70%;height:16px"></span><span class="skel" style="width:44%;height:12px"></span></span></div>
+        <div style="display:flex;gap:12px;align-items:center;padding:14px 20px"><span class="skel" style="width:40px;height:40px;border-radius:12px"></span><span style="display:grid;gap:8px;flex:1"><span class="skel" style="width:46%;height:16px"></span><span class="skel" style="width:30%;height:12px"></span></span></div>
+      </div>
+      <p class="slow">This is taking longer than usual.</p></div>
+    <div class="state"><p class="state-cap">Sessions · only this device</p>
+      <div class="card state-slot compact"><span class="state-icon"><svg class="i"><use href="#i-monitor"/></svg></span><p class="state-title">Only this device</p><p class="state-text">You're not signed in anywhere else.</p></div></div>
+    <div class="state"><p class="state-cap">Sign-in history · empty</p>
+      <div class="card state-slot compact"><span class="state-icon"><svg class="i"><use href="#i-scroll"/></svg></span><p class="state-title">No sign-ins yet</p><p class="state-text">Your sign-ins and sign-outs show here.</p></div></div>
+    <div class="state"><p class="state-cap">Notifications · error</p>
+      <div class="alert" role="alert"><svg class="i"><use href="#i-alert"/></svg><div class="alert-text"><strong>The notifications couldn't be loaded.</strong>Check your connection, then try again.</div><button class="btn btn-ghost alert-action"><svg class="i"><use href="#i-refresh"/></svg>Try again</button></div></div>
+    <div class="state"><p class="state-cap">Profile, Sign-in methods, Notification settings · loading</p>
+      <div class="card" aria-busy="true" style="display:grid;gap:14px;padding:20px"><span class="skel" style="width:30%;height:16px"></span><span class="skel" style="width:100%;height:44px;border-radius:12px"></span><span class="skel" style="width:60%;height:44px;border-radius:12px"></span></div></div>
+  </div>
+</template>
+
+<script>
+(() => {
+  "use strict";
+
+  const icon = (id, cls = "i") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+  const SIZE = { desktop: [1280, 820], phone: [360, 780], "out-desktop": [1280, 820], "out-phone": [360, 780] };
+  const VIEWER = { initial: "O", name: "Ola Nowak" };
+  const MODULES = [
+    ["home", "Today", "today"], ["cart", "Shopping", "shopping"], ["cal", "Calendar", "calendar"], ["chat", "Chat", "chat"],
+    ["tasks", "Tasks", "tasks"], ["gift", "Rewards", "rewards"], ["notes", "Notes", "notes"],
+  ];
+  const ACCOUNT_TABS = [
+    ["profile", "Profile"], ["methods", "Sign-in methods"], ["notifications", "Notifications"], ["history", "Sign-in history"], ["sessions", "Sessions"],
+  ];
+
+  function sidebar(nav) {
+    const items = MODULES
+      .map(([id, label, key]) => `<a class="nav-item" href="#home"${key === nav ? ' aria-current="page"' : ""}>${icon(id)}${label}${key === "chat" ? '<span class="count">2</span>' : ""}</a>`)
+      .join("");
+    const bell = nav === "bell" ? ' style="background:var(--nha-sidebar-accent)"' : "";
+    return `
+      <aside class="sidebar">
+        <div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon has-count" href="#notifications" aria-label="Notifications, 3 unread"${bell}>${icon("bell")}<span class="count">3</span></a></div>
+        <nav class="nav" aria-label="Main">${items}<div class="nav-sep"></div><a class="nav-item" href="#home">${icon("users")}Members</a><a class="nav-item" href="#home">${icon("sliders")}Settings</a></nav>
+        <div class="sb-foot"><button class="nav-item"${nav === "account" ? ' style="background:var(--nha-sidebar-accent)"' : ""}><span class="avatar">${VIEWER.initial}</span>${VIEWER.name}${icon("down", "i chev")}</button></div>
+      </aside>`;
+  }
+  const appBar = () => `
+    <div class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="grow"></span>
+      <a class="btn btn-ghost btn-icon has-count" href="#notifications" aria-label="Notifications, 3 unread">${icon("bell")}<span class="count">3</span></a>
+      <button class="avatar-btn" aria-label="${VIEWER.name}"><span class="avatar sm">${VIEWER.initial}</span></button></div>`;
+  const outBar = () => `
+    <div class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">NotHomeAlone</span>
+      <button class="btn btn-ghost lang" aria-label="Language">${icon("globe")}English</button></div>`;
+  const bottomBar = (nav) => {
+    const items = [["home", "Today", "today"], ["cart", "Shopping", "shopping"], ["cal", "Calendar", "calendar"], ["chat", "Chat", "chat"], ["more", "More", "more"]];
+    return `<nav class="bottom-bar" aria-label="Main">${items.map(([id, label, key]) => `<a class="bb-item" href="#home"${key === nav ? ' aria-current="page"' : ""}>${icon(id)}${label}</a>`).join("")}</nav>`;
+  };
+  const accountHead = (current) => `
+    <div class="page-head has-tabs narrow">
+      <div class="title-row"><h1 class="page-title">Account</h1></div>
+      <div class="tabbar"><div class="tablist" role="tablist" aria-label="Account">
+        ${ACCOUNT_TABS.map(([key, label]) => `<a class="tab" role="tab" href="#${key === "methods" ? "methods" : "profile"}" aria-selected="${key === current}">${label}</a>`).join("")}
+      </div></div>
+    </div>`;
+
+  function applyVariants(root, variants) {
+    root.querySelectorAll("[data-show]").forEach((el) => {
+      el.hidden = !el.dataset.show.split(" ").some((name) => variants.includes(name));
+    });
+    root.querySelectorAll("[data-hide]").forEach((el) => {
+      if (el.dataset.hide.split(" ").some((name) => variants.includes(name))) el.hidden = true;
+    });
+  }
+
+  function contentOf(slot) {
+    const fragment = document.createDocumentFragment();
+    if (slot.dataset.under) fragment.append(document.getElementById(slot.dataset.under).content.cloneNode(true));
+    fragment.append(document.getElementById(slot.dataset.tpl).content.cloneNode(true));
+    fragment.querySelectorAll("[data-account]").forEach((el) => { el.outerHTML = accountHead(el.dataset.account); });
+    return fragment;
+  }
+
+  // A QR-like pattern, the same for every frame, so the samples don't change on reload.
+  function drawQr(svg) {
+    const size = 25;
+    let seed = 7;
+    const next = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#0f0f0e"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#0f0f0e"/>`;
+    const inFinder = (x, y) => (x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16);
+    let cells = "";
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!inFinder(x, y) && next() > 0.52) cells += `<rect x="${x}" y="${y}" width="1" height="1" fill="#0f0f0e"/>`;
+    svg.innerHTML = `<rect width="25" height="25" fill="#fff"/>${cells}${finder(0, 0)}${finder(18, 0)}${finder(0, 18)}`;
+  }
+
+  function placeGuides(frame) {
+    const head = frame.querySelector(".page-title");
+    const tabbar = frame.querySelector(".tabbar");
+    if (!head) return;
+    const top = frame.getBoundingClientRect().top;
+    const h1 = frame.querySelector(".g-h1");
+    const tabs = frame.querySelector(".g-tabs");
+    if (h1) h1.style.top = `${head.closest(".title-row").getBoundingClientRect().top - top}px`;
+    if (tabs && tabbar) tabs.style.top = `${tabbar.getBoundingClientRect().bottom - top}px`;
+  }
+
+  function render(slot) {
+    const shell = slot.dataset.shell;
+    const variants = (slot.dataset.variant || "").split(/\s+/).filter(Boolean);
+    if (slot.dataset.under) variants.push("under");
+    const content = contentOf(slot);
+    if (shell === "panel") {
+      const panel = document.createElement("div");
+      panel.className = "themed";
+      panel.append(content);
+      applyVariants(panel, variants);
+      slot.append(panel);
+      return;
+    }
+    const [width, height] = SIZE[shell];
+    const wrap = document.createElement("div");
+    wrap.className = "frame-wrap";
+    wrap.innerHTML = `<p class="frame-caption">${width} × ${height} · ${slot.dataset.caption}</p>`;
+    const frame = document.createElement("div");
+    const phone = shell.endsWith("phone");
+    frame.className = `frame frame-${phone ? "phone" : "desktop"}`;
+    frame.style.height = `${height}px`;
+    if (shell.startsWith("out")) {
+      frame.innerHTML = `<div class="out-app">${outBar()}<div class="out-scroll"></div></div>`;
+      frame.querySelector(".out-scroll").append(content);
+    } else if (shell === "desktop") {
+      frame.innerHTML = `<div class="app">${sidebar(slot.dataset.nav)}<div class="main"></div></div>`;
+      frame.querySelector(".main").append(content);
+    } else {
+      frame.innerHTML = `<div class="phone-app">${appBar()}<div class="phone-scroll"></div>${bottomBar(slot.dataset.nav)}</div>`;
+      frame.querySelector(".phone-scroll").append(content);
+    }
+    frame.querySelectorAll(".scene, .toaster, .guide").forEach((el) => frame.append(el));
+    applyVariants(frame, variants);
+    frame.querySelectorAll("[data-qr]").forEach(drawQr);
+    if (phone) {
+      wrap.append(frame);
+    } else {
+      const scroller = document.createElement("div");
+      scroller.className = "scroll-x";
+      scroller.append(frame);
+      wrap.append(scroller);
+    }
+    slot.append(wrap);
+    if (variants.includes("guides")) requestAnimationFrame(() => placeGuides(frame));
+  }
+
+  document.querySelectorAll(".slot[data-tpl]").forEach(render);
+
+  function setTheme(theme) {
+    document.querySelectorAll(".frame, .themed").forEach((el) => { el.dataset.theme = theme; });
+    document.querySelectorAll("[data-theme-choice]").forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.themeChoice === theme)));
+  }
+  setTheme("light");
+
+  // ------------------------------------------------------------ clicks
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const choice = target.closest("[data-theme-choice]");
+    if (choice) { setTheme(choice.dataset.themeChoice); return; }
+    if (!target.closest(".frame, .themed")) return;
+    if (target.closest("a[href^='#']")) event.preventDefault();
+
+    const tab = target.closest('[role="tab"]');
+    if (tab) {
+      tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]').forEach((el) => el.setAttribute("aria-selected", String(el === tab)));
+      return;
+    }
+    const radio = target.closest('[role="radio"]');
+    if (radio) {
+      radio.closest('[role="radiogroup"]').querySelectorAll('[role="radio"]').forEach((el) => el.setAttribute("aria-checked", String(el === radio)));
+      return;
+    }
+    const box = target.closest('[role="checkbox"]');
+    if (box) {
+      const checked = box.getAttribute("aria-checked") !== "true";
+      box.setAttribute("aria-checked", String(checked));
+      if (box.hasAttribute("data-saved")) box.closest(".fd").querySelector("[data-done]").disabled = !checked;
+      return;
+    }
+    const switchHost = target.closest(".switch-row, .sw-cell");
+    if (switchHost) {
+      const control = switchHost.querySelector(".switch");
+      control.setAttribute("aria-checked", String(control.getAttribute("aria-checked") !== "true"));
+    }
+  });
+})();
+</script>
+</body>
+</html>

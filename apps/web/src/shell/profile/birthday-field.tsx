@@ -4,7 +4,7 @@ import {
   isCalendarDate,
   type Birthday,
 } from "@nothomealone/contracts";
-import { Input, Select } from "@nothomealone/design-system";
+import { FieldRow, Input, Select } from "@nothomealone/design-system";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { monthNames, turningAge } from "./birthday.ts";
@@ -98,11 +98,15 @@ export function BirthdayField({ draft, onChange, checked, today }: BirthdayField
     <div role="group" aria-labelledby={headingId} className="flex min-w-0 flex-col gap-2">
       <span id={headingId} className="type-label text-foreground">
         {t("profile.birthday.label")}
+        <span className="ml-1 font-normal text-subtle-foreground">
+          {t("profile.birthday.optional")}
+        </span>
       </span>
-      <div className="flex min-w-0 flex-wrap items-start gap-3">
+      {/* Day, month and year side by side, the year under them when a phone has no room. */}
+      <FieldRow className="flex-wrap gap-y-3">
         <Select
           label={t("profile.birthday.day")}
-          className="w-24"
+          className="w-field-xs max-w-full"
           value={draft.day}
           onChange={(day) => {
             onChange({ ...draft, day });
@@ -112,7 +116,7 @@ export function BirthdayField({ draft, onChange, checked, today }: BirthdayField
         />
         <Select
           label={t("profile.birthday.month")}
-          className="w-44"
+          className="w-field-md max-w-full"
           value={draft.month}
           onChange={(chosen) => {
             onChange({ ...draft, month: chosen });
@@ -128,7 +132,7 @@ export function BirthdayField({ draft, onChange, checked, today }: BirthdayField
         />
         <Input
           label={t("profile.birthday.year")}
-          className="w-28"
+          className="w-field-xs max-w-full"
           inputMode="numeric"
           autoComplete="bday-year"
           value={draft.year}
@@ -144,7 +148,7 @@ export function BirthdayField({ draft, onChange, checked, today }: BirthdayField
               : undefined
           }
         />
-      </div>
+      </FieldRow>
       <p className="m-0 type-body-sm text-muted-foreground">
         {age === undefined
           ? t("profile.birthday.hint")

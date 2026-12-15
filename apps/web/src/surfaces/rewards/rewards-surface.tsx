@@ -46,6 +46,7 @@ function purchaseQueries(): readonly QueryKey[] {
 export const rewardsSurface: WebSurface = {
   key: REWARDS_MODULE_KEY,
   navLabelKey: `${REWARDS_MODULE_KEY}:name`,
+  summaryKey: `${REWARDS_MODULE_KEY}:summary`,
   navIcon: "gift",
   routes: (parent) => [
     createRoute({ getParentRoute: () => parent, path: "/", component: RewardsPage }),

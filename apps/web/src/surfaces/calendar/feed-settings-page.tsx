@@ -46,7 +46,7 @@ export function CalendarSettingsPage() {
   const admin = session.data?.signedIn === true && actsAsAdmin(session.data.member);
   return (
     <PageLayout width="narrow">
-      <PageHeader eyebrow={<BackLink />} title={t("feed.pageTitle")} />
+      <PageHeader back={<BackLink />} title={t("feed.pageTitle")} />
       <PhoneCalendarSection />
       {admin ? <MemberFeedLinksSection /> : null}
     </PageLayout>

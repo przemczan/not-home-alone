@@ -63,6 +63,7 @@ const commentEvents = [calendarCommentAddedEvent, calendarCommentDeletedEvent] a
 export const calendarSurface: WebSurface = {
   key: CALENDAR_MODULE_KEY,
   navLabelKey: `${CALENDAR_MODULE_KEY}:name`,
+  summaryKey: `${CALENDAR_MODULE_KEY}:summary`,
   navIcon: "calendar",
   routes: (parent) => {
     const calendarRoute = createRoute({

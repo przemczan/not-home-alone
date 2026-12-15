@@ -1,11 +1,20 @@
-import { EmptyState, PageLayout, cn } from "@nothomealone/design-system";
+import {
+  EmptyState,
+  Icon,
+  PageHeader,
+  PageLayout,
+  cn,
+  useMediaQuery,
+} from "@nothomealone/design-system";
 import { Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConversations } from "../../api/chat.ts";
+import { RouterIconButtonLink } from "../../shell/router-button-link.tsx";
+import { SIDE_BAR_QUERY } from "../../shell/side-bar-query.ts";
 import { ConversationList, type ConversationListState } from "./conversation-list.tsx";
 import { conversationListOf, openableOf } from "./conversation-list-model.ts";
-import { conversationIdOf, conversationPath } from "./paths.ts";
+import { chatPath, conversationIdOf, conversationPath } from "./paths.ts";
 import { useCanEdit } from "./use-can-edit.ts";
 import { useChatMembers } from "./use-chat-members.ts";
 
@@ -13,7 +22,8 @@ import { useChatMembers } from "./use-chat-members.ts";
  * Chat's frame: from 768px the rooms and people beside the open conversation; under it the list
  * at `/chat` and the conversation alone, full screen, at `/chat/<id>`. The list stays mounted, with
  * its search and scroll, while the member moves between conversations, and Alt+↑ and Alt+↓ open
- * the previous and the next one from anywhere in Chat.
+ * the previous and the next one from anywhere in Chat. Above it all, Chat's PageHeader, its one h1
+ * where every page has it; on a phone with a conversation open, it leads back to the list.
  */
 export function ChatLayout() {
   const { i18n, t } = useTranslation("chat");
@@ -24,6 +34,7 @@ export function ChatLayout() {
   const canEdit = useCanEdit();
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
+  const wide = useMediaQuery(SIDE_BAR_QUERY);
 
   const sections =
     conversations.isSuccess && members !== undefined
@@ -78,7 +89,22 @@ export function ChatLayout() {
   const open = selectedId !== undefined;
   return (
     <PageLayout fill>
-      <div className="flex min-h-0 flex-1">
+      {/* The page padding the split view leaves out, so the title sits where every page has it. */}
+      <div className="flex-none px-4 pt-4 pb-3 md:px-page md:pt-page md:pb-4">
+        <PageHeader
+          title={t("list.title")}
+          back={
+            open && !wide ? (
+              <RouterIconButtonLink
+                to={chatPath}
+                label={t("conversation.backToChat")}
+                icon={<Icon name="arrow-left" size={20} />}
+              />
+            ) : undefined
+          }
+        />
+      </div>
+      <div className="flex min-h-0 flex-1 border-0 border-t border-solid border-border">
         <ConversationList
           state={state}
           selectedId={selectedId}

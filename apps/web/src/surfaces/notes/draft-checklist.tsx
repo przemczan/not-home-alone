@@ -134,7 +134,7 @@ export function DraftChecklist({
           onClick={() => {
             addAt(items.length, 0);
           }}
-          className="flex min-h-control-md w-full cursor-pointer items-center gap-2.5 rounded-sm border-0 bg-transparent px-3 type-label text-muted-foreground hover:bg-accent hover:text-foreground focus-ring-inset disabled:cursor-default disabled:opacity-50"
+          className="flex min-h-control-md w-full cursor-pointer items-center gap-2.5 rounded-sm border-0 bg-transparent px-3 type-label text-muted-foreground hover:bg-accent hover:text-foreground focus-ring-inset disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Icon name="plus" size={16} />
           {t("checklist.newItem")}

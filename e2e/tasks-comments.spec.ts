@@ -65,7 +65,7 @@ test("a Parent mentions a Child in a task's comment, who is told, replies, and s
       .filter({ hasText: title });
     await expect(row).toContainText(`${parentName} mentioned you`);
     await expect(row).toContainText(`In the task "${title}"`);
-    await row.getByRole("button").click();
+    await row.getByRole("link").click();
     await expect(child).toHaveURL(new RegExp(`${taskPath}$`));
     await expect(child.getByRole("heading", { name: title, level: 1 })).toBeVisible();
     await expect(commentRow(child, question)).toBeVisible();
@@ -97,7 +97,7 @@ test("a Parent mentions a Child in a task's comment, who is told, replies, and s
   await test.step("the Child's notification of the mention is gone", async () => {
     await child.getByRole("link", { name: /^Notifications/ }).click();
     // The mention was the Child's one notification, so the list is empty once it is withdrawn.
-    await expect(child.getByText("No notifications yet.", { exact: false })).toBeVisible();
+    await expect(child.getByText("No notifications yet", { exact: true })).toBeVisible();
     await expect(child.getByRole("list", { name: "Notifications" })).toHaveCount(0);
   });
 });

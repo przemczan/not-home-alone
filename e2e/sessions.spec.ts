@@ -22,7 +22,8 @@ test("a member sees both their devices in Account › Sessions and signs the sha
     await own.goto("/");
     await own.getByRole("button", { name: /^Konto: / }).click();
     await own.getByRole("menuitem", { name: "Sesje" }).click();
-    await expect(own.getByRole("heading", { name: "Sesje", level: 1 })).toBeVisible();
+    await expect(own.getByRole("heading", { name: "Konto", level: 1 })).toBeVisible();
+    await expect(own.getByRole("heading", { name: "Zalogowano na 2", level: 2 })).toBeVisible();
 
     const cards = own.getByRole("main").getByRole("listitem");
     await expect(cards).toHaveCount(2);
@@ -35,7 +36,11 @@ test("a member sees both their devices in Account › Sessions and signs the sha
     await expect(sharedDevice.getByText("To urządzenie", { exact: true })).toHaveCount(0);
     await expectTouchFriendly(own);
 
-    await sharedDevice.getByRole("button", { name: "Zakończ sesję" }).click();
+    await sharedDevice.getByRole("button", { name: /^Wyloguj z: / }).click();
+    // It asks first, as it can't be undone.
+    const confirm = own.getByRole("dialog", { name: /^Wylogować z: .+\?$/ });
+    await confirm.getByRole("button", { name: "Wyloguj", exact: true }).click();
+    await expect(own.getByText(/^Wylogowano z: .+\.$/)).toBeVisible();
     await expect(cards).toHaveCount(1);
     await expect(thisDevice).toHaveCount(1);
 
@@ -46,7 +51,8 @@ test("a member sees both their devices in Account › Sessions and signs the sha
 
     // This device stays signed in.
     await own.reload();
-    await expect(own.getByRole("heading", { name: "Sesje", level: 1 })).toBeVisible();
+    await expect(own.getByRole("heading", { name: "Konto", level: 1 })).toBeVisible();
+    await expect(own.getByRole("heading", { name: "Zalogowano na 1", level: 2 })).toBeVisible();
   } finally {
     await sharedContext.close();
     await own.context().close();

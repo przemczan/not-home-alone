@@ -90,7 +90,12 @@ test("a member sees their own sign-ins at Account › Sign-in history", async ({
   await member.goto("/");
   await member.getByRole("button", { name: /^Konto: / }).click();
   await member.getByRole("menuitem", { name: "Historia logowania" }).click();
-  await expect(member.getByRole("heading", { name: "Historia logowania" })).toBeVisible();
+  await expect(member.getByRole("heading", { name: "Konto", level: 1 })).toBeVisible();
+  await expect(
+    member
+      .getByRole("navigation", { name: "Sekcje konta" })
+      .getByRole("link", { name: "Historia logowania" }),
+  ).toHaveAttribute("aria-current", "page");
 
   const todays = member.getByRole("region", { name: "Dziś" });
   const items = todays.getByRole("listitem");

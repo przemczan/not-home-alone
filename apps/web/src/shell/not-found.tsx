@@ -3,5 +3,12 @@ import { PageMessage } from "./page-message.tsx";
 
 export function NotFound() {
   const { t } = useTranslation();
-  return <PageMessage title={t("notFound.title")} body={t("notFound.body")} />;
+  return (
+    <PageMessage
+      title={t("notFound.title")}
+      icon="search-x"
+      heading={t("notFound.heading")}
+      body={t("notFound.body")}
+    />
+  );
 }

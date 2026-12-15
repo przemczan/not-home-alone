@@ -50,7 +50,7 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
     await expect(page.getByRole("heading", { name: "Skonfiguruj NotHomeAlone" })).toBeVisible();
     // The token is read, then cleared from the address, so it isn't left in the history.
     await expect(page).toHaveURL(`${ORIGIN}/setup`);
-    await expect(page.getByText("Krok 1 z 3")).toBeVisible();
+    await expect(page.getByText("Krok 1 z 3 · Twoje konto")).toBeVisible();
     await expectTouchFriendly(page);
     await page.getByLabel("Nazwa użytkownika").fill(credentials.username);
     await page.getByLabel("Nazwa wyświetlana").fill("Mama");
@@ -61,7 +61,7 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
     await expect(
       page.getByRole("heading", { name: "Dodaj aplikację uwierzytelniającą" }),
     ).toBeVisible();
-    await expect(page.getByText("Krok 2 z 3")).toBeVisible();
+    await expect(page.getByText("Krok 2 z 3 · Twój drugi krok")).toBeVisible();
     await expectQrCode(page);
     await expect(page.getByRole("button", { name: "Kopiuj klucz konfiguracji" })).toBeVisible();
     await expectTouchFriendly(page);
@@ -75,7 +75,7 @@ test("the first admin sets up the instance, adds a Child, who signs in and out o
     await page.getByRole("button", { name: "Dalej" }).click();
 
     await expect(page.getByRole("heading", { name: "Twoja rodzina" })).toBeVisible();
-    await expect(page.getByText("Krok 3 z 3")).toBeVisible();
+    await expect(page.getByText("Krok 3 z 3 · Twoja rodzina")).toBeVisible();
     await expectTouchFriendly(page);
     // The server's own zone is offered; the run environment's is whatever its host's is.
     await expect(page.getByLabel("Strefa czasowa")).not.toHaveValue("");

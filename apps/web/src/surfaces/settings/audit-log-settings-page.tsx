@@ -161,81 +161,82 @@ function AuditEvents({ surfaces }: { readonly surfaces: readonly WebSurface[] })
 
   return (
     <Section title={t("settings.auditLog.events")}>
-      <Card>
-        <div className="flex min-w-0 flex-col gap-5">
-          <form
-            aria-label={t("settings.auditLog.filters.label")}
-            onSubmit={(event) => {
-              event.preventDefault();
+      {/* One list card: the filters on top, the events under them as its rows. */}
+      <Card padding="none">
+        <form
+          aria-label={t("settings.auditLog.filters.label")}
+          onSubmit={(event) => {
+            event.preventDefault();
+          }}
+          className="grid min-w-0 grid-cols-1 gap-4 p-4 sm:grid-cols-2 md:p-5 lg:grid-cols-3"
+        >
+          <Select
+            label={t("settings.auditLog.filters.event")}
+            value={fields.event}
+            options={eventOptions}
+            onChange={(event) => {
+              change({ event });
             }}
-            className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            <Select
-              label={t("settings.auditLog.filters.event")}
-              value={fields.event}
-              options={eventOptions}
-              onChange={(event) => {
-                change({ event });
-              }}
-            />
-            <Select
-              label={t("settings.auditLog.filters.member")}
-              hint={t("settings.auditLog.filters.memberHint")}
-              value={fields.memberId}
-              options={[
-                { value: "", label: t("settings.auditLog.filters.anyMember") },
-                ...memberList.map((member) => ({ value: member.id, label: memberName(member, t) })),
-              ]}
-              onChange={(memberId) => {
-                change({ memberId });
-              }}
-            />
-            <Select
-              label={t("settings.auditLog.filters.outcome")}
-              value={fields.outcome}
-              options={[
-                { value: "", label: t("settings.auditLog.filters.anyOutcome") },
-                ...auditOutcomes.map((outcome) => ({
-                  value: outcome,
-                  label: t(`audit.outcomes.${outcome}`, { ns: "accounts" }),
-                })),
-              ]}
-              onChange={(outcome) => {
-                change({ outcome });
-              }}
-            />
-            <Input
-              type="date"
-              label={t("settings.auditLog.filters.from")}
-              value={fields.from}
-              onChange={(event) => {
-                change({ from: event.target.value });
-              }}
-            />
-            <Input
-              type="date"
-              label={t("settings.auditLog.filters.to")}
-              value={fields.to}
-              onChange={(event) => {
-                change({ to: event.target.value });
-              }}
-              error={toBeforeFrom ? t("settings.auditLog.filters.toBeforeFrom") : undefined}
-            />
-            {Object.values(fields).every((value) => value === "") ? null : (
-              <div className="flex items-end">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => {
-                    setFields(noFilters);
-                    setApplied({});
-                  }}
-                >
-                  {t("settings.auditLog.filters.clear")}
-                </Button>
-              </div>
-            )}
-          </form>
+          />
+          <Select
+            label={t("settings.auditLog.filters.member")}
+            hint={t("settings.auditLog.filters.memberHint")}
+            value={fields.memberId}
+            options={[
+              { value: "", label: t("settings.auditLog.filters.anyMember") },
+              ...memberList.map((member) => ({ value: member.id, label: memberName(member, t) })),
+            ]}
+            onChange={(memberId) => {
+              change({ memberId });
+            }}
+          />
+          <Select
+            label={t("settings.auditLog.filters.outcome")}
+            value={fields.outcome}
+            options={[
+              { value: "", label: t("settings.auditLog.filters.anyOutcome") },
+              ...auditOutcomes.map((outcome) => ({
+                value: outcome,
+                label: t(`audit.outcomes.${outcome}`, { ns: "accounts" }),
+              })),
+            ]}
+            onChange={(outcome) => {
+              change({ outcome });
+            }}
+          />
+          <Input
+            type="date"
+            label={t("settings.auditLog.filters.from")}
+            value={fields.from}
+            onChange={(event) => {
+              change({ from: event.target.value });
+            }}
+          />
+          <Input
+            type="date"
+            label={t("settings.auditLog.filters.to")}
+            value={fields.to}
+            onChange={(event) => {
+              change({ to: event.target.value });
+            }}
+            error={toBeforeFrom ? t("settings.auditLog.filters.toBeforeFrom") : undefined}
+          />
+          {Object.values(fields).every((value) => value === "") ? null : (
+            <div className="flex items-end">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setFields(noFilters);
+                  setApplied({});
+                }}
+              >
+                {t("settings.auditLog.filters.clear")}
+              </Button>
+            </div>
+          )}
+        </form>
+        <div className="min-w-0 border-t border-solid border-border">
           <AuditEntriesList
             query={log}
             emptyTitle={t(filtered ? "settings.auditLog.emptyFiltered" : "settings.auditLog.empty")}

@@ -1,9 +1,15 @@
 import type { AuditEntry } from "@nothomealone/contracts";
 import { screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { problem, renderApp, signedInAs, stubApi } from "./test-app.tsx";
 
+beforeEach(() => {
+  // Only the clock, so the day headings don't depend on when the tests run.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-13T10:00:00.000Z") });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -54,6 +60,15 @@ const signedOut: AuditEntry = {
 
 const url = "/api/v1/account/sign-ins";
 
+/** A day's heading as the list writes it in English, such as "Thu, Dec 10". */
+function dayHeading(iso: string): string {
+  return new Intl.DateTimeFormat("en", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(iso));
+}
+
 describe("Account › Sign-in history", () => {
   it("opens from the account menu and lists the member's own sign-ins, newest first", async () => {
     stubApi({
@@ -66,12 +81,18 @@ describe("Account › Sign-in history", () => {
     await user.click(await screen.findByRole("button", { name: "Account: Ben" }));
     await user.click(screen.getByRole("menuitem", { name: "Sign-in history" }));
 
-    expect(await screen.findByRole("heading", { name: "Sign-in history" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Account", level: 1 })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Sign-in history" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(router.state.location.pathname).toBe("/account/sign-ins");
 
-    const [newest, next] = (await within(screen.getByRole("main")).findAllByRole("listitem")).map(
-      (item) => within(item),
-    );
+    // Grouped by the day they happened on, under its heading.
+    const day = await screen.findByRole("region", { name: dayHeading(signedIn.at) });
+    const [newest, next] = within(day)
+      .getAllByRole("listitem")
+      .map((item) => within(item));
     if (newest === undefined || next === undefined) throw new Error("Expected two entries");
     expect(newest.getByText("Sign-in")).toBeVisible();
     expect(newest.getByText("Succeeded")).toBeVisible();
@@ -111,7 +132,8 @@ describe("Account › Sign-in history", () => {
     });
     renderApp("/account/sign-ins");
 
-    expect(await screen.findByText("No sign-ins yet.")).toBeVisible();
+    expect(await screen.findByText("No sign-ins yet")).toBeVisible();
+    expect(screen.getByText("Your sign-ins and sign-outs show here.")).toBeVisible();
   });
 
   it("says when the history can't be loaded", async () => {
@@ -121,6 +143,7 @@ describe("Account › Sign-in history", () => {
     });
     renderApp("/account/sign-ins");
 
-    expect(await screen.findByText("Couldn't load your sign-in history. Try again.")).toBeVisible();
+    expect(await screen.findByText("Your sign-in history couldn't be loaded.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 });

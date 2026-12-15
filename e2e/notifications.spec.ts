@@ -44,7 +44,7 @@ test("a member sees their unread notifications on the bell, opens one and marks 
     await expectTouchFriendly(page);
 
     await test.step("opening one marks it read and opens its link", async () => {
-      await rows.first().getByRole("button").click();
+      await rows.first().getByRole("link").click();
       await expect(page).toHaveURL(/\/shopping-list$/);
       await expect(bell).toHaveAccessibleName("Powiadomienia, 1 nieprzeczytane");
       await expect(bell).toHaveText("1");

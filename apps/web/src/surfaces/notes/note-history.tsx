@@ -72,7 +72,7 @@ function History({
     return (
       <PageLayout>
         {versionView(chosenId, {
-          eyebrow: <BackLink to={noteHistoryPath(note.id)} label={t("history.title")} />,
+          back: <BackLink to={noteHistoryPath(note.id)} label={t("history.title")} />,
         })}
       </PageLayout>
     );
@@ -80,7 +80,7 @@ function History({
   return (
     <PageLayout>
       <PageHeader
-        eyebrow={
+        back={
           <BackLink to={notePath(note.id)} label={note.title === "" ? t("untitled") : note.title} />
         }
         title={t("history.title")}

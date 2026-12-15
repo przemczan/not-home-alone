@@ -12,7 +12,7 @@ async function openOwnProfile(page: Page): Promise<void> {
   await page.goto("/");
   await page.getByRole("button", { name: /^Konto: / }).click();
   await page.getByRole("menuitem", { name: "Profil" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
 }
 
 test("an admin removes a Child, whose item and shared note stay marked removed and whose open session ends", async ({

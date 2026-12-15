@@ -4,7 +4,7 @@ import {
   type MemberColour,
   type Profile,
 } from "@nothomealone/contracts";
-import { Alert, Avatar, Button, Card } from "@nothomealone/design-system";
+import { Alert, Avatar, Button, Card, Icon } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,37 +38,41 @@ export function AvatarField({ profile, colour, memberId }: AvatarFieldProps) {
   return (
     <Card title={t("profile.avatar.title")}>
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           <Avatar
             name={profile.displayName}
             color={colour}
             {...(profile.avatarUrl === null ? {} : { src: profile.avatarUrl })}
             size="xl"
           />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              loading={setAvatar.isPending}
-              disabled={pending}
-              onClick={() => {
-                fileInput.current?.click();
-              }}
-            >
-              {t("profile.avatar.upload")}
-            </Button>
-            {profile.avatarUrl === null ? null : (
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
-                variant="danger-ghost"
-                loading={removeAvatar.isPending}
+                variant="secondary"
+                iconLeft={<Icon name="upload" size={14} />}
+                loading={setAvatar.isPending}
                 disabled={pending}
                 onClick={() => {
-                  setAvatar.reset();
-                  removeAvatar.mutate();
+                  fileInput.current?.click();
                 }}
               >
-                {t("profile.avatar.remove")}
+                {t("profile.avatar.upload")}
               </Button>
-            )}
+              {profile.avatarUrl === null ? null : (
+                <Button
+                  variant="danger-ghost"
+                  loading={removeAvatar.isPending}
+                  disabled={pending}
+                  onClick={() => {
+                    setAvatar.reset();
+                    removeAvatar.mutate();
+                  }}
+                >
+                  {t("profile.avatar.remove")}
+                </Button>
+              )}
+            </div>
+            <p className="m-0 type-body-sm text-muted-foreground">{t("profile.avatar.hint")}</p>
           </div>
           {/* The Upload photo button opens it; it is no stop of its own. */}
           <input
@@ -89,7 +93,6 @@ export function AvatarField({ profile, colour, memberId }: AvatarFieldProps) {
             }}
           />
         </div>
-        <p className="m-0 type-body-sm text-muted-foreground">{t("profile.avatar.hint")}</p>
         {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
       </div>
     </Card>

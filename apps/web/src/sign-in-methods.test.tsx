@@ -85,7 +85,11 @@ describe("Account › Sign-in methods", () => {
     await user.click(await screen.findByRole("button", { name: "Account: Anna" }));
     await user.click(await screen.findByRole("menuitem", { name: "Sign-in methods" }));
 
-    expect(await screen.findByRole("heading", { name: "Sign-in methods", level: 1 })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Account", level: 1 })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Sign-in methods" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(router.state.location.pathname).toBe(path);
     expect(await screen.findByText("You sign in with your username and password.")).toBeVisible();
     // The password is the only way of signing in, so it stays.
@@ -93,7 +97,7 @@ describe("Account › Sign-in methods", () => {
     const apps = screen.getByRole("list", { name: "Authenticator apps" });
     expect(within(apps).getByText("Phone")).toBeVisible();
     expect(within(apps).getByText(/never used/)).toBeVisible();
-    expect(screen.getByText("7 of 10 recovery codes left.")).toBeVisible();
+    expect(screen.getByText("7 of 10 left")).toBeVisible();
   });
 
   it("adds an authenticator app with its first code, and names it", async () => {
@@ -113,28 +117,34 @@ describe("Account › Sign-in methods", () => {
     });
     const { user } = renderApp(path);
 
-    await user.click(await screen.findByRole("button", { name: "Add authenticator app" }));
+    await user.click(await screen.findByRole("button", { name: "Add app" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add an authenticator app" });
     expect(
-      await screen.findByRole("img", { name: "QR code for your authenticator app" }),
+      within(dialog).getByRole("img", { name: "QR code for your authenticator app" }),
     ).toHaveAttribute("src", enrolment.qrCode);
-    const name = screen.getByLabelText("Name");
+    expect(
+      within(dialog).getByRole("group", { name: "Can't scan it? Enter this key" }),
+    ).toHaveTextContent(enrolment.setupKey);
+    const name = within(dialog).getByLabelText("Name it");
     expect(name).toHaveValue("Authenticator app");
     await user.clear(name);
     await user.type(name, "Tablet");
     await enterCode(user, "111111");
-    await user.click(screen.getByRole("button", { name: "Add app" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add app" }));
     expect(
-      await screen.findByText(
+      await within(dialog).findByText(
         "That code is wrong. Check that the app's time is right and enter the code it shows now.",
       ),
     ).toBeVisible();
 
     await enterCode(user, "123456");
-    await user.click(screen.getByRole("button", { name: "Add app" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add app" }));
 
     const apps = screen.getByRole("list", { name: "Authenticator apps" });
     expect(await within(apps).findByText("Tablet")).toBeVisible();
-    expect(screen.queryByLabelText("Name")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Add an authenticator app" })).toBeNull();
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(within(notifications).getByText("Authenticator app added.")).toBeVisible();
     expect(
       calls
         .filter((call) => call.path === "/api/v1/account/second-factors/totp")
@@ -168,17 +178,25 @@ describe("Account › Sign-in methods", () => {
       await screen.findByText("You get recovery codes with your first authenticator app."),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Make new codes" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Add authenticator app" }));
-    await screen.findByLabelText("Name");
-    await enterCode(user, "123456");
     await user.click(screen.getByRole("button", { name: "Add app" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add an authenticator app" });
+    await enterCode(user, "123456");
+    await user.click(within(dialog).getByRole("button", { name: "Add app" }));
 
-    const list = await screen.findByRole("list", { name: "Your recovery codes" });
+    // Straight on to the codes, which can't be dismissed: no Cancel, no Close.
+    const codes = await screen.findByRole("dialog", { name: "Save your recovery codes" });
+    const list = within(codes).getByRole("list", { name: "Your recovery codes" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(10);
+    expect(within(codes).queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(within(codes).queryByRole("button", { name: "Close" })).toBeNull();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Save your recovery codes" })).toBeVisible();
     await savedAndDone(user);
 
-    expect(screen.queryByRole("list", { name: "Your recovery codes" })).toBeNull();
-    expect(await screen.findByText("10 of 10 recovery codes left.")).toBeVisible();
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("list", { name: "Your recovery codes" })).toBeNull();
+    });
+    expect(await screen.findByText("10 of 10 left")).toBeVisible();
   });
 
   it("keeps an admin's last app, saying why", async () => {
@@ -264,9 +282,10 @@ describe("Account › Sign-in methods", () => {
 
     const confirm = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.type(within(confirm).getByLabelText("Password"), "correct horse battery");
-    await user.click(within(confirm).getByRole("button", { name: "Confirm password" }));
+    await user.click(within(confirm).getByRole("button", { name: "Confirm" }));
 
-    const list = await screen.findByRole("list", { name: "Your recovery codes" });
+    const codes = await screen.findByRole("dialog", { name: "Save your recovery codes" });
+    const list = within(codes).getByRole("list", { name: "Your recovery codes" });
     expect(
       within(list)
         .getAllByRole("listitem")
@@ -274,7 +293,27 @@ describe("Account › Sign-in methods", () => {
     ).toEqual(recoveryCodes);
     expect(calls.filter((call) => call.path === "/api/v1/account/recovery-codes")).toHaveLength(2);
     await savedAndDone(user);
-    expect(await screen.findByText("10 of 10 recovery codes left.")).toBeVisible();
+    expect(await screen.findByText("10 of 10 left")).toBeVisible();
+  });
+
+  it("stays open while new recovery codes are made, so they are shown", async () => {
+    const answer = Promise.withResolvers<{ recoveryCodes: string[] }>();
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${url}`]: () => withPhone,
+      "POST /api/v1/account/recovery-codes": () => answer.promise,
+    });
+    const { user } = renderApp(path);
+
+    await user.click(await screen.findByRole("button", { name: "Make new codes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Make new recovery codes?" });
+    await user.click(within(dialog).getByRole("button", { name: "Make new codes" }));
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await user.keyboard("{Escape}");
+    expect(dialog).toBeInTheDocument();
+
+    answer.resolve({ recoveryCodes });
+    expect(await screen.findByRole("dialog", { name: "Save your recovery codes" })).toBeVisible();
   });
 
   it("says a change needs the password confirmed when the member cancels", async () => {
@@ -291,7 +330,10 @@ describe("Account › Sign-in methods", () => {
     const confirm = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
 
-    expect(await screen.findByText("Confirm your password to make this change.")).toBeVisible();
+    // The refusal stays in the dialog it was asked from.
+    expect(
+      await within(dialog).findByText("Confirm your password to make this change."),
+    ).toBeVisible();
   });
 
   it("changes the password", async () => {
@@ -303,21 +345,25 @@ describe("Account › Sign-in methods", () => {
     const { user } = renderApp(path);
 
     await user.click(await screen.findByRole("button", { name: "Change password" }));
-    const field = screen.getByLabelText("New password");
+    const dialog = await screen.findByRole("dialog", { name: "Change your password" });
+    const field = within(dialog).getByLabelText("New password");
     await user.type(field, "short");
-    await user.click(screen.getByRole("button", { name: "Save password" }));
+    await user.click(within(dialog).getByRole("button", { name: "Change password" }));
     expect(
-      await screen.findByText("The password is too short. Use at least 12 characters."),
+      await within(dialog).findByText("The password is too short. Use at least 12 characters."),
     ).toBeVisible();
+    expect(field).toHaveFocus();
     expect(calls.some((call) => call.method === "PUT")).toBe(false);
 
     await user.clear(field);
     await user.type(field, "a much longer passphrase");
-    await user.click(screen.getByRole("button", { name: "Save password" }));
+    await user.click(within(dialog).getByRole("button", { name: "Change password" }));
 
     const notifications = screen.getByRole("region", { name: "Notifications" });
-    expect(await within(notifications).findByText("Password changed")).toBeVisible();
-    expect(screen.queryByLabelText("New password")).toBeNull();
+    expect(await within(notifications).findByText("Password changed.")).toBeVisible();
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Change your password" })).toBeNull();
+    });
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
       password: "a much longer passphrase",
     });
@@ -349,13 +395,17 @@ describe("Account › Sign-in methods", () => {
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
   });
 
-  it("says when the methods can't be loaded", async () => {
+  it("says when the methods can't be loaded, and tries again", async () => {
+    let failing = true;
     stubApi({
       "GET /api/v1/session": () => signedInAs(),
-      [`GET ${url}`]: () => problem("/problems/internal", 500),
+      [`GET ${url}`]: () => (failing ? problem("/problems/internal", 500) : withPhone),
     });
-    renderApp(path);
+    const { user } = renderApp(path);
 
-    expect(await screen.findByText("Couldn't load your sign-in methods. Try again.")).toBeVisible();
+    expect(await screen.findByText("Couldn't load your sign-in methods.")).toBeVisible();
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("You sign in with your username and password.")).toBeVisible();
   });
 });

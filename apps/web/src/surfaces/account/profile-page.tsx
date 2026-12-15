@@ -1,5 +1,5 @@
 import { problemTypes } from "@nothomealone/contracts";
-import { Alert, PageHeader, PageLayout } from "@nothomealone/design-system";
+import { Card, ErrorState, LoadingState } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useDeleteOwnAccount } from "../../api/member-management.ts";
@@ -9,10 +9,11 @@ import { ConfirmedAction, SectionGroup } from "../../shell/action-section.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { ProfileForm } from "../../shell/profile/profile-form.tsx";
 import { useLeaveSignedOut } from "../../shell/use-leave-signed-out.ts";
+import { AccountLayout } from "./account-layout.tsx";
 
 /**
- * Account › Profile: how the family sees the member, their language and their email; and, for a
- * Parent, deleting their own account.
+ * Account › Profile: how the family sees the member, their language and their email, each card
+ * saving on its own; and, for a Parent, deleting their own account.
  */
 export function ProfilePage() {
   const { t } = useTranslation("accounts");
@@ -20,12 +21,28 @@ export function ProfilePage() {
   const session = useSession();
   const parent = session.data?.signedIn === true && session.data.member.role === "parent";
   return (
-    <PageLayout width="narrow">
-      <PageHeader title={t("profile.title")} description={t("profile.intro")} />
-      {profile.isError ? <Alert tone="danger">{t("profile.loadFailed")}</Alert> : null}
-      {profile.isSuccess ? <ProfileForm profile={profile.data} /> : null}
+    <AccountLayout current="profile" intro={t("profile.intro")}>
+      {profile.isSuccess ? (
+        <ProfileForm profile={profile.data} />
+      ) : (
+        // The cards wait in one card's place, so the page doesn't jump when they come.
+        <Card>
+          {profile.isError ? (
+            <ErrorState
+              title={t("profile.loadFailed")}
+              retryLabel={t("states.tryAgain")}
+              retrying={profile.isFetching}
+              onRetry={() => {
+                void profile.refetch();
+              }}
+            />
+          ) : (
+            <LoadingState label={t("states.loading")} rows={3} slowMessage={t("states.slow")} />
+          )}
+        </Card>
+      )}
       {profile.isSuccess && parent ? <DeleteAccountSection /> : null}
-    </PageLayout>
+    </AccountLayout>
   );
 }
 

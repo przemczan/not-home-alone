@@ -63,7 +63,7 @@ test("a Parent sets a Child's colour, birthday and photo, which Members shows", 
     await parent.getByLabel("Miesiąc").selectOption("5");
     await parent.getByLabel("Rok (opcjonalnie)").fill("2018");
     await parent.getByRole("button", { name: "Zapisz zmiany" }).click();
-    await expect(parent.getByText("Profil zapisany")).toBeVisible();
+    await expect(parent.getByText("Zmiany zapisane.")).toBeVisible();
   });
 
   await test.step("the Parent uploads a photo for the Child", async () => {

@@ -34,10 +34,10 @@ test("the account menu and a Dialog open and close under the CSP", async ({ brow
   await page.goto("/");
   await page.getByRole("button", { name: /^Konto: / }).click();
   await page.getByRole("menuitem", { name: "Sesje" }).click();
-  await expect(page.getByRole("heading", { name: "Sesje", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Konto", level: 1 })).toBeVisible();
 
-  await page.getByRole("button", { name: "Zakończ wszystkie sesje" }).click();
-  const dialog = page.getByRole("dialog", { name: "Zakończyć wszystkie sesje?" });
+  await page.getByRole("button", { name: "Wyloguj wszędzie" }).click();
+  const dialog = page.getByRole("dialog", { name: "Wylogować wszędzie?" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Anuluj" }).click();
   await expect(dialog).toBeHidden();
@@ -49,8 +49,11 @@ test("a Toast shows under the CSP", async ({ browser }) => {
   const cspViolations = await watchCspViolations(page);
 
   await page.goto("/account/profile");
-  await page.getByLabel("Strefa czasowa").selectOption("America/New_York");
-  await page.getByRole("button", { name: "Zapisz zmiany" }).click();
-  await expect(page.getByText("Profil zapisany")).toBeVisible();
+  await page.getByLabel("Strefa czasowa", { exact: true }).selectOption("America/New_York");
+  await page
+    .getByRole("region", { name: "Język i strefa czasowa" })
+    .getByRole("button", { name: "Zapisz zmiany" })
+    .click();
+  await expect(page.getByText("Zmiany zapisane.")).toBeVisible();
   expect(await cspViolations()).toEqual([]);
 });

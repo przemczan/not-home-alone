@@ -117,6 +117,7 @@ function hiddenConversationQueries(event: LiveEvent): readonly QueryKey[] {
 export const chatSurface: WebSurface = {
   key: CHAT_MODULE_KEY,
   navLabelKey: `${CHAT_MODULE_KEY}:name`,
+  summaryKey: `${CHAT_MODULE_KEY}:summary`,
   navIcon: "message-circle",
   unreadCount: { queryKey: unreadCountQueryKey, queryFn: fetchUnreadCount },
   routes: (parent) => {

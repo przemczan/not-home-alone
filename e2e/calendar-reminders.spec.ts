@@ -60,8 +60,11 @@ test("a timed event reminds a member taking part by their default, their own rem
   await test.step("setting their own reminder on the event page moves it", async () => {
     const card = myReminders(parent);
     await card.getByRole("button", { name: "Change" }).click();
-    await card.getByLabel("Reminder 1").selectOption("15 minutes before");
-    await card.getByRole("button", { name: "Save" }).click();
+    // The editor opens in a FormDialog: a dialog from 768px, a sheet on a phone.
+    const editor = parent.getByRole("dialog", { name: "Change my reminders" });
+    await editor.getByLabel("Reminder 1").selectOption("15 minutes before");
+    await editor.getByRole("button", { name: "Save" }).click();
+    await expect(editor).toBeHidden();
     await expect(card.getByText("Your reminders: 15 minutes before")).toBeVisible();
     expect(storedReminders(CALENDAR_MODULE_KEY, eventId)).toEqual([
       { memberId, moment: start - 15 * MINUTE },

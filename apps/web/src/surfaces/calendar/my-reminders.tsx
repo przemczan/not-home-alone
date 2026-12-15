@@ -8,9 +8,18 @@ import {
   type EventReminderChoice,
   type OwnReminders,
 } from "@nothomealone/contracts";
-import { Alert, Button, Card, Icon, IconButton, Input, Select } from "@nothomealone/design-system";
+import {
+  Alert,
+  Button,
+  Card,
+  FormDialog,
+  Icon,
+  IconButton,
+  Input,
+  Select,
+} from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
-import { useState, type FormEvent } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useMyEventReminders,
@@ -28,8 +37,9 @@ import {
 
 /**
  * The member's own reminders on the event (docs/calendar/decisions/0005-reminders.md): the ones
- * the occurrence shown gives them, and Change, Turn off and Use my default. Anyone who sees the
- * event may set their own; on a repeating event they apply to every repeat.
+ * the occurrence shown gives them, and Change, which opens them in a FormDialog, Turn off and Use my
+ * default. Anyone who sees the event may set their own; on a repeating event they apply to every
+ * repeat.
  */
 export function MyReminders({ event }: { readonly event: CalendarEvent }) {
   const { t } = useTranslation("calendar");
@@ -51,24 +61,7 @@ export function MyReminders({ event }: { readonly event: CalendarEvent }) {
       <div className="flex min-w-0 flex-col gap-4">
         {reminders.isError ? (
           <Alert tone="danger">{t("reminders.mine.loadFailed")}</Alert>
-        ) : !reminders.isSuccess ? null : editing ? (
-          <RemindersEditor
-            reminders={reminders.data}
-            pending={setReminders.isPending}
-            onSave={(choices) => {
-              resetReminders.reset();
-              setReminders.mutate(choices, {
-                onSuccess: () => {
-                  setEditing(false);
-                },
-              });
-            }}
-            onCancel={() => {
-              setReminders.reset();
-              setEditing(false);
-            }}
-          />
-        ) : (
+        ) : !reminders.isSuccess ? null : (
           <>
             <p className="m-0 type-body text-foreground">{summaryText(reminders.data, t)}</p>
             <div className="flex flex-wrap gap-2">
@@ -87,7 +80,7 @@ export function MyReminders({ event }: { readonly event: CalendarEvent }) {
               {reminders.data.own?.length === 0 ? null : (
                 <Button
                   variant="secondary"
-                  loading={setReminders.isPending}
+                  loading={setReminders.isPending && !editing}
                   disabled={busy}
                   onClick={() => {
                     resetReminders.reset();
@@ -111,9 +104,35 @@ export function MyReminders({ event }: { readonly event: CalendarEvent }) {
                 </Button>
               )}
             </div>
+            {editing ? (
+              <RemindersDialog
+                reminders={reminders.data}
+                pending={setReminders.isPending}
+                error={
+                  setReminders.isError ? (
+                    <Alert tone="danger">
+                      {eventErrorText(setReminders.error, t, t("reminders.mine.saveFailed"))}
+                    </Alert>
+                  ) : null
+                }
+                onSave={(choices) => {
+                  resetReminders.reset();
+                  setReminders.mutate(choices, {
+                    onSuccess: () => {
+                      setEditing(false);
+                    },
+                  });
+                }}
+                onCancel={() => {
+                  setReminders.reset();
+                  setEditing(false);
+                }}
+              />
+            ) : null}
           </>
         )}
-        {failed === undefined ? null : (
+        {/* While the dialog is open, it shows its own save's failure. */}
+        {failed === undefined || editing ? null : (
           <Alert tone="danger">{eventErrorText(failed, t, t("reminders.mine.saveFailed"))}</Alert>
         )}
         {event.repeat === null ? null : (
@@ -189,17 +208,21 @@ function rowChoice(row: ReminderRow, timed: boolean): EventReminderChoice | unde
 }
 
 /**
- * Up to 3 reminders from the times the occurrence's kind offers: minutes before a timed event, or
- * a day and time before an all-day one; each different.
+ * Up to 3 reminders from the times the occurrence's kind offers, in a FormDialog: minutes before a
+ * timed event, or a day and time before an all-day one; each different. Rendered only while open,
+ * starting from the reminders the member gets now.
  */
-function RemindersEditor({
+function RemindersDialog({
   reminders,
   pending,
+  error,
   onSave,
   onCancel,
 }: {
   readonly reminders: OwnReminders;
   readonly pending: boolean;
+  /** The save's failure, an Alert above the actions. */
+  readonly error: ReactNode;
   readonly onSave: (choices: EventReminderChoice[]) => void;
   readonly onCancel: () => void;
 }) {
@@ -241,8 +264,7 @@ function RemindersEditor({
     });
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     setChecked(true);
     if (!timesValid || !distinct) return;
     const saved = choices.filter((choice) => choice !== undefined);
@@ -250,10 +272,19 @@ function RemindersEditor({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
-      <p className="m-0 type-body-sm text-muted-foreground">
-        {t("reminders.mine.editorHint", { count: OWN_REMINDERS_MAX })}
-      </p>
+    <FormDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+      title={t("reminders.mine.editorTitle")}
+      description={t("reminders.mine.editorHint", { count: OWN_REMINDERS_MAX })}
+      primary={{ label: t("reminders.mine.save"), loading: pending }}
+      cancelLabel={t("reminders.mine.cancel")}
+      closeLabel={t("reminders.mine.close")}
+      error={error}
+      onSubmit={submit}
+    >
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {rows.map((row, index) => {
           const number = index + 1;
@@ -309,14 +340,6 @@ function RemindersEditor({
         </div>
       ) : null}
       {checked && !distinct ? <Alert tone="danger">{t("reminders.mine.same")}</Alert> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" loading={pending}>
-          {t("reminders.mine.save")}
-        </Button>
-        <Button variant="secondary" onClick={onCancel}>
-          {t("reminders.mine.cancel")}
-        </Button>
-      </div>
-    </form>
+    </FormDialog>
   );
 }

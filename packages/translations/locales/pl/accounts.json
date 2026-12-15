@@ -58,12 +58,19 @@
     "ssoFailed": "Nie udało się zalogować przez tego dostawcę. Użyj logowania połączonego z Twoim kontem albo nazwy użytkownika i hasła.",
     "withPasskey": "Zaloguj się kluczem dostępu",
     "passkeyFailed": "Ten klucz dostępu Cię nie zalogował. Użyj innego albo zaloguj się nazwą użytkownika i hasłem.",
-    "passkeyUnsupported": "Ta przeglądarka nie obsługuje kluczy dostępu."
+    "passkeyUnsupported": "Ta przeglądarka nie obsługuje kluczy dostępu.",
+    "otherWays": "Inne sposoby logowania"
   },
   "setup": {
     "title": "Konfiguracja konta",
     "checking": "Sprawdzamy Twój link konfiguracyjny…",
-    "stepOf": "Krok {{step}} z {{count}}",
+    "stepOf": "Krok {{step}} z {{total}} · {{title}}",
+    "steps": {
+      "account": "Twoje konto",
+      "second-factor": "Twój drugi krok",
+      "family": "Twoja rodzina",
+      "password": "Twoje hasło"
+    },
     "continue": "Dalej",
     "back": "Wstecz",
     "noLink": {
@@ -84,7 +91,7 @@
       "intro": "Jeśli chcesz, nadaj rodzinie nazwę i sprawdź jej strefę czasową. Administratorzy mogą później zmienić obie w Ustawieniach › Rodzina.",
       "name": {
         "label": "Nazwa rodziny",
-        "hint": "Opcjonalna, na przykład „Kowalscy”. Najwyżej {{max}} znaków. Widać ją w aplikacji, nigdy na stronie logowania.",
+        "hint": "Na przykład „Kowalscy”. Najwyżej {{max}} znaków. Widać ją w aplikacji, nigdy na stronie logowania.",
         "tooLong": "Wpisz najwyżej {{max}} znaków."
       },
       "timeZone": {
@@ -339,6 +346,7 @@
   },
   "join": {
     "title": "Dołącz do rodziny",
+    "otherWays": "Inne sposoby dołączenia",
     "checking": "Sprawdzamy Twoje zaproszenie…",
     "noLink": {
       "title": "Otwórz swoje zaproszenie",
@@ -608,12 +616,6 @@
         }
       }
     },
-    "today": "Dziś",
-    "yesterday": "Wczoraj",
-    "eventCount_one": "{{count}} zdarzenie",
-    "eventCount_few": "{{count}} zdarzenia",
-    "eventCount_many": "{{count}} zdarzeń",
-    "eventCount_other": "{{count}} zdarzenia",
     "loadOlder": "Wczytaj starsze zdarzenia",
     "loadOlderFailed": "Nie udało się wczytać starszych zdarzeń. Spróbuj ponownie.",
     "titles": {
@@ -624,48 +626,60 @@
       "sign-in-confirmed": "Potwierdzenie logowania"
     }
   },
+  "states": {
+    "loading": "Wczytywanie",
+    "slow": "To trwa dłużej niż zwykle.",
+    "tryAgain": "Spróbuj ponownie"
+  },
   "signInHistory": {
-    "title": "Historia logowania",
     "intro": "Twoje logowania, nieudane logowania i wylogowania. Jeśli widzisz logowanie, które nie było Twoje, powiedz o tym administratorowi.",
-    "empty": "Nie ma jeszcze żadnych logowań.",
-    "loadFailed": "Nie udało się wczytać historii logowania. Spróbuj ponownie."
+    "empty": "Nie ma jeszcze żadnych logowań",
+    "emptyBody": "Tutaj pojawią się Twoje logowania i wylogowania.",
+    "loadFailed": "Nie udało się wczytać historii logowania."
   },
   "sessions": {
-    "title": "Sesje",
-    "intro": "Wszystkie urządzenia, na których jesteś zalogowany. Zakończ sesję, której nie rozpoznajesz, albo tę na urządzeniu, którego już nie używasz: to urządzenie zostanie od razu wylogowane.",
-    "empty": "Nie jesteś zalogowany nigdzie indziej.",
-    "loadFailed": "Nie udało się wczytać Twoich sesji. Spróbuj ponownie.",
+    "intro": "Wszystkie urządzenia, na których jesteś zalogowany. Wyloguj się z tego, którego nie rozpoznajesz albo już nie używasz.",
+    "signedInOn": "Zalogowano na",
+    "onlyThisDevice": "Tylko to urządzenie",
+    "onlyThisDeviceBody": "Nie jesteś zalogowany nigdzie indziej.",
+    "loadFailed": "Nie udało się wczytać Twoich sesji.",
     "device": {
       "browserOnSystem": "{{browser}} na {{system}}",
       "unknown": "Nieznane urządzenie"
     },
     "thisDevice": "To urządzenie",
     "sharedDevice": "Wspólne urządzenie",
-    "signedInAt": "Zalogowano",
-    "lastUsedAt": "Ostatnio używana",
-    "endsAt": "Wygaśnie bez używania",
-    "ip": "Adres IP",
-    "unknown": "Nieznany",
-    "end": "Zakończ sesję",
-    "endAll": {
-      "action": "Zakończ wszystkie sesje",
-      "title": "Zakończyć wszystkie sesje?",
+    "lastUsed": "Ostatnio używane {{when}}",
+    "signedIn": "Zalogowano {{date}}",
+    "endsIfUnused": "wygaśnie, jeśli nie użyjesz go do {{date}}",
+    "signOut": "Wyloguj",
+    "signOutOf": "Wyloguj z: {{device}}",
+    "signOutConfirm": {
+      "title": "Wylogować z: {{device}}?",
+      "body": "Na tym urządzeniu trzeba będzie znowu podać hasło albo użyć klucza dostępu, żeby się zalogować.",
+      "bodyThisDevice": "Żeby znowu się tu zalogować, trzeba będzie podać hasło albo użyć klucza dostępu.",
+      "confirm": "Wyloguj"
+    },
+    "signedOut": "Wylogowano z: {{device}}.",
+    "signOutEverywhere": {
+      "action": "Wyloguj wszędzie",
+      "title": "Wylogować wszędzie?",
       "body": "Wszystkie urządzenia, na których jesteś zalogowany, zostaną wylogowane, także to. Potem zalogujesz się tu ponownie.",
-      "confirm": "Zakończ wszystkie sesje",
-      "cancel": "Anuluj",
-      "close": "Zamknij"
-    }
+      "confirm": "Wyloguj wszędzie"
+    },
+    "cancel": "Anuluj",
+    "close": "Zamknij"
   },
   "profile": {
-    "title": "Profil",
     "intro": "Jak widzi cię rodzina i w jakim języku widzisz aplikację.",
-    "loadFailed": "Nie udało się wczytać profilu. Spróbuj ponownie.",
+    "loadFailed": "Nie udało się wczytać profilu.",
     "details": {
       "title": "Dane"
     },
     "usernameHint": "Od 3 do 32 liter, cyfr, kropek, podkreśleń lub łączników. Nowej nazwy używa się do logowania od razu.",
     "save": "Zapisz zmiany",
-    "saved": "Profil zapisany",
+    "saved": "Zmiany zapisane.",
+    "languageAndZone": "Język i strefa czasowa",
     "language": {
       "label": "Język",
       "familyDefault": "Język rodziny",
@@ -680,6 +694,7 @@
     },
     "birthday": {
       "label": "Urodziny",
+      "optional": "(opcjonalnie)",
       "day": "Dzień",
       "month": "Miesiąc",
       "year": "Rok (opcjonalnie)",
@@ -711,11 +726,20 @@
     },
     "email": {
       "title": "E-mail",
+      "none": "Brak adresu e-mail",
+      "rowHint": "Opcjonalny. Zmiana wymaga podania hasła.",
+      "add": "Dodaj e-mail",
+      "change": "Zmień",
+      "dialogTitle": "Zmień adres e-mail",
       "label": "Adres e-mail",
-      "hint": "Opcjonalny. Zmiana wymaga podania hasła.",
+      "optional": "(opcjonalnie)",
+      "hint": "Zostaw puste, żeby go usunąć. Zmiana wymaga podania hasła.",
       "save": "Zapisz e-mail",
-      "saved": "E-mail zapisany",
-      "removed": "E-mail usunięty",
+      "remove": "Usuń e-mail",
+      "cancel": "Anuluj",
+      "close": "Zamknij",
+      "saved": "E-mail zapisany.",
+      "removed": "E-mail usunięty.",
       "invalid": "Wpisz adres e-mail, na przykład imie@example.com.",
       "taken": "Ten e-mail ma już inny członek. Wpisz inny.",
       "confirmNeeded": "Potwierdź hasło, aby zmienić e-mail."
@@ -764,9 +788,10 @@
     "saved": "Moje kody odzyskiwania są zapisane"
   },
   "signInMethods": {
-    "title": "Metody logowania",
     "intro": "Jak się logujesz i drugi krok, który potwierdza, że to Ty.",
-    "loadFailed": "Nie udało się wczytać Twoich metod logowania. Spróbuj ponownie.",
+    "loading": "Wczytywanie Twoich metod logowania…",
+    "loadFailed": "Nie udało się wczytać Twoich metod logowania.",
+    "tryAgain": "Spróbuj ponownie",
     "confirmNeeded": "Potwierdź hasło, aby wprowadzić tę zmianę.",
     "cancel": "Anuluj",
     "close": "Zamknij",
@@ -774,32 +799,38 @@
     "password": {
       "title": "Hasło",
       "body": "Logujesz się nazwą użytkownika i hasłem.",
+      "bodyHint": "Zmiana hasła wyloguje Twoje pozostałe urządzenia.",
       "none": "Nie masz hasła.",
+      "noneHint": "Ustaw je, aby logować się nazwą użytkownika i hasłem.",
       "change": "Zmień hasło",
       "set": "Ustaw hasło",
+      "changeTitle": "Zmień swoje hasło",
+      "setTitle": "Ustaw swoje hasło",
       "newLabel": "Nowe hasło",
       "othersSignedOut": "Twoje pozostałe urządzenia zostaną wylogowane.",
-      "save": "Zapisz hasło",
-      "changed": "Hasło zmienione",
+      "changed": "Hasło zmienione.",
       "remove": "Usuń hasło",
       "onlyMethod": "Hasło to Twój jedyny sposób logowania, więc nie można go usunąć.",
       "removeDialog": {
         "title": "Usunąć hasło?",
         "body": "Nie zalogujesz się już hasłem."
       },
-      "removed": "Hasło usunięte"
+      "removed": "Hasło usunięte."
     },
     "authenticatorApps": {
       "title": "Aplikacje uwierzytelniające",
       "body": "Aplikacja w telefonie, która co 30 sekund pokazuje nowy 6-cyfrowy kod. Po haśle wpisujesz ten kod, aby się zalogować.",
-      "add": "Dodaj aplikację uwierzytelniającą",
-      "addTitle": "Nowa aplikacja uwierzytelniająca",
-      "nameLabel": "Nazwa",
+      "add": "Dodaj aplikację",
+      "addTitle": "Dodaj aplikację uwierzytelniającą",
+      "scanStep": "Zeskanuj kod QR aplikacją",
+      "setupKey": "Nie możesz zeskanować? Wpisz ten klucz",
+      "copySetupKey": "Kopiuj klucz",
+      "nameStep": "Nazwij ją",
+      "codeStep": "Wpisz kod, który pokazuje",
       "nameHint": "Aby odróżnić swoje aplikacje, na przykład „Telefon”. Najwyżej {{max}} znaków.",
       "nameInvalid": "Wpisz nazwę o długości do {{max}} znaków.",
       "defaultName": "Aplikacja uwierzytelniająca",
-      "save": "Dodaj aplikację",
-      "added": "Dodano aplikację uwierzytelniającą",
+      "added": "Dodano aplikację uwierzytelniającą.",
       "expired": "Ten kod QR wygasł. Zacznij od nowa, aby dostać nowy.",
       "restart": "Zacznij od nowa",
       "addedAt": "Dodano {{moment}}",
@@ -807,7 +838,7 @@
       "neverUsed": "jeszcze nieużyta",
       "remove": "Usuń",
       "removeNamed": "Usuń {{name}}",
-      "removed": "Usunięto aplikację uwierzytelniającą",
+      "removed": "Usunięto aplikację uwierzytelniającą.",
       "removeDialog": {
         "title": "Usunąć {{name}}?",
         "body": "Jej kody nie będą Cię już logować.",
@@ -815,18 +846,21 @@
       }
     },
     "recoveryCodes": {
-      "left_one": "Został {{count}} z {{total}} kodów odzyskiwania.",
-      "left_few": "Zostały {{count}} z {{total}} kodów odzyskiwania.",
-      "left_many": "Zostało {{count}} z {{total}} kodów odzyskiwania.",
-      "left_other": "Zostało {{count}} z {{total}} kodów odzyskiwania.",
+      "description": "Każdy kod raz Cię zaloguje, gdy zgubisz telefon.",
+      "left_one": "Został {{count}} z {{total}}",
+      "left_few": "Zostały {{count}} z {{total}}",
+      "left_many": "Zostało {{count}} z {{total}}",
+      "left_other": "Zostało {{count}} z {{total}}",
+      "leftHint": "Utwórz nowe, jeśli ktoś mógł je zobaczyć.",
       "none": "Kody odzyskiwania dostaniesz z pierwszą aplikacją uwierzytelniającą.",
       "runningOut": "Kończą Ci się kody odzyskiwania. Utwórz nowe i je zapisz.",
       "regenerate": "Utwórz nowe kody",
       "regenerateDialog": {
         "title": "Utworzyć nowe kody odzyskiwania?",
-        "body": "Stare kody odzyskiwania od razu przestaną działać. Zapisz nowe w bezpiecznym miejscu.",
+        "body": "Stare kody przestaną działać, gdy tylko powstaną nowe. Nowe zobaczysz tylko raz, więc przygotuj miejsce, w którym je zapiszesz.",
         "confirm": "Utwórz nowe kody"
       },
+      "saveTitle": "Zapisz kody odzyskiwania",
       "when": "Kody odzyskiwania istnieją tylko wtedy, gdy logowanie wymaga drugiego kroku: gdy jesteś administratorem albo masz aplikację uwierzytelniającą. Sam klucz dostępu ich nie daje."
     },
     "linked": {
@@ -860,24 +894,26 @@
       "title": "Klucze dostępu",
       "body": "Loguj się odciskiem palca, rozpoznawaniem twarzy albo blokadą ekranu urządzenia zamiast hasłem. Gdy logowanie wymaga drugiego kroku, klucz dostępu też go potwierdza.",
       "add": "Dodaj klucz dostępu",
-      "addTitle": "Nowy klucz dostępu",
+      "addTitle": "Dodaj klucz dostępu",
+      "addDescription": "Urządzenie poprosi o odcisk palca, rozpoznanie twarzy albo blokadę ekranu.",
+      "waiting": "Czekam na urządzenie…",
       "nameLabel": "Nazwa",
       "nameHint": "Aby odróżnić swoje klucze, na przykład „Laptop”. Najwyżej {{max}} znaków.",
       "nameInvalid": "Wpisz nazwę o długości do {{max}} znaków.",
       "defaultName": "Klucz dostępu",
       "create": "Utwórz klucz dostępu",
-      "added": "Dodano klucz dostępu",
+      "added": "Dodano klucz dostępu.",
       "unsupported": "Ta przeglądarka nie obsługuje kluczy dostępu, więc nie dodasz tu nowego. Nadal możesz zmieniać nazwy swoich kluczy i je usuwać.",
       "rename": "Zmień nazwę",
       "renameNamed": "Zmień nazwę: {{name}}",
       "renameDialog": {
-        "title": "Zmień nazwę: {{name}}",
+        "title": "Zmień nazwę klucza dostępu",
         "save": "Zapisz nazwę"
       },
-      "renamed": "Zmieniono nazwę klucza dostępu",
+      "renamed": "Zmieniono nazwę klucza dostępu.",
       "remove": "Usuń",
       "removeNamed": "Usuń {{name}}",
-      "removed": "Usunięto klucz dostępu",
+      "removed": "Usunięto klucz dostępu.",
       "onlyMethod": "Ten klucz dostępu to Twój jedyny sposób logowania, więc nie można go usunąć. Najpierw ustaw hasło albo dodaj inny klucz dostępu.",
       "removeDialog": {
         "title": "Usunąć {{name}}?",

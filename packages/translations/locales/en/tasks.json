@@ -1,5 +1,6 @@
 {
   "name": "Tasks",
+  "summary": "Chores and to-dos, and who does them.",
   "views": {
     "label": "Which tasks",
     "mine": "My tasks",

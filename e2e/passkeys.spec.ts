@@ -16,7 +16,13 @@ async function openSignInMethods(page: Page, displayName: string): Promise<void>
   await page.getByRole("button", { name: `Konto: ${displayName}` }).click();
   await page.getByRole("menuitem", { name: "Metody logowania" }).click();
   await expect(page).toHaveURL(`${ORIGIN}/account/sign-in-methods`);
-  await expect(page.getByRole("heading", { level: 1, name: "Metody logowania" })).toBeVisible();
+  // The Account tab's title is "Konto"; the tab says which one is open.
+  await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Sekcje konta" })
+      .getByRole("link", { name: "Metody logowania" }),
+  ).toHaveAttribute("aria-current", "page");
 }
 
 async function signOut(page: Page, displayName: string): Promise<void> {
@@ -43,10 +49,13 @@ async function signInWithPasskey(page: Page, displayName: string): Promise<void>
 async function addPasskey(page: Page, name: string): Promise<void> {
   const section = page.getByRole("region", { name: "Klucze dostępu" });
   await section.getByRole("button", { name: "Dodaj klucz dostępu" }).click();
-  const nameField = section.getByLabel("Nazwa", { exact: true });
+  const dialog = page.getByRole("dialog", { name: "Dodaj klucz dostępu" });
+  const nameField = dialog.getByLabel("Nazwa", { exact: true });
   await expect(nameField).toHaveValue("Klucz dostępu");
   await nameField.fill(name);
-  await section.getByRole("button", { name: "Utwórz klucz dostępu" }).click();
+  await expectTouchFriendly(page);
+  await dialog.getByRole("button", { name: "Utwórz klucz dostępu" }).click();
+  await expect(dialog).toBeHidden();
   await expect(
     section.getByRole("list", { name: "Klucze dostępu" }).getByRole("listitem").filter({
       hasText: name,
@@ -128,7 +137,7 @@ test("a member adds a passkey, signs in with it alone, renames it and removes it
     await test.step("the member renames the passkey", async () => {
       await openSignInMethods(page, username);
       await passkeys.getByRole("button", { name: "Zmień nazwę: Laptop" }).click();
-      const dialog = page.getByRole("dialog", { name: "Zmień nazwę: Laptop" });
+      const dialog = page.getByRole("dialog", { name: "Zmień nazwę klucza dostępu" });
       await expect(dialog).toBeVisible();
       await dialog.getByLabel("Nazwa", { exact: true }).fill("Komputer");
       await dialog.getByRole("button", { name: "Zapisz nazwę" }).click();
@@ -192,7 +201,8 @@ test("a member whose only way of signing in is a passkey can't remove it", async
     await expect(section.getByRole("button", { name: "Usuń Passkey" })).toHaveAccessibleDescription(
       onlyMethod,
     );
-    await expect(section.getByText(onlyMethod)).toBeVisible();
+    // Said under the list too, besides the button's tooltip.
+    await expect(section.getByText(onlyMethod).filter({ visible: true })).toBeVisible();
     await expectTouchFriendly(page);
 
     // The server refuses it too, should the page not have known.
@@ -244,7 +254,7 @@ test("a reset admin enrols a passkey as their second step, which proves their pa
       await page.getByLabel("Hasło", { exact: true }).fill(password);
       await page.getByRole("button", { name: "Dalej" }).click();
 
-      await expect(page.getByText("Krok 2 z 2")).toBeVisible();
+      await expect(page.getByText("Krok 2 z 2 · Twój drugi krok")).toBeVisible();
       await page
         .getByRole("radiogroup", { name: "Twój drugi krok" })
         .getByRole("radio", { name: "Klucz dostępu" })
@@ -290,10 +300,12 @@ test("a passkey proves the second step after the password, for a member with an 
       await page.goto("/");
       await openSignInMethods(page, username);
       await addPasskey(page, "Telefon");
-      await page.getByRole("button", { name: "Dodaj aplikację uwierzytelniającą" }).click();
-      const { code } = await nextTotpCode(await readSetupKey(page), null);
-      await enterCode(page, "Kod z aplikacji", code);
       await page.getByRole("button", { name: "Dodaj aplikację", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Dodaj aplikację uwierzytelniającą" });
+      const setupKey = await readSetupKey(dialog, "Nie możesz zeskanować? Wpisz ten klucz");
+      const { code } = await nextTotpCode(setupKey, null);
+      await enterCode(dialog, "Wpisz kod, który pokazuje", code);
+      await dialog.getByRole("button", { name: "Dodaj aplikację", exact: true }).click();
       await saveRecoveryCodes(page, "Gotowe");
     });
 

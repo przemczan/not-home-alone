@@ -1,5 +1,6 @@
 {
   "name": "Nagrody",
+  "summary": "Punkty za zadania do wymiany na nagrody.",
   "unknownMember": "ktoś, kogo nie ma już w rodzinie",
   "tabs": {
     "rewards": "Nagrody",

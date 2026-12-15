@@ -161,8 +161,10 @@ Every screen uses one layout, and its header never moves
     such as a task, may put its facts in a side column from 1024px:
     `lg:grid-cols-with-aside`, the content beside a `--nha-aside-width`
     (328px) aside, one column below in reading order.
-  - `PageHeader` is the title row (`title`, `actions`, `eyebrow` for a back
-    link) and the 48px tab bar, fed by its `children`. With tabs its
+  - `PageHeader` is the title row (`title`, `actions`, and `back`, a 44px
+    icon-only back link named by where it leads, at the start of the row so
+    the `h1` sits on the same line on every page) and the 48px tab bar, fed
+    by its `children`. With tabs its
     `description` renders under the tab bar. A page about one person or
     thing puts its picture in `leading` (beside the title) and who it is in
     `details` (under the title, above the tabs), the same on every tab.

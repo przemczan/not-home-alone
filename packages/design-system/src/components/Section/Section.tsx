@@ -33,7 +33,9 @@ export function Section({ title, description, actions, children, className }: Se
       aria-labelledby={titleId}
       className={cn("flex min-w-0 flex-col gap-3 [[data-slot=section]+&]:mt-4", className)}
     >
-      <div className="flex items-start gap-3">
+      {/* A lone title sits on the actions' centre line; with a description, the two lines start
+          at the actions' top. */}
+      <div className={cn("flex gap-3", description == null ? "items-center" : "items-start")}>
         <div className="min-w-0 flex-1">
           <h2 id={titleId} className="m-0 type-section-title text-foreground">
             {title}

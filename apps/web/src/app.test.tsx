@@ -4,7 +4,6 @@ import {
   type SetupLinkDetails,
   type TotpEnrolment,
 } from "@nothomealone/contracts";
-import { THEME_STORAGE_KEY } from "@nothomealone/design-system";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
@@ -120,7 +119,7 @@ describe("the guard", () => {
     await user.click(shared);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Today" })).toBeVisible();
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       username: "anna",
       password: "correct horse battery",
@@ -143,7 +142,7 @@ describe("the guard", () => {
     await user.type(screen.getByLabelText("Password"), "correct horse battery");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Today" })).toBeVisible();
     expect(router.state.location.href).toBe("/");
   });
 
@@ -165,21 +164,38 @@ describe("the guard", () => {
 });
 
 describe("the sign-in page", () => {
-  afterEach(() => {
-    window.localStorage.clear();
+  it("leaves the logo to the app bar, which says NotHomeAlone, and has the card's title as its one h1", async () => {
+    stubApi({ "GET /api/v1/session": () => signedOut() });
+    renderApp("/sign-in");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      within(screen.getByRole("banner")).getByRole("link", { name: "NotHomeAlone" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("img", { name: "NotHomeAlone" })).toBeNull();
   });
 
-  it.each(["light", "dark"] as const)(
-    "shows the full logo drawn for the %s theme",
-    async (theme) => {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-      stubApi({ "GET /api/v1/session": () => signedOut() });
-      renderApp("/sign-in");
+  it("says an empty field's error once it loses focus after a change, and focuses the first on submit", async () => {
+    stubApi({ "GET /api/v1/session": () => signedOut() });
+    const { user } = renderApp("/sign-in");
 
-      const logo = await screen.findByRole("img", { name: "NotHomeAlone" });
-      expect(logo).toHaveAttribute("src", expect.stringContaining(`logo-full-${theme}.svg`));
-    },
-  );
+    const username = await screen.findByLabelText("Username");
+    await user.click(username);
+    await user.tab();
+    // Untouched, leaving it says nothing yet.
+    expect(screen.queryByText("Enter your username.")).toBeNull();
+
+    await user.type(username, "a");
+    await user.clear(username);
+    await user.tab();
+    expect(screen.getByText("Enter your username.")).toBeVisible();
+    expect(screen.queryByText("Enter your password.")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getByText("Enter your password.")).toBeVisible();
+    expect(username).toHaveFocus();
+  });
 });
 
 describe("the header", () => {
@@ -312,7 +328,7 @@ describe("the set-up page", () => {
     const { router, user } = renderApp("/setup");
 
     expect(await screen.findByRole("heading", { name: "Set up NotHomeAlone" })).toBeVisible();
-    expect(screen.getByText("Step 1 of 3")).toBeVisible();
+    expect(screen.getByText("Step 1 of 3 · Your account")).toBeVisible();
     expect(window.location.hash).toBe("");
     expect(window.location.pathname).toBe("/setup");
     expect(calls.find((call) => call.path === "/api/v1/setup-links/inspect")?.body).toEqual({
@@ -324,7 +340,7 @@ describe("the set-up page", () => {
     await fillAccountStep(user);
 
     expect(await screen.findByRole("heading", { name: "Add an authenticator app" })).toBeVisible();
-    expect(screen.getByText("Step 2 of 3")).toBeVisible();
+    expect(screen.getByText("Step 2 of 3 · Your second step")).toBeVisible();
     expect(
       await screen.findByRole("img", { name: "QR code for your authenticator app" }),
     ).toHaveAttribute("src", enrolment.qrCode);
@@ -336,7 +352,7 @@ describe("the set-up page", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(await screen.findByRole("heading", { name: "Your family" })).toBeVisible();
-    expect(screen.getByText("Step 3 of 3")).toBeVisible();
+    expect(screen.getByText("Step 3 of 3 · Your family")).toBeVisible();
     expect(calls.find((call) => call.path === "/api/v1/setup/second-factor/check")?.body).toEqual({
       token: "first-token",
       enrolmentToken: "started-enrolment",
@@ -345,7 +361,7 @@ describe("the set-up page", () => {
     expect(calls.some((call) => call.path === "/api/v1/setup")).toBe(false);
     // The server's time zone is offered.
     expect(screen.getByLabelText("Time zone")).toHaveValue("Europe/Warsaw");
-    await user.type(screen.getByLabelText("Family name"), "  Kowalscy ");
+    await user.type(screen.getByLabelText(/^Family name\s*\(optional\)$/), "  Kowalscy ");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByRole("heading", { name: "Recovery codes" })).toBeVisible();
@@ -371,7 +387,7 @@ describe("the set-up page", () => {
     expect(goOn).toBeEnabled();
     await user.click(goOn);
 
-    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Today" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/");
     // The header shows the family's name.
     expect(within(screen.getByRole("banner")).getByText("Kowalscy")).toBeVisible();
@@ -481,7 +497,7 @@ describe("the set-up page", () => {
     await user.click(screen.getByRole("checkbox", { name: "I saved my recovery codes" }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     // Without a family name, the header shows the product's.
-    expect(await screen.findByRole("heading", { name: "Welcome to NotHomeAlone" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Today" })).toBeVisible();
     expect(within(screen.getByRole("banner")).getByText("NotHomeAlone")).toBeVisible();
   });
 
@@ -519,9 +535,9 @@ describe("the set-up page", () => {
 
     expect(await screen.findByRole("heading", { name: "Set a new password" })).toBeVisible();
     expect(screen.getByText(/Your admin account anna was reset on the server\./)).toBeVisible();
-    expect(screen.getByText("Family: Kowalscy")).toBeVisible();
+    expect(screen.getByText("Kowalscy")).toBeVisible();
     expect(screen.queryByLabelText("Username")).toBeNull();
-    expect(screen.getByText("Step 1 of 2")).toBeVisible();
+    expect(screen.getByText("Step 1 of 2 · Your password")).toBeVisible();
 
     await user.type(screen.getByLabelText("Password"), "correct horse battery");
     await user.click(screen.getByRole("button", { name: "Continue" }));
@@ -682,13 +698,21 @@ describe("the members page", () => {
     await addKuba(user, await openAddMember(user));
 
     const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
+    expect(within(dialog).getByLabelText("Password")).toHaveFocus();
+    // An empty password asks nothing of the server, and says why under the field.
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    expect(within(dialog).getByText("Enter your password.")).toBeVisible();
+    expect(calls.some((call) => call.path === "/api/v1/session/confirm")).toBe(false);
+
     await user.type(within(dialog).getByLabelText("Password"), "wrong password!");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
     expect(await within(dialog).findByText("That password is wrong. Try again.")).toBeVisible();
 
     await user.clear(within(dialog).getByLabelText("Password"));
+    // The verdict was on the password as it was.
+    expect(within(dialog).queryByText("That password is wrong. Try again.")).toBeNull();
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
     const linkDialog = await screen.findByRole("dialog", { name: "Set-up link for Kuba" });
     expect(screen.queryByRole("dialog", { name: "Confirm your password" })).toBeNull();

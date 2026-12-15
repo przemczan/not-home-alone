@@ -1,5 +1,6 @@
 {
   "name": "Lista zakupów",
+  "summary": "Czego rodzina potrzebuje ze sklepu.",
   "lists": {
     "title": "Listy zakupów",
     "empty": "Nie ma jeszcze list",

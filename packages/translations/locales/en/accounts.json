@@ -58,12 +58,19 @@
     "ssoFailed": "Signing in with that provider didn't work. Use a sign-in that's linked to your account, or your username and password.",
     "withPasskey": "Sign in with a passkey",
     "passkeyFailed": "That passkey didn't sign you in. Try another, or sign in with your username and password.",
-    "passkeyUnsupported": "This browser can't use passkeys."
+    "passkeyUnsupported": "This browser can't use passkeys.",
+    "otherWays": "Other ways to sign in"
   },
   "setup": {
     "title": "Set up your account",
     "checking": "Checking your set-up link…",
-    "stepOf": "Step {{step}} of {{count}}",
+    "stepOf": "Step {{step}} of {{total}} · {{title}}",
+    "steps": {
+      "account": "Your account",
+      "second-factor": "Your second step",
+      "family": "Your family",
+      "password": "Your password"
+    },
     "continue": "Continue",
     "back": "Back",
     "noLink": {
@@ -84,7 +91,7 @@
       "intro": "Give your family a name if you like, and check its time zone. Admins can change both later in Settings › Family.",
       "name": {
         "label": "Family name",
-        "hint": "Optional, such as \"Kowalscy\". Up to {{max}} characters. It shows in the app, never on the sign-in page.",
+        "hint": "Such as \"Kowalscy\". Up to {{max}} characters. It shows in the app, never on the sign-in page.",
         "tooLong": "Use at most {{max}} characters."
       },
       "timeZone": {
@@ -333,6 +340,7 @@
   },
   "join": {
     "title": "Join the family",
+    "otherWays": "Other ways to join",
     "checking": "Checking your invitation…",
     "noLink": {
       "title": "Open your invitation",
@@ -590,10 +598,6 @@
         }
       }
     },
-    "today": "Today",
-    "yesterday": "Yesterday",
-    "eventCount_one": "{{count}} event",
-    "eventCount_other": "{{count}} events",
     "loadOlder": "Load older events",
     "loadOlderFailed": "Couldn't load older events. Try again.",
     "titles": {
@@ -604,48 +608,60 @@
       "sign-in-confirmed": "Sign-in confirmed"
     }
   },
+  "states": {
+    "loading": "Loading",
+    "slow": "This is taking longer than usual.",
+    "tryAgain": "Try again"
+  },
   "signInHistory": {
-    "title": "Sign-in history",
     "intro": "Your sign-ins, failed sign-ins and sign-outs. If you see one that wasn't you, tell an admin.",
-    "empty": "No sign-ins yet.",
-    "loadFailed": "Couldn't load your sign-in history. Try again."
+    "empty": "No sign-ins yet",
+    "emptyBody": "Your sign-ins and sign-outs show here.",
+    "loadFailed": "Your sign-in history couldn't be loaded."
   },
   "sessions": {
-    "title": "Sessions",
-    "intro": "Every device you're signed in on. End a session you don't recognise, or one on a device you no longer use: that device is signed out at once.",
-    "empty": "You're not signed in anywhere else.",
-    "loadFailed": "Couldn't load your sessions. Try again.",
+    "intro": "Every device you're signed in on. Sign out of one you don't recognise, or no longer use.",
+    "signedInOn": "Signed in on",
+    "onlyThisDevice": "Only this device",
+    "onlyThisDeviceBody": "You're not signed in anywhere else.",
+    "loadFailed": "Your sessions couldn't be loaded.",
     "device": {
       "browserOnSystem": "{{browser}} on {{system}}",
       "unknown": "Unknown device"
     },
     "thisDevice": "This device",
     "sharedDevice": "Shared device",
-    "signedInAt": "Signed in",
-    "lastUsedAt": "Last used",
-    "endsAt": "Ends if unused until",
-    "ip": "IP address",
-    "unknown": "Unknown",
-    "end": "End session",
-    "endAll": {
-      "action": "End all sessions",
-      "title": "End all sessions?",
+    "lastUsed": "Last used {{when}}",
+    "signedIn": "Signed in {{date}}",
+    "endsIfUnused": "ends if unused by {{date}}",
+    "signOut": "Sign out",
+    "signOutOf": "Sign out of {{device}}",
+    "signOutConfirm": {
+      "title": "Sign out of {{device}}?",
+      "body": "That device needs your password or a passkey to sign in again.",
+      "bodyThisDevice": "You sign in again here with your password or a passkey.",
+      "confirm": "Sign out"
+    },
+    "signedOut": "{{device}} signed out.",
+    "signOutEverywhere": {
+      "action": "Sign out everywhere",
+      "title": "Sign out everywhere?",
       "body": "Every device you're signed in on is signed out, this one too. You sign in again here afterwards.",
-      "confirm": "End all sessions",
-      "cancel": "Cancel",
-      "close": "Close"
-    }
+      "confirm": "Sign out everywhere"
+    },
+    "cancel": "Cancel",
+    "close": "Close"
   },
   "profile": {
-    "title": "Profile",
     "intro": "How the family sees you, and the language the app is in for you.",
-    "loadFailed": "Couldn't load the profile. Try again.",
+    "loadFailed": "The profile couldn't be loaded.",
     "details": {
       "title": "Details"
     },
     "usernameHint": "3 to 32 letters, digits, dots, underscores or hyphens. Signing in uses the new one at once.",
     "save": "Save changes",
-    "saved": "Profile saved",
+    "saved": "Changes saved.",
+    "languageAndZone": "Language and time zone",
     "language": {
       "label": "Language",
       "familyDefault": "The family's language",
@@ -660,6 +676,7 @@
     },
     "birthday": {
       "label": "Birthday",
+      "optional": "(optional)",
       "day": "Day",
       "month": "Month",
       "year": "Year (optional)",
@@ -689,11 +706,20 @@
     },
     "email": {
       "title": "Email",
+      "none": "No email address",
+      "rowHint": "Optional. Changing it asks for your password.",
+      "add": "Add email",
+      "change": "Change",
+      "dialogTitle": "Change your email address",
       "label": "Email address",
-      "hint": "Optional. Changing it asks for your password.",
+      "optional": "(optional)",
+      "hint": "Leave it empty to remove it. Changing it asks for your password.",
       "save": "Save email",
-      "saved": "Email saved",
-      "removed": "Email removed",
+      "remove": "Remove email",
+      "cancel": "Cancel",
+      "close": "Close",
+      "saved": "Email saved.",
+      "removed": "Email removed.",
       "invalid": "Enter an email address, such as name@example.com.",
       "taken": "Another member uses that email. Enter another.",
       "confirmNeeded": "Confirm your password to change your email."
@@ -742,9 +768,10 @@
     "saved": "I saved my recovery codes"
   },
   "signInMethods": {
-    "title": "Sign-in methods",
     "intro": "How you sign in, and the second step that proves it's you.",
-    "loadFailed": "Couldn't load your sign-in methods. Try again.",
+    "loading": "Loading your sign-in methods…",
+    "loadFailed": "Couldn't load your sign-in methods.",
+    "tryAgain": "Try again",
     "confirmNeeded": "Confirm your password to make this change.",
     "cancel": "Cancel",
     "close": "Close",
@@ -752,32 +779,38 @@
     "password": {
       "title": "Password",
       "body": "You sign in with your username and password.",
+      "bodyHint": "Changing it signs out your other devices.",
       "none": "You have no password.",
+      "noneHint": "Set one to sign in with your username and a password.",
       "change": "Change password",
       "set": "Set password",
+      "changeTitle": "Change your password",
+      "setTitle": "Set a password",
       "newLabel": "New password",
       "othersSignedOut": "Your other devices are signed out.",
-      "save": "Save password",
-      "changed": "Password changed",
+      "changed": "Password changed.",
       "remove": "Remove password",
       "onlyMethod": "Your password is your only way of signing in, so it can't be removed.",
       "removeDialog": {
         "title": "Remove your password?",
         "body": "You can no longer sign in with your password."
       },
-      "removed": "Password removed"
+      "removed": "Password removed."
     },
     "authenticatorApps": {
       "title": "Authenticator apps",
       "body": "An app on your phone that shows a new 6-digit code every 30 seconds. After your password, you enter its code to sign in.",
-      "add": "Add authenticator app",
-      "addTitle": "New authenticator app",
-      "nameLabel": "Name",
+      "add": "Add app",
+      "addTitle": "Add an authenticator app",
+      "scanStep": "Scan the QR code with the app",
+      "setupKey": "Can't scan it? Enter this key",
+      "copySetupKey": "Copy the key",
+      "nameStep": "Name it",
+      "codeStep": "Enter the code it shows",
       "nameHint": "So you can tell your apps apart, such as \"Phone\". Up to {{max}} characters.",
       "nameInvalid": "Enter a name of up to {{max}} characters.",
       "defaultName": "Authenticator app",
-      "save": "Add app",
-      "added": "Authenticator app added",
+      "added": "Authenticator app added.",
       "expired": "This QR code expired. Start again to get a new one.",
       "restart": "Start again",
       "addedAt": "Added {{moment}}",
@@ -785,7 +818,7 @@
       "neverUsed": "never used",
       "remove": "Remove",
       "removeNamed": "Remove {{name}}",
-      "removed": "Authenticator app removed",
+      "removed": "Authenticator app removed.",
       "removeDialog": {
         "title": "Remove {{name}}?",
         "body": "Its codes no longer sign you in.",
@@ -793,16 +826,19 @@
       }
     },
     "recoveryCodes": {
-      "left_one": "{{count}} of {{total}} recovery codes left.",
-      "left_other": "{{count}} of {{total}} recovery codes left.",
+      "description": "Each code signs you in once if you lose your phone.",
+      "left_one": "{{count}} of {{total}} left",
+      "left_other": "{{count}} of {{total}} left",
+      "leftHint": "Make new ones if you think someone has seen them.",
       "none": "You get recovery codes with your first authenticator app.",
       "runningOut": "You're running out of recovery codes. Make new ones and save them.",
       "regenerate": "Make new codes",
       "regenerateDialog": {
         "title": "Make new recovery codes?",
-        "body": "Your old recovery codes stop working at once. Save the new ones somewhere safe.",
+        "body": "Your old codes stop working once the new ones are made. You see the new ones only once, so have somewhere to keep them.",
         "confirm": "Make new codes"
       },
+      "saveTitle": "Save your recovery codes",
       "when": "Recovery codes exist only while signing in asks for a second step: when you're an admin, or have an authenticator app. A passkey alone brings none."
     },
     "linked": {
@@ -836,24 +872,26 @@
       "title": "Passkeys",
       "body": "Sign in with your device's fingerprint, face or screen lock instead of a password. When signing in asks for a second step, a passkey answers it too.",
       "add": "Add passkey",
-      "addTitle": "New passkey",
+      "addTitle": "Add a passkey",
+      "addDescription": "Your device asks for your fingerprint, face or screen lock.",
+      "waiting": "Waiting for your device…",
       "nameLabel": "Name",
       "nameHint": "So you can tell your passkeys apart, such as \"Laptop\". Up to {{max}} characters.",
       "nameInvalid": "Enter a name of up to {{max}} characters.",
       "defaultName": "Passkey",
       "create": "Create passkey",
-      "added": "Passkey added",
+      "added": "Passkey added.",
       "unsupported": "This browser can't use passkeys, so you can't add one here. You can still rename or remove the ones you have.",
       "rename": "Rename",
       "renameNamed": "Rename {{name}}",
       "renameDialog": {
-        "title": "Rename {{name}}",
+        "title": "Rename the passkey",
         "save": "Save name"
       },
-      "renamed": "Passkey renamed",
+      "renamed": "Passkey renamed.",
       "remove": "Remove",
       "removeNamed": "Remove {{name}}",
-      "removed": "Passkey removed",
+      "removed": "Passkey removed.",
       "onlyMethod": "This passkey is your only way of signing in, so it can't be removed. Set a password or add another passkey first.",
       "removeDialog": {
         "title": "Remove {{name}}?",

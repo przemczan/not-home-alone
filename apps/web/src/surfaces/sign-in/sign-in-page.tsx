@@ -29,9 +29,15 @@ import { commonErrorKey, passkeyErrorKey, problemTypeOf } from "../../shell/erro
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { safeNextPath } from "../../shell/safe-path.ts";
 import { TotpCodeInput } from "../../shell/second-factor/totp-fields.tsx";
-import { SignedOutCard } from "../../shell/signed-out-card.tsx";
+import {
+  SignedOutActions,
+  SignedOutAlternatives,
+  SignedOutCard,
+  SignedOutForm,
+} from "../../shell/signed-out-card.tsx";
 import { SsoProviderButtons } from "../../shell/sso-provider-buttons.tsx";
 import { useSsoCallbackError } from "../../shell/sso-callback-error.ts";
+import { useFieldValidation } from "../../shell/use-field-validation.ts";
 
 export interface SignInSearch {
   /** The page to go back to once signed in. */
@@ -104,7 +110,7 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
   const revealLabels = usePasswordRevealLabels();
   const [password, setPassword] = useState("");
   const [sharedDevice, setSharedDevice] = useState(false);
-  const [checked, setChecked] = useState(false);
+  const validation = useFieldValidation<"username" | "password">();
   const providers = useEnabledSsoProviders();
   const startSso = useStartSsoSignIn();
   const passkeySignIn = useSignInWithPasskey();
@@ -180,7 +186,7 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setChecked(true);
+    validation.checkAll(["username", "password"]);
     if (username.trim() === "" || password === "") return;
     onSubmit();
     startSso.reset();
@@ -217,7 +223,11 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
 
   return (
     <SignedOutCard title={t("signIn.title")}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <SignedOutForm
+        formRef={validation.formRef}
+        busy={signIn.isPending || passkeySignIn.isPending || leavingFor !== undefined}
+        onSubmit={submit}
+      >
         {expired && error === undefined ? (
           <Alert tone="warning">{t("signIn.secondFactor.expired")}</Alert>
         ) : null}
@@ -229,8 +239,16 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
           value={username}
           onChange={(event) => {
             onUsernameChange(event.target.value);
+            validation.changed("username");
           }}
-          error={checked && username.trim() === "" ? t("validation.usernameRequired") : undefined}
+          onBlur={() => {
+            validation.blurred("username");
+          }}
+          error={
+            validation.shows("username") && username.trim() === ""
+              ? t("validation.usernameRequired")
+              : undefined
+          }
         />
         <PasswordInput
           label={t("fields.password")}
@@ -239,8 +257,14 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
           value={password}
           onChange={(event) => {
             setPassword(event.target.value);
+            validation.changed("password");
           }}
-          error={checked && password === "" ? t("validation.password") : undefined}
+          onBlur={() => {
+            validation.blurred("password");
+          }}
+          error={
+            validation.shows("password") && password === "" ? t("validation.password") : undefined
+          }
         />
         <Checkbox
           label={t("signIn.sharedDevice.label")}
@@ -248,52 +272,50 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
           checked={sharedDevice}
           onChange={setSharedDevice}
         />
-        {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
+        <SignedOutActions
+          error={error}
+          primary={
+            <Button type="submit" size="lg" loading={signIn.isPending}>
+              {t("signIn.submit")}
+            </Button>
+          }
+        />
+      </SignedOutForm>
+      <SignedOutAlternatives label={t("signIn.otherWays")}>
         <Button
-          type="submit"
-          variant="accent"
+          variant="secondary"
           size="lg"
           fullWidth
-          loading={signIn.isPending}
-          disabled={leavingFor !== undefined || passkeySignIn.isPending}
+          iconLeft={<Icon name="key-round" size={16} />}
+          loading={passkeySignIn.isPending}
+          disabled={!passkeys || signIn.isPending || leavingFor !== undefined}
+          aria-describedby={passkeys ? undefined : passkeyHintId}
+          onClick={withPasskey}
         >
-          {t("signIn.submit")}
+          {t("signIn.withPasskey")}
         </Button>
-        <div className="flex flex-col gap-2">
-          <Button
-            variant="secondary"
-            size="lg"
-            fullWidth
-            iconLeft={<Icon name="key-round" size={16} />}
-            loading={passkeySignIn.isPending}
-            disabled={!passkeys || signIn.isPending || leavingFor !== undefined}
-            aria-describedby={passkeys ? undefined : passkeyHintId}
-            onClick={withPasskey}
-          >
-            {t("signIn.withPasskey")}
-          </Button>
-          {passkeys ? null : (
-            <p id={passkeyHintId} className="m-0 type-body-sm text-subtle-foreground">
-              {t("signIn.passkeyUnsupported")}
-            </p>
-          )}
-        </div>
-      </form>
-      <SsoProviderButtons
-        providers={providers.data?.providers ?? []}
-        label={(provider) => t("signIn.withProvider", { name: provider.name })}
-        pendingId={leavingFor}
-        disabled={signIn.isPending || passkeySignIn.isPending}
-        onPick={(provider) => {
-          signIn.reset();
-          passkeySignIn.reset();
-          startSso.mutate({
-            providerId: provider.id,
-            sharedDevice,
-            returnTo: next === undefined ? undefined : safeNextPath(next),
-          });
-        }}
-      />
+        {passkeys ? null : (
+          <p id={passkeyHintId} className="m-0 text-center type-caption text-subtle-foreground">
+            {t("signIn.passkeyUnsupported")}
+          </p>
+        )}
+        <SsoProviderButtons
+          providers={providers.data?.providers ?? []}
+          label={(provider) => t("signIn.withProvider", { name: provider.name })}
+          pendingId={leavingFor}
+          disabled={signIn.isPending || passkeySignIn.isPending}
+          divider={false}
+          onPick={(provider) => {
+            signIn.reset();
+            passkeySignIn.reset();
+            startSso.mutate({
+              providerId: provider.id,
+              sharedDevice,
+              returnTo: next === undefined ? undefined : safeNextPath(next),
+            });
+          }}
+        />
+      </SignedOutAlternatives>
     </SignedOutCard>
   );
 }
@@ -329,7 +351,7 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
   );
   const [code, setCode] = useState("");
   const [recoveryCode, setRecoveryCode] = useState("");
-  const [checked, setChecked] = useState(false);
+  const validation = useFieldValidation<"code" | "recoveryCode">();
   const otherMethods = methodOrder.filter(
     (candidate) => candidate !== method && pending.methods.includes(candidate),
   );
@@ -348,7 +370,7 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
       proveWithPasskey();
       return;
     }
-    setChecked(true);
+    validation.checkAll([method === "totp" ? "code" : "recoveryCode"]);
     if (method === "totp" ? !codeValid : !recoveryCodeValid) return;
     withPasskey.reset();
     verify.mutate(
@@ -361,10 +383,11 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
           // The 5th wrong code voids the sign-in, as does the challenge running out.
           if (problemTypeOf(error) === problemTypes.signInRequired) onExpired();
           else if (method === "totp") {
-            // The emptied field starts afresh, saying nothing until the next try.
+            // The emptied field starts afresh, saying only that the code was wrong.
             setCode("");
-            setChecked(false);
-          }
+            validation.forget(["code"]);
+            validation.focusFirstError();
+          } else validation.focusFirstError();
         },
       },
     );
@@ -385,7 +408,7 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
 
   function switchMethod(to: CodeMethod) {
     setMethod(to);
-    setChecked(false);
+    validation.forget(["code", "recoveryCode"]);
     verify.reset();
     withPasskey.reset();
   }
@@ -393,12 +416,12 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
   const wrongCode = problemTypeOf(verify.error) === problemTypes.secondFactorFailed;
   const fieldError =
     method === "totp"
-      ? checked && !codeValid && !wrongCode
+      ? validation.shows("code") && !codeValid && !wrongCode
         ? t("signIn.secondFactor.codeRequired")
         : wrongCode
           ? t("signIn.secondFactor.wrongCode")
           : undefined
-      : checked && !recoveryCodeValid
+      : validation.shows("recoveryCode") && !recoveryCodeValid
         ? t("signIn.secondFactor.recoveryCodeRequired")
         : wrongCode
           ? t("signIn.secondFactor.wrongRecoveryCode")
@@ -409,21 +432,6 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
       : verify.error === null || wrongCode
         ? undefined
         : t(commonErrorKey(verify.error), { ns: "common" });
-  const passkeyButton = (variant: "accent" | "secondary") => (
-    <Button
-      key="passkey"
-      type={variant === "accent" ? "submit" : "button"}
-      variant={variant}
-      size={variant === "accent" ? "lg" : "md"}
-      fullWidth
-      iconLeft={<Icon name="key-round" size={16} />}
-      loading={withPasskey.isPending}
-      disabled={!passkeys || verify.isPending}
-      onClick={variant === "accent" ? undefined : proveWithPasskey}
-    >
-      {t("signIn.secondFactor.usePasskey")}
-    </Button>
-  );
 
   return (
     <SignedOutCard
@@ -440,7 +448,7 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
             : t("signIn.secondFactor.recoveryCodeIntro")
       }
     >
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <SignedOutForm formRef={validation.formRef} busy={busy} onSubmit={submit}>
         {method === "totp" ? (
           <TotpCodeInput
             label={t("signIn.secondFactor.codeLabel")}
@@ -462,6 +470,10 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
             onChange={(event) => {
               setRecoveryCode(event.target.value);
               verify.reset();
+              validation.changed("recoveryCode");
+            }}
+            onBlur={() => {
+              validation.blurred("recoveryCode");
             }}
             hint={t("signIn.secondFactor.recoveryCodeHint")}
             error={fieldError}
@@ -470,37 +482,66 @@ function SecondFactorStep({ pending, onCancel, onExpired }: SecondFactorStepProp
         {pending.methods.includes("passkey") && !passkeys ? (
           <Alert tone="warning">{t("signIn.secondFactor.passkeyUnsupported")}</Alert>
         ) : null}
-        {formError === undefined ? null : <Alert tone="danger">{formError}</Alert>}
-        {method === "passkey" ? (
-          passkeyButton("accent")
-        ) : (
-          <Button type="submit" variant="accent" size="lg" fullWidth loading={verify.isPending}>
-            {t("signIn.secondFactor.submit")}
-          </Button>
-        )}
-        {otherMethods.map((other) =>
-          other === "passkey" ? (
-            passkeyButton("secondary")
-          ) : (
-            <Button
-              key={other}
-              variant="secondary"
-              fullWidth
-              disabled={busy}
-              onClick={() => {
-                switchMethod(other);
-              }}
-            >
-              {other === "totp"
-                ? t("signIn.secondFactor.useTotp")
-                : t("signIn.secondFactor.useRecoveryCode")}
+        <SignedOutActions
+          error={formError}
+          far={
+            <Button variant="ghost" onClick={onCancel}>
+              {t("signIn.secondFactor.cancel")}
             </Button>
-          ),
-        )}
-        <Button variant="ghost" fullWidth disabled={busy} onClick={onCancel}>
-          {t("signIn.secondFactor.cancel")}
-        </Button>
-      </form>
+          }
+          primary={
+            method === "passkey" ? (
+              <Button
+                type="submit"
+                size="lg"
+                iconLeft={<Icon name="key-round" size={16} />}
+                loading={withPasskey.isPending}
+                disabled={!passkeys}
+              >
+                {t("signIn.secondFactor.usePasskey")}
+              </Button>
+            ) : (
+              <Button type="submit" size="lg" loading={verify.isPending}>
+                {t("signIn.secondFactor.submit")}
+              </Button>
+            )
+          }
+        />
+      </SignedOutForm>
+      {otherMethods.length === 0 ? null : (
+        <SignedOutAlternatives label={t("signIn.otherWays")}>
+          {otherMethods.map((other) =>
+            other === "passkey" ? (
+              <Button
+                key={other}
+                variant="secondary"
+                fullWidth
+                iconLeft={<Icon name="key-round" size={16} />}
+                loading={withPasskey.isPending}
+                disabled={!passkeys || verify.isPending}
+                onClick={proveWithPasskey}
+              >
+                {t("signIn.secondFactor.usePasskey")}
+              </Button>
+            ) : (
+              <Button
+                key={other}
+                variant="secondary"
+                fullWidth
+                iconLeft={<Icon name={other === "totp" ? "smartphone" : "shield"} size={16} />}
+                disabled={busy}
+                onClick={() => {
+                  switchMethod(other);
+                }}
+              >
+                {other === "totp"
+                  ? t("signIn.secondFactor.useTotp")
+                  : t("signIn.secondFactor.useRecoveryCode")}
+              </Button>
+            ),
+          )}
+        </SignedOutAlternatives>
+      )}
     </SignedOutCard>
   );
 }

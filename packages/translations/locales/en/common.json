@@ -2,16 +2,21 @@
   "appName": "NotHomeAlone",
   "removedMember": "{{name}} (removed)",
   "home": {
-    "welcome": "Welcome to NotHomeAlone"
+    "greeting": "Hello, {{name}}. It's {{date}}.",
+    "modulesLabel": "Your modules",
+    "allOff": {
+      "title": "Every module is switched off",
+      "body": "An admin can switch them on in Settings › Modules."
+    }
   },
   "notFound": {
-    "title": "There is no such page",
-    "backHome": "Go to the home page",
-    "body": "The link may be old or mistyped. Go to the home page and find it from there."
+    "title": "Page not found",
+    "heading": "There is no such page",
+    "backHome": "Go to Today",
+    "body": "The link may be old or mistyped. Find it from Today instead."
   },
   "serverUnreachable": "Can't reach the server. Check your connection and try again.",
   "offline": "Offline",
-  "familyName": "Family: {{name}}",
   "nav": {
     "label": "Main",
     "today": "Today",
@@ -28,6 +33,15 @@
     "cancel": "Stay signed in",
     "close": "Close"
   },
+  "account": {
+    "title": "Account",
+    "sectionsLabel": "Account sections"
+  },
+  "moments": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "yesterdayAt": "Yesterday, {{time}}"
+  },
   "accountMenu": {
     "label": "Account: {{name}}",
     "profile": "Profile",
@@ -43,13 +57,17 @@
     "dark": "Dark"
   },
   "modules": {
+    "loading": "Loading the modules",
+    "loadFailed": "The modules couldn't be loaded.",
+    "openModules": "Open Modules",
     "switchedOff": {
       "title": "{{module}} is switched off",
       "body": "An admin can switch it on again in Settings › Modules."
     },
     "notAvailable": {
       "title": "Not available",
-      "body": "This isn't available to you. Ask a parent or an admin if you need it."
+      "heading": "This isn't open to you",
+      "body": "Ask a parent or an admin if you need it."
     }
   },
   "settings": {
@@ -522,9 +540,10 @@
     "title": "Confirm your password",
     "body": "To do this, enter your password again.",
     "password": "Password",
-    "confirm": "Confirm password",
+    "confirm": "Confirm",
     "cancel": "Cancel",
     "wrongPassword": "That password is wrong. Try again.",
+    "passwordRequired": "Enter your password.",
     "close": "Close",
     "ssoTitle": "Confirm it's you",
     "ssoBody": "To do this, sign in again with one of your linked sign-ins.",
@@ -587,6 +606,7 @@
   },
   "secondFactorPrompt": {
     "title": "Add a passkey or an authenticator app",
+    "bannerTitle": "Add a second step",
     "body": "As an admin, you need a passkey or an authenticator app as a second step when you sign in. Until you add one, you act as a Parent.",
     "action": "Add a passkey or app"
   },
@@ -602,6 +622,7 @@
   },
   "recoveryCodesPrompt": {
     "title": "Save your recovery codes",
+    "bannerTitle": "Finish your second step",
     "body": "As an admin, you need recovery codes for when your passkey is out of reach. Until you save them, you act as a Parent.",
     "action": "Save your recovery codes",
     "done": "Done"

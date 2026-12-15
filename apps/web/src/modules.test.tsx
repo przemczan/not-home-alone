@@ -75,9 +75,13 @@ describe("a module's pages", () => {
     });
     const { router } = renderApp(`/${FIXTURE_KEY}`, [fixtureSurface]);
 
-    expect(
-      await screen.findByRole("heading", { name: "Fixture notes is switched off" }),
-    ).toBeVisible();
+    expect(await screen.findByText("Fixture notes is switched off")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Fixture notes" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open Modules" })).toHaveAttribute(
+      "href",
+      "/settings/modules",
+    );
+    expect(screen.getByRole("link", { name: "Go to Today" })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("heading", { name: "Fixture notes page" })).toBeNull();
     expect(router.state.location.pathname).toBe(`/${FIXTURE_KEY}`);
   });
@@ -90,6 +94,8 @@ describe("a module's pages", () => {
     renderApp(`/${FIXTURE_KEY}`, [fixtureSurface]);
 
     expect(await screen.findByRole("heading", { name: "Not available" })).toBeVisible();
+    expect(screen.getByText("This isn't open to you")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open Modules" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Fixture notes page" })).toBeNull();
   });
 });
@@ -144,7 +150,7 @@ describe("Settings › Modules", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.type(within(dialog).getByLabelText("Password"), "correct horse battery");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm password" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => {
       expect(screen.getByRole("switch", { name: "bare-module" })).toBeChecked();
@@ -172,6 +178,8 @@ describe("Settings › Modules", () => {
     const { user } = renderApp("/settings/modules", [fixtureSurface]);
 
     expect(await screen.findByRole("heading", { name: "Not available" })).toBeVisible();
+    expect(screen.getByText("This isn't open to you")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open Modules" })).toBeNull();
     await user.click(screen.getByRole("button", { name: /^Account: / }));
     expect(screen.getByRole("menuitem", { name: "Members" })).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();

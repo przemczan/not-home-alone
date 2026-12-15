@@ -155,7 +155,7 @@ describe("the rewards page", () => {
     stubApi(platform("view", asBen, false));
     renderApp("/rewards", surfaces);
 
-    expect(await screen.findByRole("heading", { name: "Rewards is switched off" })).toBeVisible();
+    expect(await screen.findByText("Rewards is switched off")).toBeVisible();
   });
 
   it("is reached from its old address, keeping its search", async () => {

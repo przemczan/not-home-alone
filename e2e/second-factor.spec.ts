@@ -23,7 +23,13 @@ async function openSignInMethods(page: Page, displayName: string): Promise<void>
   await page.getByRole("button", { name: `Konto: ${displayName}` }).click();
   await page.getByRole("menuitem", { name: "Metody logowania" }).click();
   await expect(page).toHaveURL(`${ORIGIN}/account/sign-in-methods`);
-  await expect(page.getByRole("heading", { level: 1, name: "Metody logowania" })).toBeVisible();
+  // The Account tab's title is "Konto"; the tab says which one is open.
+  await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Sekcje konta" })
+      .getByRole("link", { name: "Metody logowania" }),
+  ).toHaveAttribute("aria-current", "page");
 }
 
 async function signOut(page: Page, displayName: string): Promise<void> {
@@ -57,25 +63,31 @@ test("a member adds an authenticator app, signs in with its code or a recovery c
       ).toBeVisible();
       await expectTouchFriendly(page);
 
-      await page.getByRole("button", { name: "Dodaj aplikację uwierzytelniającą" }).click();
-      const name = page.getByLabel("Nazwa", { exact: true });
+      await page.getByRole("button", { name: "Dodaj aplikację", exact: true }).click();
+      // One dialog in three steps: scan the QR code, name the app, enter its code.
+      const dialog = page.getByRole("dialog", { name: "Dodaj aplikację uwierzytelniającą" });
+      const name = dialog.getByLabel("Nazwij ją", { exact: true });
       await expect(name).toHaveValue("Aplikacja uwierzytelniająca");
-      await expectQrCode(page);
+      await expectQrCode(dialog);
       await expectTouchFriendly(page);
       await name.fill("Telefon");
-      setupKey = await readSetupKey(page);
+      setupKey = await readSetupKey(dialog, "Nie możesz zeskanować? Wpisz ten klucz");
       const { code, step } = await nextTotpCode(setupKey, null);
-      await enterCode(page, "Kod z aplikacji", code);
-      await page.getByRole("button", { name: "Dodaj aplikację", exact: true }).click();
+      await enterCode(dialog, "Wpisz kod, który pokazuje", code);
+      await dialog.getByRole("button", { name: "Dodaj aplikację", exact: true }).click();
       lastUsedStep = step;
 
-      // The first app comes with the recovery codes, shown only this once.
-      await expect(page.getByRole("list", { name: "Twoje kody odzyskiwania" })).toBeVisible();
+      // The first app comes with the recovery codes, shown only this once, in a dialog that has
+      // no way out but saving them.
+      const codes = page.getByRole("dialog", { name: "Zapisz kody odzyskiwania" });
+      await expect(codes.getByRole("list", { name: "Twoje kody odzyskiwania" })).toBeVisible();
+      await expect(codes.getByRole("button", { name: "Zamknij" })).toHaveCount(0);
       await expectTouchFriendly(page);
       recoveryCodes = await saveRecoveryCodes(page, "Gotowe");
+      await expect(codes).toBeHidden();
       await expect(apps.getByRole("listitem")).toHaveCount(1);
       await expect(apps.getByRole("listitem")).toContainText("Telefon");
-      await expect(page.getByText("Zostało 10 z 10 kodów odzyskiwania.")).toBeVisible();
+      await expect(page.getByText("Zostało 10 z 10", { exact: true })).toBeVisible();
     });
 
     await test.step("signing in asks for the app's code after the password", async () => {
@@ -131,16 +143,17 @@ test("a member adds an authenticator app, signs in with its code or a recovery c
 
     await test.step("new recovery codes replace the old ones", async () => {
       await openSignInMethods(page, username);
-      await expect(page.getByText("Zostało 8 z 10 kodów odzyskiwania.")).toBeVisible();
+      await expect(page.getByText("Zostało 8 z 10", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Utwórz nowe kody" }).click();
       const dialog = page.getByRole("dialog", { name: "Utworzyć nowe kody odzyskiwania?" });
       await expect(dialog).toBeVisible();
       await expectTouchFriendly(page);
       await dialog.getByRole("button", { name: "Utwórz nowe kody" }).click();
       await expect(dialog).toBeHidden();
+      await expect(page.getByRole("dialog", { name: "Zapisz kody odzyskiwania" })).toBeVisible();
       const newCodes = await saveRecoveryCodes(page, "Gotowe");
       expect(newCodes).not.toEqual(recoveryCodes);
-      await expect(page.getByText("Zostało 10 z 10 kodów odzyskiwania.")).toBeVisible();
+      await expect(page.getByText("Zostało 10 z 10", { exact: true })).toBeVisible();
     });
 
     await test.step("once the app is removed, the password alone signs in", async () => {
@@ -173,12 +186,16 @@ test("a member changes their password in Account › Sign-in methods", async ({ 
     await openSignInMethods(page, username);
     // The password is the member's only way of signing in, so it can't be removed.
     await expect(page.getByRole("button", { name: "Usuń hasło" })).toBeDisabled();
+    // Said under the row too, besides the button's tooltip.
     await expect(
-      page.getByText("Hasło to Twój jedyny sposób logowania, więc nie można go usunąć."),
+      page
+        .getByText("Hasło to Twój jedyny sposób logowania, więc nie można go usunąć.")
+        .filter({ visible: true }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Zmień hasło" }).click();
-    await page.getByLabel("Nowe hasło", { exact: true }).fill(newPassword);
+    const dialog = page.getByRole("dialog", { name: "Zmień swoje hasło" });
+    await dialog.getByLabel("Nowe hasło", { exact: true }).fill(newPassword);
     await expectTouchFriendly(page);
     // The server is made to ask for the password first, as it does once the sign-in has aged.
     await page.route(
@@ -196,12 +213,13 @@ test("a member changes their password in Account › Sign-in methods", async ({ 
         }),
       { times: 1 },
     );
-    await page.getByRole("button", { name: "Zapisz hasło" }).click();
+    await dialog.getByRole("button", { name: "Zmień hasło" }).click();
     const confirm = page.getByRole("dialog", { name: "Potwierdź hasło" });
     await confirm.getByLabel("Hasło", { exact: true }).fill(password);
-    await confirm.getByRole("button", { name: "Potwierdź hasło" }).click();
+    await confirm.getByRole("button", { name: "Potwierdź", exact: true }).click();
     await expect(confirm).toBeHidden();
-    await expect(page.getByText("Hasło zmienione")).toBeVisible();
+    await expect(page.getByText("Hasło zmienione.")).toBeVisible();
+    await expect(dialog).toBeHidden();
     await expect(page.getByRole("button", { name: "Zmień hasło" })).toBeVisible();
 
     await signOut(page, username);
