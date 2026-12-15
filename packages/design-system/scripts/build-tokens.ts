@@ -154,6 +154,14 @@ const hitAreaUtility = `@utility hit-area {
 }`;
 
 /**
+ * A page about one thing with a side column (spec.md › Page layout): the content takes what is
+ * left beside the fixed-width aside. Tailwind's grid-cols-* has no step for it.
+ */
+const asideColumnsUtility = `@utility grid-cols-with-aside {
+  grid-template-columns: minmax(0, 1fr) var(--nha-aside-width);
+}`;
+
+/**
  * Corners from the parent, so a row's fill follows its card's radius without `overflow: hidden`,
  * which would clip focus rings (spec.md › Interaction states): each box between the card and the
  * row takes `rounded-inherit`, and the first and last rows `first:rounded-t-inherit
@@ -347,6 +355,8 @@ export function renderThemeCss(source: TokenSource): string {
     focusRingInsetUtility,
     "",
     inheritedCornerUtilities,
+    "",
+    asideColumnsUtility,
     "",
     safeAreaUtilities,
     "",

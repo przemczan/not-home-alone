@@ -97,6 +97,23 @@ describe("FormDialog", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("makes the primary the danger button when submitting is the destructive answer", () => {
+    render(
+      <FormDialog
+        open
+        onOpenChange={() => undefined}
+        title="Turn down Cinema trip?"
+        primary={{ label: "Turn down", variant: "danger" }}
+        cancelLabel="Cancel"
+        closeLabel="Close"
+        onSubmit={() => undefined}
+      />,
+    );
+    const primary = screen.getByRole("button", { name: "Turn down" });
+    expect(primary.classList).toContain("bg-destructive");
+    expect(primary.getAttribute("type")).toBe("submit");
+  });
+
   it("asks to close from Cancel", async () => {
     const onOpenChange = vi.fn<(open: boolean) => void>();
     render(<Harness onOpenChange={onOpenChange} />);

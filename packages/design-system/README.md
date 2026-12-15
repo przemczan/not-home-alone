@@ -372,6 +372,7 @@ A missing component is added here, never styled ad hoc in a screen.
 | `--nha-field-md`          | `176px`              | Field width: dates and short selects.                                                                 | `--container-field-md`                                 |
 | `--nha-field-lg`          | `272px`              | Field width: long selects.                                                                            | `--container-field-lg`                                 |
 | `--nha-form-max`          | `560px`              | Maximum width of a form, and of a form's dialog.                                                      | `--container-form`                                     |
+| `--nha-aside-width`       | `328px`              | Side column of a page about one thing, beside its content from 1024px.                                | `--container-aside`                                    |
 | `--nha-content-narrow`    | `720px`              | Maximum width of forms and settings pages.                                                            | `--container-content-narrow`                           |
 | `--nha-content-max`       | `1440px`             | Maximum content width.                                                                                | `--container-content`                                  |
 

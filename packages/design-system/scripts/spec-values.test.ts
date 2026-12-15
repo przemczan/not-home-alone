@@ -117,6 +117,7 @@ describe("tokens.json against spec.md", () => {
     ["nha-field-md", "176px"],
     ["nha-field-lg", "272px"],
     ["nha-form-max", "560px"],
+    ["nha-aside-width", "328px"],
     ["nha-content-narrow", "720px"],
     ["nha-content-max", "1440px"],
   ])("Sizes: --%s is %s", (name, value) => {

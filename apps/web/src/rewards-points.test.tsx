@@ -17,6 +17,8 @@ import { tasksSurface } from "./surfaces/tasks/tasks-surface.tsx";
 import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
 
 afterEach(() => {
+  // The wide screen some tests play.
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -148,6 +150,11 @@ function platform(
   };
 }
 
+/** An answer that never comes, so the screen stays loading. */
+function answerNever(): Promise<never> {
+  return new Promise(() => undefined);
+}
+
 describe("a task waiting for approval", () => {
   it("shows Waiting for approval on its card, and a Parent filters All by it", async () => {
     stubApi({
@@ -159,7 +166,7 @@ describe("a task waiting for approval", () => {
     });
     const { user } = renderApp("/tasks", surfaces);
 
-    const mine = await screen.findByRole("list", { name: "My tasks" });
+    const mine = await screen.findByRole("list", { name: "No due date" });
     const [cat, leaves] = within(mine)
       .getAllByRole("listitem")
       .map((card) => within(card));
@@ -171,8 +178,9 @@ describe("a task waiting for approval", () => {
 
     await user.click(screen.getByRole("tab", { name: "All" }));
     const filter = await screen.findByRole("radiogroup", { name: "Show" });
-    await user.click(within(filter).getByRole("radio", { name: "Waiting for approval" }));
-    const all = screen.getByRole("list", { name: "All" });
+    // The filter says how many tasks wait.
+    await user.click(within(filter).getByRole("radio", { name: /^Waiting for approval\s*1$/ }));
+    const all = screen.getByRole("list", { name: "No due date" });
     expect(within(all).getAllByRole("listitem")).toHaveLength(1);
     expect(within(all).getByRole("link", { name: /^Feed the cat/ })).toBeVisible();
   });
@@ -185,7 +193,7 @@ describe("a task waiting for approval", () => {
     const { user } = renderApp("/tasks", surfaces);
 
     await user.click(await screen.findByRole("tab", { name: "All" }));
-    expect(await screen.findByRole("list", { name: "All" })).toBeVisible();
+    expect(await screen.findByRole("list", { name: "No due date" })).toBeVisible();
     expect(screen.queryByRole("radiogroup", { name: "Show" })).toBeNull();
   });
 
@@ -198,11 +206,15 @@ describe("a task waiting for approval", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Feed the cat" })).toBeVisible();
     expect(screen.getByText("Waiting for approval")).toBeVisible();
-    expect(await screen.findByText("Done by Ben, waiting for a Parent's approval")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Waiting for a Parent's approval" })).toBeVisible();
+    // The Child sees the points approving adds, which are theirs.
+    expect(
+      await screen.findByText(/^Ben marked it done .+\. Approving adds 10 points\.$/),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Send back" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull();
   });
 
   it("lets a Parent approve it", async () => {
@@ -301,7 +313,7 @@ describe("a task sent back or done", () => {
 
     expect(await screen.findByText("Anna sent this task back")).toBeVisible();
     expect(screen.getByText("Fill the water bowl too")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Done" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Mark done" })).toBeVisible();
   });
 
   it("offers a Child no Undo once the task's points were added", async () => {
@@ -394,27 +406,23 @@ describe("the points field", () => {
     const points = screen.getByRole("spinbutton", { name: "Points" });
     await user.clear(points);
     await user.type(points, "20");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByText("20 points")).toBeVisible();
     expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ points: 20 });
   });
 });
 
-describe("the points page", () => {
-  it("is linked from the tasks screen", async () => {
-    stubApi({
-      ...platform("view", asBen),
-      "GET /api/v1/tasks": () => ({ tasks: [], nextCursor: null }),
-    });
-    renderApp("/tasks", surfaces);
-    expect(await screen.findByRole("link", { name: "Points" })).toHaveAttribute(
-      "href",
-      "/rewards/points",
-    );
-  });
+/** A screen 768px wide or more, where a form opens as a dialog rather than a sheet. */
+function showWide() {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+    Object.assign(matchMedia(query), { matches: query === "(min-width: 768px)" }),
+  );
+}
 
-  it("shows a Child their own total and history, older entries on Show older", async () => {
+describe("the points page", () => {
+  it("shows a Child their total and own history, older entries on Show older", async () => {
     const calls = stubApi({
       ...platform("view", asBen),
       "GET /api/v1/rewards/points": () => ({
@@ -433,29 +441,31 @@ describe("the points page", () => {
     });
     const { user } = renderApp("/rewards/points", surfaces);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Points" })).toBeVisible();
-    const totals = await screen.findByRole("list", { name: "Totals" });
-    expect(within(totals).getByText("Ben")).toBeVisible();
-    expect(within(totals).getByText("1,234 points")).toBeVisible();
-    expect(screen.queryByRole("combobox", { name: "Whose history" })).toBeNull();
+    expect(await screen.findByRole("heading", { level: 1, name: "Rewards" })).toBeVisible();
+    expect(
+      within(screen.getByRole("navigation", { name: "Rewards" })).getByRole("link", {
+        name: "Points",
+      }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByText("You have 1,234 points")).toBeVisible();
+    // A Child's total is in the header; the totals are a Parent's.
+    expect(screen.queryByRole("heading", { name: "Totals" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add or take away points" })).toBeNull();
 
     const history = await screen.findByRole("list", { name: "History" });
     const [undone, approved] = within(history)
       .getAllByRole("listitem")
       .map((row) => within(row));
-    expect(undone!.getByText("Approval undone")).toBeVisible();
+    expect(undone!.getByText("Feed the cat")).toBeVisible();
+    expect(await undone!.findByText(/^Approval undone · Anna, Dec 12, 2026/)).toBeVisible();
     expect(undone!.getByText("-10 points")).toBeVisible();
-    expect(approved!.getByText("Task approved")).toBeVisible();
+    expect(approved!.getByText(/^Task approved · Anna, Dec 12, 2026/)).toBeVisible();
     expect(approved!.getByText("+10 points")).toBeVisible();
-    expect(approved!.getByText("Feed the cat")).toBeVisible();
-    expect(await approved!.findByText(/^Anna, Dec 12, 2026/)).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Show older" }));
-    expect(await within(history).findByText("Changed by hand")).toBeVisible();
-    expect(within(history).getByText("Helped a neighbour")).toBeVisible();
+    expect(await within(history).findByText("Helped a neighbour")).toBeVisible();
+    expect(within(history).getByText(/^Changed by hand · Cleo \(removed\), /)).toBeVisible();
     expect(within(history).getByText("+5 points")).toBeVisible();
-    expect(within(history).getByText(/^Cleo \(removed\), /)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Show older" })).toBeNull();
     expect(
       calls
@@ -477,11 +487,71 @@ describe("the points page", () => {
     });
     renderApp("/rewards/points", surfaces);
 
-    expect(await screen.findByText("0 points")).toBeVisible();
-    expect(await screen.findByText("No points yet.")).toBeVisible();
+    expect(await screen.findByText("You have 0 points")).toBeVisible();
+    expect(await screen.findByText("No points yet")).toBeVisible();
+    expect(screen.getByText("Points from approved tasks show here.")).toBeVisible();
   });
 
-  it("shows a Parent everyone's totals and the history they choose, and adds points by hand", async () => {
+  it("shows skeletons while the history loads, and says when it couldn't be loaded", async () => {
+    let answer: () => unknown = answerNever;
+    stubApi({
+      ...platform("view", asBen),
+      "GET /api/v1/rewards/points": () => ({
+        totals: [{ memberId: BEN, displayName: "Ben", points: 0 }],
+      }),
+      [`GET /api/v1/rewards/points/${BEN}/history`]: () => answer(),
+    });
+    const { user, queryClient } = renderApp("/rewards/points", surfaces);
+
+    const history = await screen.findByRole("region", { name: "History" });
+    expect(await within(history).findByRole("status", { name: "Loading…" })).toBeVisible();
+
+    answer = () => problem("/problems/not-found", 404);
+    await queryClient.resetQueries({ queryKey: pointsHistoryQueryKey(BEN) });
+    const failed = await within(history).findByRole("alert");
+    expect(failed).toHaveTextContent("The points couldn't be loaded.");
+    answer = () => ({ entries: [entry()], nextCursor: null });
+    await user.click(within(failed).getByRole("button", { name: "Try again" }));
+    expect(await within(history).findByText("Feed the cat")).toBeVisible();
+  });
+
+  it("shows a Parent everyone's totals and the history they pick", async () => {
+    stubApi({
+      ...platform("edit"),
+      "GET /api/v1/rewards/points": () => ({
+        totals: [
+          { memberId: ANNA, displayName: "Anna", points: 0 },
+          { memberId: BEN, displayName: "Ben", points: 10 },
+        ],
+      }),
+      [`GET /api/v1/rewards/points/${ANNA}/history`]: () => ({ entries: [], nextCursor: null }),
+      [`GET /api/v1/rewards/points/${BEN}/history`]: () => ({
+        entries: [entry()],
+        nextCursor: null,
+      }),
+    });
+    const { user } = renderApp("/rewards/points", surfaces);
+
+    const whose = await screen.findByRole("list", { name: "Whose history" });
+    expect(within(whose).getAllByRole("listitem")).toHaveLength(2);
+    const anna = within(whose).getByRole("button", { name: /^Anna/ });
+    const ben = within(whose).getByRole("button", { name: /^Ben/ });
+    expect(anna).toHaveAttribute("aria-pressed", "true");
+    expect(ben).toHaveTextContent("10 points");
+    expect(screen.getByText("Anna, newest first.")).toBeVisible();
+    expect(await screen.findByText("No points yet")).toBeVisible();
+    // A Parent with no points has none to say in the header.
+    expect(screen.queryByText(/^You have/)).toBeNull();
+
+    await user.click(ben);
+    expect(ben).toHaveAttribute("aria-pressed", "true");
+    expect(anna).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Ben, newest first.")).toBeVisible();
+    expect(await screen.findByText("Feed the cat")).toBeVisible();
+  });
+
+  it("takes points away in a dialog from 768px, the amount and reason required", async () => {
+    showWide();
     let benTotal = 10;
     const calls = stubApi({
       ...platform("edit"),
@@ -506,27 +576,33 @@ describe("the points page", () => {
     });
     const { user } = renderApp("/rewards/points", surfaces);
 
-    const totals = await screen.findByRole("list", { name: "Totals" });
-    expect(within(totals).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(totals).getByText("10 points")).toBeVisible();
-    expect(await screen.findByText("No points yet.")).toBeVisible();
-
-    await user.selectOptions(screen.getByRole("combobox", { name: "Whose history" }), "Ben");
-    expect(await screen.findByText("Task approved")).toBeVisible();
-
+    const whose = await screen.findByRole("list", { name: "Whose history" });
+    await user.click(within(whose).getByRole("button", { name: /^Ben/ }));
     await user.click(screen.getByRole("button", { name: "Add or take away points" }));
     const dialog = await screen.findByRole("dialog", { name: "Add or take away points" });
-    expect(dialog).toHaveAccessibleDescription("For Ben. A number below 0 takes points away.");
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(within(dialog).getByRole("spinbutton", { name: "Points" })).toHaveAccessibleDescription(
-      "Enter a whole number from −1,000 to 1,000, not 0.",
+    expect(dialog.classList).toContain("w-form");
+    const form = within(dialog);
+    // It starts on the member whose history shows.
+    expect(form.getByRole("combobox", { name: "For" })).toHaveValue(BEN);
+    const change = form.getByRole("radiogroup", { name: "Change" });
+    expect(within(change).getByRole("radio", { name: "Add" })).toBeChecked();
+    const points = form.getByRole("spinbutton", { name: "Points" });
+    expect(points).toHaveAccessibleDescription("From 1 to 1,000.");
+    expect(form.getByRole("textbox", { name: "Reason" })).toHaveAccessibleDescription(
+      "It shows in the history.",
     );
-    expect(within(dialog).getByRole("textbox", { name: "Reason" })).toHaveAccessibleDescription(
+
+    await user.click(form.getByRole("button", { name: "Add points" }));
+    expect(points).toHaveAccessibleDescription("Enter a whole number from 1 to 1,000.");
+    expect(form.getByRole("textbox", { name: "Reason" })).toHaveAccessibleDescription(
       "Say why the points change.",
     );
-    await user.type(within(dialog).getByRole("spinbutton", { name: "Points" }), "-3");
-    await user.type(within(dialog).getByRole("textbox", { name: "Reason" }), "Left the bike out");
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+
+    await user.click(within(change).getByRole("radio", { name: "Take away" }));
+    await user.type(points, "3");
+    await user.type(form.getByRole("textbox", { name: "Reason" }), "Left the bike out");
+    await user.click(form.getByRole("button", { name: "Take away 3 points" }));
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
@@ -535,7 +611,41 @@ describe("the points page", () => {
       amount: -3,
       reason: "Left the bike out",
     });
-    expect(await within(totals).findByText("7 points")).toBeVisible();
+    expect(await screen.findByText("3 points taken from Ben.")).toBeVisible();
+    expect(await within(whose).findByText("7 points")).toBeVisible();
+  });
+
+  it("adds points in a sheet on a phone, for the member picked in it", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      "GET /api/v1/rewards/points": () => ({
+        totals: [
+          { memberId: ANNA, displayName: "Anna", points: 0 },
+          { memberId: BEN, displayName: "Ben", points: 10 },
+        ],
+      }),
+      [`GET /api/v1/rewards/points/${ANNA}/history`]: () => ({ entries: [], nextCursor: null }),
+      [`GET /api/v1/rewards/points/${BEN}/history`]: () => ({ entries: [], nextCursor: null }),
+      [`POST /api/v1/rewards/points/${BEN}/adjustments`]: () =>
+        Response.json(byHand({ amount: 15, byMemberId: ANNA }), { status: 201 }),
+    });
+    const { user } = renderApp("/rewards/points", surfaces);
+
+    await screen.findByRole("list", { name: "Whose history" });
+    await user.click(screen.getByRole("button", { name: "Add or take away points" }));
+    const sheet = await screen.findByRole("dialog", { name: "Add or take away points" });
+    expect(sheet.querySelector("[data-vaul-handle]")).not.toBeNull();
+    const form = within(sheet);
+    await user.selectOptions(form.getByRole("combobox", { name: "For" }), "Ben");
+    await user.type(form.getByRole("spinbutton", { name: "Points" }), "15");
+    await user.type(form.getByRole("textbox", { name: "Reason" }), "Helped a neighbour");
+    await user.click(form.getByRole("button", { name: "Add 15 points" }));
+
+    expect(await screen.findByText("15 points added to Ben.")).toBeVisible();
+    expect(calls.find((call) => call.method === "POST")).toMatchObject({
+      path: `/api/v1/rewards/points/${BEN}/adjustments`,
+      body: { amount: 15, reason: "Helped a neighbour" },
+    });
   });
 });
 
@@ -573,7 +683,7 @@ describe("tasks while Rewards is off", () => {
     });
     renderApp("/tasks", surfaces);
 
-    const mine = await screen.findByRole("list", { name: "My tasks" });
+    const mine = await screen.findByRole("list", { name: "No due date" });
     expect(within(mine).getByText("Waiting for approval")).toBeVisible();
     expect(within(mine).queryByText("10 points")).toBeNull();
     expect(screen.queryByRole("link", { name: "Points" })).toBeNull();
@@ -596,7 +706,7 @@ describe("tasks while Rewards is off", () => {
     const title = screen.getByRole("textbox", { name: "Title" });
     await user.clear(title);
     await user.type(title, "Feed the dog");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "PATCH")).toBe(true);
     });
@@ -626,9 +736,10 @@ describe("tasks while Rewards is off", () => {
       [`GET /api/v1/tasks/${TASK_ID}`]: () =>
         task({ status: "done", doneBy: BEN, doneAt: AT, pointsMemberId: BEN }),
     });
-    renderApp(`/tasks/${TASK_ID}`, surfaces);
+    const { user } = renderApp(`/tasks/${TASK_ID}`, surfaces);
 
-    expect(await screen.findByRole("button", { name: "Undo" })).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "More for this task" }));
+    expect(screen.getByRole("menuitem", { name: "Undo done" })).toBeVisible();
     expect(screen.queryByText("10 points")).toBeNull();
   });
 
@@ -644,7 +755,7 @@ describe("tasks while Rewards is off", () => {
     const points = screen.getByRole("spinbutton", { name: "Points" });
     await user.clear(points);
     await user.type(points, "20");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(
       await screen.findByText("Points need Rewards, which is switched off. Set the points to 0."),
@@ -663,7 +774,7 @@ describe("the points page's old address", () => {
     });
     const { router } = renderApp("/tasks/points?from=bookmark", surfaces);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Points" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Rewards" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/rewards/points");
     expect(router.state.location.search).toEqual({ from: "bookmark" });
   });

@@ -58,7 +58,8 @@ test("a task with only a date reminds its assignee at their own time, which foll
 
   await test.step("marking the task done removes the reminder", async () => {
     await parent.goto(`/tasks/${taskId}`);
-    await parent.getByRole("button", { name: "Done", exact: true }).click();
+    await parent.getByRole("button", { name: "Mark done" }).click();
+    // The toast's Undo, once the task is done.
     await expect(parent.getByRole("button", { name: "Undo" })).toBeVisible();
     expect(storedReminders(TASKS_MODULE_KEY, taskId)).toEqual([]);
   });

@@ -45,6 +45,8 @@ export interface BadgeProps {
    * @defaultValue false
    */
   dot?: boolean;
+  /** A leading Icon, 14px, such as an hourglass on "Waiting"; the words still say it all. */
+  icon?: React.ReactNode;
   /**
    * Geist Mono, for IDs, versions and codes.
    * @defaultValue false
@@ -65,10 +67,12 @@ export interface BadgeProps {
  * @example
  * <Badge tone="success" dot>Active</Badge>
  * <Badge mono>v2.4.1</Badge>
+ * <Badge tone="info" icon={<Icon name="hourglass" size={14} />}>Waiting</Badge>
  */
 export function Badge({
   tone = "neutral",
   dot = false,
+  icon,
   mono = false,
   size = "md",
   children,
@@ -79,6 +83,7 @@ export function Badge({
       {dot && (
         <span aria-hidden="true" className={cn("size-1.5 flex-none rounded-full", dotTone[tone])} />
       )}
+      {icon}
       {/* type-caption sets the size; weight and family go on the text, as the font shorthand would override them. */}
       <span className={cn("font-medium", mono && "font-mono")}>{children}</span>
     </span>

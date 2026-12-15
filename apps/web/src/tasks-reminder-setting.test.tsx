@@ -94,6 +94,23 @@ describe("Account › Notifications › task reminders", () => {
     );
   });
 
+  it("is a Section with one card, the time sm and the choice md, saved by the card", async () => {
+    reminderApi();
+    renderApp("/account/notifications", [tasksSurface]);
+
+    const section = within(await screen.findByRole("region", { name: "Task reminders" }));
+    expect(
+      section.getByText("The time follows your own time zone, Europe/Warsaw.", { exact: false }),
+    ).toBeVisible();
+    const dayTime = await section.findByLabelText("Tasks with only a date: remind me at");
+    expect(dayTime.closest(".w-field-sm")).not.toBeNull();
+    const before = section.getByLabelText("Tasks with a time: remind me");
+    expect(before.closest(".w-field-md")).not.toBeNull();
+    expect(
+      section.getByRole("button", { name: "Save reminders" }).closest("footer"),
+    ).not.toBeNull();
+  });
+
   it("saves a changed setting and says so", async () => {
     const calls = reminderApi();
     const { user } = renderApp("/account/notifications", [tasksSurface]);

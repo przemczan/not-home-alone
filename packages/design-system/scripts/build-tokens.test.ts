@@ -57,6 +57,7 @@ const DECISION_0015_TOKENS = [
   "--nha-press-scale",
   ...["xs", "sm", "md", "lg"].map((step) => `--nha-field-${step}`),
   "--nha-form-max",
+  "--nha-aside-width",
   "--nha-content-narrow",
   "--nha-content-max",
 ];

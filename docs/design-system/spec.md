@@ -157,7 +157,10 @@ Every screen uses one layout, and its header never moves
   - `PageLayout` frames every page: its `header` and the content groups,
     16px apart. `width="narrow"` (`content-narrow`, 720px) for forms and
     settings, `wide` (`content-max`) for the rest, and `fill` for split views
-    such as Chat, full height with no page padding.
+    such as Chat, full height with no page padding. A page about one thing,
+    such as a task, may put its facts in a side column from 1024px:
+    `lg:grid-cols-with-aside`, the content beside a `--nha-aside-width`
+    (328px) aside, one column below in reading order.
   - `PageHeader` is the title row (`title`, `actions`, `eyebrow` for a back
     link) and the 48px tab bar, fed by its `children`. With tabs its
     `description` renders under the tab bar. A page about one person or
@@ -250,9 +253,11 @@ One pattern for every form
   and the form is read-only.
 - **Components:**
   - `FormDialog` opens a form: a Dialog from 768px, a Vaul sheet below. It
-    holds one `<form>`, takes `primary` ({label, loading}), `cancelLabel`,
-    `destructive`, `error` and `onSubmit`, moves focus to the first
-    `aria-invalid` field after a submit, and is read-only while saving.
+    holds one `<form>`, takes `primary` ({label, loading, variant}),
+    `cancelLabel`, `destructive`, `error` and `onSubmit`, moves focus to the
+    first `aria-invalid` field after a submit, and is read-only while saving.
+    `variant: "danger"` is for a form whose submit is itself the destructive
+    answer, such as "Turn down".
   - `Field` takes `width` (`xs`, `sm`, `md`, `lg`, `full`) and an `optional`
     marker.
   - `FieldGroup` is a `fieldset` with its legend; `FieldRow` puts fields side

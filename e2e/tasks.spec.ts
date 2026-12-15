@@ -1,7 +1,15 @@
 import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { displayNameOf, openLive, unique } from "./support/shopping-list.ts";
-import { chooseTab, makeTask, openTask, openTasks, taskCard, useEnglish } from "./support/tasks.ts";
+import {
+  chooseFromTaskMenu,
+  chooseTab,
+  makeTask,
+  openTask,
+  openTasks,
+  taskCard,
+  useEnglish,
+} from "./support/tasks.ts";
 
 test("a Parent gives a Child a task, who sees it live, is notified, ticks a step and marks it done", async ({
   browser,
@@ -18,8 +26,9 @@ test("a Parent gives a Child a task, who sees it live, is notified, ticks a step
   await openLive(parent, "/tasks");
 
   await test.step("the Child has no way to add a task", async () => {
-    await expect(child.getByRole("link", { name: "Add task" })).toHaveCount(0);
-    await expect(parent.getByRole("link", { name: "Add task" })).toBeVisible();
+    await expect(child.getByRole("link", { name: "New task" })).toHaveCount(0);
+    // The header's, and an empty My tasks' own.
+    await expect(parent.getByRole("link", { name: "New task" }).first()).toBeVisible();
   });
 
   await test.step("the Parent gives a task with two steps, which appears live for the Child", async () => {
@@ -28,7 +37,7 @@ test("a Parent gives a Child a task, who sees it live, is notified, ticks a step
     await parent.getByRole("link", { name: "All tasks" }).click();
     await chooseTab(parent, "Completed");
     await expect(
-      child.getByRole("list", { name: "My tasks" }).getByRole("link", { name: title }),
+      child.getByRole("list", { name: "No due date" }).getByRole("link", { name: title }),
     ).toBeVisible();
   });
 
@@ -49,11 +58,17 @@ test("a Parent gives a Child a task, who sees it live, is notified, ticks a step
     await child.getByRole("checkbox", { name: first, exact: true }).click();
     await expect(child.getByRole("checkbox", { name: first, exact: true })).toBeChecked();
     await expect(child.getByText("1 of 2 steps")).toBeVisible();
-    await child.getByRole("button", { name: "Done", exact: true }).click();
-    await expect(child.getByText(`Done by ${childName}`)).toBeVisible();
+    await child.getByRole("button", { name: "Mark done" }).click();
+    await expect(child.getByText(`${title} done.`)).toBeVisible();
+    // The toast's Undo.
     await expect(child.getByRole("button", { name: "Undo" })).toBeVisible();
+    await expect(child.getByText(`Done by ${childName}`)).toBeVisible();
     await expect(child.getByRole("button", { name: "Edit" })).toHaveCount(0);
-    await expect(child.getByRole("button", { name: "Delete" })).toHaveCount(0);
+    // The ⋯ menu holds Undo done alone: a Child with view deletes nothing.
+    await child.getByRole("button", { name: "More for this task" }).click();
+    await expect(child.getByRole("menuitem", { name: "Undo done" })).toBeVisible();
+    await expect(child.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
+    await child.keyboard.press("Escape");
   });
 
   await test.step("the Parent sees it live on the Completed tab", async () => {
@@ -83,8 +98,8 @@ test("a private task is hidden from the family until its maker shares it", async
 
   await test.step("sharing it shows it live on the Child's All tab", async () => {
     await openTask(parent, title);
-    await parent.getByRole("button", { name: "Share with the family" }).click();
-    await expect(parent.getByRole("button", { name: "Share with the family" })).toHaveCount(0);
+    await chooseFromTaskMenu(parent, "Share with the family");
+    await expect(parent.getByText("Only you see this task.")).toHaveCount(0);
     await expect(taskCard(child, title)).toBeVisible();
   });
 });

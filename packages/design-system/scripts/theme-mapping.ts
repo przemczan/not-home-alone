@@ -56,6 +56,7 @@ const layoutSizes: Readonly<Record<string, string>> = {
   "field-md": "--container-field-md",
   "field-lg": "--container-field-lg",
   "form-max": "--container-form",
+  "aside-width": "--container-aside",
   "content-narrow": "--container-content-narrow",
   "content-max": "--container-content",
 };

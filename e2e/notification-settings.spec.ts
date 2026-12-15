@@ -56,7 +56,10 @@ test("an admin's own time zone, settings per type and quiet hours are kept, and 
       await expect(admin.getByRole("switch", { name: "Godziny ciszy" })).toBeChecked();
       await expect(admin.getByLabel("Od", { exact: true })).toHaveValue("21:30");
       await expect(admin.getByLabel("Do", { exact: true })).toHaveValue("06:45");
-      await expect(admin.getByText("America/New York")).toBeVisible();
+      // The quiet hours' own line; the task reminders name the time zone too.
+      await expect(admin.getByText("Według Twojej strefy czasowej")).toContainText(
+        "America/New York",
+      );
 
       await admin.goto("/account/profile");
       await expect(admin.getByLabel("Strefa czasowa")).toHaveValue(OWN_TIME_ZONE);

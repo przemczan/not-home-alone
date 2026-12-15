@@ -144,6 +144,7 @@
   --container-field-md: var(--nha-field-md);
   --container-field-lg: var(--nha-field-lg);
   --container-form: var(--nha-form-max);
+  --container-aside: var(--nha-aside-width);
   --container-content-narrow: var(--nha-content-narrow);
   --container-content: var(--nha-content-max);
   --radius-xs: var(--nha-radius-xs);
@@ -297,6 +298,10 @@
 @utility rounded-b-inherit {
   border-bottom-left-radius: inherit;
   border-bottom-right-radius: inherit;
+}
+
+@utility grid-cols-with-aside {
+  grid-template-columns: minmax(0, 1fr) var(--nha-aside-width);
 }
 
 @utility pt-safe {

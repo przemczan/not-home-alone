@@ -20,20 +20,20 @@ test("a Child buys a reward with their points, and a Parent gives one purchase a
 
   await test.step("the Parent makes a reward and adds points to the Child by hand", async () => {
     await makeReward(parent, { name: reward, cost: 15 });
-    await expect(rewardsRow(parent, "Manage rewards", reward)).toContainText("15 points");
-    await expect(rewardsRow(parent, "Rewards to buy", reward)).toBeVisible();
+    await expect(rewardsRow(parent, "Rewards", reward)).toContainText("15 points");
+    await expect(rewardsRow(parent, "Rewards", reward)).not.toContainText("Off");
     await addPointsByHand(parent, { member: childName, points: 40, reason: "Pocket money" });
   });
 
   await test.step("the Child buys the reward, and their total drops", async () => {
     await openRewards(child);
     await expect(child.getByText("You have 40 points")).toBeVisible();
-    await expect(child.getByRole("heading", { name: "Manage rewards" })).toHaveCount(0);
+    await expect(child.getByRole("button", { name: "New reward" })).toHaveCount(0);
     await expect(child.getByRole("heading", { name: "Waiting to hand over" })).toHaveCount(0);
-    await rewardsRow(child, "Rewards to buy", reward).getByRole("button", { name: "Buy" }).click();
-    const dialog = child.getByRole("dialog", { name: "Buy this reward?" });
-    await expect(dialog).toContainText(`“${reward}” costs 15 points`);
-    await dialog.getByRole("button", { name: "Buy" }).click();
+    await rewardsRow(child, "Rewards", reward).getByRole("button", { name: "Buy" }).click();
+    const dialog = child.getByRole("dialog", { name: `Buy ${reward}?` });
+    await expect(dialog).toContainText("It costs 15 points");
+    await dialog.getByRole("button", { name: "Buy for 15 points" }).click();
     await expect(dialog).toHaveCount(0);
 
     await expect(child.getByText("You have 25 points")).toBeVisible();
@@ -61,7 +61,9 @@ test("a Child buys a reward with their points, and a Parent gives one purchase a
     await expect(waiting).toContainText(childName);
     await expect(waiting).toContainText("15 points");
     await waiting.getByRole("button", { name: "Mark given" }).click();
-    await expect(parent.getByText("The reward is marked given")).toBeVisible();
+    const give = parent.getByRole("dialog", { name: "Mark the reward given?" });
+    await give.getByRole("button", { name: "Mark given" }).click();
+    await expect(parent.getByText(`${reward} marked given.`)).toBeVisible();
     await expect(waiting).toHaveCount(0);
   });
 
@@ -72,9 +74,9 @@ test("a Child buys a reward with their points, and a Parent gives one purchase a
 
   await test.step("a second purchase is turned down, and the points come back", async () => {
     await openRewards(parent);
-    await rewardsRow(child, "Rewards to buy", reward).getByRole("button", { name: "Buy" }).click();
-    const dialog = child.getByRole("dialog", { name: "Buy this reward?" });
-    await dialog.getByRole("button", { name: "Buy" }).click();
+    await rewardsRow(child, "Rewards", reward).getByRole("button", { name: "Buy" }).click();
+    const dialog = child.getByRole("dialog", { name: `Buy ${reward}?` });
+    await dialog.getByRole("button", { name: "Buy for 15 points" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(child.getByText("You have 10 points")).toBeVisible();
     // Newest first: the second purchase leads the Child's list.
@@ -84,6 +86,8 @@ test("a Child buys a reward with their points, and a Parent gives one purchase a
     const waiting = rewardsRow(parent, "Waiting to hand over", reward);
     await expect(waiting).toContainText(childName);
     await waiting.getByRole("button", { name: "Turn down" }).click();
+    const turnDown = parent.getByRole("dialog", { name: "Turn down the purchase?" });
+    await turnDown.getByRole("button", { name: "Turn down" }).click();
     await expect(waiting).toHaveCount(0);
 
     await expect(latest).toContainText("Turned down");
@@ -91,7 +95,7 @@ test("a Child buys a reward with their points, and a Parent gives one purchase a
     await expect(child.getByText("You have 25 points")).toBeVisible();
 
     await openLive(child, "/rewards/points");
-    const history = child.getByRole("list", { name: "History" }).getByRole("listitem");
+    const history = child.getByRole("list", { name: "History", exact: true }).getByRole("listitem");
     await expect(history.nth(0)).toContainText("Reward refunded");
     await expect(history.nth(0)).toContainText(reward);
     await expect(history.nth(0)).toContainText("+15 points");

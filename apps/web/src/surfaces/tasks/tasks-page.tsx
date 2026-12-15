@@ -4,85 +4,62 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
   Icon,
+  LoadingState,
   PageHeader,
   PageLayout,
+  Section,
   SegmentedControl,
   TabPanel,
   Tabs,
+  type IconName,
 } from "@nothomealone/design-system";
-import { Link } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useCompletedTasks, useTasks } from "../../api/tasks.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
 import { useModuleOn } from "../../shell/use-module-on.ts";
-import { pointsPath, rewardsPath } from "../../shell/rewards-paths.ts";
-import { newTaskPath, taskPath } from "./paths.ts";
+import { newTaskPath } from "./paths.ts";
+import { groupByDue, type DueGroup } from "./task-groups.ts";
+import { TaskRow, useFamilyToday } from "./task-parts.tsx";
 import { mayEdit, mayFilterWaiting } from "./task-rules.ts";
-import {
-  Assignee,
-  checklistProgress,
-  dueText,
-  PointsMark,
-  PriorityBadge,
-  PrivateMark,
-  RepeatMark,
-  WaitingBadge,
-} from "./task-parts.tsx";
 import { useTaskViewer } from "./use-task-viewer.ts";
 
-const emptyKeys = {
-  mine: "list.emptyMine",
-  all: "list.emptyAll",
-  completed: "list.emptyCompleted",
-  waiting: "list.emptyWaiting",
-} as const;
+/** What each view says while it has no task: its icon, title and sentence. */
+const empties = {
+  mine: { icon: "list-checks", title: "list.emptyMineTitle", text: "list.emptyMine" },
+  all: { icon: "list-checks", title: "list.emptyAllTitle", text: "list.emptyAll" },
+  completed: {
+    icon: "circle-check",
+    title: "list.emptyCompletedTitle",
+    text: "list.emptyCompleted",
+  },
+  waiting: { icon: "hourglass", title: "list.emptyWaitingTitle", text: "list.emptyWaiting" },
+} as const satisfies Record<
+  string,
+  { readonly icon: IconName; readonly title: string; readonly text: string }
+>;
+type Empty = keyof typeof empties;
 
 /** The All view's filter, a Parent's alone: every task, or those waiting for their approval. */
 const allFilters = ["every", "waiting"] as const;
 type AllFilter = (typeof allFilters)[number];
 
-/** The tasks in three views, My tasks first, each card leading to its task's screen. */
+/**
+ * The tasks in three views, My tasks first, each row leading to its task's screen. The open tasks
+ * show grouped by when they are due; the points and rewards live in Rewards, never here.
+ */
 export function TasksPage() {
   const { t } = useTranslation("tasks");
   const tabsId = useId();
   const viewer = useTaskViewer();
-  const rewardsOn = useModuleOn(REWARDS_MODULE_KEY);
   const [view, setView] = useState<TaskView>("mine");
+  const canEdit = viewer !== undefined && mayEdit(viewer);
 
   return (
     <PageLayout>
-      <PageHeader
-        title={t("list.title")}
-        actions={
-          <>
-            {rewardsOn ? (
-              <>
-                <RouterButtonLink
-                  to={pointsPath}
-                  variant="secondary"
-                  iconLeft={<Icon name="activity" size={14} />}
-                >
-                  {t("list.points")}
-                </RouterButtonLink>
-                <RouterButtonLink
-                  to={rewardsPath}
-                  variant="secondary"
-                  iconLeft={<Icon name="shopping-cart" size={14} />}
-                >
-                  {t("list.rewards")}
-                </RouterButtonLink>
-              </>
-            ) : null}
-            {viewer !== undefined && mayEdit(viewer) ? (
-              <RouterButtonLink to={newTaskPath} iconLeft={<Icon name="plus" size={14} />}>
-                {t("list.addTask")}
-              </RouterButtonLink>
-            ) : null}
-          </>
-        }
-      >
+      <PageHeader title={t("list.title")} actions={canEdit ? <NewTaskLink /> : null}>
         <Tabs
           id={tabsId}
           aria-label={t("views.label")}
@@ -94,12 +71,13 @@ export function TasksPage() {
           }}
         />
       </PageHeader>
-      <TabPanel tabsId={tabsId} value={view}>
+      <TabPanel tabsId={tabsId} value={view} className="flex min-w-0 flex-col gap-4">
         {view === "completed" ? (
           <CompletedTasks />
         ) : (
           <OpenTasks
             view={view}
+            canEdit={canEdit}
             filterable={view === "all" && viewer !== undefined && mayFilterWaiting(viewer)}
           />
         )}
@@ -108,61 +86,132 @@ export function TasksPage() {
   );
 }
 
+/** Opens a new task in its form. */
+function NewTaskLink() {
+  const { t } = useTranslation("tasks");
+  return (
+    <RouterButtonLink to={newTaskPath} iconLeft={<Icon name="plus" size={14} />}>
+      {t("list.newTask")}
+    </RouterButtonLink>
+  );
+}
+
 /**
- * My tasks or All: every open and waiting task of the view at once. A Parent's All view filters
- * the tasks waiting for approval on the page itself, as the server lists them with the rest.
+ * My tasks or All: every open and waiting task of the view at once, grouped by when it is due. A
+ * Parent's All view filters the tasks waiting for approval on the page itself, as the server lists
+ * them with the rest.
  */
 function OpenTasks({
   view,
+  canEdit,
   filterable,
 }: {
   readonly view: Exclude<TaskView, "completed">;
+  readonly canEdit: boolean;
   readonly filterable: boolean;
 }) {
   const { t } = useTranslation("tasks");
   const tasks = useTasks(view);
   const [filter, setFilter] = useState<AllFilter>("every");
-  if (tasks.isError) return <Alert tone="danger">{t("list.loadFailed")}</Alert>;
-  if (!tasks.isSuccess) return null;
-  if (!filterable) return <TaskCards view={view} tasks={tasks.data.tasks} />;
-  const waitingOnly = filter === "waiting";
-  return (
-    <div className="flex flex-col gap-4">
-      <SegmentedControl
-        aria-label={t("list.filterLabel")}
-        className="self-start"
-        options={[
-          { value: "every", label: t("list.filterEvery") },
-          { value: "waiting", label: t("list.filterWaiting") },
-        ]}
-        value={filter}
-        onChange={(value) => {
-          const chosen = allFilters.find((candidate) => candidate === value);
-          if (chosen !== undefined) setFilter(chosen);
+  if (tasks.isPending) return <TasksLoading />;
+  if (tasks.isLoadingError) {
+    return (
+      <TasksFailed
+        retrying={tasks.isFetching}
+        onRetry={() => {
+          void tasks.refetch();
         }}
       />
-      <TaskCards
-        view={view}
-        empty={waitingOnly ? "waiting" : view}
-        tasks={
-          waitingOnly
-            ? tasks.data.tasks.filter((task) => task.status === "waiting-for-approval")
-            : tasks.data.tasks
-        }
-      />
-    </div>
+    );
+  }
+  const all = tasks.data.tasks;
+  const waiting = all.filter((task) => task.status === "waiting-for-approval");
+  const waitingOnly = filterable && filter === "waiting";
+  const shown = waitingOnly ? waiting : all;
+  return (
+    <>
+      {filterable ? (
+        <SegmentedControl
+          aria-label={t("list.filterLabel")}
+          className="self-start"
+          options={[
+            { value: "every", label: t("list.filterEvery") },
+            {
+              value: "waiting",
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  {t("list.filterWaiting")}
+                  {waiting.length > 0 ? (
+                    <span className="type-caption text-subtle-foreground tabular-nums">
+                      {waiting.length}
+                    </span>
+                  ) : null}
+                </span>
+              ),
+            },
+          ]}
+          value={filter}
+          onChange={(value) => {
+            const chosen = allFilters.find((candidate) => candidate === value);
+            if (chosen !== undefined) setFilter(chosen);
+          }}
+        />
+      ) : null}
+      {shown.length === 0 ? (
+        <TasksEmpty
+          empty={waitingOnly ? "waiting" : view}
+          action={view === "mine" && canEdit ? <NewTaskLink /> : undefined}
+        />
+      ) : (
+        <DueGroups tasks={shown} />
+      )}
+    </>
   );
+}
+
+const groupTitles = {
+  overdue: "list.groups.overdue",
+  today: "list.groups.today",
+  upcoming: "list.groups.upcoming",
+  noDate: "list.groups.noDate",
+} as const satisfies Record<DueGroup, string>;
+
+/** The open tasks under Overdue, Today, Coming up and No due date; an empty group isn't shown. */
+function DueGroups({ tasks }: { readonly tasks: readonly Task[] }) {
+  const { t } = useTranslation("tasks");
+  const today = useFamilyToday();
+  return groupByDue(tasks, today).map(({ group, tasks: grouped }) => (
+    <TaskSection
+      key={group}
+      title={t(groupTitles[group])}
+      tone={group === "overdue" ? "danger" : "plain"}
+      tasks={grouped}
+      today={today}
+    />
+  ));
 }
 
 /** Completed: the newest done first, older ones a page at a time. */
 function CompletedTasks() {
   const { t } = useTranslation("tasks");
   const tasks = useCompletedTasks();
-  if (tasks.isError && !tasks.isSuccess) return <Alert tone="danger">{t("list.loadFailed")}</Alert>;
-  if (!tasks.isSuccess) return null;
+  const today = useFamilyToday();
+  if (tasks.isPending) return <TasksLoading />;
+  if (tasks.isLoadingError) {
+    return (
+      <TasksFailed
+        retrying={tasks.isFetching}
+        onRetry={() => {
+          void tasks.refetch();
+        }}
+      />
+    );
+  }
+  const done = tasks.data.pages.flatMap((page) => page.tasks);
+  if (done.length === 0) return <TasksEmpty empty="completed" />;
   return (
-    <div className="flex flex-col gap-4">
-      <TaskCards view="completed" tasks={tasks.data.pages.flatMap((page) => page.tasks)} />
+    <>
+      <TaskSection title={t("list.groups.done")} tone="plain" tasks={done} today={today} />
       {tasks.isFetchNextPageError ? <Alert tone="danger">{t("list.loadFailed")}</Alert> : null}
       {tasks.hasNextPage ? (
         <div>
@@ -177,97 +226,83 @@ function CompletedTasks() {
           </Button>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
 
-function TaskCards({
-  view,
+/** A titled group of tasks with how many it holds, each a row in one card. */
+function TaskSection({
+  title,
+  tone,
   tasks,
-  empty = view,
+  today,
 }: {
-  readonly view: TaskView;
+  readonly title: string;
+  /** Overdue's title is red. */
+  readonly tone: "plain" | "danger";
   readonly tasks: readonly Task[];
-  /** What the empty view says, the view's own words unless a filter empties it. */
-  readonly empty?: keyof typeof emptyKeys;
+  readonly today: string;
 }) {
-  const { t } = useTranslation("tasks");
-  const rewardsOn = useModuleOn(REWARDS_MODULE_KEY);
-  if (tasks.length === 0) {
-    return (
+  const showsPoints = useModuleOn(REWARDS_MODULE_KEY);
+  return (
+    <Section
+      title={
+        <span className="flex items-baseline gap-2">
+          <span className={tone === "danger" ? "text-destructive-text" : undefined}>{title}</span>
+          {/* The list says how many it holds; the count is for the eye. */}
+          <span aria-hidden="true" className="type-label text-subtle-foreground tabular-nums">
+            {tasks.length}
+          </span>
+        </span>
+      }
+    >
       <Card padding="none">
-        <EmptyState icon="list-checks" title={t(emptyKeys[empty])} compact />
+        <ul aria-label={title} className="m-0 flex list-none flex-col p-0">
+          {tasks.map((task) => (
+            <li key={task.id} className="border-t border-solid border-border first:border-t-0">
+              <TaskRow task={task} today={today} showsPoints={showsPoints} />
+            </li>
+          ))}
+        </ul>
       </Card>
-    );
-  }
+    </Section>
+  );
+}
+
+function TasksEmpty({ empty, action }: { readonly empty: Empty; readonly action?: ReactNode }) {
+  const { t } = useTranslation("tasks");
+  const { icon, title, text } = empties[empty];
   return (
     <Card padding="none">
-      <ul aria-label={t(`views.${view}`)} className="m-0 flex list-none flex-col p-0">
-        {tasks.map((task) => (
-          <li key={task.id} className="border-t border-solid border-border first:border-t-0">
-            <TaskCard task={task} showPoints={rewardsOn} />
-          </li>
-        ))}
-      </ul>
+      <EmptyState icon={icon} title={t(title)} description={t(text)} action={action} />
     </Card>
   );
 }
 
-/**
- * The whole row is the link: its name starts with the task's title. Its points show only while
- * the member may use Rewards.
- */
-function TaskCard({ task, showPoints }: { readonly task: Task; readonly showPoints: boolean }) {
-  const { t, i18n } = useTranslation("tasks");
-  const due = dueText(task, t, i18n.language);
-  const progress = checklistProgress(task, t);
-  const done = task.status === "done";
-
+function TasksLoading() {
+  const { t } = useTranslation("tasks");
   return (
-    <Link
-      to={taskPath(task.id)}
-      className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-ring-inset"
-    >
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span
-          className={
-            done
-              ? "type-body font-semibold wrap-anywhere text-subtle-foreground line-through"
-              : "type-body font-semibold wrap-anywhere"
-          }
-        >
-          {task.title}
-        </span>{" "}
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-subtle-foreground">
-          {task.status === "waiting-for-approval" ? (
-            <>
-              <WaitingBadge />{" "}
-            </>
-          ) : null}
-          <span>{t(`categories.${task.category}`)}</span> <PriorityBadge priority={task.priority} />{" "}
-          {due === undefined ? null : (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="calendar" size={14} />
-              {due}
-            </span>
-          )}{" "}
-          {task.repeat === null ? null : <RepeatMark repeat={task.repeat} />}{" "}
-          {progress === undefined ? null : (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="list-checks" size={14} />
-              {progress}
-            </span>
-          )}{" "}
-          {showPoints && task.points > 0 ? (
-            <>
-              <PointsMark points={task.points} />{" "}
-            </>
-          ) : null}
-          {task.private ? <PrivateMark /> : null}
-        </span>{" "}
-        <Assignee assigneeId={task.assigneeId} />
-      </span>
-      <Icon name="chevron-right" size={16} className="flex-none text-subtle-foreground" />
-    </Link>
+    <Card padding="none">
+      <LoadingState label={t("list.loading")} slowMessage={t("list.slow")} />
+    </Card>
+  );
+}
+
+function TasksFailed({
+  retrying,
+  onRetry,
+}: {
+  readonly retrying: boolean;
+  readonly onRetry: () => void;
+}) {
+  const { t } = useTranslation("tasks");
+  return (
+    <ErrorState
+      title={t("list.loadFailedTitle")}
+      description={t("list.loadFailed")}
+      onRetry={onRetry}
+      retryLabel={t("list.retry")}
+      retrying={retrying}
+    />
   );
 }

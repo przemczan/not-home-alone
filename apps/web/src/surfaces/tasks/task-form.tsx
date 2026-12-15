@@ -17,15 +17,20 @@ import {
 import {
   Alert,
   Button,
+  Field,
+  FieldGroup,
+  FieldRow,
+  FormDialog,
   Icon,
   IconButton,
   Input,
+  SegmentedControl,
   Select,
   Switch,
   Textarea,
 } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeTask, useCreateTask, useTaskAssignees } from "../../api/tasks.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
@@ -159,18 +164,30 @@ function changeOf(task: Task, draft: Draft, withPoints: boolean): ChangeTask {
 export interface TaskFormProps {
   /** The task to edit; a new task without it. */
   readonly task?: Task;
-  /** Called with the task as the server answered it. */
+  /** Called with the task as the server answered it, or as it was when nothing changed. */
   readonly onSaved: (task: Task) => void;
-  readonly onCancel: () => void;
+  /** Called on Cancel, ✕, Escape, a click outside or, on a phone, a drag down. */
+  readonly onClose: () => void;
+}
+
+/** Which fields show their errors: the title once the member left it, and both on submit. */
+interface Checked {
+  readonly title: boolean;
+  readonly points: boolean;
 }
 
 /**
- * Makes a task, or edits one: its texts, category, priority, whom it is for, when, how it repeats
- * and its steps.
+ * Makes a task, or edits one, in the one form dialog (a sheet on a phone): What, its title,
+ * description, category, priority and steps; Who and when, whether it is private, whom it is
+ * given to, when it is due and how it repeats; and Points, a Parent's alone while the family uses
+ * Rewards. Rendered only while open, so each opening starts from the task as it is.
  */
-export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
+export function TaskForm({ task, onSaved, onClose }: TaskFormProps) {
   const { t } = useTranslation("tasks");
-  const checklistId = useId();
+  const priorityId = useId();
+  const stepsId = useId();
+  // The member just asked to make or edit the task, so the title takes the focus.
+  const titleInput = useRef<HTMLInputElement>(null);
   const assignees = useTaskAssignees();
   const nameOf = useMemberNameOf();
   const createTask = useCreateTask();
@@ -179,7 +196,8 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(task));
   const nextKey = useRef(draft.steps.length);
   const [focusedStep, setFocusedStep] = useState<number | undefined>(undefined);
-  const [pointsChecked, setPointsChecked] = useState(false);
+  const [titleTyped, setTitleTyped] = useState(false);
+  const [checked, setChecked] = useState<Checked>({ title: false, points: false });
   const viewer = useTaskViewer();
   const rewardsOn = useModuleOn(REWARDS_MODULE_KEY);
   // A Parent sets points while the family uses Rewards, never on a private task, nor on a done
@@ -191,6 +209,7 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
       private: draft.private,
       ...(task === undefined ? {} : { status: task.status }),
     });
+  const needsTitle = draft.title.trim() === "";
   const pointsInvalid = showsPoints && pointsOf(draft) === undefined;
 
   function change(fields: Partial<Draft>) {
@@ -208,11 +227,9 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
     setFocusedStep(key);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (draft.title.trim() === "") return;
-    setPointsChecked(true);
-    if (pointsInvalid) return;
+  function submit() {
+    setChecked({ title: true, points: true });
+    if (needsTitle || pointsInvalid) return;
     if (task === undefined) {
       createTask.mutate(newTaskOf(draft, showsPoints), { onSuccess: onSaved });
       return;
@@ -246,146 +263,240 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
       label: nameOf(draft.assigneeId) ?? t("task.unknownMember"),
     });
   }
+  // A refused assignee shows on its field, while the field shows.
+  const showsSaveError = save.isError && !(assigneeRefused && showsAssignee);
 
   return (
-    <form onSubmit={submit} className="flex min-w-0 flex-col gap-5">
-      <Input
-        label={t("form.title")}
-        autoComplete="off"
-        // The member just asked to make or edit the task, so the title takes the focus.
-        autoFocus
-        maxLength={TASK_TITLE_MAX_LENGTH}
-        required
-        value={draft.title}
-        onChange={(event) => {
-          change({ title: event.target.value });
-        }}
-      />
-      <Textarea
-        label={t("form.description")}
-        rows={3}
-        maxLength={TASK_DESCRIPTION_MAX_LENGTH}
-        value={draft.description}
-        onChange={(event) => {
-          change({ description: event.target.value });
-        }}
-      />
-      <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-        <Select
-          label={t("form.category")}
-          value={draft.category}
-          options={taskCategories.map((category) => ({
-            value: category,
-            label: t(`categories.${category}`),
-          }))}
-          onChange={(value) => {
-            const category = taskCategories.find((candidate) => candidate === value);
-            if (category !== undefined) change({ category });
-          }}
-        />
-        <Select
-          label={t("form.priority")}
-          value={draft.priority}
-          options={taskPriorities.map((priority) => ({
-            value: priority,
-            label: t(`priorities.${priority}`),
-          }))}
-          onChange={(value) => {
-            const priority = taskPriorities.find((candidate) => candidate === value);
-            if (priority !== undefined) change({ priority });
-          }}
-        />
+    <FormDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={t(task === undefined ? "form.newTitle" : "form.editTitle")}
+      primary={{
+        label: t(task === undefined ? "form.create" : "form.save"),
+        loading: save.isPending,
+      }}
+      cancelLabel={t("form.cancel")}
+      closeLabel={t("task.close")}
+      error={
+        showsSaveError ? (
+          <Alert tone="danger">{saveErrorText(save.error, assigneeRefused, t)}</Alert>
+        ) : null
+      }
+      onSubmit={submit}
+      initialFocus={titleInput}
+    >
+      <FieldGroup legend={t("form.what")}>
         <Input
-          type="date"
-          label={t("form.dueDate")}
-          value={draft.dueDate}
+          ref={titleInput}
+          label={t("form.title")}
+          autoComplete="off"
+          maxLength={TASK_TITLE_MAX_LENGTH}
+          {...(checked.title && needsTitle ? { error: t("form.titleRequired") } : {})}
+          value={draft.title}
           onChange={(event) => {
-            const dueDate = event.target.value;
-            // No day, no time and no repeat: the server refuses either without one.
-            change(dueDate === "" ? { dueDate, dueTime: "", repeat: noRepeat } : { dueDate });
+            change({ title: event.target.value });
+            setTitleTyped(true);
+          }}
+          onBlur={() => {
+            if (titleTyped) setChecked((current) => ({ ...current, title: true }));
           }}
         />
-        <Input
-          type="time"
-          label={t("form.dueTime")}
-          hint={draft.dueDate === "" ? t("form.dueTimeNeedsDate") : undefined}
-          disabled={draft.dueDate === ""}
-          value={draft.dueTime}
-          onChange={(event) => {
-            change({ dueTime: event.target.value });
+        <Field label={t("form.description")} optional={t("form.optional")}>
+          <Textarea
+            rows={2}
+            maxLength={TASK_DESCRIPTION_MAX_LENGTH}
+            value={draft.description}
+            onChange={(event) => {
+              change({ description: event.target.value });
+            }}
+          />
+        </Field>
+        <FieldRow className="flex-wrap gap-y-4">
+          <Field label={t("form.category")} width="md">
+            <Select
+              value={draft.category}
+              options={taskCategories.map((category) => ({
+                value: category,
+                label: t(`categories.${category}`),
+              }))}
+              onChange={(value) => {
+                const category = taskCategories.find((candidate) => candidate === value);
+                if (category !== undefined) change({ category });
+              }}
+            />
+          </Field>
+          <div className="flex flex-col gap-1.5">
+            <span id={priorityId} className="type-label text-foreground">
+              {t("form.priority")}
+            </span>
+            <SegmentedControl
+              aria-labelledby={priorityId}
+              options={taskPriorities.map((priority) => ({
+                value: priority,
+                label: t(`priorities.${priority}`),
+              }))}
+              value={draft.priority}
+              onChange={(value) => {
+                const priority = taskPriorities.find((candidate) => candidate === value);
+                if (priority !== undefined) change({ priority });
+              }}
+            />
+          </div>
+        </FieldRow>
+        <StepRows
+          labelId={stepsId}
+          steps={draft.steps}
+          focusedStep={focusedStep}
+          onChange={changeStep}
+          onRemove={(key) => {
+            change({ steps: draft.steps.filter((other) => other.key !== key) });
+          }}
+          onAdd={addStep}
+        />
+      </FieldGroup>
+      <FieldGroup legend={t("form.whoWhen")}>
+        {task === undefined ? (
+          <Switch
+            label={t("form.private")}
+            description={t("form.privateHint")}
+            checked={draft.private}
+            onChange={(isPrivate) => {
+              change({ private: isPrivate });
+            }}
+          />
+        ) : null}
+        {showsAssignee ? (
+          <Field
+            label={t("form.assignee")}
+            width="md"
+            {...(assigneeRefused ? { error: t("form.assigneeNotAllowed") } : {})}
+          >
+            <Select
+              value={draft.assigneeId}
+              options={assigneeOptions}
+              onChange={(assigneeId) => {
+                change({ assigneeId });
+              }}
+            />
+          </Field>
+        ) : null}
+        {/* A date and its time side by side, on one row at 360px too. */}
+        <FieldRow>
+          <Field label={t("form.dueDate")} width="md">
+            <Input
+              type="date"
+              value={draft.dueDate}
+              onChange={(event) => {
+                const dueDate = event.target.value;
+                // No day, no time and no repeat: the server refuses either without one.
+                change(dueDate === "" ? { dueDate, dueTime: "", repeat: noRepeat } : { dueDate });
+              }}
+            />
+          </Field>
+          <Field
+            label={t("form.dueTime")}
+            optional={t("form.optional")}
+            width="sm"
+            hint={draft.dueDate === "" ? t("form.dueTimeNeedsDate") : undefined}
+          >
+            <Input
+              type="time"
+              disabled={draft.dueDate === ""}
+              value={draft.dueTime}
+              onChange={(event) => {
+                change({ dueTime: event.target.value });
+              }}
+            />
+          </Field>
+        </FieldRow>
+        <RepeatFields
+          repeat={draft.repeat}
+          firstDate={draft.dueDate}
+          needsDateHint={t("form.repeatNeedsDate")}
+          onChange={(repeat) => {
+            change({ repeat });
           }}
         />
-      </div>
-      <RepeatFields
-        repeat={draft.repeat}
-        firstDate={draft.dueDate}
-        needsDateHint={t("form.repeatNeedsDate")}
-        onChange={(repeat) => {
-          change({ repeat });
-        }}
-      />
-      {task === undefined ? (
-        <Switch
-          label={t("form.private")}
-          description={t("form.privateHint")}
-          checked={draft.private}
-          onChange={(checked) => {
-            change({ private: checked });
-          }}
-        />
-      ) : null}
-      {showsAssignee ? (
-        <Select
-          label={t("form.assignee")}
-          value={draft.assigneeId}
-          options={assigneeOptions}
-          {...(assigneeRefused ? { error: t("form.assigneeNotAllowed") } : {})}
-          onChange={(assigneeId) => {
-            change({ assigneeId });
-          }}
-        />
-      ) : null}
+      </FieldGroup>
       {showsPoints ? (
-        <Input
-          type="number"
-          inputMode="numeric"
-          label={t("form.points")}
-          hint={t("form.pointsHint")}
-          // No min or max: the form's own check says what is wrong, rather than the browser's.
-          className="sm:max-w-48"
-          value={draft.points}
-          {...(pointsChecked && pointsInvalid ? { error: t("form.pointsInvalid") } : {})}
-          onChange={(event) => {
-            change({ points: event.target.value });
-          }}
-        />
+        <FieldGroup legend={t("form.pointsGroup")}>
+          <Field
+            label={t("form.points")}
+            {...(checked.points && pointsInvalid
+              ? { error: t("form.pointsInvalid") }
+              : { hint: t("form.pointsHint") })}
+          >
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                inputMode="numeric"
+                // No min or max: the form's own check says what is wrong, rather than the browser's.
+                className="w-field-xs max-w-full"
+                value={draft.points}
+                onChange={(event) => {
+                  change({ points: event.target.value });
+                }}
+              />
+              <span className="type-body-sm text-muted-foreground">{t("form.pointsUnit")}</span>
+            </div>
+          </Field>
+        </FieldGroup>
       ) : null}
-      <section aria-labelledby={checklistId} className="flex min-w-0 flex-col gap-3">
-        <h2 id={checklistId} className="m-0 type-section-title text-foreground">
-          {t("form.checklist")}
-        </h2>
-        {draft.steps.length > 0 ? (
-          <ol className="m-0 flex list-none flex-col gap-3 p-0">
-            {draft.steps.map((step, index) => (
-              <li key={step.key} className="flex items-end gap-2">
-                <div className="min-w-0 flex-1">
-                  <Input
-                    label={t("form.step", { number: index + 1 })}
-                    autoComplete="off"
-                    // A step just added takes the focus, so the member types it straight away.
-                    autoFocus={step.key === focusedStep}
-                    maxLength={CHECKLIST_STEP_MAX_LENGTH}
-                    value={step.text}
-                    onChange={(event) => {
-                      changeStep(step.key, event.target.value);
-                    }}
-                  />
-                </div>
+    </FormDialog>
+  );
+}
+
+/**
+ * The task's steps, a row each to type in and remove, and Add a step under them; an emptied step
+ * is left out when the task is saved.
+ */
+function StepRows({
+  labelId,
+  steps,
+  focusedStep,
+  onChange,
+  onRemove,
+  onAdd,
+}: {
+  readonly labelId: string;
+  readonly steps: readonly StepDraft[];
+  /** The step just added, which takes the focus so the member types it straight away. */
+  readonly focusedStep: number | undefined;
+  readonly onChange: (key: number, text: string) => void;
+  readonly onRemove: (key: number) => void;
+  readonly onAdd: () => void;
+}) {
+  const { t } = useTranslation("tasks");
+  return (
+    <div role="group" aria-labelledby={labelId} className="flex min-w-0 flex-col gap-1.5">
+      <span id={labelId} className="type-label text-foreground">
+        {t("form.steps")}{" "}
+        <span className="font-normal text-subtle-foreground">{t("form.optional")}</span>
+      </span>
+      <div className="flex min-w-0 flex-col gap-2 rounded-md border border-solid border-border p-2">
+        {steps.length > 0 ? (
+          <ol className="m-0 flex list-none flex-col gap-2 p-0">
+            {steps.map((step, index) => (
+              <li key={step.key} className="flex items-center gap-1">
+                <Input
+                  aria-label={t("form.step", { number: index + 1 })}
+                  placeholder={t("form.stepPlaceholder")}
+                  autoComplete="off"
+                  autoFocus={step.key === focusedStep}
+                  maxLength={CHECKLIST_STEP_MAX_LENGTH}
+                  className="min-w-0 flex-1"
+                  value={step.text}
+                  onChange={(event) => {
+                    onChange(step.key, event.target.value);
+                  }}
+                />
                 <IconButton
                   label={t("form.removeStep", { number: index + 1 })}
-                  icon={<Icon name="trash-2" />}
+                  icon={<Icon name="x" />}
                   onClick={() => {
-                    change({ steps: draft.steps.filter((other) => other.key !== step.key) });
+                    onRemove(step.key);
                   }}
                   className="flex-none"
                 />
@@ -395,27 +506,16 @@ export function TaskForm({ task, onSaved, onCancel }: TaskFormProps) {
         ) : null}
         <div>
           <Button
-            variant="secondary"
+            variant="ghost"
             iconLeft={<Icon name="plus" size={14} />}
-            disabled={draft.steps.length >= CHECKLIST_MAX_STEPS}
-            onClick={addStep}
+            disabled={steps.length >= CHECKLIST_MAX_STEPS}
+            onClick={onAdd}
           >
             {t("form.addStep")}
           </Button>
         </div>
-      </section>
-      {save.isError && !(assigneeRefused && showsAssignee) ? (
-        <Alert tone="danger">{saveErrorText(save.error, assigneeRefused, t)}</Alert>
-      ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" loading={save.isPending}>
-          {t(task === undefined ? "form.create" : "form.save")}
-        </Button>
-        <Button variant="secondary" onClick={onCancel}>
-          {t("form.cancel")}
-        </Button>
       </div>
-    </form>
+    </div>
   );
 }
 

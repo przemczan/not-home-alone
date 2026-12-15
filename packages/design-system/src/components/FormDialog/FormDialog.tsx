@@ -16,6 +16,11 @@ export interface FormDialogPrimary {
    * @defaultValue false
    */
   loading?: boolean;
+  /**
+   * `danger` when submitting the form is the destructive answer itself, such as "Turn down".
+   * @defaultValue "primary"
+   */
+  variant?: "primary" | "danger";
 }
 
 export interface FormDialogProps {
@@ -127,7 +132,7 @@ export function FormDialog({
         </Button>
       }
       primary={
-        <Button type="submit" form={formId} loading={saving}>
+        <Button type="submit" form={formId} variant={primary.variant ?? "primary"} loading={saving}>
           {primary.label}
         </Button>
       }

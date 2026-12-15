@@ -1,18 +1,15 @@
-import {
-  problemTypes,
-  type Task,
-  type TaskPriority,
-  type TaskRepeat,
-} from "@nothomealone/contracts";
+import { problemTypes, type Task, type TaskRepeat } from "@nothomealone/contracts";
 import { Avatar, Badge, Icon } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
+import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { memberName } from "../../shell/member-name.ts";
-import { tasksPath } from "./paths.ts";
 import { formatDay, localDate, repeatSummary } from "../../shell/repeat/repeat-summary.ts";
+import { taskPath, tasksPath } from "./paths.ts";
+import { dueGroupOf, todayIn } from "./task-groups.ts";
 
 /**
  * When the task is due, as the language writes it: "Due 14 Dec 2026", or with its time; undefined
@@ -56,38 +53,73 @@ export function actionErrorText(error: unknown, t: TFunction<"tasks">): string {
   return key === "errors.generic" ? t("task.actionFailed") : t(key, { ns: "common" });
 }
 
-/** High priority stands out; low and medium don't, as most tasks are medium. */
-const priorityTones = { low: "neutral", medium: "neutral", high: "warning" } as const;
+/** The largest unit first that a moment ago is counted in, with the seconds in it. */
+const sinceUnits = [
+  ["day", 86_400],
+  ["hour", 3600],
+  ["minute", 60],
+] as const;
 
-/** The task's priority as a chip that says it in words: "High priority". */
-export function PriorityBadge({ priority }: { readonly priority: TaskPriority }) {
-  const { t } = useTranslation("tasks");
-  return (
-    <Badge tone={priorityTones[priority]} size="sm">
-      {t("task.priorityLevel", { priority: t(`priorities.${priority}`) })}
-    </Badge>
-  );
+/**
+ * How long ago a moment was, as the language says it: "12 minutes ago", "yesterday", "now" under
+ * a minute.
+ */
+export function sinceText(iso: string, language: string): string {
+  const seconds = (Date.parse(iso) - Date.now()) / 1000;
+  const format = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+  for (const [unit, size] of sinceUnits) {
+    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+  }
+  return format.format(0, "second");
 }
 
 /** "Waiting for approval" on a task a Child marked done, until a Parent approves it. */
 export function WaitingBadge() {
   const { t } = useTranslation("tasks");
   return (
-    <Badge tone="warning" size="sm">
+    <Badge tone="info" size="sm" icon={<Icon name="hourglass" size={14} />}>
       {t("statuses.waiting-for-approval")}
     </Badge>
   );
 }
 
-/** How many points the task gives: "10 points". */
-export function PointsMark({ points }: { readonly points: number }) {
+/**
+ * How many points the task gives: "10 points"; `compact`, a pill with a star and the number, which
+ * still says "10 points" to a screen reader.
+ */
+export function PointsMark({
+  points,
+  compact = false,
+}: {
+  readonly points: number;
+  readonly compact?: boolean;
+}) {
   const { t } = useTranslation("tasks");
-  return <span>{t("task.points", { points, count: points })}</span>;
+  const text = t("task.points", { points, count: points });
+  if (!compact) return <span>{text}</span>;
+  return (
+    <span className="inline-flex h-6.5 flex-none items-center gap-1 rounded-full bg-warning-subtle pr-2.5 pl-2 type-body-sm font-semibold whitespace-nowrap text-warning-foreground tabular-nums">
+      <Icon name="star" size={14} color="var(--nha-warning)" className="fill-warning" />
+      <span aria-hidden="true">{points}</span>
+      <span className="sr-only">{text}</span>
+    </span>
+  );
 }
 
-/** The lock and "Private", which only the task's owner ever sees. */
-export function PrivateMark() {
+/**
+ * The lock and "Private", which only the task's owner ever sees; `compact`, the lock alone, still
+ * named "Private".
+ */
+export function PrivateMark({ compact = false }: { readonly compact?: boolean }) {
   const { t } = useTranslation("tasks");
+  if (compact) {
+    return (
+      <span className="inline-flex text-muted-foreground">
+        <Icon name="lock" size={14} />
+        <span className="sr-only">{t("task.private")}</span>
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center gap-1 type-body-sm text-muted-foreground">
       <Icon name="lock" size={14} />
@@ -121,18 +153,27 @@ export function useMemberNameOf(): (memberId: string) => string | undefined {
 
 /**
  * Whom the task is given to: their avatar in their member colour and their name, marked removed
- * once they left, or "Anyone".
+ * once they left, or "Anyone". `nameHiddenOnPhones` leaves the avatar alone under 768px, the name
+ * still read out.
  */
-export function Assignee({ assigneeId }: { readonly assigneeId: string | null }) {
+export function Assignee({
+  assigneeId,
+  nameHiddenOnPhones = false,
+}: {
+  readonly assigneeId: string | null;
+  readonly nameHiddenOnPhones?: boolean;
+}) {
   const { t } = useTranslation("tasks");
   const members = useMembers();
+  const nameClass = nameHiddenOnPhones ? "max-md:sr-only" : "";
   if (assigneeId === null) {
     return (
       <span className="inline-flex min-w-0 items-center gap-2 type-body-sm text-muted-foreground">
-        <span className="grid size-6 flex-none place-items-center rounded-full bg-muted text-subtle-foreground">
-          <Icon name="users" size={14} />
+        {/* Dashed: an avatar nobody fills yet. */}
+        <span className="grid size-6 flex-none place-items-center rounded-full border border-dashed border-border-strong text-subtle-foreground">
+          <Icon name="user" size={14} />
         </span>
-        {t("task.anyone")}
+        <span className={nameClass}>{t("task.anyone")}</span>
       </span>
     );
   }
@@ -151,7 +192,7 @@ export function Assignee({ assigneeId }: { readonly assigneeId: string | null })
           />
         </span>
       )}
-      <span className="min-w-0 wrap-anywhere">
+      <span className={`min-w-0 wrap-anywhere ${nameClass}`}>
         {member === undefined ? t("task.unknownMember") : memberName(member, t)}
       </span>
     </span>
@@ -168,6 +209,170 @@ export function BackLink() {
     >
       <Icon name="arrow-left" size={16} />
       {t("task.backToTasks")}
+    </Link>
+  );
+}
+
+/**
+ * Today in the family's time zone, which the list groups the tasks by and the rows read their due
+ * dates against; the device's until the session loads.
+ */
+export function useFamilyToday(): string {
+  const session = useSession();
+  return todayIn(session.data?.signedIn === true ? session.data.family.timeZone : undefined);
+}
+
+/** A day short, "Thu, Dec 17", with its year only when it isn't this year's. */
+function shortDay(day: string, today: string, language: string): string {
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  return new Intl.DateTimeFormat(language, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    ...(sameYear ? {} : { year: "numeric" }),
+  }).format(localDate(day));
+}
+
+/** A `HH:MM` wall-clock time as the language writes it. */
+function shortTime(day: string, time: string, language: string): string {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  const at = localDate(day);
+  at.setHours(hours, minutes);
+  return new Intl.DateTimeFormat(language, { timeStyle: "short" }).format(at);
+}
+
+/**
+ * When a row's task is due, against today: "Today, 18:00", "Thu, Dec 17", and whether it is
+ * overdue; undefined for no due date.
+ */
+export function rowDue(
+  task: Pick<Task, "dueDate" | "dueTime" | "status">,
+  today: string,
+  t: TFunction<"tasks">,
+  language: string,
+): { readonly text: string; readonly overdue: boolean } | undefined {
+  if (task.dueDate === null) return undefined;
+  const time = task.dueTime === null ? undefined : shortTime(task.dueDate, task.dueTime, language);
+  const group = dueGroupOf(task, today);
+  if (group === "today") {
+    return {
+      text: time === undefined ? t("row.today") : t("row.todayAt", { time }),
+      overdue: false,
+    };
+  }
+  const date = shortDay(task.dueDate, today, language);
+  const when = time === undefined ? date : t("row.dateAt", { date, time });
+  // A done task is never late any more.
+  const overdue = group === "overdue" && task.status !== "done";
+  return { text: overdue ? t("row.overdue", { date: when }) : when, overdue };
+}
+
+/** "High" on a high-priority task; the others say nothing, as most tasks are medium. */
+function HighFlag() {
+  const { t } = useTranslation("tasks");
+  return (
+    <Badge tone="danger" size="sm" icon={<Icon name="flag" size={14} />}>
+      {t("priorities.high")}
+    </Badge>
+  );
+}
+
+/**
+ * A task in the list, the whole row its link, whose name starts with the title: the title with
+ * Waiting for approval, the lock and High; under it the category, how it repeats and its steps;
+ * then when it is due (overdue in red), whom it is given to and, while the family uses Rewards
+ * (`showsPoints`), its points. Under 768px the due date joins the line under the title.
+ */
+export function TaskRow({
+  task,
+  today,
+  showsPoints,
+}: {
+  readonly task: Task;
+  /** Today in the family's time zone, `YYYY-MM-DD`. */
+  readonly today: string;
+  readonly showsPoints: boolean;
+}) {
+  const { t, i18n } = useTranslation("tasks");
+  const due = rowDue(task, today, t, i18n.language);
+  const progress = checklistProgress(task, t);
+  const done = task.status === "done";
+  const dueTone = due?.overdue === true ? "text-destructive-text" : "";
+
+  return (
+    <Link
+      to={taskPath(task.id)}
+      className="flex min-h-row items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-accent focus-ring-inset"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span
+            className={
+              done
+                ? "type-body font-semibold wrap-anywhere text-subtle-foreground line-through"
+                : "type-body font-semibold wrap-anywhere"
+            }
+          >
+            {task.title}
+          </span>{" "}
+          {task.status === "waiting-for-approval" ? (
+            <>
+              <WaitingBadge />{" "}
+            </>
+          ) : null}
+          {task.private ? (
+            <>
+              <PrivateMark compact />{" "}
+            </>
+          ) : null}
+          {task.priority === "high" ? <HighFlag /> : null}
+        </span>{" "}
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-subtle-foreground">
+          {due === undefined ? null : (
+            <>
+              <span className={`md:hidden ${dueTone}`}>{due.text}</span>{" "}
+            </>
+          )}
+          <span>{t(`categories.${task.category}`)}</span>{" "}
+          {task.repeat === null ? null : (
+            <>
+              <RepeatMark repeat={task.repeat} />{" "}
+            </>
+          )}
+          {progress === undefined ? null : (
+            <span className="inline-flex items-center gap-1">
+              <Icon name="list-checks" size={14} />
+              {progress}
+            </span>
+          )}
+        </span>
+      </span>{" "}
+      <span
+        className={`inline-flex w-40 flex-none items-center gap-1.5 type-body-sm max-md:hidden ${
+          due === undefined ? "text-subtle-foreground" : dueTone || "text-muted-foreground"
+        }`}
+      >
+        {due === undefined ? (
+          t("row.noDate")
+        ) : (
+          <>
+            <Icon name={due.overdue ? "circle-alert" : "calendar"} size={14} />
+            {due.text}
+          </>
+        )}
+      </span>{" "}
+      {/* Under 768px the avatar alone stands over the points, so the title keeps the width. */}
+      <span className="flex flex-none items-center gap-3 max-md:flex-col max-md:items-end max-md:gap-1.5 md:w-48">
+        <span className="min-w-0 md:flex-1">
+          <Assignee assigneeId={task.assigneeId} nameHiddenOnPhones />
+        </span>
+        {showsPoints && task.points > 0 ? <PointsMark points={task.points} compact /> : null}
+      </span>
+      <Icon
+        name="chevron-right"
+        size={16}
+        className="flex-none text-subtle-foreground max-md:hidden"
+      />
     </Link>
   );
 }

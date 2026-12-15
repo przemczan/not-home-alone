@@ -2,8 +2,10 @@ import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { unique } from "./support/shopping-list.ts";
 import {
+  chooseFromTaskMenu,
   chooseTab,
   dayAfter,
+  dueDay,
   dueOn,
   familyToday,
   makeTask,
@@ -33,11 +35,18 @@ test("a daily task makes its next copy when done, takes it back on undo, and goe
    * then dismisses the toast, so a later one is never mistaken for it.
    */
   async function markDone(): Promise<void> {
-    await parent.getByRole("button", { name: "Done", exact: true }).click();
+    await parent.getByRole("button", { name: "Mark done" }).click();
+    await expect(parent.getByText(`${title} done.`)).toBeVisible();
     await expect(parent.getByRole("button", { name: "Undo" })).toBeVisible();
-    await expect(parent.getByText("The next one is on the list")).toBeVisible();
-    await expect(parent.getByText(dueOn(tomorrow))).toBeVisible();
-    await parent.getByRole("button", { name: "Dismiss" }).click();
+    await expect(
+      parent.getByText(`The next one is on the list. ${dueOn(tomorrow)}.`),
+    ).toBeVisible();
+    // The "added." toast of making the task may still show, so dismiss this one by its words.
+    await parent
+      .getByRole("listitem")
+      .filter({ hasText: `${title} done.` })
+      .getByRole("button", { name: "Dismiss" })
+      .click();
     await expect(parent.getByText("The next one is on the list")).toHaveCount(0);
   }
 
@@ -50,18 +59,23 @@ test("a daily task makes its next copy when done, takes it back on undo, and goe
     await markDone();
     await openAll();
     await expect(taskCard(parent, title)).toHaveCount(1);
-    await expect(taskCard(parent, title)).toContainText(dueOn(tomorrow));
+    // Due tomorrow, it is grouped under Coming up.
+    await expect(
+      parent.getByRole("list", { name: "Coming up" }).getByRole("link", { name: title }),
+    ).toBeVisible();
     await expect(taskCard(parent, title)).toContainText("Every day");
   });
 
   await test.step("undoing it takes the unchanged copy back", async () => {
     await chooseTab(parent, "Completed");
     await openTask(parent, title);
-    await parent.getByRole("button", { name: "Undo" }).click();
-    await expect(parent.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+    await chooseFromTaskMenu(parent, "Undo done");
+    await expect(parent.getByRole("button", { name: "Mark done" })).toBeVisible();
     await openAll();
     await expect(taskCard(parent, title)).toHaveCount(1);
-    await expect(taskCard(parent, title)).toContainText(dueOn(today));
+    await expect(
+      parent.getByRole("list", { name: "Today" }).getByRole("link", { name: title }),
+    ).toBeVisible();
   });
 
   await test.step("deleting the whole series leaves no copy open, and the done one in Completed", async () => {
@@ -69,9 +83,11 @@ test("a daily task makes its next copy when done, takes it back on undo, and goe
     await markDone();
     await openAll();
     await openTask(parent, title);
-    await expect(parent.getByText(dueOn(tomorrow))).toBeVisible();
+    await expect(
+      parent.getByRole("region", { name: "Details" }).getByText(dueDay(tomorrow, today)),
+    ).toBeVisible();
     await expect(parent.getByText("Every day")).toBeVisible();
-    await parent.getByRole("button", { name: "Delete" }).click();
+    await chooseFromTaskMenu(parent, "Delete");
     const dialog = parent.getByRole("dialog", { name: "Delete this repeating task?" });
     await dialog.getByRole("button", { name: "The whole series" }).click();
     await expect(parent).toHaveURL(/\/tasks$/);

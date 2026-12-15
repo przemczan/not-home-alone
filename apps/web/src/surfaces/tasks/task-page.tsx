@@ -10,30 +10,28 @@ import {
   Button,
   Card,
   Checkbox,
+  cn,
   DescriptionList,
   Dialog,
+  FormDialog,
   Icon,
+  IconButton,
+  Menu,
   PageHeader,
   PageLayout,
+  ProgressBar,
+  Section,
   Textarea,
+  useMediaQuery,
   useToast,
+  type MenuItem,
 } from "@nothomealone/design-system";
-import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  taskQuery,
-  useApproveTask,
-  useDeleteTask,
-  useMarkTaskDone,
-  useSendBackTask,
-  useShareTask,
-  useTask,
-  useTickChecklistStep,
-  type DoneOutcome,
-} from "../../api/tasks.ts";
+import { useDeleteTask, useSendBackTask, useTask, useTickChecklistStep } from "../../api/tasks.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
+import { SIDE_BAR_QUERY } from "../../shell/side-bar-query.ts";
 import { useModuleOn } from "../../shell/use-module-on.ts";
 import { tasksPath } from "./paths.ts";
 import { TaskComments } from "./task-comments.tsx";
@@ -43,11 +41,12 @@ import {
   Assignee,
   BackLink,
   checklistProgress,
-  dueText,
   PointsMark,
-  PriorityBadge,
   PrivateMark,
   RepeatMark,
+  rowDue,
+  sinceText,
+  useFamilyToday,
   useMemberNameOf,
   WaitingBadge,
 } from "./task-parts.tsx";
@@ -61,6 +60,7 @@ import {
   mayUndoDone,
   type TaskViewer,
 } from "./task-rules.ts";
+import { useTaskActions, type TaskActions } from "./use-task-actions.tsx";
 import { useTaskViewer } from "./use-task-viewer.ts";
 
 /**
@@ -71,7 +71,6 @@ export function TaskPage({ taskId }: { readonly taskId: string }) {
   const { t } = useTranslation("tasks");
   const details = useTask(taskId);
   const viewer = useTaskViewer();
-  const [editing, setEditing] = useState(false);
   const backLink = <BackLink />;
 
   if (details.isError) {
@@ -87,298 +86,338 @@ export function TaskPage({ taskId }: { readonly taskId: string }) {
   if (!details.isSuccess || viewer === undefined) {
     return <PageLayout>{backLink}</PageLayout>;
   }
-  const task = details.data;
+  return <TaskDetails task={details.data} viewer={viewer} />;
+}
 
-  if (editing) {
-    const close = () => {
-      setEditing(false);
-    };
-    return (
-      <PageLayout width="narrow">
-        <PageHeader eyebrow={backLink} title={t("form.editTitle")} />
-        <TaskForm task={task} onSaved={close} onCancel={close} />
-      </PageLayout>
-    );
-  }
+/** The dialog open over the page, if any. */
+type Opened = "edit" | "delete" | "send-back" | undefined;
+
+/**
+ * The page (docs/tasks/redesign-mockup.html › Task page): from 1024px the task's own work on the
+ * left, Approval, then Checklist and Comments, and Details in a 328px column on the right; below,
+ * one column in the order things get done: Approval, Details, Checklist, Comments. The DOM follows
+ * that order, so a screen reader and the keyboard read it as a phone shows it; the wide grid only
+ * places Details beside the rest.
+ */
+function TaskDetails({ task, viewer }: { readonly task: Task; readonly viewer: TaskViewer }) {
+  const { t } = useTranslation("tasks");
+  const toast = useToast();
+  const actions = useTaskActions(task, viewer);
+  const [opened, setOpened] = useState<Opened>(undefined);
+  const close = () => {
+    setOpened(undefined);
+  };
+  const waiting = task.status === "waiting-for-approval";
+  const sentBack = task.status === "open" ? task.sentBack : null;
+  // What leads the page, the one thing to do with it or why it is open again.
+  const lead = waiting ? (
+    <ApprovalCard
+      task={task}
+      viewer={viewer}
+      actions={actions}
+      onSendBack={() => {
+        setOpened("send-back");
+      }}
+    />
+  ) : sentBack === null ? null : (
+    <SentBackNote sentBack={sentBack} />
+  );
 
   return (
     <PageLayout>
-      <TaskHeading
+      <TaskHeader
         task={task}
         viewer={viewer}
-        backLink={backLink}
-        onEdit={() => {
-          setEditing(true);
+        actions={actions}
+        onOpen={(dialog) => {
+          setOpened(dialog);
         }}
       />
-      <DoneActions task={task} viewer={viewer} />
-      <TaskFacts task={task} />
-      {task.checklist.length > 0 ? <Checklist task={task} viewer={viewer} /> : null}
-      <TaskComments task={task} viewer={viewer} />
+      {actions.error === undefined ? null : (
+        <Alert tone="danger">{actionErrorText(actions.error, t)}</Alert>
+      )}
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-with-aside lg:gap-8">
+        {lead === null ? null : <div className="min-w-0 lg:col-start-1">{lead}</div>}
+        <TaskFacts
+          task={task}
+          // Beside the lead and the rest; spanning a row that isn't there would leave a gap.
+          className={cn("lg:col-start-2 lg:row-start-1", lead !== null && "lg:row-span-2")}
+        />
+        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:gap-8">
+          {task.checklist.length > 0 ? <Checklist task={task} viewer={viewer} /> : null}
+          <TaskComments task={task} viewer={viewer} />
+        </div>
+      </div>
+      {opened === "edit" ? (
+        <TaskForm
+          task={task}
+          onSaved={() => {
+            close();
+            toast.show({ tone: "success", title: t("toast.saved") });
+          }}
+          onClose={close}
+        />
+      ) : null}
+      {opened === "send-back" ? <SendBackDialog task={task} onClose={close} /> : null}
+      <DeleteDialog task={task} open={opened === "delete"} onClose={close} />
     </PageLayout>
   );
 }
 
 /**
- * The title with Edit and Delete beside it, and Delete's confirmation, which asks of a recurring
- * task whether to delete this copy alone or the whole series.
+ * The title with its state, and the member's actions: Mark done, the one primary, while it is
+ * open; Edit, an icon under 768px; and the ⋯ menu with Share with the family, Undo done and Delete.
  */
-function TaskHeading({
+function TaskHeader({
   task,
   viewer,
-  backLink,
-  onEdit,
+  actions,
+  onOpen,
 }: {
   readonly task: Task;
   readonly viewer: TaskViewer;
-  readonly backLink: ReactNode;
-  readonly onEdit: () => void;
+  readonly actions: TaskActions;
+  readonly onOpen: (dialog: "edit" | "delete") => void;
 }) {
   const { t } = useTranslation("tasks");
-  const navigate = useNavigate();
-  const deleteTask = useDeleteTask(task.id);
-  const [confirming, setConfirming] = useState(false);
-  const canEdit = mayEdit(viewer);
-  const canDelete = mayDelete(viewer, task);
-  const recurring = task.seriesId !== null;
-  const close = () => {
-    setConfirming(false);
-  };
-  const remove = (scope: DeleteScope) => {
-    deleteTask.mutate(scope, {
-      onSuccess: () => {
-        void navigate({ to: tasksPath });
-      },
-    });
-  };
-
-  return (
-    <>
-      <PageHeader
-        eyebrow={backLink}
-        title={
-          <span
-            className={
-              task.status === "done"
-                ? "wrap-anywhere text-subtle-foreground line-through"
-                : "wrap-anywhere"
-            }
-          >
-            {task.title}
-          </span>
-        }
-        meta={
-          task.status === "waiting-for-approval" || task.private ? (
-            <>
-              {task.status === "waiting-for-approval" ? <WaitingBadge /> : null}
-              {task.private ? <PrivateMark /> : null}
-            </>
-          ) : null
-        }
-        description={task.private ? t("task.privateHint") : undefined}
-        actions={
-          canEdit || canDelete ? (
-            <>
-              {canEdit ? (
-                <Button
-                  variant="secondary"
-                  iconLeft={<Icon name="pencil" size={14} />}
-                  onClick={onEdit}
-                >
-                  {t("task.edit")}
-                </Button>
-              ) : null}
-              {canDelete ? (
-                <Button
-                  variant="danger-ghost"
-                  iconLeft={<Icon name="trash-2" size={14} />}
-                  onClick={() => {
-                    deleteTask.reset();
-                    setConfirming(true);
-                  }}
-                >
-                  {t("task.delete")}
-                </Button>
-              ) : null}
-            </>
-          ) : null
-        }
-      />
-      <Dialog
-        open={confirming}
-        tone="danger"
-        title={t(recurring ? "task.deleteSeriesTitle" : "task.deleteTitle")}
-        description={t(recurring ? "task.deleteSeriesBody" : "task.deleteBody", {
-          title: task.title,
-        })}
-        closeLabel={t("task.close")}
-        onClose={close}
-        actions={
-          <>
-            <Button variant="secondary" onClick={close}>
-              {t("task.cancel")}
-            </Button>
-            {recurring ? (
-              <>
-                <Button
-                  variant="danger-ghost"
-                  loading={deleteTask.isPending && deleteTask.variables === "this"}
-                  onClick={() => {
-                    remove("this");
-                  }}
-                >
-                  {t("task.deleteThis")}
-                </Button>
-                <Button
-                  variant="danger"
-                  loading={deleteTask.isPending && deleteTask.variables === "series"}
-                  onClick={() => {
-                    remove("series");
-                  }}
-                >
-                  {t("task.deleteSeries")}
-                </Button>
-              </>
-            ) : (
-              <Button
-                variant="danger"
-                loading={deleteTask.isPending}
-                onClick={() => {
-                  remove("this");
-                }}
-              >
-                {t("task.deleteConfirm")}
-              </Button>
-            )}
-          </>
-        }
-      >
-        {deleteTask.isError ? (
-          <Alert tone="danger">{actionErrorText(deleteTask.error, t)}</Alert>
-        ) : null}
-      </Dialog>
-    </>
-  );
-}
-
-/**
- * Done or Undo, Approve and Send back for a Parent on a waiting task, Share for the owner of a
- * private task; who marked it done and who approved it; and why a Parent sent it back while it is
- * open again.
- */
-function DoneActions({ task, viewer }: { readonly task: Task; readonly viewer: TaskViewer }) {
-  const { t } = useTranslation("tasks");
-  const nameOf = useMemberNameOf();
-  const markDone = useMarkTaskDone(task.id);
-  const approve = useApproveTask(task.id);
-  const announceNextCopy = useAnnounceNextCopy();
-  const share = useShareTask(task.id);
-  const [sendingBack, setSendingBack] = useState(false);
+  const wide = useMediaQuery(SIDE_BAR_QUERY);
   const canMarkDone = mayMarkDone(viewer, task);
-  const canUndo = mayUndoDone(viewer, task);
-  const canApprove = mayApprove(viewer, task);
-  const canShare = mayShare(viewer, task);
-  const waiting = task.status === "waiting-for-approval";
-  const doneBy = task.doneBy === null ? undefined : nameOf(task.doneBy);
-  const approvedBy =
-    task.status === "done" && task.approvedBy !== null ? nameOf(task.approvedBy) : undefined;
-  const sentBack = task.status === "open" ? task.sentBack : null;
-  const failed = [markDone, approve, share].find((action) => action.isError)?.error ?? undefined;
-  const anyAction = canMarkDone || canUndo || canApprove || canShare;
+  const canEdit = mayEdit(viewer);
+  const edit = () => {
+    onOpen("edit");
+  };
 
-  if (!anyAction && doneBy === undefined && sentBack === null) return null;
   return (
-    <div className="flex flex-col gap-3">
-      {sentBack === null ? null : <SentBackNote sentBack={sentBack} />}
-      {doneBy === undefined ? null : (
-        <p className="m-0 inline-flex items-center gap-1.5 type-body text-muted-foreground">
-          <Icon
-            name={waiting ? "circle-dot" : "circle-check"}
-            size={16}
-            className={waiting ? "text-warning-foreground" : "text-success-foreground"}
-          />
-          {t(waiting ? "task.waitingHint" : "task.doneBy", { name: doneBy })}
-        </p>
-      )}
-      {approvedBy === undefined ? null : (
-        <p className="m-0 type-body-sm text-subtle-foreground">
-          {t("task.approvedBy", { name: approvedBy })}
-        </p>
-      )}
-      {anyAction ? (
-        <div className="flex flex-wrap gap-3">
-          {canApprove ? (
-            <>
-              <Button
-                iconLeft={<Icon name="check" size={14} />}
-                loading={approve.isPending}
-                onClick={() => {
-                  approve.mutate();
-                }}
-              >
-                {t("task.approve")}
-              </Button>
-              <Button
-                variant="secondary"
-                iconLeft={<Icon name="arrow-left" size={14} />}
-                onClick={() => {
-                  setSendingBack(true);
-                }}
-              >
-                {t("task.sendBack")}
-              </Button>
-            </>
-          ) : null}
+    <PageHeader
+      eyebrow={<BackLink />}
+      title={
+        <span
+          className={
+            task.status === "done"
+              ? "wrap-anywhere text-subtle-foreground line-through"
+              : "wrap-anywhere"
+          }
+        >
+          {task.title}
+        </span>
+      }
+      // Under the title rather than beside it, so a phone's narrow title row keeps the title.
+      details={
+        task.status === "waiting-for-approval" || task.private ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {task.status === "waiting-for-approval" ? <WaitingBadge /> : null}
+            {task.private ? <PrivateMark /> : null}
+          </div>
+        ) : null
+      }
+      description={task.private ? t("task.privateHint") : undefined}
+      actions={
+        <>
           {canMarkDone ? (
             <Button
               iconLeft={<Icon name="check" size={14} />}
-              loading={markDone.isPending}
-              onClick={() => {
-                markDone.mutate(true, { onSuccess: announceNextCopy });
-              }}
+              loading={actions.marking}
+              onClick={actions.markDone}
             >
               {t("task.markDone")}
             </Button>
           ) : null}
-          {canUndo ? (
-            <Button
-              variant="secondary"
-              iconLeft={<Icon name="undo-2" size={14} />}
-              loading={markDone.isPending}
-              onClick={() => {
-                markDone.mutate(false, { onSuccess: announceNextCopy });
-              }}
-            >
-              {t("task.undoDone")}
-            </Button>
+          {canEdit ? (
+            wide ? (
+              <Button
+                variant="secondary"
+                iconLeft={<Icon name="pencil" size={14} />}
+                onClick={edit}
+              >
+                {t("task.edit")}
+              </Button>
+            ) : (
+              <IconButton
+                variant="secondary"
+                label={t("task.edit")}
+                icon={<Icon name="pencil" size={16} />}
+                onClick={edit}
+              />
+            )
           ) : null}
-          {canShare ? (
-            <Button
-              variant="secondary"
-              iconLeft={<Icon name="share-2" size={14} />}
-              loading={share.isPending}
-              onClick={() => {
-                share.mutate();
-              }}
-            >
-              {t("task.share")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-      {failed === undefined ? null : <Alert tone="danger">{actionErrorText(failed, t)}</Alert>}
-      <SendBackDialog
-        task={task}
-        open={sendingBack}
-        onClose={() => {
-          setSendingBack(false);
-        }}
-      />
-    </div>
+          <TaskMenu
+            task={task}
+            viewer={viewer}
+            actions={actions}
+            onDelete={() => {
+              onOpen("delete");
+            }}
+          />
+        </>
+      }
+    />
   );
 }
 
-/** Why a Parent sent the task back, shown while it is open again. */
+/**
+ * The ⋯ menu, shown while it holds something: Share with the family for the owner of a private
+ * task, Undo done where the Approval card doesn't offer Undo itself, and Delete.
+ */
+function TaskMenu({
+  task,
+  viewer,
+  actions,
+  onDelete,
+}: {
+  readonly task: Task;
+  readonly viewer: TaskViewer;
+  readonly actions: TaskActions;
+  readonly onDelete: () => void;
+}) {
+  const { t } = useTranslation("tasks");
+  const canUndo = mayUndoDone(viewer, task) && !approvalOffersUndo(viewer, task);
+  const items: MenuItem[] = [
+    ...(mayShare(viewer, task)
+      ? [
+          {
+            label: t("task.share"),
+            icon: <Icon name="share-2" size={14} />,
+            disabled: actions.sharing,
+            onSelect: actions.share,
+          },
+        ]
+      : []),
+    ...(canUndo
+      ? [
+          {
+            label: t("task.undoDone"),
+            icon: <Icon name="undo-2" size={14} />,
+            disabled: actions.marking,
+            onSelect: actions.undoDone,
+          },
+        ]
+      : []),
+    ...(mayDelete(viewer, task)
+      ? [
+          ...(canUndo || mayShare(viewer, task) ? [{ divider: true }] : []),
+          {
+            label: t("task.delete"),
+            icon: <Icon name="trash-2" size={14} />,
+            danger: true,
+            onSelect: onDelete,
+          },
+        ]
+      : []),
+  ];
+  if (items.length === 0) return null;
+  return (
+    <Menu
+      align="end"
+      width={232}
+      items={items}
+      trigger={
+        <IconButton
+          variant="ghost"
+          label={t("task.more")}
+          icon={<Icon name="more-horizontal" size={16} />}
+        />
+      }
+    />
+  );
+}
+
+/** Whoever marked a waiting task done undoes it from its Approval card. */
+function approvalOffersUndo(viewer: TaskViewer, task: Task): boolean {
+  return (
+    task.status === "waiting-for-approval" &&
+    task.doneBy === viewer.memberId &&
+    mayUndoDone(viewer, task)
+  );
+}
+
+/**
+ * A task waiting for approval, in the info tone: who marked it done and when, and, while Rewards
+ * is on, the points approving adds. A Parent approves it or sends it back; whoever marked it done
+ * may undo it.
+ */
+function ApprovalCard({
+  task,
+  viewer,
+  actions,
+  onSendBack,
+}: {
+  readonly task: Task;
+  readonly viewer: TaskViewer;
+  readonly actions: TaskActions;
+  readonly onSendBack: () => void;
+}) {
+  const { t, i18n } = useTranslation("tasks");
+  const headingId = useId();
+  const nameOf = useMemberNameOf();
+  const rewardsOn = useModuleOn(REWARDS_MODULE_KEY);
+  const canApprove = mayApprove(viewer, task);
+  const canUndo = approvalOffersUndo(viewer, task);
+  const doneBy = task.doneBy === null ? undefined : nameOf(task.doneBy);
+  const when = task.doneAt === null ? "" : sinceText(task.doneAt, i18n.language);
+  const hint =
+    doneBy === undefined
+      ? undefined
+      : rewardsOn && task.points > 0
+        ? t("task.approveHint", { name: doneBy, when, points: task.points })
+        : t("task.doneHint", { name: doneBy, when });
+
+  return (
+    <Card className="border-info-border bg-info-subtle" bodyClassName="p-4 md:px-5">
+      <section aria-labelledby={headingId} className="flex flex-col gap-4">
+        <div className="flex items-center gap-3.5">
+          <span
+            aria-hidden="true"
+            className="grid size-10 flex-none place-items-center rounded-md bg-card text-info-foreground shadow-xs"
+          >
+            <Icon name="hourglass" size={20} />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 id={headingId} className="m-0 type-card-title text-foreground">
+              {t(canApprove ? "task.waitingForYou" : "task.waitingForParent")}
+            </h2>
+            <p className="m-0 type-body-sm text-muted-foreground">{hint}</p>
+          </div>
+        </div>
+        {canApprove || canUndo ? (
+          // Under 768px the buttons share the card's width; from 768px they line up under the
+          // words, past the 40px icon and its 14px gap.
+          <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:pl-13.5">
+            {canApprove ? (
+              <>
+                <Button
+                  variant="secondary"
+                  iconLeft={<Icon name="reply" size={14} />}
+                  onClick={onSendBack}
+                >
+                  {t("task.sendBack")}
+                </Button>
+                <Button
+                  iconLeft={<Icon name="check" size={14} />}
+                  loading={actions.approving}
+                  onClick={actions.approve}
+                >
+                  {t("task.approve")}
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="secondary"
+                iconLeft={<Icon name="undo-2" size={14} />}
+                loading={actions.marking}
+                onClick={actions.undoDone}
+                className="col-span-2 md:col-span-1"
+              >
+                {t("task.undo")}
+              </Button>
+            )}
+          </div>
+        ) : null}
+      </section>
+    </Card>
+  );
+}
+
+/** Why a Parent sent the task back, in the Approval card's place while it is open again. */
 function SentBackNote({ sentBack }: { readonly sentBack: NonNullable<Task["sentBack"]> }) {
   const { t } = useTranslation("tasks");
   const nameOf = useMemberNameOf();
@@ -393,8 +432,72 @@ function SentBackNote({ sentBack }: { readonly sentBack: NonNullable<Task["sentB
   );
 }
 
-/** Asks a Parent why the task goes back, 1–200 characters, then sends it back. */
-function SendBackDialog({
+/**
+ * Asks a Parent why the task goes back, 1–200 characters, then sends it back and says so. A form
+ * opens as one does (spec.md › Forms): a dialog from 768px, a sheet below. Rendered only while
+ * open, so it starts empty.
+ */
+function SendBackDialog({ task, onClose }: { readonly task: Task; readonly onClose: () => void }) {
+  const { t } = useTranslation("tasks");
+  const toast = useToast();
+  const rewardsOn = useModuleOn(REWARDS_MODULE_KEY);
+  const sendBack = useSendBackTask(task.id);
+  const [reason, setReason] = useState("");
+  const [checked, setChecked] = useState(false);
+  const missing = reason.trim() === "";
+
+  function submit() {
+    setChecked(true);
+    if (missing) return;
+    sendBack.mutate(reason.trim(), {
+      onSuccess: () => {
+        onClose();
+        toast.show({ tone: "success", title: t("toast.sentBack", { title: task.title }) });
+      },
+    });
+  }
+
+  return (
+    <FormDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={t("task.sendBackTitle")}
+      // While Rewards is off, no points show on the task's page.
+      description={t(
+        rewardsOn && task.points > 0 ? "task.sendBackBody" : "task.sendBackBodyNoPoints",
+        { title: task.title },
+      )}
+      primary={{ label: t("task.sendBackConfirm"), loading: sendBack.isPending }}
+      cancelLabel={t("task.cancel")}
+      closeLabel={t("task.close")}
+      error={
+        sendBack.isError ? <Alert tone="danger">{actionErrorText(sendBack.error, t)}</Alert> : null
+      }
+      onSubmit={submit}
+    >
+      <Textarea
+        label={t("task.sendBackReason")}
+        rows={3}
+        required
+        maxLength={SEND_BACK_REASON_MAX_LENGTH}
+        hint={t("task.sendBackReasonHint", { max: SEND_BACK_REASON_MAX_LENGTH })}
+        {...(checked && missing ? { error: t("task.sendBackReasonRequired") } : {})}
+        value={reason}
+        onChange={(event) => {
+          setReason(event.target.value);
+        }}
+      />
+    </FormDialog>
+  );
+}
+
+/**
+ * Delete's confirmation, which asks of a recurring task whether to delete this copy alone or the
+ * whole series, then goes back to the tasks.
+ */
+function DeleteDialog({
   task,
   open,
   onClose,
@@ -404,30 +507,29 @@ function SendBackDialog({
   readonly onClose: () => void;
 }) {
   const { t } = useTranslation("tasks");
-  const formId = useId();
-  const sendBack = useSendBackTask(task.id);
-  const [reason, setReason] = useState("");
-  const [checked, setChecked] = useState(false);
-  const missing = reason.trim() === "";
+  const navigate = useNavigate();
+  const deleteTask = useDeleteTask(task.id);
+  const recurring = task.seriesId !== null;
   const close = () => {
-    setReason("");
-    setChecked(false);
-    sendBack.reset();
+    deleteTask.reset();
     onClose();
   };
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setChecked(true);
-    if (missing || sendBack.isPending) return;
-    sendBack.mutate(reason.trim(), { onSuccess: close });
-  }
+  const remove = (scope: DeleteScope) => {
+    deleteTask.mutate(scope, {
+      onSuccess: () => {
+        void navigate({ to: tasksPath });
+      },
+    });
+  };
 
   return (
     <Dialog
       open={open}
-      title={t("task.sendBackTitle")}
-      description={t("task.sendBackBody", { title: task.title })}
+      tone="danger"
+      title={t(recurring ? "task.deleteSeriesTitle" : "task.deleteTitle")}
+      description={t(recurring ? "task.deleteSeriesBody" : "task.deleteBody", {
+        title: task.title,
+      })}
       closeLabel={t("task.close")}
       onClose={close}
       actions={
@@ -435,124 +537,152 @@ function SendBackDialog({
           <Button variant="secondary" onClick={close}>
             {t("task.cancel")}
           </Button>
-          <Button type="submit" form={formId} loading={sendBack.isPending}>
-            {t("task.sendBackConfirm")}
-          </Button>
+          {recurring ? (
+            <>
+              <Button
+                variant="danger-ghost"
+                loading={deleteTask.isPending && deleteTask.variables === "this"}
+                onClick={() => {
+                  remove("this");
+                }}
+              >
+                {t("task.deleteThis")}
+              </Button>
+              <Button
+                variant="danger"
+                loading={deleteTask.isPending && deleteTask.variables === "series"}
+                onClick={() => {
+                  remove("series");
+                }}
+              >
+                {t("task.deleteSeries")}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="danger"
+              loading={deleteTask.isPending}
+              onClick={() => {
+                remove("this");
+              }}
+            >
+              {t("task.deleteConfirm")}
+            </Button>
+          )}
         </>
       }
     >
-      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Textarea
-          label={t("task.sendBackReason")}
-          rows={3}
-          required
-          maxLength={SEND_BACK_REASON_MAX_LENGTH}
-          hint={t("task.sendBackReasonHint", { max: SEND_BACK_REASON_MAX_LENGTH })}
-          {...(checked && missing ? { error: t("task.sendBackReasonRequired") } : {})}
-          value={reason}
-          onChange={(event) => {
-            setReason(event.target.value);
-          }}
-        />
-        {sendBack.isError ? (
-          <Alert tone="danger">{actionErrorText(sendBack.error, t)}</Alert>
-        ) : null}
-      </form>
+      {deleteTask.isError ? (
+        <Alert tone="danger">{actionErrorText(deleteTask.error, t)}</Alert>
+      ) : null}
     </Dialog>
   );
 }
 
-/**
- * Tells what became of a recurring task's next copy: when marking done made one, its due date;
- * when an undo kept one, as someone had changed it, that it is still on the list.
- */
-function useAnnounceNextCopy(): (outcome: DoneOutcome) => void {
-  const { t, i18n } = useTranslation("tasks");
-  const toast = useToast();
-  const queryClient = useQueryClient();
-
-  async function announceMade(nextTaskId: string) {
-    // The copy is made all the same; without it loaded, the toast goes without its due date.
-    const next = await queryClient.fetchQuery(taskQuery(nextTaskId)).catch(() => undefined);
-    toast.show({
-      tone: "success",
-      title: t("task.nextCopyMade"),
-      description: next === undefined ? undefined : dueText(next, t, i18n.language),
-    });
-  }
-
-  return (outcome) => {
-    if (outcome.done) {
-      if (outcome.nextTaskId !== null) void announceMade(outcome.nextTaskId);
-    } else if (outcome.nextTask === "kept") {
-      toast.show({
-        tone: "info",
-        title: t("task.nextCopyKept"),
-        description: t("task.nextCopyKeptBody"),
-      });
-    }
-  };
+/** A line under the details: who made the task, marked it done or approved it. */
+function FactLine({ children }: { readonly children: ReactNode }) {
+  return <p className="m-0 type-body-sm text-subtle-foreground">{children}</p>;
 }
 
 /**
- * Whom it is for, its category, priority, due date, points while the member may use Rewards, and
- * repeat, who made it, and its description.
+ * Details: its description; whom it is for, when it is due (overdue in red), how it repeats, its
+ * points while the member may use Rewards, its category and priority; then who made it, and who
+ * marked it done and approved it.
  */
-function TaskFacts({ task }: { readonly task: Task }) {
+function TaskFacts({ task, className }: { readonly task: Task; readonly className: string }) {
   const { t, i18n } = useTranslation("tasks");
   const rewardsOn = useModuleOn(REWARDS_MODULE_KEY);
+  const today = useFamilyToday();
   const nameOf = useMemberNameOf();
+  const due = rowDue(task, today, t, i18n.language);
   const madeBy = nameOf(task.ownerId);
+  const doneBy = task.status === "done" && task.doneBy !== null ? nameOf(task.doneBy) : undefined;
+  const approvedBy =
+    task.status === "done" && task.approvedBy !== null ? nameOf(task.approvedBy) : undefined;
+  const madeOn = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(
+    new Date(task.createdAt),
+  );
 
   return (
-    <Card>
-      <div className="flex flex-col gap-4">
-        {task.description === "" ? null : (
-          <p className="m-0 type-body whitespace-pre-wrap text-foreground wrap-anywhere">
-            {task.description}
-          </p>
-        )}
-        <DescriptionList
-          items={[
-            { label: t("task.givenTo"), value: <Assignee assigneeId={task.assigneeId} /> },
-            { label: t("task.category"), value: t(`categories.${task.category}`) },
-            { label: t("task.priority"), value: <PriorityBadge priority={task.priority} /> },
-            { label: t("task.dueLabel"), value: dueText(task, t, i18n.language) },
-            ...(rewardsOn && task.points > 0
-              ? [{ label: t("task.pointsLabel"), value: <PointsMark points={task.points} /> }]
-              : []),
-            ...(task.repeat === null
-              ? []
-              : [{ label: t("task.repeatLabel"), value: <RepeatMark repeat={task.repeat} /> }]),
-          ]}
-        />
-        {madeBy === undefined ? null : (
-          <p className="m-0 type-body-sm text-subtle-foreground">
-            {t("task.madeBy", { name: madeBy })}
-          </p>
-        )}
-      </div>
-    </Card>
+    <Section title={t("task.details")} className={cn("min-w-0", className)}>
+      <Card>
+        <div className="flex flex-col gap-3">
+          {task.description === "" ? null : (
+            <p className="m-0 border-b border-solid border-border pb-3 type-body whitespace-pre-wrap text-foreground wrap-anywhere">
+              {task.description}
+            </p>
+          )}
+          <DescriptionList
+            labelWidth={96}
+            items={[
+              { label: t("task.givenTo"), value: <Assignee assigneeId={task.assigneeId} /> },
+              {
+                label: t("task.dueLabel"),
+                value:
+                  due === undefined ? (
+                    t("row.noDate")
+                  ) : (
+                    <span className={due.overdue ? "text-destructive-text" : undefined}>
+                      {due.text}
+                    </span>
+                  ),
+              },
+              ...(task.repeat === null
+                ? []
+                : [{ label: t("task.repeatLabel"), value: <RepeatMark repeat={task.repeat} /> }]),
+              ...(rewardsOn && task.points > 0
+                ? [
+                    {
+                      label: t("task.pointsLabel"),
+                      value: <PointsMark points={task.points} compact />,
+                    },
+                  ]
+                : []),
+              { label: t("task.category"), value: t(`categories.${task.category}`) },
+              { label: t("task.priority"), value: t(`priorities.${task.priority}`) },
+            ]}
+          />
+          {madeBy === undefined ? null : (
+            <FactLine>{t("task.madeBy", { name: madeBy, date: madeOn })}</FactLine>
+          )}
+          {doneBy === undefined ? null : <FactLine>{t("task.doneBy", { name: doneBy })}</FactLine>}
+          {approvedBy === undefined ? null : (
+            <FactLine>{t("task.approvedBy", { name: approvedBy })}</FactLine>
+          )}
+        </div>
+      </Card>
+    </Section>
   );
 }
 
 /** The steps to tick, by whoever may: the task's assignee, or a member with edit. */
 function Checklist({ task, viewer }: { readonly task: Task; readonly viewer: TaskViewer }) {
   const { t } = useTranslation("tasks");
-  const headingId = useId();
   const tick = useTickChecklistStep(task.id);
   const canTick = mayTickSteps(viewer, task);
+  const ticked = task.checklist.filter((step) => step.ticked).length;
+  const progress = checklistProgress(task, t);
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={headingId} className="m-0 type-section-title text-foreground">
-          {t("task.checklist")}
-        </h2>
-        <span className="type-body-sm text-subtle-foreground">{checklistProgress(task, t)}</span>
-      </div>
+    <Section
+      title={t("task.checklist")}
+      actions={
+        <span className="flex items-center gap-2.5 type-body-sm text-subtle-foreground">
+          {progress}
+          <ProgressBar
+            size="sm"
+            value={ticked}
+            max={task.checklist.length}
+            tone={ticked === task.checklist.length ? "success" : "accent"}
+            label={t("task.checklist")}
+            {...(progress === undefined ? {} : { valueText: progress })}
+            className="w-16"
+          />
+        </span>
+      }
+    >
       <Card padding="none">
-        <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col p-0">
+        <ul aria-label={t("task.checklist")} className="m-0 flex list-none flex-col p-0">
           {task.checklist.map((step) => (
             <li key={step.id} className="border-t border-solid border-border first:border-t-0">
               <Checkbox
@@ -579,6 +709,6 @@ function Checklist({ task, viewer }: { readonly task: Task; readonly viewer: Tas
         </ul>
       </Card>
       {tick.isError ? <Alert tone="danger">{actionErrorText(tick.error, t)}</Alert> : null}
-    </section>
+    </Section>
   );
 }

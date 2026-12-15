@@ -57,4 +57,13 @@ describe("Badge", () => {
     expect(classList).toContain("h-5.5");
     expect(classList).toContain("ml-1");
   });
+
+  it("shows a leading icon beside its words", () => {
+    render(
+      <Badge tone="info" icon={<svg data-testid="icon" />}>
+        Waiting
+      </Badge>,
+    );
+    expect(badgeOf("Waiting").firstElementChild).toBe(screen.getByTestId("icon"));
+  });
 });

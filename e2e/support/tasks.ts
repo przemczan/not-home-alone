@@ -26,7 +26,7 @@ export async function chooseTab(page: Page, tab: "My tasks" | "All" | "Completed
   await expect(button).toHaveAttribute("aria-selected", "true");
 }
 
-/** The card of a task on the tasks screen's current tab. */
+/** The row of a task on the tasks screen's current tab, the whole row its link. */
 export function taskCard(page: Page, title: string): Locator {
   return page.getByRole("link", { name: title });
 }
@@ -45,23 +45,31 @@ export interface NewTask {
   readonly points?: number;
 }
 
-/** Makes a task through the form, and waits for the new task's own page. */
+/**
+ * Makes a task through the form dialog over the list, waits for the list and its toast, then opens
+ * the new task's own page from the All tab, where every task the member may see shows.
+ */
 export async function makeTask(page: Page, task: NewTask): Promise<void> {
   await page.goto("/tasks/new");
-  await page.getByLabel("Title").fill(task.title);
-  if (task.givenTo !== undefined) await page.getByLabel("Given to").selectOption(task.givenTo);
-  if (task.private === true) await page.getByRole("switch", { name: "Private" }).click();
-  if (task.dueDate !== undefined) await page.getByLabel("Due date").fill(task.dueDate);
-  if (task.repeat !== undefined) await page.getByLabel("Repeat").selectOption(task.repeat);
-  if (task.points !== undefined) await page.getByLabel("Points").fill(String(task.points));
+  const form = page.getByRole("dialog", { name: "New task" });
+  await form.getByLabel("Title").fill(task.title);
+  if (task.givenTo !== undefined) await form.getByLabel("Given to").selectOption(task.givenTo);
+  if (task.private === true) await form.getByRole("switch", { name: "Private" }).click();
+  if (task.dueDate !== undefined) await form.getByLabel("Due date").fill(task.dueDate);
+  if (task.repeat !== undefined) await form.getByLabel("Repeat").selectOption(task.repeat);
+  if (task.points !== undefined) {
+    await form.getByRole("spinbutton", { name: "Points" }).fill(String(task.points));
+  }
   const steps = task.steps ?? [];
   for (const [index, step] of steps.entries()) {
-    await page.getByRole("button", { name: "Add a step" }).click();
-    await page.getByLabel(`Step ${String(index + 1)}`, { exact: true }).fill(step);
+    await form.getByRole("button", { name: "Add a step" }).click();
+    await form.getByLabel(`Step ${String(index + 1)}`, { exact: true }).fill(step);
   }
-  await page.getByRole("button", { name: "Make the task" }).click();
-  await expect(page).toHaveURL(/\/tasks\/(?!new$)[^/]+$/);
-  await expect(page.getByRole("heading", { name: task.title, level: 1 })).toBeVisible();
+  await form.getByRole("button", { name: "Make the task" }).click();
+  await expect(page.getByText(`${task.title} added.`)).toBeVisible();
+  await expect(page).toHaveURL(/\/tasks$/);
+  await chooseTab(page, "All");
+  await openTask(page, task.title);
 }
 
 /** Opens a task's page from its card on the tasks screen. */
@@ -121,10 +129,33 @@ export function wallClockMoment(day: string, time: string, timeZone: string): nu
   return asUtc - zoneOffset(first, timeZone);
 }
 
-/** How a task card and page say a day is due, in English: "Due Dec 14, 2026". */
+/** How the toast naming a repeating task's next copy says its day, in English: "Due Dec 14, 2026". */
 export function dueOn(day: string): string {
   const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
   return `Due ${new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(year, month - 1, date))}`;
+}
+
+/**
+ * How a task row and the task page's Details say a day after today is due, in English:
+ * "Mon, Dec 14", with the year only when it isn't today's.
+ */
+export function dueDay(day: string, today: string): string {
+  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
+  return new Intl.DateTimeFormat("en", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+  }).format(new Date(year, month - 1, date));
+}
+
+/** Chooses an item of the task page's ⋯ menu: Share with the family, Undo done or Delete. */
+export async function chooseFromTaskMenu(
+  page: Page,
+  item: "Share with the family" | "Undo done" | "Delete",
+): Promise<void> {
+  await page.getByRole("button", { name: "More for this task" }).click();
+  await page.getByRole("menuitem", { name: item }).click();
 }
 
 /** Opens the rewards screen, live. */
@@ -134,8 +165,8 @@ export async function openRewards(page: Page): Promise<void> {
 }
 
 /**
- * The row naming a reward or a purchase in one of the rewards screen's lists: "Rewards to buy",
- * "My purchases", "Waiting to hand over" or "Manage rewards".
+ * The card or row naming a reward or a purchase in one of the rewards screen's lists: "Rewards",
+ * "My purchases" or "Waiting to hand over".
  */
 export function rewardsRow(page: Page, list: string, name: string): Locator {
   return page.getByRole("list", { name: list }).getByRole("listitem").filter({ hasText: name });
@@ -147,13 +178,13 @@ export async function makeReward(
   reward: { name: string; cost: number },
 ): Promise<void> {
   await openRewards(page);
-  await page.getByRole("button", { name: "Add reward" }).click();
+  await page.getByRole("button", { name: "New reward" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New reward" });
   await dialog.getByLabel("Name").fill(reward.name);
-  await dialog.getByLabel("Cost in points").fill(String(reward.cost));
+  await dialog.getByLabel("Cost", { exact: true }).fill(String(reward.cost));
   await dialog.getByRole("button", { name: "Add the reward" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(rewardsRow(page, "Manage rewards", reward.name)).toBeVisible();
+  await expect(rewardsRow(page, "Rewards", reward.name)).toBeVisible();
 }
 
 /** Adds points to a member's total by hand on the Points page, as a Parent. */
@@ -162,15 +193,18 @@ export async function addPointsByHand(
   change: { member: string; points: number; reason: string },
 ): Promise<void> {
   await openLive(page, "/rewards/points");
-  await page.getByLabel("Whose history").selectOption(change.member);
+  await page
+    .getByRole("list", { name: "Whose history" })
+    .getByRole("button", { name: change.member })
+    .click();
   await page.getByRole("button", { name: "Add or take away points" }).click();
   const dialog = page.getByRole("dialog", { name: "Add or take away points" });
   await dialog.getByLabel("Points").fill(String(change.points));
   await dialog.getByLabel("Reason").fill(change.reason);
-  await dialog.getByRole("button", { name: "Save" }).click();
+  await dialog.getByRole("button", { name: `Add ${change.points} point` }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
-    page.getByRole("list", { name: "History" }).getByRole("listitem").first(),
+    page.getByRole("list", { name: "History", exact: true }).getByRole("listitem").first(),
   ).toContainText(change.reason);
 }
 
