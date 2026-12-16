@@ -30,7 +30,8 @@ app.
 - [0019-theme-and-language-per-device.md](decisions/0019-theme-and-language-per-device.md): theme per phone; language follows the profile with a per-phone override through Android's per-app language; push keeps the profile's.
 - [0020-notification-permission-in-context.md](decisions/0020-notification-permission-in-context.md): one sheet over Today after the first sign-in, then Android's dialog; after that only from Settings.
 - [0021-application-id-and-package.md](decisions/0021-application-id-and-package.md): application ID `com.notnullsoft.nothomealone` for both flavors, `.debug` on debug builds, and the package `com.nothomealone`.
-- [0022-sign-in-link-on-the-publishers-domain.md](decisions/0022-sign-in-link-on-the-publishers-domain.md): the sign-in code returns on the verified App Link `https://notnullsoft.pl/nothomealone/app-sign-in`, one source and a test, a shared debug key, `assetlinks.json` published by hand.
+- [0022-sign-in-link-on-the-publishers-domain.md](decisions/0022-sign-in-link-on-the-publishers-domain.md): the sign-in code returns on the verified App Link `https://notnullsoft.pl/nothomealone/app-sign-in`, one source and a test, a shared debug key, `assetlinks.json` published by hand. Superseded by 0023.
+- [0023-sign-in-link-on-the-apps-own-scheme.md](decisions/0023-sign-in-link-on-the-apps-own-scheme.md): the sign-in code returns on the app's own scheme `com.notnullsoft.nothomealone:/app-sign-in`, with no domain to verify, so sign-in works with any server; PKCE keeps a caught code useless.
 
 ## Research
 

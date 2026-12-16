@@ -43,9 +43,11 @@ published app.
   the release fingerprints, and `com.notnullsoft.nothomealone.debug` with the
   committed debug key `apps/mobile/androidApp/debug.keystore`) and one Web
   client. The app passes the Web client's ID as `serverClientId`, so it is the
-  token's `aud`. Every server trusts that one audience. This follows the
+  token's `aud`. Every server trusts that one audience. This followed the
   publisher's-domain pattern of
-  [mobile-app 0022](../../mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md).
+  [mobile-app 0022](../../mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md),
+  since replaced for the browser sign-in by the app's own scheme
+  ([mobile-app 0023](../../mobile-app/decisions/0023-sign-in-link-on-the-apps-own-scheme.md)).
 - **(Issuer, subject) still matches.** Google's `sub` is the same for an
   account across every client of every project; it is not pairwise. A link a
   member made in the browser through the family's own Google web client
@@ -74,7 +76,9 @@ published app.
 
 ## Reasons
 
-- No browser round trip, and it works while the App Link is unverified.
+- No browser round trip. It also worked while the App Link was unverified,
+  before [mobile-app 0023](../../mobile-app/decisions/0023-sign-in-link-on-the-apps-own-scheme.md)
+  made the browser sign-in return to the app from any server.
 - The server trusts one audience it knows, so no family has to touch Google
   Cloud for the app.
 - Matching on (issuer, subject) keeps the rule of 0002: no email matching, no

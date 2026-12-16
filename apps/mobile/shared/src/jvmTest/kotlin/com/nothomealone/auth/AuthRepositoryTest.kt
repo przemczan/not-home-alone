@@ -561,6 +561,6 @@ class AuthRepositoryTest {
         }
 
     private companion object {
-        const val REDIRECT = "https://notnullsoft.pl/nothomealone/app-sign-in"
+        const val REDIRECT = "com.notnullsoft.nothomealone:/app-sign-in"
     }
 }

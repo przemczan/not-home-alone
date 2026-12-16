@@ -3,6 +3,7 @@ import {
   appSessionSchema,
   appSignInRedirectUris,
   EVENTS_PATH,
+  issuedAppSignInCodeSchema,
   problemSchema,
   problemTypes,
   sessionSchema,
@@ -97,25 +98,20 @@ function appRequest(): { verifier: string; challenge: string; state: string; pat
 
 /**
  * Presses Continue on the sign-in page and answers the app link's code and state, as the system
- * browser would hand them to the app. The link's host is the publisher's, which no test reaches:
- * the request is caught and answered here.
+ * browser would hand them to the app. The link is on the app's own scheme, which only Android
+ * opens, so it is read from the server's answer the page sends the browser to.
  */
 async function confirmInBrowser(
   page: Page,
   path: string,
 ): Promise<{ code: string; state: string }> {
-  let link: URL | undefined;
-  await page.route("https://notnullsoft.pl/**", async (route) => {
-    link = new URL(route.request().url());
-    await route.fulfill({ status: 200, contentType: "text/plain", body: "The app opens here." });
-  });
   await page.goto(path);
+  const answer = page.waitForResponse("**/api/v1/app-sign-in/codes");
   await page.getByRole("button", { name: "Kontynuuj" }).click();
-  await expect.poll(() => link?.href).toContain(appLink);
-  const code = link?.searchParams.get("code") ?? "";
-  const state = link?.searchParams.get("state") ?? "";
-  expect(link?.origin + (link?.pathname ?? "")).toBe(appLink);
-  return { code, state };
+  const issued = issuedAppSignInCodeSchema.parse(await (await answer).json());
+  const link = new URL(issued.redirectTo);
+  expect(`${link.protocol}${link.pathname}`).toBe(appLink);
+  return { code: link.searchParams.get("code") ?? "", state: link.searchParams.get("state") ?? "" };
 }
 
 function swap(

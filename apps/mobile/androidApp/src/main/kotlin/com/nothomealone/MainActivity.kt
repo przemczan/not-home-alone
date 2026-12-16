@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // singleTask: the sign-in code's return closes the Custom Tab on top and reaches this activity here,
-    // with the pending sign-in it saved (docs/mobile-app/decisions/0022).
+    // with the pending sign-in it saved (docs/mobile-app/decisions/0023).
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         deliverAppLink(intent)

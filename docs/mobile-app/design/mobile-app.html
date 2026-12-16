@@ -781,7 +781,7 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
   <div class="screen-b"><div class="pair"></div><aside class="note">
     <p class="tags"><span>Custom Tab</span><span>System back</span></p>
     <p>This tab is the browser's, not ours. The browser draws its toolbar (the app only passes its surface colour), the page title, the domain with its lock and the browser's own menu. The page is the web's sign-in page exactly as a member sees it in a browser, with SSO buttons when an admin set up providers and the second-factor step after it.</p>
-    <p>Our app resumes when the server sends the one-time code back through the app's verified link, then shows 1.5. The X, or system back on the first page, closes the tab and returns to 1.3 with nothing changed. Proposed for the web: leave out “This is a shared device” when the app started the sign-in, as the app's session is the phone's own.</p>
+    <p>Our app resumes when the server sends the one-time code back through the app's own link (decision 0023), then shows 1.5. The X, or system back on the first page, closes the tab and returns to 1.3 with nothing changed. Proposed for the web: leave out “This is a shared device” when the app started the sign-in, as the app's session is the phone's own.</p>
     <p class="docs">Implements <a href="../../accounts-and-access/decisions/0016-mobile-app-sign-in.md">accounts 0016</a>, <a href="../../accounts-and-access/decisions/0001-sign-in-methods.md">accounts 0001</a>, <a href="../../architecture/decisions/0007-mobile-app-authentication.md">architecture 0007</a>.</p>
   </aside></div>
   <template><div class="app">

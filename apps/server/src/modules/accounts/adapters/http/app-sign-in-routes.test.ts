@@ -209,21 +209,32 @@ describe("issuing an app sign-in code", () => {
     expect(auditEntries(family, "app-sign-in.code-issued")).toEqual([]);
   });
 
-  it("issues codes with the server's own list only to the app's link on the publisher's domain", async () => {
-    expect(appSignInRedirectUris).toEqual(["https://notnullsoft.pl/nothomealone/app-sign-in"]);
+  it("issues codes with the server's own list only to the link on the app's own scheme", async () => {
+    const appLink = "com.notnullsoft.nothomealone:/app-sign-in";
+    expect(appSignInRedirectUris).toEqual([appLink]);
     await useFamily({ allowedAppRedirectUris: appSignInRedirectUris });
     const mum = await family.makeSignedInMember({ role: "parent" });
 
-    const response = await issueCode(mum, {
-      redirectUri: "https://notnullsoft.pl/nothomealone/app-sign-in",
-    });
+    const response = await issueCode(mum, { redirectUri: appLink });
     expect(response.statusCode, response.body).toBe(200);
     const link = new URL(response.json<{ redirectTo: string }>().redirectTo);
-    expect(`${link.origin}${link.pathname}`).toBe(
-      "https://notnullsoft.pl/nothomealone/app-sign-in",
-    );
+    expect(`${link.protocol}${link.pathname}`).toBe(appLink);
+    expect(link.searchParams.get("state")).toBe(STATE);
+    const swapped = await exchange(link.searchParams.get("code") ?? "", { redirectUri: appLink });
+    expect(swapped.statusCode, swapped.body).toBe(200);
 
-    expectProblem(await issueCode(mum), 400, problemTypes.appSignInRedirectInvalid);
+    for (const redirectUri of [
+      TEST_APP_REDIRECT_URI,
+      "com.notnullsoft.nothomealone:/other",
+      "com.example.other:/app-sign-in",
+      "https://notnullsoft.pl/nothomealone/app-sign-in",
+    ]) {
+      expectProblem(
+        await issueCode(mum, { redirectUri }),
+        400,
+        problemTypes.appSignInRedirectInvalid,
+      );
+    }
     expect(codeCount()).toBe(1);
   });
 

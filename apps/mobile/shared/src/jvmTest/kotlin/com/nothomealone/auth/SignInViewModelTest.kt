@@ -217,7 +217,7 @@ class SignInViewModelTest {
             val model = viewModel()
             model.onSignIn()
 
-            inbox.deliver("https://notnullsoft.pl/nothomealone/elsewhere")
+            inbox.deliver("com.notnullsoft.nothomealone:/elsewhere")
 
             assertEquals(SignInStep.Ready, model.step)
         }

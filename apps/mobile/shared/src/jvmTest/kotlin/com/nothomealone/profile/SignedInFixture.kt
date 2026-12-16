@@ -96,7 +96,7 @@ class SignedInFixture(
                         directory.resolve("settings-${UUID.randomUUID()}.preferences_pb").toString().toPath()
                     },
                 ),
-            redirectUri = "https://notnullsoft.pl/nothomealone/app-sign-in",
+            redirectUri = "com.notnullsoft.nothomealone:/app-sign-in",
             signOutCleaners = { listOf(tokens, SignOutCleaner { }) },
             queuedChangesCounters = { counters },
         )

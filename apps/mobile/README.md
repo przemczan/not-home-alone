@@ -57,15 +57,19 @@ stale:
   `pnpm mobile:screenshots` and review the images. `mobile:check` fails on a
   difference.
 
-## Debug key and app links
+## Debug key and the sign-in link
 
 `androidApp/debug.keystore` is committed on purpose: the debug build type
 signs with it, so every developer's debug build has the same fingerprint,
-which `app-links/assetlinks.json` lists. It is public and signs debug builds
-only. `app-links/` holds that file and the steps to publish it at
-`https://notnullsoft.pl/.well-known/assetlinks.json`, which the sign-in link
-needs ([app-links/README.md](app-links/README.md),
-[0022](../../docs/mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md)).
+which phone Google account sign-in registers with Google
+([google-sign-in/README.md](google-sign-in/README.md)). It is public and signs
+debug builds only.
+
+The sign-in code returns on `com.notnullsoft.nothomealone:/app-sign-in`, the
+app's own scheme, so it needs no web domain and nothing published for it
+([0023](../../docs/mobile-app/decisions/0023-sign-in-link-on-the-apps-own-scheme.md)).
+To check it on a phone, enter a server's address, sign in in the browser, and
+see the browser hand the code back to the app.
 
 ## Flavors
 

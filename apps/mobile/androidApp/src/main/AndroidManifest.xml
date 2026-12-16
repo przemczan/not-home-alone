@@ -32,17 +32,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!--
-                The sign-in code's return, a verified App Link. Host and path come from the
-                nha.appSignInRedirectUri Gradle property only (docs/mobile-app/decisions/0022).
+                The sign-in code's return, on the app's own scheme, which needs no domain to verify.
+                The scheme comes from the nha.appSignInRedirectUri Gradle property only; Android
+                ignores paths without a host, so AppSignIn checks the path (docs/mobile-app/decisions/0023).
             -->
-            <intent-filter android:autoVerify="true">
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="https"
-                    android:host="${appSignInHost}"
-                    android:pathPrefix="${appSignInPath}" />
+                <data android:scheme="${appSignInScheme}" />
             </intent-filter>
         </activity>
 

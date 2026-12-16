@@ -133,11 +133,11 @@ integration sessions. Each fact links its ADR.
     started and is audited.
   - **The app link:** the allowed app-link list (`appSignInRedirectUris` in
     `packages/contracts`) holds only
-    `https://notnullsoft.pl/nothomealone/app-sign-in`, a verified Android App
-    Link on the publisher's domain; every other link is refused with
-    `app-sign-in-redirect-invalid`. There is no setting or environment
-    variable for it
-    ([mobile-app 0022](../mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md)).
+    `com.notnullsoft.nothomealone:/app-sign-in`, on the app's own private-use
+    scheme, so it opens the app from any family's server with no domain to
+    verify; every other link is refused with `app-sign-in-redirect-invalid`.
+    There is no setting or environment variable for it
+    ([mobile-app 0023](../mobile-app/decisions/0023-sign-in-link-on-the-apps-own-scheme.md)).
   - **Phone Google account** ([0026](decisions/0026-phone-google-account-sign-in.md)):
     on the Play build the app also signs in without the browser. Android's
     account picker gives a Google ID token; the app posts it with a

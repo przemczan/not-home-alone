@@ -18,9 +18,9 @@ kotlin {
 }
 
 // The app link's one source in the app: the manifest's intent filter and the redirect_uri sent to the
-// server both come from it (docs/mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md).
+// server both come from it (docs/mobile-app/decisions/0023-sign-in-link-on-the-apps-own-scheme.md).
 val appSignInRedirectUri = providers.gradleProperty("nha.appSignInRedirectUri").get()
-val appSignInLink = URI(appSignInRedirectUri)
+val appSignInScheme = URI(appSignInRedirectUri).scheme
 val appDownloadPage = providers.gradleProperty("nha.appDownloadPage").get()
 // The publisher's Google Web client ID, which phone Google account sign-in asks ID tokens for; empty turns
 // it off (apps/mobile/google-sign-in/README.md).
@@ -45,14 +45,14 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        manifestPlaceholders["appSignInHost"] = appSignInLink.host
-        manifestPlaceholders["appSignInPath"] = appSignInLink.path
+        manifestPlaceholders["appSignInScheme"] = appSignInScheme
         buildConfigField("String", "APP_SIGN_IN_REDIRECT_URI", "\"$appSignInRedirectUri\"")
         buildConfigField("String", "APP_DOWNLOAD_PAGE", "\"$appDownloadPage\"")
     }
 
-    // One debug key for everyone, so the debug build's fingerprint in app-links/assetlinks.json verifies
-    // the app link on every developer's phone (docs/mobile-app/decisions/0022).
+    // One debug key for everyone, so the debug build has the same fingerprint on every developer's phone,
+    // which the Google Android client of phone Google account sign-in is registered with
+    // (apps/mobile/google-sign-in/README.md).
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
