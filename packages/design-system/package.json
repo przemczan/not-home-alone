@@ -19,6 +19,8 @@
     "tokens": "node scripts/build-tokens.ts",
     "tokens:check": "node scripts/build-tokens.ts --check",
     "brand-icons": "node scripts/render-brand-icons.ts",
+    "mobile-icons": "node scripts/build-mobile-icons.ts",
+    "mobile-icons:check": "node scripts/build-mobile-icons.ts --check",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -55,6 +57,7 @@
     "prettier": "3.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tailwindcss": "4.3.5"
+    "tailwindcss": "4.3.5",
+    "wawoff2": "2.0.1"
   }
 }

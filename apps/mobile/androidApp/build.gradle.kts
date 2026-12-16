@@ -74,29 +74,28 @@ dependencies {
     implementation(libs.compose.ui)
 }
 
-/**
- * Fails when the F-Droid build's runtime classpath holds a non-free Google library
- * (docs/mobile-app/decisions/0011).
- */
-abstract class CheckFdroidClasspath : DefaultTask() {
+/** Fails when a runtime classpath holds a module of a forbidden group, with [problem] as the message. */
+abstract class CheckClasspath : DefaultTask() {
     @get:Input
-    abstract val runtimeClasspath: Property<ResolvedComponentResult>
+    abstract val runtimeClasspaths: ListProperty<ResolvedComponentResult>
 
     @get:Input
     abstract val forbiddenGroups: ListProperty<String>
+
+    @get:Input
+    abstract val problem: Property<String>
 
     @TaskAction
     fun check() {
         val groups = forbiddenGroups.get()
         val forbidden =
-            modulesOf(runtimeClasspath.get())
+            runtimeClasspaths
+                .get()
+                .flatMap(::modulesOf)
                 .filter { module -> groups.any { module.startsWith("$it:") || module.startsWith("$it.") } }
-                .sorted()
+                .toSortedSet()
         if (forbidden.isNotEmpty()) {
-            throw GradleException(
-                "The F-Droid build must not hold Google's non-free libraries; move them to the play flavor:\n" +
-                    forbidden.joinToString("\n"),
-            )
+            throw GradleException("${problem.get()}:\n" + forbidden.joinToString("\n"))
         }
     }
 
@@ -114,12 +113,14 @@ abstract class CheckFdroidClasspath : DefaultTask() {
     }
 }
 
-tasks.register<CheckFdroidClasspath>("checkFdroidClasspath") {
+fun runtimeClasspathOf(configuration: String): Provider<ResolvedComponentResult> =
+    configurations.named(configuration).flatMap { it.incoming.resolutionResult.rootComponent }
+
+// docs/mobile-app/decisions/0011
+tasks.register<CheckClasspath>("checkFdroidClasspath") {
     group = "verification"
     description = "Fails when the F-Droid build's runtime classpath holds a non-free Google library."
-    runtimeClasspath.set(
-        configurations.named("fdroidReleaseRuntimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent },
-    )
+    runtimeClasspaths.add(runtimeClasspathOf("fdroidReleaseRuntimeClasspath"))
     forbiddenGroups.set(
         listOf(
             "com.google.android.gms",
@@ -131,6 +132,28 @@ tasks.register<CheckFdroidClasspath>("checkFdroidClasspath") {
             "com.google.android.libraries",
         ),
     )
+    problem.set("The F-Droid build must not hold Google's non-free libraries; move them to the play flavor")
+}
+
+// docs/mobile-app/decisions/0002: every component is ours, on Compose Unstyled and Foundation.
+tasks.register<CheckClasspath>("checkNoMaterial") {
+    group = "verification"
+    description = "Fails when a build of the app holds a Material library."
+    listOf("play", "fdroid").forEach { flavor ->
+        listOf("Debug", "Release").forEach { buildType ->
+            runtimeClasspaths.add(runtimeClasspathOf("$flavor${buildType}RuntimeClasspath"))
+        }
+    }
+    forbiddenGroups.set(
+        listOf(
+            "org.jetbrains.compose.material",
+            "org.jetbrains.compose.material3",
+            "androidx.compose.material",
+            "androidx.compose.material3",
+            "com.google.android.material",
+        ),
+    )
+    problem.set("The app must not hold Material; build the component on Compose Unstyled or Foundation")
 }
 
 // ktlint checks the hand-written sources only, not what Compose resources, KSP and AGP generate into build/.

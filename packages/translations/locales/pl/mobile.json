@@ -1,0 +1,148 @@
+{
+  "catalogue": {
+    "title": "Komponenty",
+    "open": "Katalog komponentów",
+    "button": {
+      "save": "Zapisz",
+      "signIn": "Zaloguj się w przeglądarce",
+      "cancel": "Anuluj",
+      "notNow": "Nie teraz",
+      "delete": "Usuń",
+      "send": "Wyślij",
+      "add": "Dodaj pozycję"
+    },
+    "iconButton": {
+      "back": "Wstecz",
+      "search": "Szukaj",
+      "more": "Więcej opcji",
+      "send": "Wyślij"
+    },
+    "fab": {
+      "newList": "Nowa lista"
+    },
+    "badge": {
+      "shared": "Wspólne",
+      "inFourDays": "Za 4 dni",
+      "approved": "Zatwierdzone",
+      "waiting": "Oczekuje",
+      "overdue": "Po terminie",
+      "thisDevice": "To urządzenie"
+    },
+    "avatar": {
+      "anna": "Anna Nowak",
+      "tomek": "Tomek Nowak",
+      "jan": "Jan Nowak",
+      "ola": "Ola Nowak"
+    },
+    "card": {
+      "title": "Ten tydzień",
+      "seeAll": "Zobacz wszystko",
+      "body": "Trzy wydarzenia i dwa zadania.",
+      "raised": "Uniesiona karta",
+      "tappable": "Karta, którą można dotknąć"
+    },
+    "listRow": {
+      "weeklyShop": "Cotygodniowe zakupy",
+      "toBuy": "7 do kupienia",
+      "theme": "Motyw",
+      "auto": "Automatyczny",
+      "lastSynced": "Ostatnia synchronizacja",
+      "time": "08:30",
+      "selected": "Kalendarz rodzinny",
+      "selectedSupporting": "Widoczny na ekranie głównym"
+    },
+    "input": {
+      "search": "Szukaj list",
+      "prefix": "https://",
+      "address": "home.nowak.family",
+      "addressLabel": "Adres serwera",
+      "invalidAddress": "home.nowak.fam",
+      "invalidAddressLabel": "Adres serwera z błędem",
+      "email": "anna@nowak.family",
+      "emailLabel": "E-mail",
+      "disabled": "Niedostępne offline"
+    },
+    "field": {
+      "serverAddress": "Adres serwera",
+      "address": "home.nowak.family",
+      "hint": "Zapytaj osobę, która skonfigurowała NotHomeAlone dla Twojej rodziny.",
+      "invalidAddress": "home.nowak.fam",
+      "error": "Nie można połączyć się z home.nowak.fam. Sprawdź adres i połączenie."
+    },
+    "switch": {
+      "notifications": "Powiadomienia",
+      "quietHours": "Godziny ciszy",
+      "mobileData": "Synchronizuj przez dane komórkowe",
+      "location": "Udostępniaj moją lokalizację",
+      "darkTheme": "Ciemny motyw"
+    },
+    "checkbox": {
+      "milk": "Mleko",
+      "bread": "Chleb",
+      "eggs": "Jajka",
+      "butter": "Masło",
+      "doneByJan": "Zrobione przez Jana",
+      "unlabelled": "Jabłka"
+    },
+    "radio": {
+      "repeat": "Powtarzaj",
+      "never": "Nigdy",
+      "daily": "Codziennie",
+      "weekly": "Co tydzień",
+      "remindMe": "Przypomnij mi",
+      "atTime": "O czasie",
+      "dayBefore": "Dzień wcześniej"
+    },
+    "segmentedControl": {
+      "my": "Moje",
+      "all": "Wszystkie",
+      "completed": "Ukończone"
+    },
+    "chip": {
+      "dairy": "Nabiał",
+      "bakery": "Pieczywo",
+      "ola": "Ola",
+      "fruit": "Owoce"
+    },
+    "sections": {
+      "button": "Przycisk",
+      "iconButton": "Przycisk z ikoną",
+      "fab": "Pływający przycisk akcji",
+      "input": "Pole tekstowe",
+      "field": "Pole formularza",
+      "switch": "Przełącznik",
+      "checkbox": "Pole wyboru",
+      "radio": "Przycisk opcji",
+      "segmentedControl": "Przełącznik segmentowy",
+      "chip": "Żeton",
+      "badge": "Plakietka",
+      "count": "Licznik",
+      "dot": "Kropka",
+      "avatar": "Awatar",
+      "avatarStack": "Stos awatarów",
+      "card": "Karta",
+      "listRow": "Wiersz listy"
+    },
+    "theme": {
+      "label": "Motyw",
+      "auto": "Automatyczny",
+      "light": "Jasny",
+      "dark": "Ciemny"
+    }
+  },
+  "components": {
+    "input": {
+      "invalid": "Sprawdź to pole"
+    },
+    "count": {
+      "overMax": "{{max}}+"
+    },
+    "avatarStack": {
+      "overflow": "+{{number}}",
+      "andMore_one": "{{names}} i jeszcze {{count}} osoba",
+      "andMore_few": "{{names}} i jeszcze {{count}} osoby",
+      "andMore_many": "{{names}} i jeszcze {{count}} osób",
+      "andMore_other": "{{names}} i jeszcze {{count}} osoby"
+    }
+  }
+}

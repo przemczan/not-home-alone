@@ -1,0 +1,146 @@
+{
+  "catalogue": {
+    "title": "Components",
+    "open": "Component catalogue",
+    "button": {
+      "save": "Save",
+      "signIn": "Sign in in your browser",
+      "cancel": "Cancel",
+      "notNow": "Not now",
+      "delete": "Delete",
+      "send": "Send",
+      "add": "Add item"
+    },
+    "iconButton": {
+      "back": "Back",
+      "search": "Search",
+      "more": "More options",
+      "send": "Send"
+    },
+    "fab": {
+      "newList": "New list"
+    },
+    "badge": {
+      "shared": "Shared",
+      "inFourDays": "In 4 days",
+      "approved": "Approved",
+      "waiting": "Waiting",
+      "overdue": "Overdue",
+      "thisDevice": "This device"
+    },
+    "avatar": {
+      "anna": "Anna Nowak",
+      "tomek": "Tomek Nowak",
+      "jan": "Jan Nowak",
+      "ola": "Ola Nowak"
+    },
+    "card": {
+      "title": "This week",
+      "seeAll": "See all",
+      "body": "Three events and two tasks.",
+      "raised": "A raised card",
+      "tappable": "A card you can tap"
+    },
+    "listRow": {
+      "weeklyShop": "Weekly shop",
+      "toBuy": "7 to buy",
+      "theme": "Theme",
+      "auto": "Auto",
+      "lastSynced": "Last synced",
+      "time": "08:30",
+      "selected": "Family calendar",
+      "selectedSupporting": "Shown on the home screen"
+    },
+    "input": {
+      "search": "Search lists",
+      "prefix": "https://",
+      "address": "home.nowak.family",
+      "addressLabel": "Server address",
+      "invalidAddress": "home.nowak.fam",
+      "invalidAddressLabel": "Server address with an error",
+      "email": "anna@nowak.family",
+      "emailLabel": "Email",
+      "disabled": "Not available offline"
+    },
+    "field": {
+      "serverAddress": "Server address",
+      "address": "home.nowak.family",
+      "hint": "Ask whoever set up NotHomeAlone for your family.",
+      "invalidAddress": "home.nowak.fam",
+      "error": "Can't reach home.nowak.fam. Check the address and your connection."
+    },
+    "switch": {
+      "notifications": "Notifications",
+      "quietHours": "Quiet hours",
+      "mobileData": "Sync over mobile data",
+      "location": "Share my location",
+      "darkTheme": "Dark theme"
+    },
+    "checkbox": {
+      "milk": "Milk",
+      "bread": "Bread",
+      "eggs": "Eggs",
+      "butter": "Butter",
+      "doneByJan": "Done by Jan",
+      "unlabelled": "Apples"
+    },
+    "radio": {
+      "repeat": "Repeat",
+      "never": "Never",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "remindMe": "Remind me",
+      "atTime": "At the time",
+      "dayBefore": "A day before"
+    },
+    "segmentedControl": {
+      "my": "My",
+      "all": "All",
+      "completed": "Completed"
+    },
+    "chip": {
+      "dairy": "Dairy",
+      "bakery": "Bakery",
+      "ola": "Ola",
+      "fruit": "Fruit"
+    },
+    "sections": {
+      "button": "Button",
+      "iconButton": "Icon button",
+      "fab": "Floating action button",
+      "input": "Input",
+      "field": "Field",
+      "switch": "Switch",
+      "checkbox": "Checkbox",
+      "radio": "Radio",
+      "segmentedControl": "Segmented control",
+      "chip": "Chip",
+      "badge": "Badge",
+      "count": "Count",
+      "dot": "Dot",
+      "avatar": "Avatar",
+      "avatarStack": "Avatar stack",
+      "card": "Card",
+      "listRow": "List row"
+    },
+    "theme": {
+      "label": "Theme",
+      "auto": "Auto",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
+  "components": {
+    "input": {
+      "invalid": "Check this field"
+    },
+    "count": {
+      "overMax": "{{max}}+"
+    },
+    "avatarStack": {
+      "overflow": "+{{number}}",
+      "andMore_one": "{{names}} and {{count}} more",
+      "andMore_other": "{{names}} and {{count}} more"
+    }
+  }
+}

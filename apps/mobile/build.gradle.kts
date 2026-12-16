@@ -17,7 +17,7 @@ plugins {
 // What `pnpm mobile:check` runs (docs/mobile-app/decisions/0010-testing.md).
 tasks.register("mobileCheck") {
     group = "verification"
-    description = "Runs ktlint, every test, the API client's stale check and the F-Droid classpath check."
+    description = "Runs ktlint, every test, the API client's stale check and the classpath checks."
     dependsOn(
         ":shared:lintKotlin",
         ":shared:allTests",
@@ -25,6 +25,7 @@ tasks.register("mobileCheck") {
         ":api-client:checkApiClient",
         ":androidApp:lintKotlin",
         ":androidApp:checkFdroidClasspath",
+        ":androidApp:checkNoMaterial",
     )
 }
 

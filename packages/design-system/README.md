@@ -30,7 +30,8 @@ product's name (`@nothomealone/design-system/brand/product-name`) and the token 
 (`@nothomealone/design-system/tokens/source`, which reads them with Node).
 
 Tokens live in `tokens/tokens.json`; after editing it, run `pnpm tokens` here to regenerate `src/tokens.css`, `src/theme.css` and the token reference below.
-`pnpm tokens:check` fails when they drift.
+It also writes the phone's `apps/mobile/shared/src/commonMain/kotlin/com/nothomealone/ui/theme/Tokens.kt` (`scripts/kotlin-mapping.ts` says how each token reaches Kotlin, or why it doesn't) and decodes the Geist fonts to `composeResources/font/geist.ttf` and `geist_mono.ttf` beside it, with `OFL.txt`.
+`pnpm tokens:check` fails when any of them drifts.
 
 ## CONTENT FUNDAMENTALS
 
@@ -349,14 +350,22 @@ A missing component is added here, never styled ad hoc in a screen.
 | `--nha-space-1`           | `4px`                | The 4px base step every spacing value is built on.                                                    | `--spacing`                                            |
 | `--nha-space-1-5`         | `6px`                | 6px: the low end of padding inside controls (6–12px).                                                 | – A multiple of --spacing (space-1): `p-5` is space-5. |
 | `--nha-space-2`           | `8px`                | 8px: the gap between controls.                                                                        | – A multiple of --spacing (space-1): `p-5` is space-5. |
+| `--nha-space-2-5`         | `10px`               | 10px step: the gap beside an input's icon, a member swatch.                                           | – A multiple of --spacing (space-1): `p-5` is space-5. |
 | `--nha-space-3`           | `12px`               | 12px: the high end of padding inside controls.                                                        | – A multiple of --spacing (space-1): `p-5` is space-5. |
+| `--nha-space-3-5`         | `14px`               | 14px step: the side padding of inputs, chips and ghost buttons; a badge's icon.                       | – A multiple of --spacing (space-1): `p-5` is space-5. |
 | `--nha-space-4`           | `16px`               | Between cards.                                                                                        | – A multiple of --spacing (space-1): `p-5` is space-5. |
+| `--nha-space-4-5`         | `18px`               | 18px step: an icon inside a chip or a round checkbox.                                                 | – A multiple of --spacing (space-1): `p-5` is space-5. |
 | `--nha-space-5`           | `20px`               | Card padding (card-padding).                                                                          | – A multiple of --spacing (space-1): `p-5` is space-5. |
 | `--nha-space-6`           | `24px`               | Page padding (page-padding).                                                                          | – A multiple of --spacing (space-1): `p-5` is space-5. |
+| `--nha-space-7`           | `28px`               | 28px step: the phone's round checkbox.                                                                | – A multiple of --spacing (space-1): `p-5` is space-5. |
 | `--nha-space-8`           | `32px`               | 32px step.                                                                                            | – A multiple of --spacing (space-1): `p-5` is space-5. |
 | `--nha-space-10`          | `40px`               | 40px step.                                                                                            | – A multiple of --spacing (space-1): `p-5` is space-5. |
-| `--nha-space-12`          | `48px`               | 48px step.                                                                                            | – A multiple of --spacing (space-1): `p-5` is space-5. |
+| `--nha-space-12`          | `48px`               | 48px step: the phone's smallest touch target (mobile-app 0014).                                       | – A multiple of --spacing (space-1): `p-5` is space-5. |
+| `--nha-space-13`          | `52px`               | 52px step: the phone's switch track.                                                                  | – A multiple of --spacing (space-1): `p-5` is space-5. |
+| `--nha-space-14`          | `56px`               | 56px step: the phone's list row and floating action button (mobile-app 0014).                         | – A multiple of --spacing (space-1): `p-5` is space-5. |
 | `--nha-space-16`          | `64px`               | 64px step.                                                                                            | – A multiple of --spacing (space-1): `p-5` is space-5. |
+| `--nha-space-18`          | `72px`               | 72px step: the phone's two-line list row (mobile-app 0014).                                           | – A multiple of --spacing (space-1): `p-5` is space-5. |
+| `--nha-space-24`          | `96px`               | 96px step: the phone's largest avatar.                                                                | – A multiple of --spacing (space-1): `p-5` is space-5. |
 | `--nha-control-md`        | `44px`               | Default control height and the smallest touch target: buttons, inputs, selects, the hit-area utility. | `--spacing-control-md`                                 |
 | `--nha-control-lg`        | `48px`               | Large control height.                                                                                 | `--spacing-control-lg`                                 |
 | `--nha-row-default`       | `44px`               | Default row height: tables, lists, menus.                                                             | `--spacing-row`                                        |

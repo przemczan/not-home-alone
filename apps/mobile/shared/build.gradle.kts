@@ -38,6 +38,8 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
+            implementation(libs.compose.ui.tooling.preview)
+            implementation(libs.compose.unstyled)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.androidx.navigation.compose)
             // initKoin and the modules are Koin types the app module calls.
@@ -86,6 +88,20 @@ compose.resources {
 
 room3 {
     schemaDirectory("$projectDir/schemas")
+}
+
+// The groups docs/mobile-app/decisions/0002 keeps off every classpath. Compose Desktop's test runtime
+// (compose.desktop.currentOs) brings Material along; nothing of ours uses it.
+val materialGroups =
+    listOf(
+        "org.jetbrains.compose.material",
+        "org.jetbrains.compose.material3",
+        "androidx.compose.material",
+        "androidx.compose.material3",
+        "com.google.android.material",
+    )
+configurations.configureEach {
+    materialGroups.forEach { exclude(group = it) }
 }
 
 dependencies {

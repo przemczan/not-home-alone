@@ -2,7 +2,16 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { exposures, outputs, renderThemeCss, staleOutputs } from "./build-tokens.ts";
+import {
+  exposures,
+  kotlinHeader,
+  kotlinMappings,
+  outputs,
+  renderThemeCss,
+  renderTokensKt,
+  staleOutputs,
+} from "./build-tokens.ts";
+import { kotlinMappingOf, type KotlinMapping } from "./kotlin-mapping.ts";
 import { exposureOf, type Exposure } from "./theme-mapping.ts";
 import { allTokens, loadTokenSource, typeStyles } from "./token-source.ts";
 
@@ -70,17 +79,32 @@ function isMapped(exposure: Exposure): boolean {
   return exposure.reason.trim() !== "";
 }
 
-/** Reads the repository's files, with one change in tokens.css: a renamed variable. */
-function drifted(path: string): string {
-  const text = readFileSync(path, "utf8");
-  return path.endsWith("tokens.css")
-    ? text.replace("--nha-indicator:", "--nha-indicator-drifted:")
-    : text;
+/** A Kotlin property with a valid owner and name, or not mapped with a reason. */
+function isMappedToKotlin(mapping: KotlinMapping): boolean {
+  if (mapping.kind === "kotlin")
+    return (
+      /^Nha[A-Za-z]+$/.test(mapping.owner) &&
+      /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*$/.test(mapping.property)
+    );
+  return mapping.reason.trim() !== "";
+}
+
+/** Reads the repository's files, with one change in the file `suffix` names, made by `change`. */
+function driftedIn(suffix: string, change: (bytes: Buffer) => Buffer) {
+  return (path: string): Buffer => {
+    const bytes = readFileSync(path);
+    return path.endsWith(suffix) ? change(bytes) : bytes;
+  };
+}
+
+function replaced(from: string, to: string) {
+  return (bytes: Buffer) => Buffer.from(bytes.toString("utf8").replace(from, to));
 }
 
 async function generatedThemeCss(): Promise<string> {
   const theme = (await outputs(source)).find((output) => output.path.endsWith("theme.css"));
-  if (theme === undefined) throw new Error("The generator has no theme.css output.");
+  if (typeof theme?.expected !== "string")
+    throw new Error("The generator has no theme.css output.");
   return theme.expected;
 }
 
@@ -141,9 +165,75 @@ describe("build-tokens", () => {
   });
 
   it("--check fails when a generated file drifts", async () => {
+    const drifted = driftedIn(
+      "tokens.css",
+      replaced("--nha-indicator:", "--nha-indicator-drifted:"),
+    );
     const stale = await staleOutputs(undefined, drifted);
     expect(stale).toHaveLength(1);
     expect(stale[0]).toMatch(/src[\\/]tokens\.css$/);
+  });
+
+  it("--check fails when Tokens.kt drifts", async () => {
+    const drifted = driftedIn(
+      "Tokens.kt",
+      replaced("val space4: Dp = 16.dp", "val space4: Dp = 15.dp"),
+    );
+    const stale = await staleOutputs(undefined, drifted);
+    expect(stale).toHaveLength(1);
+    expect(stale[0]).toMatch(/ui[\\/]theme[\\/]Tokens\.kt$/);
+  });
+
+  it("--check fails when a font's bytes drift", async () => {
+    const drifted = driftedIn("geist_mono.ttf", (bytes) => {
+      const changed = Buffer.from(bytes);
+      changed[changed.length - 1] = (changed.at(-1) ?? 0) ^ 0xff;
+      return changed;
+    });
+    const stale = await staleOutputs(undefined, drifted);
+    expect(stale).toHaveLength(1);
+    expect(stale[0]).toMatch(/composeResources[\\/]font[\\/]geist_mono\.ttf$/);
+  });
+
+  it("maps every source token to Kotlin, or says why it isn't mapped", () => {
+    const mapped = kotlinMappings(source);
+    expect(mapped.map(({ token }) => token.name).toSorted()).toEqual(
+      allTokens(source)
+        .map((token) => token.name)
+        .toSorted(),
+    );
+    const unmapped = mapped
+      .filter(({ mapping }) => !isMappedToKotlin(mapping))
+      .map(({ token }) => token.name);
+    expect(unmapped).toEqual([]);
+  });
+
+  it("refuses a token no Kotlin mapping covers", () => {
+    expect(() =>
+      kotlinMappingOf("spacing", { name: "nha-gutter", value: "24px", usage: "Not a real token." }),
+    ).toThrow(/gutter/);
+  });
+
+  it("writes Tokens.kt with the generated header first, within ktlint's line length", () => {
+    const lines = renderTokensKt(source).split("\n");
+    expect(lines[0]).toBe(kotlinHeader);
+    expect(lines.filter((line) => line.length > 140)).toEqual([]);
+  });
+
+  it("writes the fonts as variable TrueType fonts, the same bytes on every run", async () => {
+    const [first, second] = await Promise.all([outputs(source), outputs(source)]);
+    const fonts = (first ?? []).filter((output) => output.path.endsWith(".ttf"));
+    expect(fonts.map(({ path }) => path.split(/[\\/]/).at(-1))).toEqual([
+      "geist.ttf",
+      "geist_mono.ttf",
+    ]);
+    for (const { path, expected } of fonts) {
+      if (typeof expected === "string") throw new Error(`${path} is text.`);
+      const bytes = Buffer.from(expected);
+      expect(bytes.subarray(0, 4).toString("hex")).toBe("00010000");
+      expect(bytes.includes("fvar")).toBe(true);
+      expect(second?.find((output) => output.path === path)?.expected).toEqual(expected);
+    }
   });
 
   it("writes the dark variant, the type utilities and the spinner, and nothing of the source brand", () => {

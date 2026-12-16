@@ -243,14 +243,22 @@
   --nha-space-1: 4px; /* The 4px base step every spacing value is built on. */
   --nha-space-1-5: 6px; /* 6px: the low end of padding inside controls (6–12px). */
   --nha-space-2: 8px; /* 8px: the gap between controls. */
+  --nha-space-2-5: 10px; /* 10px step: the gap beside an input's icon, a member swatch. */
   --nha-space-3: 12px; /* 12px: the high end of padding inside controls. */
+  --nha-space-3-5: 14px; /* 14px step: the side padding of inputs, chips and ghost buttons; a badge's icon. */
   --nha-space-4: 16px; /* Between cards. */
+  --nha-space-4-5: 18px; /* 18px step: an icon inside a chip or a round checkbox. */
   --nha-space-5: 20px; /* Card padding (card-padding). */
   --nha-space-6: 24px; /* Page padding (page-padding). */
+  --nha-space-7: 28px; /* 28px step: the phone's round checkbox. */
   --nha-space-8: 32px; /* 32px step. */
   --nha-space-10: 40px; /* 40px step. */
-  --nha-space-12: 48px; /* 48px step. */
+  --nha-space-12: 48px; /* 48px step: the phone's smallest touch target (mobile-app 0014). */
+  --nha-space-13: 52px; /* 52px step: the phone's switch track. */
+  --nha-space-14: 56px; /* 56px step: the phone's list row and floating action button (mobile-app 0014). */
   --nha-space-16: 64px; /* 64px step. */
+  --nha-space-18: 72px; /* 72px step: the phone's two-line list row (mobile-app 0014). */
+  --nha-space-24: 96px; /* 96px step: the phone's largest avatar. */
   --nha-control-md: 44px; /* Default control height and the smallest touch target: buttons, inputs, selects, the hit-area utility. */
   --nha-control-lg: 48px; /* Large control height. */
   --nha-row-default: 44px; /* Default row height: tables, lists, menus. */
