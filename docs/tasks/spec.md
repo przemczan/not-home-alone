@@ -57,6 +57,9 @@ what. Points and rewards are the [rewards](../rewards/spec.md) module's. Open qu
   A private task is never given to anyone else and has no points.
 - The owner may share a private task later; a shared task stays shared.
 - Tasks aren't shared with chosen members.
+- **Links from other modules** reach a task the member sees, done ones too,
+  show its title and open `/tasks/<id>`
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)).
 
 ## Giving a task
 

@@ -37,6 +37,9 @@ ticks off and clears. Open questions are in the [README](README.md#open-question
 - Lists aren't shared with chosen members.
 - A private list shows only for its owner everywhere: Today, search and
   notifications.
+- **Links from other modules** reach a list the member sees, archived ones
+  too, show its name and open `/shopping-list/<id>`
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)).
 - When a member is removed, their private lists go and their shared lists
   stay, under their name marked removed
   ([modules 0012](../modules/decisions/0012-removed-member-handler.md)).

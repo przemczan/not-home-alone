@@ -406,6 +406,26 @@ One pattern for every form
   back. Tasks and Calendar use them.
 - Comments are never edited, only deleted, and are listed with no paging.
 
+## Links between modules
+
+- **`ItemLink`:** a link to another module's item
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)). Props:
+  `state` (`available`, `switched-off` or `not-available`), `title`,
+  `moduleName`, `href`, `icon` (`link` by default), `renderLink` and
+  `labels`.
+  - **Available:** a chip like `MessageAttachment`'s file chip: an icon tile,
+    the title, or "Untitled" when it has none, the module's name as a caption
+    under it, and a chevron. The whole chip is one focusable link;
+    `renderLink` hands it to the router's link, as `Tabs` does.
+  - **Switched off:** the `power` icon and "*Module* is switched off".
+  - **Not available:** the `lock` icon and "Not available".
+  - The last two are muted plain text in a dashed border, with no title and
+    no link, and can't be focused.
+- On the web, `ModuleLink` (`apps/web/src/shell/module-link.tsx`) turns a
+  resolved link into an `ItemLink` with translated texts and the router's
+  `Link`; `useModuleLinkLabel` gives the same link as one line, for reply quotes
+  and the pin bar.
+
 ## Chat
 
 - **`MessageBubble`:** one chat message, plain text with line breaks kept.

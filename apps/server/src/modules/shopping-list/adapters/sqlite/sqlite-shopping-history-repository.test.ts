@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import type { Database } from "../../../../platform/database/open.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import { newFavourite } from "../../domain/favourite.ts";
 import type { HistoryEntry } from "../../domain/history.ts";
@@ -228,6 +229,7 @@ describe("deleting the module's data", () => {
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       instanceOrigin: "http://localhost:3000",
       modules: { isOn: () => true },
+      links: unusedLinks,
       members: {
         find: () => undefined,
         list: () => [],

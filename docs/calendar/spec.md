@@ -74,6 +74,13 @@ The layout follows the [redesign mockup](redesign-mockup.html).
   ([accounts 0011](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md)).
 - The owner may share a private event later; a shared event stays shared.
 - Events aren't shared with chosen members; surprise events are Later.
+- **Links from other modules** reach an event or a repeating series the
+  member sees, by its event id: the whole series, never one occurrence, so a
+  link still works after an occurrence is moved, changed or deleted, or the
+  series is split by "This and following". It shows the title and opens
+  `/calendar/events/<id>` at its first occurrence. A profile birthday is no
+  link target
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)).
 
 ## Birthdays
 

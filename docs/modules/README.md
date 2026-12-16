@@ -23,6 +23,7 @@ or off for the whole instance, and the contract every module follows.
 - [0014-member-change-hooks.md](decisions/0014-member-change-hooks.md): modules hear of member changes through one hook per kind of change.
 - [0015-secret-link-access.md](decisions/0015-secret-link-access.md): a module GET may be opened by a secret in its link, with no session.
 - [0016-required-modules.md](decisions/0016-required-modules.md): a module may require another; switching one off switches off those that need it, never silently.
+- [0017-links-as-built.md](decisions/0017-links-as-built.md): links between modules as built: one link target per module, resolved on every read.
 
 ## Research
 

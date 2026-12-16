@@ -49,6 +49,7 @@ import { GetReminderSetting, SetReminderSetting } from "./application/reminder-s
 import { SendBackTask } from "./application/send-back-task.ts";
 import { ShareTask } from "./application/share-task.ts";
 import { TaskReminders } from "./application/task-reminders.ts";
+import { TasksLinkTarget } from "./application/tasks-link-target.ts";
 import { TickChecklistStep } from "./application/tick-checklist-step.ts";
 import { UndoTaskDone } from "./application/undo-task-done.ts";
 import { UntickChecklistStep } from "./application/untick-checklist-step.ts";
@@ -182,6 +183,7 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
       // Its body has a date and a time variant, which the reminder's `context` param picks.
       notificationType(TASK_REMINDER, "taskReminder"),
     ],
+    linkTarget: new TasksLinkTarget(tasks, members),
     // A removed member's private tasks go with their steps and series; their shared tasks stay, still given
     // to them and naming them, shown as removed (docs/modules/decisions/0012-removed-member-handler.md).
     // Those rows keep pointing at the member, so removal keeps the member's row, marked removed.

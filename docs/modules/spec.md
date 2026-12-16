@@ -56,9 +56,11 @@ platform's ports, and its web surface; it never imports a module's internals.
 - [ ] **Today cards** ([product 0011](../product/decisions/0011-across-modules.md)).
 - [ ] **Search:** its results in the search across modules
   ([product 0014](../product/decisions/0014-module-contract-needs.md)).
-- [ ] **Link targets:** given a member and an item id, the item's title and
-  address, or nothing if the member can't see it
-  ([0008](decisions/0008-links-between-modules.md)).
+- [ ] **Link target,** when other modules link to its items: one
+  `linkTarget`, which given a member and an item id answers the item's title
+  and path, or nothing if the member can't see it
+  ([0008](decisions/0008-links-between-modules.md),
+  [0017](decisions/0017-links-as-built.md)).
 - [ ] **Settings:** family settings (set by admins) and member settings.
 - [ ] **Part switches**, declared when the module has parts; switching them
   comes later ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)).
@@ -123,6 +125,26 @@ platform's ports, and its web surface; it never imports a module's internals.
   transaction, so a secret link it handed out stops at once
   ([0014](decisions/0014-member-change-hooks.md),
   [0015](decisions/0015-secret-link-access.md)).
+
+## Links between modules
+
+From [0008](decisions/0008-links-between-modules.md), as built in
+[0017](decisions/0017-links-as-built.md):
+
+- A stored link holds only the target module's key and the item's id. A
+  module that stores links resolves them through `ModulePlatform.links`,
+  never by importing the other module.
+- A link is resolved for the member on every read, never stored: `available`
+  with the item's title and path, `switched-off`, or `not-available`. The
+  last two carry no title. Switched back on, every link to a module works
+  again.
+- The platform checks, in order: the module has a link target, the module is
+  on, the member's permission isn't none; then it asks the module's
+  `linkTarget`. A path is only ever a path of this app.
+- Shopping list, notes (shared notes only), tasks and calendar (an event or a
+  whole series) are link targets; chat and rewards aren't.
+- The web shows a link with the design system's `ItemLink`: a chip that opens
+  the item, or muted text, "*Module* is switched off" or "Not available".
 
 ## Switching a module on or off
 

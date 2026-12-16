@@ -1426,6 +1426,7 @@
   <string name="common_home_modules_label">Twoje moduły</string>
   <string name="common_languages_en">English</string>
   <string name="common_languages_pl">Polski</string>
+  <string name="common_links_untitled">Bez tytułu</string>
   <string name="common_markdown_editor_bold">Pogrubienie</string>
   <string name="common_markdown_editor_bulleted_list">Lista punktowana</string>
   <string name="common_markdown_editor_cancel">Anuluj</string>

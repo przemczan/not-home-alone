@@ -44,7 +44,12 @@ the same time, version history, and who may do what.
   ([design-system spec](../design-system/spec.md), Forms). An open note shows
   the footer only while its title or text has changes not saved, and leaving
   it then asks first.
-- A private note shows only for its owner everywhere: search and links.
+- A private note shows only for its owner in search.
+- **Links from other modules** reach shared notes only: a link to a private
+  note shows "Not available" to everyone, its owner included. A link shows
+  the note's title; without one, the first line of its text that isn't
+  empty, with leading Markdown marks trimmed. It opens `/notes/<id>`
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)).
 - When a member is removed, their private notes and their folders go; their
   shared notes stay under their name marked removed, and their filing of
   other members' notes goes

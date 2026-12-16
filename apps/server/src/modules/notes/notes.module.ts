@@ -34,6 +34,7 @@ import { ListNotes } from "./application/list-notes.ts";
 import { MakeFolder } from "./application/make-folder.ts";
 import { MakeNotePrivate } from "./application/make-note-private.ts";
 import { MoveChecklistItem } from "./application/move-checklist-item.ts";
+import { NotesLinkTarget } from "./application/notes-link-target.ts";
 import { PinNote } from "./application/pin-note.ts";
 import { RecolourNote } from "./application/recolour-note.ts";
 import { RecordVersion } from "./application/record-version.ts";
@@ -101,6 +102,7 @@ export function createNotesModule(platform: ModulePlatform): ModuleDefinition {
       restoreNoteVersion: new RestoreNoteVersion(writing),
     }),
     eventTypes: notesEvents,
+    linkTarget: new NotesLinkTarget(notes),
     // A removed member's private notes, with their checklists, versions, folders and filing go,
     // with other members' filing of their private notes; their shared notes, every checklist item
     // and version on them included, stay under their name marked removed

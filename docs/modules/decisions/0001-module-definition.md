@@ -3,7 +3,8 @@
 Each module exports one typed definition from its server `index.ts` and
 registers a web surface under the same key. The platform reads only these.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: module contract and switching modules on or off](/tasks/0045fe92-cfde-47fd-abb1-c0e552ceff76).
+- **Status:** Amended by [0017](0017-links-as-built.md), 2026-12-16: one
+  link target per module. Agreed 2026-12-12, in [Grilling: module contract and switching modules on or off](/tasks/0045fe92-cfde-47fd-abb1-c0e552ceff76).
 
 ## Context
 

@@ -1372,6 +1372,7 @@
   <string name="common_home_modules_label">Your modules</string>
   <string name="common_languages_en">English</string>
   <string name="common_languages_pl">Polski</string>
+  <string name="common_links_untitled">Untitled</string>
   <string name="common_markdown_editor_bold">Bold</string>
   <string name="common_markdown_editor_bulleted_list">Bulleted list</string>
   <string name="common_markdown_editor_cancel">Cancel</string>

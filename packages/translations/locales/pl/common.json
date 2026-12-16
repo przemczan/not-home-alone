@@ -72,6 +72,9 @@
       "body": "Jeśli tego potrzebujesz, poproś rodzica lub administratora."
     }
   },
+  "links": {
+    "untitled": "Bez tytułu"
+  },
   "settings": {
     "title": "Ustawienia",
     "save": "Zapisz zmiany",

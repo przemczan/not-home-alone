@@ -4,6 +4,7 @@ import type { Database } from "../../../../platform/database/open.ts";
 import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import { newComment, type TaskComment } from "../../domain/comment.ts";
 import { newSeries, type Series } from "../../domain/series.ts";
@@ -159,6 +160,7 @@ function definitionOn(
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       instanceOrigin: "http://localhost:3000",
       modules: { isOn: () => true },
+      links: unusedLinks,
       members: {
         find: () => undefined,
         list: () => [],

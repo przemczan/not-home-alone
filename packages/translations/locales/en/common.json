@@ -70,6 +70,9 @@
       "body": "Ask a parent or an admin if you need it."
     }
   },
+  "links": {
+    "untitled": "Untitled"
+  },
   "settings": {
     "title": "Settings",
     "save": "Save changes",

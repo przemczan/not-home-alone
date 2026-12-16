@@ -41,7 +41,8 @@ members port and the time zones port (`ModulePlatform`), and it answers the `Mod
 | `eventTypes`: the live event types it may publish, from `defineLiveEvent` | filled |
 | `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled; `memberRemoved` called on every removal, `deleteData` called by `ModuleDataDeletion`, which has no caller yet |
 | `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` and `nextReminders` | filled; `nextReminders` declared by no module, Tasks deliberately having none ([tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)) ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md), [0006](../../notifications/decisions/0006-reminders-as-built.md)) |
-| `todayCards`, `search`, `linkTargets`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
+| `todayCards`, `search`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
+| `linkTarget`: one per module, resolving an item id for a member | filled by shopping list, notes, tasks and calendar ([0017](0017-links-as-built.md)) |
 
 The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,
 `navLabelKey`, `routes` and `liveQueries`. `todayCard` and `settingsScreen`
@@ -170,6 +171,15 @@ poster copies, and hands each file it made to `store`. It answers `plain`,
 answers as 503 with `Retry-After`. `ModulePlatform.uploads` gained `check`,
 which answers like `claim` but claims nothing, so a module can prepare before
 its transaction.
+
+**Update, 2026-12-16** ([0017](0017-links-as-built.md)): link targets are
+built. `linkTargets` became one optional `linkTarget` per module, a
+`ModuleLinkTarget` whose `resolve({ familyId, member, itemId })` answers the
+item's title and path, or nothing. `ModulePlatform.links` is a `ModuleLinks`
+with one call, `resolve(member, link)`, which a module that stores links uses
+to show another module's item. It checks the target, the switch and the
+member's permission before it asks the module, and is synchronous with no
+`tx`, reading through the caller's open transaction on the shared connection.
 
 **The registries.** There are two lists, one per side:
 

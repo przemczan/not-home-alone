@@ -5,6 +5,8 @@ export {
   noFilesToRemove,
   type AccessLostContext,
   type DataRemoved,
+  type LinkedItem,
+  type LinkTargetContext,
   type MemberProfilesChangedContext,
   type MemberRemovedContext,
   type MemberStorageUse,
@@ -13,6 +15,7 @@ export {
   type ModuleDefinition,
   type ModuleFactory,
   type ModuleFiles,
+  type ModuleLinks,
   type ModuleLinkTarget,
   type ModuleMember,
   type ModuleMemberBirthday,
@@ -57,6 +60,7 @@ export {
   type PermissionChangeOrigin,
   type PermissionHolder,
 } from "./module-permissions.ts";
+export { ModuleLinkResolver } from "./module-links.ts";
 export { ModuleRegistrationError, ModuleRegistry } from "./module-registry.ts";
 export { ModuleSwitched } from "./module-switched.ts";
 export { ModuleRequiresModule, ModuleSwitches } from "./module-switches.ts";
