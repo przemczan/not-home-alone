@@ -42,6 +42,8 @@ kotlin {
             implementation(libs.compose.unstyled)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.androidx.navigation.compose)
+            // System back for sheets and dialogs (NavigationEventHandler); navigation-compose brings it at runtime only.
+            implementation(libs.androidx.navigationevent.compose)
             // initKoin and the modules are Koin types the app module calls.
             api(project.dependencies.platform(libs.koin.bom))
             api(libs.koin.core)

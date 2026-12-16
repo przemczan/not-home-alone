@@ -104,6 +104,71 @@
       "ola": "Ola",
       "fruit": "Owoce"
     },
+    "topBar": {
+      "shopping": "Zakupy",
+      "weeklyShop": "Cotygodniowe zakupy",
+      "shared": "Udostępniona rodzinie",
+      "calendar": "Kalendarz",
+      "search": "Szukaj",
+      "more": "Więcej opcji"
+    },
+    "bottomBar": {
+      "today": "Dziś",
+      "shopping": "Zakupy",
+      "calendar": "Kalendarz",
+      "chat": "Czat",
+      "more": "Więcej",
+      "newMessages": "Nowe wiadomości"
+    },
+    "alert": {
+      "info": "Listy, które udostępnisz, widzi cała rodzina.",
+      "success": "Zapisano. Rodzina już to widzi.",
+      "warningTitle": "Wyłączone w ustawieniach Androida",
+      "warningText": "Ten telefon nie pokazuje powiadomień NotHomeAlone.",
+      "danger": "Nie udało się zapisać listy. Sprawdź połączenie.",
+      "tryAgain": "Spróbuj ponownie"
+    },
+    "offlineBanner": {
+      "text": "Offline · od 08:30"
+    },
+    "emptyState": {
+      "title": "Nie masz jeszcze list",
+      "text": "Utwórz listę na cotygodniowe zakupy i udostępnij ją rodzinie.",
+      "newList": "Nowa lista"
+    },
+    "dialog": {
+      "deleteTitle": "Usunąć tę listę?",
+      "deleteText": "Lista „Cotygodniowe zakupy” i jej 7 pozycji zostaną usunięte dla wszystkich.",
+      "cancel": "Anuluj",
+      "delete": "Usuń",
+      "signOutTitle": "Wylogować się?",
+      "signOutText": "2 zmiany nie zostały jeszcze wysłane. Przepadną.",
+      "stay": "Nie wylogowuj",
+      "signOut": "Wyloguj"
+    },
+    "menu": {
+      "rename": "Zmień nazwę",
+      "share": "Udostępnij",
+      "archive": "Archiwizuj",
+      "delete": "Usuń"
+    },
+    "snackbar": {
+      "done": "Zadanie „Wynieś śmieci” jest zrobione.",
+      "undo": "Cofnij",
+      "saved": "Zapisano godziny ciszy"
+    },
+    "pullToRefresh": {
+      "general": "Ogólny",
+      "generalMessage": "Jan: Możemy zjeść pizzę w piątek?",
+      "tomek": "Tomek",
+      "tomekMessage": "Odbiorę Olę z basenu",
+      "holidays": "Wakacje",
+      "holidaysMessage": "Ty: Zarezerwowałem domek na 27–30 grudnia"
+    },
+    "timeWheel": {
+      "from": "Od",
+      "to": "Do"
+    },
     "sections": {
       "button": "Przycisk",
       "iconButton": "Przycisk z ikoną",
@@ -121,7 +186,21 @@
       "avatar": "Awatar",
       "avatarStack": "Stos awatarów",
       "card": "Karta",
-      "listRow": "Wiersz listy"
+      "listRow": "Wiersz listy",
+      "topBar": "Górny pasek",
+      "bottomBar": "Dolny pasek",
+      "alert": "Alert",
+      "offlineBanner": "Baner offline",
+      "emptyState": "Pusty stan",
+      "bottomSheet": "Arkusz dolny",
+      "dialog": "Okno dialogowe",
+      "menu": "Menu",
+      "snackbar": "Komunikat",
+      "progressBar": "Pasek postępu",
+      "spinner": "Wskaźnik ładowania",
+      "skeleton": "Szkielet",
+      "pullToRefresh": "Przeciągnij, aby odświeżyć",
+      "timeWheel": "Wybór godziny"
     },
     "theme": {
       "label": "Motyw",
@@ -143,6 +222,28 @@
       "andMore_few": "{{names}} i jeszcze {{count}} osoby",
       "andMore_many": "{{names}} i jeszcze {{count}} osób",
       "andMore_other": "{{names}} i jeszcze {{count}} osoby"
+    },
+    "topBar": {
+      "back": "Wstecz"
+    },
+    "bottomSheet": {
+      "close": "Zamknij"
+    },
+    "menu": {
+      "more": "Więcej opcji"
+    },
+    "progress": {
+      "loading": "Wczytywanie"
+    },
+    "pullToRefresh": {
+      "refresh": "Odśwież",
+      "refreshing": "Odświeżanie"
+    },
+    "timeWheel": {
+      "hour": "Godzina",
+      "minute": "Minuta",
+      "labelledHour": "{{label}}, godzina",
+      "labelledMinute": "{{label}}, minuta"
     }
   }
 }

@@ -3,6 +3,7 @@ package com.nothomealone.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.font.FontFamily
 import com.composeunstyled.theme.ColorScheme
 import com.composeunstyled.theme.ColorSchemedThemeBuilder
@@ -17,7 +18,7 @@ import org.jetbrains.compose.resources.Font
  * The app's theme: the colours, shadows and type of `Tokens.kt` in light or dark, provided through
  * Compose Unstyled's theme. Content reads them with [NhaTheme.colors], [NhaTheme.shadows] and
  * [NhaTheme.typography]; spacing, radii and motion are the token objects themselves ([NhaSpacing],
- * [NhaRadius], [NhaDuration], [NhaEasing]).
+ * [NhaRadius], [NhaDuration], [NhaEasing]), and [NhaTheme.reducedMotion] says when to keep still.
  */
 @Composable
 fun NhaTheme(
@@ -25,7 +26,9 @@ fun NhaTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (mode.isDark(isSystemInDarkTheme())) ColorScheme.Dark else ColorScheme.Light
-    nhaTheme(colorScheme, content)
+    CompositionLocalProvider(LocalReducedMotion provides systemReducedMotion()) {
+        nhaTheme(colorScheme, content)
+    }
 }
 
 /** What [NhaTheme] provides, read inside it. */
@@ -38,6 +41,10 @@ object NhaTheme {
 
     val typography: NhaTypography
         @Composable get() = Theme.get()
+
+    /** Whether the system asks for reduced motion ([LocalReducedMotion]). */
+    val reducedMotion: Boolean
+        @Composable get() = LocalReducedMotion.current
 }
 
 private val nhaTheme =

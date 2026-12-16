@@ -104,6 +104,71 @@
       "ola": "Ola",
       "fruit": "Fruit"
     },
+    "topBar": {
+      "shopping": "Shopping",
+      "weeklyShop": "Weekly shop",
+      "shared": "Shared with the family",
+      "calendar": "Calendar",
+      "search": "Search",
+      "more": "More options"
+    },
+    "bottomBar": {
+      "today": "Today",
+      "shopping": "Shopping",
+      "calendar": "Calendar",
+      "chat": "Chat",
+      "more": "More",
+      "newMessages": "New messages"
+    },
+    "alert": {
+      "info": "Lists you share show up for everyone in the family.",
+      "success": "Saved. The family can see it now.",
+      "warningTitle": "Turned off in Android settings",
+      "warningText": "This phone doesn't show NotHomeAlone's notifications.",
+      "danger": "Couldn't save the list. Check your connection.",
+      "tryAgain": "Try again"
+    },
+    "offlineBanner": {
+      "text": "Offline · since 08:30"
+    },
+    "emptyState": {
+      "title": "No lists yet",
+      "text": "Make a list for the weekly shop and share it with the family.",
+      "newList": "New list"
+    },
+    "dialog": {
+      "deleteTitle": "Delete this list?",
+      "deleteText": "Weekly shop and its 7 items will be deleted for everyone.",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "signOutTitle": "Sign out?",
+      "signOutText": "2 changes aren't sent yet. They'll be lost.",
+      "stay": "Stay signed in",
+      "signOut": "Sign out"
+    },
+    "menu": {
+      "rename": "Rename",
+      "share": "Share",
+      "archive": "Archive",
+      "delete": "Delete"
+    },
+    "snackbar": {
+      "done": "“Take the bins out” is done.",
+      "undo": "Undo",
+      "saved": "Quiet hours saved"
+    },
+    "pullToRefresh": {
+      "general": "General",
+      "generalMessage": "Jan: Can we have pizza on Friday?",
+      "tomek": "Tomek",
+      "tomekMessage": "I'll pick Ola up from swimming",
+      "holidays": "Holidays",
+      "holidaysMessage": "You: Booked the cabin for 27–30 Dec"
+    },
+    "timeWheel": {
+      "from": "From",
+      "to": "To"
+    },
     "sections": {
       "button": "Button",
       "iconButton": "Icon button",
@@ -121,7 +186,21 @@
       "avatar": "Avatar",
       "avatarStack": "Avatar stack",
       "card": "Card",
-      "listRow": "List row"
+      "listRow": "List row",
+      "topBar": "Top bar",
+      "bottomBar": "Bottom bar",
+      "alert": "Alert",
+      "offlineBanner": "Offline banner",
+      "emptyState": "Empty state",
+      "bottomSheet": "Bottom sheet",
+      "dialog": "Dialog",
+      "menu": "Menu",
+      "snackbar": "Snackbar",
+      "progressBar": "Progress bar",
+      "spinner": "Spinner",
+      "skeleton": "Skeleton",
+      "pullToRefresh": "Pull to refresh",
+      "timeWheel": "Time wheel"
     },
     "theme": {
       "label": "Theme",
@@ -141,6 +220,28 @@
       "overflow": "+{{number}}",
       "andMore_one": "{{names}} and {{count}} more",
       "andMore_other": "{{names}} and {{count}} more"
+    },
+    "topBar": {
+      "back": "Back"
+    },
+    "bottomSheet": {
+      "close": "Close"
+    },
+    "menu": {
+      "more": "More options"
+    },
+    "progress": {
+      "loading": "Loading"
+    },
+    "pullToRefresh": {
+      "refresh": "Refresh",
+      "refreshing": "Refreshing"
+    },
+    "timeWheel": {
+      "hour": "Hour",
+      "minute": "Minute",
+      "labelledHour": "{{label}}, hour",
+      "labelledMinute": "{{label}}, minute"
     }
   }
 }

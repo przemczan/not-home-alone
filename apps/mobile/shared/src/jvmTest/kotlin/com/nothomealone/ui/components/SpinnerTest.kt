@@ -1,0 +1,20 @@
+package com.nothomealone.ui.components
+
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.nothomealone.ui.theme.NhaTheme
+import kotlin.test.Test
+
+@OptIn(ExperimentalTestApi::class)
+class SpinnerTest {
+    @Test
+    fun itIsLabelledLoadingAndBusy() =
+        runComposeUiTest {
+            setContent { NhaTheme { Spinner() } }
+
+            onNode(hasContentDescription("Loading") and hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
+        }
+}
