@@ -329,5 +329,25 @@
   "room": {
     "emptyFamily": "Everyone in the family who uses chat sees this room.",
     "emptyPrivate": "Only its members see this room."
+  },
+  "sendToChat": {
+    "action": "Send to chat",
+    "title": "Send to chat",
+    "conversation": "Conversation",
+    "rooms": "Rooms",
+    "people": "People",
+    "message": "Message (optional)",
+    "send": "Send",
+    "cancel": "Cancel",
+    "close": "Close",
+    "sent": "Sent to {{conversation}}",
+    "openChat": "Open chat",
+    "loadFailed": "The conversations couldn't be loaded. Try again.",
+    "noConversations": "There's no conversation you can post in.",
+    "switchedOff": "Chat was switched off, so this can't be sent.",
+    "cantPost": "You can no longer post in chat, so this can't be sent.",
+    "linkNotAvailable": "This can't be sent: it is no longer available to link to.",
+    "closed": "This conversation takes no new messages now. Pick another.",
+    "needsConnection": "Needs a connection"
   }
 }

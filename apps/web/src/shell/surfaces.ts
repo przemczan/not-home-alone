@@ -1,4 +1,4 @@
-import type { LiveEvent, ModuleEntry } from "@nothomealone/contracts";
+import type { LiveEvent, ModuleEntry, Permission, StoredLink } from "@nothomealone/contracts";
 import type { IconName } from "@nothomealone/design-system";
 import type { QueryKey } from "@tanstack/react-query";
 import type { AnyRoute } from "@tanstack/react-router";
@@ -62,6 +62,34 @@ export interface WebSurface {
    * updates stop, as the member signs out or their session ends, so nothing of theirs outlives it.
    */
   readonly liveReset?: () => void;
+  /**
+   * An action the module offers on other modules' items, such as chat's Send to chat
+   * (docs/modules/decisions/0018-item-actions-through-the-shell.md). The shell puts it in an
+   * item's menu while this module is open to the member with `needs`, never on the module's own
+   * items or a private one, so the item's module never imports this one.
+   */
+  readonly itemAction?: ItemActionSlot;
+}
+
+/** An action a module offers on other modules' items, which the shell routes to their menus. */
+export interface ItemActionSlot {
+  /** The i18n key of the menu item's name, in the offering module's namespace. */
+  readonly labelKey: string;
+  readonly icon: IconName;
+  /** The member's permission on the offering module the action needs. */
+  readonly needs: Exclude<Permission, "none">;
+  /** Opened by the menu item, mounted only while open; it closes itself through `onClose`. */
+  readonly Dialog: ComponentType<ItemActionDialogProps>;
+}
+
+/** What the item's module tells an item action's dialog about the item. */
+export interface ItemActionDialogProps {
+  readonly link: StoredLink;
+  /** The item's title, as its own page shows it. */
+  readonly title: string;
+  /** Text to start with, such as a repeating event's opened occurrence; the member may change it. */
+  readonly suggestedText?: string;
+  readonly onClose: () => void;
 }
 
 /** The query of a module's unread count, which its live queries keep up to date. */

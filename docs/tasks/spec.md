@@ -25,6 +25,11 @@ what. Points and rewards are the [rewards](../rewards/spec.md) module's. Open qu
   its steps ([0001](decisions/0001-checklist.md)).
 - Views: "My tasks", "All" and "Completed"; comments with @mentions; send a
   task to chat ([product 0009](../product/decisions/0009-tasks-scope.md)).
+- **Send to chat:** a task's ⋯ menu holds "Send to chat", before Delete. It
+  posts a link to the task in a conversation the member picks
+  ([chat](../chat/spec.md#send-to-chat)). It is hidden on a private task,
+  while chat is switched off, and for a member without edit on chat. It needs
+  a connection.
 - **Fields as built** ([0009](decisions/0009-tasks-core-as-built.md)):
   - category: homework, cleaning, cooking, outdoor, pet-care, self-care,
     shopping or other, by default other;
@@ -253,6 +258,7 @@ Tasks departs from the default meaning of edit and delete
 | Mark one's own task done, undo it, tick its checklist | view |
 | Mark an "anyone" task done | view |
 | Comment | view |
+| Send a task to chat (also needs edit on chat) | view |
 | Delete a comment | its author, a Parent or an admin |
 | Delete a task | its owner, a Parent or an admin |
 | Set a task's points; approve or send back; undo an approval | a Parent |

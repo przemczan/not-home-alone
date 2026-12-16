@@ -59,6 +59,16 @@ The layout follows the [redesign mockup](redesign-mockup.html).
   birth, place, description) and **Who** (private, for a new event, and who
   takes part). Its buttons are Cancel, then "Make the event" or "Save
   changes".
+- **Send to chat:** the event page's ⋯ menu ("More actions"), after Edit,
+  Share and Delete, holds "Send to chat". The menu shows only while it holds
+  an item. The action posts a link to the event in a conversation the member
+  picks ([chat](../chat/spec.md#send-to-chat)). The link names the series
+  (the event's id), never one occurrence
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)). For a repeating
+  event the message text starts with the opened occurrence's date and time, as
+  the page's When shows it, such as "Fri 19 Dec, 18:00"; the member may change
+  or clear it. A private event never shows it, nor does a page while chat is
+  switched off or for a member without edit on chat. It needs a connection.
 - Closing or saving the new event form goes back to where it was opened, or,
   opened by its address alone, to the calendar at the event's day. Saving an
   edit shows the saved event's page in place of the old one, as "This and
@@ -281,7 +291,7 @@ The calendar departs from the default meaning of edit and delete
 | Make, edit or move an event (one occurrence, this and the following ones, or the series); choose who takes part | edit |
 | Comment (list, add) | view, and the event visible to the member |
 | Set one's own reminders | view |
-| Send an event to chat | view |
+| Send an event to chat (also needs edit on chat) | view |
 | Delete a comment | its author, a Parent or an admin |
 | Delete an event | its owner, a Parent or an admin |
 

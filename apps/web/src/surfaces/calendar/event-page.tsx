@@ -7,6 +7,8 @@ import {
   DescriptionList,
   Dialog,
   Icon,
+  IconButton,
+  Menu,
   PageHeader,
   PageLayout,
 } from "@nothomealone/design-system";
@@ -19,6 +21,7 @@ import {
   useShareCalendarEvent,
 } from "../../api/calendar.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
+import { useItemActions } from "../../shell/item-actions/use-item-actions.tsx";
 import { repeatSummary } from "../../shell/repeat/repeat-summary.ts";
 import { EventComments } from "./event-comments.tsx";
 import { BackLink, eventErrorText, PrivateMark, whenText } from "./event-parts.tsx";
@@ -102,8 +105,9 @@ export function EventPage({
 }
 
 /**
- * The title with Edit, Delete and Share beside it, and Delete's confirmation, which asks of a
- * repeating event what to delete.
+ * The title with Edit, Delete and Share beside it, then a ⋯ menu of other modules' actions on a
+ * shared event, such as Send to chat, while it holds one, and Delete's confirmation, which asks of
+ * a repeating event what to delete.
  */
 function EventHeading({
   event,
@@ -116,8 +120,17 @@ function EventHeading({
   readonly backLink: ReactNode;
   readonly onEdit: () => void;
 }) {
-  const { t } = useTranslation("calendar");
+  const { t, i18n } = useTranslation("calendar");
   const navigate = useNavigate();
+  const zone = useShownTimeZone();
+  const itemActions = useItemActions({
+    // A repeating event's link opens its series; the opened occurrence, as When shows it, goes in
+    // the text instead.
+    link: { module: "calendar", itemId: event.id },
+    title: event.title,
+    private: event.private,
+    ...(event.repeat === null ? {} : { suggestedText: whenText(event, zone.shown, i18n.language) }),
+  });
   const deleteEvent = useDeleteCalendarEvent(event.id);
   const share = useShareCalendarEvent(event.id);
   const [confirming, setConfirming] = useState(false);
@@ -157,7 +170,7 @@ function EventHeading({
         meta={event.private ? <PrivateMark /> : null}
         description={event.private ? t("event.privateHint") : undefined}
         actions={
-          canEdit || canDelete || canShare ? (
+          canEdit || canDelete || canShare || itemActions.menuItems.length > 0 ? (
             <>
               {canEdit ? (
                 <Button
@@ -192,10 +205,25 @@ function EventHeading({
                   {t("event.delete")}
                 </Button>
               ) : null}
+              {itemActions.menuItems.length > 0 ? (
+                <Menu
+                  align="end"
+                  width={220}
+                  items={itemActions.menuItems}
+                  trigger={
+                    <IconButton
+                      variant="ghost"
+                      label={t("event.moreActions")}
+                      icon={<Icon name="more-horizontal" size={16} />}
+                    />
+                  }
+                />
+              ) : null}
             </>
           ) : null
         }
       />
+      {itemActions.dialog}
       {share.isError ? (
         <Alert tone="danger">{eventErrorText(share.error, t, t("event.actionFailed"))}</Alert>
       ) : null}

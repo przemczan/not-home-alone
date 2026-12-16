@@ -235,6 +235,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "chat_reactions_chip" to listOf(TextArgument("name"), TextArgument("members")),
         "chat_reply_go_to" to listOf(TextArgument("name")),
         "chat_reply_replying_to" to listOf(TextArgument("name")),
+        "chat_send_to_chat_sent" to listOf(TextArgument("conversation")),
         "chat_share_summary" to listOf(TextArgument("kind"), TextArgument("size")),
         "chat_typing_one" to listOf(TextArgument("name")),
         "chat_typing_two" to listOf(TextArgument("first"), TextArgument("second")),

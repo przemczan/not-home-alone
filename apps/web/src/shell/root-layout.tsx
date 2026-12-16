@@ -37,6 +37,7 @@ import { reconcile } from "./push-device.ts";
 import { SideBar } from "./side-bar.tsx";
 import { SsoConfirmErrorToast } from "./sso-confirm-error.tsx";
 import { forgetSsoJoinDraft } from "./sso-join-draft.ts";
+import { ItemActionsProvider } from "./item-actions/item-actions-context.tsx";
 import { useUnreadCounts } from "./unread-counts.tsx";
 import { visibleSurfaces, type WebSurface } from "./surfaces.ts";
 import { SIDE_BAR_QUERY } from "./side-bar-query.ts";
@@ -148,34 +149,36 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
   return (
     <LiveUpdatesProvider surfaces={surfaces} createClient={createLiveUpdatesClient}>
       <ToastProvider>
-        {/* Signed in, from md the frame is the viewport's height and only <main> scrolls beside the side bar. */}
-        <div
-          className={cn(
-            "flex min-h-dvh flex-col",
-            member !== undefined && (fullScreenOnPhone ? "h-dvh" : "md:h-dvh"),
-          )}
-        >
-          {member === undefined ? (
-            <>
-              {/* Signed out, or on a page standing alone, the bar says "NotHomeAlone", never the family's name. */}
-              <AppHeader />
-              <main className="flex flex-1 flex-col pr-safe pl-safe">
-                <div className="flex flex-1 flex-col p-4 md:p-page">{content}</div>
-              </main>
-            </>
-          ) : (
-            <SignedInFrame
-              member={member}
-              familyName={familyName}
-              surfaces={surfaces}
-              theme={theme}
-              fullScreenOnPhone={fullScreenOnPhone}
-              ownFooterOnPhone={ownFooterOnPhone}
-            >
-              {content}
-            </SignedInFrame>
-          )}
-        </div>
+        <ItemActionsProvider surfaces={surfaces}>
+          {/* Signed in, from md the frame is the viewport's height and only <main> scrolls beside the side bar. */}
+          <div
+            className={cn(
+              "flex min-h-dvh flex-col",
+              member !== undefined && (fullScreenOnPhone ? "h-dvh" : "md:h-dvh"),
+            )}
+          >
+            {member === undefined ? (
+              <>
+                {/* Signed out, or on a page standing alone, the bar says "NotHomeAlone", never the family's name. */}
+                <AppHeader />
+                <main className="flex flex-1 flex-col pr-safe pl-safe">
+                  <div className="flex flex-1 flex-col p-4 md:p-page">{content}</div>
+                </main>
+              </>
+            ) : (
+              <SignedInFrame
+                member={member}
+                familyName={familyName}
+                surfaces={surfaces}
+                theme={theme}
+                fullScreenOnPhone={fullScreenOnPhone}
+                ownFooterOnPhone={ownFooterOnPhone}
+              >
+                {content}
+              </SignedInFrame>
+            )}
+          </div>
+        </ItemActionsProvider>
         <ConfirmSignInDialog />
         {signedIn ? <SsoConfirmErrorToast /> : null}
       </ToastProvider>

@@ -331,9 +331,47 @@ note, a task or a calendar event
   shows its new state only on chat's next fetch: any chat event, opening the
   conversation, or reconnecting
   ([0015](decisions/0015-links-in-messages-as-built.md)).
-- **Posted** by "Send to chat" in the other modules, which hides while chat is
-  off ([Who may do what](#who-may-do-what)). Until those buttons are built, a
-  link is posted only through the API.
+- **Posted** by [Send to chat](#send-to-chat) in the other modules.
+
+## Send to chat
+
+A shopping list, a shared note, a task and a calendar event have a "Send to
+chat" action in their ⋯ menu. It posts a message that holds a link to the
+item, in a conversation the member picks.
+
+- **Where it shows:** only while chat is switched on and the member has edit
+  on chat, as posting needs edit. Never on a private item (a private list,
+  note, task or event). Sending also needs view on the item's own module.
+  Each module's spec says where its menu item sits.
+- **The dialog** is shared by the four modules: a dialog from 768px, a bottom
+  sheet on a phone. It previews the item as a link chip and lists only
+  existing conversations where the member can post (`can.post`): the rooms,
+  General first and preselected, then the people (direct messages), named as
+  the chat list names them. It never makes a new direct message.
+- **Text:** optional, trimmed, up to the text limit of a message, with no
+  mention picker. A repeating event's text starts with the opened
+  occurrence's date and time, which the member may change or clear.
+- **Send** posts a message with the link `{ module, itemId }` and the text,
+  or no text when it is empty, as in [Links](#links). The dialog closes and a
+  toast, "Sent to *conversation*", offers "Open chat", which leads to that
+  conversation. The member stays on the item.
+- **Refusals** show in the dialog and post nothing: the link isn't available,
+  the conversation is closed, chat is switched off, or the permission is too
+  low. Any other error shows the common message.
+- **Live:** if chat is switched off, or the member's chat permission drops
+  below edit, while the dialog is open, it says so and Send is disabled, with
+  only Close left. The menu item appears or goes on an open page with no
+  reload.
+- **Offline:** the menu item and Send are disabled, with "Needs a connection".
+  Nothing waits in an outbox.
+- **How it is built:** chat offers the dialog through the web surface's
+  `itemAction` slot. The shell only routes it, and never names chat. It hides
+  the action while chat isn't open to the member, on private items and on
+  chat's own items. The item modules import only the shell's hook, never
+  chat ([modules 0018](../modules/decisions/0018-item-actions-through-the-shell.md),
+  [modules 0008](../modules/decisions/0008-links-between-modules.md),
+  [modules 0016](../modules/decisions/0016-required-modules.md),
+  [architecture 0004](../architecture/decisions/0004-module-layers.md)).
 
 ## Who may do what
 
@@ -363,10 +401,11 @@ Chat's departures from the default edit and delete
 - A member who can't see a conversation gets 404 for its messages' replies,
   reactions and pins too, a Parent or an admin included.
 
-Chat needs no other module: "Send to chat" lives in the other modules and
-hides while chat is off, and chat imports no other module, resolving a link
-through the platform ([modules 0007](../modules/decisions/0007-no-module-dependencies.md),
-[Links](#links)).
+Chat needs no other module: "Send to chat" shows in the other modules only
+while chat is on and the member has edit on chat, and chat imports no other
+module, resolving a link through the platform
+([modules 0007](../modules/decisions/0007-no-module-dependencies.md),
+[Links](#links), [Send to chat](#send-to-chat)).
 
 ## On the phone
 

@@ -22,17 +22,22 @@ function stubMatchMedia(wide: boolean): void {
 type Props = Partial<Omit<FormDialogProps, "onSubmit" | "primary">> & {
   readonly onSubmit?: () => void;
   readonly loading?: boolean;
+  readonly disabled?: boolean;
   readonly failWith?: string;
 };
 
-function Harness({ onSubmit, loading, failWith, onOpenChange, ...rest }: Props) {
+function Harness({ onSubmit, loading, disabled, failWith, onOpenChange, ...rest }: Props) {
   const [error, setError] = useState<string | undefined>(undefined);
   return (
     <FormDialog
       open
       onOpenChange={onOpenChange ?? (() => undefined)}
       title="New folder"
-      primary={{ label: "Make the folder", loading: loading ?? false }}
+      primary={{
+        label: "Make the folder",
+        loading: loading ?? false,
+        ...(disabled === undefined ? {} : { disabled }),
+      }}
       cancelLabel="Cancel"
       closeLabel="Close"
       {...rest}
@@ -92,6 +97,21 @@ describe("FormDialog", () => {
     expect(input.closest("fieldset")?.disabled).toBe(true);
     const primary = within(dialog).getByRole("button", { name: "Make the folder" });
     expect(primary.getAttribute("aria-busy")).toBe("true");
+    await userEvent.click(primary);
+    dialog.querySelector("form")?.requestSubmit();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("disables the primary and submits nothing, Enter neither, while it can't be sent, the fields staying editable", async () => {
+    const onSubmit = vi.fn<() => void>();
+    render(<Harness disabled onSubmit={onSubmit} />);
+    const dialog = screen.getByRole("dialog", { name: "New folder" });
+    const primary = within(dialog).getByRole("button", { name: "Make the folder" });
+    expect(primary.matches(":disabled")).toBe(true);
+    const input = within(dialog).getByRole("textbox", { name: "Name" });
+    expect(input.matches(":disabled")).toBe(false);
+    await userEvent.type(input, "Holidays{Enter}");
+    expect(input instanceof HTMLInputElement && input.value).toBe("Holidays");
     await userEvent.click(primary);
     dialog.querySelector("form")?.requestSubmit();
     expect(onSubmit).not.toHaveBeenCalled();

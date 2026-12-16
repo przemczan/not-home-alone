@@ -3,7 +3,7 @@
 The chat module: messages between members in "General", family rooms,
 private rooms and direct messages, with file and image sharing.
 
-- [spec.md](spec.md): conversations, messages (replies, mentions, reactions, pins, typing), files and limits, images, and who may do what.
+- [spec.md](spec.md): conversations, messages (replies, mentions, reactions, pins, typing), files and limits, images, links, send to chat from other modules, and who may do what.
 
 ## Decisions
 

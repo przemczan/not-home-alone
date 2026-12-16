@@ -75,6 +75,9 @@
   "links": {
     "untitled": "Bez tytułu"
   },
+  "itemActions": {
+    "needsConnection": "Wymaga połączenia z internetem"
+  },
   "settings": {
     "title": "Ustawienia",
     "save": "Zapisz zmiany",

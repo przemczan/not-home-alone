@@ -349,5 +349,25 @@
   "room": {
     "emptyFamily": "Ten pokój widzą wszyscy w rodzinie, którzy korzystają z czatu.",
     "emptyPrivate": "Ten pokój widzą tylko jego członkowie."
+  },
+  "sendToChat": {
+    "action": "Wyślij na czat",
+    "title": "Wyślij na czat",
+    "conversation": "Rozmowa",
+    "rooms": "Pokoje",
+    "people": "Osoby",
+    "message": "Wiadomość (opcjonalnie)",
+    "send": "Wyślij",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "sent": "Wysłano: {{conversation}}",
+    "openChat": "Otwórz czat",
+    "loadFailed": "Nie udało się wczytać rozmów. Spróbuj ponownie.",
+    "noConversations": "Nie ma rozmowy, w której możesz pisać.",
+    "switchedOff": "Czat został wyłączony, więc nie można tego wysłać.",
+    "cantPost": "Nie możesz już pisać na czacie, więc nie można tego wysłać.",
+    "linkNotAvailable": "Nie można tego wysłać: nie da się już do tego odesłać.",
+    "closed": "Ta rozmowa nie przyjmuje już nowych wiadomości. Wybierz inną.",
+    "needsConnection": "Wymaga połączenia z internetem"
   }
 }

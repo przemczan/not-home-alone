@@ -73,6 +73,9 @@
   "links": {
     "untitled": "Untitled"
   },
+  "itemActions": {
+    "needsConnection": "Needs a connection"
+  },
   "settings": {
     "title": "Settings",
     "save": "Save changes",

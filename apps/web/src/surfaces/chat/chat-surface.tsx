@@ -29,6 +29,7 @@ import {
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { ChatLayout, PickConversation } from "./chat-layout.tsx";
 import { ConversationPage } from "./conversation-page.tsx";
+import { SendToChatDialog } from "./send-to-chat-dialog.tsx";
 import { clearDrafts } from "./draft-store.ts";
 import { clearTyping, handleTypingEvent } from "./typing-store.ts";
 
@@ -126,7 +127,8 @@ function linkedQueries(): readonly QueryKey[] {
 /**
  * Chat: the rooms and people at `/chat`, and each conversation at `/chat/<id>`, beside them from
  * 768px. Its messages' links to other modules' items are resolved on read, so a module switched
- * on or off, or a change to the member's permission on one, refetches them.
+ * on or off, or a change to the member's permission on one, refetches them. It offers Send to chat
+ * on other modules' items to a member who may post (edit), through the shell's item-action slot.
  */
 export const chatSurface: WebSurface = {
   key: CHAT_MODULE_KEY,
@@ -166,6 +168,12 @@ export const chatSurface: WebSurface = {
     ),
     [moduleSwitchedEvent.type]: linkedQueries,
     [permissionsChangedEvent.type]: linkedQueries,
+  },
+  itemAction: {
+    labelKey: `${CHAT_MODULE_KEY}:sendToChat.action`,
+    icon: "send",
+    needs: "edit",
+    Dialog: SendToChatDialog,
   },
   liveRemovedQueries: { [conversationHiddenEvent.type]: hiddenConversationQueries },
   liveHandlers: { [typingEvent.type]: handleTypingEvent },

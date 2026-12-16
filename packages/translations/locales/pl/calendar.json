@@ -110,7 +110,8 @@
     "nobody": "Nikogo nie wybrano",
     "removedParticipant": "{{name}} (usunięty)",
     "repeats": "Powtarzanie",
-    "birthYear": "Rok urodzenia"
+    "birthYear": "Rok urodzenia",
+    "moreActions": "Więcej działań"
   },
   "scopes": {
     "this": "To wydarzenie",

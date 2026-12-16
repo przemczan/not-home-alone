@@ -74,6 +74,11 @@ platform's ports, and its web surface; it never imports a module's internals.
 **Web surface (registered under the same key)**
 
 - [ ] Navigation entry, screens, Today card and settings screen.
+- [ ] **Item action,** when it offers an action on other modules' items, such
+  as chat's "Send to chat": one `itemAction` with a label, an icon, the
+  permission it `needs` and the dialog it opens. The shell routes it and never
+  names the module
+  ([0018](decisions/0018-item-actions-through-the-shell.md)).
 
 **Shared packages and data**
 
