@@ -4,6 +4,11 @@
   "home": {
     "greeting": "Cześć, {{name}}. Dziś {{date}}.",
     "modulesLabel": "Twoje moduły",
+    "cardsLabel": "Dziś w Twoich modułach",
+    "card": {
+      "loading": "Wczytywanie: {{name}}",
+      "loadFailed": "Nie udało się wczytać: {{name}}."
+    },
     "allOff": {
       "title": "Wszystkie moduły są wyłączone",
       "body": "Administrator może je włączyć w Ustawieniach › Moduły."

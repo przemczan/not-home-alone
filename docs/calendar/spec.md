@@ -135,6 +135,21 @@ From [0004](decisions/0004-time-zones.md):
   family time.
 - All-day events and birthdays are dates, the same everywhere.
 
+## Today card
+
+The card `today` on the Today screen ([modules](../modules/spec.md#today-cards)):
+
+- **Events:** today's events, in the calendar's shown time zone, which is the
+  device's. Birthday-category events are left out here, as they show under
+  birthdays. When the device's zone differs from the family's, a "Times in …
+  time" note shows, as on the calendar.
+- **Birthdays:** those of the next 7 days, today included, at most 3, then
+  "Show all birthdays", which opens the birthdays page.
+- **Reads:** only `listCalendarOccurrences` and `listUpcomingBirthdays`, so a
+  private event shows only to its owner, as on the calendar.
+- Kept current by the calendar's `liveQueries`; it moves to the next day at
+  midnight. It has loading, empty and error states, in English and Polish.
+
 ## Reminders
 
 From [0005](decisions/0005-reminders.md):

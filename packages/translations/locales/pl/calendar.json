@@ -299,5 +299,11 @@
     "loading": "Wczytywanie wydarzeń",
     "slow": "To trwa dłużej niż zwykle.",
     "tryAgain": "Spróbuj ponownie"
+  },
+  "today": {
+    "title": "Dzisiejsze wydarzenia",
+    "none": "Na dziś nic nie zaplanowano",
+    "birthdays": "Urodziny w najbliższych 7 dniach",
+    "showAll": "Pokaż wszystkie urodziny"
   }
 }

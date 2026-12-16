@@ -281,5 +281,17 @@
   "states": {
     "tryAgain": "Spróbuj ponownie",
     "slow": "To trwa dłużej niż zwykle."
+  },
+  "today": {
+    "title": "Do kupienia",
+    "itemsOn_one": "{{count}} pozycja na liście {{list}}",
+    "itemsOn_few": "{{count}} pozycje na liście {{list}}",
+    "itemsOn_many": "{{count}} pozycji na liście {{list}}",
+    "itemsOn_other": "{{count}} pozycji na liście {{list}}",
+    "none": "Nie ma nic do kupienia",
+    "more_one": "Jeszcze {{count}} lista",
+    "more_few": "Jeszcze {{count}} listy",
+    "more_many": "Jeszcze {{count}} list",
+    "more_other": "Jeszcze {{count}} list"
   }
 }

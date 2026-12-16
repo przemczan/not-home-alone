@@ -1,4 +1,8 @@
-import { SHOPPING_LIST_MODULE_KEY, shoppingListEvents } from "@nothomealone/contracts";
+import {
+  SHOPPING_LIST_MODULE_KEY,
+  shoppingListEvents,
+  shoppingListRoutes,
+} from "@nothomealone/contracts";
 import {
   noFilesToRemove,
   type ModuleDefinition,
@@ -87,6 +91,13 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
       unstarFavourite: new UnstarFavourite(remembering),
     }),
     eventTypes: shoppingListEvents,
+    // The lists with items still to buy (docs/shopping-list/spec.md#today-card).
+    todayCards: [
+      {
+        key: "to-buy",
+        reads: [shoppingListRoutes.listShoppingLists, shoppingListRoutes.getShoppingList],
+      },
+    ],
     linkTarget: new ShoppingListLinkTarget(lists),
     // A removed member's private lists go, with their items and pins, and so do their own pins.
     // Their shared lists and items stay under their name marked removed

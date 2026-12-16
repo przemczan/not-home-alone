@@ -118,9 +118,17 @@ export interface NextRemindersContext extends ModuleDataContext {
   readonly after: Date;
 }
 
-/** A card on the Today screen; filled by part 11, Today screen and links between modules. */
+/**
+ * A card the module shows on the Today screen (docs/modules/spec.md#today-cards). The web renders
+ * it from the surface's `todayCard`; the server declares what it reads, so a client such as the
+ * Android Today knows each card's routes. A card reads only its module's own view GET routes, the
+ * module's pages' own route gate, so it adds no access rule of its own.
+ */
 export interface ModuleTodayCard {
+  /** Kebab-case, unique within the module. */
   readonly key: string;
+  /** The module's own routes the card reads: each a GET with view access. */
+  readonly reads: readonly ModuleRouteDefinition[];
 }
 
 /** The module's results in the search across modules (product 0014); filled by the part that builds that search. */
@@ -253,6 +261,7 @@ export interface ModuleDefinition {
    */
   accessLost?(context: AccessLostContext): void;
   readonly notificationTypes?: readonly ModuleNotificationType[];
+  /** The module's cards on the Today screen, checked at start against its routes. */
   readonly todayCards?: readonly ModuleTodayCard[];
   readonly search?: ModuleSearch;
   /** How links to the module's items resolve, for a module whose items other modules link to. */

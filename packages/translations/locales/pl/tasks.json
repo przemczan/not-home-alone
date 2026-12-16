@@ -42,6 +42,20 @@
     "overdue": "{{date}}",
     "noDate": "Bez terminu"
   },
+  "today": {
+    "title": "Twoje zadania na dziś",
+    "none": "Nic na dziś",
+    "listLabel": "Zadania na dziś i po terminie",
+    "overdue": "Po terminie · {{date}}",
+    "dueToday": "Dziś",
+    "dueTodayAt": "Dziś · {{time}}",
+    "you": "Ty",
+    "anyone": "Ktokolwiek",
+    "more_one": "Jeszcze {{count}} zadanie",
+    "more_few": "Jeszcze {{count}} zadania",
+    "more_many": "Jeszcze {{count}} zadań",
+    "more_other": "Jeszcze {{count}} zadania"
+  },
   "task": {
     "anyone": "Ktokolwiek",
     "unknownMember": "ktoś, kogo nie ma już w rodzinie",

@@ -1,4 +1,4 @@
-import { CHAT_MODULE_KEY, chatEvents } from "@nothomealone/contracts";
+import { CHAT_MODULE_KEY, chatEvents, chatRoutes } from "@nothomealone/contracts";
 import {
   type ModuleDefinition,
   type ModuleNotificationType,
@@ -160,6 +160,8 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
           notifiedItems.mentionVisibleTo(messageId, member.memberId),
       },
     ],
+    // The conversations with unread messages (docs/chat/spec.md#today-card).
+    todayCards: [{ key: "unread", reads: [chatRoutes.listConversations] }],
     // A removed member leaves every private room, and one left with nobody goes with its messages;
     // their direct messages keep them, closed, and their messages stay under their name
     // (docs/modules/decisions/0012-removed-member-handler.md), as do their reactions, pins and the

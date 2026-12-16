@@ -248,5 +248,13 @@
   "states": {
     "tryAgain": "Try again",
     "slow": "This is taking longer than usual."
+  },
+  "today": {
+    "title": "To buy",
+    "itemsOn_one": "{{count}} item on {{list}}",
+    "itemsOn_other": "{{count}} items on {{list}}",
+    "none": "Nothing to buy",
+    "more_one": "{{count}} more list",
+    "more_other": "{{count}} more lists"
   }
 }

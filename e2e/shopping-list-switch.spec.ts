@@ -138,3 +138,35 @@ test("switching notes off takes their entry from an open screen's navigation, an
     expect(response.status(), "switching notes back on").toBe(200);
   }
 });
+
+test("switching the module off takes its card from an open Today, and back on brings it back", async ({
+  browser,
+}) => {
+  const [admin, ben] = await signedInFamily(browser, [
+    { role: "parent", isAdmin: true },
+    { role: "parent" },
+  ]);
+  const switchTo = async (on: boolean): Promise<void> => {
+    const response = await admin.request.put("/api/v1/modules/shopping-list/switch", {
+      headers: apiHeaders,
+      data: { on },
+    });
+    expect(response.status(), `switching the module ${on ? "on" : "off"}`).toBe(200);
+  };
+  try {
+    await openLive(ben, "/");
+    const cards = ben.getByRole("list", { name: "Dziś w Twoich modułach" });
+    const card = cards.getByRole("heading", { level: 2, name: "Do kupienia" });
+    await expect(card).toBeVisible();
+
+    await switchTo(false);
+    await expect(card).toHaveCount(0);
+    // The other modules' cards stay.
+    await expect(cards.getByRole("heading", { level: 2 }).first()).toBeVisible();
+
+    await switchTo(true);
+    await expect(card).toBeVisible();
+  } finally {
+    await switchTo(true);
+  }
+});

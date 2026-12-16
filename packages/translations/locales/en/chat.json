@@ -3,6 +3,12 @@
   "summary": "Talk together, or one to one.",
   "general": "General",
   "unknownMember": "someone no longer in the family",
+  "today": {
+    "title": "Unread messages",
+    "none": "You're all caught up",
+    "more_one": "{{count}} more",
+    "more_other": "{{count}} more"
+  },
   "list": {
     "title": "Chat",
     "loadFailed": "The conversations couldn't be loaded. Try again.",

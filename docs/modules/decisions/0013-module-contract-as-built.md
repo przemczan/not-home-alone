@@ -41,12 +41,13 @@ members port and the time zones port (`ModulePlatform`), and it answers the `Mod
 | `eventTypes`: the live event types it may publish, from `defineLiveEvent` | filled |
 | `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled; `memberRemoved` called on every removal, `deleteData` called by `ModuleDataDeletion`, which has no caller yet |
 | `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` and `nextReminders` | filled; `nextReminders` declared by no module, Tasks deliberately having none ([tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)) ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md), [0006](../../notifications/decisions/0006-reminders-as-built.md)) |
-| `todayCards`, `search`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
+| `todayCards`: `key` (kebab-case, unique in the module) and `reads`, the module's own GET routes with view access the card calls | filled by calendar, tasks, shopping list and chat; checked at start-up (see the update of 2026-12-16 below) |
+| `search`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
 | `linkTarget`: one per module, resolving an item id for a member | filled by shopping list, notes, tasks and calendar ([0017](0017-links-as-built.md)) |
 
 The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,
-`navLabelKey`, `routes` and `liveQueries`. `todayCard` and `settingsScreen`
-stay empty until part 11 and the first module with settings.
+`navLabelKey`, `routes`, `liveQueries` and `todayCard`. `settingsScreen`
+stays empty until the first module with settings.
 
 **Notifications.** `ModulePlatform.notifications` has three calls: `notify`, which
 sends a notification of a declared type to chosen members, `withdraw`,
@@ -180,6 +181,18 @@ with one call, `resolve(member, link)`, which a module that stores links uses
 to show another module's item. It checks the target, the switch and the
 member's permission before it asks the module, and is synchronous with no
 `tx`, reading through the caller's open transaction on the shared connection.
+
+**Update, 2026-12-16** ([modules spec](../spec.md#today-cards)): Today cards
+are built. A module's `todayCards` is a list of `ModuleTodayCard`, `{ key,
+reads }`, and `assertTodayCardsValid` in `ModuleRegistry` refuses start-up
+when a key isn't kebab-case or repeats within the module, or a `reads` entry
+isn't one of the module's own registered routes, or isn't a GET with view
+access (a `secret-link` route is refused). Calendar, tasks, shopping list and
+chat each declare one card. No server route was added: a card calls routes the
+module already has, behind the route gate. On the web, `WebSurface.todayCard`
+is a `ComponentType<TodayCardProps>`, and Today renders the cards of visible
+modules in navigation order, with a link card for each visible module without
+one.
 
 **The registries.** There are two lists, one per side:
 

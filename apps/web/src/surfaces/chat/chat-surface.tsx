@@ -30,6 +30,7 @@ import type { WebSurface } from "../../shell/surfaces.ts";
 import { ChatLayout, PickConversation } from "./chat-layout.tsx";
 import { ConversationPage } from "./conversation-page.tsx";
 import { SendToChatDialog } from "./send-to-chat-dialog.tsx";
+import { ChatTodayCard } from "./today-card.tsx";
 import { clearDrafts } from "./draft-store.ts";
 import { clearTyping, handleTypingEvent } from "./typing-store.ts";
 
@@ -136,6 +137,7 @@ export const chatSurface: WebSurface = {
   summaryKey: `${CHAT_MODULE_KEY}:summary`,
   navIcon: "message-circle",
   unreadCount: { queryKey: unreadCountQueryKey, queryFn: fetchUnreadCount },
+  todayCard: ChatTodayCard,
   routes: (parent) => {
     // The list beside the conversation stays mounted while the member moves between them.
     const layoutRoute = createRoute({

@@ -373,6 +373,19 @@ item, in a conversation the member picks.
   [modules 0016](../modules/decisions/0016-required-modules.md),
   [architecture 0004](../architecture/decisions/0004-module-layers.md)).
 
+## Today card
+
+The card `unread` on the Today screen ([modules](../modules/spec.md#today-cards)):
+
+- Conversations with unread messages, newest first, at most 5, then "N more",
+  which opens Chat.
+- Each row has the conversation's name, an unread badge and a summary of the
+  last message.
+- **Reads:** only `listConversations`, so the member sees only conversations
+  they are in.
+- Kept current by chat's `liveQueries`. It has loading, empty and error
+  states, in English and Polish.
+
 ## Who may do what
 
 **Role defaults** ([accounts 0017](../accounts-and-access/decisions/0017-role-defaults-per-module.md)): a Parent and a Child both start with edit; an admin changes them per member, and a Parent a Child's.

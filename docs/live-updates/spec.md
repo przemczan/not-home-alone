@@ -147,6 +147,8 @@ An event that would reach nobody isn't sent.
 ## How the web reacts
 
 - Most events invalidate the queries their module names (`liveQueries`).
+- A module's Today card is kept current by the module's `liveQueries`, with no
+  events of its own ([modules](../modules/spec.md#today-cards)).
 - An event that changes no query, such as `chat.typing`, goes to the web
   surface's `liveHandlers`, by type. The provider subscribes to those types
   too.

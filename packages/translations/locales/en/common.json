@@ -4,6 +4,11 @@
   "home": {
     "greeting": "Hello, {{name}}. It's {{date}}.",
     "modulesLabel": "Your modules",
+    "cardsLabel": "Today in your modules",
+    "card": {
+      "loading": "Loading {{name}}",
+      "loadFailed": "{{name}} couldn't be loaded."
+    },
     "allOff": {
       "title": "Every module is switched off",
       "body": "An admin can switch them on in Settings › Modules."

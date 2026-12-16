@@ -244,6 +244,19 @@ As built ([0012](decisions/0012-reminders-as-built.md)):
   shared task never turns private, so no event hides one.
 - A repeated done, tick or share changes nothing and sends nothing.
 
+## Today card
+
+The card `due` on the Today screen ([modules](../modules/spec.md#today-cards)):
+
+- **What it lists:** open tasks due today or overdue that are the member's own
+  or for "Anyone", overdue first. At most 5, then "N more", which opens Tasks.
+- **Which day is today:** the day in the family's time zone, counted exactly
+  as the Tasks pages count it, not the device's. The card moves to the next
+  day at midnight in that zone.
+- **Reads:** only `listTasks`, so what the member may see is the Tasks list's.
+- Kept current by the tasks' `liveQueries`. It has loading, empty and error
+  states, in English and Polish.
+
 ## Who may do what
 
 **Role defaults** ([accounts 0017](../accounts-and-access/decisions/0017-role-defaults-per-module.md)): a Parent starts with edit, a Child with view; an admin changes them per member, and a Parent a Child's.

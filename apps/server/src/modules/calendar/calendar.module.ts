@@ -1,6 +1,7 @@
 import {
   CALENDAR_MODULE_KEY,
   calendarEvents,
+  calendarRoutes,
   OCCURRENCE_RANGE_MAX_DAYS,
 } from "@nothomealone/contracts";
 import {
@@ -229,6 +230,13 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
       reminderType(EVENT_REMINDER, "eventReminder"),
       reminderType(BIRTHDAY_REMINDER, "birthdayReminder"),
       mentionedType,
+    ],
+    // Today's events and the coming week's birthdays (docs/calendar/spec.md#today-card).
+    todayCards: [
+      {
+        key: "today",
+        reads: [calendarRoutes.listCalendarOccurrences, calendarRoutes.listUpcomingBirthdays],
+      },
     ],
     linkTarget: new CalendarLinkTarget(events),
     // A removed member's private events go; their shared events stay, still theirs, and so does

@@ -53,7 +53,9 @@ platform's ports, and its web surface; it never imports a module's internals.
   - `itemVisibleTo` when the module has private items;
   - a `withdraw` call when an item is deleted or made private
     ([notifications 0004](../notifications/decisions/0004-delivery-as-built.md)).
-- [ ] **Today cards** ([product 0011](../product/decisions/0011-across-modules.md)).
+- [x] **Today cards:** `todayCards`, each `{ key, reads }`
+  ([product 0011](../product/decisions/0011-across-modules.md),
+  [Today cards](#today-cards)).
 - [ ] **Search:** its results in the search across modules
   ([product 0014](../product/decisions/0014-module-contract-needs.md)).
 - [ ] **Link target,** when other modules link to its items: one
@@ -150,6 +152,35 @@ From [0008](decisions/0008-links-between-modules.md), as built in
   whole series) are link targets; chat and rewards aren't.
 - The web shows a link with the design system's `ItemLink`: a chip that opens
   the item, or muted text, "*Module* is switched off" or "Not available".
+
+## Today cards
+
+A module shows a summary of its own on the Today screen
+([product 0011](../product/decisions/0011-across-modules.md)).
+
+- **Server:** the definition's `todayCards` lists `{ key, reads }`. The `key`
+  is kebab-case and unique within the module. `reads` names the module's own
+  routes the card calls. The registry refuses to start when a key is not
+  kebab-case or repeats, or when a `reads` entry is not one of the module's
+  own registered routes, or is not a GET with view access (a `secret-link`
+  GET is refused). A card adds no route.
+- **Web:** the surface's `todayCard` is the card's component. Today shows the
+  cards of the modules that are on and where the member's permission is not
+  none, in navigation order. A module without a card keeps its link card
+  below them. Today imports no module.
+- **Access:** a card reads only its module's own routes, which the route gate
+  already checks. It has no access rule of its own.
+- **Live:** a card stays current through the module's `liveQueries`, with no
+  events of its own
+  ([live updates](../live-updates/spec.md)).
+- **States:** each card has loading, empty and error states, the error with
+  "Try again". It has English and Polish texts.
+
+Each module's card is in its own spec: [calendar](../calendar/spec.md#today-card),
+[tasks](../tasks/spec.md#today-card),
+[shopping list](../shopping-list/spec.md#today-card),
+[chat](../chat/spec.md#today-card). The screen is in the
+[design system](../design-system/spec.md#family-name-screens).
 
 ## Switching a module on or off
 

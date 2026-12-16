@@ -118,6 +118,19 @@ permissions ([mobile-app design 6](../mobile-app/design/mobile-app.html)).
   no quick add, the screen kept on. Items others add while it is open show
   "New" until opened or ticked, as on the web.
 
+## Today card
+
+The card `to-buy` on the Today screen ([modules](../modules/spec.md#today-cards)):
+
+- Lists that are not archived and have open items, pinned lists first, at most
+  3, then "N more lists".
+- Each row says "N items on <list>" with the names of the first items. The
+  names come from the list's own query, outbox included, so they match the
+  list.
+- **Reads:** only `listShoppingLists` and `getShoppingList`.
+- Kept current by the shopping list's `liveQueries`. It has loading, empty and
+  error states, in English and Polish.
+
 ## Later
 
 - A photo on an item ([0002](decisions/0002-item-fields.md)).

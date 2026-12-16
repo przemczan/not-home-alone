@@ -3,6 +3,14 @@
   "summary": "Rozmowy całej rodziny albo w cztery oczy.",
   "general": "Ogólny",
   "unknownMember": "ktoś, kogo nie ma już w rodzinie",
+  "today": {
+    "title": "Nieprzeczytane wiadomości",
+    "none": "Jesteś na bieżąco",
+    "more_one": "Jeszcze {{count}} rozmowa",
+    "more_few": "Jeszcze {{count}} rozmowy",
+    "more_many": "Jeszcze {{count}} rozmów",
+    "more_other": "Jeszcze {{count}} rozmowy"
+  },
   "list": {
     "title": "Czat",
     "loadFailed": "Nie udało się wczytać rozmów. Spróbuj ponownie.",

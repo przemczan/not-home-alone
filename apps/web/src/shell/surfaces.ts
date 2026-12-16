@@ -29,8 +29,14 @@ export interface WebSurface {
   readonly unreadCount?: UnreadCountQuery;
   /** Its routes, made children of `parent`, the route at `/<key>`. */
   readonly routes: (parent: AnyRoute) => readonly AnyRoute[];
-  /** Its card on the Today screen; part 11 fills it in. */
-  readonly todayCard?: ComponentType;
+  /**
+   * Its card on Today (docs/modules/spec.md#today-cards), in its own folder, framed by the shell's
+   * `TodayCardFrame`. Today shows it while the module is on and the member's permission isn't none,
+   * in the navigation's order; a module without one keeps its link card. It reads only its own
+   * module's queries, through the same route gate as its pages, so it adds no access rule, and its
+   * `liveQueries` keep it current. The server declares what it reads in its `todayCards`.
+   */
+  readonly todayCard?: ComponentType<TodayCardProps>;
   /** Its screen in Settings; the first module with settings fills it in. */
   readonly settingsScreen?: ComponentType;
   /**
@@ -69,6 +75,17 @@ export interface WebSurface {
    * items or a private one, so the item's module never imports this one.
    */
   readonly itemAction?: ItemActionSlot;
+}
+
+/** What the Today page gives a module's card: the module as its navigation entry shows it. */
+export interface TodayCardProps {
+  readonly module: TodayCardModule;
+}
+
+/** A module as its Today card's header shows it, linking to it. */
+export interface TodayCardModule {
+  readonly path: string;
+  readonly icon: IconName;
 }
 
 /** An action a module offers on other modules' items, which the shell routes to their menus. */

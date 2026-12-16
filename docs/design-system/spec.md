@@ -349,7 +349,12 @@ One pattern for every form
   ([0010](decisions/0010-family-name-screens.md),
   [product 0016](../product/decisions/0016-family-name.md)).
 - **Today:** the date, a greeting to the member by display name, then the
-  day's cards.
+  modules' Today cards in navigation order, in a grid of one column and two
+  from `lg`, then a link card for each visible module without a card. A card
+  is a Card with padding none: a header that links to the module, with the
+  module's icon, then rows styled like the calendar's day and birthday rows,
+  and loading, empty and error states
+  ([modules](../modules/spec.md#today-cards)).
 - **Settings › Family** (admins): one page with Family name (optional) and
   Time zone, and "Save changes".
 - **Set-up:** one "Your family" step with both fields; the time zone is taken

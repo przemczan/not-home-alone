@@ -1040,6 +1040,10 @@
   <string name="calendar_states_slow">To trwa dłużej niż zwykle.</string>
   <string name="calendar_states_try_again">Spróbuj ponownie</string>
   <string name="calendar_summary">Wydarzenia, urodziny i przypomnienia.</string>
+  <string name="calendar_today_birthdays">Urodziny w najbliższych 7 dniach</string>
+  <string name="calendar_today_none">Na dziś nic nie zaplanowano</string>
+  <string name="calendar_today_show_all">Pokaż wszystkie urodziny</string>
+  <string name="calendar_today_title">Dzisiejsze wydarzenia</string>
   <string name="calendar_toolbar_new_event">Nowe wydarzenie</string>
   <string name="calendar_toolbar_next">Dalej</string>
   <string name="calendar_toolbar_previous">Wstecz</string>
@@ -1344,6 +1348,14 @@
   <string name="chat_share_unavailable">Czat nie jest dla Ciebie dostępny, więc nie ma dokąd tego wysłać.</string>
   <string name="chat_share_video">Film</string>
   <string name="chat_summary">Rozmowy całej rodziny albo w cztery oczy.</string>
+  <plurals name="chat_today_more">
+    <item quantity="one">Jeszcze %1$d rozmowa</item>
+    <item quantity="few">Jeszcze %1$d rozmowy</item>
+    <item quantity="many">Jeszcze %1$d rozmów</item>
+    <item quantity="other">Jeszcze %1$d rozmowy</item>
+  </plurals>
+  <string name="chat_today_none">Jesteś na bieżąco</string>
+  <string name="chat_today_title">Nieprzeczytane wiadomości</string>
   <string name="chat_typing_one">%1$s pisze…</string>
   <string name="chat_typing_several">Kilka osób pisze…</string>
   <string name="chat_typing_two">%1$s i %2$s piszą…</string>
@@ -1441,6 +1453,9 @@
   <string name="common_errors_second_factor_enrolment_required">Aby działać jako administrator, dodaj klucz dostępu lub aplikację uwierzytelniającą albo zapisz kody odzyskiwania w Koncie › Metody logowania.</string>
   <string name="common_home_all_off_body">Administrator może je włączyć w Ustawieniach › Moduły.</string>
   <string name="common_home_all_off_title">Wszystkie moduły są wyłączone</string>
+  <string name="common_home_card_load_failed">Nie udało się wczytać: %1$s.</string>
+  <string name="common_home_card_loading">Wczytywanie: %1$s</string>
+  <string name="common_home_cards_label">Dziś w Twoich modułach</string>
   <string name="common_home_greeting">Cześć, %1$s. Dziś %2$s.</string>
   <string name="common_home_modules_label">Twoje moduły</string>
   <string name="common_item_actions_needs_connection">Wymaga połączenia z internetem</string>
@@ -2992,6 +3007,20 @@
   <string name="shopping_list_states_try_again">Spróbuj ponownie</string>
   <string name="shopping_list_suggestions_favourite">Ulubione</string>
   <string name="shopping_list_summary">Czego rodzina potrzebuje ze sklepu.</string>
+  <plurals name="shopping_list_today_items_on">
+    <item quantity="one">%1$d pozycja na liście %2$s</item>
+    <item quantity="few">%1$d pozycje na liście %2$s</item>
+    <item quantity="many">%1$d pozycji na liście %2$s</item>
+    <item quantity="other">%1$d pozycji na liście %2$s</item>
+  </plurals>
+  <plurals name="shopping_list_today_more">
+    <item quantity="one">Jeszcze %1$d lista</item>
+    <item quantity="few">Jeszcze %1$d listy</item>
+    <item quantity="many">Jeszcze %1$d list</item>
+    <item quantity="other">Jeszcze %1$d list</item>
+  </plurals>
+  <string name="shopping_list_today_none">Nie ma nic do kupienia</string>
+  <string name="shopping_list_today_title">Do kupienia</string>
   <string name="shopping_list_units_bag">torebka</string>
   <string name="shopping_list_units_bottle">butelka</string>
   <string name="shopping_list_units_can">puszka</string>
@@ -3214,6 +3243,20 @@
   <string name="tasks_toast_saved">Zapisano zmiany.</string>
   <string name="tasks_toast_sent_back">%1$s: odesłane do poprawy.</string>
   <string name="tasks_toast_undo">Cofnij</string>
+  <string name="tasks_today_anyone">Ktokolwiek</string>
+  <string name="tasks_today_due_today">Dziś</string>
+  <string name="tasks_today_due_today_at">Dziś · %1$s</string>
+  <string name="tasks_today_list_label">Zadania na dziś i po terminie</string>
+  <plurals name="tasks_today_more">
+    <item quantity="one">Jeszcze %1$d zadanie</item>
+    <item quantity="few">Jeszcze %1$d zadania</item>
+    <item quantity="many">Jeszcze %1$d zadań</item>
+    <item quantity="other">Jeszcze %1$d zadania</item>
+  </plurals>
+  <string name="tasks_today_none">Nic na dziś</string>
+  <string name="tasks_today_overdue">Po terminie · %1$s</string>
+  <string name="tasks_today_title">Twoje zadania na dziś</string>
+  <string name="tasks_today_you">Ty</string>
   <string name="tasks_views_all">Wszystkie</string>
   <string name="tasks_views_completed">Zrobione</string>
   <string name="tasks_views_label">Które zadania</string>

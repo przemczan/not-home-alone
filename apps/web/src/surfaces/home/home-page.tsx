@@ -18,13 +18,14 @@ import { actsAsAdmin } from "../../shell/acts-as-admin.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
 import { OpenModulesLink } from "../../shell/module-gate.tsx";
 import { moduleDestination, todayDestination } from "../../shell/navigation.ts";
-import { visibleSurfaces, type WebSurface } from "../../shell/surfaces.ts";
+import { surfacePath, visibleSurfaces, type WebSurface } from "../../shell/surfaces.ts";
 import { UnreadBadge, useUnreadCounts } from "../../shell/unread-counts.tsx";
 
 /**
- * Today: a greeting with the date, then a link card for each module the member sees, in the
- * navigation's order, with the unread count the navigation shows. The Today screen Idea fills it
- * with more later.
+ * Today (docs/modules/spec.md#today-cards): a greeting with the date, then the Today card of each
+ * module the member sees that brings one, in the navigation's order, then a link card for each of
+ * the others, with the unread count the navigation shows. It imports no module: each card is its
+ * surface's `todayCard`, so a module switched off or set to none drops out with its surface.
  */
 export function HomePage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t, i18n } = useTranslation();
@@ -33,8 +34,12 @@ export function HomePage({ surfaces }: { readonly surfaces: readonly WebSurface[
   const signedIn = session.data?.signedIn === true ? session.data : undefined;
   // As the navigation: the modules kept in the offline copy show the cards offline too.
   const shown = modules.data === undefined ? [] : visibleSurfaces(surfaces, modules.data.modules);
-  const destinations = shown.map(moduleDestination);
-  const unreadCounts = useUnreadCounts(destinations);
+  const withCard = shown.flatMap((surface) =>
+    surface.todayCard === undefined ? [] : [{ surface, TodayCard: surface.todayCard }],
+  );
+  const withoutCard = shown.filter((surface) => surface.todayCard === undefined);
+  // The link cards' counts; a module's own card shows what is unread in it.
+  const unreadCounts = useUnreadCounts(withoutCard.map(moduleDestination));
 
   // The day where the family lives, as its calendar counts days; read once, as the page opens.
   const [now] = useState(() => new Date());
@@ -73,7 +78,7 @@ export function HomePage({ surfaces }: { readonly surfaces: readonly WebSurface[
             className="p-0"
           />
         )
-      ) : destinations.length === 0 ? (
+      ) : shown.length === 0 ? (
         <Card padding="none">
           <EmptyState
             icon="power"
@@ -87,25 +92,41 @@ export function HomePage({ surfaces }: { readonly surfaces: readonly WebSurface[
           />
         </Card>
       ) : (
-        <ul
-          aria-label={t("home.modulesLabel")}
-          className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {shown.map((surface) => {
-            const destination = moduleDestination(surface);
-            return (
-              <li key={destination.id} className="flex min-w-0">
-                <ModuleCard
-                  path={destination.path}
-                  icon={destination.icon}
-                  name={t(destination.labelKey)}
-                  summary={surface.summaryKey === undefined ? undefined : t(surface.summaryKey)}
-                  unread={unreadCounts.get(destination.id)}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        <div className="flex flex-col gap-3">
+          {withCard.length === 0 ? null : (
+            <ul
+              aria-label={t("home.cardsLabel")}
+              className="m-0 grid list-none grid-cols-1 gap-3 p-0 lg:grid-cols-2"
+            >
+              {withCard.map(({ surface, TodayCard }) => (
+                <li key={surface.key} className="flex min-w-0 flex-col">
+                  <TodayCard module={{ path: surfacePath(surface), icon: surface.navIcon }} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {withoutCard.length === 0 ? null : (
+            <ul
+              aria-label={t("home.modulesLabel")}
+              className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {withoutCard.map((surface) => {
+                const destination = moduleDestination(surface);
+                return (
+                  <li key={destination.id} className="flex min-w-0">
+                    <ModuleCard
+                      path={destination.path}
+                      icon={destination.icon}
+                      name={t(destination.labelKey)}
+                      summary={surface.summaryKey === undefined ? undefined : t(surface.summaryKey)}
+                      unread={unreadCounts.get(destination.id)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       )}
     </PageLayout>
   );
