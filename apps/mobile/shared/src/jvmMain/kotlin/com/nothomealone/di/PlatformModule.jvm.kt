@@ -2,9 +2,16 @@ package com.nothomealone.di
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import coil3.PlatformContext
+import com.nothomealone.language.SystemAppLocales
+import com.nothomealone.platform.AppForeground
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.platform.InMemorySecureStore
+import com.nothomealone.platform.JvmAppForeground
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.platform.JvmSystemAppLocales
+import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
@@ -15,7 +22,7 @@ import java.nio.file.Files
 
 /**
  * The desktop JVM runs the tests only (docs/mobile-app/decisions/0010): settings go to a fresh temporary
- * file, secrets stay in memory, and no browser opens.
+ * file, secrets stay in memory, no browser opens, and the app is online and in the foreground.
  */
 actual val platformModule: Module =
     module {
@@ -25,8 +32,15 @@ actual val platformModule: Module =
             val file = Files.createTempDirectory("nothomealone").resolve("device_settings.preferences_pb")
             DeviceSettings(PreferenceDataStoreFactory.createWithPath { file.toOkioPath() })
         }
+        single {
+            val file = Files.createTempDirectory("nothomealone").resolve("device_preferences.preferences_pb")
+            DevicePreferences(PreferenceDataStoreFactory.createWithPath { file.toOkioPath() })
+        }
+        single<SystemAppLocales> { JvmSystemAppLocales() }
         single<SecureStore> { InMemorySecureStore() }
         single<BrowserLauncher> { NoBrowser }
+        single<NetworkMonitor> { JvmNetworkMonitor() }
+        single<AppForeground> { JvmAppForeground() }
     }
 
 private object NoBrowser : BrowserLauncher {

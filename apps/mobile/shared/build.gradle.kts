@@ -68,6 +68,8 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.exifinterface)
             implementation(libs.androidx.browser)
+            // ProcessLifecycleOwner: the live-updates socket is open only in the foreground.
+            implementation(libs.androidx.lifecycle.process)
             implementation(libs.tink.android)
         }
         jvmMain.dependencies {
@@ -90,6 +92,9 @@ kotlin {
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.koin.test)
             implementation(libs.roborazzi.compose.desktop)
+            // The embedded server the live-updates socket's tests connect to.
+            implementation(libs.ktor.server.cio)
+            implementation(libs.ktor.server.websockets)
         }
     }
 }

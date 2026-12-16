@@ -3,10 +3,17 @@ package com.nothomealone.di
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.nothomealone.language.AndroidSystemAppLocales
+import com.nothomealone.language.SystemAppLocales
+import com.nothomealone.platform.AndroidAppForeground
 import com.nothomealone.platform.AndroidBrowserLauncher
+import com.nothomealone.platform.AndroidNetworkMonitor
 import com.nothomealone.platform.AndroidSecureStore
+import com.nothomealone.platform.AppForeground
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.DeviceSettings
+import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
@@ -21,6 +28,13 @@ actual val platformModule: Module =
         single {
             DeviceSettings(PreferenceDataStoreFactory.create { get<Context>().preferencesDataStoreFile("device_settings") })
         }
+        // Its own file, kept on sign-out (docs/mobile-app/decisions/0019).
+        single {
+            DevicePreferences(PreferenceDataStoreFactory.create { get<Context>().preferencesDataStoreFile("device_preferences") })
+        }
+        single<SystemAppLocales> { AndroidSystemAppLocales(get()) }
         single<SecureStore> { AndroidSecureStore.create(get()) }
         single { AndroidBrowserLauncher(get()) } bind BrowserLauncher::class
+        single<NetworkMonitor> { AndroidNetworkMonitor(get()) }
+        single<AppForeground> { AndroidAppForeground() }
     }

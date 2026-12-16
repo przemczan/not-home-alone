@@ -4,9 +4,11 @@ import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
 import com.nothomealone.platform.AppInfo
 import io.ktor.client.HttpClientConfig
+import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 import org.koin.test.verify.verify
+import kotlin.random.Random
 import kotlin.test.Test
 
 @OptIn(KoinExperimentalAPI::class)
@@ -26,6 +28,10 @@ class KoinTest {
                     Boolean::class,
                     // AuthRepository's cleaners and counters, read from the scope when the session ends.
                     Function0::class,
+                    // LiveUpdatesClient's session, randomness and origin; its module entries are a Function0.
+                    StateFlow::class,
+                    Random::class,
+                    Function1::class,
                 ),
         )
     }

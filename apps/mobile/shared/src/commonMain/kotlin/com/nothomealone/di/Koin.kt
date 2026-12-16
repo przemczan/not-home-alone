@@ -10,12 +10,25 @@ import com.nothomealone.auth.ServerAddressViewModel
 import com.nothomealone.auth.SessionEnded
 import com.nothomealone.auth.SignInViewModel
 import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.TokenProvider
 import com.nothomealone.data.api.apiHttpClient
+import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.data.upload.TusClient
+import com.nothomealone.language.AppLanguage
+import com.nothomealone.language.InstanceLanguage
+import com.nothomealone.live.KtorLiveTransport
+import com.nothomealone.live.LiveTransport
+import com.nothomealone.live.LiveUpdatesClient
+import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.ModulesOnBackStack
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.CoilCacheCleaner
+import com.nothomealone.shell.shellModule
+import com.nothomealone.states.OfflineState
+import com.nothomealone.version.ApiDeprecation
 import com.nothomealone.version.VersionGate
+import com.nothomealone.version.installApiDeprecation
 import io.ktor.client.HttpClient
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
@@ -25,10 +38,15 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
+import kotlin.time.Clock
 
-/** What the app's features share: the API's HTTP client, the session and uploads (docs/mobile-app/decisions/0009). */
+/**
+ * What the app's features share: the API's HTTP client, the session, uploads, live updates and the shell
+ * (docs/mobile-app/decisions/0009).
+ */
 val appModule: Module =
     module {
+        includes(shellModule)
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)
         single { CoilCacheCleaner(get()) } bind SignOutCleaner::class
         single<HttpClient> {
@@ -40,9 +58,18 @@ val appModule: Module =
                 tokenProvider = get(),
                 onUnauthorized = { scope.get<SessionEnded>().sessionEnded() },
                 onProblem = { problem -> scope.get<VersionGate>().onProblem(problem) },
+                configure = { installApiDeprecation(scope.get()) },
             )
         }
         single { TusClient(get()) }
+        // The time screens show, such as Today's date and greeting; tests fix it.
+        single<Clock> { Clock.System }
+        single { ApiDeprecation() }
+        single { OfflineState(get(), get()) }
+        single { AppLanguage(get(), get()) }
+        single { InstanceLanguage(get(), get()) }
+        single { QueryCache() } bind SignOutCleaner::class
+        single { ModulesOnBackStack() }
         single { MetaCheck(get()) }
         single { VersionGate(get()) }
         single { AppSignIn(get<AppInfo>().appSignInRedirectUri) }
@@ -58,6 +85,22 @@ val appModule: Module =
                 queuedChangesCounters = { scope.getAll<QueuedChangesCounter>() },
             )
         } bind SessionEnded::class
+        single { SignedInApi(get(), get<AuthRepository>().session) }
+        single<LiveTransport> { KtorLiveTransport(get()) }
+        single {
+            val scope = this
+            LiveUpdatesClient(
+                transport = get(),
+                session = get<AuthRepository>().session,
+                tokenProvider = get(),
+                sessionEnded = get(),
+                networkMonitor = get(),
+                appForeground = get(),
+                modulesOnBackStack = get(),
+                moduleEntries = { scope.getAll<ModuleEntry>() },
+                queryCache = get(),
+            )
+        }
         viewModel { ServerAddressViewModel(get(), get()) }
         viewModel { SignInViewModel(get(), get(), get(), get(), get(), get()) }
     }

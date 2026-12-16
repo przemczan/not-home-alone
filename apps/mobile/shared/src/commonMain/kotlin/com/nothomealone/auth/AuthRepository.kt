@@ -3,6 +3,7 @@ package com.nothomealone.auth
 import com.nothomealone.api.apis.DefaultApi
 import com.nothomealone.api.models.ExchangeAppSignInCodeRequest
 import com.nothomealone.api.models.GetSession200ResponseOneOf
+import com.nothomealone.api.models.GetSession200ResponseOneOfMember
 import com.nothomealone.platform.DeviceSettings
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
@@ -43,6 +44,28 @@ class AuthRepository(
         // A token without its server or profile, such as from a sign-in cut short, mustn't go with later calls.
         if (token != null) tokenStore.clear()
         state.value = if (server == null) SessionState.NoServer() else SessionState.SignedOut(server)
+    }
+
+    /**
+     * Reads `GET /api/v1/session` again while signed in and keeps what changed, such as the member's
+     * language or name after a profile change on the web. Offline or on any failure, the session stays as
+     * it is; a `401` ends it through the HTTP client.
+     */
+    suspend fun refreshProfile() {
+        val signedIn = state.value as? SessionState.SignedIn ?: return
+        val session =
+            try {
+                DefaultApi(signedIn.server.origin, httpClient).getSession().body().actualInstance as? GetSession200ResponseOneOf
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            } ?: return
+        val profile = profileOf(session)
+        // Signed out meanwhile: nothing of the ended session is kept.
+        if (state.value != signedIn) return
+        deviceSettings.setSignedInProfile(json.encodeToString(SignedInProfile.serializer(), profile))
+        state.value = signedIn.copy(member = profile.member, family = profile.family)
     }
 
     /** Keeps the server the member confirmed on design 1.1, to sign in to next (1.3). */
@@ -137,6 +160,14 @@ class AuthRepository(
                     id = session.member.id,
                     displayName = session.member.displayName,
                     isAdmin = session.member.isAdmin,
+                    role =
+                        when (session.member.role) {
+                            GetSession200ResponseOneOfMember.Role.parent -> MemberRole.Parent
+                            GetSession200ResponseOneOfMember.Role.child -> MemberRole.Child
+                        },
+                    language = session.member.language?.value,
+                    colour = session.member.colour.value,
+                    avatarUrl = session.member.avatarUrl,
                 ),
             family = Family(name = session.family.name),
         )

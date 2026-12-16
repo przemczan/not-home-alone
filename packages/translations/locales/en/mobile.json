@@ -296,8 +296,88 @@
       "openUpdates": "Open the server's updates page"
     }
   },
-  "home": {
-    "signedInAs": "Signed in as {{name}}",
-    "signOut": "Sign out"
+  "shell": {
+    "tabs": {
+      "shopping": "Shopping"
+    },
+    "more": {
+      "settingsSupporting": "Notifications, theme, language"
+    },
+    "account": {
+      "signedInTo": "Signed in to {{address}}"
+    },
+    "comingSoon": {
+      "title": "Coming to the app",
+      "text": "{{name}} isn't in the app yet. Open it on the web for now.",
+      "openOnWeb": "Open on the web"
+    }
+  },
+  "today": {
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}"
+    },
+    "date": "{{weekday}} {{day}} {{month}}",
+    "weekdays": {
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    },
+    "months": {
+      "january": "January",
+      "february": "February",
+      "march": "March",
+      "april": "April",
+      "may": "May",
+      "june": "June",
+      "july": "July",
+      "august": "August",
+      "september": "September",
+      "october": "October",
+      "november": "November",
+      "december": "December"
+    },
+    "empty": {
+      "title": "Nothing for today",
+      "text": "No events, no tasks due and nothing on the shopping lists.",
+      "openCalendar": "Open the calendar"
+    }
+  },
+  "states": {
+    "tryAgain": "Try again",
+    "serverError": "The server couldn't answer. Try again in a moment.",
+    "stale": "Couldn't refresh. Showing what was loaded at {{time}}.",
+    "offline": "Offline. Showing what was loaded at {{time}}.",
+    "notAvailable": "This isn't available to you. Ask a parent or an admin if you need it.",
+    "goBack": "Go back"
+  },
+  "newerApp": {
+    "text": "A new version of the app is available.",
+    "updateBy": "Update the app by {{date}} to keep using it.",
+    "update": "Update",
+    "dismiss": "Dismiss",
+    "date": "{{day}} {{month}} {{year}}"
+  },
+  "notifications": {
+    "earlier": "Earlier",
+    "markRead": "Mark as read",
+    "markAllReadFailed": "The notifications couldn't be marked read. Try again.",
+    "fallbackTitle": "New notification",
+    "dayAndTime": "{{weekday}} {{time}}",
+    "dayAndMonth": "{{day}} {{month}}",
+    "weekdaysShort": {
+      "monday": "Mon",
+      "tuesday": "Tue",
+      "wednesday": "Wed",
+      "thursday": "Thu",
+      "friday": "Fri",
+      "saturday": "Sat",
+      "sunday": "Sun"
+    }
   }
 }

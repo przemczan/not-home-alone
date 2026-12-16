@@ -1,0 +1,160 @@
+package com.nothomealone.shell
+
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.App
+import com.nothomealone.auth.BearerTokenStore
+import com.nothomealone.clickOnUiThread
+import com.nothomealone.data.api.testAppInfo
+import com.nothomealone.di.appModule
+import com.nothomealone.di.platformModule
+import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.platform.DeviceSettings
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.platform.NetworkMonitor
+import com.nothomealone.ui.components.hasRole
+import com.nothomealone.ui.theme.ThemeMode
+import com.nothomealone.waitFor
+import io.github.takahirom.roborazzi.captureRoboImage
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.runBlocking
+import org.koin.core.Koin
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.bind
+import org.koin.dsl.module
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.test.fail
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/**
+ * The signed-in shell (designs 2.1, 2.2, 2.4, 3.1 and the offline banner of 11.9) in light and dark, on a
+ * 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`. The whole app runs
+ * as in ShellTest, against a MockEngine server, at a fixed time in UTC.
+ */
+@OptIn(ExperimentalTestApi::class)
+class ShellScreenshotTest {
+    private class Scene(
+        val modulesOn: Set<String> = ALL_MODULES,
+        val act: ComposeUiTest.(Koin) -> Unit = {},
+    )
+
+    private val scenes: Map<String, Scene> =
+        mapOf(
+            "3.1-today-five-tabs" to Scene(),
+            "2.4-four-tabs" to Scene(modulesOn = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CHAT, ModuleKeys.TASKS)),
+            "2.1-more-sheet" to
+                Scene { _ ->
+                    clickOnUiThread(hasText("More") and hasRole(Role.Tab))
+                    waitFor(hasText("Settings") and hasRole(Role.Button))
+                },
+            "2.2-account-sheet" to
+                Scene { _ ->
+                    clickOnUiThread(hasContentDescription("Account: Anna Nowak") and hasRole(Role.Button))
+                    waitFor(hasText("Sign out") and hasRole(Role.Button))
+                },
+            "11.9-offline-banner" to
+                Scene { koin ->
+                    runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = null }
+                    waitFor(hasText("Offline. Showing what was loaded at", substring = true))
+                },
+        )
+
+    @Test
+    fun everyScreenLooksAsRecorded() {
+        val failures = mutableListOf<String>()
+        val systemTimeZone = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+        try {
+            scenes.forEach { (key, scene) ->
+                listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+                    val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
+                    val koin = startTheApp(scene.modulesOn, mode)
+                    try {
+                        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+                            setContent { App() }
+                            waitFor(hasText("Nowakowie") and isHeading())
+                            waitFor(hasContentDescription("Notifications, 3 unread") and hasRole(Role.Button))
+                            waitFor(hasText(if (ModuleKeys.CALENDAR in scene.modulesOn) "More" else "Tasks") and hasRole(Role.Tab))
+                            scene.act(this, koin)
+                            waitForIdle()
+                            // A sheet is a popup, a root of its own over the shell's: the last root shows both.
+                            onAllNodes(isRoot()).onLast().captureRoboImage(path)
+                        }
+                    } catch (error: AssertionError) {
+                        failures += "$path: ${error.message}"
+                    } catch (error: Exception) {
+                        fail("$path couldn't be rendered", error)
+                    } finally {
+                        stopKoin()
+                    }
+                }
+            }
+        } finally {
+            java.util.TimeZone.setDefault(systemTimeZone)
+        }
+        assertTrue(failures.isEmpty(), "These screenshots differ from the recorded ones:\n${failures.joinToString("\n")}")
+    }
+
+    private fun startTheApp(
+        modulesOn: Set<String>,
+        mode: ThemeMode,
+    ): Koin {
+        val modules = ALL_MODULES.joinToString(",") { """{"key":"$it","on":${it in modulesOn},"requires":[],"permission":"edit"}""" }
+        val server =
+            module {
+                single<HttpClientEngine> {
+                    MockEngine { request ->
+                        val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                        when (request.url.encodedPath) {
+                            "/api/meta" -> respond("""{"apiVersions":[{"version":"v1"}],"release":"1.4.2"}""", HttpStatusCode.OK, json)
+                            "/api/v1/modules" -> respond("""{"modules":[$modules]}""", HttpStatusCode.OK, json)
+                            "/api/v1/notifications/unread-count" -> respond("""{"count":3}""", HttpStatusCode.OK, json)
+                            else -> respond("", HttpStatusCode.NoContent)
+                        }
+                    }
+                }
+                single<Clock> { FixedClock }
+                single { TestTasks } bind ModuleEntry::class
+            }
+        val koin = startKoin { modules(module { single { testAppInfo } }, platformModule, appModule, server) }.koin
+        runBlocking {
+            koin.get<DevicePreferences>().setThemeMode(mode)
+            koin.get<DeviceSettings>().setServerHost("home.nowak.family")
+            koin.get<BearerTokenStore>().save("token-1")
+            koin.get<DeviceSettings>().setSignedInProfile(
+                """{"member":{"id":"m1","displayName":"Anna Nowak","isAdmin":true,"role":"parent","colour":"teal"},""" +
+                    """"family":{"name":"Nowakowie"}}""",
+            )
+        }
+        return koin
+    }
+
+    /** Tuesday 15 December 2026, 09:30 UTC: "Good morning". */
+    private object FixedClock : Clock {
+        override fun now(): Instant = Instant.parse("2026-12-15T09:30:00Z")
+    }
+
+    private companion object {
+        const val WIDTH = 360
+        const val HEIGHT = 780
+        val ALL_MODULES = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CALENDAR, ModuleKeys.CHAT, ModuleKeys.TASKS, ModuleKeys.NOTES)
+    }
+}

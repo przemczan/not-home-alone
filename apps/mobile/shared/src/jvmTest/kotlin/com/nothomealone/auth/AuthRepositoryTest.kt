@@ -148,7 +148,10 @@ class AuthRepositoryTest {
             assertEquals(mapOf("bearer_token" to "tok-1"), secure.secrets)
             val signedIn = assertIs<SessionState.SignedIn>(repository.session.value)
             assertEquals(testServer, signedIn.server)
-            assertEquals(SignedInMember("m1", "Anna", true), signedIn.member)
+            assertEquals(
+                SignedInMember("m1", "Anna", true, role = MemberRole.Parent, language = "pl", colour = "blue"),
+                signedIn.member,
+            )
             assertEquals(Family("Nowak"), signedIn.family)
             assertEquals("home.nowak.family", settings.serverHost())
         }

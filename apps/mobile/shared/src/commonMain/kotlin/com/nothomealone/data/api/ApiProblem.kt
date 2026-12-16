@@ -6,6 +6,7 @@ import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import kotlinx.serialization.Serializable
 
@@ -38,12 +39,13 @@ object ProblemTypes {
 
 /**
  * Turns every answer outside 2xx into an [ApiProblemException], after [onProblem] has seen it: the hook
- * for problems the whole app reacts to, such as [ProblemTypes.API_VERSION_RETIRED].
+ * for problems the whole app reacts to, such as [ProblemTypes.API_VERSION_RETIRED]. The live-updates
+ * socket's `101 Switching Protocols` is its success.
  */
 fun HttpClientConfig<*>.installApiProblems(onProblem: suspend (ApiProblem) -> Unit = {}) {
     HttpResponseValidator {
         validateResponse { response ->
-            if (!response.status.isSuccess()) {
+            if (!response.status.isSuccess() && response.status != HttpStatusCode.SwitchingProtocols) {
                 val problem = response.toApiProblem()
                 onProblem(problem)
                 throw ApiProblemException(problem, response.headers)

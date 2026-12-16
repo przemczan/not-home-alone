@@ -298,8 +298,88 @@
       "openUpdates": "Otwórz stronę aktualizacji serwera"
     }
   },
-  "home": {
-    "signedInAs": "Zalogowano jako {{name}}",
-    "signOut": "Wyloguj się"
+  "shell": {
+    "tabs": {
+      "shopping": "Zakupy"
+    },
+    "more": {
+      "settingsSupporting": "Powiadomienia, motyw, język"
+    },
+    "account": {
+      "signedInTo": "Zalogowano na {{address}}"
+    },
+    "comingSoon": {
+      "title": "Wkrótce w aplikacji",
+      "text": "{{name}}: tego jeszcze nie ma w aplikacji. Na razie skorzystaj z wersji w przeglądarce.",
+      "openOnWeb": "Otwórz w przeglądarce"
+    }
+  },
+  "today": {
+    "greeting": {
+      "morning": "Dzień dobry, {{name}}",
+      "afternoon": "Dzień dobry, {{name}}",
+      "evening": "Dobry wieczór, {{name}}"
+    },
+    "date": "{{weekday}}, {{day}} {{month}}",
+    "weekdays": {
+      "monday": "Poniedziałek",
+      "tuesday": "Wtorek",
+      "wednesday": "Środa",
+      "thursday": "Czwartek",
+      "friday": "Piątek",
+      "saturday": "Sobota",
+      "sunday": "Niedziela"
+    },
+    "months": {
+      "january": "stycznia",
+      "february": "lutego",
+      "march": "marca",
+      "april": "kwietnia",
+      "may": "maja",
+      "june": "czerwca",
+      "july": "lipca",
+      "august": "sierpnia",
+      "september": "września",
+      "october": "października",
+      "november": "listopada",
+      "december": "grudnia"
+    },
+    "empty": {
+      "title": "Nic na dziś",
+      "text": "Żadnych wydarzeń, zadań na dziś ani niczego na listach zakupów.",
+      "openCalendar": "Otwórz kalendarz"
+    }
+  },
+  "states": {
+    "tryAgain": "Spróbuj ponownie",
+    "serverError": "Serwer nie odpowiedział. Spróbuj ponownie za chwilę.",
+    "stale": "Nie udało się odświeżyć. Widzisz dane wczytane o {{time}}.",
+    "offline": "Brak połączenia. Widzisz dane wczytane o {{time}}.",
+    "notAvailable": "To nie jest dla Ciebie dostępne. Jeśli tego potrzebujesz, poproś rodzica lub administratora.",
+    "goBack": "Wróć"
+  },
+  "newerApp": {
+    "text": "Jest nowa wersja aplikacji.",
+    "updateBy": "Zaktualizuj aplikację do {{date}}, aby dalej z niej korzystać.",
+    "update": "Zaktualizuj",
+    "dismiss": "Ukryj",
+    "date": "{{day}} {{month}} {{year}}"
+  },
+  "notifications": {
+    "earlier": "Wcześniej",
+    "markRead": "Oznacz jako przeczytane",
+    "markAllReadFailed": "Nie udało się oznaczyć powiadomień jako przeczytanych. Spróbuj ponownie.",
+    "fallbackTitle": "Nowe powiadomienie",
+    "dayAndTime": "{{weekday}} {{time}}",
+    "dayAndMonth": "{{day}} {{month}}",
+    "weekdaysShort": {
+      "monday": "pon.",
+      "tuesday": "wt.",
+      "wednesday": "śr.",
+      "thursday": "czw.",
+      "friday": "pt.",
+      "saturday": "sob.",
+      "sunday": "niedz."
+    }
   }
 }

@@ -1,0 +1,227 @@
+package com.nothomealone.shell
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationEventHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.SessionState
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.ModulesOnBackStack
+import com.nothomealone.notifications.UnreadNotificationCount
+import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.common_nav_more
+import com.nothomealone.resources.common_nav_today
+import com.nothomealone.resources.common_nav_unread
+import com.nothomealone.resources.ic_ellipsis
+import com.nothomealone.resources.ic_house
+import com.nothomealone.states.OfflineStateBanner
+import com.nothomealone.today.TodayRoute
+import com.nothomealone.ui.catalogue.ComponentCatalogue
+import com.nothomealone.ui.components.BottomBar
+import com.nothomealone.ui.components.BottomBarTab
+import com.nothomealone.ui.components.Count
+import com.nothomealone.ui.components.Dot
+import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.version.NewerAppBannerSlot
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+
+/**
+ * The signed-in shell (docs/mobile-app/decisions/0013): the tabs' screens over the bottom bar, the More
+ * and account sheets, and system back. The bar shows on tab roots only; a pushed screen covers it.
+ */
+@Composable
+internal fun SignedInShell(
+    debugTools: Boolean,
+    authRepository: AuthRepository = koinInject(),
+    enabledModules: EnabledModules = koinInject(),
+    unreadNotificationCount: UnreadNotificationCount = koinInject(),
+    modulesOnBackStack: ModulesOnBackStack = koinInject(),
+    browserLauncher: BrowserLauncher = koinInject(),
+    accountScreens: AccountScreens = koinInject(),
+) {
+    val session by authRepository.session.collectAsStateWithLifecycle()
+    val signedIn = session as? SessionState.SignedIn ?: return
+    val settings = accountScreens.settings
+    val profile = accountScreens.profile
+
+    val navController = rememberNavController()
+    val enabledKeys = enabledModules.keys.collectAsStateWithLifecycle(LoadState.Loading)
+    val navigation =
+        remember(navController) {
+            ShellNavigation(
+                navController = navController,
+                modules = enabledModules.registered,
+                openOnWeb = { path -> browserLauncher.openInTab(signedIn.server.origin + path) },
+                enabledKeys = { (enabledKeys.value as? LoadState.Content)?.data },
+            )
+        }
+    val graph = remember(navigation) { navigation.buildGraph(accountScreens.entries, debugTools) }
+    val stack by navController.currentBackStack.collectAsStateWithLifecycle()
+    val screens = screensOf(stack)
+    val root = screens.firstOrNull()
+    val onTabRoot = screens.size == 1
+    val onToday = root?.destination?.hasRoute<TodayRoute>() == true
+
+    val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
+    val tabs = shellTabs(enabled)
+    val unread by unreadNotificationCount.count.collectAsStateWithLifecycle(0)
+    val scope = rememberCoroutineScope()
+    val moreSheet = rememberBottomSheetState()
+    val accountSheet = rememberBottomSheetState()
+
+    TrackModulesOnBackStack(navigation, modulesOnBackStack)
+    // Back on a tab root goes to Today; on Today nothing here takes it, so it leaves the app.
+    NavigationEventHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = onTabRoot && !onToday,
+        onBackCompleted = { navigation.selectTab(TodayRoute) },
+    )
+    // Profile changes on the web, such as the language, follow when the app comes back to the foreground.
+    LifecycleResumeEffect(Unit) {
+        scope.launch { authRepository.refreshProfile() }
+        onPauseOrDispose {}
+    }
+
+    val chrome =
+        ShellChrome(
+            member = signedIn.member,
+            avatarPhotoUrl = signedIn.member.avatarUrl?.let { signedIn.server.origin + it },
+            unreadNotifications = unread,
+            onOpenNotifications = navigation::openNotifications,
+            onOpenAccount = { scope.launch { accountSheet.show() } },
+            banners = { ShellBanners() },
+        )
+    CompositionLocalProvider(LocalShellChrome provides chrome) {
+        Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
+            NavHost(navController = navController, graph = graph, modifier = Modifier.weight(1f).fillMaxWidth())
+            if (onTabRoot) {
+                ShellBottomBar(
+                    tabs = tabs,
+                    root = root,
+                    settings = settings,
+                    onSelect = navigation::selectTab,
+                    onOpenMore = { scope.launch { moreSheet.show() } },
+                )
+            }
+        }
+    }
+    MoreSheet(
+        state = moreSheet,
+        modules = tabs.more.takeIf { tabs.hasMore }.orEmpty(),
+        settings = settings,
+        onOpenModule = navigation::openModule,
+        onOpenSettings = { settings?.let { navigation.push(it.route) } },
+    )
+    AccountSheet(
+        state = accountSheet,
+        session = signedIn,
+        onOpenProfile = profile?.let { { navigation.push(it.route) } },
+        onOpenSettings = settings?.let { { navigation.push(it.route) } },
+        onOpenComponentCatalogue = if (debugTools) ({ navigation.push(ComponentCatalogue) }) else null,
+        authRepository = authRepository,
+    )
+}
+
+/** The banners under every tab root's top bar: a newer app, then offline, each at most once. */
+@Composable
+private fun ShellBanners() {
+    NewerAppBannerSlot()
+    OfflineStateBanner()
+}
+
+/** Keeps [modulesOnBackStack] to the modules of every tab's back stack, each as it was last shown. */
+@Composable
+private fun TrackModulesOnBackStack(
+    navigation: ShellNavigation,
+    modulesOnBackStack: ModulesOnBackStack,
+) {
+    LaunchedEffect(navigation) {
+        val byTab = mutableMapOf<Int, Set<String>>()
+        navigation.navController.currentBackStack.collect { stack ->
+            val screens = screensOf(stack)
+            val root = screens.firstOrNull() ?: return@collect
+            byTab[root.destination.id] = navigation.moduleKeysOf(screens)
+            modulesOnBackStack.update(byTab.values.flatten().toSet())
+        }
+    }
+    DisposableEffect(modulesOnBackStack) { onDispose { modulesOnBackStack.update(emptySet()) } }
+}
+
+/** Today, the bar's modules and More, which is active while a More module's root is the tab shown. */
+@Composable
+private fun ShellBottomBar(
+    tabs: ShellTabs,
+    root: NavBackStackEntry?,
+    settings: AccountScreenEntry?,
+    onSelect: (Any) -> Unit,
+    onOpenMore: () -> Unit,
+) {
+    fun isRoot(module: ModuleEntry) = root?.destination?.hasRoute(module.rootRoute::class) == true
+    val moreCount = tabs.more.sumOf { key(it.key) { countOf(it.unreadCount) } } + countOf(settings?.unreadCount)
+    BottomBar {
+        BottomBarTab(
+            selected = root?.destination?.hasRoute<TodayRoute>() == true,
+            onClick = { onSelect(TodayRoute) },
+            icon = Res.drawable.ic_house,
+            label = stringResource(Res.string.common_nav_today),
+        )
+        tabs.bar.forEach { module ->
+            key(module.key) {
+                val count = countOf(module.unreadCount)
+                BottomBarTab(
+                    selected = isRoot(module),
+                    onClick = { onSelect(module.rootRoute) },
+                    icon = module.tab.icon,
+                    label = stringResource(module.tab.label),
+                    badge = if (count > 0) ({ Count(count = count) }) else null,
+                )
+            }
+        }
+        if (tabs.hasMore) {
+            val unreadLabel = stringResource(Res.string.common_nav_unread, moreCount.toString())
+            BottomBarTab(
+                selected = tabs.more.any(::isRoot),
+                onClick = onOpenMore,
+                icon = Res.drawable.ic_ellipsis,
+                label = stringResource(Res.string.common_nav_more),
+                badge = if (moreCount > 0) ({ Dot(Modifier.semantics { contentDescription = unreadLabel }) }) else null,
+            )
+        }
+    }
+}
+
+/** The latest of a destination's [count], 0 with none. */
+@Composable
+internal fun countOf(count: Flow<Int>?): Int {
+    val flow = remember(count) { count ?: flowOf(0) }
+    return flow.collectAsStateWithLifecycle(0).value
+}

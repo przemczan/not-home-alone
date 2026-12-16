@@ -1,5 +1,6 @@
 package com.nothomealone.auth
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Where the app stands with its server; the app routes on it. */
@@ -24,13 +25,32 @@ sealed interface SessionState {
     ) : SessionState
 }
 
-/** The signed-in member, as `GET /api/v1/session` names them. */
+/**
+ * The signed-in member, as `GET /api/v1/session` names them. The fields after [isAdmin] are null in a
+ * profile kept before they were added, until the session is read again.
+ */
 @Serializable
 data class SignedInMember(
     val id: String,
     val displayName: String,
     val isAdmin: Boolean,
+    val role: MemberRole? = null,
+    /** The profile's UI language, as an ISO 639-1 code; null follows the instance's default. */
+    val language: String? = null,
+    /** The member's colour's name, such as `teal`, on their avatar. */
+    val colour: String? = null,
+    /** Where their avatar photo downloads, as `/api/v1/files/<id>`; null shows their initials. */
+    val avatarUrl: String? = null,
 )
+
+@Serializable
+enum class MemberRole {
+    @SerialName("parent")
+    Parent,
+
+    @SerialName("child")
+    Child,
+}
 
 @Serializable
 data class Family(

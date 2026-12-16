@@ -1,0 +1,63 @@
+package com.nothomealone.links
+
+import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.notifications.NotificationsRoute
+import com.nothomealone.shell.Placeholder
+
+/** Where a link takes the member (docs/mobile-app/decisions/0013 and 0017). */
+sealed interface LinkTarget {
+    /** The Today tab, for `/` and for anything that isn't a path of the app. */
+    data object Today : LinkTarget
+
+    /** A screen of the app, pushed over the current tab, so back returns to where the link was. */
+    data class Screen(
+        val route: Any,
+    ) : LinkTarget
+
+    /** A module's root, at its tab. */
+    data class ModuleRoot(
+        val moduleKey: String,
+    ) : LinkTarget
+
+    /** Design 11.13: the module of [moduleKey] is switched off, so nothing of what the link points to shows. */
+    data class SwitchedOff(
+        val moduleKey: String,
+    ) : LinkTarget
+
+    /** A page the app has no screen for, such as an admin's settings, opened on the web at [path]. */
+    data class Web(
+        val path: String,
+    ) : LinkTarget
+}
+
+/**
+ * Turns a web path of the app, such as a notification's link, into where the app opens it: a module's
+ * screen when the module is in the app ([ModuleEntry.webPath] and [ModuleEntry.routeForLink]), the 11.13
+ * screen when that module is switched off, and the web, in a Custom Tab, for everything else: admin pages
+ * and modules the app only has a placeholder for.
+ */
+class LinkRouter(
+    modules: List<ModuleEntry>,
+    private val platformScreens: Map<String, Any> = mapOf("/notifications" to NotificationsRoute),
+) {
+    /** The longest path first, so a module under another's path wins. */
+    private val modules = modules.sortedByDescending { it.webPath.count { character -> character == '/' } }
+
+    /** [link]'s target; [enabledKeys] are the modules on for the member, null while not known. */
+    fun route(
+        link: String,
+        enabledKeys: Set<String>?,
+    ): LinkTarget {
+        val parsed = AppLink.parse(link) ?: return LinkTarget.Today
+        if (parsed.segments.isEmpty()) return LinkTarget.Today
+        platformScreens.entries.firstOrNull { (path, _) -> parsed.isUnder(path) && parsed.segmentsAfter(path).isEmpty() }?.let {
+            return LinkTarget.Screen(it.value)
+        }
+        val module = modules.firstOrNull { parsed.isUnder(it.webPath) } ?: return LinkTarget.Web(link)
+        return when {
+            enabledKeys != null && module.key !in enabledKeys -> LinkTarget.SwitchedOff(module.key)
+            module is Placeholder -> LinkTarget.Web(link)
+            else -> module.routeForLink(parsed)?.let { LinkTarget.Screen(it) } ?: LinkTarget.ModuleRoot(module.key)
+        }
+    }
+}

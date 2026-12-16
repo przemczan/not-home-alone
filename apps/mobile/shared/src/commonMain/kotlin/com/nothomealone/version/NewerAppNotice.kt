@@ -1,0 +1,97 @@
+package com.nothomealone.version
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.platform.AppInfo
+import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_download
+import com.nothomealone.resources.ic_x
+import com.nothomealone.resources.mobile_newer_app_date
+import com.nothomealone.resources.mobile_newer_app_dismiss
+import com.nothomealone.resources.mobile_newer_app_text
+import com.nothomealone.resources.mobile_newer_app_update
+import com.nothomealone.resources.mobile_newer_app_update_by
+import com.nothomealone.states.NoticeBanner
+import com.nothomealone.states.NoticeTone
+import com.nothomealone.today.monthName
+import com.nothomealone.ui.components.Button
+import com.nothomealone.ui.components.ButtonVariant
+import com.nothomealone.ui.components.IconButton
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/**
+ * Design 12.3 under a tab root's top bar, while the API's answers say this app's API version is deprecated
+ * (docs/mobile-app/decisions/0018). Update opens the store or download as 12.1 does; X hides it for this
+ * app version, until the last 30 days before the sunset.
+ */
+@Composable
+fun NewerAppBannerSlot(
+    apiDeprecation: ApiDeprecation = koinInject(),
+    devicePreferences: DevicePreferences = koinInject(),
+    appInfo: AppInfo = koinInject(),
+    browserLauncher: BrowserLauncher = koinInject(),
+    clock: Clock = koinInject(),
+) {
+    val notice by apiDeprecation.notice.collectAsStateWithLifecycle()
+    // Hidden until read, so a hidden banner doesn't flash at start.
+    val hiddenFor by devicePreferences.newerAppBannerHiddenFor.collectAsStateWithLifecycle(appInfo.versionName)
+    val banner = newerAppBanner(notice, clock.now(), appInfo.versionName, hiddenFor) ?: return
+    val scope = rememberCoroutineScope()
+    NewerAppNotice(
+        banner = banner,
+        onUpdate = { browserLauncher.openExternally(appInfo.updatePage()) },
+        onDismiss = { scope.launch { devicePreferences.hideNewerAppBanner(appInfo.versionName) } },
+    )
+}
+
+/** The banner of [banner]'s form: [onDismiss] is offered only while it can be hidden. */
+@Composable
+fun NewerAppNotice(
+    banner: NewerAppBanner,
+    onUpdate: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+) {
+    val text =
+        when (banner) {
+            NewerAppBanner.Available -> stringResource(Res.string.mobile_newer_app_text)
+            is NewerAppBanner.UpdateBy -> stringResource(Res.string.mobile_newer_app_update_by, sunsetDate(banner.sunset, timeZone))
+        }
+    NoticeBanner(icon = Res.drawable.ic_download, text = text, tone = NoticeTone.Info, modifier = modifier) {
+        Button(text = stringResource(Res.string.mobile_newer_app_update), onClick = onUpdate, variant = ButtonVariant.Ghost)
+        if (banner == NewerAppBanner.Available) {
+            IconButton(
+                icon = Res.drawable.ic_x,
+                contentDescription = stringResource(Res.string.mobile_newer_app_dismiss),
+                onClick = onDismiss,
+            )
+        }
+    }
+}
+
+/** The sunset's day, as "15 January 2027". */
+@Composable
+private fun sunsetDate(
+    sunset: Instant,
+    timeZone: TimeZone,
+): String {
+    val date = sunset.toLocalDateTime(timeZone).date
+    return stringResource(
+        Res.string.mobile_newer_app_date,
+        date.day.toString(),
+        stringResource(monthName(date.month)),
+        date.year.toString(),
+    )
+}
