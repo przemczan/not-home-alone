@@ -90,6 +90,23 @@ describe("checkPushSubscription", () => {
     });
   });
 
+  // The Play build's embedded FCM distributor registers through Play services and answers an FCM
+  // Web Push endpoint, which is on the list (docs/mobile-app/spec.md#push).
+  it.each([
+    "https://fcm.googleapis.com/fcm/send/dQw4:APA91b",
+    "https://fcm.googleapis.com/wp/dQw4:APA91b",
+  ])(
+    "accepts the app's subscription at the embedded FCM distributor's %s, resolving nothing",
+    async (endpoint) => {
+      const fake = resolver();
+      expect(await checkPushSubscription(subscription(endpoint), "mobile-app", fake)).toEqual({
+        ok: true,
+        subscription: { endpoint, p256dh, auth },
+      });
+      expect(fake.lookedUp).toEqual([]);
+    },
+  );
+
   it("refuses a browser's subscription off the list, resolving nothing", async () => {
     const fake = resolver();
     expect(

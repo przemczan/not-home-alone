@@ -43,6 +43,9 @@ kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.13.0"
 ktor = "3.6.2"
 tink = "1.24.0"
+# Push in both builds, and FCM as the Play build's embedded distributor (docs/notifications/decisions/0008).
+unifiedpush-connector = "3.3.6"
+unifiedpush-embeddedFcmDistributor = "3.1.0"
 
 kotlinter = "5.7.1"
 openapi-generator = "7.28.0"
@@ -103,6 +106,8 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 roborazzi-compose-desktop = { module = "io.github.takahirom.roborazzi:roborazzi-compose-desktop", version.ref = "roborazzi" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }
 telephoto-zoomable = { module = "me.saket.telephoto:zoomable", version.ref = "telephoto" }
+unifiedpush-connector = { module = "org.unifiedpush.android:connector", version.ref = "unifiedpush-connector" }
+unifiedpush-embedded-fcm-distributor = { module = "org.unifiedpush.android:embedded-fcm-distributor", version.ref = "unifiedpush-embeddedFcmDistributor" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 
 [plugins]

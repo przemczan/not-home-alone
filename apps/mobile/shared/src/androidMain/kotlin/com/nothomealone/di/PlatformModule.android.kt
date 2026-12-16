@@ -14,6 +14,11 @@ import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.AndroidSystemAppLocales
 import com.nothomealone.language.SystemAppLocales
+import com.nothomealone.notifications.push.AndroidNotificationPermission
+import com.nothomealone.notifications.push.AndroidPushConnector
+import com.nothomealone.notifications.push.NotificationPermission
+import com.nothomealone.notifications.push.NotificationPresenter
+import com.nothomealone.notifications.push.PushConnector
 import com.nothomealone.platform.AndroidAppForeground
 import com.nothomealone.platform.AndroidBrowserLauncher
 import com.nothomealone.platform.AndroidNetworkMonitor
@@ -60,6 +65,9 @@ actual val platformModule: Module =
         single<UploadFileStore> { AndroidUploadFileStore(get()) }
         // A file shared from chat waits in the cache until the next share, or sign-out.
         single { AndroidFileTransfers(get(), get(), get()) } binds arrayOf(FileTransfers::class, SignOutCleaner::class)
+        single<PushConnector> { AndroidPushConnector(get()) }
+        single<NotificationPermission> { AndroidNotificationPermission(get(), get()) }
+        single { NotificationPresenter(get()) }
     }
 
 private const val DATABASE_FILE = "nothomealone.db"

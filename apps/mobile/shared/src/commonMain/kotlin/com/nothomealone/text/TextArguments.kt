@@ -325,6 +325,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "mobile_newer_app_update_by" to listOf(TextArgument("date")),
         "mobile_notifications_day_and_month" to listOf(TextArgument("day"), TextArgument("month")),
         "mobile_notifications_day_and_time" to listOf(TextArgument("weekday"), TextArgument("time")),
+        "mobile_push_device_on_text" to listOf(TextArgument("distributor")),
         "mobile_shell_account_signed_in_to" to listOf(TextArgument("address")),
         "mobile_shell_coming_soon_text" to listOf(TextArgument("name")),
         "mobile_sign_in_finishing_text" to listOf(TextArgument("address")),

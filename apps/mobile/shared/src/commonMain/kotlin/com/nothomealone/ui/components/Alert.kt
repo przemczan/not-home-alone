@@ -54,9 +54,10 @@ enum class AlertVariant {
 }
 
 /**
- * A message in the flow of a screen, on Foundation: the [variant]'s icon, an optional 16 sp semibold
- * [title] and the 14 sp [text], on the variant's tint with its border, and an optional [action] at the
- * end, such as a ghost Button. Screen readers read the title and text as one item. A Warning or Danger
+ * A message in the flow of a screen, on Foundation: the [variant]'s icon, or [icon] in its place, an
+ * optional 16 sp semibold [title] and the 14 sp [text], on the variant's tint with its border, an optional
+ * [action] at the end, such as a ghost Button, and an optional [footer] under the text, such as the
+ * secondary Button of design 5.2's alert. Screen readers read the title and text as one item. A Warning or Danger
  * alert is a polite live region, so TalkBack announces it when it appears without cutting off speech.
  */
 @Composable
@@ -65,7 +66,9 @@ fun Alert(
     modifier: Modifier = Modifier,
     variant: AlertVariant = AlertVariant.Info,
     title: String? = null,
+    icon: DrawableResource? = null,
     action: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val look = alertLook(variant, NhaTheme.colors)
     val shape = RoundedCornerShape(NhaRadius.md)
@@ -80,12 +83,15 @@ fun Alert(
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
         verticalAlignment = Alignment.Top,
     ) {
-        Icon(icon = look.icon, contentDescription = null, size = NhaSpacing.space5, tint = look.content)
+        Icon(icon = icon ?: look.icon, contentDescription = null, size = NhaSpacing.space5, tint = look.content)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5)) {
             if (title != null) {
                 Text(text = title, style = NhaTheme.typography.cardTitle, color = look.content)
             }
             Text(text = text, style = NhaTheme.typography.bodySm, color = look.content)
+            if (footer != null) {
+                Box(modifier = Modifier.padding(top = NhaSpacing.space2Point5)) { footer() }
+            }
         }
         if (action != null) {
             Box(modifier = Modifier.align(Alignment.CenterVertically)) { action() }

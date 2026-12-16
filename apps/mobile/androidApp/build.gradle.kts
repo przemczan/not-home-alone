@@ -109,6 +109,9 @@ dependencies {
     "playImplementation"(libs.androidx.credentials)
     "playImplementation"(libs.androidx.credentials.play.services.auth)
     "playImplementation"(libs.googleid)
+    // FCM as the distributor when the member has none, through Play services with the server's VAPID key: no
+    // Firebase project or SDK (docs/notifications/decisions/0008). Its manifest declares its receivers.
+    "playImplementation"(libs.unifiedpush.embedded.fcm.distributor)
 }
 
 /** Fails when a runtime classpath holds a module of a forbidden group, with [problem] as the message. */

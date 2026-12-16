@@ -382,5 +382,36 @@
       "saturday": "Sat",
       "sunday": "Sun"
     }
+  },
+  "push": {
+    "ask": {
+      "title": "Get notified when…",
+      "mention": "someone mentions you in chat",
+      "taskDue": "a task given to you is due",
+      "eventSoon": "an event you take part in is coming up",
+      "settingsHint": "You choose which, and set quiet hours, in Settings › Notifications.",
+      "turnOn": "Turn on notifications",
+      "notNow": "Not now"
+    },
+    "device": {
+      "on": "Push on this phone",
+      "onText": "Pushes reach this phone through {{distributor}}.",
+      "distributor": "Distributor",
+      "chooseDistributor": "Choose a distributor",
+      "embeddedDistributor": "Google Play services",
+      "offTitle": "Notifications are off on this phone",
+      "offText": "Turn them on to get pushes here. Your choices below still apply in the app and on your other devices.",
+      "turnOn": "Turn on notifications",
+      "blockedTitle": "Turned off in Android settings",
+      "blockedText": "This phone doesn't show NotHomeAlone's notifications. Your choices below still apply in the app and on your other devices.",
+      "openAndroidSettings": "Open Android settings",
+      "noDistributorTitle": "No push on this phone yet",
+      "noDistributorText": "Push needs a UnifiedPush distributor app, such as ntfy.",
+      "sharedDeviceTitle": "Not on a shared device",
+      "sharedDeviceText": "This phone is signed in as a shared device, so it gets no pushes. Notifications still show in the app."
+    },
+    "channel": {
+      "other": "Other notifications"
+    }
   }
 }

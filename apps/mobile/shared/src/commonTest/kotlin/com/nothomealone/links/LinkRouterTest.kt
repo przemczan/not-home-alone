@@ -12,6 +12,10 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.tasks_name
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shoppinglist.CategoryOrderRoute
+import com.nothomealone.shoppinglist.ShoppingHistoryRoute
+import com.nothomealone.shoppinglist.ShoppingListModuleEntry
+import com.nothomealone.shoppinglist.ShoppingListRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -47,7 +51,28 @@ class LinkRouterTest {
 
     @Test
     fun aModuleBuiltInTheAppOpensTheScreenItRoutesTo() {
-        assertEquals(LinkTarget.Screen(TaskRoute("t1")), router.route("/tasks/t1", allOn))
+        assertEquals(LinkTarget.Screen(TaskRoute("t1"), ModuleKeys.TASKS), router.route("/tasks/t1", allOn))
+    }
+
+    /** What a notification's link opens, the module's key with each screen so its root goes under it. */
+    @Test
+    fun theDeepLinkTable() {
+        val router = LinkRouter(listOf(ShoppingListModuleEntry, Tasks, CalendarComingSoon))
+        val on = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.TASKS, ModuleKeys.CALENDAR)
+        val table =
+            mapOf(
+                "/shopping-list/l1" to LinkTarget.Screen(ShoppingListRoute("l1"), ModuleKeys.SHOPPING_LIST),
+                "/shopping-list/history" to LinkTarget.Screen(ShoppingHistoryRoute, ModuleKeys.SHOPPING_LIST),
+                "/shopping-list/categories" to LinkTarget.Screen(CategoryOrderRoute, ModuleKeys.SHOPPING_LIST),
+                "/shopping-list" to LinkTarget.ModuleRoot(ModuleKeys.SHOPPING_LIST),
+                "/tasks/t1" to LinkTarget.Screen(TaskRoute("t1"), ModuleKeys.TASKS),
+                "/notifications" to LinkTarget.Screen(NotificationsRoute, moduleKey = null),
+                "/calendar/events/e1" to LinkTarget.Web("/calendar/events/e1"),
+                "/somewhere/else" to LinkTarget.Web("/somewhere/else"),
+            )
+
+        table.forEach { (link, target) -> assertEquals(target, router.route(link, on), link) }
+        assertEquals(LinkTarget.SwitchedOff(ModuleKeys.SHOPPING_LIST), router.route("/shopping-list/l1", on - ModuleKeys.SHOPPING_LIST))
     }
 
     @Test
@@ -76,12 +101,12 @@ class LinkRouterTest {
 
     @Test
     fun whileTheModulesAreUnknownALinkOpensAsIfOn() {
-        assertEquals(LinkTarget.Screen(TaskRoute("t1")), router.route("/tasks/t1", null))
+        assertEquals(LinkTarget.Screen(TaskRoute("t1"), ModuleKeys.TASKS), router.route("/tasks/t1", null))
     }
 
     @Test
     fun notificationsHasItsOwnScreen() {
-        assertEquals(LinkTarget.Screen(NotificationsRoute), router.route("/notifications", allOn))
+        assertEquals(LinkTarget.Screen(NotificationsRoute, moduleKey = null), router.route("/notifications", allOn))
     }
 
     @Test

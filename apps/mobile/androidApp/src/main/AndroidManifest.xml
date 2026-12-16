@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- NetworkMonitor: the offline banner and the live-updates socket's reconnect. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 13 and later ask the member before the app shows a push (docs/mobile-app/decisions/0020). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Lets BrowserLauncher find a browser with Custom Tabs on Android 11 and later. -->
     <queries>
@@ -94,6 +96,18 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/chat_capture_paths" />
         </provider>
+
+        <!--
+            The distributor's endpoints and pushes, through the UnifiedPush connector, which binds to it
+            from its own receiver (docs/notifications/decisions/0008).
+        -->
+        <service
+            android:name="com.nothomealone.notifications.push.AppPushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

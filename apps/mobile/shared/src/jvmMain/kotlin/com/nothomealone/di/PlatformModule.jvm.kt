@@ -12,6 +12,10 @@ import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.AppDatabaseConstructor
 import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.SystemAppLocales
+import com.nothomealone.notifications.push.NoNotificationPermission
+import com.nothomealone.notifications.push.NoPushConnector
+import com.nothomealone.notifications.push.NotificationPermission
+import com.nothomealone.notifications.push.PushConnector
 import com.nothomealone.platform.AppForeground
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.DevicePreferences
@@ -34,7 +38,7 @@ import java.nio.file.Files
  * The desktop JVM runs the tests only (docs/mobile-app/decisions/0010): settings go to a fresh temporary
  * file, secrets and the database stay in memory, upload copies and saved files go to fresh temporary folders,
  * no browser, account picker or share sheet opens, the app is online and in the foreground, and it ships no
- * libraries to list.
+ * libraries to list, and push has no distributor.
  */
 actual val platformModule: Module =
     module {
@@ -57,6 +61,8 @@ actual val platformModule: Module =
         single { OpenSourceLibraries { emptyList() } }
         single { buildAppDatabase(Room.inMemoryDatabaseBuilder<AppDatabase> { AppDatabaseConstructor.initialize() }) }
         single<UploadFileStore> { JvmUploadFileStore(Files.createTempDirectory("nothomealone").resolve("chat-uploads").toFile()) }
+        single<PushConnector> { NoPushConnector }
+        single<NotificationPermission> { NoNotificationPermission }
         single<FileTransfers> { JvmFileTransfers(get(), Files.createTempDirectory("nothomealone").toFile()) }
     }
 

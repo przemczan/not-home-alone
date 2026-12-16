@@ -27,6 +27,7 @@ import com.nothomealone.live.LiveTransport
 import com.nothomealone.live.LiveUpdatesClient
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModulesOnBackStack
+import com.nothomealone.notifications.push.pushModule
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.CoilCacheCleaner
 import com.nothomealone.profile.profileModule
@@ -55,7 +56,7 @@ import kotlin.time.Clock
  */
 val appModule: Module =
     module {
-        includes(shellModule, profileModule, settingsModule, shoppingListModule, chatModule)
+        includes(shellModule, profileModule, settingsModule, shoppingListModule, chatModule, pushModule)
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)
         single { CoilCacheCleaner(get()) } bind SignOutCleaner::class
         // The phone's database, which the platform module builds, belongs to the member.

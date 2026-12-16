@@ -384,5 +384,36 @@
       "saturday": "sob.",
       "sunday": "niedz."
     }
+  },
+  "push": {
+    "ask": {
+      "title": "Dostawaj powiadomienia, gdy…",
+      "mention": "ktoś wspomni o tobie na czacie",
+      "taskDue": "mija termin zadania przypisanego tobie",
+      "eventSoon": "zbliża się wydarzenie, w którym bierzesz udział",
+      "settingsHint": "Wybierasz, które, i ustawiasz godziny ciszy w Ustawienia › Powiadomienia.",
+      "turnOn": "Włącz powiadomienia",
+      "notNow": "Nie teraz"
+    },
+    "device": {
+      "on": "Push na tym telefonie",
+      "onText": "Powiadomienia push docierają na ten telefon przez {{distributor}}.",
+      "distributor": "Dystrybutor",
+      "chooseDistributor": "Wybierz dystrybutora",
+      "embeddedDistributor": "Usługi Google Play",
+      "offTitle": "Powiadomienia są wyłączone na tym telefonie",
+      "offText": "Włącz je, aby dostawać tu powiadomienia push. Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.",
+      "turnOn": "Włącz powiadomienia",
+      "blockedTitle": "Wyłączone w ustawieniach Androida",
+      "blockedText": "Ten telefon nie pokazuje powiadomień NotHomeAlone. Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.",
+      "openAndroidSettings": "Otwórz ustawienia Androida",
+      "noDistributorTitle": "Na tym telefonie nie ma jeszcze push",
+      "noDistributorText": "Push wymaga aplikacji dystrybutora UnifiedPush, na przykład ntfy.",
+      "sharedDeviceTitle": "Nie na wspólnym urządzeniu",
+      "sharedDeviceText": "Ten telefon jest zalogowany jako wspólne urządzenie, więc nie dostaje powiadomień push. Powiadomienia nadal pokazują się w aplikacji."
+    },
+    "channel": {
+      "other": "Inne powiadomienia"
+    }
   }
 }

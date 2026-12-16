@@ -91,7 +91,7 @@ internal class ShellNavigation(
     }
 
     override fun openModule(moduleKey: String) {
-        modules.firstOrNull { it.key == moduleKey }?.let { selectTab(it.rootRoute) }
+        rootOf(moduleKey)?.let(::selectTab)
     }
 
     override fun openNotifications() = push(NotificationsRoute)
@@ -105,6 +105,40 @@ internal class ShellNavigation(
             is LinkTarget.Web -> openOnWeb(target.path)
         }
     }
+
+    /**
+     * Opens a tapped notification's [link] with its module's root under it (docs/mobile-app/decisions/0013),
+     * so back from the item stays inside the app: the module's tab, popped to its root, then the item pushed
+     * over it. A module's root opens alone. Anything the app can't show, such as a page on the web, a
+     * switched-off module or an unknown link, opens the notifications list over Today instead, where the
+     * notification itself is.
+     */
+    fun openFromNotification(link: String) {
+        // A screen of the app's own, the notifications list, goes over Today.
+        when (val target = linkRouter.route(link, enabledKeys())) {
+            is LinkTarget.Screen -> showOverRoot(target.moduleKey?.let(::rootOf) ?: TodayRoute, target.route)
+            is LinkTarget.ModuleRoot -> showRoot(rootOf(target.moduleKey) ?: TodayRoute)
+            LinkTarget.Today, is LinkTarget.SwitchedOff, is LinkTarget.Web -> showOverRoot(TodayRoute, NotificationsRoute)
+        }
+    }
+
+    /** Shows the tab of [root] at its root, whatever was pushed over it before. */
+    private fun showRoot(root: Any) {
+        selectTab(root)
+        // The tab comes back as it was left, so what was pushed over it goes.
+        navController.popBackStack(root, inclusive = false)
+    }
+
+    /** Shows [route] alone over the tab of [root]. */
+    private fun showOverRoot(
+        root: Any,
+        route: Any,
+    ) {
+        showRoot(root)
+        push(route)
+    }
+
+    private fun rootOf(moduleKey: String): Any? = modules.firstOrNull { it.key == moduleKey }?.rootRoute
 
     /** Design 11.13, titled with the module's name. */
     @Composable

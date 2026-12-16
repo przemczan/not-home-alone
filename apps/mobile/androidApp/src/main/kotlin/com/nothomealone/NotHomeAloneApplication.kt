@@ -3,6 +3,7 @@ package com.nothomealone
 import android.app.Application
 import android.content.Context
 import com.nothomealone.di.initKoin
+import com.nothomealone.notifications.push.startPush
 import com.nothomealone.platform.androidAppInfo
 import org.koin.dsl.module
 
@@ -19,6 +20,6 @@ class NotHomeAloneApplication : Application() {
             ),
         ) {
             modules(module { single<Context> { this@NotHomeAloneApplication } }, flavorModule)
-        }
+        }.koin.startPush()
     }
 }

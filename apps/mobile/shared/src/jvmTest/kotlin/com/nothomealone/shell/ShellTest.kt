@@ -23,6 +23,7 @@ import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.di.appModule
 import com.nothomealone.di.platformModule
+import com.nothomealone.links.AppLink
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
@@ -30,6 +31,8 @@ import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.ModulesOnBackStack
 import com.nothomealone.modules.ShoppingListComingSoon
 import com.nothomealone.modules.TasksComingSoon
+import com.nothomealone.notifications.push.NotificationTap
+import com.nothomealone.notifications.push.NotificationTaps
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.platform.NetworkMonitor
@@ -55,9 +58,12 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 // The signed-in shell on the desktop JVM, with the app's real modules and the server answered by a
 // MockEngine, as in AppTest. Shopping and Tasks are test modules here, which replace their placeholders and,
@@ -71,6 +77,9 @@ class ShellTest {
     private var modulesOn = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CALENDAR, ModuleKeys.CHAT, ModuleKeys.TASKS, ModuleKeys.NOTES)
     private var unreadNotifications = 0
 
+    /** Every path the app asked the server for, in order. */
+    private val requested = CopyOnWriteArrayList<String>()
+
     /** The `Deprecation` header the API's answers carry; none while null. */
     private var deprecation: String? = null
 
@@ -80,6 +89,7 @@ class ShellTest {
             module {
                 single<HttpClientEngine> {
                     MockEngine { request ->
+                        requested += request.url.encodedPath
                         when (request.url.encodedPath) {
                             "/api/meta" -> respondJson("""{"apiVersions":[{"version":"v1"}],"release":"1.4.2"}""")
                             "/api/v1/modules" -> respondJson(modulesJson())
@@ -241,6 +251,67 @@ class ShellTest {
         }
 
     @Test
+    fun aTappedNotificationOpensItsItemOverItsModulesRootOnceAndMarksItRead() =
+        runComposeUiTest {
+            openTheShell()
+            waitFor(tab("Shopping"))
+            // Shopping's tab is left with a list pushed, and the Calendar tab shows Notifications.
+            clickOnUiThread(tab("Shopping"))
+            waitFor(button("Open Weekly shop"))
+            clickOnUiThread(button("Open Weekly shop"))
+            waitFor(heading("Weekly shop"))
+            clickOnUiThread(button("Open the chat"))
+            waitFor(heading("Chat"))
+            clickOnUiThread(tab("Calendar"))
+            waitFor(heading("Calendar"))
+            val taps = koin.get<NotificationTaps>()
+
+            runOnUiThread { taps.deliver(NotificationTap(id = "n1", link = "/shopping-list/weekly")) }
+
+            waitFor(heading("Weekly shop"))
+            waitUntil(timeoutMillis = 5_000) { "/api/v1/notifications/n1/read" in requested }
+            assertNull(taps.pending.value)
+            // The tab's root is under the item, with nothing left of how the tab was before.
+            pressBack()
+            waitFor(heading("Test lists"))
+            onNode(tab("Shopping")).assertIsSelected()
+            waitForIdle()
+            onNode(heading("Test lists")).assertIsDisplayed()
+            assertEquals(1, requested.count { it == "/api/v1/notifications/n1/read" })
+        }
+
+    @Test
+    fun aTappedNotificationTheAppCannotShowOpensTheNotificationsListOverToday() =
+        runComposeUiTest {
+            val taps = koin.get<NotificationTaps>()
+            // Delivered before the shell knows the modules, as when the tap starts the app.
+            taps.deliver(NotificationTap(id = "n2", link = "/settings/backups"))
+            setContent { back.Provide { App() } }
+
+            waitFor(heading("Notifications"))
+            pressBack()
+            waitFor(heading("Nowakowie"))
+            onNode(tab("Today")).assertIsSelected()
+        }
+
+    @Test
+    fun aTappedNotificationIntoASwitchedOffModuleOpensTheNotificationsList() =
+        runComposeUiTest {
+            modulesOn = setOf(ModuleKeys.CHAT, ModuleKeys.CALENDAR)
+            openTheShell()
+            waitFor(tab("Calendar"))
+            clickOnUiThread(tab("Calendar"))
+            waitFor(heading("Calendar"))
+
+            runOnUiThread { koin.get<NotificationTaps>().deliver(NotificationTap(id = "n3", link = "/shopping-list/weekly")) }
+
+            waitFor(heading("Notifications"))
+            pressBack()
+            waitFor(heading("Nowakowie"))
+            onNode(tab("Today")).assertIsSelected()
+        }
+
+    @Test
     fun theMoreSheetOpensItsModulesAsTabRootsWithMoreActive() =
         runComposeUiTest {
             openTheShell()
@@ -357,11 +428,16 @@ internal data object TestListsRoute
 @Serializable
 internal data object TestListRoute
 
-/** Shopping with a pushed list screen, which can open another module and its own tab root again. */
+/**
+ * Shopping with a pushed list screen, which can open another module and its own tab root again, and which a
+ * link to one list, such as `/shopping-list/weekly`, opens.
+ */
 internal object TestShopping : ModuleEntry {
     override val key = ModuleKeys.SHOPPING_LIST
     override val tab: ModuleTab = ShoppingListComingSoon.tab
     override val rootRoute: Any = TestListsRoute
+
+    override fun routeForLink(link: AppLink): Any? = link.segmentsAfter(webPath).singleOrNull()?.let { TestListRoute }
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) {
         composable<TestListsRoute> {

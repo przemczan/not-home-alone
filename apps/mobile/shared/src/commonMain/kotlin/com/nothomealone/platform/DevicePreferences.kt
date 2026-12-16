@@ -44,6 +44,14 @@ class DevicePreferences(
 
     suspend fun setShoppingBoughtOpen(open: Boolean) = set(SHOPPING_BOUGHT_OPEN, OPEN.takeIf { open })
 
+    /**
+     * Whether the in-context notification ask (design 1.7) was shown on this phone: once, after the first
+     * sign-in, and never again by itself (docs/mobile-app/decisions/0020).
+     */
+    val notificationAskShown: Flow<Boolean> = read(NOTIFICATION_ASK_SHOWN).map { it == SHOWN }
+
+    suspend fun setNotificationAskShown() = set(NOTIFICATION_ASK_SHOWN, SHOWN)
+
     private fun read(key: Preferences.Key<String>): Flow<String?> = dataStore.data.map { it[key] }.distinctUntilChanged()
 
     private suspend fun set(
@@ -58,6 +66,8 @@ class DevicePreferences(
         val LANGUAGE_OVERRIDE = stringPreferencesKey("language_override")
         val NEWER_APP_BANNER_HIDDEN_FOR = stringPreferencesKey("newer_app_banner_hidden_for")
         val SHOPPING_BOUGHT_OPEN = stringPreferencesKey("shopping_bought_open")
+        val NOTIFICATION_ASK_SHOWN = stringPreferencesKey("notification_ask_shown")
         const val OPEN = "open"
+        const val SHOWN = "shown"
     }
 }

@@ -9,9 +9,14 @@ sealed interface LinkTarget {
     /** The Today tab, for `/` and for anything that isn't a path of the app. */
     data object Today : LinkTarget
 
-    /** A screen of the app, pushed over the current tab, so back returns to where the link was. */
+    /**
+     * A screen of the app, pushed over the current tab, so back returns to where the link was. [moduleKey] is
+     * the module the screen is of, whose root a notification's tap puts under it; null for a screen of the
+     * app's own, such as the notifications list.
+     */
     data class Screen(
         val route: Any,
+        val moduleKey: String?,
     ) : LinkTarget
 
     /** A module's root, at its tab. */
@@ -51,13 +56,13 @@ class LinkRouter(
         val parsed = AppLink.parse(link) ?: return LinkTarget.Today
         if (parsed.segments.isEmpty()) return LinkTarget.Today
         platformScreens.entries.firstOrNull { (path, _) -> parsed.isUnder(path) && parsed.segmentsAfter(path).isEmpty() }?.let {
-            return LinkTarget.Screen(it.value)
+            return LinkTarget.Screen(it.value, moduleKey = null)
         }
         val module = modules.firstOrNull { parsed.isUnder(it.webPath) } ?: return LinkTarget.Web(link)
         return when {
             enabledKeys != null && module.key !in enabledKeys -> LinkTarget.SwitchedOff(module.key)
             module is Placeholder -> LinkTarget.Web(link)
-            else -> module.routeForLink(parsed)?.let { LinkTarget.Screen(it) } ?: LinkTarget.ModuleRoot(module.key)
+            else -> module.routeForLink(parsed)?.let { LinkTarget.Screen(it, module.key) } ?: LinkTarget.ModuleRoot(module.key)
         }
     }
 }

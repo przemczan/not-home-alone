@@ -32,7 +32,11 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModulesOnBackStack
+import com.nothomealone.notifications.NotificationsRepository
 import com.nothomealone.notifications.UnreadNotificationCount
+import com.nothomealone.notifications.push.NotificationAsk
+import com.nothomealone.notifications.push.NotificationAskSlot
+import com.nothomealone.notifications.push.NotificationTaps
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_nav_more
@@ -50,6 +54,8 @@ import com.nothomealone.ui.components.Dot
 import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.version.NewerAppBannerSlot
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -59,7 +65,9 @@ import org.koin.compose.koinInject
 /**
  * The signed-in shell (docs/mobile-app/decisions/0013): the tabs' screens over the bottom bar, the More
  * and account sheets, and system back. The bar shows on tab roots only; a pushed screen covers it. A share
- * from another app waiting in the [ShareInbox], delivered now or before a sign-in, pushes Send to (design 7.8).
+ * from another app waiting in the [ShareInbox], delivered now or before a sign-in, pushes Send to (design 7.8);
+ * a tapped push waiting in [NotificationTaps] opens what it is about, and the notification ask (design 1.7)
+ * opens over Today when [NotificationAsk] says to.
  */
 @Composable
 internal fun SignedInShell(
@@ -71,6 +79,9 @@ internal fun SignedInShell(
     browserLauncher: BrowserLauncher = koinInject(),
     accountScreens: AccountScreens = koinInject(),
     shareInbox: ShareInbox = koinInject(),
+    notificationTaps: NotificationTaps = koinInject(),
+    notificationsRepository: NotificationsRepository = koinInject(),
+    notificationAsk: NotificationAsk = koinInject(),
 ) {
     val session by authRepository.session.collectAsStateWithLifecycle()
     val signedIn = session as? SessionState.SignedIn ?: return
@@ -104,6 +115,13 @@ internal fun SignedInShell(
 
     TrackModulesOnBackStack(navigation, modulesOnBackStack)
     ShowPendingShare(navigation, shareInbox)
+    ShowTappedNotification(
+        navigation = navigation,
+        taps = notificationTaps,
+        repository = notificationsRepository,
+        modulesKnown = enabledKeys.value !is LoadState.Loading,
+        scope = scope,
+    )
     // Back on a tab root goes to Today; on Today nothing here takes it, so it leaves the app.
     NavigationEventHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -154,6 +172,8 @@ internal fun SignedInShell(
         onOpenComponentCatalogue = if (debugTools) ({ navigation.push(ComponentCatalogue) }) else null,
         authRepository = authRepository,
     )
+    // After the first sign-in, once, while Today shows: not over a screen the member went to on purpose.
+    NotificationAskSlot(onToday = onToday && onTabRoot, ask = notificationAsk)
 }
 
 /**
@@ -196,6 +216,38 @@ private fun ShowPendingShare(
         if (pending == null) return@LaunchedEffect
         val shown = screensOf(navigation.navController.currentBackStack.value).lastOrNull()
         if (shown?.destination?.hasRoute<SendToRoute>() != true) navigation.push(SendToRoute)
+    }
+}
+
+/**
+ * Opens the tapped push waiting in [taps] once [modulesKnown], so a link into a switched-off module shows
+ * the notifications list rather than the module; if the modules fail to load, it opens as if they were on.
+ * The in-app notification is marked read in [scope], which outlives the tap, and the list and the bell load
+ * again from the server once it is; a failure leaves it unread, as the member can still mark it in the list.
+ */
+@Composable
+private fun ShowTappedNotification(
+    navigation: ShellNavigation,
+    taps: NotificationTaps,
+    repository: NotificationsRepository,
+    modulesKnown: Boolean,
+    scope: CoroutineScope,
+) {
+    val pending by taps.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(navigation, pending, modulesKnown) {
+        val tap = pending ?: return@LaunchedEffect
+        if (!modulesKnown) return@LaunchedEffect
+        navigation.openFromNotification(tap.link)
+        taps.opened(tap)
+        scope.launch {
+            try {
+                repository.markRead(tap.id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Left unread, as the list then shows it.
+            }
+        }
     }
 }
 

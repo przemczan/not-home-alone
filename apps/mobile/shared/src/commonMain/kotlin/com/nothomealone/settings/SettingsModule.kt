@@ -7,7 +7,6 @@ import com.nothomealone.settings.notifications.ApiNotificationSettingsRepository
 import com.nothomealone.settings.notifications.NotificationSettingsRepository
 import com.nothomealone.settings.notifications.NotificationSettingsScreen
 import com.nothomealone.settings.notifications.NotificationSettingsViewModel
-import com.nothomealone.settings.notifications.NotificationsDeviceSection
 import com.nothomealone.settings.sessions.ApiSessionsRepository
 import com.nothomealone.settings.sessions.SessionsRepository
 import com.nothomealone.settings.sessions.SessionsScreen
@@ -71,8 +70,6 @@ val settingsModule: Module =
         viewModel { AboutViewModel(get(), get(), get(), get()) }
         single { ApiNotificationSettingsRepository(get(), get()) } bind NotificationSettingsRepository::class
         viewModel { NotificationSettingsViewModel(get()) }
-        // Push fills it in with this phone's permission and distributor (notifications 0008).
-        single { NotificationsDeviceSection.None } bind NotificationsDeviceSection::class
         single { ApiSessionsRepository(get(), get()) } bind SessionsRepository::class
         // Ending every session signs this phone out on the phone only: the server's session is gone already.
         viewModel { SessionsViewModel(get(), get()) }
