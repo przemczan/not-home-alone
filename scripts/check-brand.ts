@@ -31,9 +31,10 @@ export interface BrandMatch {
 
 /**
  * The publisher's own names, which are no copied brand: the Android application ID
- * (docs/mobile-app/decisions/0021-application-id-and-package.md).
+ * (docs/mobile-app/decisions/0021-application-id-and-package.md) and the publisher's domain, which
+ * hosts the sign-in app link (docs/mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md).
  */
-export const PUBLISHER_NAMES = /com\.notnullsoft\.nothomealone/gi;
+export const PUBLISHER_NAMES = /com\.notnullsoft\.nothomealone|\bnotnullsoft\.pl\b/gi;
 
 function brandMatchesIn(text: string): string[] {
   const withoutPublisher = text.replaceAll(PUBLISHER_NAMES, "");

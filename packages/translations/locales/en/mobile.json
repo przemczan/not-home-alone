@@ -243,5 +243,61 @@
       "labelledHour": "{{label}}, hour",
       "labelledMinute": "{{label}}, minute"
     }
+  },
+  "signIn": {
+    "tryAgain": "Try again",
+    "changeServer": "Change server",
+    "server": {
+      "title": "Your family's server",
+      "intro": "Enter the address you open NotHomeAlone at in a browser.",
+      "label": "Server address",
+      "prefix": "https://",
+      "hint": "Ask whoever set up NotHomeAlone for your family.",
+      "continue": "Continue",
+      "checking": "Checking the server",
+      "errors": {
+        "unreachable": "Can't reach {{address}}. Check the address and your connection.",
+        "notNotHomeAlone": "{{address}} isn't a NotHomeAlone server.",
+        "needsHttps": "The address needs https. NotHomeAlone signs in only over a secure connection.",
+        "untrustedCertificate": "This phone doesn't trust the server's certificate."
+      }
+    },
+    "start": {
+      "title": "Sign in",
+      "intro": "Sign in to NotHomeAlone on your family's server.",
+      "release": "NotHomeAlone {{version}}",
+      "change": "Change",
+      "openBrowser": "Sign in in your browser",
+      "browserHint": "Your browser opens the sign-in page, so your passkeys and saved passwords work as usual."
+    },
+    "finishing": {
+      "title": "Finishing sign-in…",
+      "text": "Linking this phone to {{address}}."
+    },
+    "failed": {
+      "title": "Couldn't sign in",
+      "text": "Signing in took too long, or it was cancelled in the browser. Try again."
+    }
+  },
+  "version": {
+    "thisApp": "This app",
+    "server": "Server",
+    "versions": "{{version}} · API {{api}}",
+    "updateApp": {
+      "title": "Update the app",
+      "text": "{{address}} runs a newer NotHomeAlone that this version of the app can't talk to. Update the app to go on.",
+      "playStore": "Open the Play Store",
+      "fdroid": "Open F-Droid",
+      "download": "Download the update"
+    },
+    "updateServer": {
+      "title": "The server needs an update",
+      "text": "This app needs a newer NotHomeAlone on {{address}}. Ask whoever runs your family's server to update it.",
+      "openUpdates": "Open the server's updates page"
+    }
+  },
+  "home": {
+    "signedInAs": "Signed in as {{name}}",
+    "signOut": "Sign out"
   }
 }

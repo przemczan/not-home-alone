@@ -30,11 +30,24 @@ class ApiProblemException(
 
 val ProblemJson: ContentType = ContentType("application", "problem+json")
 
-/** Turns every answer outside 2xx into an [ApiProblemException]. */
-fun HttpClientConfig<*>.installApiProblems() {
+/** The problem types the app acts on wherever they come from (packages/contracts/src/problem.ts). */
+object ProblemTypes {
+    /** The API version the app speaks is retired: the app must be updated (docs/mobile-app/decisions/0018). */
+    const val API_VERSION_RETIRED = "/problems/api-version-retired"
+}
+
+/**
+ * Turns every answer outside 2xx into an [ApiProblemException], after [onProblem] has seen it: the hook
+ * for problems the whole app reacts to, such as [ProblemTypes.API_VERSION_RETIRED].
+ */
+fun HttpClientConfig<*>.installApiProblems(onProblem: suspend (ApiProblem) -> Unit = {}) {
     HttpResponseValidator {
         validateResponse { response ->
-            if (!response.status.isSuccess()) throw ApiProblemException(response.toApiProblem(), response.headers)
+            if (!response.status.isSuccess()) {
+                val problem = response.toApiProblem()
+                onProblem(problem)
+                throw ApiProblemException(problem, response.headers)
+            }
         }
     }
 }

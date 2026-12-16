@@ -14,7 +14,10 @@ fun interface TokenProvider {
 class BearerAuthConfig {
     lateinit var tokenProvider: TokenProvider
 
-    /** Called when the server answers `401`: the token is no longer valid, so the member signs in again. */
+    /**
+     * Called when the server answers `401` to a request that carried the token: it is no longer valid, so
+     * the member signs in again. A 401 to a request sent signed out ends nothing.
+     */
     var onUnauthorized: suspend () -> Unit = {}
 }
 
@@ -28,11 +31,10 @@ val BearerAuth =
         val onUnauthorized = pluginConfig.onUnauthorized
         // On Send, so the 401 is seen before the answer is validated into an ApiProblemException.
         on(Send) { request ->
-            tokenProvider.bearerToken()?.let { token ->
-                request.headers[HttpHeaders.Authorization] = "Bearer $token"
-            }
+            val token = tokenProvider.bearerToken()
+            if (token != null) request.headers[HttpHeaders.Authorization] = "Bearer $token"
             val call = proceed(request)
-            if (call.response.status == HttpStatusCode.Unauthorized) onUnauthorized()
+            if (token != null && call.response.status == HttpStatusCode.Unauthorized) onUnauthorized()
             call
         }
     }

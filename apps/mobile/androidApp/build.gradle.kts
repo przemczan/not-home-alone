@@ -1,4 +1,5 @@
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import java.net.URI
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 
@@ -12,6 +13,12 @@ plugins {
 kotlin {
     jvmToolchain(21)
 }
+
+// The app link's one source in the app: the manifest's intent filter and the redirect_uri sent to the
+// server both come from it (docs/mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md).
+val appSignInRedirectUri = providers.gradleProperty("nha.appSignInRedirectUri").get()
+val appSignInLink = URI(appSignInRedirectUri)
+val appDownloadPage = providers.gradleProperty("nha.appDownloadPage").get()
 
 android {
     // The code's package; the application ID is separate (docs/mobile-app/decisions/0021).
@@ -31,6 +38,22 @@ android {
         // Literal until the Release Task gives the version (docs/mobile-app/decisions/0011).
         versionCode = 1
         versionName = "0.1.0"
+
+        manifestPlaceholders["appSignInHost"] = appSignInLink.host
+        manifestPlaceholders["appSignInPath"] = appSignInLink.path
+        buildConfigField("String", "APP_SIGN_IN_REDIRECT_URI", "\"$appSignInRedirectUri\"")
+        buildConfigField("String", "APP_DOWNLOAD_PAGE", "\"$appDownloadPage\"")
+    }
+
+    // One debug key for everyone, so the debug build's fingerprint in app-links/assetlinks.json verifies
+    // the app link on every developer's phone (docs/mobile-app/decisions/0022).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildFeatures {
@@ -48,6 +71,7 @@ android {
     buildTypes {
         getByName("debug") {
             applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

@@ -1,0 +1,34 @@
+package com.nothomealone.version
+
+import com.nothomealone.platform.AppInfo
+
+/** Where this build of the app gets its updates, which names design 12.1's button (docs/mobile-app/decisions/0011). */
+enum class AppUpdateSource {
+    PlayStore,
+    FDroid,
+
+    /** An APK installed by hand: its download page. */
+    Download,
+    ;
+
+    companion object {
+        // The F-Droid clients that install the fdroid build; any other installer means a direct APK.
+        private val fdroidClients =
+            setOf("org.fdroid.fdroid", "org.fdroid.basic", "com.looker.droidify", "com.machiav3lli.fdroid")
+
+        fun of(appInfo: AppInfo): AppUpdateSource =
+            when {
+                appInfo.buildFlavor == "play" -> PlayStore
+                appInfo.installerPackage in fdroidClients -> FDroid
+                else -> Download
+            }
+    }
+}
+
+/** The page [AppUpdateSource.of] sends the member to for the update. */
+fun AppInfo.updatePage(): String =
+    when (AppUpdateSource.of(this)) {
+        AppUpdateSource.PlayStore -> "https://play.google.com/store/apps/details?id=$applicationId"
+        AppUpdateSource.FDroid -> "https://f-droid.org/packages/$applicationId/"
+        AppUpdateSource.Download -> appDownloadPage
+    }

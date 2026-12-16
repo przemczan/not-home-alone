@@ -57,6 +57,16 @@ stale:
   `pnpm mobile:screenshots` and review the images. `mobile:check` fails on a
   difference.
 
+## Debug key and app links
+
+`androidApp/debug.keystore` is committed on purpose: the debug build type
+signs with it, so every developer's debug build has the same fingerprint,
+which `app-links/assetlinks.json` lists. It is public and signs debug builds
+only. `app-links/` holds that file and the steps to publish it at
+`https://notnullsoft.pl/.well-known/assetlinks.json`, which the sign-in link
+needs ([app-links/README.md](app-links/README.md),
+[0022](../../docs/mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md)).
+
 ## Flavors
 
 `play` and `fdroid` build the same app. The F-Droid build must not contain

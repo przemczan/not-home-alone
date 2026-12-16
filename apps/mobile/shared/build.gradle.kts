@@ -41,6 +41,10 @@ kotlin {
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.compose.unstyled)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
+            // SavedStateHandle, which keeps a pending sign-in through the process dying.
+            implementation(libs.androidx.lifecycle.viewmodel.savedstate)
+            // LifecycleResumeEffect, for the version check on returning to the foreground.
+            implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.androidx.navigation.compose)
             // System back for sheets and dialogs (NavigationEventHandler); navigation-compose brings it at runtime only.
             implementation(libs.androidx.navigationevent.compose)
@@ -63,6 +67,8 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.exifinterface)
+            implementation(libs.androidx.browser)
+            implementation(libs.tink.android)
         }
         jvmMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -72,6 +78,11 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
             implementation(libs.turbine)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.junit)
+            implementation(libs.robolectric)
+            implementation(libs.androidx.test.core)
         }
         jvmTest.dependencies {
             implementation(compose.desktop.currentOs)

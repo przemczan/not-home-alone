@@ -11,13 +11,15 @@ import io.ktor.serialization.kotlinx.json.json
 
 /**
  * The app's one HTTP client, shared by the generated API, uploads and downloads: every request names the
- * app and the phone, carries the bearer token, and turns a failure into an [ApiProblemException].
+ * app and the phone, carries the bearer token, and turns a failure into an [ApiProblemException] that
+ * [onProblem] sees first.
  */
 fun apiHttpClient(
     engine: HttpClientEngine,
     appInfo: AppInfo,
     tokenProvider: TokenProvider,
     onUnauthorized: suspend () -> Unit,
+    onProblem: suspend (ApiProblem) -> Unit = {},
     configure: HttpClientConfig<*>.() -> Unit = {},
 ): HttpClient =
     HttpClient(engine) {
@@ -30,6 +32,6 @@ fun apiHttpClient(
             this.tokenProvider = tokenProvider
             this.onUnauthorized = onUnauthorized
         }
-        installApiProblems()
+        installApiProblems(onProblem)
         configure()
     }

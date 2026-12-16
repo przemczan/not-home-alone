@@ -9,17 +9,22 @@ actual fun currentSystem(): SystemDescription =
         device = "${Build.MANUFACTURER} ${Build.MODEL}",
     )
 
-/** The app's [AppInfo]; the version and the flavor come from the app module's BuildConfig. */
+/** The app's [AppInfo]; the version, the flavor and the links come from the app module's BuildConfig. */
 fun androidAppInfo(
     context: Context,
     versionName: String,
     buildFlavor: String,
+    appSignInRedirectUri: String,
+    appDownloadPage: String,
 ): AppInfo =
     AppInfo(
         versionName = versionName,
+        applicationId = context.packageName,
         buildFlavor = buildFlavor,
         installerPackage = installerPackage(context),
         system = currentSystem(),
+        appSignInRedirectUri = appSignInRedirectUri,
+        appDownloadPage = appDownloadPage,
     )
 
 private fun installerPackage(context: Context): String? =

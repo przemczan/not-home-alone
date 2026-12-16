@@ -3,11 +3,17 @@ package com.nothomealone.platform
 /** What the app knows about its own build and the phone it runs on. */
 data class AppInfo(
     val versionName: String,
+    /** The application ID, as the stores list the app (docs/mobile-app/decisions/0021). */
+    val applicationId: String,
     /** The store flavor: `play` or `fdroid` (docs/mobile-app/decisions/0011). */
     val buildFlavor: String,
     /** The package that installed the app, such as `com.android.vending`; null when installed by hand. */
     val installerPackage: String?,
     val system: SystemDescription,
+    /** The verified app link the sign-in code returns to (docs/mobile-app/decisions/0022). */
+    val appSignInRedirectUri: String,
+    /** Where a direct APK install downloads its update (docs/mobile-app/decisions/0018). */
+    val appDownloadPage: String,
 ) {
     /** Lets the server's session list name the phone, as `NotHomeAlone/0.1.0 (Android 16; Google Pixel 9)`. */
     val userAgent: String get() = "NotHomeAlone/$versionName (${system.release}; ${system.device})"

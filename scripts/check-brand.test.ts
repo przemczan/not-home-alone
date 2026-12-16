@@ -103,6 +103,16 @@ describe("checkBrand", () => {
     ]);
   });
 
+  it("passes on the publisher's domain, but not on another domain of the brand", () => {
+    const root = repository({
+      "apps/mobile/gradle.properties":
+        "nha.appSignInRedirectUri=https://notnullsoft.pl/nothomealone/app-sign-in\nnha.other=https://notnullsoft.com/\n",
+    });
+    expect(checkBrand(root)).toEqual([
+      { path: "apps/mobile/gradle.properties", line: 2, match: "notnullsoft" },
+    ]);
+  });
+
   it("passes on docs/ and other folders outside apps/, packages/ and deploy/", () => {
     const root = repository({
       "docs/design-system/spec.md": `A copy of ${PRODUCT}'s, itself ${COMPANY}'s.\n`,

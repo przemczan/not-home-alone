@@ -13,22 +13,35 @@ import io.ktor.http.headersOf
 val testAppInfo =
     AppInfo(
         versionName = "0.1.0",
+        applicationId = "com.notnullsoft.nothomealone",
         buildFlavor = "fdroid",
         installerPackage = null,
         system = SystemDescription(release = "Android 17", device = "Google Pixel 9"),
+        appSignInRedirectUri = "https://notnullsoft.pl/nothomealone/app-sign-in",
+        appDownloadPage = "https://notnullsoft.pl/nothomealone/",
     )
 
 /** The app's client on a [MockEngine] answering with [handler], against `https://home.example`. */
 fun testApiClient(
     token: String? = "token-1",
     onUnauthorized: suspend () -> Unit = {},
+    onProblem: suspend (ApiProblem) -> Unit = {},
+    handler: MockRequestHandler,
+): HttpClient = testApiClient(tokenProvider = { token }, onUnauthorized = onUnauthorized, onProblem = onProblem, handler = handler)
+
+/** The app's client on a [MockEngine], with the token from [tokenProvider], against `https://home.example`. */
+fun testApiClient(
+    tokenProvider: TokenProvider,
+    onUnauthorized: suspend () -> Unit = {},
+    onProblem: suspend (ApiProblem) -> Unit = {},
     handler: MockRequestHandler,
 ): HttpClient =
     apiHttpClient(
         engine = MockEngine(handler),
         appInfo = testAppInfo,
-        tokenProvider = { token },
+        tokenProvider = tokenProvider,
         onUnauthorized = onUnauthorized,
+        onProblem = onProblem,
     ) {
         defaultRequest { url("https://home.example") }
     }

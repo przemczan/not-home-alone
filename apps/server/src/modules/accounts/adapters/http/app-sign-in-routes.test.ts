@@ -209,13 +209,22 @@ describe("issuing an app sign-in code", () => {
     expect(auditEntries(family, "app-sign-in.code-issued")).toEqual([]);
   });
 
-  it("refuses every link with the server's own list, which is empty until the app link's domain is chosen", async () => {
-    expect(appSignInRedirectUris).toEqual([]);
+  it("issues codes with the server's own list only to the app's link on the publisher's domain", async () => {
+    expect(appSignInRedirectUris).toEqual(["https://notnullsoft.pl/nothomealone/app-sign-in"]);
     await useFamily({ allowedAppRedirectUris: appSignInRedirectUris });
     const mum = await family.makeSignedInMember({ role: "parent" });
 
+    const response = await issueCode(mum, {
+      redirectUri: "https://notnullsoft.pl/nothomealone/app-sign-in",
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    const link = new URL(response.json<{ redirectTo: string }>().redirectTo);
+    expect(`${link.origin}${link.pathname}`).toBe(
+      "https://notnullsoft.pl/nothomealone/app-sign-in",
+    );
+
     expectProblem(await issueCode(mum), 400, problemTypes.appSignInRedirectInvalid);
-    expect(codeCount()).toBe(0);
+    expect(codeCount()).toBe(1);
   });
 
   it("needs a signed-in member and the instance's own pages", async () => {

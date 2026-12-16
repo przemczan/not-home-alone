@@ -65,7 +65,8 @@ enum class ButtonVariant {
 }
 
 /**
- * A button with a text label and an optional [leadingIcon], on Unstyled Button: at least 48 dp high,
+ * A button with a text label, an optional [leadingIcon] and an optional [trailingIcon] (such as the
+ * external-link arrow of a button that leaves the app), on Unstyled Button: at least 48 dp high,
  * a 16 sp medium label that wraps and grows with the font scale. While not [enabled] it draws the
  * disabled look and screen readers announce it as disabled.
  */
@@ -77,6 +78,7 @@ fun Button(
     variant: ButtonVariant = ButtonVariant.Primary,
     enabled: Boolean = true,
     leadingIcon: DrawableResource? = null,
+    trailingIcon: DrawableResource? = null,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -117,6 +119,9 @@ fun Button(
                 color = look.content,
                 textAlign = TextAlign.Center,
             )
+            if (trailingIcon != null) {
+                Icon(icon = trailingIcon, contentDescription = null, size = NhaSpacing.space5, tint = look.content)
+            }
         }
     }
 }

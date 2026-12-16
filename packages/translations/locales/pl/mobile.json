@@ -245,5 +245,61 @@
       "labelledHour": "{{label}}, godzina",
       "labelledMinute": "{{label}}, minuta"
     }
+  },
+  "signIn": {
+    "tryAgain": "Spróbuj ponownie",
+    "changeServer": "Zmień serwer",
+    "server": {
+      "title": "Serwer Twojej rodziny",
+      "intro": "Wpisz adres, pod którym otwierasz NotHomeAlone w przeglądarce.",
+      "label": "Adres serwera",
+      "prefix": "https://",
+      "hint": "Zapytaj osobę, która uruchomiła NotHomeAlone dla Twojej rodziny.",
+      "continue": "Dalej",
+      "checking": "Sprawdzanie serwera",
+      "errors": {
+        "unreachable": "Nie można połączyć się z {{address}}. Sprawdź adres i połączenie z internetem.",
+        "notNotHomeAlone": "{{address}} nie jest serwerem NotHomeAlone.",
+        "needsHttps": "Adres musi zaczynać się od https. NotHomeAlone loguje tylko przez bezpieczne połączenie.",
+        "untrustedCertificate": "Ten telefon nie ufa certyfikatowi serwera."
+      }
+    },
+    "start": {
+      "title": "Zaloguj się",
+      "intro": "Zaloguj się do NotHomeAlone na serwerze Twojej rodziny.",
+      "release": "NotHomeAlone {{version}}",
+      "change": "Zmień",
+      "openBrowser": "Zaloguj się w przeglądarce",
+      "browserHint": "Przeglądarka otworzy stronę logowania, więc klucze dostępu i zapisane hasła zadziałają jak zwykle."
+    },
+    "finishing": {
+      "title": "Kończenie logowania…",
+      "text": "Łączenie tego telefonu z {{address}}."
+    },
+    "failed": {
+      "title": "Nie udało się zalogować",
+      "text": "Logowanie trwało za długo albo zostało przerwane w przeglądarce. Spróbuj ponownie."
+    }
+  },
+  "version": {
+    "thisApp": "Ta aplikacja",
+    "server": "Serwer",
+    "versions": "{{version}} · API {{api}}",
+    "updateApp": {
+      "title": "Zaktualizuj aplikację",
+      "text": "{{address}} ma nowszą wersję NotHomeAlone, z którą ta wersja aplikacji nie potrafi się porozumieć. Zaktualizuj aplikację, aby kontynuować.",
+      "playStore": "Otwórz Sklep Play",
+      "fdroid": "Otwórz F-Droid",
+      "download": "Pobierz aktualizację"
+    },
+    "updateServer": {
+      "title": "Serwer wymaga aktualizacji",
+      "text": "Ta aplikacja wymaga nowszej wersji NotHomeAlone na {{address}}. Poproś osobę, która zarządza serwerem Twojej rodziny, o jego aktualizację.",
+      "openUpdates": "Otwórz stronę aktualizacji serwera"
+    }
+  },
+  "home": {
+    "signedInAs": "Zalogowano jako {{name}}",
+    "signOut": "Wyloguj się"
   }
 }

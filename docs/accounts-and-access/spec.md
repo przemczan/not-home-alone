@@ -131,11 +131,13 @@ integration sessions. Each fact links its ADR.
   - Every failed swap answers `app-sign-in-code-invalid` and counts against the
     per-address failed sign-in limit. Reusing a code ends the session it
     started and is audited.
-  - **Off until the app link's domain is chosen:** the allowed app-link list
-    (`appSignInRedirectUris` in `packages/contracts`) is empty, so every link
-    is refused with `app-sign-in-redirect-invalid`. It is filled in before the
-    "Sign in from the mobile app" work. There is no setting or environment
-    variable for it.
+  - **The app link:** the allowed app-link list (`appSignInRedirectUris` in
+    `packages/contracts`) holds only
+    `https://notnullsoft.pl/nothomealone/app-sign-in`, a verified Android App
+    Link on the publisher's domain; every other link is refused with
+    `app-sign-in-redirect-invalid`. There is no setting or environment
+    variable for it
+    ([mobile-app 0022](../mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md)).
 - **Bearer token:** every `/api/v1` route accepts `Authorization: Bearer <token>`
   next to the cookie. A request with an `Authorization: Bearer` header is
   resolved from it alone: an app token only by bearer, a browser token only by

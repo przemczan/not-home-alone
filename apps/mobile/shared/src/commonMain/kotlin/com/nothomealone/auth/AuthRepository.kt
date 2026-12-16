@@ -1,0 +1,163 @@
+package com.nothomealone.auth
+
+import com.nothomealone.api.apis.DefaultApi
+import com.nothomealone.api.models.ExchangeAppSignInCodeRequest
+import com.nothomealone.api.models.GetSession200ResponseOneOf
+import com.nothomealone.platform.DeviceSettings
+import io.ktor.client.HttpClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+/**
+ * The app's session with its family's server (docs/mobile-app/decisions/0006 and 0016, architecture 0007):
+ * the chosen server, the swap of the sign-in code for a bearer token, and signing out.
+ */
+class AuthRepository(
+    private val httpClient: HttpClient,
+    private val tokenStore: BearerTokenStore,
+    private val deviceSettings: DeviceSettings,
+    private val redirectUri: String,
+    /** Every registered cleaner, the token store's among them, asked for when the session ends. */
+    private val signOutCleaners: () -> List<SignOutCleaner>,
+    private val queuedChangesCounters: () -> List<QueuedChangesCounter> = { emptyList() },
+) : SessionEnded {
+    private val state = MutableStateFlow<SessionState>(SessionState.Starting)
+    val session: StateFlow<SessionState> = state.asStateFlow()
+
+    /** Reads the kept server, token and profile: the app opens signed in, offline too, when they are there. */
+    suspend fun restore() {
+        val server = deviceSettings.serverHost()?.let(ServerAddress::fromSaved)
+        val profile = deviceSettings.signedInProfile()?.let(::decodeProfile)
+        val token = tokenStore.bearerToken()
+        if (server != null && token != null && profile != null) {
+            state.value = SessionState.SignedIn(server, profile.member, profile.family)
+            return
+        }
+        // A token without its server or profile, such as from a sign-in cut short, mustn't go with later calls.
+        if (token != null) tokenStore.clear()
+        state.value = if (server == null) SessionState.NoServer() else SessionState.SignedOut(server)
+    }
+
+    /** Keeps the server the member confirmed on design 1.1, to sign in to next (1.3). */
+    suspend fun chooseServer(server: ServerAddress) {
+        deviceSettings.setServerHost(server.host)
+        state.value = SessionState.SignedOut(server)
+    }
+
+    /** "Change" and "Change server": back to design 1.1, with the last address filled in. */
+    suspend fun changeServer() {
+        val last = (state.value as? SessionState.SignedOut)?.server
+        deviceSettings.setServerHost(null)
+        state.value = SessionState.NoServer(last)
+    }
+
+    /**
+     * Swaps [code] and its PKCE verifier at `POST /api/v1/app-sign-in/token`, keeps the token in the
+     * SecureStore only, then loads `GET /api/v1/session`. Answers false when any step fails, which the
+     * member sees as design 1.6.
+     */
+    suspend fun completeSignIn(
+        server: ServerAddress,
+        code: String,
+        codeVerifier: String,
+    ): Boolean {
+        val api = DefaultApi(server.origin, httpClient)
+        return try {
+            val swapped = api.exchangeAppSignInCode(ExchangeAppSignInCodeRequest(code, codeVerifier, redirectUri)).body()
+            tokenStore.save(swapped.token)
+            val signedIn = api.getSession().body().actualInstance as? GetSession200ResponseOneOf
+            if (signedIn == null) {
+                clearLocally()
+                return false
+            }
+            val profile = profileOf(signedIn)
+            deviceSettings.setServerHost(server.host)
+            deviceSettings.setSignedInProfile(json.encodeToString(SignedInProfile.serializer(), profile))
+            state.value = SessionState.SignedIn(server, profile.member, profile.family)
+            true
+        } catch (cancelled: CancellationException) {
+            // Back on design 1.5: a token already saved must still go, though this coroutine is cancelled.
+            withContext(NonCancellable) { clearLocally() }
+            throw cancelled
+        } catch (_: Exception) {
+            clearLocally()
+            false
+        }
+    }
+
+    /**
+     * Ends the session at `DELETE /api/v1/session` when the server can be reached, then clears the phone
+     * whatever the answer, offline too. The server's address is kept.
+     */
+    suspend fun signOut() {
+        val server = currentServer()
+        if (server != null && tokenStore.bearerToken() != null) {
+            try {
+                DefaultApi(server.origin, httpClient).signOut()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Best effort: the session still ends on the phone, and the server lets it expire.
+            }
+        }
+        clearLocally()
+    }
+
+    /** A `401` from any call: the token no longer works, so the member signs in again on the same server. */
+    override suspend fun sessionEnded() = clearLocally()
+
+    /** The member's changes not sent yet, which Profile's sign-out dialog warns about; 0 with none queued. */
+    suspend fun queuedChanges(): Int = queuedChangesCounters().sumOf { it.queuedChanges() }
+
+    private suspend fun clearLocally() {
+        signOutCleaners().forEach { cleaner -> cleaner.clear() }
+        deviceSettings.setSignedInProfile(null)
+        val server = currentServer()
+        state.value = if (server != null) SessionState.SignedOut(server) else SessionState.NoServer()
+    }
+
+    private fun currentServer(): ServerAddress? =
+        when (val current = state.value) {
+            is SessionState.SignedIn -> current.server
+            is SessionState.SignedOut -> current.server
+            else -> null
+        }
+
+    private fun profileOf(session: GetSession200ResponseOneOf) =
+        SignedInProfile(
+            member =
+                SignedInMember(
+                    id = session.member.id,
+                    displayName = session.member.displayName,
+                    isAdmin = session.member.isAdmin,
+                ),
+            family = Family(name = session.family.name),
+        )
+
+    private fun decodeProfile(text: String): SignedInProfile? =
+        try {
+            json.decodeFromString(SignedInProfile.serializer(), text)
+        } catch (_: SerializationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
+    /** The profile kept in [DeviceSettings] between starts. */
+    @Serializable
+    private data class SignedInProfile(
+        val member: SignedInMember,
+        val family: Family,
+    )
+
+    private companion object {
+        val json = Json { ignoreUnknownKeys = true }
+    }
+}

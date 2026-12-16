@@ -44,11 +44,17 @@ and behaves.
 
 ### At start
 
-- The app asks for the server's address once, then calls `GET /api/meta`.
-  With no API version in common, it says whether the app or the server needs
-  updating and goes no further
+- The app reads the saved server address and token. It then calls
+  `GET /api/meta`, at start and again when it returns to the foreground
+  after an hour or more. With no API version in common, it shows the
+  full-screen "Update the app" or "The server needs an update" and goes no
+  further
   ([0004](decisions/0004-generated-api-client.md),
+  [0018](decisions/0018-version-prompt.md),
   [architecture 0014](../architecture/decisions/0014-telling-old-apps-to-update.md)).
+- It then opens the server address screen when no address is saved, the
+  sign-in screen when there is an address but no token, and the signed-in app
+  otherwise ([0016](decisions/0016-sign-in-from-the-server-address.md)).
 - Signing in gives a bearer token, kept in the `SecureStore`
   ([architecture 0007](../architecture/decisions/0007-mobile-app-authentication.md)).
 

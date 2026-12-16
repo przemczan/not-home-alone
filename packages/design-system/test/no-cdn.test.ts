@@ -154,6 +154,12 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
       "The install script's one-liner Settings › Updates shows the admin to copy and run on the server: text, never fetched by the browser.",
   },
   {
+    url: "https://notnullsoft.pl/nothomealone/app-sign-in",
+    files: /\.js$/,
+    reason:
+      "The mobile app's sign-in link (appSignInRedirectUris in packages/contracts), which /app-sign-in checks the app's request against before sending the browser there with the one-time code: a navigation that opens the app, never fetched by the page.",
+  },
+  {
     url: "https://tailwindcss.com",
     files: /\.css$/,
     reason: "Tailwind's licence banner comment in the compiled CSS: text, never fetched.",

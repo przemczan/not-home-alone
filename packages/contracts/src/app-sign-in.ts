@@ -11,13 +11,13 @@ import { defineRoute } from "./route.ts";
 
 /**
  * The app links the server may send a one-time code to, matched exactly. They must match the link
- * the app is built with, so they are fixed here, never an operator's setting.
- *
- * Empty until the domain of the app link is chosen: until then every redirect is refused with
- * `app-sign-in-redirect-invalid`, so app sign-in is off. It is filled in before the app signs in
- * ("Sign in from the mobile app").
+ * the app is built with, so they are fixed here, never an operator's setting: the app's
+ * `nha.appSignInRedirectUri` Gradle property must be one of them, which `app-sign-in-link.test.ts`
+ * checks (docs/mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md).
  */
-export const appSignInRedirectUris: readonly string[] = [];
+export const appSignInRedirectUris: readonly string[] = [
+  "https://notnullsoft.pl/nothomealone/app-sign-in",
+];
 
 /** The only PKCE method accepted (RFC 7636): `plain` would let whoever sees the link swap the code. */
 export const appSignInCodeChallengeMethods = ["S256"] as const;
