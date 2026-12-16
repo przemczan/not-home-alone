@@ -24,10 +24,12 @@ and, experimentally, iOS, and the other two are alpha. Robolectric 4.16 supports
   `commonTest`, for view models, the outbox, the tus client, the socket's
   replay, `ApiProblem` decoding and the token store's contract (a fake per
   platform). HTTP is faked with Ktor's `MockEngine`.
-- **UI tests:** `runComposeUiTest` in `commonTest`, run on a `jvm()` target
-  added to `shared` for tests only, finding nodes by semantics (role and
-  text), as the web's tests find them by role.
-- **Screenshot tests:** Roborazzi on Robolectric, for each component of
+- **UI tests:** `runComposeUiTest` in `jvmTest`, on a `jvm()` target added
+  to `shared` for tests only, finding nodes by semantics (role and text), as
+  the web's tests find them by role. Not in `commonTest`: it also runs as
+  the Android host tests, where a Compose UI test needs a device.
+- **Screenshot tests:** Roborazzi on the `jvm()` target
+  (`roborazzi-compose-desktop`), for each component of
   [0002](0002-compose-unstyled-components.md) in light and dark, at 360 dp
   wide ([design-system 0003](../../design-system/decisions/0003-mobile-first.md))
   and at the largest system font scale. Reference images are committed in

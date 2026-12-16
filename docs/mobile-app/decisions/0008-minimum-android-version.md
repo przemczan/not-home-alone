@@ -25,7 +25,8 @@ and every family already has the web app in a browser.
 - **`minSdk` 26** (Android 8.0).
 - **`compileSdk` and `targetSdk` 37** (Android 17), the newest AGP 9.5
   supports. Each year's new Android level is taken up before Play's August
-  deadline.
+  deadline. The app compiles against API 37's newest stable minor version,
+  37.2, the platform the run environment installs; `targetSdk` stays 37.
 - **Both flavors** use the same levels
   ([0011](0011-play-and-fdroid-flavors.md)).
 - **StrongBox** (API 28+) holds the token's key where the phone has it, with

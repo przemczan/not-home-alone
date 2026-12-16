@@ -183,21 +183,30 @@ function NewItemInput({
       if (then === "close") onClose?.();
       return;
     }
-    // A second Enter before the first is answered would put its item in the wrong place.
-    if (add.isPending) return;
-    add.mutate(
-      { text: trimmed, indent, ...(afterItemId === undefined ? {} : { afterItemId }) },
-      {
-        onSuccess: (item) => {
-          setText("");
-          if (then === "close") onClose?.();
-          else onAdded?.(item);
-        },
-        onError: (error) => {
-          toast.show({ tone: "danger", title: t(commonErrorKey(error), { ns: "common" }) });
-        },
-      },
-    );
+    // Under an item, a second Enter before the first is answered would put its item in the wrong
+    // place; at the end, adds are sent in turn (useAddChecklistItem), so the next can be typed at once.
+    if (afterItemId !== undefined && add.isPending) return;
+    setText("");
+    void addItem(trimmed, then);
+  }
+
+  // mutateAsync, not mutate: mutate's callbacks follow only the latest of several adds in flight.
+  async function addItem(trimmed: string, then: "next" | "close") {
+    let item: ChecklistItem;
+    try {
+      item = await add.mutateAsync({
+        text: trimmed,
+        indent,
+        ...(afterItemId === undefined ? {} : { afterItemId }),
+      });
+    } catch (error) {
+      // Back in the input to try again, unless something else was typed there since.
+      setText((current) => (current === "" ? trimmed : current));
+      toast.show({ tone: "danger", title: t(commonErrorKey(error), { ns: "common" }) });
+      return;
+    }
+    if (then === "close") onClose?.();
+    else onAdded?.(item);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {

@@ -16,3 +16,9 @@ test-results/
 
 # pnpm puts its store here when the run environment has no other place for it.
 .pnpm-store/
+
+# Gradle output of apps/mobile.
+apps/mobile/**/build/
+.gradle/
+.kotlin/
+local.properties

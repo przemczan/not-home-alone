@@ -4,5 +4,5 @@
   "compilerOptions": {
     "lib": ["es2024", "dom"]
   },
-  "include": ["*.ts", "scripts", "e2e"]
+  "include": ["*.ts", "scripts", "e2e", "apps/mobile/*.ts", "apps/mobile/scripts"]
 }

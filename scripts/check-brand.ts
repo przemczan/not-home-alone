@@ -29,8 +29,15 @@ export interface BrandMatch {
   readonly match: string;
 }
 
+/**
+ * The publisher's own names, which are no copied brand: the Android application ID
+ * (docs/mobile-app/decisions/0021-application-id-and-package.md).
+ */
+export const PUBLISHER_NAMES = /com\.notnullsoft\.nothomealone/gi;
+
 function brandMatchesIn(text: string): string[] {
-  return SOURCE_BRANDS.flatMap(({ pattern }) => pattern.exec(text)?.[0] ?? []);
+  const withoutPublisher = text.replaceAll(PUBLISHER_NAMES, "");
+  return SOURCE_BRANDS.flatMap(({ pattern }) => pattern.exec(withoutPublisher)?.[0] ?? []);
 }
 
 /** The matches in a file's path and, unless it is binary (holds a NUL byte), in its contents. */

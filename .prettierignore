@@ -6,3 +6,12 @@ docs/
 apps/server/drizzle/
 # Baseline runs write here; tools/load/.gitignore keeps them out of git.
 tools/load/out/
+# apps/mobile: the generated API client (committed), Gradle output, screenshots and the string
+# resources pnpm translations:mobile writes.
+apps/mobile/api-client/
+apps/mobile/**/build/
+apps/mobile/.gradle/
+apps/mobile/.kotlin/
+apps/mobile/shared/screenshots/
+apps/mobile/gradle/
+apps/mobile/shared/src/commonMain/composeResources/

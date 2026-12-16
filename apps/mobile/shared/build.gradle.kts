@@ -1,0 +1,104 @@
+plugins {
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.androidKotlinMultiplatformLibrary)
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.koinCompiler)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.androidxRoom3)
+    alias(libs.plugins.kotlinter)
+    alias(libs.plugins.roborazzi)
+}
+
+kotlin {
+    jvmToolchain(21)
+
+    android {
+        namespace = "com.nothomealone.shared"
+        compileSdk {
+            version =
+                release(libs.versions.android.compileSdk.get().toInt()) {
+                    minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+                }
+        }
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        androidResources { enable = true }
+        withHostTest { isIncludeAndroidResources = true }
+    }
+
+    // For tests only: Compose UI and screenshot tests run on the desktop JVM, with no emulator
+    // (docs/mobile-app/decisions/0010-testing.md).
+    jvm()
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.apiClient)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
+            implementation(libs.androidx.navigation.compose)
+            // initKoin and the modules are Koin types the app module calls.
+            api(project.dependencies.platform(libs.koin.bom))
+            api(libs.koin.core)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
+            implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+            implementation(libs.androidx.room3.runtime)
+            implementation(libs.androidx.sqlite.bundled)
+            implementation(libs.androidx.datastore.preferences)
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
+        }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+            implementation(libs.androidx.exifinterface)
+        }
+        jvmMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.turbine)
+        }
+        jvmTest.dependencies {
+            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.ui.test)
+            implementation(libs.kotlinx.coroutines.swing)
+            implementation(libs.koin.test)
+            implementation(libs.roborazzi.compose.desktop)
+        }
+    }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.nothomealone.resources"
+}
+
+room3 {
+    schemaDirectory("$projectDir/schemas")
+}
+
+dependencies {
+    add("kspAndroid", libs.androidx.room3.compiler)
+    add("kspJvm", libs.androidx.room3.compiler)
+}
+
+roborazzi {
+    outputDir.set(layout.projectDirectory.dir("screenshots"))
+}
+
+// ktlint checks the hand-written sources only, not what Compose resources, KSP and AGP generate into build/.
+tasks.withType<org.jmailen.gradle.kotlinter.tasks.ConfigurableKtLintTask>().configureEach {
+    val buildDirectory = layout.buildDirectory.get().asFile
+    exclude { it.file.startsWith(buildDirectory) }
+}

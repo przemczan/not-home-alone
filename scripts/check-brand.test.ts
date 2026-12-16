@@ -93,6 +93,16 @@ describe("checkBrand", () => {
     expect(checkBrand(root)).toEqual([]);
   });
 
+  it("passes on the app's application ID, but not on the brand beside it", () => {
+    const root = repository({
+      "apps/mobile/build.gradle.kts":
+        'applicationId = "com.notnullsoft.nothomealone"\nval nns = "com.notnullsoft.other"\n',
+    });
+    expect(checkBrand(root)).toEqual([
+      { path: "apps/mobile/build.gradle.kts", line: 2, match: "notnullsoft" },
+    ]);
+  });
+
   it("passes on docs/ and other folders outside apps/, packages/ and deploy/", () => {
     const root = repository({
       "docs/design-system/spec.md": `A copy of ${PRODUCT}'s, itself ${COMPANY}'s.\n`,

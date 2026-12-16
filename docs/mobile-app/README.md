@@ -29,6 +29,7 @@ app.
 - [0018-version-prompt.md](decisions/0018-version-prompt.md): a full-screen stop when the app or the server is too old, and a soft banner when a newer app is out.
 - [0019-theme-and-language-per-device.md](decisions/0019-theme-and-language-per-device.md): theme per phone; language follows the profile with a per-phone override through Android's per-app language; push keeps the profile's.
 - [0020-notification-permission-in-context.md](decisions/0020-notification-permission-in-context.md): one sheet over Today after the first sign-in, then Android's dialog; after that only from Settings.
+- [0021-application-id-and-package.md](decisions/0021-application-id-and-package.md): application ID `com.notnullsoft.nothomealone` for both flavors, `.debug` on debug builds, and the package `com.nothomealone`.
 
 ## Research
 
@@ -49,7 +50,6 @@ app.
 
 ## Open questions
 
-- What are the app's application ID and Kotlin package, which can't change once on Play? (Grilling)
 - Who publishes to Play and F-Droid, under which developer account, and who holds the signing key? (Grilling)
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
 - Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? Answer before the iOS target ships. (Prototype)

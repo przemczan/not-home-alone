@@ -1,0 +1,65 @@
+# apps/mobile
+
+NotHomeAlone's Android app, in Kotlin Multiplatform and Compose Multiplatform.
+It is a Gradle build inside the pnpm monorepo; the decisions behind it are in
+[docs/mobile-app](../../docs/mobile-app/README.md).
+
+- `shared/`: the app's code and UI, a KMP library (`com.nothomealone`). Its
+  `jvm()` target exists only to run the tests.
+- `api-client/`: the API client generated from
+  `packages/contracts/openapi.json` (`com.nothomealone.api`). Never edited by
+  hand.
+- `androidApp/`: the Android app, with the `play` and `fdroid` flavors
+  (application ID `com.notnullsoft.nothomealone`, `.debug` on debug builds).
+- `scripts/`: `gradle.ts`, which finds a JDK and runs the Gradle wrapper, and
+  `fix-openapi.ts`, which prepares the OpenAPI file for the generator.
+
+## What the environment needs
+
+- **JDK 21.** `scripts/gradle.ts` looks at `JAVA_HOME`, then `PATH`, then
+  `/usr/lib/jvm/*`, and stops with a message naming JDK 21 when it finds
+  none. Gradle's daemon and toolchain are pinned to 21.
+- **Android SDK** with `platforms;android-37.2` and `build-tools;37.0.0`,
+  found through `ANDROID_HOME` (or `sdk.dir` in a git-ignored
+  `local.properties`).
+- **Node 24 and pnpm**, as for the rest of the monorepo: the API client's
+  fix-up and the translations run in Node.
+
+The Project's run environment (`.devcontainer/`) has all of these, and keeps
+the Gradle user home (`/root/.gradle`) between runs. The web's checks
+(`pnpm lint`, `typecheck`, `format:check`, `build`, `test`) need no JDK.
+
+## Commands
+
+Run them from the repository's root.
+
+| Command                    | What it does                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm mobile:build`        | Builds the debug APKs of both flavors, in `androidApp/build/outputs/apk/`.                                                         |
+| `pnpm mobile:check`        | ktlint, every test (unit, Compose UI, Koin `verify()`, screenshots), the API client's stale check and the F-Droid classpath check. |
+| `pnpm mobile:screenshots`  | Records the screenshot tests' reference images in `shared/screenshots/`. Commit them.                                              |
+| `pnpm mobile:api`          | Regenerates `api-client/` from `packages/contracts/openapi.json`. Commit the result.                                               |
+| `pnpm translations:mobile` | Writes `shared/src/commonMain/composeResources/values*/strings.xml` from `packages/translations`. Commit them.                     |
+
+Inside `apps/mobile`, `./gradlew <task>` works too, with a JDK 21 on hand.
+
+## Generated files
+
+Three kinds of committed files are generated, and a check fails when one is
+stale:
+
+- **The API client** (`api-client/src/`): after a change to the OpenAPI
+  file, run `pnpm mobile:api`. `checkApiClient`, in `mobile:check`,
+  regenerates it into `build/` and fails on any difference.
+- **String resources**: after a change to the translations, run
+  `pnpm translations:mobile`. A test in `pnpm test` fails when they drift.
+- **Screenshot references**: after a change to how a screen looks, run
+  `pnpm mobile:screenshots` and review the images. `mobile:check` fails on a
+  difference.
+
+## Flavors
+
+`play` and `fdroid` build the same app. The F-Droid build must not contain
+Google's non-free libraries: `checkFdroidClasspath`, in `mobile:check`,
+fails when its runtime classpath holds one, so a Google library goes in
+`playImplementation` only ([0011](../../docs/mobile-app/decisions/0011-play-and-fdroid-flavors.md)).

@@ -6,4 +6,18 @@ services:
     # tini as PID 1 reaps the orphaned processes (Chromium, shells, test workers)
     # that would otherwise pile up as zombies and hit the pids limit.
     init: true
-    command: sleep infinity
+    # The gradle-home volume may hold a gradle.properties an earlier definition wrote (-Xmx1700M,
+    # 600 MB metaspace, which crashed the Kotlin compile). Removing it on start lets
+    # apps/mobile/gradle.properties apply.
+    command:
+      - sh
+      - -c
+      - |
+        rm -f /root/.gradle/gradle.properties
+        exec sleep infinity
+    volumes:
+      # Keeps downloaded Gradle distributions and dependencies between runs.
+      - gradle-home:/root/.gradle
+
+volumes:
+  gradle-home:

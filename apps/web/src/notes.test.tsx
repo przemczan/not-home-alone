@@ -1512,6 +1512,60 @@ describe("a note's checklist", () => {
     });
   });
 
+  it("takes the next item while the last is still being added, and adds both in order", async () => {
+    const server = checklistServer([]);
+    const firstAnswered = Promise.withResolvers<void>();
+    let posts = 0;
+    const calls = stubApi({
+      ...platform(),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note(),
+      ...server.routes,
+      [`POST ${CHECKLIST}`]: async (call) => {
+        posts += 1;
+        if (posts === 1) await firstAnswered.promise;
+        return server.routes[`POST ${CHECKLIST}`]!(call);
+      },
+    });
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Add checklist" }));
+    const input = screen.getByRole("textbox", { name: "Add an item" });
+    await user.type(input, "Milk{Enter}");
+    expect(input).toHaveValue("");
+    await user.type(input, "Bread{Enter}");
+    expect(input).toHaveValue("");
+    firstAnswered.resolve();
+
+    await waitFor(() => {
+      expect(shownItems()).toEqual(["Milk", "Bread"]);
+    });
+    expect(server.texts()).toEqual(["Milk", "Bread"]);
+    expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([
+      { text: "Milk", indent: 0 },
+      { text: "Bread", indent: 0 },
+    ]);
+  });
+
+  it("puts an item's text back in the input when it couldn't be added", async () => {
+    const server = checklistServer([]);
+    stubApi({
+      ...platform(),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note(),
+      ...server.routes,
+      [`POST ${CHECKLIST}`]: () => problem("/problems/internal", 500),
+    });
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Add checklist" }));
+    const input = screen.getByRole("textbox", { name: "Add an item" });
+    await user.type(input, "Milk{Enter}");
+
+    await waitFor(() => {
+      expect(input).toHaveValue("Milk");
+    });
+    expect(screen.queryByRole("checkbox", { name: "Milk" })).toBeNull();
+  });
+
   it("is read-only for a member who may only view", async () => {
     const server = checklistServer([
       checklistItem(MILK_ID, "Milk", { tickedBy: BEN, tickedAt: AT }),

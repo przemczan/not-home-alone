@@ -252,11 +252,13 @@ export interface NewChecklistItem {
 
 /**
  * Adds an item to a note's checklist. It goes into the cached list at once, so the input that
- * follows it stands under it before the list refetches.
+ * follows it stands under it before the list refetches. Adds to one checklist are sent one after
+ * another, so items typed quickly at its end keep the order they were typed in.
  */
 export function useAddChecklistItem(noteId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    scope: { id: `add-checklist-item-${noteId}` },
     mutationFn: (item: NewChecklistItem) =>
       callRoute(notesRoutes.addChecklistItem, { params: { noteId }, body: item }),
     onSuccess: (added, { afterItemId }) => {

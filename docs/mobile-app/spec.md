@@ -40,6 +40,7 @@ and behaves.
 | Navigation       | Navigation Compose, type-safe routes, one graph per module                                          | [0009](decisions/0009-di-and-navigation.md)            |
 | Tests            | kotlin.test, Turbine, Compose UI tests on `jvm()`, Roborazzi                                        | [0010](decisions/0010-testing.md)                      |
 | Flavors          | `play` and `fdroid`; Google libraries only in `play`, checked                                       | [0011](decisions/0011-play-and-fdroid-flavors.md)      |
+| Identity         | application ID `com.notnullsoft.nothomealone` in both flavors, package `com.nothomealone`           | [0021](decisions/0021-application-id-and-package.md)   |
 
 ### At start
 
