@@ -23,6 +23,7 @@ import { SqliteSecondFactorRepository } from "./adapters/sqlite/sqlite-second-fa
 import { SqliteSessionRepository } from "./adapters/sqlite/sqlite-session-repository.ts";
 import { SqliteSetupLinkRepository } from "./adapters/sqlite/sqlite-setup-link-repository.ts";
 import { SqliteSignInChallengeRepository } from "./adapters/sqlite/sqlite-sign-in-challenge-repository.ts";
+import { SqliteGoogleSignInNonceRepository } from "./adapters/sqlite/sqlite-google-sign-in-nonce-repository.ts";
 import { SqliteSsoFlowRepository } from "./adapters/sqlite/sqlite-sso-flow-repository.ts";
 import { SqliteSsoLinkRepository } from "./adapters/sqlite/sqlite-sso-link-repository.ts";
 import { SqliteSsoProviderRepository } from "./adapters/sqlite/sqlite-sso-provider-repository.ts";
@@ -33,6 +34,11 @@ import { SimpleWebauthnPasskeys } from "./adapters/webauthn/simplewebauthn-passk
 import { AcceptInvitation, InvitationJoining } from "./application/accept-invitation.ts";
 import { AddMember } from "./application/add-member.ts";
 import { ExchangeAppSignInCode, IssueAppSignInCode } from "./application/app-sign-in.ts";
+import {
+  IssueGoogleSignInNonce,
+  RemoveEndedGoogleSignInNonces,
+  SignInWithGoogleAccount,
+} from "./application/google-account-sign-in.ts";
 import { RemoveAvatar, SetAvatar } from "./application/avatars.ts";
 import { ChangeEmail } from "./application/change-email.ts";
 import { CompleteSetup } from "./application/complete-setup.ts";
@@ -112,6 +118,7 @@ import { sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/ses
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
 import type { FamilyProfile } from "./ports/family-profile.ts";
+import type { GoogleIdTokenVerifier } from "./ports/google-id-token-verifier.ts";
 import type { MemberDataRemover } from "./ports/member-data-remover.ts";
 import type { MemberProfilesChanged } from "./ports/member-profiles-changed.ts";
 import type { MemberTimeZonesChanged } from "./ports/member-time-zones-changed.ts";
@@ -185,6 +192,17 @@ export interface AccountsModuleDependencies {
    * contracts' `appSignInRedirectUris` on the server, a test link in tests.
    */
   readonly allowedAppRedirectUris: readonly string[];
+  /**
+   * Checks a phone Google account's ID token: jose's on Google's published keys in the server, a
+   * fake in tests. Left out, as by the server commands, which sign no one in, every token fails.
+   */
+  readonly googleIdTokenVerifier?: GoogleIdTokenVerifier;
+  /**
+   * The publisher's Google Web client, the one audience a phone Google account's ID token is
+   * accepted for: the contracts' `publisherGoogleServerClientId` on the server, a test client in
+   * tests. Empty, or left out, turns phone Google account sign-in off.
+   */
+  readonly googleServerClientId?: string;
 }
 
 /** The protocol of a composition that signs no one in with SSO. */
@@ -192,6 +210,11 @@ const unavailableSsoProtocol: SsoProtocol = {
   discover: () => Promise.reject(new SsoDiscoveryFailedError("SSO isn't available here")),
   authorizationUrl: () => Promise.reject(new SsoDiscoveryFailedError("SSO isn't available here")),
   exchange: () => Promise.reject(new SsoExchangeFailedError("SSO isn't available here")),
+};
+
+/** The verifier of a composition that signs no one in with a phone Google account. */
+const unavailableGoogleIdTokenVerifier: GoogleIdTokenVerifier = {
+  verify: () => Promise.reject(new SsoExchangeFailedError("Google sign-in isn't available here")),
 };
 
 const MINUTE_MS = 60 * 1000;
@@ -213,6 +236,8 @@ export interface AccountsModule {
   readonly signInChallenges: SignInChallenges;
   /** Sweeps the SSO flows used or expired; the server runs it every hour. */
   readonly removeEndedSsoFlows: RemoveEndedSsoFlows;
+  /** Sweeps the phone Google account sign-ins' nonces used or expired; the server runs it every hour. */
+  readonly removeEndedGoogleSignInNonces: RemoveEndedGoogleSignInNonces;
   /** Sweeps the passkey ceremonies' challenges used or expired; the server runs it every hour. */
   readonly passkeyCeremonies: PasskeyCeremonies;
 }
@@ -271,6 +296,8 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const ssoLinks = new SqliteSsoLinkRepository(database.db);
   const ssoFlowRepository = new SqliteSsoFlowRepository(database.db);
   const ssoProtocol = dependencies.ssoProtocol ?? unavailableSsoProtocol;
+  const googleSignInNonces = new SqliteGoogleSignInNonceRepository(database.db);
+  const googleServerClientId = dependencies.googleServerClientId ?? "";
   const ssoProviders = new SsoProviders({
     providers: ssoProviderRepository,
     secrets: new SecretKeySealer(dependencies.secretKey, "sso-client-secret"),
@@ -540,7 +567,10 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       audit,
       allowLoopbackIssuer: dependencies.allowLoopbackSsoIssuer ?? false,
     }),
-    listEnabledSsoProviders: new ListEnabledSsoProviders(ssoProviderRepository),
+    listEnabledSsoProviders: new ListEnabledSsoProviders({
+      providers: ssoProviderRepository,
+      googleServerClientId,
+    }),
     startSsoFlow: new StartSsoFlow(ssoFlowDependencies),
     completeSsoFlow: new CompleteSsoFlow(ssoFlowDependencies),
     listMemberSsoLinks: new ListMemberSsoLinks({ members, links: ssoLinks }),
@@ -614,6 +644,29 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       audit,
     }),
+    issueGoogleSignInNonce: new IssueGoogleSignInNonce({
+      nonces: googleSignInNonces,
+      providers: ssoProviderRepository,
+      attempts,
+      tokens,
+      clock,
+      googleServerClientId,
+    }),
+    signInWithGoogleAccount: new SignInWithGoogleAccount({
+      nonces: googleSignInNonces,
+      providers: ssoProviderRepository,
+      links: ssoLinks,
+      members,
+      verifier: dependencies.googleIdTokenVerifier ?? unavailableGoogleIdTokenVerifier,
+      challenges: signInChallenges,
+      starter,
+      attempts,
+      tokens,
+      transactions,
+      clock,
+      audit,
+      googleServerClientId,
+    }),
   };
 
   return {
@@ -663,6 +716,10 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     sessionIds: (familyId) => sessions.listIds(familyId),
     signInChallenges,
     removeEndedSsoFlows: new RemoveEndedSsoFlows({ flows: ssoFlowRepository, clock }),
+    removeEndedGoogleSignInNonces: new RemoveEndedGoogleSignInNonces({
+      nonces: googleSignInNonces,
+      clock,
+    }),
     passkeyCeremonies,
   };
 }

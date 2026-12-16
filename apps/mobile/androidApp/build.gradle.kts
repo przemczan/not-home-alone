@@ -8,6 +8,9 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinter)
+    // Writes each variant's libraries and their licences to res/raw/aboutlibraries.json, which About ›
+    // Open-source licences lists: the play and fdroid builds each list what they ship.
+    alias(libs.plugins.aboutLibrariesAndroid)
 }
 
 kotlin {
@@ -15,10 +18,13 @@ kotlin {
 }
 
 // The app link's one source in the app: the manifest's intent filter and the redirect_uri sent to the
-// server both come from it (docs/mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md).
+// server both come from it (docs/mobile-app/decisions/0023-sign-in-link-on-the-apps-own-scheme.md).
 val appSignInRedirectUri = providers.gradleProperty("nha.appSignInRedirectUri").get()
-val appSignInLink = URI(appSignInRedirectUri)
+val appSignInScheme = URI(appSignInRedirectUri).scheme
 val appDownloadPage = providers.gradleProperty("nha.appDownloadPage").get()
+// The publisher's Google Web client ID, which phone Google account sign-in asks ID tokens for; empty turns
+// it off (apps/mobile/google-sign-in/README.md).
+val googleServerClientId = providers.gradleProperty("nha.googleServerClientId").getOrElse("")
 
 android {
     // The code's package; the application ID is separate (docs/mobile-app/decisions/0021).
@@ -39,14 +45,14 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        manifestPlaceholders["appSignInHost"] = appSignInLink.host
-        manifestPlaceholders["appSignInPath"] = appSignInLink.path
+        manifestPlaceholders["appSignInScheme"] = appSignInScheme
         buildConfigField("String", "APP_SIGN_IN_REDIRECT_URI", "\"$appSignInRedirectUri\"")
         buildConfigField("String", "APP_DOWNLOAD_PAGE", "\"$appDownloadPage\"")
     }
 
-    // One debug key for everyone, so the debug build's fingerprint in app-links/assetlinks.json verifies
-    // the app link on every developer's phone (docs/mobile-app/decisions/0022).
+    // One debug key for everyone, so the debug build has the same fingerprint on every developer's phone,
+    // which the Google Android client of phone Google account sign-in is registered with
+    // (apps/mobile/google-sign-in/README.md).
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
@@ -64,7 +70,10 @@ android {
     // signing key matches (docs/mobile-app/decisions/0011 and 0021).
     flavorDimensions += "store"
     productFlavors {
-        create("play") { dimension = "store" }
+        create("play") {
+            dimension = "store"
+            buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", "\"$googleServerClientId\"")
+        }
         create("fdroid") { dimension = "store" }
     }
 
@@ -96,6 +105,13 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
+    // Phone Google account sign-in: Google's libraries, so the Play build's only (docs/mobile-app/decisions/0011).
+    "playImplementation"(libs.androidx.credentials)
+    "playImplementation"(libs.androidx.credentials.play.services.auth)
+    "playImplementation"(libs.googleid)
+    // FCM as the distributor when the member has none, through Play services with the server's VAPID key: no
+    // Firebase project or SDK (docs/notifications/decisions/0008). Its manifest declares its receivers.
+    "playImplementation"(libs.unifiedpush.embedded.fcm.distributor)
 }
 
 /** Fails when a runtime classpath holds a module of a forbidden group, with [problem] as the message. */

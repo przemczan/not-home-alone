@@ -75,6 +75,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.conversationClosed]: "The conversation takes no new messages",
   [problemTypes.appSignInRedirectInvalid]: "The app link is not allowed",
   [problemTypes.appSignInCodeInvalid]: "The sign-in code is not valid",
+  [problemTypes.secondFactorRequired]: "Sign in in the browser to confirm with a second factor",
 };
 
 export interface ProblemDetails {

@@ -29,14 +29,20 @@ export interface SsoHandlerTools {
 /** The SSO routes. */
 export function createSsoHandlers(services: SsoServices, tools: SsoHandlerTools): RouteHandlers {
   return {
-    ...handle(ssoRoutes.listEnabledSsoProviders, (_input, context) => ({
-      status: 200,
-      body: {
-        providers: services.listEnabledSsoProviders
-          .execute(context.familyId)
-          .map((provider) => ({ id: provider.id, kind: provider.kind, name: provider.name })),
-      },
-    })),
+    ...handle(ssoRoutes.listEnabledSsoProviders, (_input, context) => {
+      const enabled = services.listEnabledSsoProviders.execute(context.familyId);
+      return {
+        status: 200,
+        body: {
+          providers: enabled.providers.map((provider) => ({
+            id: provider.id,
+            kind: provider.kind,
+            name: provider.name,
+          })),
+          googleAccountSignIn: enabled.googleAccountSignIn,
+        },
+      };
+    }),
 
     ...handle(ssoRoutes.startSsoSignIn, ({ params, body }, context) =>
       answeringProblems(async () =>

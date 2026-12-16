@@ -267,8 +267,11 @@
       "intro": "Sign in to NotHomeAlone on your family's server.",
       "release": "NotHomeAlone {{version}}",
       "change": "Change",
+      "continueWithGoogle": "Continue with Google",
       "openBrowser": "Sign in in your browser",
-      "browserHint": "Your browser opens the sign-in page, so your passkeys and saved passwords work as usual."
+      "browserHint": "Your browser opens the sign-in page, so your passkeys and saved passwords work as usual.",
+      "secondFactor": "Your account needs a second step. Finish signing in in your browser.",
+      "noGoogleAccount": "There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser."
     },
     "finishing": {
       "title": "Finishing sign-in…",
@@ -296,8 +299,119 @@
       "openUpdates": "Open the server's updates page"
     }
   },
-  "home": {
-    "signedInAs": "Signed in as {{name}}",
-    "signOut": "Sign out"
+  "shell": {
+    "tabs": {
+      "shopping": "Shopping"
+    },
+    "more": {
+      "settingsSupporting": "Notifications, theme, language"
+    },
+    "account": {
+      "signedInTo": "Signed in to {{address}}"
+    },
+    "comingSoon": {
+      "title": "Coming to the app",
+      "text": "{{name}} isn't in the app yet. Open it on the web for now.",
+      "openOnWeb": "Open on the web"
+    }
+  },
+  "today": {
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}"
+    },
+    "date": "{{weekday}} {{day}} {{month}}",
+    "weekdays": {
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    },
+    "months": {
+      "january": "January",
+      "february": "February",
+      "march": "March",
+      "april": "April",
+      "may": "May",
+      "june": "June",
+      "july": "July",
+      "august": "August",
+      "september": "September",
+      "october": "October",
+      "november": "November",
+      "december": "December"
+    },
+    "empty": {
+      "title": "Nothing for today",
+      "text": "No events, no tasks due and nothing on the shopping lists.",
+      "openCalendar": "Open the calendar"
+    }
+  },
+  "states": {
+    "tryAgain": "Try again",
+    "serverError": "The server couldn't answer. Try again in a moment.",
+    "stale": "Couldn't refresh. Showing what was loaded at {{time}}.",
+    "offline": "Offline. Showing what was loaded at {{time}}.",
+    "notAvailable": "This isn't available to you. Ask a parent or an admin if you need it.",
+    "goBack": "Go back"
+  },
+  "newerApp": {
+    "text": "A new version of the app is available.",
+    "updateBy": "Update the app by {{date}} to keep using it.",
+    "update": "Update",
+    "dismiss": "Dismiss",
+    "date": "{{day}} {{month}} {{year}}"
+  },
+  "notifications": {
+    "earlier": "Earlier",
+    "markRead": "Mark as read",
+    "markAllReadFailed": "The notifications couldn't be marked read. Try again.",
+    "fallbackTitle": "New notification",
+    "dayAndTime": "{{weekday}} {{time}}",
+    "dayAndMonth": "{{day}} {{month}}",
+    "weekdaysShort": {
+      "monday": "Mon",
+      "tuesday": "Tue",
+      "wednesday": "Wed",
+      "thursday": "Thu",
+      "friday": "Fri",
+      "saturday": "Sat",
+      "sunday": "Sun"
+    }
+  },
+  "push": {
+    "ask": {
+      "title": "Get notified when…",
+      "mention": "someone mentions you in chat",
+      "taskDue": "a task given to you is due",
+      "eventSoon": "an event you take part in is coming up",
+      "settingsHint": "You choose which, and set quiet hours, in Settings › Notifications.",
+      "turnOn": "Turn on notifications",
+      "notNow": "Not now"
+    },
+    "device": {
+      "on": "Push on this phone",
+      "onText": "Pushes reach this phone through {{distributor}}.",
+      "distributor": "Distributor",
+      "chooseDistributor": "Choose a distributor",
+      "embeddedDistributor": "Google Play services",
+      "offTitle": "Notifications are off on this phone",
+      "offText": "Turn them on to get pushes here. Your choices below still apply in the app and on your other devices.",
+      "turnOn": "Turn on notifications",
+      "blockedTitle": "Turned off in Android settings",
+      "blockedText": "This phone doesn't show NotHomeAlone's notifications. Your choices below still apply in the app and on your other devices.",
+      "openAndroidSettings": "Open Android settings",
+      "noDistributorTitle": "No push on this phone yet",
+      "noDistributorText": "Push needs a UnifiedPush distributor app, such as ntfy.",
+      "sharedDeviceTitle": "Not on a shared device",
+      "sharedDeviceText": "This phone is signed in as a shared device, so it gets no pushes. Notifications still show in the app."
+    },
+    "channel": {
+      "other": "Other notifications"
+    }
   }
 }

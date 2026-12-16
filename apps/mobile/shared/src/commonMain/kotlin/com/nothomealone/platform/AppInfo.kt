@@ -10,7 +10,7 @@ data class AppInfo(
     /** The package that installed the app, such as `com.android.vending`; null when installed by hand. */
     val installerPackage: String?,
     val system: SystemDescription,
-    /** The verified app link the sign-in code returns to (docs/mobile-app/decisions/0022). */
+    /** The app link, on the app's own scheme, the sign-in code returns to (docs/mobile-app/decisions/0023). */
     val appSignInRedirectUri: String,
     /** Where a direct APK install downloads its update (docs/mobile-app/decisions/0018). */
     val appDownloadPage: String,

@@ -186,7 +186,9 @@ private fun sheetMotion(
  * A modal sheet that rises from the bottom of the window, on Unstyled Drawer: a grab handle, an
  * optional [title] (a heading, and the pane title screen readers name the sheet by) with a close
  * button, the [content], which scrolls when taller than the sheet, and an optional [footer] above a
- * hairline, such as a Save button. It rests where [state] says: [BottomSheetValue.Partial] or
+ * hairline, such as a Save button. With [scrollContent] false the content scrolls itself instead, as a
+ * lazy list does: in a full-height sheet it is given the sheet's height, less the title and footer, to
+ * share with `Modifier.weight`. It rests where [state] says: [BottomSheetValue.Partial] or
  * [BottomSheetValue.Expanded], and the handle and a drag move it between them.
  *
  * The sheet draws edge to edge: it pads the navigation bar at its bottom, the keyboard pushes it up,
@@ -197,7 +199,9 @@ private fun sheetMotion(
  * is off screen, however it was closed. Back first closes the keyboard while a text field in the
  * sheet is being edited. With [dismissable] false, for a blocking question (docs/mobile-app/decisions/
  * 0015), none of those close it and there is no close button: the content's own buttons call
- * [BottomSheetState.hide].
+ * [BottomSheetState.hide]. Given [onDismissBlocked], such a sheet keeps its close button, and Back, the
+ * close button, a tap on the scrim and a swipe down call it instead of closing: a form with unsaved
+ * changes asks there whether to discard them.
  */
 @Composable
 fun BottomSheet(
@@ -206,16 +210,23 @@ fun BottomSheet(
     modifier: Modifier = Modifier,
     title: String? = null,
     dismissable: Boolean = true,
+    onDismissBlocked: (() -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
+    scrollContent: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val blocked = if (dismissable) null else onDismissBlocked
+    val hide: () -> Unit = { scope.launch { state.hide() } }
     SideEffect {
         // A blocking sheet still moves between its open stops, but only our own code may hide it.
         state.drawerState.confirmValueChange = { change ->
-            dismissable || change.targetValue != BottomSheetValue.Hidden ||
-                change.reason == DrawerValueChange.Reason.Programmatic
+            val allowed =
+                dismissable || change.targetValue != BottomSheetValue.Hidden ||
+                    change.reason == DrawerValueChange.Reason.Programmatic
+            if (!allowed) blocked?.invoke()
+            allowed
         }
     }
     val overlayColor = NhaTheme.colors.overlay
@@ -241,7 +252,7 @@ fun BottomSheet(
         presentation = DrawerPresentation.Modal,
         // Back is ours (see SheetBackHandling): Unstyled's own handler closes the sheet with the keyboard up.
         dismissOnNavigateBack = false,
-        dismissOnClickOutside = dismissable,
+        dismissOnClickOutside = dismissable || blocked != null,
         overlay = {
             Overlay(
                 modifier = Modifier.fillMaxSize().background(overlayColor),
@@ -259,13 +270,15 @@ fun BottomSheet(
                 SheetBackHandling(
                     state = state,
                     dismissable = dismissable,
-                    onHide = { scope.launch { state.hide() } },
+                    onHide = hide,
+                    onBlocked = blocked,
                 ) { backModifier ->
                     BottomSheetSurface(
                         title = title,
-                        onClose = if (dismissable) ({ scope.launch { state.hide() } }) else null,
+                        onClose = if (dismissable) hide else blocked,
                         fullHeight = state.fullHeight,
                         footer = footer,
+                        scrollContent = scrollContent,
                         bottomInsets = WindowInsets.navigationBars.exclude(WindowInsets.ime).only(WindowInsetsSides.Bottom),
                         dragHandle = { DragHandle(modifier = Modifier.fillMaxWidth()) { GrabHandle() } },
                         modifier = backModifier,
@@ -285,7 +298,7 @@ fun BottomSheet(
  * back delivers no key). While a text field inside the sheet holds an input session, which
  * [InterceptPlatformTextInput] sees start and end whatever the field is, Back moves focus to the sheet
  * itself, which ends the session and hides the keyboard. Otherwise it hides a [dismissable] sheet,
- * and does nothing to a blocking one, so the screen under it doesn't go back either.
+ * and calls a blocking one's [onBlocked], or does nothing, so the screen under it doesn't go back either.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -293,6 +306,7 @@ private fun SheetBackHandling(
     state: BottomSheetState,
     dismissable: Boolean,
     onHide: () -> Unit,
+    onBlocked: (() -> Unit)?,
     content: @Composable (Modifier) -> Unit,
 ) {
     val textInput = remember { TextInputSessions() }
@@ -305,6 +319,8 @@ private fun SheetBackHandling(
             sheetFocus.requestFocus()
         } else if (dismissable) {
             onHide()
+        } else {
+            onBlocked?.invoke()
         }
     }
 
@@ -363,6 +379,7 @@ internal fun BottomSheetSurface(
     modifier: Modifier = Modifier,
     fullHeight: Boolean = false,
     footer: (@Composable () -> Unit)? = null,
+    scrollContent: Boolean = true,
     bottomInsets: WindowInsets = WindowInsets(0),
     dragHandle: @Composable () -> Unit = { GrabHandle() },
     content: @Composable ColumnScope.() -> Unit,
@@ -385,7 +402,11 @@ internal fun BottomSheetSurface(
             BottomSheetTitleRow(title, onClose)
         }
         Column(
-            modifier = Modifier.weight(1f, fill = fullHeight).fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier =
+                Modifier
+                    .weight(1f, fill = fullHeight)
+                    .fillMaxWidth()
+                    .then(if (scrollContent) Modifier.verticalScroll(rememberScrollState()) else Modifier),
             content = content,
         )
         if (footer != null) {

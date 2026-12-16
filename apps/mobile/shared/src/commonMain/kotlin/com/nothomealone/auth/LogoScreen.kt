@@ -64,9 +64,9 @@ internal fun LogoScreen(
     }
 }
 
-/** The full logo, 40 dp high, in the colours that read on the theme's background. */
+/** The full logo, 40 dp high, in the colours that read on the theme's background; About shows it too. */
 @Composable
-private fun Logo() {
+internal fun Logo() {
     val dark = NhaTheme.colors.background.luminance() < HALF
     val painter = painterResource(if (dark) Res.drawable.logo_full_dark else Res.drawable.logo_full_light)
     val size = painter.intrinsicSize

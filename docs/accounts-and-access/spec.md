@@ -133,11 +133,31 @@ integration sessions. Each fact links its ADR.
     started and is audited.
   - **The app link:** the allowed app-link list (`appSignInRedirectUris` in
     `packages/contracts`) holds only
-    `https://notnullsoft.pl/nothomealone/app-sign-in`, a verified Android App
-    Link on the publisher's domain; every other link is refused with
-    `app-sign-in-redirect-invalid`. There is no setting or environment
-    variable for it
-    ([mobile-app 0022](../mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md)).
+    `com.notnullsoft.nothomealone:/app-sign-in`, on the app's own private-use
+    scheme, so it opens the app from any family's server with no domain to
+    verify; every other link is refused with `app-sign-in-redirect-invalid`.
+    There is no setting or environment variable for it
+    ([mobile-app 0023](../mobile-app/decisions/0023-sign-in-link-on-the-apps-own-scheme.md)).
+  - **Phone Google account** ([0026](decisions/0026-phone-google-account-sign-in.md)):
+    on the Play build the app also signs in without the browser. Android's
+    account picker gives a Google ID token; the app posts it with a
+    single-use server nonce (`POST /api/v1/app-sign-in/google/nonce`, 5
+    minutes, stored as a hash) to `POST /api/v1/app-sign-in/google`. The server
+    checks Google's signature, issuer, audience (the publisher's Google Web
+    client, `publisherGoogleServerClientId` in `packages/contracts`), times
+    and nonce, then matches (issuer, subject) against the links of an
+    enabled Google provider, as in [0002](decisions/0002-sso-providers.md).
+    It never creates a link or a member. Success starts a new own-device app
+    session. Every failure answers `sign-in-failed` and counts against the
+    sign-in limits; a member who must confirm with a second factor gets
+    `second-factor-required` and the app opens the browser sign-in. The audit
+    log records `sign-in.succeeded` or `sign-in.failed` with method
+    `google-account`, never the token, nonce or email.
+    `GET /api/v1/sso/providers` answers `googleAccountSignIn`, true when the
+    family has an enabled Google provider and the client ID is set. **For the
+    operator:** phone sign-in needs an enabled Google provider, and a member
+    must have linked their Google account first; there is nothing else to set
+    up. F-Droid builds keep the browser sign-in only.
 - **Bearer token:** every `/api/v1` route accepts `Authorization: Bearer <token>`
   next to the cookie. A request with an `Authorization: Bearer` header is
   resolved from it alone: an app token only by bearer, a browser token only by

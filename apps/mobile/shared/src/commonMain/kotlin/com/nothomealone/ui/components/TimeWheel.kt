@@ -109,18 +109,11 @@ fun TimeWheel(
 
     val colors = NhaTheme.colors
     val density = LocalDensity.current
-    val valueStyle =
-        NhaTheme.typography.body.copy(
-            fontSize = NhaFontSize.textXl,
-            fontWeight = NhaFontWeight.weightSemibold,
-            fontFeatureSettings = "tnum",
-            textAlign = TextAlign.Center,
-        )
+    val valueStyle = wheelValueStyle()
     val measurer = rememberTextMeasurer()
     val measured = remember(valueStyle, density) { measurer.measure("00", valueStyle).size }
     val rowHeight = with(density) { max(MinimumTouchTarget, measured.height.toDp()) }
     val columnWidth = with(density) { max(NhaSpacing.space14, measured.width.toDp() + NhaSpacing.space2 * 2) }
-    val bandShape = NhaRadius.md
 
     Column(
         modifier = modifier,
@@ -138,18 +131,7 @@ fun TimeWheel(
             )
         }
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .drawBehind {
-                        val band = rowHeight.toPx()
-                        drawRoundRect(
-                            color = colors.accentPressed,
-                            topLeft = Offset(0f, (size.height - band) / 2),
-                            size = Size(size.width, band),
-                            cornerRadius = CornerRadius(bandShape.toPx()),
-                        )
-                    },
+            modifier = Modifier.fillMaxWidth().wheelBand(rowHeight),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -195,12 +177,39 @@ private val HOURS: List<Int> = (0..23).toList()
 
 private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
 
+/** The style of a wheel's values: 20 sp semibold with tabular figures, centred. */
+@Composable
+internal fun wheelValueStyle(): TextStyle =
+    NhaTheme.typography.body.copy(
+        fontSize = NhaFontSize.textXl,
+        fontWeight = NhaFontWeight.weightSemibold,
+        fontFeatureSettings = "tnum",
+        textAlign = TextAlign.Center,
+    )
+
+/** The band behind a wheel's middle row, [rowHeight] high, across the whole width. */
+@Composable
+internal fun Modifier.wheelBand(rowHeight: Dp): Modifier {
+    val band = NhaTheme.colors.accentPressed
+    return drawBehind {
+        val height = rowHeight.toPx()
+        drawRoundRect(
+            color = band,
+            topLeft = Offset(0f, (size.height - height) / 2),
+            size = Size(size.width, height),
+            cornerRadius = CornerRadius(NhaRadius.md.toPx()),
+        )
+    }
+}
+
 /**
  * One column: three rows of [rowHeight], padded by a row at each end so the first and last values can
- * sit in the middle. It snaps to the middle row and reports the value there when a gesture settles.
+ * sit in the middle. It snaps to the middle row and reports the index there when a gesture settles.
+ * Each value shows as [label] gives it, two digits by default; screen readers hear the label as the
+ * column's state. Put it on a [wheelBand].
  */
 @Composable
-private fun WheelColumn(
+internal fun WheelColumn(
     values: List<Int>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
@@ -208,6 +217,7 @@ private fun WheelColumn(
     rowHeight: Dp,
     width: Dp,
     valueStyle: TextStyle,
+    label: (Int) -> String = ::twoDigits,
 ) {
     val colors = NhaTheme.colors
     val reducedMotion = NhaTheme.reducedMotion
@@ -260,7 +270,7 @@ private fun WheelColumn(
                 }.focusable(interactionSource = interactionSource)
                 .clearAndSetSemantics {
                     contentDescription = description
-                    stateDescription = twoDigits(values[selectedIndex])
+                    stateDescription = label(values[selectedIndex])
                     progressBarRangeInfo =
                         ProgressBarRangeInfo(
                             current = selectedIndex.toFloat(),
@@ -284,7 +294,7 @@ private fun WheelColumn(
                 val isCentred = index == centred
                 Box(modifier = Modifier.fillMaxWidth().height(rowHeight), contentAlignment = Alignment.Center) {
                     Text(
-                        text = twoDigits(values[index]),
+                        text = label(values[index]),
                         style = valueStyle,
                         fontWeight = if (isCentred) NhaFontWeight.weightSemibold else NhaFontWeight.weightRegular,
                         color = if (isCentred) colors.foreground else colors.subtleForeground,

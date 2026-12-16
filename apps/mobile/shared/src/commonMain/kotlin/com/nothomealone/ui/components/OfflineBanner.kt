@@ -28,13 +28,15 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The one banner that says the app is offline, on Foundation, the width of the screen under the top
  * bar (docs/mobile-app/decisions/0017): a Wi-Fi-off icon and the caller's [text], such as
- * "Offline · since 08:30", on the warning tint with a hairline below. At least 48 dp high; the text
- * wraps. It is a polite live region, so TalkBack announces it when it appears.
+ * "Offline · since 08:30", on the warning tint with a hairline below. While [sending] what waited offline,
+ * such as "Sending 3 changes…", a spinner stands in for the icon. At least 48 dp high; the text wraps. It
+ * is a polite live region, so TalkBack announces it when it appears.
  */
 @Composable
 fun OfflineBanner(
     text: String,
     modifier: Modifier = Modifier,
+    sending: Boolean = false,
 ) {
     val colors = NhaTheme.colors
     val hairline = colors.warningBorder
@@ -51,7 +53,11 @@ fun OfflineBanner(
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon = Res.drawable.ic_wifi_off, contentDescription = null, size = NhaSpacing.space5, tint = colors.warningForeground)
+        if (sending) {
+            Spinner(size = SpinnerSize.Small, contentDescription = null)
+        } else {
+            Icon(icon = Res.drawable.ic_wifi_off, contentDescription = null, size = NhaSpacing.space5, tint = colors.warningForeground)
+        }
         Text(text = text, style = NhaTheme.typography.caption, color = colors.warningForeground, modifier = Modifier.weight(1f))
     }
 }

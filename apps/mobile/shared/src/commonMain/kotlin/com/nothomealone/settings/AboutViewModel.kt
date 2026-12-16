@@ -1,0 +1,137 @@
+package com.nothomealone.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.nothomealone.auth.ApiMeta
+import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.MetaVerdict
+import com.nothomealone.auth.SessionState
+import com.nothomealone.data.api.appApiVersions
+import com.nothomealone.platform.AppInfo
+import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.version.AppUpdateSource
+import com.nothomealone.version.VersionGate
+import com.nothomealone.version.updatePage
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * About (design 5.7): this build and where it updates from, and the server it talks to, from `/api/meta`
+ * as the version check last read it. The direct APK build checks for updates with the same check, which
+ * opens design 12.1 itself when the server needs a newer app.
+ */
+class AboutViewModel(
+    private val authRepository: AuthRepository,
+    private val versionGate: VersionGate,
+    private val appInfo: AppInfo,
+    private val browserLauncher: BrowserLauncher,
+) : ViewModel() {
+    private val checking = MutableStateFlow(false)
+    private val noticeChannel = Channel<AboutNotice>(Channel.BUFFERED)
+
+    /** What the screen tells the member once, as a snackbar. */
+    val notices: Flow<AboutNotice> = noticeChannel.receiveAsFlow()
+
+    val uiState: StateFlow<AboutUiState> =
+        combine(authRepository.session, versionGate.meta, checking) { session, meta, checking ->
+            AboutUiState(
+                appVersion = appInfo.versionName,
+                updateSource = AppUpdateSource.of(appInfo),
+                server = (session as? SessionState.SignedIn)?.server?.host,
+                serverRelease = meta?.release,
+                apiVersion = meta?.let(::commonApiVersion),
+                checking = checking,
+            )
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            AboutUiState(appVersion = appInfo.versionName, updateSource = AppUpdateSource.of(appInfo)),
+        )
+
+    init {
+        // The app checks at start; one that started offline hasn't heard from the server yet.
+        if (versionGate.meta.value == null) viewModelScope.launch { signedInServer()?.let { versionGate.check(it) } }
+    }
+
+    /** "Check for updates", in the direct APK build only: the stores update the others. */
+    fun onCheckForUpdates() {
+        val server = signedInServer() ?: return
+        if (checking.value) return
+        checking.value = true
+        viewModelScope.launch {
+            try {
+                val notice =
+                    when (val verdict = versionGate.check(server)) {
+                        is MetaVerdict.Ok -> if (serverSpeaksNewer(verdict.meta)) AboutNotice.NewerApp else AboutNotice.UpToDate
+
+                        // The version gate shows 12.1 or 12.2 over the app.
+                        is MetaVerdict.AppTooOld, is MetaVerdict.ServerTooOld -> null
+
+                        else -> AboutNotice.Unreachable
+                    }
+                notice?.let { noticeChannel.send(it) }
+            } finally {
+                checking.value = false
+            }
+        }
+    }
+
+    /** "Update" on the newer-app snackbar: the download page, as design 12.3's banner opens it. */
+    fun onUpdate() {
+        browserLauncher.openExternally(appInfo.updatePage())
+    }
+
+    private fun signedInServer() = (authRepository.session.value as? SessionState.SignedIn)?.server
+
+    private companion object {
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}
+
+data class AboutUiState(
+    val appVersion: String = "",
+    val updateSource: AppUpdateSource = AppUpdateSource.Download,
+    /** The server's host, as the member typed it; null while signed out. */
+    val server: String? = null,
+    /** The server's release; null until a check has answered. */
+    val serverRelease: String? = null,
+    /** The newest API version the app and the server both speak, such as `v1`. */
+    val apiVersion: String? = null,
+    /** "Check for updates" is asking the server. */
+    val checking: Boolean = false,
+)
+
+/** A snackbar on About. */
+enum class AboutNotice {
+    UpToDate,
+
+    /** The server speaks a newer API version than this app: a newer app is out. */
+    NewerApp,
+
+    Unreachable,
+}
+
+/** The newest of [meta]'s API versions this app speaks too; null with none in common. */
+internal fun commonApiVersion(
+    meta: ApiMeta,
+    appVersions: List<String> = appApiVersions,
+): String? =
+    meta.apiVersions
+        .map { it.version }
+        .filter { it in appVersions }
+        .maxByOrNull(::versionNumber)
+
+private fun serverSpeaksNewer(
+    meta: ApiMeta,
+    appVersions: List<String> = appApiVersions,
+): Boolean = meta.apiVersions.maxOf { versionNumber(it.version) } > appVersions.maxOf(::versionNumber)
+
+/** The number of a version named `v<number>`, as `/api/meta` names them. */
+private fun versionNumber(version: String): Int = version.removePrefix("v").toIntOrNull() ?: 0

@@ -7,6 +7,7 @@ import {
 } from "../domain/errors.ts";
 import {
   fixedIssuerOf,
+  googleAccountSignInProvider,
   issuerRefusal,
   maySetUpSso,
   ssoRedirectUri,
@@ -325,15 +326,33 @@ export class SsoProviderSettingsService {
   }
 }
 
+/** What the sign-in and join pages, and the native app, offer to anyone. */
+export interface EnabledSsoProviders {
+  readonly providers: SsoProvider[];
+  /** Whether the native app may sign in with a phone Google account. */
+  readonly googleAccountSignIn: boolean;
+}
+
 /** The enabled providers, which the sign-in and join pages offer to anyone. */
 export class ListEnabledSsoProviders {
   readonly #providers: SsoProviderRepository;
+  readonly #googleServerClientId: string;
 
-  constructor(providers: SsoProviderRepository) {
-    this.#providers = providers;
+  constructor(dependencies: {
+    readonly providers: SsoProviderRepository;
+    /** The publisher's Google Web client; empty while phone Google account sign-in is off. */
+    readonly googleServerClientId: string;
+  }) {
+    this.#providers = dependencies.providers;
+    this.#googleServerClientId = dependencies.googleServerClientId;
   }
 
-  execute(familyId: string): SsoProvider[] {
-    return this.#providers.list(familyId).filter((provider) => provider.enabled);
+  execute(familyId: string): EnabledSsoProviders {
+    const providers = this.#providers.list(familyId).filter((provider) => provider.enabled);
+    return {
+      providers,
+      googleAccountSignIn:
+        googleAccountSignInProvider(providers, this.#googleServerClientId) !== null,
+    };
   }
 }

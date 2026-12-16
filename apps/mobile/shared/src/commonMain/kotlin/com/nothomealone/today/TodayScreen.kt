@@ -1,0 +1,163 @@
+package com.nothomealone.today
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composeunstyled.Text
+import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.SessionState
+import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.common_app_name
+import com.nothomealone.resources.ic_calendar
+import com.nothomealone.resources.ic_sun
+import com.nothomealone.resources.mobile_today_date
+import com.nothomealone.resources.mobile_today_empty_open_calendar
+import com.nothomealone.resources.mobile_today_empty_text
+import com.nothomealone.resources.mobile_today_empty_title
+import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.TabRootTopBar
+import com.nothomealone.ui.components.Button
+import com.nothomealone.ui.components.ButtonVariant
+import com.nothomealone.ui.components.EmptyState
+import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.NhaTheme
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import kotlin.time.Clock
+
+/** Today's route, the shell's first tab root. */
+@Serializable
+data object TodayRoute
+
+/**
+ * Today (design 3.1): the logo and the family's name, the date and a greeting, then the Today card of each
+ * enabled module; with none, the empty state of design 11.2.
+ */
+@Composable
+fun TodayScreen(
+    navigator: ShellNavigator,
+    enabledModules: EnabledModules = koinInject(),
+    authRepository: AuthRepository = koinInject(),
+    clock: Clock = koinInject(),
+    now: () -> LocalDateTime = { clock.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
+) {
+    val session by authRepository.session.collectAsStateWithLifecycle()
+    val signedIn = session as? SessionState.SignedIn ?: return
+    val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
+    TodayContent(
+        familyName = signedIn.family.name,
+        memberName = signedIn.member.displayName,
+        now = remember { now() },
+        enabled = enabled,
+        navigator = navigator,
+    )
+}
+
+@Composable
+private fun TodayContent(
+    familyName: String?,
+    memberName: String,
+    now: LocalDateTime,
+    enabled: List<ModuleEntry>,
+    navigator: ShellNavigator,
+) {
+    val cards = enabled.mapNotNull { it.todayCard }
+    Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
+        TabRootTopBar(title = familyName ?: stringResource(Res.string.common_app_name), logo = true)
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(NhaSpacing.space4),
+            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
+        ) {
+            TodayHeading(memberName = memberName, now = now)
+            if (cards.isEmpty()) {
+                NothingForToday(onOpenCalendar = calendarOpener(enabled, navigator))
+            } else {
+                cards.forEach { it.Content(navigator) }
+            }
+        }
+    }
+}
+
+/** "Tuesday 15 December" over "Good morning, Anna". */
+@Composable
+private fun TodayHeading(
+    memberName: String,
+    now: LocalDateTime,
+) {
+    val date = now.date
+    Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5)) {
+        Text(
+            text =
+                stringResource(
+                    Res.string.mobile_today_date,
+                    stringResource(weekdayName(date.dayOfWeek)),
+                    date.day.toString(),
+                    stringResource(monthName(date.month)),
+                ),
+            style = NhaTheme.typography.overline,
+            color = NhaTheme.colors.subtleForeground,
+        )
+        Text(
+            text = stringResource(greetingAt(now.time).text, greetingName(memberName)),
+            style = NhaTheme.typography.pageTitle,
+            color = NhaTheme.colors.foreground,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+/** Design 11.2: nothing for today, with the way to the calendar while it is on. */
+@Composable
+private fun NothingForToday(onOpenCalendar: (() -> Unit)?) {
+    EmptyState(
+        icon = Res.drawable.ic_sun,
+        title = stringResource(Res.string.mobile_today_empty_title),
+        text = stringResource(Res.string.mobile_today_empty_text),
+        modifier = Modifier.fillMaxWidth(),
+        action =
+            onOpenCalendar?.let {
+                {
+                    Button(
+                        text = stringResource(Res.string.mobile_today_empty_open_calendar),
+                        onClick = it,
+                        variant = ButtonVariant.Secondary,
+                        leadingIcon = Res.drawable.ic_calendar,
+                    )
+                }
+            },
+    )
+}
+
+private fun calendarOpener(
+    enabled: List<ModuleEntry>,
+    navigator: ShellNavigator,
+): (() -> Unit)? =
+    if (enabled.any { it.key == ModuleKeys.CALENDAR }) {
+        { navigator.openModule(ModuleKeys.CALENDAR) }
+    } else {
+        null
+    }

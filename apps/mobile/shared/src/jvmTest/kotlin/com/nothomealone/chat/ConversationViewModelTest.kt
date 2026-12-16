@@ -1,0 +1,326 @@
+package com.nothomealone.chat
+
+import com.nothomealone.chat.ChatStates.ANNA
+import com.nothomealone.chat.ChatStates.BIRTHDAY
+import com.nothomealone.chat.ChatStates.GENERAL
+import com.nothomealone.chat.ChatStates.TOMEK
+import com.nothomealone.chat.data.ChatDrafts
+import com.nothomealone.chat.data.ComposerDraft
+import com.nothomealone.chat.data.Conversation
+import com.nothomealone.chat.data.ConversationMessages
+import com.nothomealone.chat.data.MentionRange
+import com.nothomealone.chat.data.MentionValue
+import com.nothomealone.chat.data.Message
+import com.nothomealone.chat.data.MessageFileKind
+import com.nothomealone.chat.data.TypingStore
+import com.nothomealone.chat.data.mentionToken
+import com.nothomealone.chat.files.SaveOutcome
+import com.nothomealone.chat.ui.ChatNotice
+import com.nothomealone.chat.ui.ConversationViewModel
+import com.nothomealone.data.cache.LoadState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import java.io.IOException
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ConversationViewModelTest {
+    private val repository = FakeChatRepository()
+    private val drafts = ChatDrafts()
+    private val uploadQueue = FakeUploadQueue()
+    private val fileTransfers = FakeFileTransfers()
+    private val clock =
+        object : Clock {
+            override fun now(): Instant = ChatStates.NOW
+        }
+
+    @BeforeTest
+    fun setMain() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun reset() {
+        Dispatchers.resetMain()
+    }
+
+    private fun TestScope.model(conversationId: String = GENERAL): ConversationViewModel {
+        val model =
+            ConversationViewModel(conversationId, repository, drafts, TypingStore(backgroundScope), uploadQueue, fileTransfers, clock)
+        // Keeps the state flow live, as the screen does.
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
+        // Every visit reads the conversation again first, so a cached copy doesn't place "New messages".
+        assertEquals("refreshConversation $conversationId", repository.calls.last())
+        repository.calls.clear()
+        return model
+    }
+
+    private fun updateGeneral(change: (Conversation) -> Conversation) =
+        repository.conversationState(GENERAL).update { (it as LoadState.Content).copy(data = change(it.data)) }
+
+    private fun addMessage(message: Message) =
+        repository.messagesState(GENERAL).update { state ->
+            val loaded = (state as LoadState.Content).data
+            state.copy(data = loaded.copy(messages = loaded.messages + message))
+        }
+
+    private fun message(id: String) = ChatStates.message(id, TOMEK, "Later", "2026-12-16T09:30:00Z")
+
+    private val g5 get() = ChatStates.generalMessages[4]
+    private val g1 get() = ChatStates.generalMessages[0]
+
+    @Test
+    fun newMessagesStaysWhereItFirstWasForTheVisit() =
+        runTest {
+            updateGeneral { it.copy(firstUnreadMessageId = "g6", lastReadMessageId = "g5") }
+            val model = model()
+            assertEquals("g6", model.uiState.value.newMessagesFrom)
+            assertTrue(model.uiState.value.anchorFixed)
+
+            // Read since, and a live message arrives: the line stays above g6.
+            updateGeneral { it.copy(firstUnreadMessageId = "g7", lastReadMessageId = "g6") }
+            addMessage(message("g7"))
+
+            assertEquals("g6", model.uiState.value.newMessagesFrom)
+        }
+
+    @Test
+    fun aCachedCopyPlacesNoLineAndMarksNothingReadUntilTheConversationIsReadAgain() =
+        runTest {
+            val listed = repository.conversationState(GENERAL).value as LoadState.Content
+            repository.conversationState(GENERAL).value = LoadState.Loading
+            val model = model()
+            model.onResumed()
+
+            // From an earlier visit, everything read.
+            repository.conversationState(GENERAL).value =
+                listed.copy(data = listed.data.copy(firstUnreadMessageId = null, lastReadMessageId = "g6"))
+            assertFalse(model.uiState.value.anchorFixed)
+            assertEquals(emptyList(), repository.calls)
+
+            // Read again: g6 arrived since.
+            repository.conversationState(GENERAL).value =
+                LoadState.Content(listed.data.copy(firstUnreadMessageId = "g6", lastReadMessageId = "g5"), ChatStates.NOW)
+            assertEquals("g6", model.uiState.value.newMessagesFrom)
+            assertEquals(listOf("markRead $GENERAL g6"), repository.calls)
+        }
+
+    @Test
+    fun theNewestMessageIsMarkedReadOnlyWhileTheScreenIsInFront() =
+        runTest {
+            updateGeneral { it.copy(lastReadMessageId = "g5", firstUnreadMessageId = "g6") }
+            val model = model()
+            assertEquals(emptyList(), repository.calls)
+
+            model.onResumed()
+            assertEquals(listOf("markRead $GENERAL g6"), repository.calls)
+
+            // Read up to the newest already: nothing more.
+            repository.calls.clear()
+            addMessage(message("g7"))
+            assertEquals(listOf("markRead $GENERAL g7"), repository.calls)
+
+            model.onPaused()
+            addMessage(message("g8"))
+            assertEquals(listOf("markRead $GENERAL g7"), repository.calls)
+            model.onResumed()
+            assertEquals(listOf("markRead $GENERAL g7", "markRead $GENERAL g8"), repository.calls)
+        }
+
+    @Test
+    fun loadingOlderAsksForOneMorePageWhileThereAreOlderOnes() =
+        runTest {
+            val model = model()
+            model.loadOlder()
+            assertEquals(emptyList(), repository.calls)
+
+            repository.messagesState(GENERAL).value =
+                LoadState.Content(ConversationMessages(ChatStates.generalMessages, hasOlder = true), LOADED_AT)
+            model.loadOlder()
+
+            assertEquals(listOf("refreshMessages $GENERAL"), repository.calls)
+            assertEquals(2, repository.pagesAsked[GENERAL])
+        }
+
+    @Test
+    fun sendPostsTheStoredTextAsAReplyAndClearsTheDraft() =
+        runTest {
+            val model = model()
+            model.onReply(g1)
+            model.onValueChange(MentionValue("Yes @Tomek ", listOf(MentionRange(4, 10, TOMEK))))
+            assertEquals("sendTyping $GENERAL", repository.calls.single())
+
+            model.onSend()
+
+            assertEquals("postMessage $GENERAL Yes ${mentionToken(TOMEK)} reply=g1", repository.calls.last())
+            assertTrue(model.draft.value.isEmpty)
+            assertTrue(drafts.draftOf(GENERAL).isEmpty)
+        }
+
+    @Test
+    fun editPutsTheTextBackUnderTheEditStripAndSendSavesIt() =
+        runTest {
+            val model = model()
+            model.onReply(g1)
+            model.onEdit(g5) { "Anna" }
+            assertEquals("Sure, after 16:00", model.draft.value.value.text)
+            assertEquals(g5, model.draft.value.editing)
+            assertNull(model.draft.value.replyTo)
+
+            model.onValueChange(MentionValue("Sure, after 17:00"))
+            model.onSend()
+
+            assertEquals("editMessage $GENERAL g5 Sure, after 17:00", repository.calls.last())
+            // The reply set before the edit comes back.
+            assertEquals(ComposerDraft(replyTo = g1), model.draft.value)
+        }
+
+    @Test
+    fun cancellingAnEditGivesBackWhatWasTypedBefore() =
+        runTest {
+            val model = model()
+            model.onValueChange(MentionValue("Half-written"))
+            model.onEdit(g5) { "Anna" }
+            model.onEdit(g1) { "Anna" }
+            assertEquals(g1, model.draft.value.editing)
+
+            model.onCancelEdit()
+
+            assertEquals(ComposerDraft(MentionValue("Half-written")), model.draft.value)
+            assertEquals(ComposerDraft(MentionValue("Half-written")), drafts.draftOf(GENERAL))
+        }
+
+    @Test
+    fun theDraftIsKeptPerConversation() =
+        runTest {
+            model().apply {
+                onValueChange(MentionValue("Half-written"))
+                onReply(g1)
+            }
+
+            val again = model()
+            assertEquals("Half-written", again.draft.value.value.text)
+            assertEquals(g1, again.draft.value.replyTo)
+            assertTrue(model(BIRTHDAY).draft.value.isEmpty)
+
+            again.onCancelReply()
+            assertEquals("Half-written", drafts.draftOf(GENERAL).value.text)
+            assertNull(drafts.draftOf(GENERAL).replyTo)
+        }
+
+    @Test
+    fun aFailedSendGivesTheDraftBackWithANotice() =
+        runTest {
+            val model = model()
+            repository.failure = IOException()
+            model.onValueChange(MentionValue("Hello"))
+
+            model.onSend()
+
+            assertEquals("Hello", model.draft.value.value.text)
+            assertIs<ChatNotice.Failed>(model.notices.first())
+        }
+
+    @Test
+    fun reactionsPinsAndDeletesGoToTheServer() =
+        runTest {
+            val model = model()
+            val g2 = ChatStates.generalMessages[1]
+            val g3 = ChatStates.generalMessages[2]
+
+            model.onToggleReaction(g2, "👍")
+            model.onToggleReaction(g2, "❤️")
+            model.onTogglePin(g3)
+            model.onTogglePin(g2)
+            model.onDelete(g5)
+
+            assertEquals(
+                listOf(
+                    "setReaction $GENERAL g2 👍 true",
+                    "setReaction $GENERAL g2 ❤️ true",
+                    "setPinned $GENERAL g3 false",
+                    "setPinned $GENERAL g2 true",
+                    "deleteMessage $GENERAL g5",
+                ),
+                repository.calls,
+            )
+            // Anna gave 👍 once the fake applied it; a second tap takes it back.
+            val given = (model.uiState.value.messages as LoadState.Content).data.messages[1]
+            assertTrue(ANNA in given.reactions.first { it.emoji == "👍" }.memberIds)
+            model.onToggleReaction(given, "👍")
+            assertEquals("setReaction $GENERAL g2 👍 false", repository.calls.last())
+        }
+
+    @Test
+    fun aDownloadSavesTheOriginalOnceAndSaysWhereItWent() =
+        runTest {
+            val model = model()
+            val file = ChatStates.file("f9", "timetable.pdf", MessageFileKind.File, "application/pdf")
+            fileTransfers.hold = CompletableDeferred()
+
+            model.onDownload(file)
+            assertEquals(setOf("f9"), model.uiState.value.saving)
+            // A second tap while it is saved saves it once.
+            model.onDownload(file)
+            fileTransfers.hold?.complete(Unit)
+
+            assertEquals(ChatNotice.Saved(inDownloads = true), model.notices.first())
+            assertEquals(listOf(file.url), fileTransfers.saved)
+            assertEquals(emptySet(), model.uiState.value.saving)
+        }
+
+    @Test
+    fun aSaveWhereTheMemberChoseSaysSoAndAClosedDialogSaysNothing() =
+        runTest {
+            val model = model()
+            val file = ChatStates.file("f9", "timetable.pdf", MessageFileKind.File, "application/pdf")
+
+            fileTransfers.outcome = SaveOutcome.Cancelled
+            model.onDownload(file)
+            fileTransfers.outcome = SaveOutcome.ChosenPlace
+            model.onDownload(file)
+
+            assertEquals(ChatNotice.Saved(inDownloads = false), model.notices.first())
+        }
+
+    @Test
+    fun aFailedDownloadSaysTheFileCouldNotBeSaved() =
+        runTest {
+            val model = model()
+            fileTransfers.failure = IOException()
+
+            model.onDownload(ChatStates.file("f9", "timetable.pdf", MessageFileKind.File, "application/pdf"))
+
+            assertEquals(ChatNotice.SaveFailed, model.notices.first())
+            assertEquals(emptySet(), model.uiState.value.saving)
+        }
+
+    @Test
+    fun shareHandsOverTheDisplayCopy() =
+        runTest {
+            val model = model()
+            val photo = ChatStates.photo("f9", "IMG_2041.jpg")
+
+            model.onShare(photo)
+
+            assertEquals(listOf(photo.displayUrl), fileTransfers.shared)
+        }
+}

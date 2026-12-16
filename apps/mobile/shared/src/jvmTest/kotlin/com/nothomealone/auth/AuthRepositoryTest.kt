@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import com.nothomealone.data.api.TokenProvider
+import com.nothomealone.data.api.problemJsonHeaders
 import com.nothomealone.data.api.testApiClient
 import com.nothomealone.platform.DeviceSettings
 import io.ktor.client.HttpClient
@@ -34,6 +35,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -59,7 +61,7 @@ class AuthRepositoryTest {
         directory.toFile().deleteRecursively()
     }
 
-    private fun TestScope.setUp() {
+    private fun TestScope.setUp(phone: PhoneAccountSignIn = PhoneAccountSignIn.Unavailable) {
         dataStore =
             PreferenceDataStoreFactory.createWithPath(scope = backgroundScope) {
                 directory.resolve("settings-${storeCount++}.preferences_pb").toString().toPath()
@@ -82,6 +84,7 @@ class AuthRepositoryTest {
                 redirectUri = REDIRECT,
                 signOutCleaners = { listOf(tokens, SignOutCleaner { cleaned++ }) },
                 queuedChangesCounters = { counters },
+                phoneAccountSignIn = phone,
             )
         repository = created
     }
@@ -148,7 +151,10 @@ class AuthRepositoryTest {
             assertEquals(mapOf("bearer_token" to "tok-1"), secure.secrets)
             val signedIn = assertIs<SessionState.SignedIn>(repository.session.value)
             assertEquals(testServer, signedIn.server)
-            assertEquals(SignedInMember("m1", "Anna", true), signedIn.member)
+            assertEquals(
+                SignedInMember("m1", "Anna", true, role = MemberRole.Parent, language = "pl", colour = "blue"),
+                signedIn.member,
+            )
             assertEquals(Family("Nowak"), signedIn.family)
             assertEquals("home.nowak.family", settings.serverHost())
         }
@@ -392,7 +398,169 @@ class AuthRepositoryTest {
             assertEquals(5, repository.queuedChanges())
         }
 
+    private fun googleSignIn(
+        googleAnswer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = {
+            json("""{"token":"tok-g","session":${session()}}""")
+        },
+    ) {
+        handler = { request ->
+            when ("${request.method.value} ${request.url.encodedPath}") {
+                "POST /api/v1/app-sign-in/google/nonce" -> json("""{"nonce":"nonce-1"}""")
+                "POST /api/v1/app-sign-in/google" -> googleAnswer(request)
+                "GET /api/v1/session" -> json(session())
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+    }
+
+    @Test
+    fun googleAccountSignInSendsThePickedTokenWithItsNonceAndKeepsTheBearerToken() =
+        runTest {
+            val phone = FakePhoneAccountSignIn()
+            setUp(phone)
+            var sent: String? = null
+            googleSignIn { request ->
+                sent = request.body.toByteArray().decodeToString()
+                json("""{"token":"tok-g","session":${session()}}""")
+            }
+            repository.chooseServer(testServer)
+            var chosen = 0
+
+            val result = repository.signInWithGoogleAccount(testServer, onAccountChosen = { chosen++ })
+
+            assertEquals(GoogleAccountSignInResult.SignedIn, result)
+            assertEquals(1, chosen)
+            assertEquals(listOf("nonce-1"), phone.nonces)
+            assertEquals(
+                listOf("POST /api/v1/app-sign-in/google/nonce", "POST /api/v1/app-sign-in/google", "GET /api/v1/session"),
+                requests,
+            )
+            val body = Json.parseToJsonElement(checkNotNull(sent)).jsonObject
+            assertEquals("id-token-1", body["idToken"]?.jsonPrimitive?.content)
+            assertEquals("nonce-1", body["nonce"]?.jsonPrimitive?.content)
+            assertEquals(mapOf("bearer_token" to "tok-g"), secure.secrets)
+            assertEquals(testServer, assertIs<SessionState.SignedIn>(repository.session.value).server)
+            assertEquals("home.nowak.family", settings.serverHost())
+        }
+
+    @Test
+    fun aClosedPickerSendsNothing() =
+        runTest {
+            val phone = FakePhoneAccountSignIn().apply { answer = PhoneAccountSignInResult.Cancelled }
+            setUp(phone)
+            googleSignIn()
+            repository.chooseServer(testServer)
+
+            assertEquals(GoogleAccountSignInResult.Cancelled, repository.signInWithGoogleAccount(testServer))
+
+            assertEquals(listOf("POST /api/v1/app-sign-in/google/nonce"), requests)
+            assertEquals(SessionState.SignedOut(testServer), repository.session.value)
+        }
+
+    @Test
+    fun aPhoneWithNoGoogleAccountSaysSo() =
+        runTest {
+            setUp(FakePhoneAccountSignIn().apply { answer = PhoneAccountSignInResult.NoAccount })
+            googleSignIn()
+            repository.chooseServer(testServer)
+
+            assertEquals(GoogleAccountSignInResult.NoAccount, repository.signInWithGoogleAccount(testServer))
+        }
+
+    @Test
+    fun aFailedPickerFails() =
+        runTest {
+            setUp(FakePhoneAccountSignIn().apply { answer = PhoneAccountSignInResult.Failed })
+            googleSignIn()
+            repository.chooseServer(testServer)
+
+            assertEquals(GoogleAccountSignInResult.Failed, repository.signInWithGoogleAccount(testServer))
+        }
+
+    @Test
+    fun noNonceShowsNoPicker() =
+        runTest {
+            val phone = FakePhoneAccountSignIn()
+            setUp(phone)
+            handler = {
+                respond("""{"type":"/problems/not-found","title":"Not found","status":404}""", HttpStatusCode.NotFound, problemJsonHeaders)
+            }
+            repository.chooseServer(testServer)
+
+            assertEquals(GoogleAccountSignInResult.Failed, repository.signInWithGoogleAccount(testServer))
+
+            assertEquals(emptyList(), phone.nonces)
+        }
+
+    @Test
+    fun aRefusedTokenStoresNothing() =
+        runTest {
+            setUp(FakePhoneAccountSignIn())
+            googleSignIn {
+                respond(
+                    """{"type":"/problems/sign-in-failed","title":"Sign-in failed","status":401}""",
+                    HttpStatusCode.Unauthorized,
+                    problemJsonHeaders,
+                )
+            }
+            repository.chooseServer(testServer)
+
+            assertEquals(GoogleAccountSignInResult.Failed, repository.signInWithGoogleAccount(testServer))
+
+            assertEquals(emptyMap(), secure.secrets)
+            assertEquals(SessionState.SignedOut(testServer), repository.session.value)
+        }
+
+    @Test
+    fun anAccountWithASecondFactorIsToldSo() =
+        runTest {
+            setUp(FakePhoneAccountSignIn())
+            googleSignIn {
+                respond(
+                    """{"type":"/problems/second-factor-required","title":"Second factor required","status":403}""",
+                    HttpStatusCode.Forbidden,
+                    problemJsonHeaders,
+                )
+            }
+            repository.chooseServer(testServer)
+
+            assertEquals(GoogleAccountSignInResult.SecondFactorRequired, repository.signInWithGoogleAccount(testServer))
+
+            assertEquals(emptyMap(), secure.secrets)
+            assertEquals(SessionState.SignedOut(testServer), repository.session.value)
+        }
+
+    private suspend fun offers(providers: MockRequestHandleScope.() -> HttpResponseData): Boolean {
+        handler = { request ->
+            if (request.url.encodedPath == "/api/v1/sso/providers") providers() else respond("", HttpStatusCode.NotFound)
+        }
+        return repository.offersGoogleAccountSignIn(testServer)
+    }
+
+    @Test
+    fun googleAccountSignInIsOfferedOnlyWhenTheServerSaysSo() =
+        runTest {
+            setUp(FakePhoneAccountSignIn())
+
+            assertTrue(offers { json("""{"providers":[],"googleAccountSignIn":true}""") })
+            assertFalse(offers { json("""{"providers":[],"googleAccountSignIn":false}""") })
+            // A server older than the field leaves it out.
+            assertFalse(offers { json("""{"providers":[]}""") })
+            assertFalse(offers { respond("", HttpStatusCode.InternalServerError) })
+            assertFalse(offers { throw IOException("offline") })
+        }
+
+    @Test
+    fun aBuildWithoutThePickerNeverAsks() =
+        runTest {
+            setUp(FakePhoneAccountSignIn(isAvailable = false))
+
+            assertFalse(offers { json("""{"providers":[],"googleAccountSignIn":true}""") })
+
+            assertEquals(emptyList(), requests)
+        }
+
     private companion object {
-        const val REDIRECT = "https://notnullsoft.pl/nothomealone/app-sign-in"
+        const val REDIRECT = "com.notnullsoft.nothomealone:/app-sign-in"
     }
 }

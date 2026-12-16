@@ -17,7 +17,7 @@ val testAppInfo =
         buildFlavor = "fdroid",
         installerPackage = null,
         system = SystemDescription(release = "Android 17", device = "Google Pixel 9"),
-        appSignInRedirectUri = "https://notnullsoft.pl/nothomealone/app-sign-in",
+        appSignInRedirectUri = "com.notnullsoft.nothomealone:/app-sign-in",
         appDownloadPage = "https://notnullsoft.pl/nothomealone/",
     )
 

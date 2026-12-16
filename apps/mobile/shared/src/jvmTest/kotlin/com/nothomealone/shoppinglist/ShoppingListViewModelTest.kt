@@ -1,0 +1,271 @@
+package com.nothomealone.shoppinglist
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
+import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.shoppinglist.data.Category
+import com.nothomealone.shoppinglist.data.DroppedChange
+import com.nothomealone.shoppinglist.data.NeedsConnectionException
+import com.nothomealone.shoppinglist.data.NewItem
+import com.nothomealone.shoppinglist.data.OutboxSending
+import com.nothomealone.shoppinglist.data.ShoppingItem
+import com.nothomealone.shoppinglist.data.ShownItem
+import com.nothomealone.shoppinglist.ui.ShoppingListViewModel
+import com.nothomealone.shoppinglist.ui.ShoppingNotice
+import com.nothomealone.states.OfflineState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import okio.Path.Companion.toOkioPath
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ShoppingListViewModelTest {
+    private val repository = FakeShoppingRepository()
+    private val network = JvmNetworkMonitor()
+    private val directory = Files.createTempDirectory("shopping-list-view-model-test")
+    private val bought = setOf("i8", "i9", "i10")
+
+    @BeforeTest
+    fun setMain() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun reset() {
+        Dispatchers.resetMain()
+        directory.toFile().deleteRecursively()
+    }
+
+    private suspend fun TestScope.model(): ShoppingListViewModel {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val preferences =
+            DevicePreferences(
+                PreferenceDataStoreFactory.createWithPath(scope = backgroundScope) {
+                    directory.resolve("device_preferences.preferences_pb").toOkioPath()
+                },
+            )
+        val model = ShoppingListViewModel("l2", repository, OfflineState(network), preferences, AppScope(dispatcher))
+        // Keeps the state flow live, as the screen does.
+        backgroundScope.launch(dispatcher) { model.uiState.collect {} }
+        // The phone's preferences are read from their file first.
+        model.uiState.first { it.data != null }
+        return model
+    }
+
+    private fun ShoppingListViewModel.shownBought(): Set<String> =
+        uiState.value
+            .groups(uiState.value.data!!)
+            .bought
+            .map { it.item.id }
+            .toSet()
+
+    @Test
+    fun clearingHidesTheBoughtItemsAndSendsOnlyOnceTheSnackbarGoes() =
+        runTest {
+            val model = model()
+
+            model.onClearBought()
+            val notice = assertIs<ShoppingNotice.BoughtCleared>(model.notices.first())
+            assertEquals(bought, notice.itemIds)
+            assertTrue(model.shownBought().isEmpty())
+            assertTrue(repository.calls.isEmpty())
+
+            model.onClearKept(notice.itemIds)
+            assertEquals(listOf("clearBought l2"), repository.calls)
+            assertTrue(model.shownBought().isEmpty())
+        }
+
+    @Test
+    fun undoBringsTheItemsBackAndSendsNothing() =
+        runTest {
+            val model = model()
+
+            model.onClearBought()
+            val notice = assertIs<ShoppingNotice.BoughtCleared>(model.notices.first())
+            model.onUndoClear(notice.itemIds)
+            model.onLeave()
+
+            assertEquals(bought, model.shownBought())
+            assertTrue(repository.calls.isEmpty())
+        }
+
+    @Test
+    fun leavingTheListSendsTheClearStillWaiting() =
+        runTest {
+            val model = model()
+
+            model.onClearBought()
+            model.onLeave()
+            // The snackbar going later sends nothing more.
+            model.onClearKept(bought)
+
+            assertEquals(listOf("clearBought l2"), repository.calls)
+        }
+
+    @Test
+    fun aClearThatFailsShowsTheItemsAgain() =
+        runTest {
+            val model = model()
+            repository.failure = NeedsConnectionException()
+
+            model.onClearBought()
+            assertIs<ShoppingNotice.BoughtCleared>(model.notices.first())
+            model.onClearKept(bought)
+
+            assertIs<ShoppingNotice.Failed>(model.notices.first())
+            assertEquals(bought, model.shownBought())
+        }
+
+    @Test
+    fun changesToItemsGoThroughTheOutboxOfflineToo() =
+        runTest {
+            val model = model()
+            network.network.value = null
+            val butter = ShoppingStates.items[4].item
+
+            model.onAdd(NewItem("Cheese"))
+            model.onSetBought(butter, bought = true)
+
+            assertTrue(model.uiState.value.needsConnection)
+            assertTrue(model.uiState.value.mayChangeItems)
+            assertEquals(listOf("addItem l2 ${NewItem("Cheese")}", "setBought l2 i5 true"), repository.calls)
+        }
+
+    @Test
+    fun theBoughtGroupStaysOpenAsThePhoneRemembers() =
+        runTest {
+            val model = model()
+            assertFalse(model.uiState.value.boughtOpen)
+
+            model.onSetBoughtOpen(true)
+
+            assertTrue(model.uiState.first { it.boughtOpen }.boughtOpen)
+        }
+
+    /** Weekly shop with [added] after its items, as when another member adds them meanwhile. */
+    private fun addToTheList(vararg added: ShownItem) {
+        repository.listState.value = LoadState.Content(ShoppingStates.listScreen(ShoppingStates.items + added), LOADED_AT)
+    }
+
+    private fun ShoppingListViewModel.isNew(itemId: String): Boolean {
+        val item: ShoppingItem =
+            uiState.value.data!!
+                .shown.items
+                .first { it.item.id == itemId }
+                .item
+        return uiState.value.isNew(item)
+    }
+
+    @Test
+    fun inShoppingModeWhatOthersAddIsNewUntilTickedOrOpened() =
+        runTest {
+            val model = model()
+            model.startShoppingMode()
+
+            addToTheList(
+                ShoppingStates.item("i11", "Batteries", Category.Household, addedBy = "m2"),
+                ShoppingStates.item("i12", "Toothpaste", Category.PersonalCare, addedBy = "m2"),
+                ShoppingStates.item("i13", "Cheese", Category.Dairy, addedBy = "m1"),
+            )
+            model.uiState.first { state ->
+                state.data!!
+                    .shown.items.size == ShoppingStates.items.size + 3
+            }
+
+            assertTrue(model.isNew("i11"))
+            assertTrue(model.isNew("i12"))
+            // The member's own add, and what was on the list already, are not new.
+            assertFalse(model.isNew("i13"))
+            assertFalse(model.isNew("i2"))
+
+            model.onSetBought(
+                model.uiState.value.data!!
+                    .shown.items
+                    .first { it.item.id == "i11" }
+                    .item,
+                bought = true,
+            )
+            model.onSeen("i12")
+
+            assertFalse(model.isNew("i11"))
+            assertFalse(model.isNew("i12"))
+        }
+
+    @Test
+    fun outsideShoppingModeNothingIsNew() =
+        runTest {
+            val model = model()
+
+            addToTheList(ShoppingStates.item("i11", "Batteries", Category.Household, addedBy = "m2"))
+            model.uiState.first { state ->
+                state.data!!
+                    .shown.items.size == ShoppingStates.items.size + 1
+            }
+
+            assertFalse(model.isNew("i11"))
+        }
+
+    @Test
+    fun startingShoppingModeAgainKeepsWhatWasSeen() =
+        runTest {
+            val model = model()
+            model.startShoppingMode()
+            addToTheList(ShoppingStates.item("i11", "Batteries", Category.Household, addedBy = "m2"))
+            model.uiState.first { state ->
+                state.data!!
+                    .shown.items.size == ShoppingStates.items.size + 1
+            }
+
+            model.startShoppingMode()
+
+            assertTrue(model.isNew("i11"))
+        }
+
+    @Test
+    fun theOutboxShowsWhatWaitsIsSentAndWasDropped() =
+        runTest {
+            val model = model()
+
+            repository.waitingChangeCount.value = 3
+            repository.sending.value = OutboxSending.Sending(3)
+            repository.droppedChanges.value = listOf(DroppedChange("c1", "Butter"))
+            val outbox = model.uiState.first { it.outbox.dropped.isNotEmpty() }.outbox
+            assertEquals(3, outbox.waiting)
+            assertEquals(OutboxSending.Sending(3), outbox.sending)
+
+            model.onDismissDropped()
+
+            assertEquals(listOf("dismissDroppedChanges"), repository.calls)
+            assertTrue(
+                model.uiState
+                    .first { it.outbox.dropped.isEmpty() }
+                    .outbox.dropped
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun aViewOnlyMemberMayNotChangeTheItems() =
+        runTest {
+            repository.permissionsState.value = ShoppingStates.viewer
+            val model = model()
+
+            assertFalse(model.uiState.value.mayChangeItems)
+        }
+}

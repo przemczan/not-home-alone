@@ -27,12 +27,15 @@ interface SignInMethodDetails {
   readonly providerId?: string;
 }
 
-/** How a session started: as {@link SignInMethodDetails}, or the native app swapping a one-time code. */
+/**
+ * How a session started: as {@link SignInMethodDetails}, the native app swapping a one-time code,
+ * or the native app with a phone Google account.
+ */
 interface SessionSignInMethodDetails extends Omit<SignInMethodDetails, "method"> {
-  readonly method?: SignInMethodDetails["method"] | "app-code";
+  readonly method?: SignInMethodDetails["method"] | "app-code" | "google-account";
 }
 
-/** Why an SSO sign-in failed; the browser is never told. */
+/** Why an SSO or phone Google account sign-in failed; the caller is never told. */
 export type SsoSignInFailureReason =
   "unknown-identity" | "provider-disabled" | "member-disabled" | "flow-invalid" | "provider-error";
 

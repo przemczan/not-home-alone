@@ -27,5 +27,9 @@ None yet.
 
 ## Open questions
 
-None yet. How offline changes are queued and merged is in
+- The phone clears bought items with an Undo snackbar
+  ([mobile-app 0015](../mobile-app/decisions/0015-sheets-and-dialogs.md)),
+  where the web asks in a dialog first. Should the web follow? (Grilling)
+
+How offline changes are queued and merged is in
 [live-updates](../live-updates/spec.md#offline-shopping-list).

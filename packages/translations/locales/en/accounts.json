@@ -577,6 +577,7 @@
       "otherSessionsEnded_other": "{{count}} other sessions ended.",
       "withPasskey": "With a passkey.",
       "withAppCode": "In the NotHomeAlone app.",
+      "withGoogleAccount": "In the NotHomeAlone app, with the phone's Google account.",
       "appSignIn": {
         "codeIssued": "Sent to the app link {{redirectUri}}.",
         "codeReused": "The code may have leaked, so the app session it started was ended.",
@@ -679,6 +680,35 @@
     "close": "Close"
   },
   "profile": {
+    "mobile": {
+      "changePhoto": "Change photo",
+      "languageForNotifications": "{{language}} · also for notifications",
+      "emailReadOnly": "Your email changes on the web, as it asks for your password.",
+      "openOnWeb": "Open on the web",
+      "saved": "Profile saved",
+      "saveFailed": "The profile couldn't be saved. Try again.",
+      "discardTitle": "Discard your changes?",
+      "discardBody": "Your new name and colour aren't saved yet.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing",
+      "takePhoto": "Take a photo",
+      "chooseFromGallery": "Choose from gallery",
+      "cropHint": "Move and zoom the photo to fit the circle.",
+      "rotate": "Rotate",
+      "done": "Done",
+      "cancel": "Cancel",
+      "photoUnreadable": "This photo couldn't be opened. Choose another.",
+      "uploadFailed": "The photo couldn't be uploaded. Try again.",
+      "timeZoneSearch": "Search time zones",
+      "timeZoneNoMatch": "No time zone matches “{{query}}”.",
+      "birthdayNotSet": "Not set",
+      "birthdayNoYear": "No year",
+      "birthdaySave": "Save",
+      "birthdayRemove": "Remove birthday",
+      "deleteAccountSupporting": "Leaving the family happens on the web.",
+      "manageChildren": "Manage children",
+      "manageChildrenSupporting": "Your children's profiles are managed on the web."
+    },
     "intro": "How the family sees you, and the language the app is in for you.",
     "loadFailed": "The profile couldn't be loaded.",
     "details": {
@@ -935,5 +965,55 @@
     "password": "Set a password",
     "passwordHint": "Sign in with your username and a password.",
     "unsupported": "This browser can't use passkeys."
+  },
+  "settings": {
+    "mobile": {
+      "thisDevice": "This device",
+      "about": "About",
+      "followProfile": "Follow my profile",
+      "followProfileNamed": "Follow my profile ({{language}})",
+      "familySettings": "Family settings",
+      "familySettingsSupporting": "Modules, members, backups and updates are on the web.",
+      "aboutApp": "About NotHomeAlone",
+      "aboutSummary": "App {{version}} ({{store}}) · Server {{release}}",
+      "aboutSummaryAppOnly": "App {{version}} ({{store}})",
+      "stores": {
+        "play": "Play",
+        "fdroid": "F-Droid",
+        "apk": "APK"
+      },
+      "themeAutoSupporting": "Follows Android's dark theme setting.",
+      "themeHint": "Applies to this phone only.",
+      "languageHint": "Notifications and push stay in your profile's language.",
+      "androidApp": "Android app",
+      "appVersion": "App version",
+      "build": "Build",
+      "builds": {
+        "play": "Google Play",
+        "fdroid": "F-Droid",
+        "apk": "Direct download"
+      },
+      "updatesThroughPlay": "Through Google Play",
+      "updatesThroughFdroid": "Through F-Droid",
+      "checkForUpdates": "Check for updates",
+      "upToDate": "This app is up to date.",
+      "serverRelease": "Server release",
+      "apiVersion": "API version",
+      "licences": "Open-source licences",
+      "quietHoursOn": "On · {{from}}–{{to}}",
+      "quietHoursOff": "Off",
+      "quietHoursSaveFailed": "Quiet hours couldn't be saved. Try again.",
+      "typeSaveFailed": "The setting couldn't be saved. Try again.",
+      "typeInApp": "{{type}}, in the app",
+      "typePush": "{{type}}, push",
+      "sessionsIntro": "Every device you're signed in on. End a session you don't recognise, or one on a device you no longer use: that device is signed out at once.",
+      "appOnDevice": "NotHomeAlone app on {{device}}",
+      "systemSignedIn": "{{system}} · signed in {{date}}",
+      "systemLastUsed": "{{system}} · last used {{moment}}",
+      "dateAndTime": "{{date}}, {{time}}",
+      "now": "now",
+      "endSession": "End session",
+      "endAllSessions": "End all sessions"
+    }
   }
 }

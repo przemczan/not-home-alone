@@ -91,6 +91,24 @@ one departure ([0004](decisions/0004-ticking-off-and-clearing.md)):
 - A private list is seen and changed only by its owner.
 - The shopping list doesn't share lists with chosen members.
 
+## On the phone
+
+The mobile app's shopping list behaves as the web's, with the same rules and
+permissions ([mobile-app design 6](../mobile-app/design/mobile-app.html)).
+
+- **Clearing** hides the bought items at once and offers Undo on a snackbar;
+  the clear is sent only once it goes. The web asks in a dialog first
+  ([mobile-app 0015](../mobile-app/decisions/0015-sheets-and-dialogs.md)).
+- **Offline**, the pinned lists and those opened before show from the phone's
+  copy. Adding, ticking, unticking and editing items wait in an outbox, marked
+  "Waiting to be sent"; the rest is off with "Needs a connection". On
+  reconnect the outbox is sent in order, and a change the server couldn't
+  apply is named until dismissed
+  ([live-updates](../live-updates/spec.md#offline-shopping-list)).
+- **Shopping mode** shows one list for a phone held in one hand: larger rows,
+  no quick add, the screen kept on. Items others add while it is open show
+  "New" until opened or ticked, as on the web.
+
 ## Later
 
 - A photo on an item ([0002](decisions/0002-item-fields.md)).

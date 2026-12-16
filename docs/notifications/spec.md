@@ -154,8 +154,8 @@ From [0005](decisions/0005-web-push.md):
 
 ### The mobile app's push
 
-From [0008](decisions/0008-mobile-app-push.md), built on the server; the app's
-side and the iOS relay come later:
+From [0008](decisions/0008-mobile-app-push.md); the iOS relay comes later.
+On the server:
 
 - **Same channel, table and gate.** An Android phone's push goes out through
   the web push channel, from the same `push_subscriptions` table, after the
@@ -178,6 +178,25 @@ side and the iOS relay come later:
   is resolved and checked before every push, and that checked address is the
   one sending connects to. A host that now resolves to a refused address makes
   the push fail.
+
+On the Android app
+([mobile app › Push](../mobile-app/spec.md#push) has the details and the
+manual delivery check):
+
+- **UnifiedPush in both builds**, with the embedded FCM distributor in the
+  Play build only, which needs no Firebase project. The F-Droid build needs a
+  distributor app such as ntfy.
+- **Registration.** Each start while signed in, the app reads
+  `GET /api/v1/notifications/push` for the VAPID key and the endpoint the
+  server holds, registers, and PUTs its endpoint and keys when they differ.
+  A shared device doesn't register.
+- **Showing.** A push shows in the Android channel of its `namespace`, and a
+  newer push with the same `tag` replaces the shown one. A payload of an
+  unknown `v` is dropped.
+- **Tapping** opens `link` with the module's tab root under it and marks `id`
+  read; a link the app can't show opens the notifications list.
+- **The member's switches** per type and quiet hours stay on the server; the
+  Android channels only let a member mute a whole module on one phone.
 
 ### Push payload
 

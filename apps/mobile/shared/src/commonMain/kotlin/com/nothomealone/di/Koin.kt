@@ -8,14 +8,37 @@ import com.nothomealone.auth.MetaCheck
 import com.nothomealone.auth.QueuedChangesCounter
 import com.nothomealone.auth.ServerAddressViewModel
 import com.nothomealone.auth.SessionEnded
+import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignInViewModel
 import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.chat.chatModule
+import com.nothomealone.data.api.NotSignedInException
+import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.TokenProvider
 import com.nothomealone.data.api.apiHttpClient
+import com.nothomealone.data.cache.QueryCache
+import com.nothomealone.data.local.AppDatabaseCleaner
 import com.nothomealone.data.upload.TusClient
+import com.nothomealone.language.AppLanguage
+import com.nothomealone.language.InstanceLanguage
+import com.nothomealone.live.KtorLiveTransport
+import com.nothomealone.live.LiveEventStream
+import com.nothomealone.live.LiveTransport
+import com.nothomealone.live.LiveUpdatesClient
+import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.ModulesOnBackStack
+import com.nothomealone.notifications.push.pushModule
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.CoilCacheCleaner
+import com.nothomealone.profile.profileModule
+import com.nothomealone.settings.settingsModule
+import com.nothomealone.shell.AccountScreenEntry
+import com.nothomealone.shell.shellModule
+import com.nothomealone.shoppinglist.shoppingListModule
+import com.nothomealone.states.OfflineState
+import com.nothomealone.version.ApiDeprecation
 import com.nothomealone.version.VersionGate
+import com.nothomealone.version.installApiDeprecation
 import io.ktor.client.HttpClient
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
@@ -25,12 +48,19 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
+import kotlin.time.Clock
 
-/** What the app's features share: the API's HTTP client, the session and uploads (docs/mobile-app/decisions/0009). */
+/**
+ * What the app's features share: the API's HTTP client, the session, uploads, live updates and the shell
+ * (docs/mobile-app/decisions/0009).
+ */
 val appModule: Module =
     module {
+        includes(shellModule, profileModule, settingsModule, shoppingListModule, chatModule, pushModule)
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)
         single { CoilCacheCleaner(get()) } bind SignOutCleaner::class
+        // The phone's database, which the platform module builds, belongs to the member.
+        single { AppDatabaseCleaner(get()) } bind SignOutCleaner::class
         single<HttpClient> {
             // Read when a call answers, not now: the session and the version gate need this client themselves.
             val scope = this
@@ -40,9 +70,25 @@ val appModule: Module =
                 tokenProvider = get(),
                 onUnauthorized = { scope.get<SessionEnded>().sessionEnded() },
                 onProblem = { problem -> scope.get<VersionGate>().onProblem(problem) },
+                configure = { installApiDeprecation(scope.get()) },
             )
         }
-        single { TusClient(get()) }
+        single {
+            val session = get<AuthRepository>().session
+            TusClient(
+                client = get(),
+                serverOrigin = { (session.value as? SessionState.SignedIn ?: throw NotSignedInException()).server.origin },
+            )
+        }
+        // The time screens show, such as Today's date and greeting; tests fix it.
+        single<Clock> { Clock.System }
+        single { ApiDeprecation() }
+        single { AppScope() }
+        single { OfflineState(get(), get()) }
+        single { AppLanguage(get(), get()) }
+        single { InstanceLanguage(get(), get()) }
+        single { QueryCache() } bind SignOutCleaner::class
+        single { ModulesOnBackStack() }
         single { MetaCheck(get()) }
         single { VersionGate(get()) }
         single { AppSignIn(get<AppInfo>().appSignInRedirectUri) }
@@ -56,21 +102,47 @@ val appModule: Module =
                 redirectUri = get<AppInfo>().appSignInRedirectUri,
                 signOutCleaners = { scope.getAll<SignOutCleaner>() },
                 queuedChangesCounters = { scope.getAll<QueuedChangesCounter>() },
+                phoneAccountSignIn = get(),
             )
         } bind SessionEnded::class
+        single { SignedInApi(get(), get<AuthRepository>().session) }
+        single<LiveTransport> { KtorLiveTransport(get()) }
+        single { LiveEventStream() }
+        single {
+            val scope = this
+            LiveUpdatesClient(
+                transport = get(),
+                session = get<AuthRepository>().session,
+                tokenProvider = get(),
+                sessionEnded = get(),
+                networkMonitor = get(),
+                appForeground = get(),
+                modulesOnBackStack = get(),
+                moduleEntries = { scope.getAll<ModuleEntry>() },
+                queryCache = get(),
+                accountScreens = { scope.getAll<AccountScreenEntry>() },
+                eventStream = get(),
+            )
+        }
         viewModel { ServerAddressViewModel(get(), get()) }
         viewModel { SignInViewModel(get(), get(), get(), get(), get(), get()) }
     }
 
-/** The platform's implementations: the HTTP engine, the device settings, secure storage and the browser. */
+/**
+ * The platform's implementations: the HTTP engine, the device settings, the database, secure storage, the
+ * browser, and the phone account sign-in none has until the Play build's own module replaces it.
+ */
 expect val platformModule: Module
 
-/** Starts Koin with the app's modules; [appInfo] comes from the app module's build. */
+/**
+ * Starts Koin with the app's modules; [appInfo] comes from the app module's build. [config] comes after
+ * them, so the app module's flavor definitions replace the platform's defaults (docs/mobile-app/decisions/0011).
+ */
 fun initKoin(
     appInfo: AppInfo,
     config: KoinAppDeclaration = {},
 ): KoinApplication =
     startKoin {
-        config()
         modules(module { single { appInfo } }, platformModule, appModule)
+        config()
     }

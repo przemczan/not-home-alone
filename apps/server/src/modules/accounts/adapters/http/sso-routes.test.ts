@@ -544,6 +544,7 @@ describe("GET /api/v1/sso/providers", () => {
 
     expect(response.json()).toEqual({
       providers: [{ id: enabled.id, kind: "oidc", name: "Family ID" }],
+      googleAccountSignIn: false,
     });
   });
 });

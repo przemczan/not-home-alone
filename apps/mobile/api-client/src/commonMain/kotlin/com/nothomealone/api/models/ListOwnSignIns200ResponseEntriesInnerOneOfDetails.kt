@@ -35,7 +35,7 @@ import kotlinx.serialization.encoding.*
  * @param sharedDevice Whether the session is on a shared device.
  * @param secondFactor The second factor the sign-in was proved with, when the member has one.
  * @param method How the member signed in; a password if left out.
- * @param providerId The SSO provider, for an SSO sign-in.
+ * @param providerId The SSO provider, for an SSO or phone Google account sign-in.
  */
 @Serializable
 
@@ -53,7 +53,7 @@ data class ListOwnSignIns200ResponseEntriesInnerOneOfDetails (
     /* How the member signed in; a password if left out. */
     @SerialName(value = "method") val method: ListOwnSignIns200ResponseEntriesInnerOneOfDetails.Method? = null,
 
-    /* The SSO provider, for an SSO sign-in. */
+    /* The SSO provider, for an SSO or phone Google account sign-in. */
     @SerialName(value = "providerId") val providerId: kotlin.String? = null
 
 ) {
@@ -73,14 +73,15 @@ data class ListOwnSignIns200ResponseEntriesInnerOneOfDetails (
     /**
      * How the member signed in; a password if left out.
      *
-     * Values: password,sso,passkey,appMinusCode
+     * Values: password,sso,passkey,appMinusCode,googleMinusAccount
      */
     @Serializable
     enum class Method(val value: kotlin.String) {
         @SerialName(value = "password") password("password"),
         @SerialName(value = "sso") sso("sso"),
         @SerialName(value = "passkey") passkey("passkey"),
-        @SerialName(value = "app-code") appMinusCode("app-code");
+        @SerialName(value = "app-code") appMinusCode("app-code"),
+        @SerialName(value = "google-account") googleMinusAccount("google-account");
         override fun toString(): kotlin.String = value
     }
 

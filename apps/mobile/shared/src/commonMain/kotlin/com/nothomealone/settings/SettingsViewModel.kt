@@ -1,0 +1,124 @@
+package com.nothomealone.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.SessionState
+import com.nothomealone.language.AppLanguage
+import com.nothomealone.language.InstanceLanguage
+import com.nothomealone.platform.AppInfo
+import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.shell.AccountScreens
+import com.nothomealone.ui.theme.ThemeMode
+import com.nothomealone.version.AppUpdateSource
+import com.nothomealone.version.VersionGate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * Settings (designs 5.1, 5.4 and 5.5): the member's account screens and web pages, this phone's theme and
+ * language, which are kept on the phone and survive signing out (docs/mobile-app/decisions/0019), the
+ * family's settings on the web for admins, and what runs where.
+ */
+class SettingsViewModel(
+    private val authRepository: AuthRepository,
+    private val devicePreferences: DevicePreferences,
+    private val appLanguage: AppLanguage,
+    instanceLanguage: InstanceLanguage,
+    versionGate: VersionGate,
+    appInfo: AppInfo,
+    private val browserLauncher: BrowserLauncher,
+    accountScreens: AccountScreens,
+) : ViewModel() {
+    /** The shell's Profile, which the Profile row pushes; null hides the row. */
+    val profileRoute: Any? = accountScreens.profile?.route
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val profileLanguage: Flow<String?> =
+        authRepository.session.flatMapLatest { session ->
+            val signedIn = session as? SessionState.SignedIn
+            when {
+                signedIn == null -> flowOf(null)
+
+                signedIn.member.language != null -> flowOf(signedIn.member.language)
+
+                // A profile with no language of its own follows the family's default.
+                else -> instanceLanguage.defaultLanguage(signedIn.server)
+            }
+        }
+
+    val uiState: StateFlow<SettingsUiState> =
+        combine(
+            devicePreferences.themeMode,
+            appLanguage.phoneLanguage,
+            profileLanguage,
+            authRepository.session,
+            versionGate.meta,
+        ) { themeMode, phoneLanguage, profileLanguage, session, meta ->
+            SettingsUiState(
+                themeMode = themeMode,
+                phoneLanguage = phoneLanguage,
+                profileLanguage = profileLanguage,
+                isAdmin = (session as? SessionState.SignedIn)?.member?.isAdmin == true,
+                appVersion = appInfo.versionName,
+                updateSource = AppUpdateSource.of(appInfo),
+                serverRelease = meta?.release,
+            )
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            SettingsUiState(appVersion = appInfo.versionName, updateSource = AppUpdateSource.of(appInfo)),
+        )
+
+    /** Applies at once: the app's root follows [DevicePreferences.themeMode]. */
+    fun onThemeChosen(mode: ThemeMode) {
+        viewModelScope.launch { devicePreferences.setThemeMode(mode) }
+    }
+
+    /** Null follows the profile; a language applies to this phone only, and to Android's per-app language. */
+    fun onLanguageChosen(language: String?) {
+        viewModelScope.launch { if (language == null) appLanguage.followProfile() else appLanguage.use(language) }
+    }
+
+    /** Sign-in methods need passkeys and a recent sign-in, which the browser already handles. */
+    fun onOpenSignInMethods() = openOnWeb(WebPaths.SIGN_IN_METHODS)
+
+    /** "Family settings", for admins: the web's first settings page, Modules. */
+    fun onOpenFamilySettings() = openOnWeb(WebPaths.FAMILY_SETTINGS)
+
+    private fun openOnWeb(path: String) {
+        val origin = (authRepository.session.value as? SessionState.SignedIn)?.server?.origin ?: return
+        browserLauncher.openInTab(origin + path)
+    }
+
+    private object WebPaths {
+        const val SIGN_IN_METHODS = "/account/sign-in-methods"
+        const val FAMILY_SETTINGS = "/settings/modules"
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}
+
+data class SettingsUiState(
+    val themeMode: ThemeMode = ThemeMode.Auto,
+    /** The language chosen on this phone; null follows the profile. */
+    val phoneLanguage: String? = null,
+    /** The language the profile shows the app in, its own or the family's default; null while unknown. */
+    val profileLanguage: String? = null,
+    /** The Family group shows only to admins. */
+    val isAdmin: Boolean = false,
+    val appVersion: String = "",
+    val updateSource: AppUpdateSource = AppUpdateSource.Download,
+    /** The server's release from `/api/meta`; null until a check has answered. */
+    val serverRelease: String? = null,
+)

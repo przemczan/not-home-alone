@@ -63,12 +63,25 @@ kotlin {
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
+            // Zoom and pan in the chat image viewer, on any image; its Coil module is Android only.
+            implementation(libs.telephoto.zoomable)
+            // Reads the libraries the app module's AboutLibraries plugin lists, for About › Open-source licences.
+            implementation(libs.aboutlibraries.core)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
+            implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.exifinterface)
             implementation(libs.androidx.browser)
+            // ProcessLifecycleOwner: the live-updates socket is open only in the foreground.
+            implementation(libs.androidx.lifecycle.process)
             implementation(libs.tink.android)
+            // Push in both builds (docs/notifications/decisions/0008). Its JVM Tink holds the same classes as
+            // tink-android, which decrypts its pushes as well on Android.
+            val connector = libs.unifiedpush.connector.get()
+            implementation("${connector.module}:${connector.version}") {
+                exclude(group = "com.google.crypto.tink", module = "tink")
+            }
         }
         jvmMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -90,6 +103,9 @@ kotlin {
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.koin.test)
             implementation(libs.roborazzi.compose.desktop)
+            // The embedded server the live-updates socket's tests connect to.
+            implementation(libs.ktor.server.cio)
+            implementation(libs.ktor.server.websockets)
         }
     }
 }
@@ -130,4 +146,22 @@ roborazzi {
 tasks.withType<org.jmailen.gradle.kotlinter.tasks.ConfigurableKtLintTask>().configureEach {
     val buildDirectory = layout.buildDirectory.get().asFile
     exclude { it.file.startsWith(buildDirectory) }
+}
+
+// NotificationTypeLabelsTest reads the server's notification type declarations and the translations, and
+// PushPayloadContractTest the push payload's contract, so a change to any of them runs the tests again.
+tasks.named<Test>("jvmTest") {
+    val repository = file("../../..")
+    inputs
+        .file(repository.resolve("packages/contracts/src/notifications/push-payload.ts"))
+        .withPropertyName("pushPayloadContract")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .dir(repository.resolve("apps/server/src"))
+        .withPropertyName("serverSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .dir(repository.resolve("packages/translations/locales"))
+        .withPropertyName("translations")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }

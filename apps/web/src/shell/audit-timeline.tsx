@@ -263,13 +263,17 @@ function formatLifetime(
   return t("audit.details.lifetime", { idle: duration(idleMinutes), max: duration(maxMinutes) });
 }
 
-/** How a sign-in was made, when it says more than a password: a passkey or the app's code. */
+/**
+ * How a sign-in was made, when it says more than a password: a passkey, the app's code or the app
+ * with the phone's Google account.
+ */
 function signInMethodDetail(
-  method: "password" | "sso" | "passkey" | "app-code" | undefined,
+  method: "password" | "sso" | "passkey" | "app-code" | "google-account" | undefined,
   t: TFunction<"accounts">,
 ): string | undefined {
   if (method === "passkey") return t("audit.details.withPasskey");
   if (method === "app-code") return t("audit.details.withAppCode");
+  if (method === "google-account") return t("audit.details.withGoogleAccount");
   return undefined;
 }
 

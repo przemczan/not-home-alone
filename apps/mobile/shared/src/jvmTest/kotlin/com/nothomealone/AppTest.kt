@@ -1,12 +1,11 @@
 package com.nothomealone
 
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -31,7 +30,6 @@ import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertNotNull
 
 // On the desktop JVM: commonTest also runs as Android host tests, where Compose UI tests need a device
 // (docs/mobile-app/decisions/0010-testing.md). Koin holds the app's real modules, with the server
@@ -81,10 +79,6 @@ class AppTest {
             )
         }
 
-    private fun ComposeUiTest.waitFor(matcher: SemanticsMatcher) {
-        waitUntil(timeoutMillis = 5_000) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
-    }
-
     private fun button(text: String) = hasText(text) and hasRole(Role.Button)
 
     @Test
@@ -107,12 +101,14 @@ class AppTest {
         }
 
     @Test
-    fun signedInItOpensHomeAndSignsOut() =
+    fun signedInItOpensTodayAndSignsOutFromTheAccountSheet() =
         runComposeUiTest {
             signIn()
             setContent { App() }
 
-            waitFor(hasText("Signed in as Anna Nowak"))
+            waitFor(hasText("Nowakowie") and isHeading())
+            onNode(hasText("Nothing for today") and isHeading()).assertIsDisplayed()
+            openTheAccountSheet()
             clickOnUiThread(button("Sign out"))
 
             waitFor(button("Sign in in your browser"))
@@ -147,7 +143,8 @@ class AppTest {
             signIn()
             setContent { App() }
 
-            waitFor(hasText("Signed in as Anna Nowak"))
+            openTheAccountSheet()
+            onNode(button("Profile")).assertIsDisplayed()
             onNode(button("Component catalogue")).assertDoesNotExist()
         }
 
@@ -157,23 +154,16 @@ class AppTest {
             signIn()
             setContent { App(debugTools = true) }
 
-            waitFor(button("Component catalogue"))
+            openTheAccountSheet()
             clickOnUiThread(button("Component catalogue"))
 
             onNode(hasText("Components") and isHeading()).assertIsDisplayed()
         }
 
-    // Clicked on the UI thread, as a tap is: performClick runs it on the test's thread, where
-    // NavController's lifecycle updates refuse to run ("must be called on the main thread").
-    private fun ComposeUiTest.clickOnUiThread(matcher: SemanticsMatcher) {
-        val click =
-            assertNotNull(
-                onNode(matcher)
-                    .fetchSemanticsNode()
-                    .config
-                    .getOrNull(SemanticsActions.OnClick)
-                    ?.action,
-            )
-        runOnUiThread { click() }
+    private fun ComposeUiTest.openTheAccountSheet() {
+        val avatar = hasContentDescription("Account: Anna Nowak") and hasRole(Role.Button)
+        waitFor(avatar)
+        clickOnUiThread(avatar)
+        waitFor(button("Sign out"))
     }
 }

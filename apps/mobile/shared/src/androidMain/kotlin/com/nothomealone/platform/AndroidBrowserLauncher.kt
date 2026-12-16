@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
-import java.lang.ref.WeakReference
 
 /**
  * The [BrowserLauncher] on Android: a Custom Tab from the browser that offers one, else the default
@@ -16,14 +15,8 @@ import java.lang.ref.WeakReference
  */
 class AndroidBrowserLauncher(
     private val appContext: Context,
+    private val shownActivity: ShownActivity,
 ) : BrowserLauncher {
-    private var shown: WeakReference<Activity>? = null
-
-    /** The activity on screen; MainActivity calls this in onCreate. */
-    fun attach(activity: Activity) {
-        shown = WeakReference(activity)
-    }
-
     override fun openInTab(url: String): Boolean {
         val context = launchContext()
         if (CustomTabsClient.getPackageName(context, null) != null) {
@@ -51,5 +44,5 @@ class AndroidBrowserLauncher(
         }
     }
 
-    private fun launchContext(): Context = shown?.get()?.takeUnless { it.isFinishing || it.isDestroyed } ?: appContext
+    private fun launchContext(): Context = shownActivity.current ?: appContext
 }

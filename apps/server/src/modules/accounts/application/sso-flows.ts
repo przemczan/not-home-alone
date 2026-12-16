@@ -47,6 +47,7 @@ import {
   type SignedIn,
 } from "./session-starter.ts";
 import type { SignInAttempts } from "./sign-in-attempts.ts";
+import { familyLinkOf, signInMatchOf } from "./sso-links.ts";
 import type { SsoProviders } from "./sso-providers.ts";
 
 /** The pages the callback sends the browser back to. */
@@ -342,13 +343,13 @@ export class CompleteSsoFlow {
   }
 
   #signIn({ flow, provider, identity }: ProvenFlow, origin: AuditOrigin): SsoOutcome {
-    const { links, members, challenges, starter, transactions, clock, audit } = this.#d;
-    const link = this.#linkOf(flow.familyId, identity);
-    const member = link === undefined ? undefined : members.findById(flow.familyId, link.memberId);
-    if (link === undefined || member === undefined) {
+    const { links, challenges, starter, transactions, clock, audit } = this.#d;
+    const match = signInMatchOf(this.#d, flow.familyId, identity);
+    if (match.kind === "unknown-identity") {
       return this.#failed(flow, { reason: "unknown-identity", providerId: provider.id }, origin);
     }
-    if (member.disabledAt !== null) {
+    const { link, member } = match;
+    if (match.kind === "member-disabled") {
       const failure: FlowFailure = {
         reason: "member-disabled",
         providerId: provider.id,
@@ -386,7 +387,7 @@ export class CompleteSsoFlow {
     const { links, transactions, clock, audit } = this.#d;
     const member = this.#activeMember(flow);
     if (member === undefined) return { location: withError(SIGN_IN_METHODS_PAGE, "sso-failed") };
-    if (this.#linkOf(flow.familyId, identity) !== undefined) {
+    if (familyLinkOf(links, flow.familyId, identity) !== undefined) {
       return { location: withError(SIGN_IN_METHODS_PAGE, "already-linked") };
     }
     try {
@@ -427,7 +428,7 @@ export class CompleteSsoFlow {
     ) {
       return this.#confirmFailed(flow, provider, "sso-failed", origin);
     }
-    const link = this.#linkOf(flow.familyId, identity);
+    const link = familyLinkOf(links, flow.familyId, identity);
     if (link === undefined || link.memberId !== member.id || link.providerId !== provider.id) {
       return this.#confirmFailed(flow, provider, "not-linked", origin);
     }
@@ -442,7 +443,9 @@ export class CompleteSsoFlow {
 
   #join({ flow, provider, identity }: ProvenFlow, origin: AuditOrigin): SsoOutcome {
     const { invitations, joining, links, starter, transactions, clock, audit } = this.#d;
-    if (this.#linkOf(flow.familyId, identity) !== undefined) return joinFailed("already-linked");
+    if (familyLinkOf(links, flow.familyId, identity) !== undefined) {
+      return joinFailed("already-linked");
+    }
     const invitation =
       flow.invitationId === null
         ? undefined
@@ -485,12 +488,6 @@ export class CompleteSsoFlow {
       if (error instanceof SsoIdentityTaken) return joinFailed("already-linked");
       throw error;
     }
-  }
-
-  /** The link of the identity in this family; only (issuer, subject) ever match. */
-  #linkOf(familyId: string, identity: SsoIdentity): SsoLink | undefined {
-    const link = this.#d.links.findByIdentity(identity.issuer, identity.subject);
-    return link?.familyId === familyId ? link : undefined;
   }
 
   /** The member who links or confirms, while they may still sign in. */

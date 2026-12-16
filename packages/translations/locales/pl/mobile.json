@@ -269,8 +269,11 @@
       "intro": "Zaloguj się do NotHomeAlone na serwerze Twojej rodziny.",
       "release": "NotHomeAlone {{version}}",
       "change": "Zmień",
+      "continueWithGoogle": "Zaloguj się przez Google",
       "openBrowser": "Zaloguj się w przeglądarce",
-      "browserHint": "Przeglądarka otworzy stronę logowania, więc klucze dostępu i zapisane hasła zadziałają jak zwykle."
+      "browserHint": "Przeglądarka otworzy stronę logowania, więc klucze dostępu i zapisane hasła zadziałają jak zwykle.",
+      "secondFactor": "Twoje konto wymaga drugiego kroku. Dokończ logowanie w przeglądarce.",
+      "noGoogleAccount": "Na tym telefonie nie ma konta Google. Dodaj je w ustawieniach telefonu albo zaloguj się w przeglądarce."
     },
     "finishing": {
       "title": "Kończenie logowania…",
@@ -298,8 +301,119 @@
       "openUpdates": "Otwórz stronę aktualizacji serwera"
     }
   },
-  "home": {
-    "signedInAs": "Zalogowano jako {{name}}",
-    "signOut": "Wyloguj się"
+  "shell": {
+    "tabs": {
+      "shopping": "Zakupy"
+    },
+    "more": {
+      "settingsSupporting": "Powiadomienia, motyw, język"
+    },
+    "account": {
+      "signedInTo": "Zalogowano na {{address}}"
+    },
+    "comingSoon": {
+      "title": "Wkrótce w aplikacji",
+      "text": "{{name}}: tego jeszcze nie ma w aplikacji. Na razie skorzystaj z wersji w przeglądarce.",
+      "openOnWeb": "Otwórz w przeglądarce"
+    }
+  },
+  "today": {
+    "greeting": {
+      "morning": "Dzień dobry, {{name}}",
+      "afternoon": "Dzień dobry, {{name}}",
+      "evening": "Dobry wieczór, {{name}}"
+    },
+    "date": "{{weekday}}, {{day}} {{month}}",
+    "weekdays": {
+      "monday": "Poniedziałek",
+      "tuesday": "Wtorek",
+      "wednesday": "Środa",
+      "thursday": "Czwartek",
+      "friday": "Piątek",
+      "saturday": "Sobota",
+      "sunday": "Niedziela"
+    },
+    "months": {
+      "january": "stycznia",
+      "february": "lutego",
+      "march": "marca",
+      "april": "kwietnia",
+      "may": "maja",
+      "june": "czerwca",
+      "july": "lipca",
+      "august": "sierpnia",
+      "september": "września",
+      "october": "października",
+      "november": "listopada",
+      "december": "grudnia"
+    },
+    "empty": {
+      "title": "Nic na dziś",
+      "text": "Żadnych wydarzeń, zadań na dziś ani niczego na listach zakupów.",
+      "openCalendar": "Otwórz kalendarz"
+    }
+  },
+  "states": {
+    "tryAgain": "Spróbuj ponownie",
+    "serverError": "Serwer nie odpowiedział. Spróbuj ponownie za chwilę.",
+    "stale": "Nie udało się odświeżyć. Widzisz dane wczytane o {{time}}.",
+    "offline": "Brak połączenia. Widzisz dane wczytane o {{time}}.",
+    "notAvailable": "To nie jest dla Ciebie dostępne. Jeśli tego potrzebujesz, poproś rodzica lub administratora.",
+    "goBack": "Wróć"
+  },
+  "newerApp": {
+    "text": "Jest nowa wersja aplikacji.",
+    "updateBy": "Zaktualizuj aplikację do {{date}}, aby dalej z niej korzystać.",
+    "update": "Zaktualizuj",
+    "dismiss": "Ukryj",
+    "date": "{{day}} {{month}} {{year}}"
+  },
+  "notifications": {
+    "earlier": "Wcześniej",
+    "markRead": "Oznacz jako przeczytane",
+    "markAllReadFailed": "Nie udało się oznaczyć powiadomień jako przeczytanych. Spróbuj ponownie.",
+    "fallbackTitle": "Nowe powiadomienie",
+    "dayAndTime": "{{weekday}} {{time}}",
+    "dayAndMonth": "{{day}} {{month}}",
+    "weekdaysShort": {
+      "monday": "pon.",
+      "tuesday": "wt.",
+      "wednesday": "śr.",
+      "thursday": "czw.",
+      "friday": "pt.",
+      "saturday": "sob.",
+      "sunday": "niedz."
+    }
+  },
+  "push": {
+    "ask": {
+      "title": "Dostawaj powiadomienia, gdy…",
+      "mention": "ktoś wspomni o tobie na czacie",
+      "taskDue": "mija termin zadania przypisanego tobie",
+      "eventSoon": "zbliża się wydarzenie, w którym bierzesz udział",
+      "settingsHint": "Wybierasz, które, i ustawiasz godziny ciszy w Ustawienia › Powiadomienia.",
+      "turnOn": "Włącz powiadomienia",
+      "notNow": "Nie teraz"
+    },
+    "device": {
+      "on": "Push na tym telefonie",
+      "onText": "Powiadomienia push docierają na ten telefon przez {{distributor}}.",
+      "distributor": "Dystrybutor",
+      "chooseDistributor": "Wybierz dystrybutora",
+      "embeddedDistributor": "Usługi Google Play",
+      "offTitle": "Powiadomienia są wyłączone na tym telefonie",
+      "offText": "Włącz je, aby dostawać tu powiadomienia push. Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.",
+      "turnOn": "Włącz powiadomienia",
+      "blockedTitle": "Wyłączone w ustawieniach Androida",
+      "blockedText": "Ten telefon nie pokazuje powiadomień NotHomeAlone. Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.",
+      "openAndroidSettings": "Otwórz ustawienia Androida",
+      "noDistributorTitle": "Na tym telefonie nie ma jeszcze push",
+      "noDistributorText": "Push wymaga aplikacji dystrybutora UnifiedPush, na przykład ntfy.",
+      "sharedDeviceTitle": "Nie na wspólnym urządzeniu",
+      "sharedDeviceText": "Ten telefon jest zalogowany jako wspólne urządzenie, więc nie dostaje powiadomień push. Powiadomienia nadal pokazują się w aplikacji."
+    },
+    "channel": {
+      "other": "Inne powiadomienia"
+    }
   }
 }

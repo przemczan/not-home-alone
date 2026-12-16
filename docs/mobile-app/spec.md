@@ -34,6 +34,8 @@ and behaves.
 | Uploads          | our own tus 1.0.0 client on Ktor, resumable                                                         | [0005](decisions/0005-live-updates-and-uploads.md)     |
 | Token store      | `SecureStore`: Keystore key + Tink + DataStore; Keychain later                                      | [0006](decisions/0006-secure-storage-cache-offline.md) |
 | Local data       | Room 3: shopping list offline copy and outbox, upload resume state                                  | [0006](decisions/0006-secure-storage-cache-offline.md) |
+| Images           | Coil 3 on the app's Ktor client, with the bearer token                                              | [0006](decisions/0006-secure-storage-cache-offline.md) |
+| Image viewer     | Telephoto's `zoomable` 0.19.x (Apache-2.0, multiplatform, no Google code) on Foundation's pager     | [chat › On the phone](../chat/spec.md#on-the-phone)    |
 | Translations     | `packages/translations` JSON → committed Compose string resources, checked                          | [0007](decisions/0007-translations-on-mobile.md)       |
 | Android versions | `minSdk` 26, `compileSdk` and `targetSdk` 37                                                        | [0008](decisions/0008-minimum-android-version.md)      |
 | DI               | Koin 4.2.x with its compiler plugin, `verify()` in tests                                            | [0009](decisions/0009-di-and-navigation.md)            |
@@ -54,7 +56,9 @@ and behaves.
   [architecture 0014](../architecture/decisions/0014-telling-old-apps-to-update.md)).
 - It then opens the server address screen when no address is saved, the
   sign-in screen when there is an address but no token, and the signed-in app
-  otherwise ([0016](decisions/0016-sign-in-from-the-server-address.md)).
+  otherwise ([0016](decisions/0016-sign-in-from-the-server-address.md)); the
+  Play build can also sign in with the phone's Google account
+  ([accounts 0026](../accounts-and-access/decisions/0026-phone-google-account-sign-in.md)).
 - Signing in gives a bearer token, kept in the `SecureStore`
   ([architecture 0007](../architecture/decisions/0007-mobile-app-authentication.md)).
 
@@ -67,6 +71,69 @@ and behaves.
   its outbox ([live-updates 0007](../live-updates/decisions/0007-shopping-list-offline-queue.md)).
 - Signing out clears the token, the database, the caches and the images
   ([0006](decisions/0006-secure-storage-cache-offline.md)).
+
+### Push
+
+How push reaches the phone is set in
+[notifications 0008](../notifications/decisions/0008-mobile-app-push.md); the
+server's side is in
+[notifications › The mobile app's push](../notifications/spec.md#the-mobile-apps-push).
+
+- **UnifiedPush in both builds.** The connector
+  (`org.unifiedpush.android:connector`, Apache-2.0) registers with the
+  server's VAPID key and decrypts each push (RFC 8291); the app has no crypto
+  of its own.
+- **FCM in the Play build only.** UnifiedPush's embedded FCM distributor
+  (`org.unifiedpush.android:embedded-fcm-distributor`, Apache-2.0) is a
+  `playImplementation`. It registers with FCM through Play services with the
+  server's VAPID key, so there is no Firebase project, no Firebase SDK, no
+  `google-services` plugin and no `google-services.json`. The F-Droid build
+  doesn't hold it, and `checkFdroidClasspath` stays green
+  ([0011](decisions/0011-play-and-fdroid-flavors.md)).
+- **Which distributor.** The one the member picked while it is installed, else
+  their only or default distributor app (ntfy and the like), else, on the Play
+  build with Play services, the embedded one. With none, the F-Droid build
+  says in Settings that push needs a distributor such as ntfy, and registers
+  when the app next comes to the front with one installed.
+- **Registration per session.** At every start while signed in, and after a
+  sign-in, the app reads `GET /api/v1/notifications/push`, registers at the
+  distributor and PUTs the endpoint and keys when the server holds another
+  one. A shared device never registers. Signing out drops the registration at
+  the distributor; the server drops its row with the session.
+- **Showing a push.** One Android channel per module, named after it (Chat,
+  Tasks, …), so a member can mute a module in Android's settings; the switches
+  per type stay on the server. A push is shown with
+  `notify(tag, 0, …)`, so a newer one about the same item replaces it. With
+  Android's permission off, it is dropped quietly.
+- **Tapping a push** opens the item with its module's tab root under it and
+  marks the notification read. An unknown link, or one into a switched-off
+  module, opens the notifications list over Today.
+- **Asking.** On Android 13 and newer, one sheet over Today after the first
+  sign-in (design 1.7, [0020](decisions/0020-notification-permission-in-context.md)),
+  then Android's dialog; "Allow" registers at once. After that, only
+  Settings › Notifications asks. The app checks the permission again whenever
+  it comes to the front.
+- **Settings › Notifications** shows push on this phone: on, with a
+  distributor picker when several are installed; off, with "Turn on
+  notifications"; turned off in Android settings, with "Open Android
+  settings"; no distributor; or not on a shared device (design 5.2).
+
+**Manual delivery check.** CI can't reach FCM or a distributor, so check
+delivery by hand before a release:
+
+1. On a phone with Play services and no distributor app, install the Play
+   build, sign in to a server reachable from the internet and allow
+   notifications. Settings › Notifications shows push on through Google Play
+   services, which means the server took the FCM Web Push endpoint on
+   `fcm.googleapis.com`, a host on its list.
+2. From another member's account, mention the member in chat. The push shows
+   in the Chat channel; tapping it opens the room and the bell's count drops.
+3. Send a second message in the same room: the shown notification is
+   replaced, not doubled.
+4. Install ntfy, then on the F-Droid build (or in the Play build's distributor
+   picker) register through ntfy and repeat steps 2 and 3.
+5. Uninstall ntfy on the F-Droid build: Settings says push needs a
+   distributor such as ntfy. Sign out: no more pushes reach the phone.
 
 ### Sources it shares with the web
 
@@ -106,7 +173,14 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
 
 - **Sign-in** (no bottom bar): server address → Sign in → Custom Tab →
   Finishing → Today, with the notification ask over it the first time. An
-  app or server too old stops at the version prompt.
+  app or server too old stops at the version prompt. On the Play build, when
+  the server reports `googleAccountSignIn`, the screen also offers "Continue
+  with Google": Android's account picker signs in without the browser
+  ([accounts 0026](../accounts-and-access/decisions/0026-phone-google-account-sign-in.md)).
+  It needs an enabled Google provider on the server and a member who linked
+  that Google account; a member who needs a second factor is sent to the
+  browser sign-in. F-Droid builds have only the browser sign-in. Setup of the
+  Google clients is in `apps/mobile/google-sign-in/README.md`.
 - **Bottom bar:** Today, Shopping, Calendar, Chat, More. Each tab keeps its
   own back stack.
   - **Today** → an item opens in its module.

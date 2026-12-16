@@ -4,9 +4,9 @@ The first screen asks for the family's server address and checks it against
 `/api/meta`. Only then does "Sign in in your browser" open a Custom Tab on
 that server's sign-in page. The app finishes sign-in when the browser hands
 the code back.
-The link it returns on is in [0022](0022-sign-in-link-on-the-publishers-domain.md).
+The link it returns on is in [0023](0023-sign-in-link-on-the-apps-own-scheme.md), the app's own scheme.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate.
+- **Status:** Amended by [accounts 0026](../../accounts-and-access/decisions/0026-phone-google-account-sign-in.md), 2026-12-16. Agreed 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate.
 
 ## Context
 

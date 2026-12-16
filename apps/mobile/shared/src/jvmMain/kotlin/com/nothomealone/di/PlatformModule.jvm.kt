@@ -1,11 +1,32 @@
 package com.nothomealone.di
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room3.Room
 import coil3.PlatformContext
+import com.nothomealone.auth.PhoneAccountSignIn
+import com.nothomealone.chat.files.FileTransfers
+import com.nothomealone.chat.files.JvmFileTransfers
+import com.nothomealone.chat.upload.JvmUploadFileStore
+import com.nothomealone.chat.upload.UploadFileStore
+import com.nothomealone.data.local.AppDatabase
+import com.nothomealone.data.local.AppDatabaseConstructor
+import com.nothomealone.data.local.buildAppDatabase
+import com.nothomealone.language.SystemAppLocales
+import com.nothomealone.notifications.push.NoNotificationPermission
+import com.nothomealone.notifications.push.NoPushConnector
+import com.nothomealone.notifications.push.NotificationPermission
+import com.nothomealone.notifications.push.PushConnector
+import com.nothomealone.platform.AppForeground
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.platform.InMemorySecureStore
+import com.nothomealone.platform.JvmAppForeground
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.platform.JvmSystemAppLocales
+import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
+import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import okio.Path.Companion.toOkioPath
@@ -15,7 +36,9 @@ import java.nio.file.Files
 
 /**
  * The desktop JVM runs the tests only (docs/mobile-app/decisions/0010): settings go to a fresh temporary
- * file, secrets stay in memory, and no browser opens.
+ * file, secrets and the database stay in memory, upload copies and saved files go to fresh temporary folders,
+ * no browser, account picker or share sheet opens, the app is online and in the foreground, and it ships no
+ * libraries to list, and push has no distributor.
  */
 actual val platformModule: Module =
     module {
@@ -25,8 +48,22 @@ actual val platformModule: Module =
             val file = Files.createTempDirectory("nothomealone").resolve("device_settings.preferences_pb")
             DeviceSettings(PreferenceDataStoreFactory.createWithPath { file.toOkioPath() })
         }
+        single {
+            val file = Files.createTempDirectory("nothomealone").resolve("device_preferences.preferences_pb")
+            DevicePreferences(PreferenceDataStoreFactory.createWithPath { file.toOkioPath() })
+        }
+        single<SystemAppLocales> { JvmSystemAppLocales() }
         single<SecureStore> { InMemorySecureStore() }
         single<BrowserLauncher> { NoBrowser }
+        single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
+        single<NetworkMonitor> { JvmNetworkMonitor() }
+        single<AppForeground> { JvmAppForeground() }
+        single { OpenSourceLibraries { emptyList() } }
+        single { buildAppDatabase(Room.inMemoryDatabaseBuilder<AppDatabase> { AppDatabaseConstructor.initialize() }) }
+        single<UploadFileStore> { JvmUploadFileStore(Files.createTempDirectory("nothomealone").resolve("chat-uploads").toFile()) }
+        single<PushConnector> { NoPushConnector }
+        single<NotificationPermission> { NoNotificationPermission }
+        single<FileTransfers> { JvmFileTransfers(get(), Files.createTempDirectory("nothomealone").toFile()) }
     }
 
 private object NoBrowser : BrowserLauncher {

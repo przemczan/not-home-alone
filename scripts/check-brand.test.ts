@@ -106,7 +106,7 @@ describe("checkBrand", () => {
   it("passes on the publisher's domain, but not on another domain of the brand", () => {
     const root = repository({
       "apps/mobile/gradle.properties":
-        "nha.appSignInRedirectUri=https://notnullsoft.pl/nothomealone/app-sign-in\nnha.other=https://notnullsoft.com/\n",
+        "nha.appDownloadPage=https://notnullsoft.pl/nothomealone/\nnha.other=https://notnullsoft.com/\n",
     });
     expect(checkBrand(root)).toEqual([
       { path: "apps/mobile/gradle.properties", line: 2, match: "notnullsoft" },

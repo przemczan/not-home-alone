@@ -591,6 +591,7 @@
       "otherSessionsEnded_other": "Zakończono {{count}} innej sesji.",
       "withPasskey": "Kluczem dostępu.",
       "withAppCode": "W aplikacji NotHomeAlone.",
+      "withGoogleAccount": "W aplikacji NotHomeAlone, kontem Google z telefonu.",
       "appSignIn": {
         "codeIssued": "Wysłano na link aplikacji {{redirectUri}}.",
         "codeReused": "Kod mógł wyciec, więc sesja aplikacji, którą rozpoczął, została zakończona.",
@@ -697,6 +698,35 @@
     "close": "Zamknij"
   },
   "profile": {
+    "mobile": {
+      "changePhoto": "Zmień zdjęcie",
+      "languageForNotifications": "{{language}} · także w powiadomieniach",
+      "emailReadOnly": "E-mail zmienisz w przeglądarce, bo wymaga to podania hasła.",
+      "openOnWeb": "Otwórz w przeglądarce",
+      "saved": "Profil zapisany",
+      "saveFailed": "Nie udało się zapisać profilu. Spróbuj ponownie.",
+      "discardTitle": "Odrzucić zmiany?",
+      "discardBody": "Nowe imię i kolor nie są jeszcze zapisane.",
+      "discard": "Odrzuć",
+      "keepEditing": "Edytuj dalej",
+      "takePhoto": "Zrób zdjęcie",
+      "chooseFromGallery": "Wybierz z galerii",
+      "cropHint": "Przesuń i przybliż zdjęcie, by wypełniło koło.",
+      "rotate": "Obróć",
+      "done": "Gotowe",
+      "cancel": "Anuluj",
+      "photoUnreadable": "Nie udało się otworzyć tego zdjęcia. Wybierz inne.",
+      "uploadFailed": "Nie udało się przesłać zdjęcia. Spróbuj ponownie.",
+      "timeZoneSearch": "Szukaj strefy czasowej",
+      "timeZoneNoMatch": "Żadna strefa nie pasuje do „{{query}}”.",
+      "birthdayNotSet": "Nie ustawiono",
+      "birthdayNoYear": "Bez roku",
+      "birthdaySave": "Zapisz",
+      "birthdayRemove": "Usuń urodziny",
+      "deleteAccountSupporting": "Opuszczenie rodziny odbywa się w przeglądarce.",
+      "manageChildren": "Zarządzaj dziećmi",
+      "manageChildrenSupporting": "Profilami dzieci zarządzasz w przeglądarce."
+    },
     "intro": "Jak widzi cię rodzina i w jakim języku widzisz aplikację.",
     "loadFailed": "Nie udało się wczytać profilu.",
     "details": {
@@ -957,5 +987,55 @@
     "password": "Ustaw hasło",
     "passwordHint": "Logujesz się nazwą użytkownika i hasłem.",
     "unsupported": "Ta przeglądarka nie obsługuje kluczy dostępu."
+  },
+  "settings": {
+    "mobile": {
+      "thisDevice": "To urządzenie",
+      "about": "O aplikacji",
+      "followProfile": "Jak w moim profilu",
+      "followProfileNamed": "Jak w moim profilu ({{language}})",
+      "familySettings": "Ustawienia rodziny",
+      "familySettingsSupporting": "Moduły, członkowie, kopie zapasowe i aktualizacje są w przeglądarce.",
+      "aboutApp": "O NotHomeAlone",
+      "aboutSummary": "Aplikacja {{version}} ({{store}}) · Serwer {{release}}",
+      "aboutSummaryAppOnly": "Aplikacja {{version}} ({{store}})",
+      "stores": {
+        "play": "Play",
+        "fdroid": "F-Droid",
+        "apk": "APK"
+      },
+      "themeAutoSupporting": "Zgodnie z ustawieniem ciemnego motywu w Androidzie.",
+      "themeHint": "Dotyczy tylko tego telefonu.",
+      "languageHint": "Powiadomienia, także push, zostają w języku Twojego profilu.",
+      "androidApp": "Aplikacja na Androida",
+      "appVersion": "Wersja aplikacji",
+      "build": "Źródło",
+      "builds": {
+        "play": "Google Play",
+        "fdroid": "F-Droid",
+        "apk": "Pobrana bezpośrednio"
+      },
+      "updatesThroughPlay": "Przez Google Play",
+      "updatesThroughFdroid": "Przez F-Droid",
+      "checkForUpdates": "Sprawdź aktualizacje",
+      "upToDate": "Aplikacja jest aktualna.",
+      "serverRelease": "Wydanie serwera",
+      "apiVersion": "Wersja API",
+      "licences": "Licencje open source",
+      "quietHoursOn": "Włączone · {{from}}–{{to}}",
+      "quietHoursOff": "Wyłączone",
+      "quietHoursSaveFailed": "Nie udało się zapisać godzin ciszy. Spróbuj ponownie.",
+      "typeSaveFailed": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
+      "typeInApp": "{{type}}, w aplikacji",
+      "typePush": "{{type}}, push",
+      "sessionsIntro": "Wszystkie urządzenia, na których jesteś zalogowany. Zakończ sesję, której nie rozpoznajesz, albo tę na urządzeniu, którego już nie używasz: zostanie od razu wylogowane.",
+      "appOnDevice": "Aplikacja NotHomeAlone na {{device}}",
+      "systemSignedIn": "{{system}} · zalogowano {{date}}",
+      "systemLastUsed": "{{system}} · ostatnio używane {{moment}}",
+      "dateAndTime": "{{date}}, {{time}}",
+      "now": "teraz",
+      "endSession": "Zakończ sesję",
+      "endAllSessions": "Zakończ wszystkie sesje"
+    }
   }
 }

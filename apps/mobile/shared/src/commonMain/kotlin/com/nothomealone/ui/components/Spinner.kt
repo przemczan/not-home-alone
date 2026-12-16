@@ -38,6 +38,9 @@ enum class SpinnerSize(
     internal val diameter: Dp,
     internal val stroke: Dp,
 ) {
+    /** 20 dp, an icon's size: in a banner, in place of its icon. */
+    Small(NhaSpacing.space5, NhaSpacing.space0Point5),
+
     /** 24 dp: inside a button or the pull-to-refresh handle. Its ring is the CSS's 3px border; no spacing token is 3 dp. */
     Default(NhaSpacing.space6, 3.dp),
 
@@ -50,10 +53,10 @@ private const val SPIN_MILLIS = 900
 
 /**
  * Something is loading, for as long as it takes, on Unstyled Progress: a ring in the track colour with
- * an Ember arc that turns once every 0.9 s. Use it only inside a button or the pull-to-refresh handle
- * (docs/mobile-app/decisions/0017); a screen that loads shows a [Skeleton]. It stands still under
- * reduced motion, its arc still showing. Screen readers announce it as busy with [contentDescription];
- * pass null where the control around it already says so.
+ * an Ember arc that turns once every 0.9 s. Use it only inside a button, the pull-to-refresh handle
+ * (docs/mobile-app/decisions/0017) or the banner while offline changes are sent; a screen that loads
+ * shows a [Skeleton]. It stands still under reduced motion, its arc still showing. Screen readers
+ * announce it as busy with [contentDescription]; pass null where the control around it already says so.
  */
 @Composable
 fun Spinner(

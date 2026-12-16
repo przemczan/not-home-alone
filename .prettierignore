@@ -15,3 +15,5 @@ apps/mobile/.kotlin/
 apps/mobile/shared/screenshots/
 apps/mobile/gradle/
 apps/mobile/shared/src/commonMain/composeResources/
+# Room writes its schema on each build; it stays as generated.
+apps/mobile/shared/schemas/

@@ -8,7 +8,12 @@ import type { FastifyInstance } from "fastify";
 import { pino } from "pino";
 import { buildApp, type AppDependencies } from "../app.ts";
 import { modules as instanceModules } from "../modules.ts";
-import type { IssuedSetupLink, PasskeyVerifier, SsoProtocol } from "../modules/accounts/index.ts";
+import type {
+  GoogleIdTokenVerifier,
+  IssuedSetupLink,
+  PasskeyVerifier,
+  SsoProtocol,
+} from "../modules/accounts/index.ts";
 import { systemClock } from "../platform/clock.ts";
 import { instanceOrigin, loadConfig, type Config } from "../platform/config.ts";
 import { migrate } from "../platform/database/migrate.ts";
@@ -24,6 +29,7 @@ import type { FreeSpace } from "../platform/storage/free-space.ts";
 import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storage.ts";
 import type { Fetch } from "../platform/updates/index.ts";
 import { createServerCommands } from "../server-commands.ts";
+import { FakeGoogleIdTokenVerifier } from "./fake-google-id-token-verifier.ts";
 import { FakePasskeyVerifier } from "./fake-passkey-verifier.ts";
 import { FakeHostResolver } from "./fake-host-resolver.ts";
 import { FakePushSender } from "./fake-push-sender.ts";
@@ -117,11 +123,14 @@ export async function buildTestApp(
     | "updates"
     | "random"
     | "allowedAppRedirectUris"
+    | "googleServerClientId"
   > & {
     /** One that refuses every request when left out: no test reaches GitHub. */
     readonly fetch?: Fetch;
     /** A {@link FakeSsoProtocol} of its own when left out. */
     readonly ssoProtocol?: SsoProtocol;
+    /** A {@link FakeGoogleIdTokenVerifier} of its own when left out: no test reaches Google. */
+    readonly googleIdTokenVerifier?: GoogleIdTokenVerifier;
     /** A {@link FakePasskeyVerifier} of its own when left out: no test has an authenticator. */
     readonly passkeyVerifier?: PasskeyVerifier;
     /** A {@link FakePushSender} of its own when left out: no test reaches a push service. */
@@ -181,6 +190,10 @@ export async function buildTestApp(
     files,
     secretKey,
     ssoProtocol: options.ssoProtocol ?? new FakeSsoProtocol(),
+    googleIdTokenVerifier: options.googleIdTokenVerifier ?? new FakeGoogleIdTokenVerifier(),
+    ...(options.googleServerClientId === undefined
+      ? {}
+      : { googleServerClientId: options.googleServerClientId }),
     passkeyVerifier: options.passkeyVerifier ?? new FakePasskeyVerifier(),
     allowedAppRedirectUris: options.allowedAppRedirectUris ?? [TEST_APP_REDIRECT_URI],
     pushSender,

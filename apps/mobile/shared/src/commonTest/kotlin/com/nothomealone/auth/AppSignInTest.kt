@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AppSignInTest {
-    private val redirect = "https://notnullsoft.pl/nothomealone/app-sign-in"
+    private val redirect = "com.notnullsoft.nothomealone:/app-sign-in"
     private val appSignIn = AppSignIn(redirect)
     private val pair = Pkce.pairFor("verifier-1234567890123456789012345678901234")
     private val pending = PendingSignIn(testServer.host, pair.verifier, "state-1")
@@ -55,8 +55,9 @@ class AppSignInTest {
     @Test
     fun isReturnOnlyForTheAppLink() {
         assertTrue(appSignIn.isReturn("$redirect?code=abc&state=state-1"))
-        assertFalse(appSignIn.isReturn("https://notnullsoft.pl/nothomealone/other?code=abc"))
-        assertFalse(appSignIn.isReturn("https://evil.example/nothomealone/app-sign-in?code=abc"))
+        assertFalse(appSignIn.isReturn("com.notnullsoft.nothomealone:/other?code=abc"))
+        assertFalse(appSignIn.isReturn("com.example.other:/app-sign-in?code=abc"))
+        assertFalse(appSignIn.isReturn("https://evil.example/app-sign-in?code=abc"))
         assertFalse(appSignIn.isReturn("nothing at all"))
     }
 
@@ -85,6 +86,6 @@ class AppSignInTest {
 
     @Test
     fun aLinkThatIsNotTheReturnFails() {
-        assertEquals(SignInReturn.Failed, appSignIn.readReturn("https://notnullsoft.pl/other?code=abc&state=state-1", pending))
+        assertEquals(SignInReturn.Failed, appSignIn.readReturn("com.notnullsoft.nothomealone:/other?code=abc&state=state-1", pending))
     }
 }

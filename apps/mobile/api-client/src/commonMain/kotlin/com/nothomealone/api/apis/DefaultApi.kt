@@ -145,6 +145,7 @@ import com.nothomealone.api.models.InstallUpdate202Response
 import com.nothomealone.api.models.InstallUpdateRequest
 import com.nothomealone.api.models.IssueAppSignInCode200Response
 import com.nothomealone.api.models.IssueAppSignInCodeRequest
+import com.nothomealone.api.models.IssueGoogleSignInNonce200Response
 import com.nothomealone.api.models.ListAuditLog200Response
 import com.nothomealone.api.models.ListCalendarEventComments200Response
 import com.nothomealone.api.models.ListCalendarFeedLinks200Response
@@ -219,6 +220,7 @@ import com.nothomealone.api.models.ShareCalendarEvent200Response
 import com.nothomealone.api.models.SignIn200Response
 import com.nothomealone.api.models.SignIn200ResponseOneOf
 import com.nothomealone.api.models.SignInRequest
+import com.nothomealone.api.models.SignInWithGoogleAccountRequest
 import com.nothomealone.api.models.SignInWithPasskeyRequest
 import com.nothomealone.api.models.StarShoppingFavourite200Response
 import com.nothomealone.api.models.StarShoppingFavouriteRequest
@@ -4223,6 +4225,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Issues a single-use nonce for signing the native app in with a phone Google account, which lasts 5 minutes. While the family doesn&#39;t offer it (&#x60;googleAccountSignIn&#x60; of &#x60;listEnabledSsoProviders&#x60; is false) it is &#x60;not-found&#x60;. Limited per address.
+     * @return IssueGoogleSignInNonce200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun issueGoogleSignInNonce(): HttpResponse<IssueGoogleSignInNonce200Response> {
+
+        val localVariableAuthNames = listOf<String>()
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/app-sign-in/google/nonce",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Makes a new one-time set-up link for the member, lasting 24 hours, and invalidates their older unused ones. Their password keeps working until the link is used.
      * @param memberId The member&#39;s id.
      * @return AddMember201ResponseSetupLink
@@ -7269,6 +7303,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
             "/api/v1/session",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = false,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Signs the native app in with a phone Google account&#39;s ID token on a new own-device app session; sets no cookie. The token must be signed by Google for the publisher&#39;s Web client and carry the unused nonce, and its (issuer, subject) must be linked to a member through the family&#39;s enabled Google provider. Every failure is the same &#x60;sign-in-failed&#x60; and counts against the sign-in limits; a member who must confirm with a second factor is &#x60;second-factor-required&#x60; and signs in in the browser instead.
+     * @param signInWithGoogleAccountRequest The phone Google account&#39;s ID token and the nonce it carries.
+     * @return ExchangeAppSignInCode200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun signInWithGoogleAccount(signInWithGoogleAccountRequest: SignInWithGoogleAccountRequest): HttpResponse<ExchangeAppSignInCode200Response> {
+
+        val localVariableAuthNames = listOf<String>()
+
+        val localVariableBody = signInWithGoogleAccountRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/app-sign-in/google",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,

@@ -102,6 +102,8 @@ export type FamilyOptions = Pick<
   | "apiRateLimit"
   | "logger"
   | "allowedAppRedirectUris"
+  | "googleIdTokenVerifier"
+  | "googleServerClientId"
 >;
 
 /**

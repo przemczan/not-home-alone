@@ -30,7 +30,8 @@ app.
 - [0019-theme-and-language-per-device.md](decisions/0019-theme-and-language-per-device.md): theme per phone; language follows the profile with a per-phone override through Android's per-app language; push keeps the profile's.
 - [0020-notification-permission-in-context.md](decisions/0020-notification-permission-in-context.md): one sheet over Today after the first sign-in, then Android's dialog; after that only from Settings.
 - [0021-application-id-and-package.md](decisions/0021-application-id-and-package.md): application ID `com.notnullsoft.nothomealone` for both flavors, `.debug` on debug builds, and the package `com.nothomealone`.
-- [0022-sign-in-link-on-the-publishers-domain.md](decisions/0022-sign-in-link-on-the-publishers-domain.md): the sign-in code returns on the verified App Link `https://notnullsoft.pl/nothomealone/app-sign-in`, one source and a test, a shared debug key, `assetlinks.json` published by hand.
+- [0022-sign-in-link-on-the-publishers-domain.md](decisions/0022-sign-in-link-on-the-publishers-domain.md): the sign-in code returns on the verified App Link `https://notnullsoft.pl/nothomealone/app-sign-in`, one source and a test, a shared debug key, `assetlinks.json` published by hand. Superseded by 0023.
+- [0023-sign-in-link-on-the-apps-own-scheme.md](decisions/0023-sign-in-link-on-the-apps-own-scheme.md): the sign-in code returns on the app's own scheme `com.notnullsoft.nothomealone:/app-sign-in`, with no domain to verify, so sign-in works with any server; PKCE keeps a caught code useless.
 
 ## Research
 
@@ -55,6 +56,6 @@ app.
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
 - Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? Answer before the iOS target ships. (Prototype)
 - Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS target ships. (Prototype)
-- Which libraries for the image viewer (zoom, pan, swipe), Markdown parsing for the note editor and image loading (Coil 3) work on KMP, on both flavors? The calendar grid and the note editor are our own, and the phone shows no QR code, so neither needs a library. (Research)
+- Which library for Markdown parsing in the note editor works on KMP, on both flavors? The calendar grid and the note editor are our own, and the phone shows no QR code, so neither needs a library. (Research)
 - The strings the design's notes propose go to `packages/translations` as each screen is built. (Task)
 - Bought items clear with an Undo snackbar (6.5), where the web asks in a dialog first. Should the web follow? (Grilling)

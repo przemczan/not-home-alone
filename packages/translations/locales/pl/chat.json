@@ -17,7 +17,13 @@
     "removed": "Usunięty",
     "noMatch": "Żaden pokój ani osoba nie pasuje do „{{query}}”.",
     "loading": "Wczytywanie rozmów",
-    "retry": "Spróbuj ponownie"
+    "retry": "Spróbuj ponownie",
+    "newConversation": "Nowa rozmowa",
+    "preview": "{{name}}: {{text}}",
+    "previewOwn": "Ty: {{text}}",
+    "empty": "Nie ma jeszcze rozmów",
+    "emptyDescription": "Załóż pokój albo napisz do kogoś z rodziny.",
+    "emptyViewOnly": "Rozmowy pojawią się tutaj, gdy ktoś je zacznie."
   },
   "kind": {
     "general": "Cała rodzina",
@@ -34,7 +40,11 @@
     "needsName": "Nadaj pokojowi nazwę.",
     "needsMembers": "Wybierz co najmniej jedną osobę.",
     "private": "Pokój prywatny",
-    "privateHint": "Widzą go tylko wybrane osoby i Ty."
+    "privateHint": "Widzą go tylko wybrane osoby i Ty.",
+    "room": "Pokój",
+    "directHint": "Widzicie ją tylko wy dwoje.",
+    "privateTitle": "Nowy pokój prywatny",
+    "noneToMessage": "Nie ma nikogo, do kogo można napisać."
   },
   "dialog": {
     "close": "Zamknij",
@@ -105,7 +115,11 @@
     "pinned": "Przypięta",
     "newMessages": "Nowe wiadomości",
     "seenBy": "Widziane przez: {{names}}",
-    "loading": "Wczytywanie wiadomości"
+    "loading": "Wczytywanie wiadomości",
+    "seen": "Widziane przez",
+    "you": "Ty",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano"
   },
   "composer": {
     "label": "Wiadomość",
@@ -117,7 +131,18 @@
     "fileInput": "Pliki do załączenia",
     "drop": "Upuść pliki, aby je załączyć",
     "dropDescription": "Do {{max}} plików w jednej wiadomości",
-    "hint": "Enter wysyła · Shift+Enter zaczyna nowy wiersz"
+    "hint": "Enter wysyła · Shift+Enter zaczyna nowy wiersz",
+    "cancelEdit": "Anuluj poprawianie"
+  },
+  "attach": {
+    "camera": "Aparat",
+    "cameraHint": "Zrób zdjęcie lub nagraj film",
+    "media": "Zdjęcia i filmy",
+    "mediaHint": "Do {{max}} naraz",
+    "files": "Pliki",
+    "filesHint": "Dowolny rodzaj, do {{limit}} każdy",
+    "filesHintNoLimit": "Dowolny rodzaj pliku",
+    "noCameraApp": "Na tym telefonie nie ma aplikacji aparatu"
   },
   "files": {
     "tooMany": "Do wiadomości możesz załączyć najwyżej {{max}} plików",
@@ -155,7 +180,31 @@
     "retry": "Ponów przesyłanie pliku {{name}}",
     "expand": "Pokaż pliki",
     "collapse": "Ukryj pliki",
-    "close": "Zamknij"
+    "close": "Zamknij",
+    "retryShort": "Ponów",
+    "percent": "{{percent}}%"
+  },
+  "viewer": {
+    "share": "Udostępnij",
+    "saved": "Zapisano w Pobranych",
+    "savedChosen": "Plik zapisany",
+    "saveFailed": "Nie udało się zapisać pliku",
+    "position": "{{index}} z {{count}}",
+    "video": "Film {{name}}",
+    "sentAt": "{{day}}, {{time}}"
+  },
+  "share": {
+    "title": "Udostępnij",
+    "sendTo": "Wyślij do",
+    "addMessage": "Dodaj wiadomość",
+    "photo": "Zdjęcie",
+    "video": "Film",
+    "file": "Plik",
+    "text": "Tekst",
+    "summary": "{{kind}} · {{size}}",
+    "close": "Zamknij",
+    "unavailable": "Czat nie jest dla Ciebie dostępny, więc nie ma dokąd tego wysłać.",
+    "notUsable": "Nie udało się odczytać udostępnionych plików. Udostępnij je ponownie."
   },
   "mentions": {
     "listLabel": "Członkowie"
@@ -236,7 +285,11 @@
     "empty": "Nie ma przypiętych wiadomości.",
     "loadFailed": "Nie udało się wczytać przypiętych wiadomości. Spróbuj ponownie.",
     "unpin": "Odepnij",
-    "more": "Przypięte: {{count}}"
+    "more": "Przypięte: {{count}}",
+    "count_one": "{{count}} przypięta wiadomość",
+    "count_few": "{{count}} przypięte wiadomości",
+    "count_many": "{{count}} przypiętych wiadomości",
+    "count_other": "{{count}} przypiętej wiadomości"
   },
   "typing": {
     "one": "{{name}} pisze…",

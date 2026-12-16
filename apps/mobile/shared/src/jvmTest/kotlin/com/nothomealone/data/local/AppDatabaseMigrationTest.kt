@@ -1,0 +1,93 @@
+package com.nothomealone.data.local
+
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import com.nothomealone.chat.upload.UploadResumeEntity
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** A phone's database from before an update opens with its data, migrated by the exported schemas. */
+class AppDatabaseMigrationTest {
+    private val directory = Files.createTempDirectory("app-database-migration-test").toFile()
+
+    @AfterTest
+    fun cleanUp() {
+        directory.deleteRecursively()
+    }
+
+    @Test
+    fun version1OpensWithItsDataAndTheUploadsTable() =
+        runTest {
+            val path = directory.resolve("nothomealone.db").absolutePath
+            createVersion1(path)
+
+            val database = buildAppDatabase(Room.databaseBuilder<AppDatabase>(name = path) { AppDatabaseConstructor.initialize() })
+            try {
+                assertEquals(listOf("Weekly shop"), database.offlineCopyDao().lists().map { it.name })
+                val upload =
+                    UploadResumeEntity(
+                        id = "u1",
+                        conversationId = "c1",
+                        position = 1,
+                        name = "photo.jpg",
+                        mediaType = "image/jpeg",
+                        size = 12,
+                        cachedPath = "/cache/chat-uploads/u1.jpg",
+                        location = null,
+                        uploadOffset = 0,
+                        expiresAt = null,
+                        fileId = null,
+                        failure = null,
+                        maxSize = null,
+                    )
+                database.uploadResumeDao().insert(listOf(upload))
+                assertEquals(listOf(upload), database.uploadResumeDao().all())
+            } finally {
+                database.close()
+            }
+        }
+
+    /** Makes version 1's tables as its exported schema has them, with one list in them. */
+    private fun createVersion1(path: String) {
+        val schema =
+            Json
+                .parseToJsonElement(File(SCHEMA_1).readText())
+                .jsonObject
+                .getValue("database")
+                .jsonObject
+        val connection = BundledSQLiteDriver().open(path)
+        try {
+            schema.getValue("entities").jsonArray.map { it.jsonObject }.forEach { entity ->
+                val table = entity.string("tableName")
+                connection.execSQL(entity.string("createSql").replace("\${TABLE_NAME}", table))
+                entity["indices"]?.jsonArray?.forEach { index ->
+                    connection.execSQL(index.jsonObject.string("createSql").replace("\${TABLE_NAME}", table))
+                }
+            }
+            schema.getValue("setupQueries").jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
+            connection.execSQL(
+                "INSERT INTO offline_lists VALUES ('l1', 'Weekly shop', 'm1', 0, 1, 0, 0, NULL, 0, 0, NULL)",
+            )
+            connection.execSQL("PRAGMA user_version = 1")
+        } finally {
+            connection.close()
+        }
+    }
+
+    private fun JsonObject.string(key: String): String = getValue(key).jsonPrimitive.content
+
+    private companion object {
+        /** Relative to the shared module, where the tests run. */
+        const val SCHEMA_1 = "schemas/com.nothomealone.data.local.AppDatabase/1.json"
+    }
+}

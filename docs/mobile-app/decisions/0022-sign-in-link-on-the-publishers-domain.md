@@ -3,7 +3,10 @@
 The sign-in code returns to the app on the verified Android App Link
 `https://notnullsoft.pl/nothomealone/app-sign-in`.
 
-- **Status:** agreed, 2026-12-16, by the CTO.
+- **Status:** Superseded by [0023](0023-sign-in-link-on-the-apps-own-scheme.md),
+  2026-12-16: the domain never verified, so members were left in the browser.
+  Agreed 2026-12-16, by the CTO. `apps/mobile/app-links/`, which this
+  decision names, is removed.
 
 ## Context
 

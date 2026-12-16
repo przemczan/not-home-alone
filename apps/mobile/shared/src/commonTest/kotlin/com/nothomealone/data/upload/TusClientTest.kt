@@ -32,7 +32,8 @@ class TusClientTest {
             requests += request
             answer(request)
         },
-        chunkSize,
+        serverOrigin = { "https://home.example" },
+        chunkSize = chunkSize,
     )
 
     @Test
@@ -55,6 +56,24 @@ class TusClientTest {
                 "filename ${Base64.encode("photo.jpg".encodeToByteArray())},filetype ${Base64.encode("image/jpeg".encodeToByteArray())}",
                 request.headers["Upload-Metadata"],
             )
+        }
+
+    @Test
+    fun resolvesTheCreationAndARelativeLocationAgainstTheServersOrigin() =
+        runTest {
+            val client =
+                TusClient(
+                    testApiClient { request ->
+                        requests += request
+                        respond("", HttpStatusCode.Created, headersOf("Location" to listOf("/api/v1/uploads/upload-2")))
+                    },
+                    serverOrigin = { "https://other.example" },
+                )
+
+            val upload = client.create(length = 1, fileName = "photo.jpg", fileType = "image/jpeg")
+
+            assertEquals("https://other.example/api/v1/uploads/upload-2", upload.location)
+            assertEquals("https://other.example/api/v1/uploads", requests.single().url.toString())
         }
 
     @Test
@@ -106,12 +125,21 @@ class TusClientTest {
         runTest {
             val client =
                 tusClient {
-                    respond("", HttpStatusCode.OK, headersOf("Upload-Offset" to listOf("4"), "Upload-Length" to listOf("11")))
+                    respond(
+                        "",
+                        HttpStatusCode.OK,
+                        headersOf(
+                            "Upload-Offset" to listOf("4"),
+                            "Upload-Length" to listOf("11"),
+                            "Upload-Expires" to listOf("Wed, 23 Dec 2026 10:00:00 GMT"),
+                        ),
+                    )
                 }
 
             val offset = client.offset(location)
 
-            assertEquals(TusOffset(offset = 4, length = 11, fileId = null), offset)
+            assertEquals(TusOffset(offset = 4, length = 11, fileId = null, expires = "Wed, 23 Dec 2026 10:00:00 GMT"), offset)
+            assertEquals(1_798_020_000_000, uploadExpiresMillis(offset.expires))
             assertEquals(HttpMethod.Head, requests.single().method)
             assertEquals("1.0.0", requests.single().headers["Tus-Resumable"])
         }
@@ -161,6 +189,29 @@ class TusClientTest {
 
             assertIs<TusException.Unavailable>(exception)
         }
+
+    @Test
+    fun answersGoneForALocationTheServerNoLongerKnows() =
+        runTest {
+            val client = tusClient { problem(HttpStatusCode.NotFound) }
+
+            assertFailsWith<TusException.UploadGone> { client.offset(location) }
+            assertFailsWith<TusException.UploadGone> { client.append(location, ByteReadChannel("hello")) }
+        }
+
+    @Test
+    fun answersAnOffsetMismatchOnAConflict() =
+        runTest {
+            val client = tusClient { problem(HttpStatusCode.Conflict) }
+
+            assertFailsWith<TusOffsetMismatchException> { client.append(location, ByteReadChannel("hello"), offset = 4) }
+        }
+
+    @Test
+    fun readsNoExpiryFromSomethingElseThanAnHttpDate() {
+        assertEquals(null, uploadExpiresMillis("soon"))
+        assertEquals(null, uploadExpiresMillis(null))
+    }
 
     private fun MockRequestHandleScope.problem(status: HttpStatusCode) =
         respond("""{"type":"about:blank","title":"${status.description}","status":${status.value}}""", status, problemJsonHeaders)

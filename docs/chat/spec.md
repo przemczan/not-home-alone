@@ -316,3 +316,54 @@ Chat's departures from the default edit and delete
 
 Chat needs no other module: "Send to chat" lives in the other modules and
 hides while chat is off ([modules 0007](../modules/decisions/0007-no-module-dependencies.md)).
+
+## On the phone
+
+The mobile app's chat behaves as the web's, with the same rules and
+permissions ([mobile-app design 7](../mobile-app/design/mobile-app.html#a-chat)).
+
+- Conversations, messages and drafts stay in memory only
+  ([mobile-app 0006](../mobile-app/decisions/0006-secure-storage-cache-offline.md)).
+  Only uploads not yet sent are kept on the phone: each one's tus address
+  and offset in Room and a copy of its file in the app's cache, so it can
+  resume. Signing out deletes both.
+- **Long-press** on a message lifts it with a haptic tick and offers six
+  quick reactions and its actions; **swipe right** replies. Long-press on a
+  conversation opens its actions.
+- **Copy** shows "Copied" only below Android 13, where the system doesn't
+  confirm it.
+- The Chat tab's badge shows the member's unread messages over every
+  conversation.
+
+### Files on the phone
+
+- **Attach** (design 7.4): the paperclip opens a sheet docked under the
+  composer with Camera (the system camera app, for a photo or a video),
+  Photos and videos (Android's photo picker, up to 10) and Files (the
+  system file picker). The app asks for no camera or storage permission.
+  Sharing from another app (design 7.8) is the fourth way in. It takes
+  images, videos, any file and plain text, and opens Send to: pick a
+  conversation, add a message, Send. Signed out, the app signs in first and
+  comes back to Send to. With chat off or view only, nothing can be sent.
+- **Uploads** (design 7.5, 7.6): a picked file is copied into the app's
+  cache, then sent through tus at once, two files at a time, into the tray
+  above the field. A lost signal pauses an upload; it goes on from the
+  server's offset when the signal returns, or when the app opens again
+  after Android closed it, until the server's `Upload-Expires`. X cancels a
+  running upload with tus `DELETE`. A 413 names the limit from
+  `Tus-Max-Size` and offers only Remove; a 507 says to ask an admin and
+  offers Retry, as does any other failure. Send stays off until every file
+  is uploaded, and the message posts its `fileIds` in the tray's order, up
+  to 10. A message shared in posts by itself once its files are uploaded.
+- **In bubbles**: images and video posters come from the server's
+  thumbnails, through Coil with the bearer token. Other files are rows with
+  their name and size. Tapping a video or a file saves its original to
+  Downloads: through MediaStore from Android 10, and through the system's
+  save dialog on Android 8 and 9. The server stripped the metadata already
+  ([0004](decisions/0004-image-copies-without-metadata.md)), so the phone
+  strips nothing.
+- **Image viewer** (design 7.7): a message's images on a dark stage, with
+  pinch and double-tap zoom, pan, and a sideways swipe between images. A
+  swipe down or Back closes it. Share hands the display copy to Android's
+  share sheet; Download saves the original. The zoom is Telephoto's
+  `zoomable`, which is multiplatform, Apache-2.0 and holds no Google code.

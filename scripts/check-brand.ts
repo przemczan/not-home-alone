@@ -31,8 +31,9 @@ export interface BrandMatch {
 
 /**
  * The publisher's own names, which are no copied brand: the Android application ID
- * (docs/mobile-app/decisions/0021-application-id-and-package.md) and the publisher's domain, which
- * hosts the sign-in app link (docs/mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md).
+ * (docs/mobile-app/decisions/0021-application-id-and-package.md), also the scheme of the sign-in
+ * app link (docs/mobile-app/decisions/0023-sign-in-link-on-the-apps-own-scheme.md), and the
+ * publisher's domain, which hosts the app's download page (docs/mobile-app/decisions/0018).
  */
 export const PUBLISHER_NAMES = /com\.notnullsoft\.nothomealone|\bnotnullsoft\.pl\b/gi;
 

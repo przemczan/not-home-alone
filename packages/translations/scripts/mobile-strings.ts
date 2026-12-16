@@ -1,7 +1,8 @@
 /**
  * Converts the i18next JSON in `locales/<language>/<namespace>.json` into Compose Multiplatform
  * string resources (docs/mobile-app/decisions/0007-translations-on-mobile.md), committed under
- * apps/mobile/shared/src/commonMain/composeResources/.
+ * apps/mobile/shared/src/commonMain/composeResources/, and each text's argument names in order into
+ * a Kotlin map, so the app fills a text whose arguments come by name, such as a notification's.
  *
  * Usage: pnpm translations:mobile
  */
@@ -97,8 +98,30 @@ function entriesOf(namespaces: Namespaces): Entries {
   return entries;
 }
 
-/** The placeholder names of a text in order, failing on what Compose can't express. */
-function placeholderNames(text: string, key: string): string[] {
+/**
+ * One argument of a text, as the app passes it: its name, and how the app formats its value first, a
+ * `datetime` with the options i18next would format it with.
+ */
+export interface TextArgument {
+  readonly name: string;
+  readonly format: "plain" | "number" | "datetime";
+  readonly options?: string;
+}
+
+const DATETIME_OPTIONS = /^datetime\s*\((.*)\)$/;
+
+function argumentOf(name: string, formatter: string | undefined): TextArgument {
+  const formatterName = formatter?.split("(")[0]?.trim();
+  if (formatterName === undefined || formatter === undefined) return { name, format: "plain" };
+  if (formatterName === "number") return { name, format: "number" };
+  const options = DATETIME_OPTIONS.exec(formatter.trim())?.[1]?.trim();
+  return options === undefined || options === ""
+    ? { name, format: "datetime" }
+    : { name, format: "datetime", options };
+}
+
+/** The placeholders of a text in order, failing on what Compose can't express. */
+function placeholders(text: string, key: string): TextArgument[] {
   if (text.includes("$t(")) throw new Error(`"${key}" nests another text with $t()`);
   return [...text.matchAll(PLACEHOLDER)].map(([, name = "", formatter]) => {
     const formatterName = formatter?.split("(")[0]?.trim();
@@ -107,17 +130,24 @@ function placeholderNames(text: string, key: string): string[] {
         `"${key}" uses the formatter "${formatterName}"; only ${[...APP_FORMATTED].join(" and ")} are supported`,
       );
     }
-    return name;
+    return argumentOf(name, formatter);
   });
 }
 
-/** The English text's argument names in order: a plural's `other` form first, then the rest. */
-function argumentOrder(entry: Entry): string[] {
+/** The English text's arguments in order: a plural's `other` form first, then the rest. */
+function argumentsOf(entry: Entry): TextArgument[] {
   const forms = [...entry.forms].toSorted(
     ([a], [b]) => Number(b === "other") - Number(a === "other"),
   );
-  const names = forms.flatMap(([, text]) => placeholderNames(text, entry.key));
-  return [...new Set(names)];
+  const found = new Map<string, TextArgument>();
+  for (const argument of forms.flatMap(([, text]) => placeholders(text, entry.key))) {
+    if (!found.has(argument.name)) found.set(argument.name, argument);
+  }
+  return [...found.values()];
+}
+
+function argumentOrder(entry: Entry): string[] {
+  return argumentsOf(entry).map((argument) => argument.name);
 }
 
 /**
@@ -149,7 +179,7 @@ function escapeLiteral(text: string): string {
  * plural is `%N$s`, with the quantity passed to pluralStringResource separately.
  */
 function convertText(text: string, entry: Entry, order: readonly string[], key: string): string {
-  placeholderNames(text, key);
+  placeholders(text, key);
   let result = "";
   let position = 0;
   for (const match of text.matchAll(PLACEHOLDER)) {
@@ -217,6 +247,61 @@ export function convertLocales(locales: Locales): Record<MobileLanguage, string>
   return { en: render(english), pl: render(polish) };
 }
 
+/** A Kotlin string literal of [text]. */
+function kotlinString(text: string): string {
+  return `"${text.replaceAll(/[\\"$]/g, (character) => `\\${character}`)}"`;
+}
+
+/** Each format as the app's Kotlin `ArgumentFormat`, none for a plain argument. */
+const KOTLIN_FORMATS: Record<TextArgument["format"], (options: string) => string | undefined> = {
+  plain: () => undefined,
+  number: () => "ArgumentFormat.Number",
+  datetime: (options) => `ArgumentFormat.DateTime(${kotlinString(options)})`,
+};
+
+function kotlinArgument(argument: TextArgument): string {
+  const name = kotlinString(argument.name);
+  const format = KOTLIN_FORMATS[argument.format](argument.options ?? "");
+  return format === undefined ? `TextArgument(${name})` : `TextArgument(${name}, ${format})`;
+}
+
+const KOTLIN_MAX_LINE = 140;
+
+function kotlinEntry(name: string, textArguments: readonly TextArgument[]): string[] {
+  const values = textArguments.map(kotlinArgument);
+  const line = `        ${kotlinString(name)} to listOf(${values.join(", ")}),`;
+  if (line.length <= KOTLIN_MAX_LINE) return [line];
+  return [
+    `        ${kotlinString(name)} to`,
+    "            listOf(",
+    ...values.map((value) => `                ${value},`),
+    "            ),",
+  ];
+}
+
+/**
+ * The Kotlin source of `textArguments`: each English text's arguments in the order of its `%N$s`
+ * placeholders, by resource name, so the app fills a text whose arguments come by name, such as a
+ * notification's params. Texts without arguments are left out.
+ */
+export function convertArguments(locales: Locales): string {
+  const entries = [...entriesOf(locales.en)]
+    .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([name, entry]) => [name, argumentsOf(entry)] as const)
+    .filter(([, textArguments]) => textArguments.length > 0);
+  return [
+    "// Generated by `pnpm translations:mobile` from packages/translations/locales. Do not edit by hand.",
+    "package com.nothomealone.text",
+    "",
+    "/** The arguments of each text that has any, by resource name, in the order its placeholders number them. */",
+    "internal val textArguments: Map<String, List<TextArgument>> =",
+    "    mapOf(",
+    ...entries.flatMap(([name, textArguments]) => kotlinEntry(name, textArguments)),
+    "    )",
+    "",
+  ].join("\n");
+}
+
 const PACKAGE_ROOT = path.resolve(import.meta.dirname, "..");
 export const LOCALES_DIRECTORY = path.join(PACKAGE_ROOT, "locales");
 const RESOURCES_DIRECTORY = path.resolve(
@@ -229,6 +314,12 @@ export const OUTPUT_FILES: Readonly<Record<MobileLanguage, string>> = {
   en: path.join(RESOURCES_DIRECTORY, "values/strings.xml"),
   pl: path.join(RESOURCES_DIRECTORY, "values-pl/strings.xml"),
 };
+
+/** Where the texts' arguments, [convertArguments], are committed. */
+export const ARGUMENTS_FILE = path.resolve(
+  PACKAGE_ROOT,
+  "../../apps/mobile/shared/src/commonMain/kotlin/com/nothomealone/text/TextArguments.kt",
+);
 
 function isTexts(value: unknown): value is Texts {
   return (
@@ -265,11 +356,14 @@ export function loadLocales(directory = LOCALES_DIRECTORY): Locales {
 }
 
 function main(): void {
-  const documents = convertLocales(loadLocales());
+  const locales = loadLocales();
+  const documents = convertLocales(locales);
   for (const language of MOBILE_LANGUAGES) {
     mkdirSync(path.dirname(OUTPUT_FILES[language]), { recursive: true });
     writeFileSync(OUTPUT_FILES[language], documents[language]);
   }
+  mkdirSync(path.dirname(ARGUMENTS_FILE), { recursive: true });
+  writeFileSync(ARGUMENTS_FILE, convertArguments(locales));
 }
 
 if (import.meta.main) {

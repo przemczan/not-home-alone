@@ -195,11 +195,14 @@ const signInMethodSchema = z
   .enum(["password", "sso", "passkey"])
   .describe("How the member signed in: a password, an SSO provider or a passkey.");
 
-/** How a session started: as {@link signInMethodSchema}, or the native app swapping a one-time code. */
+/**
+ * How a session started: as {@link signInMethodSchema}, the native app swapping a one-time code, or
+ * the native app with a phone Google account.
+ */
 const sessionSignInMethodSchema = z
-  .enum(["password", "sso", "passkey", "app-code"])
+  .enum(["password", "sso", "passkey", "app-code", "google-account"])
   .describe(
-    "How the member signed in: a password, an SSO provider, a passkey, or the native app's one-time code.",
+    "How the member signed in: a password, an SSO provider, a passkey, the native app's one-time code, or the native app with a phone Google account.",
   );
 
 const ssoProviderIdSchema = z.string().describe("The SSO provider's id.");
@@ -279,7 +282,9 @@ export const auditEventSchemas = {
       method: sessionSignInMethodSchema
         .optional()
         .describe("How the member signed in; a password if left out."),
-      providerId: ssoProviderIdSchema.optional().describe("The SSO provider, for an SSO sign-in."),
+      providerId: ssoProviderIdSchema
+        .optional()
+        .describe("The SSO provider, for an SSO or phone Google account sign-in."),
     })
     .describe("The session the sign-in started."),
   "sign-in.failed": z
@@ -287,12 +292,14 @@ export const auditEventSchemas = {
       method: sessionSignInMethodSchema
         .optional()
         .describe("How the sign-in was tried; a password if left out."),
-      providerId: ssoProviderIdSchema.optional().describe("The SSO provider, for an SSO sign-in."),
+      providerId: ssoProviderIdSchema
+        .optional()
+        .describe("The SSO provider, for an SSO or phone Google account sign-in."),
       reason: z
         .enum(ssoSignInFailureReasons)
         .optional()
         .describe(
-          "Why an SSO sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow that was unknown, used or expired, or the provider's refusal or error.",
+          "Why an SSO or phone Google account sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow or nonce that was unknown, used or expired, or the provider's refusal or error.",
         ),
     })
     .describe("The failed sign-in; never what was typed, nor the provider's code or token."),

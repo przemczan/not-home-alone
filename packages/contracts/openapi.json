@@ -3153,6 +3153,305 @@
         }
       }
     },
+    "/api/v1/app-sign-in/google/nonce": {
+      "post": {
+        "operationId": "issueGoogleSignInNonce",
+        "description": "Issues a single-use nonce for signing the native app in with a phone Google account, which lasts 5 minutes. While the family doesn't offer it (`googleAccountSignIn` of `listEnabledSsoProviders` is false) it is `not-found`. Limited per address.",
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "A nonce to pass to the account picker; it lasts 5 minutes and is used up by one sign-in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "nonce": {
+                      "type": "string",
+                      "minLength": 16,
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9_-]+$",
+                      "description": "The server's single-use nonce for one phone Google account sign-in, base64url."
+                    }
+                  },
+                  "required": ["nonce"],
+                  "additionalProperties": false,
+                  "description": "A nonce to pass to the account picker; it lasts 5 minutes and is used up by one sign-in."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/app-sign-in/google": {
+      "post": {
+        "operationId": "signInWithGoogleAccount",
+        "description": "Signs the native app in with a phone Google account's ID token on a new own-device app session; sets no cookie. The token must be signed by Google for the publisher's Web client and carry the unused nonce, and its (issuer, subject) must be linked to a member through the family's enabled Google provider. Every failure is the same `sign-in-failed` and counts against the sign-in limits; a member who must confirm with a second factor is `second-factor-required` and signs in in the browser instead.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The phone Google account's ID token and the nonce it carries.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "idToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8192,
+                    "description": "The ID token Android's account picker answered for the publisher's Google Web client."
+                  },
+                  "nonce": {
+                    "type": "string",
+                    "minLength": 16,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9_-]+$",
+                    "description": "The nonce the token was asked for with."
+                  }
+                },
+                "required": ["idToken", "nonce"],
+                "additionalProperties": false,
+                "description": "The phone Google account's ID token and the nonce it carries."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The app is signed in on a new own-device session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string",
+                      "description": "The app session's bearer token, sent as `Authorization: Bearer <token>`; the server keeps only its hash, and it is never answered again."
+                    },
+                    "session": {
+                      "type": "object",
+                      "properties": {
+                        "signedIn": {
+                          "type": "boolean",
+                          "const": true,
+                          "description": "Always `true`: the caller is signed in."
+                        },
+                        "member": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member's id."
+                            },
+                            "username": {
+                              "type": "string",
+                              "description": "The member's username, in lowercase."
+                            },
+                            "displayName": {
+                              "type": "string",
+                              "description": "The name the family sees."
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": ["parent", "child"],
+                              "description": "A member's role: a Parent or a Child."
+                            },
+                            "isAdmin": {
+                              "type": "boolean",
+                              "description": "Whether the member is an admin; only a Parent may be one."
+                            },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": ["pl", "en"],
+                                  "description": "A UI language, as an ISO 639-1 code."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "The member's language; null means the instance's default language."
+                            },
+                            "colour": {
+                              "type": "string",
+                              "enum": [
+                                "red",
+                                "orange",
+                                "yellow",
+                                "green",
+                                "teal",
+                                "blue",
+                                "violet",
+                                "pink"
+                              ],
+                              "description": "The member's colour, on their avatar and, later, their calendar events."
+                            },
+                            "avatarUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                            },
+                            "passwordChangeRequired": {
+                              "type": "boolean",
+                              "description": "The member signed in with a one-time password and must set a new one before anything else."
+                            },
+                            "secondFactorEnrolmentRequired": {
+                              "type": "boolean",
+                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                            },
+                            "recoveryCodesRequired": {
+                              "type": "boolean",
+                              "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "username",
+                            "displayName",
+                            "role",
+                            "isAdmin",
+                            "language",
+                            "colour",
+                            "avatarUrl",
+                            "passwordChangeRequired",
+                            "secondFactorEnrolmentRequired",
+                            "recoveryCodesRequired"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The signed-in member."
+                        },
+                        "sharedDevice": {
+                          "type": "boolean",
+                          "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                        },
+                        "recentSignInUntil": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                        },
+                        "family": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                              "type": ["string", "null"]
+                            },
+                            "timeZone": {
+                              "type": "string",
+                              "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                            }
+                          },
+                          "required": ["name", "timeZone"],
+                          "additionalProperties": false,
+                          "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
+                        }
+                      },
+                      "required": [
+                        "signedIn",
+                        "member",
+                        "sharedDevice",
+                        "recentSignInUntil",
+                        "family"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The caller is signed in."
+                    }
+                  },
+                  "required": ["token", "session"],
+                  "additionalProperties": false,
+                  "description": "The app is signed in on a new own-device session."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/sign-in-methods": {
       "get": {
         "operationId": "getOwnSignInMethods",
@@ -5495,6 +5794,10 @@
                         "description": "An enabled SSO provider."
                       },
                       "description": "Oldest first."
+                    },
+                    "googleAccountSignIn": {
+                      "description": "Whether the native app may sign in with a phone Google account (`signInWithGoogleAccount`): the publisher's Google client is set and a Google provider is enabled. A server older than it leaves it out, which means no.",
+                      "type": "boolean"
                     }
                   },
                   "required": ["providers"],
@@ -13630,10 +13933,16 @@
                                   "method": {
                                     "description": "How the member signed in; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso", "passkey", "app-code"]
+                                    "enum": [
+                                      "password",
+                                      "sso",
+                                      "passkey",
+                                      "app-code",
+                                      "google-account"
+                                    ]
                                   },
                                   "providerId": {
-                                    "description": "The SSO provider, for an SSO sign-in.",
+                                    "description": "The SSO provider, for an SSO or phone Google account sign-in.",
                                     "type": "string"
                                   }
                                 },
@@ -13711,14 +14020,20 @@
                                   "method": {
                                     "description": "How the sign-in was tried; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso", "passkey", "app-code"]
+                                    "enum": [
+                                      "password",
+                                      "sso",
+                                      "passkey",
+                                      "app-code",
+                                      "google-account"
+                                    ]
                                   },
                                   "providerId": {
-                                    "description": "The SSO provider, for an SSO sign-in.",
+                                    "description": "The SSO provider, for an SSO or phone Google account sign-in.",
                                     "type": "string"
                                   },
                                   "reason": {
-                                    "description": "Why an SSO sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow that was unknown, used or expired, or the provider's refusal or error.",
+                                    "description": "Why an SSO or phone Google account sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow or nonce that was unknown, used or expired, or the provider's refusal or error.",
                                     "type": "string",
                                     "enum": [
                                       "unknown-identity",
@@ -17645,10 +17960,16 @@
                                   "method": {
                                     "description": "How the member signed in; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso", "passkey", "app-code"]
+                                    "enum": [
+                                      "password",
+                                      "sso",
+                                      "passkey",
+                                      "app-code",
+                                      "google-account"
+                                    ]
                                   },
                                   "providerId": {
-                                    "description": "The SSO provider, for an SSO sign-in.",
+                                    "description": "The SSO provider, for an SSO or phone Google account sign-in.",
                                     "type": "string"
                                   }
                                 },
@@ -17726,14 +18047,20 @@
                                   "method": {
                                     "description": "How the sign-in was tried; a password if left out.",
                                     "type": "string",
-                                    "enum": ["password", "sso", "passkey", "app-code"]
+                                    "enum": [
+                                      "password",
+                                      "sso",
+                                      "passkey",
+                                      "app-code",
+                                      "google-account"
+                                    ]
                                   },
                                   "providerId": {
-                                    "description": "The SSO provider, for an SSO sign-in.",
+                                    "description": "The SSO provider, for an SSO or phone Google account sign-in.",
                                     "type": "string"
                                   },
                                   "reason": {
-                                    "description": "Why an SSO sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow that was unknown, used or expired, or the provider's refusal or error.",
+                                    "description": "Why an SSO or phone Google account sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow or nonce that was unknown, used or expired, or the provider's refusal or error.",
                                     "type": "string",
                                     "enum": [
                                       "unknown-identity",

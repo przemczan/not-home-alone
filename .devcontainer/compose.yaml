@@ -9,11 +9,32 @@ services:
     # The gradle-home volume may hold a gradle.properties an earlier definition wrote (-Xmx1700M,
     # 600 MB metaspace, which crashed the Kotlin compile). Removing it on start lets
     # apps/mobile/gradle.properties apply.
+    #
+    # repo.maven.apache.org answers 429 to this workstation's address for good, so an init script
+    # sends Maven Central requests to Google's mirror of it (the same artifacts, no rate limit).
     command:
       - sh
       - -c
       - |
         rm -f /root/.gradle/gradle.properties
+        mkdir -p /root/.gradle/init.d
+        cat > /root/.gradle/init.d/maven-central-mirror.gradle <<'EOF'
+        def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+        def centralHosts = ['repo.maven.apache.org', 'repo1.maven.org']
+        def useMirror = { repository ->
+          if (repository instanceof MavenArtifactRepository && repository.url.host in centralHosts) {
+            repository.url = mirrorUrl
+          }
+        }
+        beforeSettings { settings ->
+          settings.pluginManagement.repositories.all(useMirror)
+          settings.dependencyResolutionManagement.repositories.all(useMirror)
+        }
+        allprojects { project ->
+          project.buildscript.repositories.all(useMirror)
+          project.repositories.all(useMirror)
+        }
+        EOF
         exec sleep infinity
     volumes:
       # Keeps downloaded Gradle distributions and dependencies between runs.

@@ -1,5 +1,6 @@
 plugins {
     // Loaded once here, so the modules share one classloader for each plugin.
+    alias(libs.plugins.aboutLibrariesAndroid) apply false
     alias(libs.plugins.androidApplication) apply false
     alias(libs.plugins.androidKotlinMultiplatformLibrary) apply false
     alias(libs.plugins.androidxRoom3) apply false

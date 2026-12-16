@@ -446,3 +446,25 @@ export const appSignInCodes = sqliteTable(
   },
   (table) => [index("app_sign_in_codes_family_expires_idx").on(table.familyId, table.expiresAt)],
 );
+
+/**
+ * docs/accounts-and-access/decisions/0026-phone-google-account-sign-in.md: a nonce the native app
+ * passed to Android's account picker, which one Google account sign-in uses up. 5 minutes; a used
+ * row stays until the hourly sweep, so a second sign-in with it finds it used.
+ */
+export const googleSignInNonces = sqliteTable(
+  "google_sign_in_nonces",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The SHA-256 of the nonce; the nonce itself is only in the app and Google's ID token. */
+    nonceHash: blob("nonce_hash", { mode: "buffer" }).notNull().unique(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("google_sign_in_nonces_family_expires_idx").on(table.familyId, table.expiresAt),
+  ],
+);

@@ -1,0 +1,106 @@
+package com.nothomealone.modules
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavGraphBuilder
+import com.nothomealone.links.AppLink
+import com.nothomealone.links.LinkRouter
+import com.nothomealone.live.InvalidatesOnLiveEvents
+import com.nothomealone.shell.ShellNavigator
+import kotlinx.coroutines.flow.Flow
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
+
+/**
+ * One of the server's modules in the app (docs/mobile-app/decisions/0009 and 0013). Each module registers
+ * its own in Koin, `single { … } bind ModuleEntry::class`, and plugs into the shell without changing it:
+ * its tab, its screens, the live events it listens to and what they invalidate, its count, its Today
+ * card and its banner. The shell shows a module only while it is on with a permission other than none.
+ *
+ * Until a module has screens in the app, a [ComingSoonModule] stands in for it, registered on its own line
+ * in [placeholderModules]. The shell keeps one entry per [key], and an entry that isn't a
+ * [com.nothomealone.shell.Placeholder] wins, so a module's Task registers its real entry and deletes its
+ * placeholder's line; nothing else in the shell changes. Each placeholder has its own root route, so the
+ * real entry brings its own.
+ *
+ * The shell tells which module a back stack entry belongs to by the destinations [graph] adds, for
+ * [ModulesOnBackStack]; a module's root route is only ever a tab root, never pushed.
+ */
+interface ModuleEntry : InvalidatesOnLiveEvents {
+    /** The server's module key, such as `shopping-list` ([ModuleKeys]). */
+    val key: String
+
+    val tab: ModuleTab
+
+    /** The route of the module's root screen, its tab root, which [graph] adds. */
+    val rootRoute: Any
+
+    /** Adds the module's screens, its root among them, to the shell's graph. */
+    fun NavGraphBuilder.graph(navigator: ShellNavigator)
+
+    /** The live event types the socket subscribes to while one of the module's screens is on a back stack. */
+    val liveEvents: Set<String> get() = emptySet()
+
+    /**
+     * The count on the module's tab or More row, such as unread messages; null for none. Made once, not in a
+     * getter, as the bar collects it again whenever it gets a new flow.
+     */
+    val unreadCount: Flow<Int>? get() = null
+
+    /** The module's card on Today (design 3.1); null for none. */
+    val todayCard: TodayCard? get() = null
+
+    /** The module's banner under every tab root's top bar, after the shell's own; null for none. */
+    val banner: ShellBanner? get() = null
+
+    /**
+     * The web path the module's pages are under, `/<key>` by default, as the web app has them. A link under
+     * it, such as a notification's, opens in the module ([LinkRouter]); a placeholder's opens on the web.
+     */
+    val webPath: String get() = "/$key"
+
+    /**
+     * The screen that opens [link], a path under [webPath], such as a task's for `/tasks/t1`; it is pushed over
+     * the current tab, so back returns to where the link was. Null, the default, opens the module's root at its
+     * tab, as for a page the module has no screen of its own for.
+     */
+    fun routeForLink(link: AppLink): Any? = null
+}
+
+/** Where a module's destination sits (docs/mobile-app/decisions/0013): a tab of its own, or a row of More. */
+enum class TabPlace { Bar, More }
+
+/**
+ * A module's destination in the shell: its [label] and [icon], and its place, ordered by [order] within
+ * it. [moreSupporting] is its More row's second line for a count, such as "{{count}} due today".
+ */
+data class ModuleTab(
+    val label: StringResource,
+    val icon: DrawableResource,
+    val place: TabPlace,
+    val order: Int,
+    val moreSupporting: (@Composable (count: Int) -> String)? = null,
+)
+
+/** A module's card on Today; it draws nothing when the module has nothing for today. */
+interface TodayCard {
+    @Composable
+    fun Content(navigator: ShellNavigator)
+}
+
+/**
+ * A module's banner under the tab roots' top bars, such as the shopping list's "Sending 3 changes…"; it
+ * draws nothing while the module has nothing to say.
+ */
+interface ShellBanner {
+    @Composable
+    fun Content()
+}
+
+/** The server's module keys the app knows. */
+object ModuleKeys {
+    const val SHOPPING_LIST = "shopping-list"
+    const val CALENDAR = "calendar"
+    const val CHAT = "chat"
+    const val TASKS = "tasks"
+    const val NOTES = "notes"
+}

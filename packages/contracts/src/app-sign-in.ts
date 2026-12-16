@@ -13,10 +13,12 @@ import { defineRoute } from "./route.ts";
  * The app links the server may send a one-time code to, matched exactly. They must match the link
  * the app is built with, so they are fixed here, never an operator's setting: the app's
  * `nha.appSignInRedirectUri` Gradle property must be one of them, which `app-sign-in-link.test.ts`
- * checks (docs/mobile-app/decisions/0022-sign-in-link-on-the-publishers-domain.md).
+ * checks. The link is on the app's own private-use scheme (RFC 8252 §7.1), its application ID, so
+ * it opens the app from any server with no domain to verify
+ * (docs/mobile-app/decisions/0023-sign-in-link-on-the-apps-own-scheme.md).
  */
 export const appSignInRedirectUris: readonly string[] = [
-  "https://notnullsoft.pl/nothomealone/app-sign-in",
+  "com.notnullsoft.nothomealone:/app-sign-in",
 ];
 
 /** The only PKCE method accepted (RFC 7636): `plain` would let whoever sees the link swap the code. */
@@ -103,6 +105,46 @@ export const appSessionSchema = z
   .describe("The app is signed in on a new own-device session.");
 export type AppSession = z.infer<typeof appSessionSchema>;
 
+/**
+ * The publisher's Google Web client ID: the one audience the server accepts a phone Google account's
+ * ID token for, and the `serverClientId` the Play build asks Android's account picker with
+ * (docs/accounts-and-access/decisions/0026-phone-google-account-sign-in.md). It must equal the
+ * app's `nha.googleServerClientId` Gradle property, which `app-sign-in-link.test.ts` checks. Empty
+ * turns phone Google account sign-in off on both sides; apps/mobile/google-sign-in/README.md says
+ * how to create the client.
+ */
+export const publisherGoogleServerClientId: string = "";
+
+export const googleSignInNonceSchema = z
+  .string()
+  .min(16)
+  .max(128)
+  .regex(base64UrlPattern)
+  .describe("The server's single-use nonce for one phone Google account sign-in, base64url.");
+
+export const googleIdTokenSchema = z
+  .string()
+  .min(1)
+  .max(8192)
+  .describe(
+    "The ID token Android's account picker answered for the publisher's Google Web client.",
+  );
+
+export const issuedGoogleSignInNonceSchema = z
+  .strictObject({ nonce: googleSignInNonceSchema })
+  .describe(
+    "A nonce to pass to the account picker; it lasts 5 minutes and is used up by one sign-in.",
+  );
+export type IssuedGoogleSignInNonce = z.infer<typeof issuedGoogleSignInNonceSchema>;
+
+export const signInWithGoogleAccountSchema = z
+  .strictObject({
+    idToken: googleIdTokenSchema,
+    nonce: googleSignInNonceSchema.describe("The nonce the token was asked for with."),
+  })
+  .describe("The phone Google account's ID token and the nonce it carries.");
+export type SignInWithGoogleAccount = z.infer<typeof signInWithGoogleAccountSchema>;
+
 export const appSignInRoutes = {
   issueAppSignInCode: defineRoute({
     method: "post",
@@ -122,6 +164,25 @@ export const appSignInRoutes = {
       "Swaps a one-time code and its PKCE verifier for a bearer token on a new own-device app session; sets no cookie. An unknown, expired or used code, a wrong verifier or another link are all `app-sign-in-code-invalid` and count as failed sign-ins from the address; a used code also ends the session it started.",
     access: "public",
     request: { body: exchangeAppSignInCodeSchema },
+    responses: { 200: appSessionSchema },
+  }),
+  issueGoogleSignInNonce: defineRoute({
+    method: "post",
+    path: "/api/v1/app-sign-in/google/nonce",
+    operationId: "issueGoogleSignInNonce",
+    description:
+      "Issues a single-use nonce for signing the native app in with a phone Google account, which lasts 5 minutes. While the family doesn't offer it (`googleAccountSignIn` of `listEnabledSsoProviders` is false) it is `not-found`. Limited per address.",
+    access: "public",
+    responses: { 200: issuedGoogleSignInNonceSchema },
+  }),
+  signInWithGoogleAccount: defineRoute({
+    method: "post",
+    path: "/api/v1/app-sign-in/google",
+    operationId: "signInWithGoogleAccount",
+    description:
+      "Signs the native app in with a phone Google account's ID token on a new own-device app session; sets no cookie. The token must be signed by Google for the publisher's Web client and carry the unused nonce, and its (issuer, subject) must be linked to a member through the family's enabled Google provider. Every failure is the same `sign-in-failed` and counts against the sign-in limits; a member who must confirm with a second factor is `second-factor-required` and signs in in the browser instead.",
+    access: "public",
+    request: { body: signInWithGoogleAccountSchema },
     responses: { 200: appSessionSchema },
   }),
 } as const;

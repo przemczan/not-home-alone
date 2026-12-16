@@ -32,6 +32,7 @@ see and do through roles and permissions.
 - [0023-integration-session.md](decisions/0023-integration-session.md): an integration session has a name, its own permissions and a token, built later.
 - [0024-server-commands-in-audit-log.md](decisions/0024-server-commands-in-audit-log.md): `reset-admin` and `setup-link` are in the audit log; other admins are alerted.
 - [0025-member-time-zone.md](decisions/0025-member-time-zone.md): a member may set their own time zone in their profile; without one it is the family's.
+- [0026-phone-google-account-sign-in.md](decisions/0026-phone-google-account-sign-in.md): the Play build also signs in with the phone's Google account, against one fixed audience, the publisher's Google Web client.
 
 ## Research
 

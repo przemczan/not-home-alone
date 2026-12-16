@@ -5,26 +5,43 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.version.VersionGate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
 /** Where the sign-in on a confirmed server stands. */
 enum class SignInStep {
-    /** Design 1.3: the server's card and "Sign in in your browser"; also while the browser is open. */
+    /**
+     * Design 1.3: the server's card, "Continue with Google" when offered and "Sign in in your browser";
+     * also while the browser or the account picker is open.
+     */
     Ready,
 
-    /** Design 1.5: the code came back and is being swapped. */
+    /** Design 1.5: the code came back, or an account was picked, and is being swapped. */
     Finishing,
 
     /** Design 1.6: the same words whatever went wrong. */
     Failed,
+}
+
+/** A line design 1.3 shows after "Continue with Google" didn't sign in. */
+enum class SignInNotice {
+    /** The account needs a second factor; the browser sign-in opens for it. */
+    SecondFactorRequired,
+
+    /** The phone has no Google account to pick. */
+    NoGoogleAccount,
 }
 
 data class SignInUiState(
@@ -32,11 +49,15 @@ data class SignInUiState(
     /** The server's release from `/api/meta`, null until a check answered. */
     val release: String?,
     val step: SignInStep,
+    /** Whether 1.3 offers "Continue with Google": this build can, and the server allows it. */
+    val googleAccountSignIn: Boolean = false,
+    val notice: SignInNotice? = null,
 )
 
 /**
  * Design 1.3 to 1.6: opens the server's `/app-sign-in` in the browser with a new PKCE pair, reads the
- * code the app link brings back, and swaps it (accounts-and-access 0016, architecture 0007).
+ * code the app link brings back, and swaps it (accounts-and-access 0016, architecture 0007). On the Play
+ * build, "Continue with Google" signs in with the phone's Google account instead, when the server offers it.
  */
 class SignInViewModel(
     private val savedState: SavedStateHandle,
@@ -47,12 +68,22 @@ class SignInViewModel(
     private val versionGate: VersionGate,
 ) : ViewModel() {
     private val step = MutableStateFlow(SignInStep.Ready)
+    private val notice = MutableStateFlow<SignInNotice?>(null)
     private var finishing: Job? = null
+
+    /** Whether the server to sign in to offers "Continue with Google", asked once per server; no until it answers. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val googleAccountSignIn: Flow<Boolean> =
+        authRepository.session
+            .map { (it as? SessionState.SignedOut)?.server }
+            .distinctUntilChanged()
+            .mapLatest { server -> server != null && authRepository.offersGoogleAccountSignIn(server) }
+            .onStart { emit(false) }
 
     /** Null once the session has no server to sign in to, as the app then shows design 1.1 instead. */
     val uiState: StateFlow<SignInUiState?> =
-        combine(authRepository.session, versionGate.meta, step) { session, meta, step ->
-            (session as? SessionState.SignedOut)?.let { SignInUiState(it.server, meta?.release, step) }
+        combine(authRepository.session, versionGate.meta, step, googleAccountSignIn, notice) { session, meta, step, google, notice ->
+            (session as? SessionState.SignedOut)?.let { SignInUiState(it.server, meta?.release, step, google, notice) }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
@@ -62,10 +93,49 @@ class SignInViewModel(
     /** "Sign in in your browser" and "Try again": a new PKCE pair and `state` each time. */
     fun onSignIn() {
         val server = signedOutServer() ?: return
+        notice.value = null
         val started = appSignIn.start(server)
         pending = started.pending
         step.value = SignInStep.Ready
         if (!browserLauncher.openInTab(started.browserUrl)) step.value = SignInStep.Failed
+    }
+
+    /**
+     * "Continue with Google": the account picker, then design 1.5 while the token is swapped. Closing the
+     * picker returns to 1.3 as it was; an account that needs a second factor goes on in the browser.
+     */
+    fun onSignInWithGoogle() {
+        val server = signedOutServer() ?: return
+        if (finishing?.isActive == true) return
+        notice.value = null
+        pending = null
+        step.value = SignInStep.Ready
+        finishing =
+            viewModelScope.launch {
+                val result =
+                    authRepository.signInWithGoogleAccount(server, onAccountChosen = { step.value = SignInStep.Finishing })
+                when (result) {
+                    GoogleAccountSignInResult.SignedIn -> {}
+
+                    GoogleAccountSignInResult.Cancelled -> {
+                        step.value = SignInStep.Ready
+                    }
+
+                    GoogleAccountSignInResult.NoAccount -> {
+                        step.value = SignInStep.Ready
+                        notice.value = SignInNotice.NoGoogleAccount
+                    }
+
+                    GoogleAccountSignInResult.SecondFactorRequired -> {
+                        onSignIn()
+                        notice.value = SignInNotice.SecondFactorRequired
+                    }
+
+                    GoogleAccountSignInResult.Failed -> {
+                        step.value = SignInStep.Failed
+                    }
+                }
+            }
     }
 
     /** System back on design 1.5: stops the swap and returns to 1.3. */
@@ -78,7 +148,10 @@ class SignInViewModel(
 
     /** "Change", "Change server", and system back on 1.3 and 1.6: back to design 1.1. */
     fun onChangeServer() {
+        finishing?.cancel()
+        finishing = null
         pending = null
+        notice.value = null
         step.value = SignInStep.Ready
         viewModelScope.launch {
             authRepository.changeServer()
@@ -92,6 +165,7 @@ class SignInViewModel(
         appLinkInbox.markHandled()
         val sentFor = pending ?: return
         pending = null
+        notice.value = null
         val server = signedOutServer()
         val returned = appSignIn.readReturn(uri, sentFor)
         if (returned !is SignInReturn.Code || server == null || server.host != sentFor.serverHost) {

@@ -260,6 +260,9 @@ importers:
       i18next:
         specifier: 27.2.11
         version: 27.2.11(typescript@7.0.2)
+      jose:
+        specifier: 6.3.1
+        version: 6.3.1
       openid-client:
         specifier: 6.9.1
         version: 6.9.1

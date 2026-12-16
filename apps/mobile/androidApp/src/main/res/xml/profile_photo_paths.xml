@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Where the camera app may write a profile photo: only this cache folder, shared by a one-off URI. -->
+<paths>
+    <cache-path name="profile_photos" path="profile-photos/" />
+</paths>

@@ -38,6 +38,19 @@ export interface SsoProvider {
   readonly updatedAt: Date;
 }
 
+/**
+ * The provider a phone Google account signs the native app in through
+ * (docs/accounts-and-access/decisions/0026-phone-google-account-sign-in.md): the family's enabled
+ * Google provider, while the publisher's Google client is set; null while it isn't offered.
+ */
+export function googleAccountSignInProvider(
+  providers: readonly SsoProvider[],
+  googleServerClientId: string,
+): SsoProvider | null {
+  if (googleServerClientId === "") return null;
+  return providers.find((provider) => provider.kind === "google" && provider.enabled) ?? null;
+}
+
 /** A member's sign-in with a provider: its (issuer, subject) alone matches a sign-in. */
 export interface SsoLink {
   readonly id: string;

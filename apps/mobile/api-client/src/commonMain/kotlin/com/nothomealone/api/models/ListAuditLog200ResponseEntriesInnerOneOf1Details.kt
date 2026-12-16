@@ -32,8 +32,8 @@ import kotlinx.serialization.encoding.*
  * The failed sign-in; never what was typed, nor the provider's code or token.
  *
  * @param method How the sign-in was tried; a password if left out.
- * @param providerId The SSO provider, for an SSO sign-in.
- * @param reason Why an SSO sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow that was unknown, used or expired, or the provider's refusal or error.
+ * @param providerId The SSO provider, for an SSO or phone Google account sign-in.
+ * @param reason Why an SSO or phone Google account sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow or nonce that was unknown, used or expired, or the provider's refusal or error.
  */
 @Serializable
 
@@ -42,10 +42,10 @@ data class ListAuditLog200ResponseEntriesInnerOneOf1Details (
     /* How the sign-in was tried; a password if left out. */
     @SerialName(value = "method") val method: ListAuditLog200ResponseEntriesInnerOneOf1Details.Method? = null,
 
-    /* The SSO provider, for an SSO sign-in. */
+    /* The SSO provider, for an SSO or phone Google account sign-in. */
     @SerialName(value = "providerId") val providerId: kotlin.String? = null,
 
-    /* Why an SSO sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow that was unknown, used or expired, or the provider's refusal or error. */
+    /* Why an SSO or phone Google account sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow or nonce that was unknown, used or expired, or the provider's refusal or error. */
     @SerialName(value = "reason") val reason: ListAuditLog200ResponseEntriesInnerOneOf1Details.Reason? = null
 
 ) {
@@ -53,18 +53,19 @@ data class ListAuditLog200ResponseEntriesInnerOneOf1Details (
     /**
      * How the sign-in was tried; a password if left out.
      *
-     * Values: password,sso,passkey,appMinusCode
+     * Values: password,sso,passkey,appMinusCode,googleMinusAccount
      */
     @Serializable
     enum class Method(val value: kotlin.String) {
         @SerialName(value = "password") password("password"),
         @SerialName(value = "sso") sso("sso"),
         @SerialName(value = "passkey") passkey("passkey"),
-        @SerialName(value = "app-code") appMinusCode("app-code");
+        @SerialName(value = "app-code") appMinusCode("app-code"),
+        @SerialName(value = "google-account") googleMinusAccount("google-account");
         override fun toString(): kotlin.String = value
     }
     /**
-     * Why an SSO sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow that was unknown, used or expired, or the provider's refusal or error.
+     * Why an SSO or phone Google account sign-in failed, which the caller is never told: an identity linked to no member, a disabled provider or member, a flow or nonce that was unknown, used or expired, or the provider's refusal or error.
      *
      * Values: unknownMinusIdentity,providerMinusDisabled,memberMinusDisabled,flowMinusInvalid,providerMinusError
      */

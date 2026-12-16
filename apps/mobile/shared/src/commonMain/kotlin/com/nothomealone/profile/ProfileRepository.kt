@@ -1,0 +1,155 @@
+package com.nothomealone.profile
+
+import com.nothomealone.api.models.GetOwnProfile200Response
+import com.nothomealone.api.models.SetOwnAvatarRequest
+import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.MemberRole
+import com.nothomealone.auth.SessionState
+import com.nothomealone.data.api.NotSignedInException
+import com.nothomealone.data.api.SignedInApi
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.QueryCache
+import com.nothomealone.data.upload.TusClient
+import io.ktor.client.HttpClient
+import io.ktor.client.request.patch
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.utils.io.ByteReadChannel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * The member's own profile (accounts-and-access 0013): loading it, its changes and its photo. Every change
+ * loads the profile again, and the session's copy too, so the shell's avatar, name and language follow.
+ */
+interface ProfileRepository {
+    /** The profile with the family's zone, loaded again on [refresh] and after every change. */
+    val profile: Flow<LoadState<Profile>>
+
+    suspend fun refresh()
+
+    suspend fun change(change: ProfileChange)
+
+    /** Uploads [jpeg] via tus and makes it the avatar; a refusal is the `avatar-unusable` problem. */
+    suspend fun setPhoto(jpeg: ByteArray)
+
+    suspend fun removePhoto()
+}
+
+class ApiProfileRepository(
+    private val queryCache: QueryCache,
+    private val signedInApi: SignedInApi,
+    private val httpClient: HttpClient,
+    private val tusClient: TusClient,
+    private val authRepository: AuthRepository,
+) : ProfileRepository {
+    // Made once, so the screen collecting it again on recomposition doesn't load again after an error.
+    override val profile: Flow<LoadState<Profile>> = queryCache.observe(ProfileQueries.PROFILE) { load() }
+
+    override suspend fun refresh() = queryCache.refresh(ProfileQueries.PROFILE)
+
+    override suspend fun change(change: ProfileChange) {
+        // By hand, not the generated request: it leaves nulls out, and null is how a field goes back to the default.
+        httpClient.patch(serverOrigin() + PROFILE_PATH) {
+            contentType(ContentType.Application.Json)
+            setBody(change.toJson())
+        }
+        changed()
+    }
+
+    override suspend fun setPhoto(jpeg: ByteArray) {
+        // An avatar is small: one request, and a failed upload starts again from zero.
+        val upload = tusClient.create(length = jpeg.size.toLong(), fileName = PHOTO_FILE_NAME, fileType = PHOTO_FILE_TYPE)
+        val fileId =
+            try {
+                tusClient.append(upload.location, ByteReadChannel(jpeg))
+            } catch (exception: Exception) {
+                if (exception !is CancellationException) runCatching { tusClient.cancel(upload.location) }
+                throw exception
+            }
+        signedInApi.api().setOwnAvatar(SetOwnAvatarRequest(fileId))
+        changed()
+    }
+
+    override suspend fun removePhoto() {
+        signedInApi.api().removeOwnAvatar()
+        changed()
+    }
+
+    private suspend fun load(): Profile {
+        val api = signedInApi.api()
+        val profile = api.getOwnProfile().body()
+        val familyTimeZone = api.getFamilySettings().body().timeZone
+        return profile.toProfile(familyTimeZone)
+    }
+
+    private suspend fun changed() {
+        queryCache.invalidate(ProfileQueries.PROFILE)
+        authRepository.refreshProfile()
+    }
+
+    private fun serverOrigin(): String =
+        (authRepository.session.value as? SessionState.SignedIn ?: throw NotSignedInException()).server.origin
+
+    private companion object {
+        const val PROFILE_PATH = "/api/v1/account/profile"
+        const val PHOTO_FILE_NAME = "avatar.jpg"
+        const val PHOTO_FILE_TYPE = "image/jpeg"
+    }
+}
+
+object ProfileQueries {
+    const val PROFILE = "profile"
+}
+
+internal fun ProfileChange.toJson(): JsonObject =
+    buildJsonObject {
+        when (val change = this@toJson) {
+            is ProfileChange.NameAndColour -> {
+                put("displayName", change.displayName)
+                put("colour", change.colour)
+            }
+
+            is ProfileChange.Language -> {
+                put("language", change.language)
+            }
+
+            is ProfileChange.TimeZone -> {
+                put("timeZone", change.timeZone)
+            }
+
+            is ProfileChange.BirthdayChange -> {
+                val birthday = change.birthday
+                if (birthday == null) {
+                    put("birthday", JsonNull)
+                } else {
+                    put(
+                        "birthday",
+                        buildJsonObject {
+                            put("day", birthday.day)
+                            put("month", birthday.month)
+                            birthday.year?.let { put("year", it) }
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+private fun GetOwnProfile200Response.toProfile(familyTimeZone: String): Profile =
+    Profile(
+        displayName = displayName,
+        colour = colour.value,
+        avatarUrl = avatarUrl,
+        email = email,
+        language = language?.value,
+        timeZone = timeZone,
+        familyTimeZone = familyTimeZone,
+        birthday = birthday?.let { Birthday(day = it.day, month = it.month, year = it.year) },
+        role = if (role == GetOwnProfile200Response.Role.parent) MemberRole.Parent else MemberRole.Child,
+    )

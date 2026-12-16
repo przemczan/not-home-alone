@@ -1,10 +1,12 @@
 package com.nothomealone.auth
 
-/** `GET /api/v1/session`'s answer for a signed-in parent named Anna of the Nowak family. */
-fun signedInSessionJson(id: String = "m1") =
-    """
+/** `GET /api/v1/session`'s answer for a signed-in parent named Anna of the Nowak family, an admin unless [isAdmin] says not. */
+fun signedInSessionJson(
+    id: String = "m1",
+    isAdmin: Boolean = true,
+) = """
     {"signedIn":true,
-     "member":{"id":"$id","username":"anna","displayName":"Anna","role":"parent","isAdmin":true,"language":"pl",
+     "member":{"id":"$id","username":"anna","displayName":"Anna","role":"parent","isAdmin":$isAdmin,"language":"pl",
        "colour":"blue","avatarUrl":null,"passwordChangeRequired":false,"secondFactorEnrolmentRequired":false,
        "recoveryCodesRequired":false},
      "sharedDevice":false,"recentSignInUntil":"2026-12-16T10:00:00Z",
