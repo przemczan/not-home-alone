@@ -90,20 +90,29 @@ data class PinMark(
     val at: Instant,
 )
 
-/** A file sent with a message; the files Task draws it in the bubble's attachment slot. */
+/**
+ * A file sent with a message, which its bubble shows (design 7.2) and the image viewer opens (7.7). Its
+ * addresses are whole URLs on the signed-in server.
+ */
 data class MessageFile(
     val id: String,
     val name: String,
     val mediaType: String,
+    /** In bytes. */
     val size: Int,
     val kind: MessageFileKind,
+    /** The original, as sent, without metadata for an image or a video (docs/chat/decisions/0004). */
     val url: String,
+    /** An image's or a video poster's copy of at most 400 px; null when the server made none. */
     val thumbnailUrl: String?,
+    /** Its copy of at most 1600 px, which the viewer shows; null when the server made none. */
     val displayUrl: String?,
+    /** The image's or poster's upright size in px, when known. */
     val width: Int?,
     val height: Int?,
 )
 
+/** How a file shows: an image or a video with copies as a picture, anything else as a row that downloads it. */
 enum class MessageFileKind { Image, Video, Audio, File }
 
 data class Message(

@@ -20,6 +20,7 @@ import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.plainMessageText
+import com.nothomealone.chat.upload.Upload
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_composer_attach
 import com.nothomealone.resources.chat_composer_cancel_edit
@@ -42,12 +43,17 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The composer under a conversation (design 7.2, 7.4): the paperclip, the [MentionInput] ("Message
- * {name}") and Send, filled, off while the text is blank. Above them, the draft's reply strip, "Replying
+ * {name}") and Send, filled, off while there is nothing to send. Above them, the draft's reply strip, "Replying
  * to {name}" over the start of their message, or its edit strip, "Edit the message" over the text as it
  * was; the strip's X calls [onCancelReply] or [onCancelEdit], and the text typed stays.
  *
- * The paperclip calls [onAttach]; without it, until the files Task gives one, it is shown but off. The
- * screen pads the composer for the keyboard and the navigation bar.
+ * Files picked for the message show in the [UploadTray] above it all ([uploads], design 7.5): Send stays
+ * off until every one is uploaded, and while [filesComing] are still copied in, and is on with files and
+ * no text. While editing there is no tray, as an
+ * edit carries no files; the files wait for the next message.
+ *
+ * The paperclip calls [onAttach]; without it, while editing or with the tray full, it is shown but off.
+ * The screen pads the composer for the keyboard and the navigation bar.
  */
 @Composable
 fun Composer(
@@ -61,6 +67,11 @@ fun Composer(
     onCancelEdit: () -> Unit,
     modifier: Modifier = Modifier,
     onAttach: (() -> Unit)? = null,
+    uploads: List<Upload> = emptyList(),
+    filesComing: Boolean = false,
+    maxFileSize: Long? = null,
+    onRetryUpload: (uploadId: String) -> Unit = {},
+    onRemoveUpload: (uploadId: String) -> Unit = {},
 ) {
     val colors = NhaTheme.colors
     val border = colors.border
@@ -74,6 +85,16 @@ fun Composer(
     ) {
         val editing = draft.editing
         val replyTo = draft.replyTo
+        val tray = if (editing != null) emptyList() else uploads
+        if (tray.isNotEmpty()) {
+            UploadTray(
+                uploads = tray,
+                maxFileSize = maxFileSize,
+                onRetry = onRetryUpload,
+                onRemove = onRemoveUpload,
+                modifier = Modifier.padding(horizontal = NhaSpacing.space1).padding(bottom = NhaSpacing.space2),
+            )
+        }
         when {
             editing != null -> {
                 ComposerStrip(
@@ -99,6 +120,7 @@ fun Composer(
             candidates = candidates,
             onValueChange = onValueChange,
             onSend = onSend,
+            sendEnabled = draft.canSendWith(tray, filesComing),
             onAttach = onAttach,
         )
     }
@@ -111,6 +133,7 @@ private fun ComposerRow(
     candidates: List<ChatMember>,
     onValueChange: (MentionValue) -> Unit,
     onSend: () -> Unit,
+    sendEnabled: Boolean,
     onAttach: (() -> Unit)?,
 ) {
     Row(
@@ -136,7 +159,7 @@ private fun ComposerRow(
             icon = Res.drawable.ic_send,
             contentDescription = stringResource(Res.string.chat_composer_send),
             onClick = onSend,
-            enabled = !value.isBlank,
+            enabled = sendEnabled,
             filled = true,
         )
     }

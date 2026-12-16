@@ -130,6 +130,16 @@
     "hint": "Enter sends · Shift+Enter starts a new line",
     "cancelEdit": "Cancel editing"
   },
+  "attach": {
+    "camera": "Camera",
+    "cameraHint": "Take a photo or a video",
+    "media": "Photos and videos",
+    "mediaHint": "Up to {{max}} at once",
+    "files": "Files",
+    "filesHint": "Any kind, up to {{limit}} each",
+    "filesHintNoLimit": "Any kind of file",
+    "noCameraApp": "There's no camera app on this phone"
+  },
   "files": {
     "tooMany": "You can attach up to {{max}} files to a message",
     "tooLarge": "{{name}} is larger than {{limit}}",
@@ -162,7 +172,31 @@
     "retry": "Retry upload of {{name}}",
     "expand": "Show files",
     "collapse": "Hide files",
-    "close": "Close"
+    "close": "Close",
+    "retryShort": "Retry",
+    "percent": "{{percent}}%"
+  },
+  "viewer": {
+    "share": "Share",
+    "saved": "Saved to Downloads",
+    "savedChosen": "File saved",
+    "saveFailed": "The file couldn't be saved",
+    "position": "{{index}} of {{count}}",
+    "video": "Video {{name}}",
+    "sentAt": "{{day}}, {{time}}"
+  },
+  "share": {
+    "title": "Share",
+    "sendTo": "Send to",
+    "addMessage": "Add a message",
+    "photo": "Photo",
+    "video": "Video",
+    "file": "File",
+    "text": "Text",
+    "summary": "{{kind}} · {{size}}",
+    "close": "Close",
+    "unavailable": "Chat isn't available to you, so there's nowhere to send this.",
+    "notUsable": "The shared files couldn't be read. Share them again."
   },
   "mentions": {
     "listLabel": "Members"

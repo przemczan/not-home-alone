@@ -20,9 +20,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.composeunstyled.Text
@@ -32,6 +38,8 @@ import com.nothomealone.chat.data.ConversationKind
 import com.nothomealone.chat.data.directMessagePartner
 import com.nothomealone.chat.data.mentionCandidates
 import com.nothomealone.chat.ui.components.Composer
+import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
+import com.nothomealone.chat.upload.rememberFilePicker
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_composer_closed
 import com.nothomealone.resources.chat_conversation_back_to_chat
@@ -59,7 +67,11 @@ import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** Under the messages: the composer, or why there is none, padded for the keyboard and the navigation bar. */
+/**
+ * Under the messages: the composer, or why there is none, padded for the keyboard and the navigation bar;
+ * under the composer, while open, the attach sheet (design 7.4), which pads the navigation bar itself.
+ * Typing in the field again closes the sheet, as does starting an edit, which carries no files.
+ */
 @Composable
 internal fun ComposerArea(
     conversation: Conversation,
@@ -69,13 +81,60 @@ internal fun ComposerArea(
     actions: ConversationScreenActions,
 ) {
     val colors = NhaTheme.colors
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.card)
-                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom)),
-    ) {
+    val mayWrite = conversation.can.post && !conversation.closed
+    val mayAttach = mayWrite && draft.editing == null && uiState.uploads.size < MAX_FILES_PER_MESSAGE
+    var attaching by rememberSaveable { mutableStateOf(false) }
+    var composerFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(mayAttach) { if (!mayAttach) attaching = false }
+    val picker = rememberFilePicker(onPicked = actions.onPicked)
+    Column(modifier = Modifier.fillMaxWidth().background(colors.card)) {
+        ComposerOrNotice(
+            conversation = conversation,
+            uiState = uiState,
+            draft = draft,
+            people = people,
+            actions = actions,
+            onAttach = if (mayAttach) ({ attaching = true }) else null,
+            modifier =
+                Modifier
+                    .onFocusChanged {
+                        // Only a field focused anew closes the sheet: one focused as it opens loses its focus.
+                        if (it.hasFocus && !composerFocused) attaching = false
+                        composerFocused = it.hasFocus
+                    }.then(
+                        if (attaching) {
+                            Modifier
+                        } else {
+                            Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
+                        },
+                    ),
+        )
+        if (attaching) {
+            AttachSheet(
+                maxFileSize = uiState.maxFileSize,
+                actions =
+                    AttachActions(
+                        onCamera = { if (!picker.camera()) actions.onNoCameraApp() },
+                        onPhotosAndVideos = { picker.photosAndVideos(MAX_FILES_PER_MESSAGE - uiState.uploads.size) },
+                        onFiles = picker::files,
+                    ),
+                onClose = { attaching = false },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ComposerOrNotice(
+    conversation: Conversation,
+    uiState: ConversationUiState,
+    draft: ComposerDraft,
+    people: MessagePeople,
+    actions: ConversationScreenActions,
+    onAttach: (() -> Unit)?,
+    modifier: Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
         when {
             conversation.closed -> {
                 val partner = directMessagePartner(conversation, people.viewerId)
@@ -105,6 +164,12 @@ internal fun ComposerArea(
                     onSend = actions.onSend,
                     onCancelReply = actions.onCancelReply,
                     onCancelEdit = actions.onCancelEdit,
+                    onAttach = onAttach,
+                    uploads = uiState.uploads,
+                    filesComing = uiState.filesComing,
+                    maxFileSize = uiState.maxFileSize,
+                    onRetryUpload = actions.onRetryUpload,
+                    onRemoveUpload = actions.onRemoveUpload,
                 )
             }
         }

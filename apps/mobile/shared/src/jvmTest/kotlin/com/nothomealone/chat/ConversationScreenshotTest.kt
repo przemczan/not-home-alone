@@ -29,6 +29,7 @@ import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.waitFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.datetime.TimeZone
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -58,6 +59,10 @@ class ConversationScreenshotTest {
                     waitFor(hasTestTag(MENTION_LIST_TAG))
                 },
         )
+
+    // Ola's drawings in General are photos with the server's copies.
+    @BeforeTest
+    fun images() = TestImages.install()
 
     @Test
     fun everyScreenLooksAsRecorded() {

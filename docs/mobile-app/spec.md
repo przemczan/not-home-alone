@@ -34,6 +34,8 @@ and behaves.
 | Uploads          | our own tus 1.0.0 client on Ktor, resumable                                                         | [0005](decisions/0005-live-updates-and-uploads.md)     |
 | Token store      | `SecureStore`: Keystore key + Tink + DataStore; Keychain later                                      | [0006](decisions/0006-secure-storage-cache-offline.md) |
 | Local data       | Room 3: shopping list offline copy and outbox, upload resume state                                  | [0006](decisions/0006-secure-storage-cache-offline.md) |
+| Images           | Coil 3 on the app's Ktor client, with the bearer token                                              | [0006](decisions/0006-secure-storage-cache-offline.md) |
+| Image viewer     | Telephoto's `zoomable` 0.19.x (Apache-2.0, multiplatform, no Google code) on Foundation's pager     | [chat › On the phone](../chat/spec.md#on-the-phone)    |
 | Translations     | `packages/translations` JSON → committed Compose string resources, checked                          | [0007](decisions/0007-translations-on-mobile.md)       |
 | Android versions | `minSdk` 26, `compileSdk` and `targetSdk` 37                                                        | [0008](decisions/0008-minimum-android-version.md)      |
 | DI               | Koin 4.2.x with its compiler plugin, `verify()` in tests                                            | [0009](decisions/0009-di-and-navigation.md)            |

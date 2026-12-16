@@ -134,6 +134,16 @@
     "hint": "Enter wysyła · Shift+Enter zaczyna nowy wiersz",
     "cancelEdit": "Anuluj poprawianie"
   },
+  "attach": {
+    "camera": "Aparat",
+    "cameraHint": "Zrób zdjęcie lub nagraj film",
+    "media": "Zdjęcia i filmy",
+    "mediaHint": "Do {{max}} naraz",
+    "files": "Pliki",
+    "filesHint": "Dowolny rodzaj, do {{limit}} każdy",
+    "filesHintNoLimit": "Dowolny rodzaj pliku",
+    "noCameraApp": "Na tym telefonie nie ma aplikacji aparatu"
+  },
   "files": {
     "tooMany": "Do wiadomości możesz załączyć najwyżej {{max}} plików",
     "tooLarge": "{{name}} jest większy niż {{limit}}",
@@ -170,7 +180,31 @@
     "retry": "Ponów przesyłanie pliku {{name}}",
     "expand": "Pokaż pliki",
     "collapse": "Ukryj pliki",
-    "close": "Zamknij"
+    "close": "Zamknij",
+    "retryShort": "Ponów",
+    "percent": "{{percent}}%"
+  },
+  "viewer": {
+    "share": "Udostępnij",
+    "saved": "Zapisano w Pobranych",
+    "savedChosen": "Plik zapisany",
+    "saveFailed": "Nie udało się zapisać pliku",
+    "position": "{{index}} z {{count}}",
+    "video": "Film {{name}}",
+    "sentAt": "{{day}}, {{time}}"
+  },
+  "share": {
+    "title": "Udostępnij",
+    "sendTo": "Wyślij do",
+    "addMessage": "Dodaj wiadomość",
+    "photo": "Zdjęcie",
+    "video": "Film",
+    "file": "Plik",
+    "text": "Tekst",
+    "summary": "{{kind}} · {{size}}",
+    "close": "Zamknij",
+    "unavailable": "Czat nie jest dla Ciebie dostępny, więc nie ma dokąd tego wysłać.",
+    "notUsable": "Nie udało się odczytać udostępnionych plików. Udostępnij je ponownie."
   },
   "mentions": {
     "listLabel": "Członkowie"

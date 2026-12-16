@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.Text
 import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.Message
+import com.nothomealone.chat.data.MessageFile
+import com.nothomealone.chat.ui.components.MessageAttachments
 import com.nothomealone.chat.ui.components.MessageBubble
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_messages_load_older
@@ -63,6 +65,10 @@ internal class MessageRowActions(
     val onReply: ((Message) -> Unit)? = null,
     val onToggleReaction: (Message, emoji: String) -> Unit = { _, _ -> },
     val onLoadOlder: () -> Unit = {},
+    /** A tap on one of a message's images: the viewer opens at it, by its place among the message's images. */
+    val onOpenImage: (Message, index: Int) -> Unit = { _, _ -> },
+    /** A tap on a video or another file: its original is saved. */
+    val onDownload: (MessageFile) -> Unit = {},
 )
 
 /** Where the list is: the loaded rows, whether older ones are left, and what is being loaded or lifted. */
@@ -74,11 +80,13 @@ internal class MessageListModel(
     val anchorFixed: Boolean,
     /** The message lifted over the dim, whose row stays empty meanwhile. */
     val liftedId: String?,
+    /** The files whose original is being saved, whose rows show a spinner. */
+    val saving: Set<String> = emptySet(),
 )
 
 /**
  * The messages, oldest first, sitting at the bottom while they don't fill the screen: each day under its
- * label, "New messages" where the member's unread ones began, and each message's bubble. It opens at
+ * label, "New messages" where the member's unread ones began, and each message's bubble with its files. It opens at
  * "New messages", else at the newest; follows new messages while at the bottom, and always the member's
  * own; asks for older ones at the top; and brings the [jump]'s message into view, loading older pages
  * until it is there.
@@ -115,6 +123,7 @@ internal fun MessageList(
 
                 is ConversationItem.Item -> {
                     val message = item.message
+                    val onLongPress = { actions.onLongPress(message, tops[message.id] ?: 0f) }
                     MessageBubble(
                         message = message,
                         author = people.byId[message.authorId],
@@ -122,12 +131,26 @@ internal fun MessageList(
                         position = item.position,
                         time = clockTime(message.createdAt, timeZone),
                         nameOf = people.nameOf,
-                        onLongPress = { actions.onLongPress(message, tops[message.id] ?: 0f) },
+                        onLongPress = onLongPress,
                         onToggleReaction = { actions.onToggleReaction(message, it) },
                         onOpenQuote = jump::jumpTo,
                         onReply = actions.onReply?.let { reply -> { reply(message) } },
                         seenBy = item.seenBy.mapNotNull(people.byId::get),
                         highlighted = jump.highlighted == message.id,
+                        attachments =
+                            if (message.files.isEmpty()) {
+                                null
+                            } else {
+                                {
+                                    MessageAttachments(
+                                        files = message.files,
+                                        saving = model.saving,
+                                        onOpenImage = { actions.onOpenImage(message, it) },
+                                        onDownload = actions.onDownload,
+                                        onLongPress = onLongPress,
+                                    )
+                                }
+                            },
                         modifier =
                             Modifier
                                 .onGloballyPositioned { tops[message.id] = it.positionInRoot().y }

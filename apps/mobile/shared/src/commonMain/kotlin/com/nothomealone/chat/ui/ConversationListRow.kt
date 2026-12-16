@@ -186,7 +186,7 @@ private fun previewText(preview: RowPreview?): String {
 
 /** The kind's icon in a tile (`.ico-tile`), General's in the accent; for a direct message, the other member's avatar. */
 @Composable
-private fun ConversationIcon(
+internal fun ConversationIcon(
     kind: ConversationKind,
     partner: ChatMember?,
 ) {

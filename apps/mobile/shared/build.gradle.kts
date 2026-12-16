@@ -63,6 +63,8 @@ kotlin {
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
+            // Zoom and pan in the chat image viewer, on any image; its Coil module is Android only.
+            implementation(libs.telephoto.zoomable)
             // Reads the libraries the app module's AboutLibraries plugin lists, for About › Open-source licences.
             implementation(libs.aboutlibraries.core)
         }

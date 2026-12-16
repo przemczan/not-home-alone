@@ -15,12 +15,15 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.setSingletonImageLoaderFactory
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.ServerAddress
 import com.nothomealone.auth.SessionState
+import com.nothomealone.chat.upload.TusUploadQueue
 import com.nothomealone.language.ProvideAppLanguage
 import com.nothomealone.live.LiveUpdatesClient
 import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.platform.appImageLoader
 import com.nothomealone.shell.AppShell
 import com.nothomealone.shoppinglist.data.OutboxSender
 import com.nothomealone.ui.theme.NhaTheme
@@ -29,6 +32,7 @@ import com.nothomealone.version.UpdateAppScreen
 import com.nothomealone.version.UpdateServerScreen
 import com.nothomealone.version.VersionGate
 import com.nothomealone.version.VersionPrompt
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -45,6 +49,9 @@ fun App(
     onLeaveApp: () -> Unit = {},
 ) {
     val devicePreferences = koinInject<DevicePreferences>()
+    val httpClient = koinInject<HttpClient>()
+    // Before any image loads: photos and chat's images need the bearer token.
+    setSingletonImageLoaderFactory { context -> appImageLoader(context) { httpClient } }
     val themeMode by devicePreferences.themeMode.collectAsStateWithLifecycle(ThemeMode.Auto)
     NhaTheme(mode = themeMode) { ProvideAppLanguage { AppContent(debugTools = debugTools, onLeaveApp = onLeaveApp) } }
 }
@@ -72,6 +79,9 @@ private fun AppContent(
     val outboxSender = koinInject<OutboxSender>()
     // For the app's life too: it sends the shopping list's changes made offline once it can.
     LaunchedEffect(Unit) { outboxSender.run() }
+    val uploadQueue = koinInject<TusUploadQueue>()
+    // And chat's uploads: they pause offline, go on when back, and resume what a killed app left on sign-in.
+    LaunchedEffect(Unit) { uploadQueue.run() }
     VersionRecheck(server = session.server.takeIf { checkedAtStart }, versionGate = versionGate)
 
     Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {

@@ -11,11 +11,14 @@ import com.nothomealone.chat.data.ConversationMessages
 import com.nothomealone.chat.data.MentionRange
 import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.data.Message
+import com.nothomealone.chat.data.MessageFileKind
 import com.nothomealone.chat.data.TypingStore
 import com.nothomealone.chat.data.mentionToken
+import com.nothomealone.chat.files.SaveOutcome
 import com.nothomealone.chat.ui.ChatNotice
 import com.nothomealone.chat.ui.ConversationViewModel
 import com.nothomealone.data.cache.LoadState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -42,6 +45,8 @@ import kotlin.time.Instant
 class ConversationViewModelTest {
     private val repository = FakeChatRepository()
     private val drafts = ChatDrafts()
+    private val uploadQueue = FakeUploadQueue()
+    private val fileTransfers = FakeFileTransfers()
     private val clock =
         object : Clock {
             override fun now(): Instant = ChatStates.NOW
@@ -58,7 +63,8 @@ class ConversationViewModelTest {
     }
 
     private fun TestScope.model(conversationId: String = GENERAL): ConversationViewModel {
-        val model = ConversationViewModel(conversationId, repository, drafts, TypingStore(backgroundScope), clock)
+        val model =
+            ConversationViewModel(conversationId, repository, drafts, TypingStore(backgroundScope), uploadQueue, fileTransfers, clock)
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         // Every visit reads the conversation again first, so a cached copy doesn't place "New messages".
@@ -261,5 +267,60 @@ class ConversationViewModelTest {
             assertTrue(ANNA in given.reactions.first { it.emoji == "👍" }.memberIds)
             model.onToggleReaction(given, "👍")
             assertEquals("setReaction $GENERAL g2 👍 false", repository.calls.last())
+        }
+
+    @Test
+    fun aDownloadSavesTheOriginalOnceAndSaysWhereItWent() =
+        runTest {
+            val model = model()
+            val file = ChatStates.file("f9", "timetable.pdf", MessageFileKind.File, "application/pdf")
+            fileTransfers.hold = CompletableDeferred()
+
+            model.onDownload(file)
+            assertEquals(setOf("f9"), model.uiState.value.saving)
+            // A second tap while it is saved saves it once.
+            model.onDownload(file)
+            fileTransfers.hold?.complete(Unit)
+
+            assertEquals(ChatNotice.Saved(inDownloads = true), model.notices.first())
+            assertEquals(listOf(file.url), fileTransfers.saved)
+            assertEquals(emptySet(), model.uiState.value.saving)
+        }
+
+    @Test
+    fun aSaveWhereTheMemberChoseSaysSoAndAClosedDialogSaysNothing() =
+        runTest {
+            val model = model()
+            val file = ChatStates.file("f9", "timetable.pdf", MessageFileKind.File, "application/pdf")
+
+            fileTransfers.outcome = SaveOutcome.Cancelled
+            model.onDownload(file)
+            fileTransfers.outcome = SaveOutcome.ChosenPlace
+            model.onDownload(file)
+
+            assertEquals(ChatNotice.Saved(inDownloads = false), model.notices.first())
+        }
+
+    @Test
+    fun aFailedDownloadSaysTheFileCouldNotBeSaved() =
+        runTest {
+            val model = model()
+            fileTransfers.failure = IOException()
+
+            model.onDownload(ChatStates.file("f9", "timetable.pdf", MessageFileKind.File, "application/pdf"))
+
+            assertEquals(ChatNotice.SaveFailed, model.notices.first())
+            assertEquals(emptySet(), model.uiState.value.saving)
+        }
+
+    @Test
+    fun shareHandsOverTheDisplayCopy() =
+        runTest {
+            val model = model()
+            val photo = ChatStates.photo("f9", "IMG_2041.jpg")
+
+            model.onShare(photo)
+
+            assertEquals(listOf(photo.displayUrl), fileTransfers.shared)
         }
 }

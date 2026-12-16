@@ -6,14 +6,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.chat.data.ChatMemberState
@@ -22,8 +28,11 @@ import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationMessages
 import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.data.Message
+import com.nothomealone.chat.data.MessageFile
 import com.nothomealone.chat.data.plainMessageText
 import com.nothomealone.chat.data.seenByOf
+import com.nothomealone.chat.ui.components.viewerImages
+import com.nothomealone.chat.upload.PickedFile
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.platform.plainTextClipEntry
@@ -31,8 +40,10 @@ import com.nothomealone.platform.systemConfirmsCopy
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_conversation_load_failed
 import com.nothomealone.resources.chat_messages_copied
+import com.nothomealone.resources.chat_viewer_sent_at
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.ScreenState
+import com.nothomealone.states.clockTime
 import com.nothomealone.ui.components.SnackbarHost
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TopBar
@@ -104,6 +115,12 @@ internal fun conversationActionsOf(
     onTogglePin = viewModel::onTogglePin,
     onDelete = viewModel::onDelete,
     onToggleReaction = viewModel::onToggleReaction,
+    onPicked = viewModel::onPicked,
+    onNoCameraApp = viewModel::onNoCameraApp,
+    onRetryUpload = viewModel::onRetryUpload,
+    onRemoveUpload = viewModel::onRemoveUpload,
+    onDownload = viewModel::onDownload,
+    onShare = viewModel::onShare,
 )
 
 /** What the conversation screen's controls do: [ConversationScreen] wires them; tests pass only those they follow. */
@@ -124,12 +141,22 @@ internal class ConversationScreenActions(
     val onTogglePin: (Message) -> Unit = {},
     val onDelete: (Message) -> Unit = {},
     val onToggleReaction: (Message, String) -> Unit = { _, _ -> },
+    /** Files taken or picked through the attach sheet. */
+    val onPicked: (List<PickedFile>) -> Unit = {},
+    val onNoCameraApp: () -> Unit = {},
+    val onRetryUpload: (uploadId: String) -> Unit = {},
+    val onRemoveUpload: (uploadId: String) -> Unit = {},
+    /** A file's original saved on the phone, from its bubble or the image viewer. */
+    val onDownload: (MessageFile) -> Unit = {},
+    /** The image viewer's Share. */
+    val onShare: (MessageFile) -> Unit = {},
 )
 
 /**
  * The conversation as drawn from [uiState] and [draft] (design 7.2, 7.3, 7.9): the top bar, the pinned
  * strip, the messages, who is typing and the composer, or why there is none; one that is gone says so.
- * Day labels are told against [now] in [timeZone].
+ * Over it all, a message's images in the viewer (design 7.7) once one is tapped, and the snackbars above
+ * both. Day labels are told against [now] in [timeZone].
  */
 @Composable
 internal fun ConversationContent(
@@ -142,8 +169,17 @@ internal fun ConversationContent(
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
     val conversation = (uiState.conversation as? LoadState.Content)?.data
+    // The message whose images the viewer shows, and at which one; kept as the screen is recreated.
+    var viewedMessageId by rememberSaveable { mutableStateOf<String?>(null) }
+    var viewedIndex by rememberSaveable { mutableIntStateOf(0) }
+    val onOpenImage = { message: Message, index: Int ->
+        viewedMessageId = message.id
+        viewedIndex = index
+    }
     Box(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        // Under the viewer the conversation stays as it was, but screen readers don't reach it.
+        val covered = if (viewedMessageId != null) Modifier.clearAndSetSemantics {} else Modifier
+        Column(modifier = Modifier.fillMaxSize().then(covered)) {
             TopBar(
                 title = conversation?.let { conversationName(it, uiState.members, uiState.viewerId) }.orEmpty(),
                 subtitle = conversation?.let { conversationSubtitle(it) },
@@ -160,13 +196,62 @@ internal fun ConversationContent(
                         skeleton = { ConversationLoading() },
                         timeZone = timeZone,
                     ) { loaded ->
-                        ConversationBody(loaded, uiState, draft, now, actions, snackbar, timeZone)
+                        ConversationBody(loaded, uiState, draft, now, actions, snackbar, timeZone, onOpenImage)
                     }
                 }
-                SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
+        viewedMessageId?.let { messageId ->
+            ViewedImages(
+                messageId = messageId,
+                index = viewedIndex,
+                uiState = uiState,
+                now = now,
+                timeZone = timeZone,
+                actions = actions,
+                onPageChange = { viewedIndex = it },
+                onClose = { viewedMessageId = null },
+            )
+        }
+        SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
+}
+
+/**
+ * The viewer over the screen for the message [messageId]'s images, from the one at [index]. It closes by
+ * itself once the message is gone or has no image left, as when it is deleted meanwhile.
+ */
+@Composable
+private fun ViewedImages(
+    messageId: String,
+    index: Int,
+    uiState: ConversationUiState,
+    now: Instant,
+    timeZone: TimeZone,
+    actions: ConversationScreenActions,
+    onPageChange: (Int) -> Unit,
+    onClose: () -> Unit,
+) {
+    val messages = (uiState.messages as? LoadState.Content)?.data?.messages
+    val message = messages?.firstOrNull { it.id == messageId }
+    val images = message?.let { viewerImages(it.files) }.orEmpty()
+    // While the messages load again, as after a refresh, the viewer stays; once they are loaded without it, it goes.
+    val gone = messages != null && images.isEmpty()
+    LaunchedEffect(gone) { if (gone) onClose() }
+    if (message == null || images.isEmpty()) return
+    val nameOf = rememberNameOf(uiState.members)
+    val sent = message.createdAt.toLocalDateTime(timeZone).date
+    val today = remember(now, timeZone) { now.toLocalDateTime(timeZone).date }
+    ImageViewer(
+        images = images,
+        initialIndex = index,
+        sender = nameOf(message.authorId),
+        sentAt = stringResource(Res.string.chat_viewer_sent_at, dayLabel(sent, today), clockTime(message.createdAt, timeZone)),
+        onPageChange = onPageChange,
+        onShare = actions.onShare,
+        onDownload = actions.onDownload,
+        onClose = onClose,
+    )
 }
 
 /** The loaded conversation: its pins, messages, typing line and composer, and the layers over them. */
@@ -179,6 +264,7 @@ private fun ConversationBody(
     actions: ConversationScreenActions,
     snackbar: SnackbarHostState,
     timeZone: TimeZone,
+    onOpenImage: (Message, index: Int) -> Unit,
 ) {
     val nameOf = rememberNameOf(uiState.members)
     val people =
@@ -213,6 +299,8 @@ private fun ConversationBody(
                         onReply = if (mayWrite) actions.onReply else null,
                         onToggleReaction = actions.onToggleReaction,
                         onLoadOlder = actions.onLoadOlder,
+                        onOpenImage = onOpenImage,
+                        onDownload = actions.onDownload,
                     ),
                 onRetry = actions.onRefresh,
             )
@@ -262,7 +350,7 @@ private fun Messages(
     ) { loaded: ConversationMessages ->
         val items = rememberItems(loaded, uiState, timeZone)
         MessageList(
-            model = MessageListModel(items, loaded.hasOlder, uiState.loadingOlder, uiState.anchorFixed, liftedId),
+            model = MessageListModel(items, loaded.hasOlder, uiState.loadingOlder, uiState.anchorFixed, liftedId, uiState.saving),
             people = people,
             today = remember(now, timeZone) { now.toLocalDateTime(timeZone).date },
             timeZone = timeZone,

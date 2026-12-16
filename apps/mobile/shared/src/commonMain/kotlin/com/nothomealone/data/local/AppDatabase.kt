@@ -1,11 +1,14 @@
 package com.nothomealone.data.local
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.chat.upload.UploadResumeDao
+import com.nothomealone.chat.upload.UploadResumeEntity
 import com.nothomealone.shoppinglist.offline.DroppedChangeEntity
 import com.nothomealone.shoppinglist.offline.OfflineCopyDao
 import com.nothomealone.shoppinglist.offline.OfflineItemEntity
@@ -17,9 +20,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
 /**
- * The data the phone keeps on disk (docs/mobile-app/decisions/0006): for now only the shopping list's
- * offline copy and its outbox (live-updates 0007). It belongs to the signed-in member, so signing out
- * empties it ([AppDatabaseCleaner]).
+ * The data the phone keeps on disk (docs/mobile-app/decisions/0006): the shopping list's offline copy and
+ * its outbox (live-updates 0007), and chat's uploads to resume (0005). It belongs to the signed-in member,
+ * so signing out empties it ([AppDatabaseCleaner]). Version 2 added the uploads.
  */
 @Database(
     entities = [
@@ -28,14 +31,18 @@ import kotlinx.coroutines.IO
         OfflineValueEntity::class,
         OutboxEntity::class,
         DroppedChangeEntity::class,
+        UploadResumeEntity::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun offlineCopyDao(): OfflineCopyDao
 
     abstract fun outboxDao(): OutboxDao
+
+    abstract fun uploadResumeDao(): UploadResumeDao
 }
 
 /** Room's generated constructor of [AppDatabase], one per platform. */

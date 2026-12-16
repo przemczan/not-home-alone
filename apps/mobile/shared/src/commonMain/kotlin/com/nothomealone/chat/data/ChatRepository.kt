@@ -93,11 +93,15 @@ interface ChatRepository {
     /** Leaves a private room. */
     suspend fun leaveConversation(conversationId: String)
 
-    /** Posts [text], mentions as tokens, as a reply to [replyToId] when given. */
+    /**
+     * Posts [text], mentions as tokens, with the uploaded files of [fileIds] in their order, as a reply to
+     * [replyToId] when given. The text may be empty when there are files.
+     */
     suspend fun postMessage(
         conversationId: String,
         text: String,
         replyToId: String?,
+        fileIds: List<String> = emptyList(),
     ): Message
 
     suspend fun editMessage(
@@ -179,7 +183,7 @@ class ApiChatRepository(
 
     override val members: Flow<LoadState<List<ChatMember>>> =
         queryCache.observe(ChatQueries.MEMBERS) {
-            val origin = (session.value as? SessionState.SignedIn ?: throw NotSignedInException()).server.origin
+            val origin = origin()
             signedInApi
                 .api()
                 .listMembers()
@@ -218,12 +222,13 @@ class ApiChatRepository(
 
     override fun pins(conversationId: String): Flow<LoadState<List<Pin>>> =
         queryCache.observe(ChatQueries.pins(conversationId)) {
+            val origin = origin()
             signedInApi
                 .api()
                 .listChatPins(conversationId)
                 .body()
                 .pins
-                .map { it.toPin() }
+                .map { it.toPin(origin) }
         }
 
     override fun readPositions(conversationId: String): Flow<LoadState<List<ReadPosition>>> =
@@ -248,11 +253,12 @@ class ApiChatRepository(
         pages: Int,
     ): ConversationMessages {
         val api = signedInApi.api()
+        val origin = origin()
         val newestFirst = mutableListOf<Message>()
         var cursor: String? = null
         for (page in 0 until pages.coerceAtLeast(1)) {
             val loaded = api.listChatMessages(conversationId, cursor).body()
-            loaded.messages.mapTo(newestFirst) { it.toMessage() }
+            loaded.messages.mapTo(newestFirst) { it.toMessage(origin) }
             cursor = loaded.nextCursor ?: break
         }
         return ConversationMessages(messages = newestFirst.asReversed().toList(), hasOlder = cursor != null)
@@ -334,12 +340,15 @@ class ApiChatRepository(
         conversationId: String,
         text: String,
         replyToId: String?,
+        fileIds: List<String>,
     ): Message =
         signedInApi
             .api()
-            .postChatMessage(conversationId, PostChatMessageRequest(text = text, replyToId = replyToId))
-            .body()
-            .toMessage()
+            .postChatMessage(
+                conversationId,
+                PostChatMessageRequest(text = text, fileIds = fileIds.ifEmpty { null }, replyToId = replyToId),
+            ).body()
+            .toMessage(origin())
             .also { invalidateMessages(conversationId) }
 
     override suspend fun editMessage(
@@ -420,4 +429,7 @@ class ApiChatRepository(
         queryCache.invalidate(ChatQueries.readPositions(conversationId))
         queryCache.invalidate(ChatQueries.CONVERSATIONS)
     }
+
+    /** The signed-in server's origin, which makes the paths of photos and files whole URLs. */
+    private fun origin(): String = (session.value as? SessionState.SignedIn ?: throw NotSignedInException()).server.origin
 }

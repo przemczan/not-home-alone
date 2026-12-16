@@ -162,8 +162,10 @@ class FakeChatRepository(
         conversationId: String,
         text: String,
         replyToId: String?,
+        fileIds: List<String>,
     ): Message {
-        change("postMessage $conversationId $text${replyToId?.let { " reply=$it" }.orEmpty()}")
+        val files = if (fileIds.isEmpty()) "" else " files=${fileIds.joinToString(",")}"
+        change("postMessage $conversationId $text${replyToId?.let { " reply=$it" }.orEmpty()}$files")
         val author = viewerIdState.value.orEmpty()
         val replyTo =
             replyToId?.let { id ->

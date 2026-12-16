@@ -4,6 +4,10 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room3.Room
 import coil3.PlatformContext
 import com.nothomealone.auth.PhoneAccountSignIn
+import com.nothomealone.chat.files.FileTransfers
+import com.nothomealone.chat.files.JvmFileTransfers
+import com.nothomealone.chat.upload.JvmUploadFileStore
+import com.nothomealone.chat.upload.UploadFileStore
 import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.AppDatabaseConstructor
 import com.nothomealone.data.local.buildAppDatabase
@@ -28,8 +32,9 @@ import java.nio.file.Files
 
 /**
  * The desktop JVM runs the tests only (docs/mobile-app/decisions/0010): settings go to a fresh temporary
- * file, secrets and the database stay in memory, no browser or account picker opens, the app is online and in the
- * foreground, and it ships no libraries to list.
+ * file, secrets and the database stay in memory, upload copies and saved files go to fresh temporary folders,
+ * no browser, account picker or share sheet opens, the app is online and in the foreground, and it ships no
+ * libraries to list.
  */
 actual val platformModule: Module =
     module {
@@ -51,6 +56,8 @@ actual val platformModule: Module =
         single<AppForeground> { JvmAppForeground() }
         single { OpenSourceLibraries { emptyList() } }
         single { buildAppDatabase(Room.inMemoryDatabaseBuilder<AppDatabase> { AppDatabaseConstructor.initialize() }) }
+        single<UploadFileStore> { JvmUploadFileStore(Files.createTempDirectory("nothomealone").resolve("chat-uploads").toFile()) }
+        single<FileTransfers> { JvmFileTransfers(get(), Files.createTempDirectory("nothomealone").toFile()) }
     }
 
 private object NoBrowser : BrowserLauncher {

@@ -14,6 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLBuilder
+import io.ktor.http.fromHttpToGmtDate
 import io.ktor.http.takeFrom
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readAvailable
@@ -38,7 +39,7 @@ class TusClient(
         fileName: String,
         fileType: String,
     ): TusUpload =
-        mapProblems {
+        mapProblems(atLocation = false) {
             val response =
                 client.post(resolve(UPLOADS_PATH)) {
                     tusHeaders()
@@ -53,13 +54,15 @@ class TusClient(
 
     /**
      * Sends [source] from [offset] on, [chunkSize] bytes per request, and answers the stored file's id once
-     * the last chunk is in. [onProgress] gets the offset the server confirmed after each chunk.
+     * the last chunk is in. [onProgress] gets the offset the server confirmed after each chunk. When the
+     * server's offset isn't where a chunk was sent from or took it to, it fails with
+     * [TusOffsetMismatchException]: ask [offset] and send again from there.
      */
     suspend fun append(
         location: String,
         source: ByteReadChannel,
         offset: Long = 0,
-        onProgress: (Long) -> Unit = {},
+        onProgress: suspend (Long) -> Unit = {},
     ): String =
         mapProblems {
             var confirmedOffset = offset
@@ -72,7 +75,9 @@ class TusClient(
                 val sentTo = confirmedOffset + chunk.size
                 confirmedOffset = response.uploadOffset()
                 // The source can't rewind, so a chunk taken only in part would put the next one at the wrong place.
-                check(confirmedOffset == sentTo) { "The server took the upload to byte $confirmedOffset, not $sentTo" }
+                if (confirmedOffset != sentTo) {
+                    throw TusOffsetMismatchException("The server took the upload to byte $confirmedOffset, not $sentTo")
+                }
                 onProgress(confirmedOffset)
                 fileId = response.headers[UPLOAD_FILE_ID]
             }
@@ -87,6 +92,7 @@ class TusClient(
                 offset = response.uploadOffset(),
                 length = response.headers[UPLOAD_LENGTH]?.toLong(),
                 fileId = response.headers[UPLOAD_FILE_ID],
+                expires = response.headers[UPLOAD_EXPIRES],
             )
         }
 
@@ -117,11 +123,15 @@ class TusClient(
     private fun HttpResponse.uploadOffset(): Long =
         checkNotNull(headers[UPLOAD_OFFSET]?.toLong()) { "The server answered no Upload-Offset" }
 
-    private suspend fun <T> mapProblems(block: suspend () -> T): T =
+    /** Turns the answers a caller acts on into [TusException]s; [atLocation], a request to an upload's own location. */
+    private suspend fun <T> mapProblems(
+        atLocation: Boolean = true,
+        block: suspend () -> T,
+    ): T =
         try {
             block()
         } catch (exception: ApiProblemException) {
-            throw exception.toTusException() ?: exception
+            throw exception.toTusException(atLocation) ?: exception
         }
 
     companion object {
@@ -145,12 +155,25 @@ data class TusUpload(
     val expires: String?,
 )
 
-/** Where an upload stands: [fileId] is set once it is complete. */
+/** Where an upload stands: [fileId] is set once it is complete; [expires] when the server forgets it (an HTTP date). */
 data class TusOffset(
     val offset: Long,
     val length: Long?,
     val fileId: String?,
+    val expires: String? = null,
 )
+
+/**
+ * The server's offset isn't where the client sent from (a `409`), or it took a chunk only in part: the
+ * upload goes on from the offset [TusClient.offset] answers.
+ */
+class TusOffsetMismatchException(
+    message: String,
+    cause: Throwable? = null,
+) : IllegalStateException(message, cause)
+
+/** [expires], an HTTP date such as `Upload-Expires`, in epoch milliseconds; null when it isn't one. */
+fun uploadExpiresMillis(expires: String?): Long? = expires?.let { runCatching { it.fromHttpToGmtDate().timestamp }.getOrNull() }
 
 /** The upload failures a screen tells the member about, each with what it needs to say so. */
 sealed class TusException(
@@ -171,9 +194,14 @@ sealed class TusException(
     class Unavailable(
         problem: ApiProblemException,
     ) : TusException(problem)
+
+    /** The upload's location is gone (`404` or `410`): it expired or was cancelled, so its bytes are lost. */
+    class UploadGone(
+        problem: ApiProblemException,
+    ) : TusException(problem)
 }
 
-private fun ApiProblemException.toTusException(): TusException? =
+private fun ApiProblemException.toTusException(atLocation: Boolean): Exception? =
     when (problem.status) {
         HttpStatusCode.PayloadTooLarge.value -> {
             TusException.UploadTooLarge(this, headers[TusClient.TUS_MAX_SIZE]?.toLongOrNull())
@@ -185,6 +213,14 @@ private fun ApiProblemException.toTusException(): TusException? =
 
         HttpStatusCode.ServiceUnavailable.value -> {
             TusException.Unavailable(this)
+        }
+
+        HttpStatusCode.NotFound.value, HttpStatusCode.Gone.value -> {
+            if (atLocation) TusException.UploadGone(this) else null
+        }
+
+        HttpStatusCode.Conflict.value -> {
+            if (atLocation) TusOffsetMismatchException("The server's offset isn't where the chunk was sent from", this) else null
         }
 
         else -> {

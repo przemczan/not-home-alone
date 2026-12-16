@@ -10,6 +10,13 @@
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
+        <!-- The chat attach sheet's Camera lists the camera apps that take a photo or a video. -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.VIDEO_CAPTURE" />
+        </intent>
     </queries>
 
     <application
@@ -42,6 +49,25 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${appSignInScheme}" />
             </intent-filter>
+            <!--
+                What other apps share, into chat's Send to (design 7.8): images, videos, any file, and plain
+                text. MainActivity reads the files under a grant of the sharing app's, so no storage permission.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
         </activity>
 
         <!-- Hands the camera app a file to write the profile photo into; needs no camera permission. -->
@@ -53,6 +79,20 @@
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/profile_photo_paths" />
+        </provider>
+
+        <!--
+            Hands the camera app a file to write a chat photo or video into, and another app an image shared
+            from chat's viewer; needs no camera or storage permission.
+        -->
+        <provider
+            android:name="com.nothomealone.chat.upload.ChatCaptureFileProvider"
+            android:authorities="${applicationId}.chatcaptures"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/chat_capture_paths" />
         </provider>
     </application>
 

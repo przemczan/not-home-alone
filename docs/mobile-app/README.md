@@ -56,6 +56,6 @@ app.
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
 - Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? Answer before the iOS target ships. (Prototype)
 - Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS target ships. (Prototype)
-- Which libraries for the image viewer (zoom, pan, swipe), Markdown parsing for the note editor and image loading (Coil 3) work on KMP, on both flavors? The calendar grid and the note editor are our own, and the phone shows no QR code, so neither needs a library. (Research)
+- Which library for Markdown parsing in the note editor works on KMP, on both flavors? The calendar grid and the note editor are our own, and the phone shows no QR code, so neither needs a library. (Research)
 - The strings the design's notes propose go to `packages/translations` as each screen is built. (Task)
 - Bought items clear with an Undo snackbar (6.5), where the web asks in a dialog first. Should the web follow? (Grilling)

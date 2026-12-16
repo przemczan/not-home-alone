@@ -10,8 +10,14 @@ import com.nothomealone.chat.data.ChatQueries
 import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.TypingStore
 import com.nothomealone.chat.data.TypingThrottle
+import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.ui.ConversationViewModel
 import com.nothomealone.chat.ui.ConversationsViewModel
+import com.nothomealone.chat.ui.share.SendToViewModel
+import com.nothomealone.chat.ui.share.chatAccessOf
+import com.nothomealone.chat.upload.TusUploadQueue
+import com.nothomealone.chat.upload.UploadQueue
+import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.di.AppScope
 import com.nothomealone.links.AppLink
 import com.nothomealone.live.LiveEventStream
@@ -27,11 +33,13 @@ import com.nothomealone.resources.chat_name
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.shell.ShellNavigator
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 /** Chat's live event types (packages/contracts/src/chat/events.ts). */
@@ -105,6 +113,19 @@ val chatModule: Module =
             }
         } bind SignOutCleaner::class
         single { TypingThrottle(get()) }
+        single { get<AppDatabase>().uploadResumeDao() }
+        // The app's root runs it (App.kt); signing out cancels the uploads and deletes their rows and copies.
+        single {
+            TusUploadQueue(
+                tusClient = get(),
+                fileStore = get(),
+                dao = get(),
+                networkMonitor = get(),
+                session = get<AuthRepository>().session,
+                scope = get<AppScope>(),
+                clock = get(),
+            )
+        } binds arrayOf(UploadQueue::class, SignOutCleaner::class)
         single<ChatRepository> {
             ApiChatRepository(
                 queryCache = get(),
@@ -118,5 +139,12 @@ val chatModule: Module =
             ConversationsViewModel(get(), get(), mayStart)
         }
         // One conversation, by the route's id.
-        viewModel { params -> ConversationViewModel(params.get(), get(), get(), get(), get()) }
+        viewModel { params -> ConversationViewModel(params.get(), get(), get(), get(), get(), get(), get()) }
+        // The activity delivers what another app shares; it waits here through a sign-in until Send to takes it.
+        single { ShareInbox() }
+        viewModel {
+            val modules = get<EnabledModules>()
+            val access = combine(modules.keys, modules.permissionOf(ModuleKeys.CHAT), ::chatAccessOf)
+            SendToViewModel(get(), get(), get(), get(), get(), access)
+        }
     }

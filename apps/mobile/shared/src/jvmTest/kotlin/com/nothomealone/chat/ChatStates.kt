@@ -153,22 +153,43 @@ object ChatStates {
     val ownCan = MessageCan(edit = true, delete = true, reply = true, react = true, pin = true)
     val othersCan = MessageCan(edit = false, delete = false, reply = true, react = true, pin = true)
 
+    /** Where the fixtures' files are, which [TestImages] draws pictures for. */
+    const val FILES = "https://family.example/api/v1/chat/files"
+
+    /** A file the server made no copies of, as it does for any file but an image or a video. */
     fun file(
         id: String,
         name: String,
         kind: MessageFileKind = MessageFileKind.Image,
         mediaType: String = "image/jpeg",
+        size: Int = 120_000,
     ) = MessageFile(
         id = id,
         name = name,
         mediaType = mediaType,
-        size = 120_000,
+        size = size,
         kind = kind,
-        url = "https://family.example/files/$id",
+        url = "$FILES/$id",
         thumbnailUrl = null,
         displayUrl = null,
         width = if (kind == MessageFileKind.Image) 1200 else null,
         height = if (kind == MessageFileKind.Image) 900 else null,
+    )
+
+    /** A photo, or a video's poster, with the server's thumbnail and display copy, [width] × [height] upright. */
+    fun photo(
+        id: String,
+        name: String,
+        width: Int = 1600,
+        height: Int = 1200,
+        kind: MessageFileKind = MessageFileKind.Image,
+        mediaType: String = "image/jpeg",
+        size: Int = 3_250_586,
+    ) = file(id, name, kind, mediaType, size).copy(
+        thumbnailUrl = "$FILES/$id/thumbnail",
+        displayUrl = "$FILES/$id/display",
+        width = width,
+        height = height,
     )
 
     fun message(
@@ -218,7 +239,7 @@ object ChatStates {
                 "2026-12-16T08:00:00Z",
                 pinned = PinMark(by = ANNA, at = Instant.parse("2026-12-16T08:05:00Z")),
             ),
-            message("g4", OLA, "", "2026-12-16T08:30:00Z", files = listOf(file("f1", "drawing.jpg"), file("f2", "cat.jpg"))),
+            message("g4", OLA, "", "2026-12-16T08:30:00Z", files = listOf(photo("f1", "drawing.jpg"), photo("f2", "cat.jpg"))),
             message(
                 "g5",
                 ANNA,

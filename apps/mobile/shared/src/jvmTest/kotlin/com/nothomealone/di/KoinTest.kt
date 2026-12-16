@@ -35,7 +35,8 @@ class KoinTest {
                     Random::class,
                     Function1::class,
                     // Chat's TypingStore runs in the AppScope's scope; ConversationsViewModel is told whether
-                    // the member may start conversations from the modules' permissions.
+                    // the member may start conversations, and SendToViewModel whether they may send, from the
+                    // modules' permissions.
                     CoroutineScope::class,
                     Flow::class,
                     // ConversationViewModel's conversation id, a parameter from its route.

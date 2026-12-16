@@ -174,7 +174,7 @@ private fun <T> ChoiceRow(
 
 /** The design's `.rd`: a 24 dp circle, ringed in the indicator colour with a dot when chosen. */
 @Composable
-private fun RadioMark(selected: Boolean) {
+internal fun RadioMark(selected: Boolean) {
     val colors = NhaTheme.colors
     Box(
         modifier =

@@ -5,6 +5,11 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import com.nothomealone.auth.PhoneAccountSignIn
+import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.chat.files.AndroidFileTransfers
+import com.nothomealone.chat.files.FileTransfers
+import com.nothomealone.chat.upload.AndroidUploadFileStore
+import com.nothomealone.chat.upload.UploadFileStore
 import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.AndroidSystemAppLocales
@@ -25,6 +30,7 @@ import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.core.module.Module
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 /** Needs the application's [Context], which the app module registers through initKoin's config. */
@@ -51,6 +57,9 @@ actual val platformModule: Module =
             val context = get<Context>()
             buildAppDatabase(Room.databaseBuilder<AppDatabase>(context, context.getDatabasePath(DATABASE_FILE).absolutePath))
         }
+        single<UploadFileStore> { AndroidUploadFileStore(get()) }
+        // A file shared from chat waits in the cache until the next share, or sign-out.
+        single { AndroidFileTransfers(get(), get(), get()) } binds arrayOf(FileTransfers::class, SignOutCleaner::class)
     }
 
 private const val DATABASE_FILE = "nothomealone.db"

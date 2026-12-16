@@ -163,13 +163,13 @@ private fun ListChatConversations200ResponseConversationsInnerLastMessage.toLast
 private fun GetChatConversation200ResponseLastMessage.toLastMessage(): LastMessage =
     LastMessage(id = requireId(id), authorId = authorId, text = text, fileCount = fileCount, createdAt = createdAt)
 
-internal fun ListChatMessages200ResponseMessagesInner.toMessage(): Message =
+internal fun ListChatMessages200ResponseMessagesInner.toMessage(origin: String): Message =
     Message(
         id = requireId(id),
         conversationId = conversationId,
         authorId = authorId,
         text = text,
-        files = files.map { it.toMessageFile() },
+        files = files.map { it.toMessageFile(origin) },
         createdAt = createdAt,
         editedAt = editedAt,
         deletedAt = deletedAt,
@@ -180,13 +180,13 @@ internal fun ListChatMessages200ResponseMessagesInner.toMessage(): Message =
         can = can.toMessageCan(),
     )
 
-internal fun PostChatMessage201Response.toMessage(): Message =
+internal fun PostChatMessage201Response.toMessage(origin: String): Message =
     Message(
         id = requireId(id),
         conversationId = conversationId,
         authorId = authorId,
         text = text,
-        files = files.map { it.toMessageFile() },
+        files = files.map { it.toMessageFile(origin) },
         createdAt = createdAt,
         editedAt = editedAt,
         deletedAt = deletedAt,
@@ -197,13 +197,13 @@ internal fun PostChatMessage201Response.toMessage(): Message =
         can = can.toMessageCan(),
     )
 
-internal fun EditChatMessage200Response.toMessage(): Message =
+internal fun EditChatMessage200Response.toMessage(origin: String): Message =
     Message(
         id = requireId(id),
         conversationId = conversationId,
         authorId = authorId,
         text = text,
-        files = files.map { it.toMessageFile() },
+        files = files.map { it.toMessageFile(origin) },
         createdAt = createdAt,
         editedAt = editedAt,
         deletedAt = deletedAt,
@@ -214,15 +214,17 @@ internal fun EditChatMessage200Response.toMessage(): Message =
         can = can.toMessageCan(),
     )
 
-internal fun ListChatPins200ResponsePinsInner.toPin(): Pin = Pin(message = message.toMessage(), pinnedBy = pinnedBy, pinnedAt = pinnedAt)
+/** A pin, its message's file paths made whole URLs against [origin]. */
+internal fun ListChatPins200ResponsePinsInner.toPin(origin: String): Pin =
+    Pin(message = message.toMessage(origin), pinnedBy = pinnedBy, pinnedAt = pinnedAt)
 
-private fun ListChatPins200ResponsePinsInnerMessage.toMessage(): Message =
+private fun ListChatPins200ResponsePinsInnerMessage.toMessage(origin: String): Message =
     Message(
         id = requireId(id),
         conversationId = conversationId,
         authorId = authorId,
         text = text,
-        files = files.map { it.toMessageFile() },
+        files = files.map { it.toMessageFile(origin) },
         createdAt = createdAt,
         editedAt = editedAt,
         deletedAt = deletedAt,
@@ -260,11 +262,34 @@ private fun ListChatMessages200ResponseMessagesInnerPinned.toPinMark(): PinMark 
 
 private fun ListChatMessages200ResponseMessagesInnerCan.toMessageCan(): MessageCan = MessageCan(edit, delete, reply, react, pin)
 
-private fun ListChatMessages200ResponseMessagesInnerFilesInner.toMessageFile(): MessageFile =
-    MessageFile(id, name, mediaType, propertySize, fileKindOf(kind.value), url, thumbnailUrl, displayUrl, width, height)
+// The server gives each file's addresses as paths; [origin] makes them whole URLs, as a member's photo's.
+private fun ListChatMessages200ResponseMessagesInnerFilesInner.toMessageFile(origin: String): MessageFile =
+    MessageFile(
+        id,
+        name,
+        mediaType,
+        propertySize,
+        fileKindOf(kind.value),
+        origin + url,
+        thumbnailUrl?.let { origin + it },
+        displayUrl?.let { origin + it },
+        width,
+        height,
+    )
 
-private fun PostChatMessage201ResponseFilesInner.toMessageFile(): MessageFile =
-    MessageFile(id, name, mediaType, propertySize, fileKindOf(kind.value), url, thumbnailUrl, displayUrl, width, height)
+private fun PostChatMessage201ResponseFilesInner.toMessageFile(origin: String): MessageFile =
+    MessageFile(
+        id,
+        name,
+        mediaType,
+        propertySize,
+        fileKindOf(kind.value),
+        origin + url,
+        thumbnailUrl?.let { origin + it },
+        displayUrl?.let { origin + it },
+        width,
+        height,
+    )
 
 private fun fileKindOf(value: String): MessageFileKind =
     when (value) {

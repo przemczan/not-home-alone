@@ -26,6 +26,8 @@ import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SessionState
+import com.nothomealone.chat.SendToRoute
+import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
@@ -56,7 +58,8 @@ import org.koin.compose.koinInject
 
 /**
  * The signed-in shell (docs/mobile-app/decisions/0013): the tabs' screens over the bottom bar, the More
- * and account sheets, and system back. The bar shows on tab roots only; a pushed screen covers it.
+ * and account sheets, and system back. The bar shows on tab roots only; a pushed screen covers it. A share
+ * from another app waiting in the [ShareInbox], delivered now or before a sign-in, pushes Send to (design 7.8).
  */
 @Composable
 internal fun SignedInShell(
@@ -67,6 +70,7 @@ internal fun SignedInShell(
     modulesOnBackStack: ModulesOnBackStack = koinInject(),
     browserLauncher: BrowserLauncher = koinInject(),
     accountScreens: AccountScreens = koinInject(),
+    shareInbox: ShareInbox = koinInject(),
 ) {
     val session by authRepository.session.collectAsStateWithLifecycle()
     val signedIn = session as? SessionState.SignedIn ?: return
@@ -99,6 +103,7 @@ internal fun SignedInShell(
     val accountSheet = rememberBottomSheetState()
 
     TrackModulesOnBackStack(navigation, modulesOnBackStack)
+    ShowPendingShare(navigation, shareInbox)
     // Back on a tab root goes to Today; on Today nothing here takes it, so it leaves the app.
     NavigationEventHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -178,6 +183,20 @@ private fun TrackModulesOnBackStack(
         }
     }
     DisposableEffect(modulesOnBackStack) { onDispose { modulesOnBackStack.update(emptySet()) } }
+}
+
+/** Pushes Send to over the screen shown while a share waits, unless it shows already. */
+@Composable
+private fun ShowPendingShare(
+    navigation: ShellNavigation,
+    shareInbox: ShareInbox,
+) {
+    val pending by shareInbox.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(navigation, pending) {
+        if (pending == null) return@LaunchedEffect
+        val shown = screensOf(navigation.navController.currentBackStack.value).lastOrNull()
+        if (shown?.destination?.hasRoute<SendToRoute>() != true) navigation.push(SendToRoute)
+    }
 }
 
 /** Today, the bar's modules and More, which is active while a More module's root is the tab shown. */

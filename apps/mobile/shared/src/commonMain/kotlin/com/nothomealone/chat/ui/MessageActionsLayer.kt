@@ -38,6 +38,7 @@ import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.chat.data.GroupPosition
 import com.nothomealone.chat.data.Message
+import com.nothomealone.chat.ui.components.MessageAttachments
 import com.nothomealone.chat.ui.components.MessageBubble
 import com.nothomealone.chat.ui.components.QuickReactions
 import com.nothomealone.chat.ui.components.ReactionPicker
@@ -249,6 +250,13 @@ private fun LiftedBubble(
         onLongPress = {},
         onToggleReaction = {},
         onOpenQuote = {},
+        // Its files as the row shows them, so the lifted copy is the same size; it takes no taps of its own.
+        attachments =
+            if (message.files.isEmpty()) {
+                null
+            } else {
+                { MessageAttachments(files = message.files, saving = emptySet(), onOpenImage = {}, onDownload = {}, onLongPress = {}) }
+            },
         modifier =
             Modifier
                 .clearAndSetSemantics {}
