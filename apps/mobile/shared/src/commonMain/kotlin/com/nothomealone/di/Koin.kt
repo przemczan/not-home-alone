@@ -11,6 +11,7 @@ import com.nothomealone.auth.SessionEnded
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignInViewModel
 import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.chat.chatModule
 import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.TokenProvider
@@ -21,6 +22,7 @@ import com.nothomealone.data.upload.TusClient
 import com.nothomealone.language.AppLanguage
 import com.nothomealone.language.InstanceLanguage
 import com.nothomealone.live.KtorLiveTransport
+import com.nothomealone.live.LiveEventStream
 import com.nothomealone.live.LiveTransport
 import com.nothomealone.live.LiveUpdatesClient
 import com.nothomealone.modules.ModuleEntry
@@ -53,7 +55,7 @@ import kotlin.time.Clock
  */
 val appModule: Module =
     module {
-        includes(shellModule, profileModule, settingsModule, shoppingListModule)
+        includes(shellModule, profileModule, settingsModule, shoppingListModule, chatModule)
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)
         single { CoilCacheCleaner(get()) } bind SignOutCleaner::class
         // The phone's database, which the platform module builds, belongs to the member.
@@ -103,6 +105,7 @@ val appModule: Module =
         } bind SessionEnded::class
         single { SignedInApi(get(), get<AuthRepository>().session) }
         single<LiveTransport> { KtorLiveTransport(get()) }
+        single { LiveEventStream() }
         single {
             val scope = this
             LiveUpdatesClient(
@@ -116,6 +119,7 @@ val appModule: Module =
                 moduleEntries = { scope.getAll<ModuleEntry>() },
                 queryCache = get(),
                 accountScreens = { scope.getAll<AccountScreenEntry>() },
+                eventStream = get(),
             )
         }
         viewModel { ServerAddressViewModel(get(), get()) }

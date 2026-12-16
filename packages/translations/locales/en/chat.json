@@ -15,7 +15,13 @@
     "removed": "Removed",
     "noMatch": "No rooms or people match “{{query}}”.",
     "loading": "Loading conversations",
-    "retry": "Try again"
+    "retry": "Try again",
+    "newConversation": "New conversation",
+    "preview": "{{name}}: {{text}}",
+    "previewOwn": "You: {{text}}",
+    "empty": "No conversations yet",
+    "emptyDescription": "Start a room, or write to someone in the family.",
+    "emptyViewOnly": "Conversations show here once someone starts one."
   },
   "kind": {
     "general": "Everyone in the family",
@@ -32,7 +38,11 @@
     "needsName": "Give the room a name.",
     "needsMembers": "Pick at least one member.",
     "private": "Private room",
-    "privateHint": "Only the people you pick, and you, see it."
+    "privateHint": "Only the people you pick, and you, see it.",
+    "room": "Room",
+    "directHint": "Only the two of you see it.",
+    "privateTitle": "New private room",
+    "noneToMessage": "There is nobody else to write to."
   },
   "dialog": {
     "close": "Close",
@@ -101,7 +111,11 @@
     "pinned": "Pinned",
     "newMessages": "New messages",
     "seenBy": "Seen by {{names}}",
-    "loading": "Loading messages"
+    "loading": "Loading messages",
+    "seen": "Seen by",
+    "you": "You",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "composer": {
     "label": "Message",
@@ -113,7 +127,8 @@
     "fileInput": "Files to attach",
     "drop": "Drop files to attach them",
     "dropDescription": "Up to {{max}} files in one message",
-    "hint": "Enter sends · Shift+Enter starts a new line"
+    "hint": "Enter sends · Shift+Enter starts a new line",
+    "cancelEdit": "Cancel editing"
   },
   "files": {
     "tooMany": "You can attach up to {{max}} files to a message",
@@ -228,7 +243,9 @@
     "empty": "No pinned messages.",
     "loadFailed": "The pinned messages couldn't be loaded. Try again.",
     "unpin": "Unpin",
-    "more": "{{count}} pinned"
+    "more": "{{count}} pinned",
+    "count_one": "{{count}} pinned message",
+    "count_other": "{{count}} pinned messages"
   },
   "typing": {
     "one": "{{name}} is typing…",

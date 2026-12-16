@@ -54,6 +54,8 @@ class LiveUpdatesClient(
      * events, which the socket subscribes to whatever is on the back stacks.
      */
     accountScreens: () -> List<InvalidatesOnLiveEvents> = { emptyList() },
+    /** Where every event received goes too, for the stores that keep what an event says ([LiveEventStream]). */
+    private val eventStream: LiveEventStream = LiveEventStream(),
     private val random: Random = Random.Default,
     /** The origin of [ServerAddress] the socket opens on; tests give an `http://` one, which opens `ws://`. */
     private val originOf: (ServerAddress) -> String = { it.origin },
@@ -119,6 +121,7 @@ class LiveUpdatesClient(
             val message = decodeServerMessage(text) ?: return@collect
             if (message is SubscribedMessage) backoff.reset()
             apply(protocolLock.withLock { protocol.receive(message) })
+            if (message is EventMessage) eventStream.emit(message.event)
         }
         subscriber.cancel()
     }

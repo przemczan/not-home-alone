@@ -1,0 +1,309 @@
+package com.nothomealone.chat
+
+import com.nothomealone.chat.data.ChatMember
+import com.nothomealone.chat.data.ChatRepository
+import com.nothomealone.chat.data.Conversation
+import com.nothomealone.chat.data.ConversationKind
+import com.nothomealone.chat.data.ConversationMessages
+import com.nothomealone.chat.data.LastMessage
+import com.nothomealone.chat.data.MarkedRead
+import com.nothomealone.chat.data.Message
+import com.nothomealone.chat.data.Pin
+import com.nothomealone.chat.data.PinMark
+import com.nothomealone.chat.data.Reaction
+import com.nothomealone.chat.data.ReadPosition
+import com.nothomealone.chat.data.ReplyQuote
+import com.nothomealone.data.cache.LoadState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlin.time.Instant
+
+/**
+ * A [ChatRepository] the tests drive, in memory: every flow is a [MutableStateFlow] a test sets directly
+ * ([conversationsState], [membersState], [viewerIdState], [unreadCountState], and per conversation
+ * [conversationState], [messagesState], [pinsState], [readPositionsState]), each starting from [ChatStates].
+ * Each call is recorded as a line in [calls], such as `createRoom Books`; [failure] makes every change throw
+ * it instead. Changes apply to the flows as the server would answer: a room made joins the list, a message
+ * posted joins its conversation's messages, and so on; times are [now].
+ */
+class FakeChatRepository(
+    conversations: List<Conversation> = ChatStates.conversations,
+    members: List<ChatMember> = ChatStates.members,
+    viewerId: String? = ChatStates.ANNA,
+    var now: Instant = ChatStates.NOW,
+) : ChatRepository {
+    val conversationsState = MutableStateFlow<LoadState<List<Conversation>>>(LoadState.Content(conversations, LOADED_AT))
+    val membersState = MutableStateFlow<LoadState<List<ChatMember>>>(LoadState.Content(members, LOADED_AT))
+    val viewerIdState = MutableStateFlow(viewerId)
+    val unreadCountState = MutableStateFlow(conversations.sumOf { it.unreadCount })
+    val calls = mutableListOf<String>()
+    var failure: Exception? = null
+
+    /** The page counts each conversation's messages were last asked for. */
+    val pagesAsked = mutableMapOf<String, Int>()
+
+    private val conversationStates = mutableMapOf<String, MutableStateFlow<LoadState<Conversation>>>()
+    private val messageStates = mutableMapOf<String, MutableStateFlow<LoadState<ConversationMessages>>>()
+    private val pinStates = mutableMapOf<String, MutableStateFlow<LoadState<List<Pin>>>>()
+    private val readPositionStates = mutableMapOf<String, MutableStateFlow<LoadState<List<ReadPosition>>>>()
+    private var made = 0
+
+    /** One conversation's own flow: the list's copy at first, or Error when it isn't in the list. */
+    fun conversationState(conversationId: String): MutableStateFlow<LoadState<Conversation>> =
+        conversationStates.getOrPut(conversationId) {
+            val listed = listed().firstOrNull { it.id == conversationId }
+            MutableStateFlow(listed?.let { LoadState.Content(it, LOADED_AT) } ?: LoadState.Error(NoSuchElementException(conversationId)))
+        }
+
+    fun messagesState(conversationId: String): MutableStateFlow<LoadState<ConversationMessages>> =
+        messageStates.getOrPut(conversationId) {
+            val messages = ChatStates.messages[conversationId] ?: ConversationMessages(emptyList(), hasOlder = false)
+            MutableStateFlow(LoadState.Content(messages, LOADED_AT))
+        }
+
+    fun pinsState(conversationId: String): MutableStateFlow<LoadState<List<Pin>>> =
+        pinStates.getOrPut(conversationId) { MutableStateFlow(LoadState.Content(ChatStates.pins[conversationId].orEmpty(), LOADED_AT)) }
+
+    fun readPositionsState(conversationId: String): MutableStateFlow<LoadState<List<ReadPosition>>> =
+        readPositionStates.getOrPut(conversationId) {
+            MutableStateFlow(LoadState.Content(ChatStates.readPositions[conversationId].orEmpty(), LOADED_AT))
+        }
+
+    override val conversations: Flow<LoadState<List<Conversation>>> = conversationsState
+    override val members: Flow<LoadState<List<ChatMember>>> = membersState
+    override val viewerId: Flow<String?> = viewerIdState
+    override val unreadCount: Flow<Int> = unreadCountState
+
+    override fun conversation(conversationId: String): Flow<LoadState<Conversation>> = conversationState(conversationId)
+
+    override fun messages(
+        conversationId: String,
+        pages: () -> Int,
+    ): Flow<LoadState<ConversationMessages>> {
+        pagesAsked[conversationId] = pages()
+        return messagesState(conversationId)
+    }
+
+    override fun pins(conversationId: String): Flow<LoadState<List<Pin>>> = pinsState(conversationId)
+
+    override fun readPositions(conversationId: String): Flow<LoadState<List<ReadPosition>>> = readPositionsState(conversationId)
+
+    override suspend fun refreshConversations() {
+        calls += "refreshConversations"
+    }
+
+    /** Reads the conversation again: what it holds now, loaded at [now]. */
+    override suspend fun refreshConversation(conversationId: String) {
+        calls += "refreshConversation $conversationId"
+        conversationState(conversationId).update { state -> if (state is LoadState.Content) state.copy(loadedAt = now) else state }
+    }
+
+    override suspend fun refreshMessages(conversationId: String) {
+        calls += "refreshMessages $conversationId"
+        pagesAsked[conversationId] = (pagesAsked[conversationId] ?: 1) + 1
+    }
+
+    override suspend fun createRoom(name: String): Conversation {
+        change("createRoom $name")
+        return made(ChatStates.conversation("c-made-${++made}", ConversationKind.FamilyRoom, name = name, can = ChatStates.familyRoomMaker))
+    }
+
+    override suspend fun createPrivateRoom(
+        name: String,
+        memberIds: List<String>,
+    ): Conversation {
+        change("createPrivateRoom $name ${memberIds.joinToString(",")}")
+        val members = listOfNotNull(viewerIdState.value) + memberIds
+        val room =
+            ChatStates.conversation(
+                "c-made-${++made}",
+                ConversationKind.PrivateRoom,
+                name = name,
+                memberIds = members,
+                can = ChatStates.all,
+            )
+        return made(room)
+    }
+
+    override suspend fun openDirectMessage(memberId: String): Conversation {
+        change("openDirectMessage $memberId")
+        listed().firstOrNull { it.kind == ConversationKind.Direct && memberId in it.memberIds }?.let { return it }
+        return made(ChatStates.directMessage("c-made-${++made}", memberId))
+    }
+
+    override suspend fun renameConversation(
+        conversationId: String,
+        name: String,
+    ) {
+        change("renameConversation $conversationId $name")
+        updateConversation(conversationId) { it.copy(name = name) }
+    }
+
+    override suspend fun deleteConversation(conversationId: String) {
+        change("deleteConversation $conversationId")
+        setListed(listed().filterNot { it.id == conversationId })
+    }
+
+    override suspend fun addMembers(
+        conversationId: String,
+        memberIds: List<String>,
+    ) {
+        change("addMembers $conversationId ${memberIds.joinToString(",")}")
+        updateConversation(conversationId) { it.copy(memberIds = it.memberIds + memberIds) }
+    }
+
+    override suspend fun leaveConversation(conversationId: String) {
+        change("leaveConversation $conversationId")
+        setListed(listed().filterNot { it.id == conversationId })
+    }
+
+    override suspend fun postMessage(
+        conversationId: String,
+        text: String,
+        replyToId: String?,
+    ): Message {
+        change("postMessage $conversationId $text${replyToId?.let { " reply=$it" }.orEmpty()}")
+        val author = viewerIdState.value.orEmpty()
+        val replyTo =
+            replyToId?.let { id ->
+                loadedMessages(conversationId).firstOrNull { it.id == id }?.let { quoted ->
+                    ReplyQuote(
+                        quoted.id,
+                        quoted.authorId,
+                        quoted.text,
+                        quoted.files.size,
+                        quoted.files.firstOrNull()?.name,
+                        quoted.deleted,
+                    )
+                }
+            }
+        val message =
+            ChatStates.message(
+                "m-posted-${++made}",
+                author,
+                text,
+                now.toString(),
+                conversationId = conversationId,
+                replyTo = replyTo,
+                viewerId = author,
+            )
+        updateMessages(conversationId) { it + message }
+        updateConversation(conversationId) {
+            it.copy(lastMessageAt = now, lastMessage = LastMessage(message.id, author, text, 0, now))
+        }
+        return message
+    }
+
+    override suspend fun editMessage(
+        conversationId: String,
+        messageId: String,
+        text: String,
+    ) {
+        change("editMessage $conversationId $messageId $text")
+        updateMessage(conversationId, messageId) { it.copy(text = text, editedAt = now) }
+    }
+
+    override suspend fun deleteMessage(
+        conversationId: String,
+        messageId: String,
+    ) {
+        change("deleteMessage $conversationId $messageId")
+        updateMessage(conversationId, messageId) { it.copy(text = "", files = emptyList(), deletedAt = now) }
+    }
+
+    override suspend fun setReaction(
+        conversationId: String,
+        messageId: String,
+        emoji: String,
+        given: Boolean,
+    ) {
+        change("setReaction $conversationId $messageId $emoji $given")
+        val viewer = viewerIdState.value.orEmpty()
+        updateMessage(conversationId, messageId) { message ->
+            val others =
+                message.reactions
+                    .firstOrNull { it.emoji == emoji }
+                    ?.memberIds
+                    .orEmpty()
+                    .minus(viewer)
+            val givers = if (given) others + viewer else others
+            val kept = message.reactions.filterNot { it.emoji == emoji }
+            message.copy(reactions = if (givers.isEmpty()) kept else kept + Reaction(emoji, givers))
+        }
+    }
+
+    override suspend fun setPinned(
+        conversationId: String,
+        messageId: String,
+        pinned: Boolean,
+    ) {
+        change("setPinned $conversationId $messageId $pinned")
+        val viewer = viewerIdState.value.orEmpty()
+        updateMessage(conversationId, messageId) { it.copy(pinned = if (pinned) PinMark(viewer, now) else null) }
+        val message = loadedMessages(conversationId).firstOrNull { it.id == messageId } ?: return
+        pinsState(conversationId).update { state ->
+            val pins = (state as? LoadState.Content)?.data.orEmpty().filterNot { it.message.id == messageId }
+            LoadState.Content(if (pinned) listOf(Pin(message, viewer, now)) + pins else pins, LOADED_AT)
+        }
+    }
+
+    override suspend fun sendTyping(conversationId: String) {
+        calls += "sendTyping $conversationId"
+    }
+
+    override suspend fun markRead(
+        conversationId: String,
+        messageId: String,
+    ): MarkedRead {
+        change("markRead $conversationId $messageId")
+        updateConversation(conversationId) { it.copy(unreadCount = 0, lastReadMessageId = messageId, firstUnreadMessageId = null) }
+        unreadCountState.value = listed().sumOf { it.unreadCount }
+        return MarkedRead(lastReadMessageId = messageId, unreadCount = 0)
+    }
+
+    private fun change(call: String) {
+        calls += call
+        failure?.let { throw it }
+    }
+
+    private fun listed(): List<Conversation> = (conversationsState.value as? LoadState.Content)?.data.orEmpty()
+
+    private fun setListed(conversations: List<Conversation>) {
+        conversationsState.value = LoadState.Content(conversations, LOADED_AT)
+    }
+
+    private fun made(conversation: Conversation): Conversation {
+        setListed(listed() + conversation)
+        conversationState(conversation.id).value = LoadState.Content(conversation, LOADED_AT)
+        return conversation
+    }
+
+    private fun updateConversation(
+        conversationId: String,
+        change: (Conversation) -> Conversation,
+    ) {
+        setListed(listed().map { if (it.id == conversationId) change(it) else it })
+        conversationState(conversationId).update { state ->
+            if (state is LoadState.Content) state.copy(data = change(state.data)) else state
+        }
+    }
+
+    private fun loadedMessages(conversationId: String): List<Message> =
+        (messagesState(conversationId).value as? LoadState.Content)?.data?.messages.orEmpty()
+
+    private fun updateMessages(
+        conversationId: String,
+        change: (List<Message>) -> List<Message>,
+    ) {
+        messagesState(conversationId).update { state ->
+            if (state is LoadState.Content) state.copy(data = state.data.copy(messages = change(state.data.messages))) else state
+        }
+    }
+
+    private fun updateMessage(
+        conversationId: String,
+        messageId: String,
+        change: (Message) -> Message,
+    ) = updateMessages(conversationId) { messages -> messages.map { if (it.id == messageId) change(it) else it } }
+}

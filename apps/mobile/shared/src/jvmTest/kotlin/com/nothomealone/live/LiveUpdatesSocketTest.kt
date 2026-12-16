@@ -25,7 +25,9 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -55,6 +57,7 @@ class LiveUpdatesSocketTest {
     private val queryCache = QueryCache()
     private val sessionEnded = RecordingSessionEnded()
     private val onBackStack = ModulesOnBackStack().apply { update(setOf(ModuleKeys.SHOPPING_LIST)) }
+    private val eventStream = LiveEventStream()
 
     @AfterTest
     fun stop() {
@@ -96,6 +99,20 @@ class LiveUpdatesSocketTest {
         }
 
     @Test
+    fun aReceivedEventGoesToTheEventStream() =
+        runSocketTest {
+            // Undispatched, so it listens before the client starts: the stream replays nothing.
+            val received = scope.async(start = CoroutineStart.UNDISPATCHED) { eventStream.events.first() }
+            startClient()
+
+            val connection = connections.receive()
+            connection.receiveSubscribe()
+            connection.send("""{"type":"subscribed","streamId":"$STREAM","sequence":10,"events":[],"catchUp":"none"}""")
+            connection.send(event(sequence = 11))
+            assertEquals(ITEM_TICKED, received.await().type)
+        }
+
+    @Test
     fun aSessionEndedCloseEndsTheSessionWithNoReconnect() =
         runSocketTest {
             startClient()
@@ -127,6 +144,7 @@ class LiveUpdatesSocketTest {
                 modulesOnBackStack = onBackStack,
                 moduleEntries = { listOf(ShoppingListEntry) },
                 queryCache = queryCache,
+                eventStream = eventStream,
                 // The shortest waits, so a reconnect comes after 1 s.
                 random = LowestRandom,
                 originOf = { "http://${it.host}" },

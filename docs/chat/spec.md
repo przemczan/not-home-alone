@@ -316,3 +316,19 @@ Chat's departures from the default edit and delete
 
 Chat needs no other module: "Send to chat" lives in the other modules and
 hides while chat is off ([modules 0007](../modules/decisions/0007-no-module-dependencies.md)).
+
+## On the phone
+
+The mobile app's chat behaves as the web's, with the same rules and
+permissions ([mobile-app design 7](../mobile-app/design/mobile-app.html#a-chat)).
+
+- Conversations, messages and drafts stay in memory only; nothing of chat is
+  kept on the phone once the app is closed
+  ([mobile-app 0006](../mobile-app/decisions/0006-secure-storage-cache-offline.md)).
+- **Long-press** on a message lifts it with a haptic tick and offers six
+  quick reactions and its actions; **swipe right** replies. Long-press on a
+  conversation opens its actions.
+- **Copy** shows "Copied" only below Android 13, where the system doesn't
+  confirm it.
+- The Chat tab's badge shows the member's unread messages over every
+  conversation.

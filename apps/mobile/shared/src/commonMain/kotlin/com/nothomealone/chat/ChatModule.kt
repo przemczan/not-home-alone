@@ -1,0 +1,122 @@
+package com.nothomealone.chat
+
+import androidx.navigation.NavGraphBuilder
+import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.chat.data.ApiChatRepository
+import com.nothomealone.chat.data.CHAT_TYPING_EVENT
+import com.nothomealone.chat.data.ChatDrafts
+import com.nothomealone.chat.data.ChatQueries
+import com.nothomealone.chat.data.ChatRepository
+import com.nothomealone.chat.data.TypingStore
+import com.nothomealone.chat.data.TypingThrottle
+import com.nothomealone.chat.ui.ConversationViewModel
+import com.nothomealone.chat.ui.ConversationsViewModel
+import com.nothomealone.di.AppScope
+import com.nothomealone.links.AppLink
+import com.nothomealone.live.LiveEventStream
+import com.nothomealone.live.LiveProtocol
+import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.modules.ModulePermission
+import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.TabPlace
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.chat_name
+import com.nothomealone.resources.ic_message_circle
+import com.nothomealone.shell.ShellNavigator
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.bind
+import org.koin.dsl.module
+
+/** Chat's live event types (packages/contracts/src/chat/events.ts). */
+object ChatEvents {
+    const val CONVERSATION_SHOWN = "chat.conversation-shown"
+    const val CONVERSATION_CHANGED = "chat.conversation-changed"
+    const val CONVERSATION_HIDDEN = "chat.conversation-hidden"
+    const val MESSAGE_POSTED = "chat.message-posted"
+    const val MESSAGE_EDITED = "chat.message-edited"
+    const val MESSAGE_DELETED = "chat.message-deleted"
+    const val REACTIONS_CHANGED = "chat.reactions-changed"
+    const val PINS_CHANGED = "chat.pins-changed"
+    const val TYPING = CHAT_TYPING_EVENT
+    const val READ_POSITION_CHANGED = "chat.read-position-changed"
+}
+
+/**
+ * Chat in the shell (design 7): its tab with the member's unread count, its screens, and what each live
+ * event loads again, as the web's chat-surface.tsx maps them. The app's invalidations are by event type,
+ * not by conversation, so an event loads again every conversation's key of its kind that a screen shows;
+ * one nobody shows loads when it is next shown.
+ */
+class ChatModuleEntry(
+    repository: ChatRepository,
+) : ModuleEntry {
+    override val key: String = ModuleKeys.CHAT
+
+    override val tab: ModuleTab = ModuleTab(Res.string.chat_name, Res.drawable.ic_message_circle, TabPlace.Bar, order = 3)
+
+    override val rootRoute: Any = ConversationsRoute
+
+    override fun NavGraphBuilder.graph(navigator: ShellNavigator) = chatGraph(navigator)
+
+    override val unreadCount: Flow<Int> = repository.unreadCount
+
+    override val invalidations: Map<String, Set<String>> =
+        listOf(ChatEvents.CONVERSATION_SHOWN, ChatEvents.CONVERSATION_CHANGED, ChatEvents.CONVERSATION_HIDDEN).associateWith {
+            setOf(ChatQueries.CONVERSATIONS, ChatQueries.CONVERSATION, ChatQueries.UNREAD_COUNT, ChatQueries.READ_POSITIONS)
+        } +
+            listOf(ChatEvents.MESSAGE_POSTED, ChatEvents.MESSAGE_EDITED, ChatEvents.MESSAGE_DELETED).associateWith {
+                setOf(ChatQueries.CONVERSATIONS, ChatQueries.MESSAGES, ChatQueries.UNREAD_COUNT, ChatQueries.READ_POSITIONS)
+            } +
+            mapOf(
+                ChatEvents.REACTIONS_CHANGED to setOf(ChatQueries.MESSAGES),
+                ChatEvents.PINS_CHANGED to setOf(ChatQueries.MESSAGES, ChatQueries.PINS, ChatQueries.CONVERSATION),
+                ChatEvents.READ_POSITION_CHANGED to
+                    setOf(ChatQueries.READ_POSITIONS, ChatQueries.CONVERSATION, ChatQueries.CONVERSATIONS, ChatQueries.UNREAD_COUNT),
+                // Typing changes no query: it goes to the TypingStore through the LiveEventStream.
+                ChatEvents.TYPING to emptySet(),
+                LiveProtocol.MODULE_SWITCHED to setOf(ChatQueries.ROOT),
+                LiveProtocol.PERMISSIONS_CHANGED to setOf(ChatQueries.ROOT),
+                // A new message notifies its readers (docs/chat/decisions/0012), so the Chat tab's count
+                // stays live while no chat screen is on a back stack and its events aren't subscribed.
+                LiveProtocol.NOTIFICATIONS_CHANGED to setOf(ChatQueries.UNREAD_COUNT, ChatQueries.CONVERSATIONS),
+            )
+
+    override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
+
+    override fun routeForLink(link: AppLink): Any? = link.segmentsAfter(webPath).singleOrNull()?.let(::ConversationRoute)
+}
+
+val chatModule: Module =
+    module {
+        single { ChatModuleEntry(get()) } bind ModuleEntry::class
+        single { ChatDrafts() } bind SignOutCleaner::class
+        single {
+            val scope = get<AppScope>()
+            TypingStore(scope).also { store ->
+                val events = get<LiveEventStream>().events
+                scope.launch { events.collect(store::onLiveEvent) }
+            }
+        } bind SignOutCleaner::class
+        single { TypingThrottle(get()) }
+        single<ChatRepository> {
+            ApiChatRepository(
+                queryCache = get(),
+                signedInApi = get(),
+                session = get<AuthRepository>().session,
+                typingThrottle = get(),
+            )
+        }
+        viewModel {
+            val mayStart = get<EnabledModules>().permissionOf(ModuleKeys.CHAT).map { it == ModulePermission.Edit }
+            ConversationsViewModel(get(), get(), mayStart)
+        }
+        // One conversation, by the route's id.
+        viewModel { params -> ConversationViewModel(params.get(), get(), get(), get(), get()) }
+    }

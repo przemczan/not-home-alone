@@ -235,7 +235,8 @@ internal fun recentTime(
     }
 }
 
-private fun shortWeekday(day: DayOfWeek): StringResource =
+/** [day] as "Mon"; chat's list shows it too. */
+internal fun shortWeekday(day: DayOfWeek): StringResource =
     when (day) {
         DayOfWeek.MONDAY -> Res.string.mobile_notifications_weekdays_short_monday
         DayOfWeek.TUESDAY -> Res.string.mobile_notifications_weekdays_short_tuesday
