@@ -10,6 +10,7 @@ import {
   FileNotUsable,
   InvalidChatInput,
   InvalidMessageContent,
+  LinkNotAvailable,
   MemberNotFound,
   MessageNotFound,
   UnknownReaction,
@@ -21,6 +22,8 @@ export const MEMBER_NOT_FOUND_REASON = "member-not-found";
 export const UNKNOWN_REACTION_REASON = "unknown-reaction";
 /** The reason a `validation-failed` problem gives for a file that isn't the caller's own unclaimed upload. */
 export const FILE_NOT_USABLE_REASON = "file-not-usable";
+/** The reason a `validation-failed` problem gives for a link the sender doesn't see as available. */
+export const LINK_NOT_AVAILABLE_REASON = "link-not-available";
 
 /** The problem answered for a chat error or a busy media slot; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
@@ -69,6 +72,12 @@ export function problemOf(error: unknown): unknown {
     return new HttpProblem(422, problemTypes.validationFailed, {
       detail: error.message,
       reasons: [FILE_NOT_USABLE_REASON],
+    });
+  }
+  if (error instanceof LinkNotAvailable) {
+    return new HttpProblem(422, problemTypes.validationFailed, {
+      detail: error.message,
+      reasons: [LINK_NOT_AVAILABLE_REASON],
     });
   }
   // The contract's schemas check the lengths first, so this answers mostly a direct message to

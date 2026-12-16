@@ -1,10 +1,10 @@
-/** A message of a conversation; a deleted one keeps no text and no files. */
+/** A message of a conversation; a deleted one keeps no text, no files and no link. */
 export interface Message {
   readonly id: string;
   readonly familyId: string;
   readonly conversationId: string;
   readonly authorId: string;
-  /** Empty once deleted, and may be empty on a message with files. */
+  /** Empty once deleted, and may be empty on a message with files or a link. */
   readonly text: string;
   readonly createdAt: Date;
   readonly editedAt: Date | null;
@@ -12,6 +12,19 @@ export interface Message {
   readonly deletedBy: string | null;
   /** The message it replies to, in the same conversation; set when posted, never changed. */
   readonly replyToId: string | null;
+  /**
+   * Its link to another module's item (docs/chat/spec.md#links), resolved for each reader; set when
+   * posted, never changed, and null once deleted.
+   */
+  readonly link: MessageLink | null;
+}
+
+/** A link to another module's item, as a message stores it: never its title or address. */
+export interface MessageLink {
+  /** The key of the module the item is in. */
+  readonly module: string;
+  /** The item's id, in its own module. */
+  readonly itemId: string;
 }
 
 export function isDeleted(message: Pick<Message, "deletedAt">): boolean {

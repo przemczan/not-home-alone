@@ -4,6 +4,8 @@ import {
   conversationChangedEvent,
   conversationHiddenEvent,
   conversationShownEvent,
+  moduleSwitchedEvent,
+  permissionsChangedEvent,
   pinsChangedEvent,
   reactionsChangedEvent,
   readPositionChangedEvent,
@@ -18,7 +20,9 @@ import {
   conversationsQueryKey,
   fetchUnreadCount,
   messagesQueryKey,
+  messagesQueryPrefix,
   pinsQueryKey,
+  pinsQueryPrefix,
   readPositionsQueryKey,
   unreadCountQueryKey,
 } from "../../api/chat.ts";
@@ -111,8 +115,18 @@ function hiddenConversationQueries(event: LiveEvent): readonly QueryKey[] {
 }
 
 /**
+ * The queries a module switch or a permission change makes out of date: messages' links are
+ * resolved on read, so every conversation's messages, its pins and the conversations' last
+ * messages refetch to show a link's state as it is now.
+ */
+function linkedQueries(): readonly QueryKey[] {
+  return [messagesQueryPrefix, pinsQueryPrefix, conversationsQueryKey];
+}
+
+/**
  * Chat: the rooms and people at `/chat`, and each conversation at `/chat/<id>`, beside them from
- * 768px.
+ * 768px. Its messages' links to other modules' items are resolved on read, so a module switched
+ * on or off, or a change to the member's permission on one, refetches them.
  */
 export const chatSurface: WebSurface = {
   key: CHAT_MODULE_KEY,
@@ -146,9 +160,13 @@ export const chatSurface: WebSurface = {
     }
     return [layoutRoute.addChildren([pickRoute, conversationRoute])];
   },
-  liveQueries: Object.fromEntries(
-    queriedEvents.map((definition) => [definition.type, queriesOf(definition)]),
-  ),
+  liveQueries: {
+    ...Object.fromEntries(
+      queriedEvents.map((definition) => [definition.type, queriesOf(definition)]),
+    ),
+    [moduleSwitchedEvent.type]: linkedQueries,
+    [permissionsChangedEvent.type]: linkedQueries,
+  },
   liveRemovedQueries: { [conversationHiddenEvent.type]: hiddenConversationQueries },
   liveHandlers: { [typingEvent.type]: handleTypingEvent },
   // Who was typing, and what they had typed, is the signed-out member's to know, not the next one's.

@@ -1,4 +1,4 @@
-import type { Message } from "./message.ts";
+import type { Message, MessageLink } from "./message.ts";
 
 /** How many characters of its first line a last message carries; the route tests hold it to the contracts'. */
 export const LAST_MESSAGE_TEXT_MAX_LENGTH = 140;
@@ -7,9 +7,11 @@ export const LAST_MESSAGE_TEXT_MAX_LENGTH = 140;
 export interface LastMessage {
   readonly id: string;
   readonly authorId: string;
-  /** Its first line, cut to 140 characters with a mention kept whole; empty with files alone. */
+  /** Its first line, cut to 140 characters with a mention kept whole; empty with files or a link alone. */
   readonly text: string;
   readonly fileCount: number;
+  /** Its link, resolved for each reader as the list is answered. */
+  readonly link: MessageLink | null;
   readonly createdAt: Date;
 }
 
@@ -17,9 +19,12 @@ export interface LastMessage {
 const MENTION_TOKEN =
   /<@[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}>/g;
 
-/** The last message the conversation's list shows of the message and how many files it carries. */
+/**
+ * The last message the conversation's list shows of the message, how many files it carries and its
+ * link.
+ */
 export function lastMessageOf(
-  message: Pick<Message, "id" | "authorId" | "text" | "createdAt">,
+  message: Pick<Message, "id" | "authorId" | "text" | "createdAt" | "link">,
   fileCount: number,
 ): LastMessage {
   return {
@@ -27,6 +32,7 @@ export function lastMessageOf(
     authorId: message.authorId,
     text: lastMessageTextOf(message.text),
     fileCount,
+    link: message.link,
     createdAt: message.createdAt,
   };
 }

@@ -20,7 +20,7 @@ import type { Db } from "../../../../platform/database/open.ts";
 import { files as storedFiles } from "../../../../platform/database/schema.ts";
 import { directKeyOf, type Conversation } from "../../domain/conversation.ts";
 import { lastMessageOf, type LastMessage } from "../../domain/last-message.ts";
-import type { Message, MessageFile } from "../../domain/message.ts";
+import type { Message, MessageFile, MessageLink } from "../../domain/message.ts";
 import type { GivenReaction } from "../../domain/reactions.ts";
 import type {
   MessagePlace,
@@ -244,19 +244,21 @@ export class SqliteChatRepository implements ChatRepository {
       )
       .orderBy(desc(chatMessages.createdAt), desc(chatMessages.id))
       .limit(limit)
-      .all();
+      .all()
+      .map(messageOf);
   }
 
   findMessage(familyId: string, messageId: string): Message | undefined {
-    return this.#db
+    const row = this.#db
       .select()
       .from(chatMessages)
       .where(and(eq(chatMessages.familyId, familyId), eq(chatMessages.id, messageId)))
       .get();
+    return row === undefined ? undefined : messageOf(row);
   }
 
   addMessage(message: Message): void {
-    this.#db.insert(chatMessages).values(message).run();
+    this.#db.insert(chatMessages).values(messageRowOf(message)).run();
     this.#db
       .update(chatConversations)
       .set({ lastMessageAt: message.createdAt })
@@ -382,7 +384,7 @@ export class SqliteChatRepository implements ChatRepository {
   ): { readonly unpinned: boolean } {
     this.#db
       .update(chatMessages)
-      .set({ text: "", deletedAt: at, deletedBy })
+      .set({ text: "", deletedAt: at, deletedBy, linkModule: null, linkItemId: null })
       .where(and(eq(chatMessages.familyId, familyId), eq(chatMessages.id, messageId)))
       .run();
     for (const table of [chatMessageMentions, chatMessageReactions, chatMessageFiles]) {
@@ -485,7 +487,7 @@ export class SqliteChatRepository implements ChatRepository {
         // Pinned at the same time, the one pinned later is the later row.
         .orderBy(desc(chatMessagePins.pinnedAt), desc(sql`${chatMessagePins}.rowid`))
         .all()
-        .map((row) => row.message)
+        .map((row) => messageOf(row.message))
     );
   }
 
@@ -544,7 +546,8 @@ export class SqliteChatRepository implements ChatRepository {
               .where(
                 and(eq(chatMessages.familyId, familyId), inArray(chatMessages.id, repliedToIds)),
               )
-              .all(),
+              .all()
+              .map(messageOf),
       files: this.#db
         .select()
         .from(chatMessageFiles)
@@ -742,9 +745,9 @@ export class SqliteChatRepository implements ChatRepository {
       this.#lastMessages(
         familyId,
         rows.map((row) => row.id),
-      ).map(({ conversationId, fileCount, ...message }) => [
+      ).map(({ conversationId, fileCount, linkModule, linkItemId, ...message }) => [
         conversationId,
-        lastMessageOf(message, fileCount),
+        lastMessageOf({ ...message, link: linkOf(linkModule, linkItemId) }, fileCount),
       ]),
     );
     const membersOf = new Map<string, string[]>();
@@ -765,7 +768,7 @@ export class SqliteChatRepository implements ChatRepository {
 
   /**
    * Each conversation's newest message that isn't deleted, newest by `(created_at, id)` as a page
-   * orders them, with how many files it carries: one query for them all, ranking each
+   * orders them, with how many files it carries and its link: one query for them all, ranking each
    * conversation's messages with a window function. A conversation with none left has no row.
    */
   #lastMessages(familyId: string, conversationIds: readonly string[]) {
@@ -776,6 +779,8 @@ export class SqliteChatRepository implements ChatRepository {
         authorId: chatMessages.authorId,
         text: chatMessages.text,
         createdAt: chatMessages.createdAt,
+        linkModule: chatMessages.linkModule,
+        linkItemId: chatMessages.linkItemId,
         rank: sql<number>`row_number() over (partition by ${chatMessages.conversationId} order by ${chatMessages.createdAt} desc, ${chatMessages.id} desc)`.as(
           "rank",
         ),
@@ -796,6 +801,8 @@ export class SqliteChatRepository implements ChatRepository {
         authorId: ranked.authorId,
         text: ranked.text,
         createdAt: ranked.createdAt,
+        linkModule: ranked.linkModule,
+        linkItemId: ranked.linkItemId,
         fileCount:
           sql<number>`(select count(*) from ${chatMessageFiles} where ${chatMessageFiles.familyId} = ${familyId} and ${chatMessageFiles.messageId} = ${ranked.id})`.mapWith(
             Number,
@@ -885,6 +892,22 @@ function olderThan(before: MessageCursor): SQL | undefined {
     lt(chatMessages.createdAt, before.createdAt),
     and(eq(chatMessages.createdAt, before.createdAt), lt(chatMessages.id, before.id)),
   );
+}
+
+type MessageRow = typeof chatMessages.$inferSelect;
+
+function messageOf(row: MessageRow): Message {
+  const { linkModule, linkItemId, ...message } = row;
+  return { ...message, link: linkOf(linkModule, linkItemId) };
+}
+
+function messageRowOf({ link, ...message }: Message): MessageRow {
+  return { ...message, linkModule: link?.module ?? null, linkItemId: link?.itemId ?? null };
+}
+
+/** A message's link from its two columns, which are both set or both null. */
+function linkOf(module: string | null, itemId: string | null): MessageLink | null {
+  return module === null || itemId === null ? null : { module, itemId };
 }
 
 type MessageFileRow = typeof chatMessageFiles.$inferSelect;

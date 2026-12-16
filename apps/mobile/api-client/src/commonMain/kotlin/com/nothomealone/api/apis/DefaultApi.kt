@@ -2606,7 +2606,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Changes a message&#39;s text, which marks it edited; only its author may. Its files never change. The text may be cleared only on a message with files, otherwise &#x60;validation-failed&#x60; with the reason &#x60;message-empty&#x60;. A deleted message is &#x60;not-found&#x60;.
+     * Changes a message&#39;s text, which marks it edited; only its author may. Its files and its link never change. The text may be cleared only on a message with files or a link, otherwise &#x60;validation-failed&#x60; with the reason &#x60;message-empty&#x60;. A deleted message is &#x60;not-found&#x60;.
      * @param messageId The message&#39;s id.
      * @param editChatMessageRequest The message&#39;s new text.
      * @return EditChatMessage200Response
@@ -5992,7 +5992,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Posts a message as the caller, with text, files or both, perhaps as a reply. Each file is the caller&#39;s own finished upload, attached once. A direct message whose other member was removed is &#x60;conversation-closed&#x60;; a reply to a message deleted or not in this conversation is &#x60;not-found&#x60;. &#x60;validation-failed&#x60; carries the reason &#x60;message-empty&#x60;, &#x60;too-many-files&#x60;, &#x60;duplicate-file&#x60; or &#x60;file-not-usable&#x60;, and nothing is posted.
+     * Posts a message as the caller, with text, files, a link or any of them together, perhaps as a reply; a message needs at least one. Each file is the caller&#39;s own finished upload, attached once. The link must resolve as &#x60;available&#x60; for the caller: an unknown module, one with no link target, a switched-off module, no permission on it, or an item gone or private to someone else is refused. A direct message whose other member was removed is &#x60;conversation-closed&#x60;; a reply to a message deleted or not in this conversation is &#x60;not-found&#x60;. &#x60;validation-failed&#x60; carries the reason &#x60;message-empty&#x60;, &#x60;too-many-files&#x60;, &#x60;duplicate-file&#x60;, &#x60;file-not-usable&#x60; or &#x60;link-not-available&#x60;, and nothing is posted.
      * @param conversationId The conversation&#39;s id.
      * @param postChatMessageRequest The new message.
      * @return PostChatMessage201Response

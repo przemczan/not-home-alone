@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLink
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerCan
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerPinned
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerReplyTo
@@ -39,8 +40,9 @@ import kotlinx.serialization.encoding.*
  * @param id The message's id.
  * @param conversationId The conversation the message is in.
  * @param authorId The member who posted it; a removed member's id stays.
- * @param text The message's plain text; empty once it is deleted, or when it is files alone.
+ * @param text The message's plain text; empty once it is deleted, or when it is files or a link alone.
  * @param files Its files, in the order they were attached; empty once it is deleted.
+ * @param link
  * @param createdAt When it was posted.
  * @param editedAt When its author last edited it, shown as edited; null if never.
  * @param deletedAt When it was deleted, shown as Message deleted; null while it isn't.
@@ -63,11 +65,13 @@ data class EditChatMessage200Response (
     /* The member who posted it; a removed member's id stays. */
     @SerialName(value = "authorId") @Required val authorId: kotlin.String,
 
-    /* The message's plain text; empty once it is deleted, or when it is files alone. */
+    /* The message's plain text; empty once it is deleted, or when it is files or a link alone. */
     @SerialName(value = "text") @Required val text: kotlin.String,
 
     /* Its files, in the order they were attached; empty once it is deleted. */
     @SerialName(value = "files") @Required val files: kotlin.collections.List<PostChatMessage201ResponseFilesInner>,
+
+    @SerialName(value = "link") @Required val link: ListChatConversations200ResponseConversationsInnerLastMessageLink?,
 
     /* When it was posted. */
     @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant,

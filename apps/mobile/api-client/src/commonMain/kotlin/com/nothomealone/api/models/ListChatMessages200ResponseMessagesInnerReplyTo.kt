@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLink
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -36,6 +37,7 @@ import kotlinx.serialization.encoding.*
  * @param text The first 200 characters of its text, mention tokens kept; null once it is deleted.
  * @param fileCount How many files it carries; 0 once it is deleted. A quote of files alone shows them.
  * @param firstFileName Its first file's name; null when it has none, or once it is deleted.
+ * @param link
  * @param deleted Whether the message replied to is deleted, or gone with its data.
  */
 @Serializable
@@ -56,6 +58,8 @@ data class ListChatMessages200ResponseMessagesInnerReplyTo (
 
     /* Its first file's name; null when it has none, or once it is deleted. */
     @SerialName(value = "firstFileName") @Required val firstFileName: kotlin.String?,
+
+    @SerialName(value = "link") @Required val link: ListChatConversations200ResponseConversationsInnerLastMessageLink?,
 
     /* Whether the message replied to is deleted, or gone with its data. */
     @SerialName(value = "deleted") @Required val deleted: kotlin.Boolean

@@ -5,6 +5,7 @@ import {
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
 import { chatRouteHandlers } from "./adapters/http/chat-handlers.ts";
+import { PlatformLinkedItems } from "./adapters/links/platform-linked-items.ts";
 import { LiveChatChanges } from "./adapters/live-updates/live-chat-changes.ts";
 import {
   MENTION,
@@ -51,9 +52,9 @@ import type { Members } from "./ports/members.ts";
 
 /**
  * The composition root of chat: General, family rooms, private rooms and direct messages, with
- * plain-text messages with files its authors may edit and delete, replies, mentions, reactions,
- * pins, the typing line, read positions and notifications (docs/chat/spec.md). Building it touches no table:
- * General is made on first use.
+ * plain-text messages with files and a link to another module's item its authors may edit and
+ * delete, replies, mentions, reactions, pins, the typing line, read positions and notifications
+ * (docs/chat/spec.md). Building it touches no table: General is made on first use.
  */
 export function createChatModule(platform: ModulePlatform): ModuleDefinition {
   const chats = new SqliteChatRepository(platform.database.db);
@@ -66,6 +67,7 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
     permissionOf: (member) => platform.members.permissionFor(member, CHAT_MODULE_KEY),
   };
   const readings = new ConversationReadings({ chats, members });
+  const linkedItems = new PlatformLinkedItems(platform.links);
   // The chats' rows and the storage port's share the connection, so a post's claim and a
   // deletion's file rows run in the change's own transaction.
   const fileRemoval = new PlatformFileRemoval(platform.files, platform.database.db);
@@ -123,7 +125,13 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
           conversationDeletion,
         }),
         listMessages: new ListMessages(reading),
-        postMessage: new PostMessage({ ...writing, notifications, readings, files: filePreparer }),
+        postMessage: new PostMessage({
+          ...writing,
+          notifications,
+          readings,
+          files: filePreparer,
+          linkedItems,
+        }),
         editMessage: new EditMessage(writing),
         deleteMessage: new DeleteMessage({ ...writing, messageDeletion }),
         reactToMessage: new ReactToMessage(writing),
@@ -137,6 +145,7 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
       },
       members,
       readings,
+      linkedItems,
       platform.files,
     ),
     eventTypes: chatEvents,

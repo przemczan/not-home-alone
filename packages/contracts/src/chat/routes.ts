@@ -4,6 +4,7 @@ import {
   storedFileRequestHeaders,
   storedFileResponses,
 } from "../files.ts";
+import { resolvedLinkSchema, storedLinkSchema } from "../links.ts";
 import { defineRoute, noContent } from "../route.ts";
 import { reactions } from "./reactions.ts";
 
@@ -51,13 +52,13 @@ export const messageTextSchema = z
   .max(MESSAGE_TEXT_MAX_LENGTH)
   .describe("The message's plain text, 1 to 4,000 characters once trimmed.");
 
-/** A message's text when it may carry files instead: empty only with at least one file. */
+/** A message's text when it may carry files or a link instead: empty only with one of them. */
 export const messageTextOrEmptySchema = z
   .string()
   .trim()
   .max(MESSAGE_TEXT_MAX_LENGTH)
   .describe(
-    "The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files.",
+    "The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files or a link.",
   );
 
 export const chatFileIdSchema = z.uuid().describe("The file's id.");
@@ -121,6 +122,14 @@ export const chatMessageFileSchema = z
 
 export type ChatMessageFile = z.infer<typeof chatMessageFileSchema>;
 
+/**
+ * A message's link as the caller sees it now (docs/chat/spec.md, Links): resolved for each reader,
+ * never the stored module key and item id.
+ */
+const messageLinkSchema = resolvedLinkSchema
+  .nullable()
+  .describe("Its link to another module's item, resolved for the caller; null when it has none.");
+
 export const chatConversationSchema = z
   .strictObject({
     id: conversationIdSchema,
@@ -144,9 +153,10 @@ export const chatConversationSchema = z
         text: z
           .string()
           .describe(
-            "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only.",
+            "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone.",
           ),
         fileCount: z.int().min(0).describe("How many files the message carries."),
+        link: messageLinkSchema,
         createdAt: z.iso.datetime().describe("When it was posted."),
       })
       .nullable()
@@ -216,6 +226,9 @@ const replyToSchema = z
       .string()
       .nullable()
       .describe("Its first file's name; null when it has none, or once it is deleted."),
+    link: messageLinkSchema.describe(
+      "Its link, resolved for the caller; null when it has none, or once it is deleted.",
+    ),
     deleted: z
       .boolean()
       .describe("Whether the message replied to is deleted, or gone with its data."),
@@ -239,11 +252,16 @@ export const chatMessageSchema = z
     authorId: memberIdSchema.describe("The member who posted it; a removed member's id stays."),
     text: z
       .string()
-      .describe("The message's plain text; empty once it is deleted, or when it is files alone."),
+      .describe(
+        "The message's plain text; empty once it is deleted, or when it is files or a link alone.",
+      ),
     files: z
       .array(chatMessageFileSchema)
       .max(MESSAGE_FILES_MAX)
       .describe("Its files, in the order they were attached; empty once it is deleted."),
+    link: messageLinkSchema.describe(
+      "Its link to another module's item, resolved for the caller; null when it has none, or once it is deleted.",
+    ),
     createdAt: z.iso.datetime().describe("When it was posted."),
     editedAt: z.iso
       .datetime()
@@ -482,7 +500,7 @@ export const chatRoutes = {
     path: "/api/v1/chat/conversations/:conversationId/messages",
     operationId: "postChatMessage",
     description:
-      "Posts a message as the caller, with text, files or both, perhaps as a reply. Each file is the caller's own finished upload, attached once. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`. `validation-failed` carries the reason `message-empty`, `too-many-files`, `duplicate-file` or `file-not-usable`, and nothing is posted.",
+      "Posts a message as the caller, with text, files, a link or any of them together, perhaps as a reply; a message needs at least one. Each file is the caller's own finished upload, attached once. The link must resolve as `available` for the caller: an unknown module, one with no link target, a switched-off module, no permission on it, or an item gone or private to someone else is refused. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`. `validation-failed` carries the reason `message-empty`, `too-many-files`, `duplicate-file`, `file-not-usable` or `link-not-available`, and nothing is posted.",
     module: CHAT_MODULE_KEY,
     access: "edit",
     request: {
@@ -499,6 +517,11 @@ export const chatRoutes = {
           replyToId: messageIdSchema
             .optional()
             .describe("The message it replies to, in the same conversation and not deleted."),
+          link: storedLinkSchema
+            .optional()
+            .describe(
+              "One link to another module's item, by the module's key and the item's id; it never changes once posted.",
+            ),
         })
         .describe("The new message."),
     },
@@ -509,7 +532,7 @@ export const chatRoutes = {
     path: "/api/v1/chat/messages/:messageId",
     operationId: "editChatMessage",
     description:
-      "Changes a message's text, which marks it edited; only its author may. Its files never change. The text may be cleared only on a message with files, otherwise `validation-failed` with the reason `message-empty`. A deleted message is `not-found`.",
+      "Changes a message's text, which marks it edited; only its author may. Its files and its link never change. The text may be cleared only on a message with files or a link, otherwise `validation-failed` with the reason `message-empty`. A deleted message is `not-found`.",
     module: CHAT_MODULE_KEY,
     access: "edit",
     request: {

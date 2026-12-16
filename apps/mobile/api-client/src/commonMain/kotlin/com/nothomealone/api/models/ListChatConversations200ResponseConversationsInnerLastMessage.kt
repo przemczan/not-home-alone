@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLink
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -33,8 +34,9 @@ import kotlinx.serialization.encoding.*
  *
  * @param id The message's id.
  * @param authorId The member who posted it.
- * @param text The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only.
+ * @param text The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone.
  * @param fileCount How many files the message carries.
+ * @param link
  * @param createdAt When it was posted.
  */
 @Serializable
@@ -47,11 +49,13 @@ data class ListChatConversations200ResponseConversationsInnerLastMessage (
     /* The member who posted it. */
     @SerialName(value = "authorId") @Required val authorId: kotlin.String,
 
-    /* The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only. */
+    /* The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone. */
     @SerialName(value = "text") @Required val text: kotlin.String,
 
     /* How many files the message carries. */
     @SerialName(value = "fileCount") @Required val fileCount: kotlin.Int,
+
+    @SerialName(value = "link") @Required val link: ListChatConversations200ResponseConversationsInnerLastMessageLink?,
 
     /* When it was posted. */
     @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant

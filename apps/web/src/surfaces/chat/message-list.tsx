@@ -39,13 +39,15 @@ import {
   useUnpin,
 } from "../../api/chat.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
+import { ModuleLink } from "../../shell/module-link.tsx";
 import { SIDE_BAR_QUERY } from "../../shell/side-bar-query.ts";
 import { conversationIcons } from "./conversation-list.tsx";
 import { separatesDanger, withDangerApart } from "./danger-apart.ts";
 import { groupOf, positionIn } from "./group-messages.ts";
 import { composerValue, storedText } from "./mention-text.ts";
-import { MessageFiles, MessageFilesSummary } from "./message-files.tsx";
+import { MessageFiles } from "./message-files.tsx";
 import { MessageReactions, ReactionPickerFor } from "./message-reactions.tsx";
+import { MessageSummary, summarised } from "./message-summary.tsx";
 import { MessageText } from "./message-text.tsx";
 import { messageElementId } from "./show-message.ts";
 import { useLongPress } from "./use-long-press.ts";
@@ -462,20 +464,31 @@ function Message({
                     ? { deleted: t("messages.deleted") }
                     : {})}
                 >
-                  {replyTo.text === null ? null : replyTo.text === "" ? (
-                    <MessageFilesSummary
-                      fileCount={replyTo.fileCount}
-                      firstFileName={replyTo.firstFileName}
+                  {replyTo.text === null ? null : (
+                    <MessageSummary
+                      message={{ ...replyTo, text: replyTo.text }}
+                      members={members}
+                      tone={tone}
                     />
-                  ) : (
-                    <MessageText text={replyTo.text} members={members} tone={tone} />
                   )}
                 </MessageQuote>
               ),
             })}
-        {...(deleted || message.files.length === 0
+        {...(deleted || (message.link === null && message.files.length === 0)
           ? {}
-          : { attachments: <MessageFiles files={message.files} /> })}
+          : {
+              attachments: (
+                <>
+                  {message.link === null ? null : (
+                    // On the viewer's own accent bubble the link's plain states would be unreadable.
+                    <div className="min-w-0 rounded-lg bg-card">
+                      <ModuleLink link={message.link} />
+                    </div>
+                  )}
+                  {message.files.length === 0 ? null : <MessageFiles files={message.files} />}
+                </>
+              ),
+            })}
         {...(deleted || message.reactions.length === 0
           ? {}
           : {
@@ -567,14 +580,7 @@ function MessageActionsSheet({
           <strong className="font-semibold text-foreground">
             {members.nameOf(message.authorId)}
           </strong>{" "}
-          {message.text === "" ? (
-            <MessageFilesSummary
-              fileCount={message.files.length}
-              firstFileName={message.files[0]?.name ?? null}
-            />
-          ) : (
-            <MessageText text={message.text} members={members} tone="default" />
-          )}
+          <MessageSummary message={summarised(message)} members={members} />
         </p>
         {message.can.react ? (
           <ReactionPickerFor
@@ -639,8 +645,8 @@ function EditMessageForm({
   );
   const edit = useEditMessage(conversation.id);
   const text = storedText(value);
-  // A message with files may lose its text; one without needs some.
-  const empty = text === "" && message.files.length === 0;
+  // A message with files or a link may lose its text; one without needs some.
+  const empty = text === "" && message.files.length === 0 && message.link === null;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

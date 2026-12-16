@@ -30,9 +30,8 @@ import { conversationQueryKey, usePostMessage, useSendTyping } from "../../api/c
 import { ApiProblem } from "../../api/client.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { clearDraft, draftOf, keepDraft } from "./draft-store.ts";
-import { MessageFilesSummary } from "./message-files.tsx";
 import { storedText } from "./mention-text.ts";
-import { MessageText } from "./message-text.tsx";
+import { MessageSummary, summarised } from "./message-summary.tsx";
 import { useChatMembers } from "./use-chat-members.ts";
 import { useMessageUploads } from "./use-message-uploads.ts";
 import { useUploadQueueLabels } from "./use-upload-queue-labels.ts";
@@ -247,14 +246,7 @@ function ReplyBar({
       className="flex items-start gap-2 border-0 border-b border-solid border-border p-2"
     >
       <MessageQuote author={title} className="min-w-0 flex-1">
-        {message.text === "" ? (
-          <MessageFilesSummary
-            fileCount={message.files.length}
-            firstFileName={message.files[0]?.name ?? null}
-          />
-        ) : (
-          <MessageText text={message.text} members={members} />
-        )}
+        <MessageSummary message={summarised(message)} members={members} />
       </MessageQuote>
       <IconButton
         variant="ghost"

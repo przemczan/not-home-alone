@@ -97,6 +97,7 @@ describe("migrate", () => {
         "0047_app_sign_in",
         "0048_push_subscription_kind",
         "0049_google_sign_in_nonces",
+        "0050_chat_message_links",
       ],
       snapshot: undefined,
     });
@@ -212,6 +213,7 @@ describe("migrate", () => {
       "0047_app_sign_in",
       "0048_push_subscription_kind",
       "0049_google_sign_in_nonces",
+      "0050_chat_message_links",
     ]);
     database.sqlite.close();
   });
@@ -1092,7 +1094,12 @@ describe("migrate", () => {
       migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
 
       expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(
-        messages.map((message) => ({ ...message, reply_to_id: null })),
+        messages.map((message) => ({
+          ...message,
+          reply_to_id: null,
+          link_module: null,
+          link_item_id: null,
+        })),
       );
       database.sqlite.exec(`
         INSERT INTO chat_messages (id, family_id, conversation_id, author_id, text, created_at, reply_to_id)
@@ -1165,7 +1172,9 @@ describe("migrate", () => {
 
       migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
 
-      expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(messages);
+      expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(
+        messages.map((message) => ({ ...message, link_module: null, link_item_id: null })),
+      );
       // A message may be files alone, with no text.
       database.sqlite.exec(`
         INSERT INTO files (id, family_id, name, media_type, size, owner_member_id, created_at)
@@ -1194,6 +1203,53 @@ describe("migrate", () => {
             VALUES ('missing', 'family', 'files', 1, 'c.pdf', 'application/pdf', 20, 3);
         `),
       ).toThrow(/FOREIGN KEY constraint failed/);
+      database.sqlite.close();
+    });
+
+    it("keeps the chat's messages, with no link, once links come", async () => {
+      const before = "0050_chat_message_links";
+      const previousRelease = join(root, "before-chat-message-links");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red');
+        INSERT INTO chat_conversations (id, family_id, kind, created_at, updated_at)
+          VALUES ('general', 'family', 'general', 0, 0);
+        INSERT INTO chat_messages (id, family_id, conversation_id, author_id, text, created_at)
+          VALUES ('hello', 'family', 'general', 'parent', 'Hello', 1);
+      `);
+      const messages = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM chat_messages")
+        .all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(
+        messages.map((message) => ({ ...message, link_module: null, link_item_id: null })),
+      );
+      // A message may be a link alone, with no text.
+      database.sqlite.exec(`
+        INSERT INTO chat_messages (id, family_id, conversation_id, author_id, text, created_at, link_module, link_item_id)
+          VALUES ('link', 'family', 'general', 'parent', '', 2, 'notes', 'note-1');
+      `);
+      expect(
+        database.sqlite
+          .prepare("SELECT link_module, link_item_id FROM chat_messages WHERE id = 'link'")
+          .get(),
+      ).toEqual({ link_module: "notes", link_item_id: "note-1" });
       database.sqlite.close();
     });
 

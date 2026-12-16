@@ -326,14 +326,31 @@ export function openDirectMessage(page: Page, memberId: string): Promise<string>
 }
 
 /** Posts a message in a conversation through the API, as the page's member; answers its id. */
-export async function postMessageThroughApi(
+export function postMessageThroughApi(
   page: Page,
   conversationId: string,
   text: string,
 ): Promise<string> {
+  return postThroughApi(page, conversationId, { text });
+}
+
+/**
+ * Posts a message with a link to another module's item in a conversation through the API, as the
+ * page's member, with no text unless given; answers its id. The item must be one they may open.
+ */
+export function postLinkThroughApi(
+  page: Page,
+  conversationId: string,
+  link: { readonly module: string; readonly itemId: string },
+  text?: string,
+): Promise<string> {
+  return postThroughApi(page, conversationId, { link, ...(text === undefined ? {} : { text }) });
+}
+
+async function postThroughApi(page: Page, conversationId: string, data: object): Promise<string> {
   const response = await page.request.post(
     `/api/v1/chat/conversations/${conversationId}/messages`,
-    { headers: apiHeaders, data: { text } },
+    { headers: apiHeaders, data },
   );
   expect(response.status(), "posting a message").toBe(201);
   const message: unknown = await response.json();

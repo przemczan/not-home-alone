@@ -438,6 +438,7 @@ describe("the chat routes", () => {
       // The mention the 140th character falls in is kept whole.
       text: `${"x".repeat(120)}${mentionToken(ben.member.id)}`,
       fileCount: 0,
+      link: null,
       createdAt: postedAt,
     });
     expect(conversations.find((each) => each.id === quiet.id)?.lastMessage).toBeNull();
@@ -454,6 +455,7 @@ describe("the chat routes", () => {
       authorId: ben.member.id,
       text: "Beach?",
       fileCount: 0,
+      link: null,
       createdAt: shortAt,
     });
   });
@@ -478,6 +480,7 @@ describe("the chat routes", () => {
       authorId: child.member.id,
       text: "Beach?",
       files: [],
+      link: null,
       createdAt: postedAt,
       editedAt: null,
       deletedAt: null,
@@ -1254,6 +1257,7 @@ describe("replies", () => {
       text: long.slice(0, REPLY_EXCERPT_MAX_LENGTH),
       fileCount: 0,
       firstFileName: null,
+      link: null,
       deleted: false,
     };
     expect(reply.replyTo).toEqual(quote);

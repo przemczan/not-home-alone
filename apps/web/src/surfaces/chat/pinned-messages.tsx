@@ -3,8 +3,8 @@ import { Alert, Button, Drawer, Icon } from "@nothomealone/design-system";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { usePins, useUnpin } from "../../api/chat.ts";
-import { MessageFilesSummary } from "./message-files.tsx";
-import { MessageText } from "./message-text.tsx";
+import { ModuleLink } from "../../shell/module-link.tsx";
+import { MessageSummary, summarised } from "./message-summary.tsx";
 import type { ChatMembers } from "./use-chat-members.ts";
 
 /**
@@ -72,7 +72,7 @@ export function PinnedMessages({
   );
 }
 
-/** The latest pin, on one line: its author, then its text or its files. */
+/** The latest pin, on one line: its author, then its summary (message-summary.tsx). */
 function LatestPin({
   conversationId,
   members,
@@ -86,19 +86,15 @@ function LatestPin({
   return (
     <p className="m-0 min-w-0 flex-1 truncate type-body-sm text-muted-foreground">
       <strong className="font-semibold text-foreground">{members.nameOf(latest.authorId)}</strong>{" "}
-      {latest.text === "" ? (
-        <MessageFilesSummary
-          fileCount={latest.files.length}
-          firstFileName={latest.files[0]?.name ?? null}
-        />
-      ) : (
-        <MessageText text={latest.text} members={members} />
-      )}
+      <MessageSummary message={summarised(latest)} members={members} />
     </p>
   );
 }
 
-/** The pins, each its author and its text, which go to its message, and Unpin where the member may. */
+/**
+ * The pins, each its author and its summary, which go to its message, its link under them, and
+ * Unpin where the member may.
+ */
 function PinList({
   conversationId,
   members,
@@ -150,25 +146,22 @@ function PinItem({
 
   return (
     <div className="flex items-start gap-2">
-      <button
-        type="button"
-        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-lg border border-solid border-border bg-card px-3 py-2 text-left text-foreground hover:bg-accent"
-        onClick={() => {
-          onShowMessage(message.id);
-        }}
-      >
-        <span className="type-label text-muted-foreground">{author}</span>
-        <span className="line-clamp-3 type-body break-words whitespace-pre-wrap wrap-anywhere">
-          {message.text === "" ? (
-            <MessageFilesSummary
-              fileCount={message.files.length}
-              firstFileName={message.files[0]?.name ?? null}
-            />
-          ) : (
-            <MessageText text={message.text} members={members} />
-          )}
-        </span>
-      </button>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <button
+          type="button"
+          className="flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border border-solid border-border bg-card px-3 py-2 text-left text-foreground hover:bg-accent"
+          onClick={() => {
+            onShowMessage(message.id);
+          }}
+        >
+          <span className="type-label text-muted-foreground">{author}</span>
+          <span className="line-clamp-3 type-body break-words whitespace-pre-wrap wrap-anywhere">
+            <MessageSummary message={summarised(message)} members={members} />
+          </span>
+        </button>
+        {/* Under the button, never in it: a link can't sit inside another control. */}
+        {message.link === null ? null : <ModuleLink link={message.link} />}
+      </div>
       {message.can.pin ? (
         <Button
           variant="ghost"

@@ -132,6 +132,14 @@ export const chatMessages = sqliteTable(
     replyToId: text("reply_to_id").references((): AnySQLiteColumn => chatMessages.id, {
       onDelete: "set null",
     }),
+    /**
+     * Its link to another module's item (docs/chat/spec.md#links): the module's key and the item's
+     * id, both set or both null, set when posted, never edited, and cleared once deleted. The pair
+     * rule is kept in code, not by a CHECK: adding a table CHECK makes drizzle-kit rebuild the
+     * table, which its foreign key to itself makes risky.
+     */
+    linkModule: text("link_module"),
+    linkItemId: text("link_item_id"),
   },
   (table) => [
     // A page is newest first, from a cursor on (created_at, id).

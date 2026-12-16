@@ -21,6 +21,7 @@ private rooms and direct messages, with file and image sharing.
 - [0012-seen-by-unread-and-notifications-as-built.md](decisions/0012-seen-by-unread-and-notifications-as-built.md): read positions, unread counts, "Seen by" and chat's notifications as built: the table, the start rule, the three types, one notification per conversation, withdrawals and `markRead`.
 - [0013-files-as-built.md](decisions/0013-files-as-built.md): files in messages as built: the table, the claim of uploads, the files route, deletions and the snapshot hold, storage use, and the seam for image copies.
 - [0014-images-and-video-as-built.md](decisions/0014-images-and-video-as-built.md): image copies, HEIC and video as built: the media seam and its one slot, the formats and copies, `FFMPEG_DIR`, the table, the two-step `FilePreparer`, the copy routes, the ffmpeg build and the departures from the Plan.
+- [0015-links-in-messages-as-built.md](decisions/0015-links-in-messages-as-built.md): links to other modules' items in messages as built: two columns, the check when sent, no editing, a resolution for each reader, the refetch on module switches, and the known limit on refreshing.
 
 ## Research
 
