@@ -1,0 +1,389 @@
+package com.nothomealone.settings.notifications
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composeunstyled.Text
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.accounts_settings_mobile_quiet_hours_off
+import com.nothomealone.resources.accounts_settings_mobile_quiet_hours_on
+import com.nothomealone.resources.accounts_settings_mobile_quiet_hours_save_failed
+import com.nothomealone.resources.accounts_settings_mobile_type_in_app
+import com.nothomealone.resources.accounts_settings_mobile_type_push
+import com.nothomealone.resources.accounts_settings_mobile_type_save_failed
+import com.nothomealone.resources.common_account_menu_notifications
+import com.nothomealone.resources.ic_moon
+import com.nothomealone.resources.notifications_settings_load_failed
+import com.nothomealone.resources.notifications_settings_loading
+import com.nothomealone.resources.notifications_settings_quiet_hours_label
+import com.nothomealone.resources.notifications_settings_quiet_hours_saved
+import com.nothomealone.resources.notifications_settings_quiet_hours_title
+import com.nothomealone.resources.notifications_settings_types_admin_alerts
+import com.nothomealone.resources.notifications_settings_types_empty
+import com.nothomealone.resources.notifications_settings_types_in_app
+import com.nothomealone.resources.notifications_settings_types_push
+import com.nothomealone.resources.notifications_settings_types_title
+import com.nothomealone.settings.RowDivider
+import com.nothomealone.settings.SettingsSectionHeader
+import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.ScreenState
+import com.nothomealone.ui.components.BottomSheetState
+import com.nothomealone.ui.components.Icon
+import com.nothomealone.ui.components.ListRow
+import com.nothomealone.ui.components.ListRowChevron
+import com.nothomealone.ui.components.PullToRefresh
+import com.nothomealone.ui.components.Skeleton
+import com.nothomealone.ui.components.SkeletonGroup
+import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.Switch
+import com.nothomealone.ui.components.TopBar
+import com.nothomealone.ui.components.TopBarBackButton
+import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.theme.NhaBorderWidth
+import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.NhaTheme
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+/**
+ * Notifications (design 5.2), pushed from Settings: [NotificationSettingsContent] wired to [viewModel], its
+ * notices shown as snackbars, and the quiet hours sheet (5.3) closed once they are saved.
+ */
+@Composable
+internal fun NotificationSettingsScreen(
+    navigator: ShellNavigator,
+    viewModel: NotificationSettingsViewModel = koinViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbar = rememberSnackbarHostState()
+    val quietHoursSheet = rememberBottomSheetState()
+
+    LaunchedEffect(viewModel) {
+        viewModel.notices.collect { notice ->
+            if (notice == NotificationSettingsNotice.QuietHoursSaved) launch { quietHoursSheet.hide() }
+            launch { snackbar.show(getString(noticeText(notice))) }
+        }
+    }
+
+    NotificationSettingsContent(
+        uiState = uiState,
+        snackbar = snackbar,
+        quietHoursSheet = quietHoursSheet,
+        actions =
+            NotificationSettingsActions(
+                onBack = navigator::back,
+                onRefresh = viewModel::refresh,
+                onInAppChange = viewModel::onInAppChange,
+                onPushChange = viewModel::onPushChange,
+                onSaveQuietHours = viewModel::onSaveQuietHours,
+                onQuietHoursChanged = viewModel::onQuietHoursChanged,
+            ),
+    )
+}
+
+private fun noticeText(notice: NotificationSettingsNotice) =
+    when (notice) {
+        NotificationSettingsNotice.TypeSaveFailed -> Res.string.accounts_settings_mobile_type_save_failed
+        NotificationSettingsNotice.QuietHoursSaved -> Res.string.notifications_settings_quiet_hours_saved
+        NotificationSettingsNotice.QuietHoursSaveFailed -> Res.string.accounts_settings_mobile_quiet_hours_save_failed
+    }
+
+/** What the screen's controls do: [NotificationSettingsScreen] wires them to the ViewModel; tests pass only those they follow. */
+internal class NotificationSettingsActions(
+    val onBack: () -> Unit = {},
+    /** Pull to refresh and "Try again". */
+    val onRefresh: suspend () -> Unit = {},
+    val onInAppChange: (NotificationTypeSetting, Boolean) -> Unit = { _, _ -> },
+    val onPushChange: (NotificationTypeSetting, Boolean) -> Unit = { _, _ -> },
+    val onSaveQuietHours: (QuietHours) -> Unit = {},
+    val onQuietHoursChanged: () -> Unit = {},
+)
+
+/**
+ * The notification settings as drawn from [uiState] (design 5.2): what this phone does with them (the
+ * bound [deviceSection]), the quiet hours row, then each type's "In the app" and "Push" switches by
+ * module, admin alerts last, under column heads that stay pinned under the top bar. The switches work
+ * whatever Android allows this phone, as they are the member's settings on every device.
+ */
+@Composable
+internal fun NotificationSettingsContent(
+    uiState: NotificationSettingsUiState,
+    actions: NotificationSettingsActions,
+    snackbar: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    quietHoursSheet: BottomSheetState = rememberBottomSheetState(),
+    deviceSection: NotificationsDeviceSection = koinInject(),
+) {
+    val scope = rememberCoroutineScope()
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
+            TopBar(
+                title = stringResource(Res.string.common_account_menu_notifications),
+                navigation = { TopBarBackButton(onClick = actions.onBack) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                ScreenState(
+                    state = uiState.settings,
+                    errorTitle = stringResource(Res.string.notifications_settings_load_failed),
+                    onRetry = actions.onRefresh,
+                    skeleton = { NotificationSettingsSkeleton() },
+                ) { settings ->
+                    NotificationSettingsList(
+                        settings = settings,
+                        actions = actions,
+                        deviceSection = deviceSection,
+                        onOpenQuietHours = { scope.launch { quietHoursSheet.expand() } },
+                    )
+                }
+                SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+            }
+        }
+        (uiState.settings as? LoadState.Content)?.data?.let { settings ->
+            QuietHoursSheet(
+                state = quietHoursSheet,
+                quietHours = settings.quietHours,
+                timeZone = settings.timeZone,
+                saving = uiState.savingQuietHours,
+                sameTimes = uiState.quietHoursSameTimes,
+                onSave = actions.onSaveQuietHours,
+                onChanged = actions.onQuietHoursChanged,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotificationSettingsList(
+    settings: NotificationSettings,
+    actions: NotificationSettingsActions,
+    deviceSection: NotificationsDeviceSection,
+    onOpenQuietHours: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var refreshing by remember { mutableStateOf(false) }
+    val groups = groupNotificationTypes(settings.types)
+    PullToRefresh(
+        refreshing = refreshing,
+        onRefresh = {
+            scope.launch {
+                refreshing = true
+                try {
+                    actions.onRefresh()
+                } finally {
+                    refreshing = false
+                }
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
+            item(key = "device") { deviceSection.Content() }
+            item(key = "quiet-hours") { QuietHoursGroup(settings.quietHours, onOpenQuietHours) }
+            stickyHeader(key = "columns") { ColumnHeads() }
+            if (groups.isEmpty()) {
+                item(key = "empty") { NoTypes() }
+            }
+            groups.forEachIndexed { index, group ->
+                item(key = "group-${group.moduleKey}") { TypeGroup(group, first = index == 0, actions = actions) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuietHoursGroup(
+    quietHours: QuietHours,
+    onOpen: () -> Unit,
+) {
+    SettingsSectionHeader(stringResource(Res.string.notifications_settings_quiet_hours_title))
+    val summary =
+        if (quietHours.enabled) {
+            stringResource(Res.string.accounts_settings_mobile_quiet_hours_on, quietHours.from.toTimeOfDay(), quietHours.to.toTimeOfDay())
+        } else {
+            stringResource(Res.string.accounts_settings_mobile_quiet_hours_off)
+        }
+    PlainRows {
+        ListRow(
+            title = stringResource(Res.string.notifications_settings_quiet_hours_label),
+            supportingText = summary,
+            leading = { Icon(icon = Res.drawable.ic_moon, contentDescription = null) },
+            trailing = { ListRowChevron() },
+            onClick = onOpen,
+        )
+    }
+}
+
+/** "Notification types" with its two columns' names, on the background so rows scroll away under it. */
+@Composable
+private fun ColumnHeads() {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(NhaTheme.colors.background)
+                .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space5, bottom = NhaSpacing.space2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(Res.string.notifications_settings_types_title).uppercase(),
+            style = NhaTheme.typography.overline,
+            color = NhaTheme.colors.subtleForeground,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        // Each switch says its column, so screen readers skip the heads, as on the web.
+        ColumnHead(stringResource(Res.string.notifications_settings_types_in_app))
+        ColumnHead(stringResource(Res.string.notifications_settings_types_push))
+    }
+}
+
+@Composable
+private fun ColumnHead(text: String) {
+    Text(
+        text = text,
+        style = NhaTheme.typography.label,
+        color = NhaTheme.colors.mutedForeground,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.width(TypeCellWidth).clearAndSetSemantics {},
+    )
+}
+
+@Composable
+private fun TypeGroup(
+    group: NotificationTypeGroup,
+    first: Boolean,
+    actions: NotificationSettingsActions,
+) {
+    val title =
+        when (val moduleKey = group.moduleKey) {
+            null -> stringResource(Res.string.notifications_settings_types_admin_alerts)
+            else -> moduleName(moduleKey)?.let { stringResource(it) } ?: moduleKey
+        }
+    SettingsSectionHeader(title, top = if (first) NhaSpacing.space1 else NhaSpacing.space5)
+    PlainRows {
+        group.types.forEachIndexed { index, type ->
+            if (index > 0) RowDivider()
+            TypeRow(type, actions)
+        }
+    }
+}
+
+/** One type: its name, then its "In the app" and "Push" switches, each named with the type for a screen reader. */
+@Composable
+private fun TypeRow(
+    type: NotificationTypeSetting,
+    actions: NotificationSettingsActions,
+) {
+    val label = typeLabel(type.namespace, type.labelKey)?.let { stringResource(it) } ?: type.type
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = NhaSpacing.space14).padding(horizontal = NhaSpacing.space4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = NhaTheme.typography.body,
+            color = NhaTheme.colors.foreground,
+            modifier = Modifier.weight(1f).padding(end = NhaSpacing.space2, top = NhaSpacing.space2, bottom = NhaSpacing.space2),
+        )
+        TypeCell {
+            Switch(
+                checked = type.inApp,
+                onCheckedChange = { actions.onInAppChange(type, it) },
+                label = stringResource(Res.string.accounts_settings_mobile_type_in_app, label),
+                showLabel = false,
+            )
+        }
+        TypeCell {
+            Switch(
+                checked = type.push,
+                onCheckedChange = { actions.onPushChange(type, it) },
+                label = stringResource(Res.string.accounts_settings_mobile_type_push, label),
+                showLabel = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TypeCell(content: @Composable () -> Unit) {
+    Box(modifier = Modifier.width(TypeCellWidth), contentAlignment = Alignment.Center) { content() }
+}
+
+/** The design's `.rows.list-plain`: rows the width of the screen, on the surface, between two hairlines. */
+@Composable
+private fun PlainRows(content: @Composable () -> Unit) {
+    val colors = NhaTheme.colors
+    Column(modifier = Modifier.fillMaxWidth().background(colors.card)) {
+        Box(modifier = Modifier.fillMaxWidth().height(NhaBorderWidth.borderWidth).background(colors.border))
+        content()
+        Box(modifier = Modifier.fillMaxWidth().height(NhaBorderWidth.borderWidth).background(colors.border))
+    }
+}
+
+@Composable
+private fun NoTypes() {
+    Text(
+        text = stringResource(Res.string.notifications_settings_types_empty),
+        style = NhaTheme.typography.body,
+        color = NhaTheme.colors.mutedForeground,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2),
+    )
+}
+
+/** The quiet hours row and type rows, while the settings first load (design 11.1). */
+@Composable
+private fun NotificationSettingsSkeleton() {
+    SkeletonGroup(contentDescription = stringResource(Res.string.notifications_settings_loading)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4),
+            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space5),
+        ) {
+            Skeleton(modifier = Modifier.fillMaxWidth(HEADER_WIDTH).height(NhaSpacing.space4))
+            repeat(SKELETON_ROWS) {
+                Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2), verticalAlignment = Alignment.CenterVertically) {
+                    Skeleton(modifier = Modifier.weight(1f).height(NhaSpacing.space4))
+                    Skeleton(modifier = Modifier.width(NhaSpacing.space13).height(NhaSpacing.space8))
+                    Skeleton(modifier = Modifier.width(NhaSpacing.space13).height(NhaSpacing.space8))
+                }
+            }
+        }
+    }
+}
+
+/** The design's `.acct-cell`: each switch's column, 60 dp. */
+private val TypeCellWidth = NhaSpacing.space14 + NhaSpacing.space1
+
+private const val SKELETON_ROWS = 4
+private const val HEADER_WIDTH = 0.4f

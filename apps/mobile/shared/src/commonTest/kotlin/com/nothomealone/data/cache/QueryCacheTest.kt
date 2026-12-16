@@ -107,6 +107,24 @@ class QueryCacheTest {
         }
 
     @Test
+    fun aPutValueShowsAtOnceWithoutLoadingAgain() =
+        runTest {
+            var loads = 0
+            val fetch = suspend { "loaded ${++loads}" }
+            cache.observe("settings/notifications", fetch).test {
+                skipItems(2)
+                cache.put("settings/notifications", "answered")
+                assertEquals(LoadState.Content("answered", loadedAt), awaitItem())
+                expectNoEvents()
+            }
+            cache.observe("settings/notifications", fetch).test {
+                assertEquals("answered", assertIs<LoadState.Content<String>>(awaitItem()).data)
+                expectNoEvents()
+            }
+            assertEquals(1, loads)
+        }
+
+    @Test
     fun signingOutDropsEverything() =
         runTest {
             var loads = 0

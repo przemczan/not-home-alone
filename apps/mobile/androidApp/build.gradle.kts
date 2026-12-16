@@ -8,6 +8,9 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinter)
+    // Writes each variant's libraries and their licences to res/raw/aboutlibraries.json, which About ›
+    // Open-source licences lists: the play and fdroid builds each list what they ship.
+    alias(libs.plugins.aboutLibrariesAndroid)
 }
 
 kotlin {

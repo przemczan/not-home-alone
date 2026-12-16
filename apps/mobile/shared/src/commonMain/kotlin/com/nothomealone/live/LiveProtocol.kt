@@ -12,7 +12,8 @@ import com.nothomealone.notifications.NotificationQueries
  * Where it stopped is kept in memory for the process's life, across reconnects and sign-ins, as the web
  * keeps it for the tab's: a new process has an empty QueryCache anyway.
  *
- * [invalidations] maps each module event type to the QueryCache key prefixes it invalidates.
+ * [invalidations] maps each event type to the QueryCache key prefixes the modules and screens registered
+ * for it invalidate, besides the platform's own.
  */
 class LiveProtocol(
     private val invalidations: Map<String, Set<String>>,
@@ -98,8 +99,8 @@ class LiveProtocol(
         /** Each module's live event types, by its key. */
         fun moduleEvents(entries: List<ModuleEntry>): Map<String, Set<String>> = entries.associate { it.key to it.liveEvents }
 
-        /** What every module event type invalidates, joined across the modules that map it. */
-        fun invalidations(entries: List<ModuleEntry>): Map<String, Set<String>> =
+        /** What every event type invalidates, joined across the modules and screens that map it. */
+        fun invalidations(entries: List<InvalidatesOnLiveEvents>): Map<String, Set<String>> =
             entries
                 .flatMap { it.invalidations.entries }
                 .groupBy({ it.key }, { it.value })

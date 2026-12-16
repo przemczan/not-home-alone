@@ -54,8 +54,6 @@ abstract class ComingSoonModule(
                 title = stringResource(title),
                 icon = tab.icon,
                 webPath = "/$key",
-                navigator = navigator,
-                tabRoot = true,
             )
         }
     }

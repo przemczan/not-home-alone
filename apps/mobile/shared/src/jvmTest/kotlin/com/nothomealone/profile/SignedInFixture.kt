@@ -37,12 +37,13 @@ data class SeenRequest(
 
 /**
  * A real [AuthRepository] signed in on `home.example` against a mock server, whose other requests
- * [handler] answers and [requests] records.
+ * [handler] answers and [requests] records. Anna is an admin unless [isAdmin] says not.
  */
 class SignedInFixture(
     scope: CoroutineScope,
     directory: Path,
     val counters: MutableList<QueuedChangesCounter> = mutableListOf(),
+    isAdmin: Boolean = true,
 ) {
     val server: ServerAddress = checkNotNull(ServerAddress.fromSaved("home.example"))
     val requests = mutableListOf<SeenRequest>()
@@ -63,13 +64,13 @@ class SignedInFixture(
             when ("${request.method.value} ${request.url.encodedPath}") {
                 "POST /api/v1/app-sign-in/token" -> {
                     respond(
-                        """{"token":"tok-1","session":${signedInSessionJson()}}""",
+                        """{"token":"tok-1","session":${signedInSessionJson(isAdmin = isAdmin)}}""",
                         headers = jsonHeaders,
                     )
                 }
 
                 "GET /api/v1/session" -> {
-                    respond(signedInSessionJson(), headers = jsonHeaders)
+                    respond(signedInSessionJson(isAdmin = isAdmin), headers = jsonHeaders)
                 }
 
                 "DELETE /api/v1/session" -> {

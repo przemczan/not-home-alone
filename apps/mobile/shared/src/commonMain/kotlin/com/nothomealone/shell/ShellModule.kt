@@ -10,10 +10,10 @@ import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-/** What the signed-in shell reads: the enabled modules, Profile and Settings, the bell's count, and the placeholders. */
+/** What the signed-in shell reads: the enabled modules, Profile and Settings, the bell's count, and the modules' placeholders. */
 val shellModule: Module =
     module {
-        includes(placeholderModules, placeholderAccountScreens)
+        includes(placeholderModules)
         single {
             val scope = this
             EnabledModules(

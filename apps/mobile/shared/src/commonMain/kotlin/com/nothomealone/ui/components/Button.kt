@@ -62,6 +62,9 @@ enum class ButtonVariant {
 
     /** Red: an action that deletes or can't be undone. */
     Danger,
+
+    /** Text only, in the danger text colour: a quiet action that can't be undone, such as End all sessions. */
+    DangerGhost,
 }
 
 /**
@@ -85,7 +88,8 @@ fun Button(
     val pressed by interactionSource.collectIsPressedAsState()
     val shape = RoundedCornerShape(NhaRadius.md)
     val look = buttonLook(variant, enabled, pressed, colors)
-    val horizontalPadding = if (variant == ButtonVariant.Ghost) NhaSpacing.space3Point5 else NhaSpacing.space5
+    val ghost = variant == ButtonVariant.Ghost || variant == ButtonVariant.DangerGhost
+    val horizontalPadding = if (ghost) NhaSpacing.space3Point5 else NhaSpacing.space5
     val shadowed = enabled && variant == ButtonVariant.Secondary
     val shadows = if (shadowed) NhaTheme.shadows.xs else emptyList()
 
@@ -146,6 +150,7 @@ private fun buttonLook(
         ButtonVariant.Secondary -> ButtonLook(if (pressed) colors.accentPressed else colors.card, colors.foreground, colors.borderStrong)
         ButtonVariant.Ghost -> ButtonLook(if (pressed) colors.accentPressed else none, colors.foreground, none)
         ButtonVariant.Danger -> ButtonLook(if (pressed) colors.destructivePressed else colors.destructive, colors.brandForeground, none)
+        ButtonVariant.DangerGhost -> ButtonLook(if (pressed) colors.accentPressed else none, colors.destructiveText, none)
     }
 }
 

@@ -27,6 +27,8 @@ import com.nothomealone.modules.ModulesOnBackStack
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.CoilCacheCleaner
 import com.nothomealone.profile.profileModule
+import com.nothomealone.settings.settingsModule
+import com.nothomealone.shell.AccountScreenEntry
 import com.nothomealone.shell.shellModule
 import com.nothomealone.states.OfflineState
 import com.nothomealone.version.ApiDeprecation
@@ -49,7 +51,7 @@ import kotlin.time.Clock
  */
 val appModule: Module =
     module {
-        includes(shellModule, profileModule)
+        includes(shellModule, profileModule, settingsModule)
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)
         single { CoilCacheCleaner(get()) } bind SignOutCleaner::class
         single<HttpClient> {
@@ -108,6 +110,7 @@ val appModule: Module =
                 modulesOnBackStack = get(),
                 moduleEntries = { scope.getAll<ModuleEntry>() },
                 queryCache = get(),
+                accountScreens = { scope.getAll<AccountScreenEntry>() },
             )
         }
         viewModel { ServerAddressViewModel(get(), get()) }

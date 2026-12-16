@@ -20,7 +20,8 @@ import kotlin.time.Clock
  *
  * The app never patches cached data: a live event invalidates the keys mapped to it, and the screens
  * showing them load again (docs/mobile-app/decisions/0005). A key nobody shows is loaded again when it is
- * next shown. Signing out drops everything.
+ * next shown. Only a change the server answers with the whole new data [put]s it in place. Signing out
+ * drops everything.
  */
 class QueryCache(
     private val clock: Clock = Clock.System,
@@ -57,6 +58,15 @@ class QueryCache(
         val target = entry.bump()
         if (entry.observed) entry.loaded.first { it >= target }
     }
+
+    /**
+     * Keeps [value] as [key]'s content, loaded now: for a change whose answer is the whole new data, such as
+     * the notification settings', so the screen shows the server's answer without loading it again.
+     */
+    suspend fun <T> put(
+        key: String,
+        value: T,
+    ) = entryFor(key).put(value)
 
     /** Invalidates [prefix] and every key under it. */
     fun invalidate(prefix: String) {
@@ -97,6 +107,13 @@ class QueryCache(
             loaded.value = -1
             bump()
         }
+
+        // After any load in progress, which it supersedes; it counts as loading the latest version.
+        suspend fun put(value: Any?) =
+            mutex.withLock {
+                state.value = LoadState.Content(value, clock.now())
+                loaded.value = version.value
+            }
 
         suspend fun load(
             target: Int,

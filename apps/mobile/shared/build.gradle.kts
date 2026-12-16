@@ -63,6 +63,8 @@ kotlin {
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
+            // Reads the libraries the app module's AboutLibraries plugin lists, for About › Open-source licences.
+            implementation(libs.aboutlibraries.core)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -136,4 +138,18 @@ roborazzi {
 tasks.withType<org.jmailen.gradle.kotlinter.tasks.ConfigurableKtLintTask>().configureEach {
     val buildDirectory = layout.buildDirectory.get().asFile
     exclude { it.file.startsWith(buildDirectory) }
+}
+
+// NotificationTypeLabelsTest reads the server's notification type declarations and the translations, so a
+// change to either runs the tests again.
+tasks.named<Test>("jvmTest") {
+    val repository = file("../../..")
+    inputs
+        .dir(repository.resolve("apps/server/src"))
+        .withPropertyName("serverSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .dir(repository.resolve("packages/translations/locales"))
+        .withPropertyName("translations")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }

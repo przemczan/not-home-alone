@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavGraphBuilder
 import com.nothomealone.links.AppLink
 import com.nothomealone.links.LinkRouter
+import com.nothomealone.live.InvalidatesOnLiveEvents
 import com.nothomealone.shell.ShellNavigator
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.DrawableResource
@@ -24,7 +25,7 @@ import org.jetbrains.compose.resources.StringResource
  * The shell tells which module a back stack entry belongs to by the destinations [graph] adds, for
  * [ModulesOnBackStack]; a module's root route is only ever a tab root, never pushed.
  */
-interface ModuleEntry {
+interface ModuleEntry : InvalidatesOnLiveEvents {
     /** The server's module key, such as `shopping-list` ([ModuleKeys]). */
     val key: String
 
@@ -38,9 +39,6 @@ interface ModuleEntry {
 
     /** The live event types the socket subscribes to while one of the module's screens is on a back stack. */
     val liveEvents: Set<String> get() = emptySet()
-
-    /** For each live event type, the QueryCache key prefixes it invalidates. */
-    val invalidations: Map<String, Set<String>> get() = emptyMap()
 
     /**
      * The count on the module's tab or More row, such as unread messages; null for none. Made once, not in a

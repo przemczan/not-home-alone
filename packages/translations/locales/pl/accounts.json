@@ -986,5 +986,55 @@
     "password": "Ustaw hasło",
     "passwordHint": "Logujesz się nazwą użytkownika i hasłem.",
     "unsupported": "Ta przeglądarka nie obsługuje kluczy dostępu."
+  },
+  "settings": {
+    "mobile": {
+      "thisDevice": "To urządzenie",
+      "about": "O aplikacji",
+      "followProfile": "Jak w moim profilu",
+      "followProfileNamed": "Jak w moim profilu ({{language}})",
+      "familySettings": "Ustawienia rodziny",
+      "familySettingsSupporting": "Moduły, członkowie, kopie zapasowe i aktualizacje są w przeglądarce.",
+      "aboutApp": "O NotHomeAlone",
+      "aboutSummary": "Aplikacja {{version}} ({{store}}) · Serwer {{release}}",
+      "aboutSummaryAppOnly": "Aplikacja {{version}} ({{store}})",
+      "stores": {
+        "play": "Play",
+        "fdroid": "F-Droid",
+        "apk": "APK"
+      },
+      "themeAutoSupporting": "Zgodnie z ustawieniem ciemnego motywu w Androidzie.",
+      "themeHint": "Dotyczy tylko tego telefonu.",
+      "languageHint": "Powiadomienia, także push, zostają w języku Twojego profilu.",
+      "androidApp": "Aplikacja na Androida",
+      "appVersion": "Wersja aplikacji",
+      "build": "Źródło",
+      "builds": {
+        "play": "Google Play",
+        "fdroid": "F-Droid",
+        "apk": "Pobrana bezpośrednio"
+      },
+      "updatesThroughPlay": "Przez Google Play",
+      "updatesThroughFdroid": "Przez F-Droid",
+      "checkForUpdates": "Sprawdź aktualizacje",
+      "upToDate": "Aplikacja jest aktualna.",
+      "serverRelease": "Wydanie serwera",
+      "apiVersion": "Wersja API",
+      "licences": "Licencje open source",
+      "quietHoursOn": "Włączone · {{from}}–{{to}}",
+      "quietHoursOff": "Wyłączone",
+      "quietHoursSaveFailed": "Nie udało się zapisać godzin ciszy. Spróbuj ponownie.",
+      "typeSaveFailed": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
+      "typeInApp": "{{type}}, w aplikacji",
+      "typePush": "{{type}}, push",
+      "sessionsIntro": "Wszystkie urządzenia, na których jesteś zalogowany. Zakończ sesję, której nie rozpoznajesz, albo tę na urządzeniu, którego już nie używasz: zostanie od razu wylogowane.",
+      "appOnDevice": "Aplikacja NotHomeAlone na {{device}}",
+      "systemSignedIn": "{{system}} · zalogowano {{date}}",
+      "systemLastUsed": "{{system}} · ostatnio używane {{moment}}",
+      "dateAndTime": "{{date}}, {{time}}",
+      "now": "teraz",
+      "endSession": "Zakończ sesję",
+      "endAllSessions": "Zakończ wszystkie sesje"
+    }
   }
 }

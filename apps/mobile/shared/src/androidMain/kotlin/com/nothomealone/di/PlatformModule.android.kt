@@ -15,6 +15,8 @@ import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
+import com.nothomealone.settings.AndroidOpenSourceLibraries
+import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.core.module.Module
@@ -37,4 +39,5 @@ actual val platformModule: Module =
         single { AndroidBrowserLauncher(get()) } bind BrowserLauncher::class
         single<NetworkMonitor> { AndroidNetworkMonitor(get()) }
         single<AppForeground> { AndroidAppForeground() }
+        single<OpenSourceLibraries> { AndroidOpenSourceLibraries(get()) }
     }

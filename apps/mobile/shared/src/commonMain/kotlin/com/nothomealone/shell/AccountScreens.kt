@@ -1,26 +1,16 @@
 package com.nothomealone.shell
 
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
-import com.nothomealone.resources.Res
-import com.nothomealone.resources.common_nav_settings
-import com.nothomealone.resources.ic_settings
+import com.nothomealone.live.InvalidatesOnLiveEvents
 import kotlinx.coroutines.flow.Flow
-import kotlinx.serialization.Serializable
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
-import org.koin.core.module.Module
-import org.koin.dsl.bind
-import org.koin.dsl.module
 
 /**
  * One of the member's own screens the account sheet opens (design 2.2), Profile or Settings; Settings
- * also has a row in More (2.1). Each registers in Koin, `single { … } bind AccountScreenEntry::class`, and
- * replaces its [Placeholder] the way a [com.nothomealone.modules.ModuleEntry] does: a real entry of the
- * same [key] wins, and its Task deletes the placeholder's line in [placeholderAccountScreens].
+ * also has a row in More (2.1). Each registers in Koin, `single { … } bind AccountScreenEntry::class`; a
+ * [Placeholder] of the same [key] gives way to a real entry, as for a [com.nothomealone.modules.ModuleEntry].
+ * Its [invalidations] hear the platform's live events only, which the socket always subscribes to.
  */
-interface AccountScreenEntry {
+interface AccountScreenEntry : InvalidatesOnLiveEvents {
     /** [AccountScreenKeys.PROFILE] or [AccountScreenKeys.SETTINGS]. */
     val key: String
 
@@ -52,36 +42,3 @@ object AccountScreenKeys {
     const val PROFILE = "profile"
     const val SETTINGS = "settings"
 }
-
-/** Settings until its Task brings it. */
-val placeholderAccountScreens: Module =
-    module {
-        single { SettingsComingSoon } bind AccountScreenEntry::class
-    }
-
-/** A stand-in for one of the member's screens: "Coming to the app", opening [webPath] on the web. */
-abstract class ComingSoonAccountScreen(
-    final override val key: String,
-    final override val route: Any,
-    private val title: StringResource,
-    private val icon: DrawableResource,
-    private val webPath: String,
-) : AccountScreenEntry,
-    Placeholder {
-    final override fun NavGraphBuilder.graph(navigator: ShellNavigator) {
-        composable(route = this@ComingSoonAccountScreen.route::class) {
-            ComingSoonScreen(title = stringResource(title), icon = icon, webPath = webPath, navigator = navigator, tabRoot = false)
-        }
-    }
-}
-
-@Serializable
-data object SettingsComingSoonRoute
-
-data object SettingsComingSoon : ComingSoonAccountScreen(
-    key = AccountScreenKeys.SETTINGS,
-    route = SettingsComingSoonRoute,
-    title = Res.string.common_nav_settings,
-    icon = Res.drawable.ic_settings,
-    webPath = "/account/notifications",
-)

@@ -13,6 +13,7 @@ import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.platform.JvmSystemAppLocales
 import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
+import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import okio.Path.Companion.toOkioPath
@@ -22,7 +23,8 @@ import java.nio.file.Files
 
 /**
  * The desktop JVM runs the tests only (docs/mobile-app/decisions/0010): settings go to a fresh temporary
- * file, secrets stay in memory, no browser opens, and the app is online and in the foreground.
+ * file, secrets stay in memory, no browser opens, the app is online and in the foreground, and it ships no
+ * libraries to list.
  */
 actual val platformModule: Module =
     module {
@@ -41,6 +43,7 @@ actual val platformModule: Module =
         single<BrowserLauncher> { NoBrowser }
         single<NetworkMonitor> { JvmNetworkMonitor() }
         single<AppForeground> { JvmAppForeground() }
+        single { OpenSourceLibraries { emptyList() } }
     }
 
 private object NoBrowser : BrowserLauncher {

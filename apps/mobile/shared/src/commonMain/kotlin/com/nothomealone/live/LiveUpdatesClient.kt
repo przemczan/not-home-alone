@@ -49,13 +49,19 @@ class LiveUpdatesClient(
     /** Every registered module's entry, read when first needed, as the modules register theirs in Koin. */
     moduleEntries: () -> List<ModuleEntry>,
     private val queryCache: QueryCache,
+    /**
+     * The member's own screens, such as Settings, read as [moduleEntries]. They hear only the platform's
+     * events, which the socket subscribes to whatever is on the back stacks.
+     */
+    accountScreens: () -> List<InvalidatesOnLiveEvents> = { emptyList() },
     private val random: Random = Random.Default,
     /** The origin of [ServerAddress] the socket opens on; tests give an `http://` one, which opens `ws://`. */
     private val originOf: (ServerAddress) -> String = { it.origin },
 ) {
     private val entries by lazy(moduleEntries)
     private val moduleEvents by lazy { LiveProtocol.moduleEvents(entries) }
-    private val protocol by lazy { LiveProtocol(LiveProtocol.invalidations(entries)) }
+    private val screens by lazy(accountScreens)
+    private val protocol by lazy { LiveProtocol(LiveProtocol.invalidations(entries + screens)) }
 
     // The subscriber and the receiver of one socket both use the protocol.
     private val protocolLock = Mutex()
