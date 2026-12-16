@@ -101,6 +101,9 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # The screenshot tests draw emoji with the system's colour emoji font, and their reference images
+      # are recorded with Noto Color Emoji: a runner with another font fails them.
+      - run: sudo apt-get install --yes --no-install-recommends fonts-noto-color-emoji
       - run: pnpm mobile:check
       - run: pnpm build
       # ffmpeg is built in its build container only when its pins, build script or Containerfile
