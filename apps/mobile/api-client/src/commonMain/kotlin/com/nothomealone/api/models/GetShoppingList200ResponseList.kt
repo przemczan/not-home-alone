@@ -36,6 +36,7 @@ import kotlinx.serialization.encoding.*
  * @param ownerId The member who made the list.
  * @param createdAt When the list was made.
  * @param openItemCount How many of its items are not bought yet.
+ * @param boughtItemCount How many of its items are bought and not yet cleared.
  * @param `private` Whether only its owner sees it; a private list can be shared, never the reverse.
  * @param archivedAt When the list was archived, or null while it isn't; an archived list is read-only.
  * @param pinned Whether the caller pinned the list; each member pins their own.
@@ -58,6 +59,9 @@ data class GetShoppingList200ResponseList (
 
     /* How many of its items are not bought yet. */
     @SerialName(value = "openItemCount") @Required val openItemCount: kotlin.Int,
+
+    /* How many of its items are bought and not yet cleared. */
+    @SerialName(value = "boughtItemCount") @Required val boughtItemCount: kotlin.Int,
 
     /* Whether only its owner sees it; a private list can be shared, never the reverse. */
     @SerialName(value = "private") @Required val `private`: kotlin.Boolean,

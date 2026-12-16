@@ -4,7 +4,7 @@ import type { Database } from "../../../../platform/database/open.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
-import { newItem } from "../../domain/shopping-item.ts";
+import { newItem, type ShoppingItem, tick, untick } from "../../domain/shopping-item.ts";
 import { shoppingListModule } from "../../index.ts";
 import {
   deleteMemberShoppingData,
@@ -201,9 +201,47 @@ describe("the lists a member sees", () => {
     expect(idsFor(rows.memberId)).toEqual(new Set([rows.listId, privateId]));
     expect(idsFor(otherId)).toEqual(new Set([rows.listId]));
     expect(repository.listSummaries(rows.familyId, rows.memberId)).toEqual([
-      expect.objectContaining({ openItemCount: 1, pinned: false }),
-      expect.objectContaining({ openItemCount: 1, pinned: false }),
+      expect.objectContaining({ openItemCount: 1, boughtItemCount: 0, pinned: false }),
+      expect.objectContaining({ openItemCount: 1, boughtItemCount: 1, pinned: false }),
     ]);
+  });
+});
+
+describe("a list's item counts", () => {
+  it("count open items and bought ones not yet cleared, alike in the lists and for one list", () => {
+    const opened = openDatabase();
+    const rows = familyWithRows(opened, "counter");
+    const emptyId = anotherList(opened, rows);
+    const repository = new SqliteShoppingListRepository(opened.db);
+    const countsOfList = (listId: string): unknown => {
+      const summary = repository
+        .listSummaries(rows.familyId, rows.memberId)
+        .find((each) => each.list.id === listId);
+      expect(summary, listId).toBeDefined();
+      const counts = repository.itemCounts(rows.familyId, listId);
+      expect(summary).toEqual(expect.objectContaining(counts));
+      return counts;
+    };
+    const itemBy = (bought: boolean): ShoppingItem => {
+      const found = repository
+        .itemsOf(rows.familyId, rows.listId)
+        .find((item) => (item.bought !== null) === bought);
+      if (found === undefined) throw new Error("No item");
+      return found;
+    };
+    const at = new Date("2026-03-01T09:00:00.000Z");
+
+    expect(countsOfList(emptyId)).toEqual({ openItemCount: 0, boughtItemCount: 0 });
+    expect(countsOfList(rows.listId)).toEqual({ openItemCount: 1, boughtItemCount: 1 });
+
+    repository.updatePurchase(tick(itemBy(false), rows.memberId, at).item);
+    expect(countsOfList(rows.listId)).toEqual({ openItemCount: 0, boughtItemCount: 2 });
+
+    repository.updatePurchase(untick(itemBy(true), at).item);
+    expect(countsOfList(rows.listId)).toEqual({ openItemCount: 1, boughtItemCount: 1 });
+
+    repository.deleteBoughtItems(rows.familyId, rows.listId);
+    expect(countsOfList(rows.listId)).toEqual({ openItemCount: 1, boughtItemCount: 0 });
   });
 });
 

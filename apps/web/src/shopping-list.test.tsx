@@ -89,6 +89,7 @@ const list = (overrides: Partial<ShoppingList> = {}): ShoppingList => ({
   ownerId: ANNA,
   createdAt: AT,
   openItemCount: 1,
+  boughtItemCount: 0,
   private: false,
   archivedAt: null,
   pinned: false,

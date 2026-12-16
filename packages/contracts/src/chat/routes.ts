@@ -20,6 +20,8 @@ export const MESSAGE_FILES_MAX = 10;
 export const MESSAGES_PAGE_SIZE = 50;
 /** How many characters of the message replied to a reply's quote carries, tokens kept. */
 export const REPLY_EXCERPT_MAX_LENGTH = 200;
+/** How many characters of its first line a conversation's last message carries, tokens kept. */
+export const LAST_MESSAGE_TEXT_MAX_LENGTH = 140;
 
 export const conversationIdSchema = z.uuid().describe("The conversation's id.");
 export const messageIdSchema = z.uuid().describe("The message's id.");
@@ -135,6 +137,20 @@ export const chatConversationSchema = z
       .datetime()
       .nullable()
       .describe("When its latest message was posted; null while it has none."),
+    lastMessage: z
+      .strictObject({
+        id: messageIdSchema,
+        authorId: memberIdSchema.describe("The member who posted it."),
+        text: z
+          .string()
+          .describe(
+            "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only.",
+          ),
+        fileCount: z.int().min(0).describe("How many files the message carries."),
+        createdAt: z.iso.datetime().describe("When it was posted."),
+      })
+      .nullable()
+      .describe("Its newest message that isn't deleted; null while none is left."),
     memberIds: z
       .array(memberIdSchema)
       .describe(

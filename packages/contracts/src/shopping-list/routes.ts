@@ -103,6 +103,10 @@ export const shoppingListSchema = z
     ownerId: memberIdSchema.describe("The member who made the list."),
     createdAt: z.iso.datetime().describe("When the list was made."),
     openItemCount: z.int().min(0).describe("How many of its items are not bought yet."),
+    boughtItemCount: z
+      .int()
+      .min(0)
+      .describe("How many of its items are bought and not yet cleared."),
     private: z
       .boolean()
       .describe("Whether only its owner sees it; a private list can be shared, never the reverse."),

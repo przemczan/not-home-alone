@@ -436,6 +436,13 @@ function conversationBodyWith(
     createdBy: conversation.createdBy,
     createdAt: conversation.createdAt.toISOString(),
     lastMessageAt: conversation.lastMessageAt?.toISOString() ?? null,
+    lastMessage:
+      conversation.lastMessage === null
+        ? null
+        : {
+            ...conversation.lastMessage,
+            createdAt: conversation.lastMessage.createdAt.toISOString(),
+          },
     memberIds: [...conversation.memberIds],
     closed,
     pinnedCount: conversation.pinnedCount,

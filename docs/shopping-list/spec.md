@@ -40,6 +40,8 @@ ticks off and clears. Open questions are in the [README](README.md#open-question
 - When a member is removed, their private lists go and their shared lists
   stay, under their name marked removed
   ([modules 0012](../modules/decisions/0012-removed-member-handler.md)).
+- A list carries its counts: `openItemCount`, the items not bought yet, and
+  `boughtItemCount`, the items bought and not yet cleared.
 
 ## Items
 

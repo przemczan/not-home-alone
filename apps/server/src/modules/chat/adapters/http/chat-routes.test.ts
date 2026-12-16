@@ -6,6 +6,7 @@ import {
   conversationHiddenEvent,
   conversationShownEvent,
   EVENTS_PATH,
+  LAST_MESSAGE_TEXT_MAX_LENGTH,
   MESSAGE_TEXT_MAX_LENGTH,
   mentionToken,
   messageDeletedEvent,
@@ -41,6 +42,7 @@ import type {
 } from "../../../../platform/live-updates/live-events.ts";
 import type { ModuleFactory } from "../../../../platform/modules/index.ts";
 import { apiHeaders } from "../../../../test-support/test-app.ts";
+import { LAST_MESSAGE_TEXT_MAX_LENGTH as SERVER_LAST_MESSAGE_TEXT_MAX_LENGTH } from "../../domain/last-message.ts";
 import { REPLY_EXCERPT_MAX_LENGTH as SERVER_REPLY_EXCERPT_MAX_LENGTH } from "../../domain/replies.ts";
 import { chatModule } from "../../index.ts";
 import { UNKNOWN_REACTION_REASON } from "./problems.ts";
@@ -380,6 +382,7 @@ describe("the chat routes", () => {
       createdBy: null,
       createdAt: madeAt,
       lastMessageAt: null,
+      lastMessage: null,
       memberIds: [],
       closed: false,
       pinnedCount: 0,
@@ -412,6 +415,46 @@ describe("the chat routes", () => {
     expect(await answered(call(family, child, calls.getConversation(newer.id)))).toEqual({
       ...newer,
       can: { post: true, rename: true, delete: false, addMembers: false, leave: false },
+    });
+  });
+
+  it("lists each conversation with its last message: the first line, cut with a mention kept whole, past a deleted one", async () => {
+    const family = await chatFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const ben = await family.makeSignedInMember({ role: "child" });
+    const room = await makeRoom(family, ann, "Plans");
+    const quiet = await makeRoom(family, ben, "Quiet");
+    const postedAt = family.clock.now().toISOString();
+    const long = `${"x".repeat(120)}${mentionToken(ben.member.id)} and more\nSecond line`;
+    const kept = await post(family, ann, room.id, long);
+    family.clock.advance({ ms: 1000 });
+    const gone = await post(family, ben, room.id, "Deleted soon");
+    await expectStatus(call(family, ben, calls.deleteMessage(gone.id)), 204);
+
+    const conversations = await listed(family, ben);
+    expect(conversations.find((each) => each.id === room.id)?.lastMessage).toEqual({
+      id: kept.id,
+      authorId: ann.member.id,
+      // The mention the 140th character falls in is kept whole.
+      text: `${"x".repeat(120)}${mentionToken(ben.member.id)}`,
+      fileCount: 0,
+      createdAt: postedAt,
+    });
+    expect(conversations.find((each) => each.id === quiet.id)?.lastMessage).toBeNull();
+    expect(SERVER_LAST_MESSAGE_TEXT_MAX_LENGTH).toBe(LAST_MESSAGE_TEXT_MAX_LENGTH);
+
+    family.clock.advance({ ms: 1000 });
+    const shortAt = family.clock.now().toISOString();
+    const short = await post(family, ben, room.id, "Beach?\r\nOr mountains?");
+    expect(
+      (await answered<ChatConversation>(call(family, ann, calls.getConversation(room.id))))
+        .lastMessage,
+    ).toEqual({
+      id: short.id,
+      authorId: ben.member.id,
+      text: "Beach?",
+      fileCount: 0,
+      createdAt: shortAt,
     });
   });
 

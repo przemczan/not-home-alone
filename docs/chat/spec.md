@@ -67,6 +67,9 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
   Each item shows its unread count, and its name in bold when unread. A
   view-only member sees only the people they already have a direct message
   with; a removed member's closed direct message shows muted.
+- **Last message:** the API gives each conversation `lastMessage`, its newest
+  message that isn't deleted (author, first line cut to 140 characters with a
+  mention kept whole, file count, time), or null; the mobile list shows it.
 - **One click on a person** opens the direct message with them, or makes it
   and opens it (one per pair), with no dialog. A new direct message the other
   member makes shows up live under People.

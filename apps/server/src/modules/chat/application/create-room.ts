@@ -39,6 +39,7 @@ export class CreateRoom {
       createdAt: at,
       updatedAt: at,
       lastMessageAt: null,
+      lastMessage: null,
       memberIds: [],
       pinnedCount: 0,
     };

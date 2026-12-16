@@ -32,7 +32,7 @@ import kotlinx.serialization.encoding.*
 /**
  * The device's push subscription, as `PushSubscription.toJSON()` gives it.
  *
- * @param endpoint The push service's address of the subscription; https on a known push service.
+ * @param endpoint The push service's address of the subscription: https on a known push service, or for the mobile app any UnifiedPush distributor's at a public address.
  * @param propertyKeys
  * @param expirationTime When the browser says the subscription expires; ignored.
  */
@@ -40,7 +40,7 @@ import kotlinx.serialization.encoding.*
 
 data class PutPushSubscriptionRequest (
 
-    /* The push service's address of the subscription; https on a known push service. */
+    /* The push service's address of the subscription: https on a known push service, or for the mobile app any UnifiedPush distributor's at a public address. */
     @SerialName(value = "endpoint") @Required val endpoint: kotlin.String,
 
     @SerialName(value = "keys") @Required val propertyKeys: PutPushSubscriptionRequestKeys,

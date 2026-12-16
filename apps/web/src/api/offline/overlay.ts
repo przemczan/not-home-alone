@@ -131,13 +131,16 @@ export function shownList(
       (a, b) => a.place - b.place || byTickTime(a.item, b.item, a.place) || a.position - b.position,
     )
     .map(({ item }) => item);
-  // The list's own count follows the waiting changes too, as the server's would.
+  // The list's own counts follow the waiting changes too, as the server's would.
   const openHere = items.filter((item) => item.boughtBy === null).length;
   const openOnServer = snapshot.items.filter((item) => item.boughtBy === null).length;
+  const boughtHere = items.length - openHere;
+  const boughtOnServer = snapshot.items.length - openOnServer;
   return {
     list: {
       ...snapshot.list,
       openItemCount: snapshot.list.openItemCount + openHere - openOnServer,
+      boughtItemCount: snapshot.list.boughtItemCount + boughtHere - boughtOnServer,
     },
     items,
   };

@@ -1,3 +1,5 @@
+import type { LastMessage } from "./last-message.ts";
+
 /** The kinds of conversation (docs/chat/decisions/0001-direct-messages-and-private-rooms.md). */
 export type ConversationKind = "general" | "family-room" | "private-room" | "direct";
 
@@ -13,6 +15,8 @@ export interface Conversation {
   readonly createdAt: Date;
   readonly updatedAt: Date;
   readonly lastMessageAt: Date | null;
+  /** Its newest message that isn't deleted, as read; null while none is left. */
+  readonly lastMessage: LastMessage | null;
   /**
    * A private room's or direct message's members; empty for General and family rooms, which have
    * no memberships. A direct message keeps a removed member, which closes it.

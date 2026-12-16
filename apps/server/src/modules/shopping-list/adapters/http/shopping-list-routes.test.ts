@@ -84,6 +84,7 @@ describe("the shopping list routes", () => {
       ownerId: parent.member.id,
       createdAt: family.clock.now().toISOString(),
       openItemCount: 0,
+      boughtItemCount: 0,
       private: false,
       archivedAt: null,
       pinned: false,
@@ -103,16 +104,18 @@ describe("the shopping list routes", () => {
       call(family, child, calls.listLists()),
       200,
     );
-    expect(listed.lists.map((list) => [list.id, list.openItemCount])).toEqual([
-      [weekly.id, 1],
-      [second.id, 0],
-    ]);
+    expect(listed.lists.map((list) => [list.id, list.openItemCount, list.boughtItemCount])).toEqual(
+      [
+        [weekly.id, 1, 1],
+        [second.id, 0, 0],
+      ],
+    );
 
     const renamed = await created<ShoppingList>(
       call(family, child, calls.renameList(weekly.id, " Party ")),
       200,
     );
-    expect(renamed).toEqual({ ...weekly, name: "Party", openItemCount: 1 });
+    expect(renamed).toEqual({ ...weekly, name: "Party", openItemCount: 1, boughtItemCount: 1 });
     const details = await created<ShoppingListDetails>(
       call(family, parent, calls.getList(weekly.id)),
       200,
@@ -179,6 +182,7 @@ describe("the shopping list routes", () => {
     );
     expect(details.items.map((item) => item.name)).toEqual(["milk", "jam", "bread", "eggs"]);
     expect(details.list.openItemCount).toBe(2);
+    expect(details.list.boughtItemCount).toBe(2);
   });
 
   it("answers an unknown list or item not-found", async () => {
@@ -915,7 +919,7 @@ describe("an archived list", () => {
     family.clock.advance({ minutes: 1 });
     const archivedAt = family.clock.now().toISOString();
     const archived = await created<ShoppingList>(call(family, parent, calls.archive(list.id)), 200);
-    expect(archived).toEqual({ ...list, archivedAt, openItemCount: 1 });
+    expect(archived).toEqual({ ...list, archivedAt, openItemCount: 1, boughtItemCount: 1 });
     family.clock.advance({ minutes: 1 });
     expect(await created(call(family, parent, calls.archive(list.id)), 200)).toEqual(archived);
     const before = await created<ShoppingListDetails>(

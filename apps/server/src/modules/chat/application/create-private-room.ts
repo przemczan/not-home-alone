@@ -54,6 +54,7 @@ export class CreatePrivateRoom {
       createdAt: at,
       updatedAt: at,
       lastMessageAt: null,
+      lastMessage: null,
       memberIds: [actor.memberId, ...others],
       pinnedCount: 0,
     };

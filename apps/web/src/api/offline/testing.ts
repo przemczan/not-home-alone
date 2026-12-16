@@ -84,6 +84,7 @@ export function shoppingList(overrides: Partial<ShoppingList> = {}): ShoppingLis
     ownerId: OTHER_MEMBER_ID,
     createdAt: "2026-11-01T10:00:00.000Z",
     openItemCount: 0,
+    boughtItemCount: 0,
     private: false,
     archivedAt: null,
     pinned: false,
@@ -91,10 +92,11 @@ export function shoppingList(overrides: Partial<ShoppingList> = {}): ShoppingLis
   };
 }
 
-/** A list with its items, its open count matching them. */
+/** A list with its items, its counts matching them. */
 export function listDetails(items: readonly ShoppingItem[]): ShoppingListDetails {
+  const openItemCount = items.filter((item) => item.boughtBy === null).length;
   return {
-    list: shoppingList({ openItemCount: items.filter((item) => item.boughtBy === null).length }),
+    list: shoppingList({ openItemCount, boughtItemCount: items.length - openItemCount }),
     items: [...items],
   };
 }

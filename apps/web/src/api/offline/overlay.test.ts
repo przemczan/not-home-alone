@@ -48,7 +48,7 @@ describe("shownList", () => {
       boughtAt: null,
       waiting: true,
     });
-    expect(shown.list.openItemCount).toBe(3);
+    expect(shown.list).toMatchObject({ openItemCount: 3, boughtItemCount: 1 });
   });
 
   it("keeps the fields an add gives", () => {
@@ -79,7 +79,9 @@ describe("shownList", () => {
     const shown = shownList(snapshot, [tickEntry(milk.id)]);
     expect(names(shown.items)).toEqual(["Bread", "Milk", "Soap"]);
     expect(shown.items[1]).toMatchObject({ boughtBy: MEMBER_ID, boughtAt: MADE_AT, waiting: true });
-    expect(shown.list.openItemCount).toBe(1);
+    // A tick moves one from open to bought.
+    expect(snapshot.list).toMatchObject({ openItemCount: 2, boughtItemCount: 1 });
+    expect(shown.list).toMatchObject({ openItemCount: 1, boughtItemCount: 2 });
   });
 
   it("puts the last ticked first among those ticked here", () => {
@@ -99,7 +101,7 @@ describe("shownList", () => {
     const shown = shownList(snapshot, [tickEntry(soap.id, "untick")]);
     expect(names(shown.items)).toEqual(["Milk", "Bread", "Soap"]);
     expect(shown.items[2]).toMatchObject({ boughtBy: null, boughtAt: null, waiting: true });
-    expect(shown.list.openItemCount).toBe(3);
+    expect(shown.list).toMatchObject({ openItemCount: 3, boughtItemCount: 0 });
   });
 
   it("applies an edit's fields alone, a null clearing", () => {

@@ -20,6 +20,7 @@ function conversation(id: string, kind: Conversation["kind"], memberIds: string[
     createdAt: new Date(0),
     updatedAt: new Date(0),
     lastMessageAt: null,
+    lastMessage: null,
     memberIds,
     pinnedCount: 0,
   };

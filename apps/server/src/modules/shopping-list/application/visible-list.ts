@@ -34,7 +34,7 @@ export function visibleItem(
   return { item, list };
 }
 
-/** The list as the member's lists screen shows it: its open item count and their own pin. */
+/** The list as the member's lists screen shows it: its item counts and their own pin. */
 export function summaryOf(
   lists: ShoppingListRepository,
   actor: Actor,
@@ -42,7 +42,7 @@ export function summaryOf(
 ): ShoppingListSummary {
   return {
     list,
-    openItemCount: lists.openItemCount(actor.familyId, list.id),
+    ...lists.itemCounts(actor.familyId, list.id),
     pinned: lists.isPinned(actor.familyId, list.id, actor.memberId),
   };
 }

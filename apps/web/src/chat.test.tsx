@@ -110,6 +110,7 @@ const conversation = (overrides: Partial<ChatConversation> = {}): ChatConversati
   createdBy: null,
   createdAt: AT,
   lastMessageAt: null,
+  lastMessage: null,
   memberIds: [],
   closed: false,
   pinnedCount: 0,

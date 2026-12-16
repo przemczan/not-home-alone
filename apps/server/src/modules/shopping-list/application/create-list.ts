@@ -40,6 +40,6 @@ export class CreateList {
     });
     this.#transactions.run(() => this.#lists.addList(list));
     this.#changes.listCreated(list);
-    return { list, openItemCount: 0, pinned: false };
+    return { list, openItemCount: 0, boughtItemCount: 0, pinned: false };
   }
 }

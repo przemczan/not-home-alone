@@ -253,13 +253,19 @@ function actorOf(context: RequestContext): Actor {
   return { familyId, memberId, role, isAdmin };
 }
 
-function listBody({ list, openItemCount, pinned }: ShoppingListSummary): ShoppingListBody {
+function listBody({
+  list,
+  openItemCount,
+  boughtItemCount,
+  pinned,
+}: ShoppingListSummary): ShoppingListBody {
   return {
     id: list.id,
     name: list.name,
     ownerId: list.ownerId,
     createdAt: list.createdAt.toISOString(),
     openItemCount,
+    boughtItemCount,
     private: list.visibility === "private",
     archivedAt: list.archivedAt?.toISOString() ?? null,
     pinned,

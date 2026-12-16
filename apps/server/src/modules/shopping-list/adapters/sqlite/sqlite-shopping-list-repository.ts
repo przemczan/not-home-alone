@@ -7,8 +7,8 @@ import {
   getTableColumns,
   inArray,
   isNotNull,
-  isNull,
   or,
+  sql,
 } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import {
@@ -19,7 +19,11 @@ import {
   quantityToThousandths,
 } from "../../domain/item-fields.ts";
 import type { ShoppingItem } from "../../domain/shopping-item.ts";
-import type { ShoppingList, ShoppingListSummary } from "../../domain/shopping-list.ts";
+import type {
+  ShoppingItemCounts,
+  ShoppingList,
+  ShoppingListSummary,
+} from "../../domain/shopping-list.ts";
 import type { ShoppingListRepository } from "../../ports/shopping-list-repository.ts";
 import {
   shoppingAppliedChanges,
@@ -34,6 +38,17 @@ import {
 type ListRow = typeof shoppingLists.$inferSelect;
 type ItemRow = typeof shoppingItems.$inferSelect;
 
+/**
+ * A list's item counts over its rows of `shopping_items`, also when a left join finds none. Cleared
+ * items are deleted, so every bought row is one not yet cleared.
+ */
+const itemCountColumns = {
+  openItemCount: sql<number>`count(${shoppingItems.id}) - count(${shoppingItems.boughtAt})`.mapWith(
+    Number,
+  ),
+  boughtItemCount: count(shoppingItems.boughtAt),
+};
+
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
 export class SqliteShoppingListRepository implements ShoppingListRepository {
   readonly #db: Db;
@@ -46,7 +61,7 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
     return this.#db
       .select({
         ...getTableColumns(shoppingLists),
-        openItemCount: count(shoppingItems.id),
+        ...itemCountColumns,
         pinned: exists(
           this.#db
             .select()
@@ -65,7 +80,6 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
         and(
           eq(shoppingItems.familyId, shoppingLists.familyId),
           eq(shoppingItems.listId, shoppingLists.id),
-          isNull(shoppingItems.boughtAt),
         ),
       )
       .where(
@@ -77,7 +91,12 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
       .groupBy(shoppingLists.id)
       .orderBy(asc(shoppingLists.createdAt), asc(shoppingLists.id))
       .all()
-      .map(({ openItemCount, pinned, ...row }) => ({ list: toList(row), openItemCount, pinned }));
+      .map(({ openItemCount, boughtItemCount, pinned, ...row }) => ({
+        list: toList(row),
+        openItemCount,
+        boughtItemCount,
+        pinned,
+      }));
   }
 
   findList(familyId: string, listId: string): ShoppingList | undefined {
@@ -89,19 +108,13 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
     return row === undefined ? undefined : toList(row);
   }
 
-  openItemCount(familyId: string, listId: string): number {
+  itemCounts(familyId: string, listId: string): ShoppingItemCounts {
     const row = this.#db
-      .select({ open: count() })
+      .select(itemCountColumns)
       .from(shoppingItems)
-      .where(
-        and(
-          eq(shoppingItems.familyId, familyId),
-          eq(shoppingItems.listId, listId),
-          isNull(shoppingItems.boughtAt),
-        ),
-      )
+      .where(and(eq(shoppingItems.familyId, familyId), eq(shoppingItems.listId, listId)))
       .get();
-    return row?.open ?? 0;
+    return row ?? { openItemCount: 0, boughtItemCount: 0 };
   }
 
   addList(list: ShoppingList): void {

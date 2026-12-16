@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { audienceOf } from "../domain/audience.ts";
 import { mayPost } from "../domain/conversation-rules.ts";
 import { ChatActionRefused, ConversationClosed, MessageNotFound } from "../domain/errors.ts";
+import { lastMessageOf } from "../domain/last-message.ts";
 import { mentionIdsOf } from "../domain/mentions.ts";
 import { isDeleted, type Message, type MessageFile } from "../domain/message.ts";
 import { messageContent } from "../domain/message-content.ts";
@@ -105,7 +106,11 @@ export class PostMessage {
         });
         this.#chats.replaceMentions(actor.familyId, conversationId, message.id, mentionIds);
         this.#readOwn(actor, message);
-        const conversation = { ...seen.conversation, lastMessageAt: at };
+        const conversation = {
+          ...seen.conversation,
+          lastMessageAt: at,
+          lastMessage: lastMessageOf(message, files.files.length),
+        };
         const posted: ShownSeenMessage = {
           seen: { ...seen, conversation },
           message: showMessage(this.#chats, actor.familyId, message),

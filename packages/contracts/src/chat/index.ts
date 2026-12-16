@@ -35,6 +35,7 @@ export {
   conversationIdSchema,
   conversationKinds,
   conversationKindSchema,
+  LAST_MESSAGE_TEXT_MAX_LENGTH,
   MESSAGE_FILES_MAX,
   MESSAGE_TEXT_MAX_LENGTH,
   messageIdSchema,

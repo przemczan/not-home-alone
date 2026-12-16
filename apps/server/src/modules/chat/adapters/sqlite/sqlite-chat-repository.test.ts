@@ -70,6 +70,7 @@ function room(
     createdAt: new Date(at),
     updatedAt: new Date(at),
     lastMessageAt: null,
+    lastMessage: null,
     memberIds,
     pinnedCount: 0,
   };
@@ -85,6 +86,7 @@ function direct(rows: FamilyRows, from: string, to: string): Conversation {
     createdAt: new Date(1000),
     updatedAt: new Date(1000),
     lastMessageAt: null,
+    lastMessage: null,
     memberIds: [from, to],
     pinnedCount: 0,
   };
@@ -448,6 +450,110 @@ describe("messages", () => {
         .prepare("UPDATE chat_messages SET deleted_at = 1, deleted_by = ? WHERE id = ?")
         .run(rows.ann, posted.id),
     ).toThrow(/CHECK constraint failed: chat_messages_deleted_text_check/);
+  });
+});
+
+describe("a conversation's last message", () => {
+  it("is null while the conversation has no messages", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const general = chats.ensureGeneral(rows.familyId, randomUUID(), new Date(1));
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const dm = chats.openDirect(direct(rows, rows.ann, rows.ben)).conversation;
+
+    expect(general.lastMessage).toBeNull();
+    expect(dm.lastMessage).toBeNull();
+    expect(chats.find(rows.familyId, family.id)?.lastMessage).toBeNull();
+    expect(chats.listSeenBy(rows.familyId, rows.ann).map((each) => each.lastMessage)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("is the newest message, the same time broken by id, in every conversation of one list", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    const other = room(rows, "family-room");
+    for (const each of [family, other]) chats.addRoom(each);
+    const tied = [message(family, rows.ann, 2000, "One"), message(family, rows.ben, 2000, "Two")];
+    for (const each of [message(family, rows.ann, 1000, "Old"), ...tied]) chats.addMessage(each);
+    chats.addMessage(message(other, rows.cat, 1500, "Other"));
+    const newest = tied.toSorted((left, right) => right.id.localeCompare(left.id))[0]!;
+
+    const listed = new Map(
+      chats.listSeenBy(rows.familyId, rows.ann).map((each) => [each.id, each.lastMessage]),
+    );
+    expect(listed.get(family.id)).toEqual({
+      id: newest.id,
+      authorId: newest.authorId,
+      text: newest.text,
+      fileCount: 0,
+      createdAt: new Date(2000),
+    });
+    expect(listed.get(other.id)).toMatchObject({ authorId: rows.cat, text: "Other" });
+  });
+
+  it("falls back to the one before a deleted newest message, and is null once none is left", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    const lonely = room(rows, "family-room");
+    for (const each of [family, lonely]) chats.addRoom(each);
+    const before = message(family, rows.ann, 1000, "Before");
+    const newest = message(family, rows.ben, 2000, "Newest");
+    const only = message(lonely, rows.ann, 1000, "Only");
+    for (const each of [before, newest, only]) chats.addMessage(each);
+
+    chats.deleteMessage(rows.familyId, newest.id, rows.ben, new Date(3000));
+    chats.deleteMessage(rows.familyId, only.id, rows.ann, new Date(3000));
+
+    const found = chats.find(rows.familyId, family.id);
+    expect(found?.lastMessage).toMatchObject({ id: before.id, text: "Before" });
+    expect(found?.lastMessageAt).toEqual(new Date(2000));
+    const emptied = chats.find(rows.familyId, lonely.id);
+    expect(emptied?.lastMessage).toBeNull();
+    expect(emptied?.lastMessageAt).toEqual(new Date(1000));
+  });
+
+  it("carries the first line only, cut to 140 characters with a mention kept whole", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const multiLine = room(rows, "family-room");
+    const long = room(rows, "family-room");
+    for (const each of [multiLine, long]) chats.addRoom(each);
+    chats.addMessage(message(multiLine, rows.ann, 1000, "First line\r\nSecond line\nThird"));
+    chats.addMessage(message(long, rows.ann, 1000, `${"x".repeat(120)}<@${rows.ben}> more`));
+
+    expect(chats.find(rows.familyId, multiLine.id)?.lastMessage?.text).toBe("First line");
+    expect(chats.find(rows.familyId, long.id)?.lastMessage?.text).toBe(
+      `${"x".repeat(120)}<@${rows.ben}>`,
+    );
+  });
+
+  it("carries empty text and how many files for a message of files alone", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const posted = message(family, rows.ann, 1000, "");
+    chats.addMessage(posted);
+    attach(opened, chats, rows, posted, ["a.pdf", "b.pdf"]);
+
+    expect(chats.find(rows.familyId, family.id)?.lastMessage).toEqual({
+      id: posted.id,
+      authorId: rows.ann,
+      text: "",
+      fileCount: 2,
+      createdAt: new Date(1000),
+    });
   });
 });
 
@@ -1215,6 +1321,13 @@ describe("another family's chat", () => {
     expect(chats.find(theirs.familyId, theirRoom.id)).toEqual({
       ...theirRoom,
       lastMessageAt: theirMessage.createdAt,
+      lastMessage: {
+        id: theirMessage.id,
+        authorId: theirs.ann,
+        text: "Hi",
+        fileCount: 1,
+        createdAt: theirMessage.createdAt,
+      },
       pinnedCount: 1,
     });
     for (const table of EXTRA_TABLES) {

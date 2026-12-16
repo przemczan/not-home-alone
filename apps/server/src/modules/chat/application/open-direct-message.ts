@@ -54,6 +54,7 @@ export class OpenDirectMessage {
         createdAt: at,
         updatedAt: at,
         lastMessageAt: null,
+        lastMessage: null,
         memberIds: [actor.memberId, memberId],
         pinnedCount: 0,
       }),

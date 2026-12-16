@@ -5992,7 +5992,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Turns push on for the caller&#39;s session, that is this device, replacing the session&#39;s subscription; an address another session had moves to this one. A session on a shared device is &#x60;push-not-on-shared-device&#x60;; an address that isn&#39;t https on a known push service is &#x60;push-service-not-allowed&#x60;.
+     * Turns push on for the caller&#39;s session, that is this device, replacing the session&#39;s subscription; an address another session had moves to this one. A browser&#39;s session registers a browser and the mobile app&#39;s session the app; the body can&#39;t choose. A session on a shared device is &#x60;push-not-on-shared-device&#x60;. A browser&#39;s address that isn&#39;t https on a known push service is &#x60;push-service-not-allowed&#x60;, and so is the app&#39;s when it is neither on that list nor https on the default port, with no user or password, at an address that is public once resolved.
      * @param putPushSubscriptionRequest The device&#39;s push subscription, as &#x60;PushSubscription.toJSON()&#x60; gives it.
      * @return void
      */

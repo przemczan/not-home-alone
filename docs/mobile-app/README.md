@@ -57,5 +57,4 @@ app.
 - Which libraries for the image viewer (zoom, pan, swipe), Markdown parsing for the note editor and image loading (Coil 3) work on KMP, on both flavors? The calendar grid and the note editor are our own, and the phone shows no QR code, so neither needs a library. (Research)
 - How does the sign-in code come back to the app? Android App Links must name each host in the manifest at build time, but every family has its own server domain: a redirect domain of ours, or a custom scheme with PKCE? This may change [0016](decisions/0016-sign-in-from-the-server-address.md) and [accounts-and-access](../accounts-and-access/README.md). (Research)
 - The strings the design's notes propose go to `packages/translations` as each screen is built. (Task)
-- Two screens need API fields that aren't there yet: a bought count in the list summary (6.1) and the last message's author and text in the conversation list (7.1). (Task)
 - Bought items clear with an Undo snackbar (6.5), where the web asks in a dialog first. Should the web follow? (Grilling)

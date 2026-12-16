@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.GetChatConversation200ResponseLastMessage
 import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerCan
 
 import kotlinx.serialization.*
@@ -38,6 +39,7 @@ import kotlinx.serialization.encoding.*
  * @param createdBy The member who made the conversation; null for General.
  * @param createdAt When the conversation was made.
  * @param lastMessageAt When its latest message was posted; null while it has none.
+ * @param lastMessage
  * @param memberIds A private room's or direct message's members, removed members of a direct message included; empty for General and family rooms, which everyone with view sees.
  * @param closed Whether it takes no new messages: a direct message whose other member was removed.
  * @param pinnedCount How many of its messages are pinned.
@@ -67,6 +69,8 @@ data class GetChatConversation200Response (
 
     /* When its latest message was posted; null while it has none. */
     @SerialName(value = "lastMessageAt") @Required val lastMessageAt: kotlin.time.Instant?,
+
+    @SerialName(value = "lastMessage") @Required val lastMessage: GetChatConversation200ResponseLastMessage?,
 
     /* A private room's or direct message's members, removed members of a direct message included; empty for General and family rooms, which everyone with view sees. */
     @SerialName(value = "memberIds") @Required val memberIds: kotlin.collections.List<kotlin.String>,

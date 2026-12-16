@@ -19,6 +19,7 @@ import { alias } from "drizzle-orm/sqlite-core";
 import type { Db } from "../../../../platform/database/open.ts";
 import { files as storedFiles } from "../../../../platform/database/schema.ts";
 import { directKeyOf, type Conversation } from "../../domain/conversation.ts";
+import { lastMessageOf, type LastMessage } from "../../domain/last-message.ts";
 import type { Message, MessageFile } from "../../domain/message.ts";
 import type { GivenReaction } from "../../domain/reactions.ts";
 import type {
@@ -737,6 +738,15 @@ export class SqliteChatRepository implements ChatRepository {
       .groupBy(chatMessagePins.conversationId)
       .all();
     const pinnedCountOf = new Map(pinCounts.map((row) => [row.conversationId, row.pinned]));
+    const lastMessageOfConversation = new Map(
+      this.#lastMessages(
+        familyId,
+        rows.map((row) => row.id),
+      ).map(({ conversationId, fileCount, ...message }) => [
+        conversationId,
+        lastMessageOf(message, fileCount),
+      ]),
+    );
     const membersOf = new Map<string, string[]>();
     for (const { conversationId, memberId } of memberships) {
       const memberIds = membersOf.get(conversationId) ?? [];
@@ -744,8 +754,56 @@ export class SqliteChatRepository implements ChatRepository {
       membersOf.set(conversationId, memberIds);
     }
     return rows.map((row) =>
-      conversationOf(row, membersOf.get(row.id) ?? [], pinnedCountOf.get(row.id) ?? 0),
+      conversationOf(
+        row,
+        membersOf.get(row.id) ?? [],
+        pinnedCountOf.get(row.id) ?? 0,
+        lastMessageOfConversation.get(row.id) ?? null,
+      ),
     );
+  }
+
+  /**
+   * Each conversation's newest message that isn't deleted, newest by `(created_at, id)` as a page
+   * orders them, with how many files it carries: one query for them all, ranking each
+   * conversation's messages with a window function. A conversation with none left has no row.
+   */
+  #lastMessages(familyId: string, conversationIds: readonly string[]) {
+    const ranked = this.#db
+      .select({
+        id: chatMessages.id,
+        conversationId: chatMessages.conversationId,
+        authorId: chatMessages.authorId,
+        text: chatMessages.text,
+        createdAt: chatMessages.createdAt,
+        rank: sql<number>`row_number() over (partition by ${chatMessages.conversationId} order by ${chatMessages.createdAt} desc, ${chatMessages.id} desc)`.as(
+          "rank",
+        ),
+      })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.familyId, familyId),
+          inArray(chatMessages.conversationId, [...conversationIds]),
+          isNull(chatMessages.deletedAt),
+        ),
+      )
+      .as("ranked");
+    return this.#db
+      .select({
+        id: ranked.id,
+        conversationId: ranked.conversationId,
+        authorId: ranked.authorId,
+        text: ranked.text,
+        createdAt: ranked.createdAt,
+        fileCount:
+          sql<number>`(select count(*) from ${chatMessageFiles} where ${chatMessageFiles.familyId} = ${familyId} and ${chatMessageFiles.messageId} = ${ranked.id})`.mapWith(
+            Number,
+          ),
+      })
+      .from(ranked)
+      .where(eq(ranked.rank, 1))
+      .all();
   }
 
   /** The ids of the conversation's messages, as a subquery. */
@@ -852,7 +910,12 @@ function fileRowOf({ id, copies, ...file }: MessageFile): MessageFileRow {
 }
 
 function rowOf(conversation: Conversation, directKey: string | null): ConversationRow {
-  const { memberIds: _memberIds, pinnedCount: _pinnedCount, ...row } = conversation;
+  const {
+    memberIds: _memberIds,
+    pinnedCount: _pinnedCount,
+    lastMessage: _lastMessage,
+    ...row
+  } = conversation;
   return { ...row, directKey };
 }
 
@@ -860,9 +923,10 @@ function conversationOf(
   row: ConversationRow,
   memberIds: readonly string[],
   pinnedCount: number,
+  lastMessage: LastMessage | null,
 ): Conversation {
   const { directKey: _directKey, ...conversation } = row;
-  return { ...conversation, memberIds, pinnedCount };
+  return { ...conversation, memberIds, pinnedCount, lastMessage };
 }
 
 /**

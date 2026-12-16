@@ -23403,6 +23403,12 @@
                             "maximum": 9007199254740991,
                             "description": "How many of its items are not bought yet."
                           },
+                          "boughtItemCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many of its items are bought and not yet cleared."
+                          },
                           "private": {
                             "type": "boolean",
                             "description": "Whether only its owner sees it; a private list can be shared, never the reverse."
@@ -23429,6 +23435,7 @@
                           "ownerId",
                           "createdAt",
                           "openItemCount",
+                          "boughtItemCount",
                           "private",
                           "archivedAt",
                           "pinned"
@@ -23551,6 +23558,12 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its items are not bought yet."
                     },
+                    "boughtItemCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its items are bought and not yet cleared."
+                    },
                     "private": {
                       "type": "boolean",
                       "description": "Whether only its owner sees it; a private list can be shared, never the reverse."
@@ -23577,6 +23590,7 @@
                     "ownerId",
                     "createdAt",
                     "openItemCount",
+                    "boughtItemCount",
                     "private",
                     "archivedAt",
                     "pinned"
@@ -23685,6 +23699,12 @@
                           "maximum": 9007199254740991,
                           "description": "How many of its items are not bought yet."
                         },
+                        "boughtItemCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "How many of its items are bought and not yet cleared."
+                        },
                         "private": {
                           "type": "boolean",
                           "description": "Whether only its owner sees it; a private list can be shared, never the reverse."
@@ -23711,6 +23731,7 @@
                         "ownerId",
                         "createdAt",
                         "openItemCount",
+                        "boughtItemCount",
                         "private",
                         "archivedAt",
                         "pinned"
@@ -23956,6 +23977,12 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its items are not bought yet."
                     },
+                    "boughtItemCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its items are bought and not yet cleared."
+                    },
                     "private": {
                       "type": "boolean",
                       "description": "Whether only its owner sees it; a private list can be shared, never the reverse."
@@ -23982,6 +24009,7 @@
                     "ownerId",
                     "createdAt",
                     "openItemCount",
+                    "boughtItemCount",
                     "private",
                     "archivedAt",
                     "pinned"
@@ -25661,6 +25689,12 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its items are not bought yet."
                     },
+                    "boughtItemCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its items are bought and not yet cleared."
+                    },
                     "private": {
                       "type": "boolean",
                       "description": "Whether only its owner sees it; a private list can be shared, never the reverse."
@@ -25687,6 +25721,7 @@
                     "ownerId",
                     "createdAt",
                     "openItemCount",
+                    "boughtItemCount",
                     "private",
                     "archivedAt",
                     "pinned"
@@ -25792,6 +25827,12 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its items are not bought yet."
                     },
+                    "boughtItemCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its items are bought and not yet cleared."
+                    },
                     "private": {
                       "type": "boolean",
                       "description": "Whether only its owner sees it; a private list can be shared, never the reverse."
@@ -25818,6 +25859,7 @@
                     "ownerId",
                     "createdAt",
                     "openItemCount",
+                    "boughtItemCount",
                     "private",
                     "archivedAt",
                     "pinned"
@@ -25921,6 +25963,12 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its items are not bought yet."
                     },
+                    "boughtItemCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its items are bought and not yet cleared."
+                    },
                     "private": {
                       "type": "boolean",
                       "description": "Whether only its owner sees it; a private list can be shared, never the reverse."
@@ -25947,6 +25995,7 @@
                     "ownerId",
                     "createdAt",
                     "openItemCount",
+                    "boughtItemCount",
                     "private",
                     "archivedAt",
                     "pinned"
@@ -26052,6 +26101,12 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its items are not bought yet."
                     },
+                    "boughtItemCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its items are bought and not yet cleared."
+                    },
                     "private": {
                       "type": "boolean",
                       "description": "Whether only its owner sees it; a private list can be shared, never the reverse."
@@ -26078,6 +26133,7 @@
                     "ownerId",
                     "createdAt",
                     "openItemCount",
+                    "boughtItemCount",
                     "private",
                     "archivedAt",
                     "pinned"
@@ -26181,6 +26237,12 @@
                       "maximum": 9007199254740991,
                       "description": "How many of its items are not bought yet."
                     },
+                    "boughtItemCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many of its items are bought and not yet cleared."
+                    },
                     "private": {
                       "type": "boolean",
                       "description": "Whether only its owner sees it; a private list can be shared, never the reverse."
@@ -26207,6 +26269,7 @@
                     "ownerId",
                     "createdAt",
                     "openItemCount",
+                    "boughtItemCount",
                     "private",
                     "archivedAt",
                     "pinned"
@@ -46790,6 +46853,47 @@
                             ],
                             "description": "When its latest message was posted; null while it has none."
                           },
+                          "lastMessage": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "The message's id."
+                                  },
+                                  "authorId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "The member who posted it."
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                                  },
+                                  "fileCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many files the message carries."
+                                  },
+                                  "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "description": "When it was posted."
+                                  }
+                                },
+                                "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Its newest message that isn't deleted; null while none is left."
+                          },
                           "memberIds": {
                             "type": "array",
                             "items": {
@@ -46875,6 +46979,7 @@
                           "createdBy",
                           "createdAt",
                           "lastMessageAt",
+                          "lastMessage",
                           "memberIds",
                           "closed",
                           "pinnedCount",
@@ -47009,6 +47114,47 @@
                       ],
                       "description": "When its latest message was posted; null while it has none."
                     },
+                    "lastMessage": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The message's id."
+                            },
+                            "authorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member who posted it."
+                            },
+                            "text": {
+                              "type": "string",
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                            },
+                            "fileCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991,
+                              "description": "How many files the message carries."
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was posted."
+                            }
+                          },
+                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its newest message that isn't deleted; null while none is left."
+                    },
                     "memberIds": {
                       "type": "array",
                       "items": {
@@ -47094,6 +47240,7 @@
                     "createdBy",
                     "createdAt",
                     "lastMessageAt",
+                    "lastMessage",
                     "memberIds",
                     "closed",
                     "pinnedCount",
@@ -47241,6 +47388,47 @@
                       ],
                       "description": "When its latest message was posted; null while it has none."
                     },
+                    "lastMessage": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The message's id."
+                            },
+                            "authorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member who posted it."
+                            },
+                            "text": {
+                              "type": "string",
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                            },
+                            "fileCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991,
+                              "description": "How many files the message carries."
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was posted."
+                            }
+                          },
+                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its newest message that isn't deleted; null while none is left."
+                    },
                     "memberIds": {
                       "type": "array",
                       "items": {
@@ -47326,6 +47514,7 @@
                     "createdBy",
                     "createdAt",
                     "lastMessageAt",
+                    "lastMessage",
                     "memberIds",
                     "closed",
                     "pinnedCount",
@@ -47523,6 +47712,47 @@
                       ],
                       "description": "When its latest message was posted; null while it has none."
                     },
+                    "lastMessage": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The message's id."
+                            },
+                            "authorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member who posted it."
+                            },
+                            "text": {
+                              "type": "string",
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                            },
+                            "fileCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991,
+                              "description": "How many files the message carries."
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was posted."
+                            }
+                          },
+                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its newest message that isn't deleted; null while none is left."
+                    },
                     "memberIds": {
                       "type": "array",
                       "items": {
@@ -47608,6 +47838,7 @@
                     "createdBy",
                     "createdAt",
                     "lastMessageAt",
+                    "lastMessage",
                     "memberIds",
                     "closed",
                     "pinnedCount",
@@ -47754,6 +47985,47 @@
                       ],
                       "description": "When its latest message was posted; null while it has none."
                     },
+                    "lastMessage": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The message's id."
+                            },
+                            "authorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member who posted it."
+                            },
+                            "text": {
+                              "type": "string",
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                            },
+                            "fileCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991,
+                              "description": "How many files the message carries."
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was posted."
+                            }
+                          },
+                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its newest message that isn't deleted; null while none is left."
+                    },
                     "memberIds": {
                       "type": "array",
                       "items": {
@@ -47839,6 +48111,7 @@
                     "createdBy",
                     "createdAt",
                     "lastMessageAt",
+                    "lastMessage",
                     "memberIds",
                     "closed",
                     "pinnedCount",
@@ -47974,6 +48247,47 @@
                       ],
                       "description": "When its latest message was posted; null while it has none."
                     },
+                    "lastMessage": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The message's id."
+                            },
+                            "authorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member who posted it."
+                            },
+                            "text": {
+                              "type": "string",
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                            },
+                            "fileCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991,
+                              "description": "How many files the message carries."
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was posted."
+                            }
+                          },
+                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its newest message that isn't deleted; null while none is left."
+                    },
                     "memberIds": {
                       "type": "array",
                       "items": {
@@ -48059,6 +48373,7 @@
                     "createdBy",
                     "createdAt",
                     "lastMessageAt",
+                    "lastMessage",
                     "memberIds",
                     "closed",
                     "pinnedCount",
@@ -48123,6 +48438,47 @@
                       ],
                       "description": "When its latest message was posted; null while it has none."
                     },
+                    "lastMessage": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The message's id."
+                            },
+                            "authorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member who posted it."
+                            },
+                            "text": {
+                              "type": "string",
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                            },
+                            "fileCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991,
+                              "description": "How many files the message carries."
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was posted."
+                            }
+                          },
+                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its newest message that isn't deleted; null while none is left."
+                    },
                     "memberIds": {
                       "type": "array",
                       "items": {
@@ -48208,6 +48564,7 @@
                     "createdBy",
                     "createdAt",
                     "lastMessageAt",
+                    "lastMessage",
                     "memberIds",
                     "closed",
                     "pinnedCount",
@@ -48362,6 +48719,47 @@
                       ],
                       "description": "When its latest message was posted; null while it has none."
                     },
+                    "lastMessage": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The message's id."
+                            },
+                            "authorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member who posted it."
+                            },
+                            "text": {
+                              "type": "string",
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                            },
+                            "fileCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991,
+                              "description": "How many files the message carries."
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was posted."
+                            }
+                          },
+                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its newest message that isn't deleted; null while none is left."
+                    },
                     "memberIds": {
                       "type": "array",
                       "items": {
@@ -48447,6 +48845,7 @@
                     "createdBy",
                     "createdAt",
                     "lastMessageAt",
+                    "lastMessage",
                     "memberIds",
                     "closed",
                     "pinnedCount",

@@ -38,6 +38,7 @@ function conversation(
     createdBy: null,
     createdAt: "2026-03-10T10:00:00.000Z",
     lastMessageAt: null,
+    lastMessage: null,
     memberIds: [],
     closed: false,
     pinnedCount: 0,

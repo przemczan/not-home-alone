@@ -1,6 +1,6 @@
 import { ShoppingListArchived } from "./errors.ts";
 import { normalizeListName } from "./names.ts";
-import { mayDeleteAnyones, type Deleter } from "./shopping-item.ts";
+import { mayDeleteAnyones, type Deleter, type ShoppingItem } from "./shopping-item.ts";
 
 /**
  * Who sees a list: every member with view, or its owner alone
@@ -23,14 +23,25 @@ export interface ShoppingList {
   readonly updatedAt: Date;
 }
 
-/**
- * A list with how many of its items are not bought yet, and whether the member reading it pinned
- * it, as the lists screen shows it.
- */
-export interface ShoppingListSummary {
-  readonly list: ShoppingList;
+/** How many of a list's items are not bought yet, and how many are bought and not yet cleared. */
+export interface ShoppingItemCounts {
   readonly openItemCount: number;
+  readonly boughtItemCount: number;
+}
+
+/**
+ * A list with its item counts, and whether the member reading it pinned it, as the lists screen
+ * shows it.
+ */
+export interface ShoppingListSummary extends ShoppingItemCounts {
+  readonly list: ShoppingList;
   readonly pinned: boolean;
+}
+
+/** The counts of `items`, all of one list. */
+export function itemCountsOf(items: readonly ShoppingItem[]): ShoppingItemCounts {
+  const boughtItemCount = items.filter((item) => item.bought !== null).length;
+  return { openItemCount: items.length - boughtItemCount, boughtItemCount };
 }
 
 /**
