@@ -1,3 +1,4 @@
+import type { PushPayload } from "@nothomealone/contracts";
 import type { Clock } from "../../clock.ts";
 import type { Logger } from "../../logger.ts";
 import {
@@ -9,6 +10,7 @@ import type { PushQueue } from "./push-queue.ts";
 import type { PushDelivery, PushSender } from "./push-sender.ts";
 import type { PushSubscriptionRecord, PushSubscriptions } from "./push-subscriptions.ts";
 import type { PushTextRenderer } from "./push-text.ts";
+import { topicOf } from "./push-topic.ts";
 
 /**
  * Six hours: a reminder shown hours late misleads more than it helps, and the in-app list keeps it
@@ -16,34 +18,21 @@ import type { PushTextRenderer } from "./push-text.ts";
  */
 export const PUSH_TTL_SECONDS = 6 * 60 * 60;
 
-const pushDelivery: PushDelivery = { ttlSeconds: PUSH_TTL_SECONDS, urgency: "high" };
-
 /** Where a push with no link of its own leads. */
 const NOTIFICATIONS_PATH = "/notifications";
-
-/** What the service worker gets, encrypted: version 1 (apps/web/pwa/push.ts reads it). */
-export interface PushPayload {
-  readonly v: 1;
-  /** The notification's id, the same as the in-app row's, which a tap marks read. */
-  readonly id: string;
-  readonly title: string;
-  readonly body: string;
-  readonly link: string;
-  /** One shown notification per item: a newer push about it replaces the older. */
-  readonly tag: string;
-}
 
 export interface WebPushChannelDependencies {
   readonly subscriptions: Pick<PushSubscriptions, "forMembers" | "removeById" | "markSent">;
   readonly sender: PushSender;
-  readonly texts: PushTextRenderer;
+  readonly texts: Pick<PushTextRenderer, "render">;
   readonly queue: PushQueue;
   readonly clock: Clock;
   readonly logger: Logger;
 }
 
 /**
- * Web push: each notification goes to every device its recipient turned push on for. Sending is
+ * Web push: each notification goes to every device its recipient turned push on for, a browser or
+ * the mobile app (docs/notifications/decisions/0008-mobile-app-push.md). Sending is
  * queued, so `send` answers at once and a slow push service never delays an API answer or the
  * other channels.
  */
@@ -75,11 +64,13 @@ export class WebPushChannel implements NotificationChannel {
     subscription: PushSubscriptionRecord,
   ): Promise<void> {
     const { subscriptions, sender, clock, logger } = this.#dependencies;
-    const result = await sender.send(
-      subscription,
-      JSON.stringify(this.#payloadOf(notification)),
-      pushDelivery,
-    );
+    const payload = this.#payloadOf(notification);
+    const delivery: PushDelivery = {
+      ttlSeconds: PUSH_TTL_SECONDS,
+      urgency: "high",
+      topic: topicOf(payload.tag),
+    };
+    const result = await sender.send(subscription, JSON.stringify(payload), delivery);
     switch (result.outcome) {
       case "sent":
         subscriptions.markSent(subscription.id, clock.now());
@@ -105,6 +96,7 @@ export class WebPushChannel implements NotificationChannel {
     }
   }
 
+  /** The payload of docs/notifications/spec.md#push-payload, which the devices read. */
   #payloadOf(notification: DeliveredNotification): PushPayload {
     const { type, itemId } = notification;
     const text = this.#dependencies.texts.render(
@@ -119,6 +111,7 @@ export class WebPushChannel implements NotificationChannel {
     return {
       v: 1,
       id: notification.id,
+      namespace: type.namespace,
       title: text.title,
       body: text.body,
       link: notification.link ?? NOTIFICATIONS_PATH,

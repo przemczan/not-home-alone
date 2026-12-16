@@ -389,6 +389,7 @@ export function sessionCallerResolver(resolveSession: ResolveSession): CallerRes
         isAdmin: member.isAdmin && adminEnrolmentDue === null,
         secondFactorEnrolmentRequired: adminEnrolmentDue !== null,
         sessionId: session.id,
+        sessionClient: session.client,
         sharedDevice: session.sharedDevice,
         recentSignInUntil: recentSignInUntil(session),
         passwordChangeRequired: member.passwordChangeRequired,

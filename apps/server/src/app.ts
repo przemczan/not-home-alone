@@ -68,6 +68,7 @@ import {
   createNotificationChannels,
   createNotificationsPlatform,
   createWebPushPlatform,
+  type HostResolver,
   type NotificationsPlatform,
   type PushSender,
 } from "./platform/notifications/index.ts";
@@ -182,6 +183,11 @@ export interface AppDependencies {
   readonly allowedAppRedirectUris?: readonly string[];
   /** web-push's, reaching the push services, by default; tests pass a fake, which reaches none. */
   readonly pushSender?: PushSender;
+  /**
+   * Resolves the mobile app's push endpoints to check their addresses: the system's by default;
+   * tests pass a fake, which reaches no DNS server.
+   */
+  readonly pushResolver?: HostResolver;
   /** The built web app's folder; without it, the server answers the API alone. */
   readonly webRoot?: string;
   readonly extraRoutes?: ExtraRoutes;
@@ -311,6 +317,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     // Accounts is built below; the sweep runs only once the app is built.
     activeSessionIds: { list: () => accounts.sessionIds(deps.familyId) },
     ...(deps.pushSender === undefined ? {} : { sender: deps.pushSender }),
+    ...(deps.pushResolver === undefined ? {} : { resolver: deps.pushResolver }),
     logger: deps.logger,
   });
   notifications = createNotificationsPlatform({

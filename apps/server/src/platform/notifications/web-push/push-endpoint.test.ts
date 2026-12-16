@@ -1,6 +1,12 @@
 import { createECDH, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { checkPushSubscription, isAllowedPushEndpoint } from "./push-endpoint.ts";
+import { FakeHostResolver, PUBLIC_TEST_ADDRESS } from "../../../test-support/fake-host-resolver.ts";
+import {
+  checkPushSubscription,
+  isAllowedPushEndpoint,
+  pushAddressesOf,
+  type PushSubscriptionKind,
+} from "./push-endpoint.ts";
 
 const p256dh = createECDH("prime256v1").generateKeys();
 const auth = randomBytes(16);
@@ -54,18 +60,71 @@ describe("isAllowedPushEndpoint", () => {
   });
 });
 
+const kinds: readonly PushSubscriptionKind[] = ["browser", "mobile-app"];
+
+/** A resolver where `ntfy.example` has a public address and `inside.example` a private one too. */
+function resolver(): FakeHostResolver {
+  const fake = new FakeHostResolver();
+  fake.answer("inside.example", [PUBLIC_TEST_ADDRESS, { address: "192.168.1.20", family: 4 }]);
+  fake.answer("gone.example", new Error("ENOTFOUND"));
+  return fake;
+}
+
 describe("checkPushSubscription", () => {
-  it("accepts a subscription on an allowed host with a P-256 key and a 16-byte secret, decoded", () => {
-    const endpoint = "https://fcm.googleapis.com/fcm/send/abc";
-    expect(checkPushSubscription(subscription(endpoint))).toEqual({
+  it.each(kinds)(
+    "accepts a %s's subscription on a listed host with a P-256 key and a 16-byte secret, decoded",
+    async (kind) => {
+      const endpoint = "https://fcm.googleapis.com/fcm/send/abc";
+      expect(await checkPushSubscription(subscription(endpoint), kind, resolver())).toEqual({
+        ok: true,
+        subscription: { endpoint, p256dh, auth },
+      });
+    },
+  );
+
+  it("accepts the app's subscription at a distributor whose every address is public", async () => {
+    const endpoint = "https://ntfy.example/upAbC?up=1";
+    expect(await checkPushSubscription(subscription(endpoint), "mobile-app", resolver())).toEqual({
       ok: true,
       subscription: { endpoint, p256dh, auth },
     });
   });
 
-  it("refuses a host not allowed before looking at the keys", () => {
+  it("refuses a browser's subscription off the list, resolving nothing", async () => {
+    const fake = resolver();
     expect(
-      checkPushSubscription(subscription("https://push.example.com/abc", { auth: randomBytes(3) })),
+      await checkPushSubscription(subscription("https://ntfy.example/upAbC"), "browser", fake),
+    ).toEqual({ ok: false, refusal: "service-not-allowed" });
+    expect(fake.lookedUp).toEqual([]);
+  });
+
+  it.each([
+    ["a host with one private address", "https://inside.example/up"],
+    ["a host that doesn't resolve", "https://gone.example/up"],
+    ["a private address", "https://10.0.0.5/up"],
+    ["a loopback address", "https://127.0.0.1/up"],
+    ["an IPv6 loopback address", "https://[::1]/up"],
+    ["an IPv4-mapped private address", "https://[::ffff:192.168.1.1]/up"],
+    ["a user in the URL", "https://user@ntfy.example/up"],
+    ["a user and password in the URL", "https://user:secret@ntfy.example/up"],
+    ["a port other than https's", "https://ntfy.example:8443/up"],
+    ["http", "http://ntfy.example/up"],
+  ])("refuses the app's subscription at %s", async (_case, endpoint) => {
+    for (const kind of kinds) {
+      expect(await checkPushSubscription(subscription(endpoint), kind, resolver()), kind).toEqual({
+        ok: false,
+        refusal: "service-not-allowed",
+      });
+    }
+  });
+
+  it("refuses a host not allowed before looking at the keys", async () => {
+    expect(
+      await checkPushSubscription(
+        subscription("https://push.example.com/abc", { auth: randomBytes(3) }),
+        "browser",
+        resolver(),
+      ),
     ).toEqual({ ok: false, refusal: "service-not-allowed" });
   });
 
@@ -80,9 +139,46 @@ describe("checkPushSubscription", () => {
     ["a 15-byte secret", { auth: randomBytes(15) }],
     ["a 17-byte secret", { auth: randomBytes(17) }],
     ["an empty secret", { auth: Buffer.alloc(0) }],
-  ])("refuses %s as invalid keys", (_case, keys) => {
-    expect(
-      checkPushSubscription(subscription("https://fcm.googleapis.com/fcm/send/abc", keys)),
-    ).toEqual({ ok: false, refusal: "invalid-keys" });
+  ])("refuses %s as invalid keys", async (_case, keys) => {
+    for (const [kind, endpoint] of [
+      ["browser", "https://fcm.googleapis.com/fcm/send/abc"],
+      ["mobile-app", "https://ntfy.example/up"],
+    ] as const) {
+      expect(
+        await checkPushSubscription(subscription(endpoint, keys), kind, resolver()),
+        kind,
+      ).toEqual({ ok: false, refusal: "invalid-keys" });
+    }
+  });
+});
+
+describe("pushAddressesOf", () => {
+  it("answers a listed host's addresses, whatever they are, for either kind", async () => {
+    const fake = resolver();
+    const internal = [{ address: "10.1.2.3", family: 4 }] as const;
+    fake.answer("fcm.googleapis.com", internal);
+
+    for (const kind of kinds) {
+      expect(await pushAddressesOf("https://fcm.googleapis.com/fcm/send/a", kind, fake)).toEqual(
+        internal,
+      );
+    }
+  });
+
+  it("answers an app's distributor's addresses while every one is public", async () => {
+    expect(await pushAddressesOf("https://ntfy.example/up", "mobile-app", resolver())).toEqual([
+      PUBLIC_TEST_ADDRESS,
+    ]);
+  });
+
+  it("answers null once the distributor's host resolves to a private address", async () => {
+    const fake = resolver();
+    fake.answer("ntfy.example", [{ address: "10.0.0.7", family: 4 }]);
+
+    expect(await pushAddressesOf("https://ntfy.example/up", "mobile-app", fake)).toBeNull();
+  });
+
+  it("answers null for a browser's endpoint off the list", async () => {
+    expect(await pushAddressesOf("https://ntfy.example/up", "browser", resolver())).toBeNull();
   });
 });

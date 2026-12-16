@@ -340,8 +340,9 @@ export const freeSpaceAlerts = sqliteTable("free_space_alerts", {
 });
 
 /**
- * Devices' web push subscriptions (docs/notifications/decisions/0005-web-push.md): one per session,
- * so a device has at most one, and it ends with its session.
+ * Devices' push subscriptions, a browser's (docs/notifications/decisions/0005-web-push.md) or the
+ * mobile app's (0008-mobile-app-push.md): one per session, so a device has at most one, and it ends
+ * with its session.
  */
 export const pushSubscriptions = sqliteTable(
   "push_subscriptions",
@@ -355,6 +356,13 @@ export const pushSubscriptions = sqliteTable(
     memberId: text("member_id").notNull(),
     /** The session it was made in; no foreign key, as sessions are accounts'. */
     sessionId: text("session_id").notNull().unique(),
+    /**
+     * Made by a browser or the mobile app, from the session; it decides which endpoints are
+     * accepted. Subscriptions before it are a browser's.
+     */
+    kind: text("kind", { enum: ["browser", "mobile-app"] })
+      .notNull()
+      .default("browser"),
     /** The push service's address, which identifies the browser's subscription. */
     endpoint: text("endpoint").notNull().unique(),
     /** The browser's P-256 public key, 65 bytes uncompressed. */
@@ -368,6 +376,7 @@ export const pushSubscriptions = sqliteTable(
   },
   (table) => [
     index("push_subscriptions_family_id_member_id_idx").on(table.familyId, table.memberId),
+    check("push_subscriptions_kind_check", sql`${table.kind} IN ('browser', 'mobile-app')`),
   ],
 );
 

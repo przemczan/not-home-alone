@@ -1,5 +1,6 @@
 import { createECDH, randomBytes, randomUUID } from "node:crypto";
 import { pino } from "pino";
+import { PUSH_PAYLOAD_MAX_BYTES, pushPayloadSchema } from "@nothomealone/contracts";
 import { describe, expect, it } from "vitest";
 import { FakeClock } from "../../../test-support/fake-clock.ts";
 import { FakePushSender } from "../../../test-support/fake-push-sender.ts";
@@ -8,10 +9,12 @@ import { ensureInstanceFamily } from "../../family.ts";
 import type { DeliveredNotification } from "../notification-channel.ts";
 import type { NotificationRecipient } from "../notification-recipients.ts";
 import type { RegisteredNotificationType } from "../notification-types.ts";
+import type { PushSubscriptionKind } from "./push-endpoint.ts";
 import { PushQueue } from "./push-queue.ts";
 import type { PushResult } from "./push-sender.ts";
 import { PushSubscriptions } from "./push-subscriptions.ts";
-import { PushTextRenderer } from "./push-text.ts";
+import { PUSH_BODY_MAX_LENGTH, PUSH_TITLE_MAX_LENGTH, PushTextRenderer } from "./push-text.ts";
+import { topicOf } from "./push-topic.ts";
 import { PUSH_TTL_SECONDS, WebPushChannel } from "./web-push-channel.ts";
 
 const adminReset: RegisteredNotificationType = {
@@ -51,7 +54,12 @@ function endpointOf(device: string): string {
   return `https://fcm.googleapis.com/fcm/send/${device}`;
 }
 
-function setup() {
+/** Text whose JSON is the longest it can be: each control character escapes to six bytes. */
+function longestText(length: number): string {
+  return "\u0001".repeat(length);
+}
+
+function setup(texts: Pick<PushTextRenderer, "render"> = new PushTextRenderer("en")) {
   const database = migratedDatabase();
   const familyId = ensureInstanceFamily(database.db);
   const clock = new FakeClock();
@@ -71,13 +79,17 @@ function setup() {
   const channel = new WebPushChannel({
     subscriptions,
     sender,
-    texts: new PushTextRenderer("en"),
+    texts,
     queue,
     clock,
     logger,
   });
-  const subscribe = (memberId: string, device: string): void => {
-    subscriptions.upsertForSession(memberId, `session-${device}`, {
+  const subscribe = (
+    memberId: string,
+    device: string,
+    kind: PushSubscriptionKind = "browser",
+  ): void => {
+    subscriptions.upsertForSession(memberId, `session-${device}`, kind, {
       endpoint: endpointOf(device),
       p256dh: createECDH("prime256v1").generateKeys(),
       auth: randomBytes(16),
@@ -121,12 +133,13 @@ describe("WebPushChannel", () => {
     const payload = {
       v: 1,
       id: sent.id,
+      namespace: "notifications",
       title: "Zresetowano konto administratora",
       body: "Hasło i drugi składnik konta Ola zresetowano z serwera. Jeśli to nie było zaplanowane, sprawdź dziennik zdarzeń.",
       link: "/settings/audit-log",
       tag: sent.id,
     };
-    const delivery = { ttlSeconds: 21_600, urgency: "high" };
+    const delivery = { ttlSeconds: 21_600, urgency: "high", topic: topicOf(sent.id) };
     expect(PUSH_TTL_SECONDS).toBe(21_600);
     expect(sender.sent.toSorted((a, b) => a.endpoint.localeCompare(b.endpoint))).toEqual([
       { endpoint: endpointOf("laptop"), payload, delivery },
@@ -273,5 +286,45 @@ describe("WebPushChannel", () => {
     answer.resolve({ outcome: "sent" });
     await queue.idle();
     expect(subscriptions.findForSession("session-phone")?.lastSentAt).not.toBeNull();
+  });
+
+  it("sends the app's devices the same push as a browser's, its topic from the tag", async () => {
+    const { notification, send, sender, subscribe } = setup();
+    subscribe("ola", "laptop");
+    subscribe("ola", "app", "mobile-app");
+
+    await send([notification(recipient("ola"), { type: titleOnly, itemId: "chore-1" })]);
+
+    const [browser, app] = sender.sent.toSorted((a, b) => b.endpoint.localeCompare(a.endpoint));
+    expect(app?.endpoint).toBe(endpointOf("app"));
+    expect(app?.payload).toEqual(browser?.payload);
+    expect(pushPayloadSchema.parse(app?.payload)).toMatchObject({
+      namespace: "notifications",
+      tag: "notifications:chore-1",
+    });
+    expect(app?.delivery.topic).toBe(topicOf("notifications:chore-1"));
+    expect(app?.delivery.topic).toHaveLength(32);
+  });
+
+  it("keeps the encoded payload under its limit with the longest title and body", async () => {
+    const { notification, send, sender, subscribe } = setup({
+      render: () => ({
+        title: longestText(PUSH_TITLE_MAX_LENGTH),
+        body: longestText(PUSH_BODY_MAX_LENGTH),
+      }),
+    });
+    subscribe("ola", "phone");
+
+    await send([
+      notification(recipient("ola"), {
+        type: titleOnly,
+        itemId: randomUUID(),
+        link: `/shopping-list/lists/${randomUUID()}/items/${randomUUID()}`,
+      }),
+    ]);
+
+    const encoded = Buffer.byteLength(JSON.stringify(sender.sent[0]?.payload), "utf8");
+    expect(encoded).toBeGreaterThan(2 * (PUSH_TITLE_MAX_LENGTH + PUSH_BODY_MAX_LENGTH));
+    expect(encoded).toBeLessThan(PUSH_PAYLOAD_MAX_BYTES);
   });
 });

@@ -38,4 +38,6 @@ None.
 
 How the native mobile app's push reaches phones from a self-hosted server is
 answered by [0008](decisions/0008-mobile-app-push.md): UnifiedPush on
-Android with no relay, and a publisher relay for iOS later.
+Android with no relay, and a publisher relay for iOS later. The server side is
+built ([spec](spec.md#the-mobile-apps-push)); the app's side and the iOS relay
+are still to come.

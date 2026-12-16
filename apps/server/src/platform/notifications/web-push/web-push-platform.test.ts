@@ -5,9 +5,10 @@ import { FakePushSender } from "../../../test-support/fake-push-sender.ts";
 import { migratedDatabase, silentLogger } from "../../../test-support/test-app.ts";
 import { ensureInstanceFamily } from "../../family.ts";
 import { SessionEndedHook } from "../../http/caller.ts";
+import type { PushSubscriptionKind } from "./push-endpoint.ts";
 import { createWebPushPlatform } from "./web-push-platform.ts";
 
-function setup() {
+function setup(kind: PushSubscriptionKind = "browser") {
   const database = migratedDatabase();
   const familyId = ensureInstanceFamily(database.db);
   const sessionEnded = new SessionEndedHook();
@@ -26,7 +27,7 @@ function setup() {
   });
   const subscribe = (memberId: string, sessionId: string): void => {
     liveSessions.add(sessionId);
-    platform.subscriptions.upsertForSession(memberId, sessionId, {
+    platform.subscriptions.upsertForSession(memberId, sessionId, kind, {
       endpoint: `https://fcm.googleapis.com/fcm/send/${sessionId}`,
       p256dh: createECDH("prime256v1").generateKeys(),
       auth: randomBytes(16),
@@ -48,40 +49,45 @@ function setup() {
   };
 }
 
-describe("createWebPushPlatform", () => {
-  it("removes a session's subscription when the session ends", () => {
-    const { sessionEnded, sessionsSubscribed, subscribe } = setup();
-    subscribe("member-1", "phone");
-    subscribe("member-1", "laptop");
+describe.each<PushSubscriptionKind>(["browser", "mobile-app"])(
+  "createWebPushPlatform, for a %s subscription",
+  (kind) => {
+    it("removes a session's subscription when the session ends", () => {
+      const { sessionEnded, sessionsSubscribed, subscribe } = setup(kind);
+      subscribe("member-1", "phone");
+      subscribe("member-1", "laptop");
 
-    sessionEnded.sessionEnded("phone");
+      sessionEnded.sessionEnded("phone");
 
-    expect(sessionsSubscribed()).toEqual(["laptop"]);
-  });
-
-  it("sweeps the subscriptions whose session is gone in its hourly chore", async () => {
-    const { liveSessions, platform, sessionsSubscribed, subscribe } = setup();
-    subscribe("member-1", "phone");
-    subscribe("member-2", "tablet");
-    liveSessions.delete("tablet");
-
-    await platform.orphansChore.run();
-
-    expect(sessionsSubscribed()).toEqual(["phone"]);
-  });
-
-  it("deletes a removed member's subscriptions in the removal's transaction", () => {
-    const { database, familyId, platform, sessionsSubscribed, subscribe } = setup();
-    subscribe("member-1", "phone");
-    subscribe("member-2", "tablet");
-
-    database.db.transaction((tx) => {
-      platform.deleteMemberData(tx, familyId, "member-1");
+      expect(sessionsSubscribed()).toEqual(["laptop"]);
     });
 
-    expect(sessionsSubscribed()).toEqual(["tablet"]);
-  });
+    it("sweeps the subscriptions whose session is gone in its hourly chore", async () => {
+      const { liveSessions, platform, sessionsSubscribed, subscribe } = setup(kind);
+      subscribe("member-1", "phone");
+      subscribe("member-2", "tablet");
+      liveSessions.delete("tablet");
 
+      await platform.orphansChore.run();
+
+      expect(sessionsSubscribed()).toEqual(["phone"]);
+    });
+
+    it("deletes a removed member's subscriptions in the removal's transaction", () => {
+      const { database, familyId, platform, sessionsSubscribed, subscribe } = setup(kind);
+      subscribe("member-1", "phone");
+      subscribe("member-2", "tablet");
+
+      database.db.transaction((tx) => {
+        platform.deleteMemberData(tx, familyId, "member-1");
+      });
+
+      expect(sessionsSubscribed()).toEqual(["tablet"]);
+    });
+  },
+);
+
+describe("createWebPushPlatform", () => {
   it("is the web-push channel, idle with nothing queued", async () => {
     const { platform } = setup();
     expect(platform.channel.key).toBe("web-push");

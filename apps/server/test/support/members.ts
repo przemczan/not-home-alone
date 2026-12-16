@@ -6,10 +6,19 @@ import { SessionEndedHook } from "../../src/platform/http/caller.ts";
 import { CHALLENGE_COOKIE, SESSION_COOKIE } from "../../src/platform/http/session-cookie.ts";
 import { FakeClock } from "../../src/test-support/fake-clock.ts";
 import { FakePasswordHasher } from "../../src/test-support/fake-password-hasher.ts";
-import { apiHeaders, buildTestApp, type TestApp } from "../../src/test-support/test-app.ts";
+import {
+  apiHeaders,
+  buildTestApp,
+  TEST_APP_REDIRECT_URI,
+  type TestApp,
+} from "../../src/test-support/test-app.ts";
 
 /** A password no rule refuses, which every member the helpers make signs in with. */
 export const MEMBER_PASSWORD = "correct horse battery staple";
+
+/** The PKCE pair the helpers' app sign-ins use (RFC 7636's example). */
+const APP_CODE_VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+const APP_CODE_CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
 /** Longer ago than a sign-in counts as recent (10 minutes). */
 const STALE_BY_MS = 11 * 60 * 1000;
@@ -65,6 +74,11 @@ export interface Family extends TestApp {
    * The code's step is forgotten first, so a fake clock that stands still can sign in again.
    */
   signInWithTotp(username: string, setupKey: string): Promise<SignedInTestMember>;
+  /**
+   * Signs the member's native app in, as its sign-in does: a code the member confirms in the
+   * browser, swapped for a bearer token, which this answers: `authorization: Bearer <token>`.
+   */
+  signInApp(member: SignedInTestMember): Promise<string>;
   /** A new client address for `inject({ remoteAddress })`, so per-address limits don't add up. */
   nextAddress(): string;
 }
@@ -262,6 +276,35 @@ export async function makeFamily(appOptions: FamilyOptions = {}): Promise<Family
     return made;
   };
 
+  const signInApp = async (member: SignedInTestMember): Promise<string> => {
+    const issued = await app.inject({
+      method: "POST",
+      url: "/api/v1/app-sign-in/codes",
+      headers: { ...apiHeaders, cookie: member.cookie },
+      remoteAddress: nextAddress(),
+      payload: {
+        redirectUri: TEST_APP_REDIRECT_URI,
+        codeChallenge: APP_CODE_CHALLENGE,
+        codeChallengeMethod: "S256",
+        state: "state",
+      },
+    });
+    if (issued.statusCode !== 200) throw new Error(`No app sign-in code: ${issued.body}`);
+    const { redirectTo } = issued.json<{ redirectTo: string }>();
+    const swapped = await app.inject({
+      method: "POST",
+      url: "/api/v1/app-sign-in/token",
+      remoteAddress: nextAddress(),
+      payload: {
+        code: new URL(redirectTo).searchParams.get("code"),
+        codeVerifier: APP_CODE_VERIFIER,
+        redirectUri: TEST_APP_REDIRECT_URI,
+      },
+    });
+    if (swapped.statusCode !== 200) throw new Error(`No app session: ${swapped.body}`);
+    return swapped.json<{ token: string }>().token;
+  };
+
   return {
     ...testApp,
     clock,
@@ -270,6 +313,7 @@ export async function makeFamily(appOptions: FamilyOptions = {}): Promise<Family
     makeSignedInMember,
     enrolTotp,
     signInWithTotp,
+    signInApp,
     nextAddress,
   };
 }

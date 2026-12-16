@@ -1,4 +1,9 @@
-import { notificationsRoutes, webPushRoutes } from "@nothomealone/contracts";
+import {
+  notificationsRoutes,
+  pushPayloadSchema,
+  webPushRoutes,
+  type PushPayload,
+} from "@nothomealone/contracts";
 import { describe, expect, it } from "vitest";
 import { requestHeader } from "../src/api/client.ts";
 import { manifestIcons } from "./manifest.ts";
@@ -19,24 +24,34 @@ import {
   type OpenWindow,
 } from "./push.ts";
 
-const payload = {
+/** A payload as the server sends it, checked against the contract. */
+const payload: PushPayload = pushPayloadSchema.parse({
   v: 1,
   id: "3c1d2e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+  namespace: "shopping-list",
   title: "Milk",
   body: "3 items to buy",
   link: "/shopping-list/lists/list-1",
   tag: "shopping-list:list-1",
-};
+});
 
 describe("parsePushPayload", () => {
+  const shown = {
+    id: payload.id,
+    title: "Milk",
+    body: "3 items to buy",
+    link: "/shopping-list/lists/list-1",
+    tag: "shopping-list:list-1",
+  };
+
   it("reads the server's payload", () => {
-    expect(parsePushPayload(JSON.stringify(payload), "en-GB")).toEqual({
-      id: payload.id,
-      title: "Milk",
-      body: "3 items to buy",
-      link: "/shopping-list/lists/list-1",
-      tag: "shopping-list:list-1",
-    });
+    expect(parsePushPayload(JSON.stringify(payload), "en-GB")).toEqual(shown);
+  });
+
+  it("ignores a field it doesn't know, as a later server may add one", () => {
+    expect(parsePushPayload(JSON.stringify({ ...payload, sound: "chime" }), "en-GB")).toEqual(
+      shown,
+    );
   });
 
   it("keeps an empty body empty and sends an unsafe link to the notifications page", () => {

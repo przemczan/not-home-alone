@@ -59,11 +59,13 @@ export { SettingsGate } from "./settings/settings-gate.ts";
 export { NotificationSettingsStore, type TypeChannels } from "./settings/settings-store.ts";
 export {
   createWebPushPlatform,
+  systemHostResolver,
   type ActiveSessionIds,
+  type HostResolver,
   type PushDelivery,
-  type PushPayload,
   type PushResult,
   type PushSender,
   type PushTarget,
+  type ResolvedAddress,
   type WebPushPlatform,
 } from "./web-push/index.ts";

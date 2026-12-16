@@ -5,7 +5,7 @@ build also embeds UnifiedPush's FCM distributor. Each family's server sends to
 it with the web push sender of [0005](0005-web-push.md), so Android needs no
 relay. iOS, later, goes through a small stateless relay the publisher runs.
 
-- **Status:** agreed, 2026-12-15, in [Decide how push notifications reach the mobile app](/tasks/b29f3db7-7fe6-4dd7-a502-0e6b548deaad).
+- **Status:** agreed, 2026-12-15, in [Decide how push notifications reach the mobile app](/tasks/b29f3db7-7fe6-4dd7-a502-0e6b548deaad). The server side is built: see [the spec](../spec.md#the-mobile-apps-push), and its [push payload](../spec.md#push-payload).
 
 ## Context
 

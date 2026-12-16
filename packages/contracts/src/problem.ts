@@ -117,7 +117,11 @@ export const problemTypes = {
    * other people use; push stays off there.
    */
   pushNotOnSharedDevice: "/problems/push-not-on-shared-device",
-  /** The subscription's address isn't https on a known push service, so the server won't send to it. */
+  /**
+   * The subscription's address isn't one the server sends to: a browser's must be https on a known
+   * push service, the mobile app's https on the default port at a public address
+   * (docs/notifications/decisions/0008-mobile-app-push.md).
+   */
   pushServiceNotAllowed: "/problems/push-service-not-allowed",
   /** No notification type has this name, or the caller may not receive it now. */
   notificationTypeNotFound: "/problems/notification-type-not-found",

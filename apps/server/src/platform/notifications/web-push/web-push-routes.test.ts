@@ -32,6 +32,7 @@ import {
 } from "../../../../test/support/members.ts";
 import { modules as instanceModules } from "../../../modules.ts";
 import { apiHeaders } from "../../../test-support/test-app.ts";
+import { topicOf } from "./push-topic.ts";
 
 const PUSH_URL = webPushRoutes.getWebPush.path;
 const SUBSCRIPTION_URL = webPushRoutes.putPushSubscription.path;
@@ -73,12 +74,20 @@ function send(
   family: Family,
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   url: string,
-  options: { readonly cookie?: string; readonly payload?: object } = {},
+  options: {
+    readonly cookie?: string;
+    /** The mobile app's bearer token, sent as the app sends it: without the web's own headers. */
+    readonly bearer?: string;
+    readonly payload?: object;
+  } = {},
 ): Promise<InjectResponse> {
   return family.app.inject({
     method,
     url,
-    headers: { ...apiHeaders, ...(options.cookie === undefined ? {} : { cookie: options.cookie }) },
+    headers:
+      options.bearer === undefined
+        ? { ...apiHeaders, ...(options.cookie === undefined ? {} : { cookie: options.cookie }) }
+        : { authorization: `Bearer ${options.bearer}` },
     remoteAddress: family.nextAddress(),
     ...(options.payload === undefined ? {} : { payload: options.payload }),
   });
@@ -145,6 +154,15 @@ function subscriptionRows(family: Family): SubscriptionRow[] {
 
 function endpointsOf(family: Family): string[] {
   return subscriptionRows(family).map((row) => row.endpoint);
+}
+
+/** Each row's endpoint with the kind of subscription it is, by endpoint. */
+function kindsOf(family: Family): { readonly endpoint: string; readonly kind: string }[] {
+  return family.database.sqlite
+    .prepare<[], { endpoint: string; kind: string }>(
+      "SELECT endpoint, kind FROM push_subscriptions ORDER BY endpoint",
+    )
+    .all();
 }
 
 async function chooseLanguage(
@@ -473,6 +491,144 @@ describe("a session's push subscription", () => {
   });
 });
 
+describe("the mobile app's push subscription", () => {
+  const DISTRIBUTOR_ENDPOINT = "https://ntfy.example/up/abc";
+
+  it("is stored as the mobile app's from a bearer session, and as a browser's from a cookie one", async () => {
+    const family = await setup();
+    const dad = await family.makeSignedInMember({ role: "parent", username: "dad" });
+    const appToken = await family.signInApp(dad);
+
+    const fromApp = await send(family, "PUT", SUBSCRIPTION_URL, {
+      bearer: appToken,
+      payload: { ...browserSubscription(endpointOf("app")), kind: "browser" },
+    });
+    expect(fromApp.statusCode, fromApp.body).toBe(204);
+    const fromBrowser = await send(family, "PUT", SUBSCRIPTION_URL, {
+      cookie: dad.cookie,
+      payload: { ...browserSubscription(endpointOf("browser")), kind: "mobile-app" },
+    });
+    expect(fromBrowser.statusCode, fromBrowser.body).toBe(204);
+
+    expect(kindsOf(family)).toEqual([
+      { endpoint: endpointOf("app"), kind: "mobile-app" },
+      { endpoint: endpointOf("browser"), kind: "browser" },
+    ]);
+  });
+
+  it("accepts any https distributor at a public address, which a browser can't use", async () => {
+    const family = await setup();
+    const dad = await family.makeSignedInMember({ role: "parent", username: "dad" });
+    const appToken = await family.signInApp(dad);
+
+    const fromBrowser = await send(family, "PUT", SUBSCRIPTION_URL, {
+      cookie: dad.cookie,
+      payload: browserSubscription(DISTRIBUTOR_ENDPOINT),
+    });
+    expectProblem(fromBrowser, 422, problemTypes.pushServiceNotAllowed);
+    expect(fromBrowser.json<{ detail: string }>().detail).toBe(
+      "The subscription's address isn't https on a known push service.",
+    );
+    const fromApp = await send(family, "PUT", SUBSCRIPTION_URL, {
+      bearer: appToken,
+      payload: browserSubscription(DISTRIBUTOR_ENDPOINT),
+    });
+
+    expect(fromApp.statusCode, fromApp.body).toBe(204);
+    expect(kindsOf(family)).toEqual([{ endpoint: DISTRIBUTOR_ENDPOINT, kind: "mobile-app" }]);
+    expect(family.pushResolver.lookedUp).toEqual(["ntfy.example"]);
+  });
+
+  it.each([
+    ["a host with a private address among its addresses", "https://inside.example/up"],
+    ["a loopback address", "https://127.0.0.1/up"],
+    ["an IPv4-mapped private address", "https://[::ffff:192.168.1.2]/up"],
+    ["an unique-local address", "https://[fd00::1]/up"],
+    ["plain http", "http://ntfy.example/up"],
+    ["another port", "https://ntfy.example:8443/up"],
+    ["credentials in the address", "https://user:secret@ntfy.example/up"],
+  ])("refuses %s from the app with 422 push-service-not-allowed", async (_case, endpoint) => {
+    const family = await setup();
+    const dad = await family.makeSignedInMember({ role: "parent", username: "dad" });
+    const appToken = await family.signInApp(dad);
+    family.pushResolver.answer("inside.example", [
+      { address: "93.184.215.14", family: 4 },
+      { address: "10.0.0.5", family: 4 },
+    ]);
+
+    const response = await send(family, "PUT", SUBSCRIPTION_URL, {
+      bearer: appToken,
+      payload: browserSubscription(endpoint),
+    });
+
+    expectProblem(response, 422, problemTypes.pushServiceNotAllowed);
+    expect(response.json<{ detail: string }>().detail).toBe(
+      "The push address isn't https at a public address.",
+    );
+    expect(subscriptionRows(family)).toEqual([]);
+  });
+
+  it("is never on a shared device: the sessions table refuses an app session there, so no 409 can be dodged", async () => {
+    const family = await setup();
+    const dad = await family.makeSignedInMember({ role: "parent", username: "dad" });
+    const appSessionId = sessionIdOf(family, await family.signInApp(dad));
+
+    expect(() =>
+      family.database.sqlite
+        .prepare("UPDATE sessions SET shared_device = 1 WHERE id = ?")
+        .run(appSessionId),
+    ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("ends when the app signs out, and when the session is ended from the sessions list", async () => {
+    const family = await setup();
+    const dad = await family.makeSignedInMember({ role: "parent", username: "dad" });
+    const phone = await family.signInApp(dad);
+    const tablet = await family.signInApp(dad);
+    for (const [token, device] of [
+      [phone, "phone"],
+      [tablet, "tablet"],
+    ] as const) {
+      const response = await send(family, "PUT", SUBSCRIPTION_URL, {
+        bearer: token,
+        payload: browserSubscription(endpointOf(device)),
+      });
+      expect(response.statusCode, response.body).toBe(204);
+    }
+
+    const signedOut = await send(family, "DELETE", "/api/v1/session", { bearer: phone });
+    expect(signedOut.statusCode, signedOut.body).toBe(200);
+    expect(endpointsOf(family)).toEqual([endpointOf("tablet")]);
+
+    const ended = await send(
+      family,
+      "DELETE",
+      `/api/v1/account/sessions/${sessionIdOf(family, tablet)}`,
+      { cookie: dad.cookie },
+    );
+    expect(ended.statusCode, ended.body).toBe(204);
+    expect(endpointsOf(family)).toEqual([]);
+  });
+
+  it("is deleted when the member is removed", async () => {
+    const family = await setup();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const kid = await family.makeSignedInMember({ role: "child", username: "kid" });
+    const subscribed = await send(family, "PUT", SUBSCRIPTION_URL, {
+      bearer: await family.signInApp(kid),
+      payload: browserSubscription(DISTRIBUTOR_ENDPOINT),
+    });
+    expect(subscribed.statusCode, subscribed.body).toBe(204);
+
+    const response = await send(family, "DELETE", `/api/v1/members/${kid.member.id}`, {
+      cookie: admin.cookie,
+    });
+
+    expect(response.statusCode, response.body).toBe(204);
+    expect(subscriptionRows(family)).toEqual([]);
+  });
+});
+
 /** Two admins: Ola, whom the tests reset, and Gran, who gets the alert in Polish on her phone. */
 async function adminsForReset(family: Family) {
   const ola = await family.makeSignedInMember({
@@ -512,12 +668,13 @@ describe("pushing a notification", () => {
         payload: {
           v: 1,
           id: inAppId,
+          namespace: "notifications",
           title: "Zresetowano konto administratora",
           body: "Hasło i drugi składnik konta Ola zresetowano z serwera. Jeśli to nie było zaplanowane, sprawdź dziennik zdarzeń.",
           link: "/settings/audit-log",
           tag: inAppId,
         },
-        delivery: { ttlSeconds: 21_600, urgency: "high" },
+        delivery: { ttlSeconds: 21_600, urgency: "high", topic: topicOf(inAppId ?? "") },
       },
     ]);
     // Ola's sessions ended with the reset, and her device's subscription with them.
@@ -589,9 +746,14 @@ describe("pushing a notification", () => {
           v: 1,
           id: inAppId,
           link: "/fixture-notes/note-1",
+          namespace: FIXTURE_MODULE_KEY,
           tag: `${FIXTURE_MODULE_KEY}:note-1`,
         }),
-        delivery: { ttlSeconds: 21_600, urgency: "high" },
+        delivery: {
+          ttlSeconds: 21_600,
+          urgency: "high",
+          topic: topicOf(`${FIXTURE_MODULE_KEY}:note-1`),
+        },
       },
     ]);
   });

@@ -5,6 +5,7 @@ import type { HourlyChore } from "../../hourly-chores.ts";
 import type { SessionEndedHook } from "../../http/caller.ts";
 import type { RouteHandlers } from "../../http/routes.ts";
 import type { Logger } from "../../logger.ts";
+import { systemHostResolver, type HostResolver } from "./public-address.ts";
 import { PushQueue } from "./push-queue.ts";
 import type { PushSender } from "./push-sender.ts";
 import { PushSubscriptions } from "./push-subscriptions.ts";
@@ -37,10 +38,18 @@ export interface WebPushPlatformDependencies {
   readonly activeSessionIds: ActiveSessionIds;
   /** web-push's by default; tests pass a fake, which reaches no push service. */
   readonly sender?: PushSender;
+  /**
+   * Resolves the mobile app's push endpoints, when subscribing and in the default sender: the
+   * system's by default; tests pass a fake, which reaches no DNS server.
+   */
+  readonly resolver?: HostResolver;
   readonly logger: Logger;
 }
 
-/** Web push as the rest of the server uses it (docs/notifications/decisions/0005-web-push.md). */
+/**
+ * Web push as the rest of the server uses it, to browsers and the mobile app
+ * (docs/notifications/decisions/0005-web-push.md, 0008-mobile-app-push.md).
+ */
 export interface WebPushPlatform {
   readonly channel: WebPushChannel;
   readonly handlers: RouteHandlers;
@@ -58,19 +67,24 @@ export function createWebPushPlatform(dependencies: WebPushPlatformDependencies)
   const vapidKeys = deriveVapidKeys(dependencies.secretKey, dependencies.origin);
   const subscriptions = new PushSubscriptions({ db, familyId, clock });
   const queue = new PushQueue({ logger });
+  const resolver = dependencies.resolver ?? systemHostResolver;
   dependencies.sessionEnded.onSessionEnded((sessionId) => {
     subscriptions.removeForSession(sessionId);
   });
   return {
     channel: new WebPushChannel({
       subscriptions,
-      sender: dependencies.sender ?? new WebPushSender(vapidKeys),
+      sender: dependencies.sender ?? new WebPushSender(vapidKeys, { resolver }),
       texts: new PushTextRenderer(dependencies.defaultLanguage),
       queue,
       clock,
       logger,
     }),
-    handlers: createWebPushHandlers({ subscriptions, vapidPublicKey: vapidKeys.publicKey }),
+    handlers: createWebPushHandlers({
+      subscriptions,
+      vapidPublicKey: vapidKeys.publicKey,
+      resolver,
+    }),
     subscriptions,
     orphansChore: {
       name: "orphaned push subscriptions",

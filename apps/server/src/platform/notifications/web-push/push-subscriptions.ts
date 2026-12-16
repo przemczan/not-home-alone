@@ -3,13 +3,14 @@ import { and, eq, inArray, or } from "drizzle-orm";
 import type { Clock } from "../../clock.ts";
 import type { Db } from "../../database/open.ts";
 import { pushSubscriptions } from "../../database/schema.ts";
-import type { CheckedPushSubscription } from "./push-endpoint.ts";
+import type { CheckedPushSubscription, PushSubscriptionKind } from "./push-endpoint.ts";
 
 /** A device's push subscription, one per session. */
 export interface PushSubscriptionRecord {
   readonly id: string;
   readonly memberId: string;
   readonly sessionId: string;
+  readonly kind: PushSubscriptionKind;
   readonly endpoint: string;
   readonly p256dh: Buffer;
   readonly auth: Buffer;
@@ -42,6 +43,7 @@ export class PushSubscriptions {
   upsertForSession(
     memberId: string,
     sessionId: string,
+    kind: PushSubscriptionKind,
     subscription: CheckedPushSubscription,
   ): void {
     this.#db.transaction((tx) => {
@@ -59,6 +61,7 @@ export class PushSubscriptions {
           familyId: this.#familyId,
           memberId,
           sessionId,
+          kind,
           endpoint: subscription.endpoint,
           p256dh: subscription.p256dh,
           auth: subscription.auth,

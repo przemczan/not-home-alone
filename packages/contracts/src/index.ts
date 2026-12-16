@@ -219,6 +219,12 @@ export {
   type NotificationPage,
 } from "./notifications.ts";
 export {
+  PUSH_PAYLOAD_MAX_BYTES,
+  PUSH_TOPIC_LENGTH,
+  pushPayloadSchema,
+  type PushPayload,
+} from "./notifications/push-payload.ts";
+export {
   apiMetaSchema,
   healthSchema,
   instanceSchema,

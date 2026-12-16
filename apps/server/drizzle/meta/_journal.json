@@ -337,6 +337,13 @@
       "when": 1797375908253,
       "tag": "0047_app_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1797405393623,
+      "tag": "0048_push_subscription_kind",
+      "breakpoints": true
     }
   ]
 }

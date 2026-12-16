@@ -34,13 +34,14 @@ describe("PushSubscriptions", () => {
     const { subscriptions, clock, familyId } = setup();
     const phone = checked("phone");
 
-    subscriptions.upsertForSession("member-1", "session-1", phone);
+    subscriptions.upsertForSession("member-1", "session-1", "browser", phone);
 
     expect(subscriptions.findForSession("session-1")).toEqual({
       id: expect.any(String),
       familyId,
       memberId: "member-1",
       sessionId: "session-1",
+      kind: "browser",
       endpoint: phone.endpoint,
       p256dh: phone.p256dh,
       auth: phone.auth,
@@ -52,10 +53,10 @@ describe("PushSubscriptions", () => {
 
   it("replaces the session's subscription with a new one", () => {
     const { subscriptions, rows } = setup();
-    subscriptions.upsertForSession("member-1", "session-1", checked("old"));
+    subscriptions.upsertForSession("member-1", "session-1", "browser", checked("old"));
     const newer = checked("new");
 
-    subscriptions.upsertForSession("member-1", "session-1", newer);
+    subscriptions.upsertForSession("member-1", "session-1", "browser", newer);
 
     expect(rows()).toEqual([
       { member_id: "member-1", session_id: "session-1", endpoint: newer.endpoint },
@@ -65,10 +66,10 @@ describe("PushSubscriptions", () => {
   it("moves an endpoint another session had to the caller's session and member", () => {
     const { subscriptions, rows } = setup();
     const shared = checked("shared");
-    subscriptions.upsertForSession("member-1", "session-1", shared);
-    subscriptions.upsertForSession("member-2", "session-2", checked("other"));
+    subscriptions.upsertForSession("member-1", "session-1", "browser", shared);
+    subscriptions.upsertForSession("member-2", "session-2", "browser", checked("other"));
 
-    subscriptions.upsertForSession("member-2", "session-2", shared);
+    subscriptions.upsertForSession("member-2", "session-2", "browser", shared);
 
     expect(rows()).toEqual([
       { member_id: "member-2", session_id: "session-2", endpoint: shared.endpoint },
@@ -78,10 +79,10 @@ describe("PushSubscriptions", () => {
 
   it("answers every subscription of the members asked for, each device's once", () => {
     const { subscriptions } = setup();
-    subscriptions.upsertForSession("member-1", "phone-1", checked("phone-1"));
-    subscriptions.upsertForSession("member-1", "laptop-1", checked("laptop-1"));
-    subscriptions.upsertForSession("member-2", "phone-2", checked("phone-2"));
-    subscriptions.upsertForSession("member-3", "phone-3", checked("phone-3"));
+    subscriptions.upsertForSession("member-1", "phone-1", "browser", checked("phone-1"));
+    subscriptions.upsertForSession("member-1", "laptop-1", "browser", checked("laptop-1"));
+    subscriptions.upsertForSession("member-2", "phone-2", "browser", checked("phone-2"));
+    subscriptions.upsertForSession("member-3", "phone-3", "browser", checked("phone-3"));
 
     const sessionsOf = (memberIds: string[]) =>
       subscriptions
@@ -97,8 +98,8 @@ describe("PushSubscriptions", () => {
 
   it("removes a session's subscription, and one by its id", () => {
     const { subscriptions, rows } = setup();
-    subscriptions.upsertForSession("member-1", "session-1", checked("a"));
-    subscriptions.upsertForSession("member-1", "session-2", checked("b"));
+    subscriptions.upsertForSession("member-1", "session-1", "browser", checked("a"));
+    subscriptions.upsertForSession("member-1", "session-2", "browser", checked("b"));
     const second = subscriptions.findForSession("session-2");
 
     subscriptions.removeForSession("session-1");
@@ -111,9 +112,9 @@ describe("PushSubscriptions", () => {
 
   it("removes a member's subscriptions in the transaction it is given, and nobody else's", () => {
     const { database, familyId, subscriptions, rows } = setup();
-    subscriptions.upsertForSession("member-1", "phone-1", checked("phone-1"));
-    subscriptions.upsertForSession("member-1", "laptop-1", checked("laptop-1"));
-    subscriptions.upsertForSession("member-2", "phone-2", checked("phone-2"));
+    subscriptions.upsertForSession("member-1", "phone-1", "browser", checked("phone-1"));
+    subscriptions.upsertForSession("member-1", "laptop-1", "browser", checked("laptop-1"));
+    subscriptions.upsertForSession("member-2", "phone-2", "browser", checked("phone-2"));
 
     expect(() =>
       database.db.transaction((tx) => {
@@ -131,9 +132,9 @@ describe("PushSubscriptions", () => {
 
   it("removes the subscriptions whose session isn't live, answering how many", () => {
     const { subscriptions, rows } = setup();
-    subscriptions.upsertForSession("member-1", "live", checked("live"));
-    subscriptions.upsertForSession("member-1", "ended-1", checked("ended-1"));
-    subscriptions.upsertForSession("member-2", "ended-2", checked("ended-2"));
+    subscriptions.upsertForSession("member-1", "live", "browser", checked("live"));
+    subscriptions.upsertForSession("member-1", "ended-1", "browser", checked("ended-1"));
+    subscriptions.upsertForSession("member-2", "ended-2", "browser", checked("ended-2"));
 
     expect(subscriptions.removeOrphans(new Set(["live", "another-live"]))).toBe(2);
     expect(rows().map((row) => row.session_id)).toEqual(["live"]);
@@ -144,7 +145,7 @@ describe("PushSubscriptions", () => {
 
   it("marks when a push was last sent", () => {
     const { subscriptions, clock } = setup();
-    subscriptions.upsertForSession("member-1", "session-1", checked("a"));
+    subscriptions.upsertForSession("member-1", "session-1", "browser", checked("a"));
     const id = subscriptions.findForSession("session-1")?.id ?? "";
     clock.advance({ minutes: 5 });
 
@@ -157,7 +158,7 @@ describe("PushSubscriptions", () => {
     const { database, subscriptions, clock } = setup();
     database.db.insert(families).values({ id: "family-2", createdAt: new Date() }).run();
     const other = new PushSubscriptions({ db: database.db, familyId: "family-2", clock });
-    other.upsertForSession("member-9", "session-9", checked("other-family"));
+    other.upsertForSession("member-9", "session-9", "browser", checked("other-family"));
 
     expect(subscriptions.forMembers(["member-9"])).toEqual([]);
     expect(subscriptions.findForSession("session-9")).toBeUndefined();

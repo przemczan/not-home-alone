@@ -22507,7 +22507,7 @@
     "/api/v1/notifications/push/subscription": {
       "put": {
         "operationId": "putPushSubscription",
-        "description": "Turns push on for the caller's session, that is this device, replacing the session's subscription; an address another session had moves to this one. A session on a shared device is `push-not-on-shared-device`; an address that isn't https on a known push service is `push-service-not-allowed`.",
+        "description": "Turns push on for the caller's session, that is this device, replacing the session's subscription; an address another session had moves to this one. A browser's session registers a browser and the mobile app's session the app; the body can't choose. A session on a shared device is `push-not-on-shared-device`. A browser's address that isn't https on a known push service is `push-service-not-allowed`, and so is the app's when it is neither on that list nor https on the default port, with no user or password, at an address that is public once resolved.",
         "x-access": "member",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
@@ -22522,7 +22522,7 @@
                     "type": "string",
                     "maxLength": 2048,
                     "format": "uri",
-                    "description": "The push service's address of the subscription; https on a known push service."
+                    "description": "The push service's address of the subscription: https on a known push service, or for the mobile app any UnifiedPush distributor's at a public address."
                   },
                   "expirationTime": {
                     "description": "When the browser says the subscription expires; ignored.",

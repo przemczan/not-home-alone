@@ -95,6 +95,7 @@ describe("migrate", () => {
         "0045_chat_image_copies",
         "0046_rewards_module",
         "0047_app_sign_in",
+        "0048_push_subscription_kind",
       ],
       snapshot: undefined,
     });
@@ -207,6 +208,7 @@ describe("migrate", () => {
       "0045_chat_image_copies",
       "0046_rewards_module",
       "0047_app_sign_in",
+      "0048_push_subscription_kind",
     ]);
     database.sqlite.close();
   });
@@ -1438,6 +1440,64 @@ describe("migrate", () => {
       expect(database.sqlite.prepare("SELECT session_id FROM app_sign_in_codes").all()).toEqual([
         { session_id: null },
       ]);
+      database.sqlite.close();
+    });
+
+    it("keeps the push subscriptions as a browser's once the app's push comes", async () => {
+      const before = "0048_push_subscription_kind";
+      const previousRelease = join(root, "before-push-subscription-kind");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO push_subscriptions (id, family_id, member_id, session_id, endpoint, p256dh,
+          auth, created_at, last_sent_at)
+          VALUES ('phone', 'family', 'member', 'session', 'https://fcm.googleapis.com/fcm/send/a',
+            x'04', x'05', 1, 2);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite
+          .prepare("SELECT id, session_id, kind, endpoint, last_sent_at FROM push_subscriptions")
+          .all(),
+      ).toEqual([
+        {
+          id: "phone",
+          session_id: "session",
+          kind: "browser",
+          endpoint: "https://fcm.googleapis.com/fcm/send/a",
+          last_sent_at: 2,
+        },
+      ]);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO push_subscriptions (id, family_id, member_id, session_id, kind, endpoint,
+            p256dh, auth, created_at)
+            VALUES ('app', 'family', 'member', 'app-session', 'mobile-app',
+              'https://ntfy.sh/up-abc', x'04', x'05', 3);
+        `),
+      ).not.toThrow();
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO push_subscriptions (id, family_id, member_id, session_id, kind, endpoint,
+            p256dh, auth, created_at)
+            VALUES ('other', 'family', 'member', 'other-session', 'app',
+              'https://ntfy.sh/up-def', x'04', x'05', 4);
+        `),
+      ).toThrow(/CHECK constraint failed/);
       database.sqlite.close();
     });
 

@@ -19,7 +19,9 @@ export const pushSubscriptionSchema = z
     endpoint: z
       .url()
       .max(PUSH_ENDPOINT_MAX_LENGTH)
-      .describe("The push service's address of the subscription; https on a known push service."),
+      .describe(
+        "The push service's address of the subscription: https on a known push service, or for the mobile app any UnifiedPush distributor's at a public address.",
+      ),
     expirationTime: z
       .number()
       .nullable()
@@ -73,7 +75,7 @@ export const webPushRoutes = {
     path: "/api/v1/notifications/push/subscription",
     operationId: "putPushSubscription",
     description:
-      "Turns push on for the caller's session, that is this device, replacing the session's subscription; an address another session had moves to this one. A session on a shared device is `push-not-on-shared-device`; an address that isn't https on a known push service is `push-service-not-allowed`.",
+      "Turns push on for the caller's session, that is this device, replacing the session's subscription; an address another session had moves to this one. A browser's session registers a browser and the mobile app's session the app; the body can't choose. A session on a shared device is `push-not-on-shared-device`. A browser's address that isn't https on a known push service is `push-service-not-allowed`, and so is the app's when it is neither on that list nor https on the default port, with no user or password, at an address that is public once resolved.",
     access: "member",
     request: { body: pushSubscriptionSchema },
     responses: { 204: noContent("Push is on for this device.") },

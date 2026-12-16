@@ -14,6 +14,7 @@ function caller(role: Caller["role"], isAdmin: boolean, recentSignInUntil = rece
     role,
     isAdmin,
     sessionId: "session",
+    sessionClient: "browser",
     sharedDevice: false,
     recentSignInUntil,
     passwordChangeRequired: false,

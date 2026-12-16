@@ -18,6 +18,8 @@ export interface Caller {
    */
   readonly secondFactorEnrolmentRequired: boolean;
   readonly sessionId: string;
+  /** What the session signed in with: a browser, or the native app. */
+  readonly sessionClient: SessionClient;
   /** Whether the session is on a shared device, with the shorter lifetimes. */
   readonly sharedDevice: boolean;
   /**
@@ -37,6 +39,9 @@ export interface Caller {
  * `Authorization: Bearer` header (docs/architecture/decisions/0007-mobile-app-authentication.md).
  */
 export type SessionTransport = "cookie" | "bearer";
+
+/** What a session signed in with; a browser's travels by cookie and the app's by bearer header. */
+export type SessionClient = "browser" | "app";
 
 /** A session token and how the request carried it. */
 export interface SessionCredential {

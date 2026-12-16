@@ -1,9 +1,12 @@
 /**
  * The service worker's push decisions (docs/notifications/decisions/0005-web-push.md), kept free of
  * worker APIs so they can be unit-tested; service-worker.ts acts on them. The worker can't import
- * the contracts, which would share a chunk with the app, so the paths and the header it needs are
- * constants here, checked against the contracts and the app's API client by push.test.ts.
+ * the contracts' code, which would share a chunk with the app, so the paths and the header it needs
+ * are constants here, checked against the contracts and the app's API client by push.test.ts. Types
+ * are erased, so the payload's fields come from the contracts.
  */
+
+import type { PushPayload as SentPushPayload } from "@nothomealone/contracts";
 
 /** Where a notification without a usable link of its own opens. */
 export const FALLBACK_LINK = "/notifications";
@@ -30,7 +33,10 @@ export function genericTitle(language: string): string {
   return language.toLowerCase().startsWith("pl") ? GENERIC_TITLES.pl : GENERIC_TITLES.en;
 }
 
-/** A push as the worker shows it: the server's payload `{ v: 1, id, title, body, link, tag }`. */
+/**
+ * A push as the worker shows it, read from the server's payload
+ * (docs/notifications/spec.md#push-payload), whose `namespace` the worker has no use for.
+ */
 export interface PushPayload {
   /** The notification's id, which a click marks read; null when the payload had none. */
   readonly id: string | null;
@@ -48,7 +54,8 @@ function textOf(value: unknown): string | null {
 
 /**
  * The push in `text`, the decrypted payload; a generic one in the browser's `language` when it is
- * missing, isn't JSON or isn't a payload of a version the worker knows.
+ * missing, isn't JSON or isn't a payload of a version the worker knows. Fields it doesn't know are
+ * ignored, and each known one is checked here rather than trusted.
  */
 export function parsePushPayload(text: string | null | undefined, language: string): PushPayload {
   const generic: PushPayload = {
@@ -65,14 +72,15 @@ export function parsePushPayload(text: string | null | undefined, language: stri
     return generic;
   }
   if (typeof parsed !== "object" || parsed === null) return generic;
-  const payload = new Map(Object.entries(parsed));
-  if (payload.get("v") !== 1) return generic;
+  const fields: ReadonlyMap<string, unknown> = new Map(Object.entries(parsed));
+  const field = (key: keyof SentPushPayload): unknown => fields.get(key);
+  if (field("v") !== 1) return generic;
   return {
-    id: textOf(payload.get("id")),
-    title: textOf(payload.get("title")) ?? generic.title,
-    body: textOf(payload.get("body")) ?? "",
-    link: safeLink(payload.get("link")),
-    tag: textOf(payload.get("tag")),
+    id: textOf(field("id")),
+    title: textOf(field("title")) ?? generic.title,
+    body: textOf(field("body")) ?? "",
+    link: safeLink(field("link")),
+    tag: textOf(field("tag")),
   };
 }
 

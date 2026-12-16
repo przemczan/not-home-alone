@@ -25,6 +25,7 @@ import { LocalDiskFileStorage } from "../platform/storage/local-disk-file-storag
 import type { Fetch } from "../platform/updates/index.ts";
 import { createServerCommands } from "../server-commands.ts";
 import { FakePasskeyVerifier } from "./fake-passkey-verifier.ts";
+import { FakeHostResolver } from "./fake-host-resolver.ts";
 import { FakePushSender } from "./fake-push-sender.ts";
 import { FakeSsoProtocol } from "./fake-sso-protocol.ts";
 
@@ -85,6 +86,8 @@ export interface TestApp {
   resetAdmin(username: string): Promise<IssuedSetupLink>;
   /** Every push the server and its commands sent; no push service is reached. */
   readonly pushSender: FakePushSender;
+  /** Resolves the mobile app's push endpoints; no DNS server is reached. */
+  readonly pushResolver: FakeHostResolver;
   close(): Promise<void>;
 }
 
@@ -123,6 +126,8 @@ export async function buildTestApp(
     readonly passkeyVerifier?: PasskeyVerifier;
     /** A {@link FakePushSender} of its own when left out: no test reaches a push service. */
     readonly pushSender?: FakePushSender;
+    /** A {@link FakeHostResolver} of its own when left out: no test reaches a DNS server. */
+    readonly pushResolver?: FakeHostResolver;
     /** `0.0.0-test` when left out. */
     readonly release?: string;
     readonly config?: Config;
@@ -165,6 +170,7 @@ export async function buildTestApp(
   // The server and its commands share the instance's secret key, as they do from its file.
   const secretKey = randomBytes(SECRET_KEY_BYTES);
   const pushSender = options.pushSender ?? new FakePushSender();
+  const pushResolver = options.pushResolver ?? new FakeHostResolver();
   const app = await buildApp(config, {
     logger: options.logger ?? silentLogger,
     db: database,
@@ -178,6 +184,7 @@ export async function buildTestApp(
     passkeyVerifier: options.passkeyVerifier ?? new FakePasskeyVerifier(),
     allowedAppRedirectUris: options.allowedAppRedirectUris ?? [TEST_APP_REDIRECT_URI],
     pushSender,
+    pushResolver,
     modules: (options.modules ?? instanceModules).map((module) =>
       typeof module === "function" ? module : () => module,
     ),
@@ -223,6 +230,7 @@ export async function buildTestApp(
     issueFirstAdminSetupLink: () => serverCommands.setupLink(),
     resetAdmin: (username) => serverCommands.resetAdmin(username),
     pushSender,
+    pushResolver,
     async close() {
       await app.close();
       await storage.close();

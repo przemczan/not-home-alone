@@ -88,7 +88,9 @@ From [0001](decisions/0001-notifications-domain.md):
   ([web push](#web-push)).
 - **The mobile app's push:** web push to UnifiedPush endpoints, through the
   same channel, with an APNs relay for iOS later
-  ([0008](decisions/0008-mobile-app-push.md)).
+  ([0008](decisions/0008-mobile-app-push.md)). The server side is built
+  ([the mobile app's push](#the-mobile-apps-push)); the app's side and the iOS
+  relay are not yet.
 - **No email** now ([chat 0006](../chat/decisions/0006-no-email.md) for chat).
 
 ### In the app
@@ -129,20 +131,81 @@ From [0005](decisions/0005-web-push.md):
   session, and with its member's removal. An hourly chore deletes any left
   behind. Push is not offered on a shared device
   ([accounts 0007](../accounts-and-access/decisions/0007-shared-devices.md)).
-- **Only known push services.** An endpoint must be https on Google's,
-  Mozilla's, Apple's or Windows' push host, else 422.
+- **Only known push services.** A browser's endpoint must be https on
+  Google's, Mozilla's, Apple's or Windows' push host, else 422
+  `push-service-not-allowed`. The mobile app's endpoints follow
+  [their own rule](#the-mobile-apps-push).
 - **Delivery.** The channel queues each push and returns at once, for every
   device of every enabled recipient. The text is rendered on the server in the
   recipient's language: title up to 120 characters, body up to 240. A push
   lives 6 hours, is sent with high urgency and isn't retried; a push service
-  that says the subscription is gone has it deleted.
+  that says the subscription is gone (404 or 410) has it deleted.
+- **Sending** connects only to the addresses that were checked, keeping the host
+  name for TLS and `Host`. It follows no redirect (a 3xx counts as failed), gives
+  up after 10 seconds and never reads the response's body.
 - **One notification per item** on the device: a newer push about the same item
-  replaces the older.
+  replaces the older, and its `Topic` lets the push service replace one still
+  waiting ([push payload](#push-payload)).
 - **On the device,** the service worker shows each push. Tapping it marks the
   notification read and opens its link, if it is an app path.
 - **Routes:** `GET /api/v1/notifications/push`, and `PUT` and `DELETE` on
   `/api/v1/notifications/push/subscription`.
 - **The page:** Account › Notifications, section "Push on this device".
+
+### The mobile app's push
+
+From [0008](decisions/0008-mobile-app-push.md), built on the server; the app's
+side and the iOS relay come later:
+
+- **Same channel, table and gate.** An Android phone's push goes out through
+  the web push channel, from the same `push_subscriptions` table, after the
+  same settings per type and quiet hours.
+- **The kind comes from the session.** A registration made with the app's
+  bearer session is stored as `mobile-app`, one made with a browser's cookie
+  session as `browser`. The request body can't choose it.
+- **One registration per app session.** It ends with the session (signing
+  out, or ending it from the sessions list), with the member's removal, and in
+  the hourly chore, as a browser's does. An app session is never on a shared
+  device, so the 409 for one can't arise.
+- **Endpoints.** An app endpoint on the browsers' list of push hosts passes.
+  Any other must be https on the default port, with no user or password, and
+  every address its host resolves to must be public. Refused, with 422
+  `push-service-not-allowed`: loopback, private, link-local, CGNAT
+  (`100.64.0.0/10`), unique-local (`fc00::/7`), multicast, unspecified and
+  documentation ranges, 6to4 and NAT64; an IPv4-mapped IPv6 address is checked
+  as the IPv4 inside it. An admin can't allow an internal distributor.
+- **Checked again at each send.** For an app endpoint off the list, the host
+  is resolved and checked before every push, and that checked address is the
+  one sending connects to. A host that now resolves to a refused address makes
+  the push fail.
+
+### Push payload
+
+The contract every push carries, for the web app's service worker and the
+mobile app: `pushPayloadSchema` in
+`packages/contracts/src/notifications/push-payload.ts`.
+
+```ts
+{ v: 1,
+  id: string,        // the in-app notification's id; a tap marks it read
+  namespace: string, // the notification type's module namespace, e.g. "chat"
+  title: string,     // rendered in the recipient's language
+  body: string,      // empty for none
+  link: string,      // a web path; "/notifications" when the notification has none
+  tag: string }      // "<namespace>:<itemId>", or the notification's id with no item
+```
+
+- **Readers ignore fields they don't know**, so a field may be added in the
+  same version. A reader drops a payload whose `v` it doesn't know; the web
+  shows a generic notification for it.
+- **`namespace`** is for the app's notification channel per module; the web
+  ignores it.
+- **Size:** the encoded JSON stays under 3,000 bytes with the longest title and
+  body, well under what FCM and APNs take.
+- **`Topic`:** every push, browser or app, carries the `Topic` header: the
+  base64url, without padding, of the first 24 bytes of SHA-256 of the tag in
+  UTF-8, always 32 characters (RFC 8030's limit). For the tag `chat:abc` it is
+  `IQahAKVAo8iFUzawT2En86_Erx5f8_xw`.
 
 ### What the list shows
 
