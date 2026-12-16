@@ -253,8 +253,7 @@ class ShellTest {
             clickOnUiThread(button("Profile"))
 
             waitFor(heading("Profile"))
-            onNode(hasText("Coming to the app") and isHeading()).assertIsDisplayed()
-            onNode(button("Open on the web")).assertIsDisplayed()
+            onNode(button("Save changes")).assertIsDisplayed()
         }
 
     @Test

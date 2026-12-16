@@ -66,6 +66,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
+            implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.exifinterface)
             implementation(libs.androidx.browser)
             // ProcessLifecycleOwner: the live-updates socket is open only in the foreground.

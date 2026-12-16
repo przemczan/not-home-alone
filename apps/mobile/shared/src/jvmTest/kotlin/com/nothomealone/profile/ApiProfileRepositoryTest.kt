@@ -1,0 +1,251 @@
+package com.nothomealone.profile
+
+import app.cash.turbine.test
+import com.nothomealone.auth.MemberRole
+import com.nothomealone.data.api.SignedInApi
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.QueryCache
+import com.nothomealone.data.upload.TusClient
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+class ApiProfileRepositoryTest {
+    private val directory = Files.createTempDirectory("api-profile-repository-test")
+
+    @AfterTest
+    fun cleanUp() {
+        directory.toFile().deleteRecursively()
+    }
+
+    private fun profileJson(
+        birthday: String = "null",
+        language: String = "\"pl\"",
+        timeZone: String = "null",
+        avatarUrl: String = "null",
+    ) = """
+        {"id":"m1","username":"anna","displayName":"Anna","role":"parent","isAdmin":true,"state":"active",
+         "colour":"blue","avatarUrl":$avatarUrl,"birthday":$birthday,"email":"anna@example.com",
+         "language":$language,"timeZone":$timeZone}
+        """.trimIndent()
+
+    private suspend fun TestScope.repository(
+        fixture: SignedInFixture,
+        profile: () -> String = { profileJson() },
+    ): ApiProfileRepository {
+        fixture.handler = { request ->
+            when ("${request.method.value} ${request.url.encodedPath}") {
+                "GET /api/v1/account/profile" -> {
+                    respond(profile(), headers = fixture.jsonHeaders)
+                }
+
+                "GET /api/v1/settings/family" -> {
+                    respond("""{"name":"Nowak","timeZone":"Europe/Warsaw"}""", headers = fixture.jsonHeaders)
+                }
+
+                "PATCH /api/v1/account/profile" -> {
+                    respond("", HttpStatusCode.NoContent)
+                }
+
+                "POST /api/v1/uploads" -> {
+                    respond("", HttpStatusCode.Created, headersOf(HttpHeaders.Location, "/api/v1/uploads/up-1"))
+                }
+
+                "PATCH /api/v1/uploads/up-1" -> {
+                    val size = request.body.toByteArray().size
+                    respond(
+                        "",
+                        HttpStatusCode.NoContent,
+                        headersOf("Upload-Offset" to listOf("$size"), "Upload-File-Id" to listOf("file-9")),
+                    )
+                }
+
+                "PUT /api/v1/account/avatar" -> {
+                    respond("", HttpStatusCode.NoContent)
+                }
+
+                "DELETE /api/v1/account/avatar" -> {
+                    respond("", HttpStatusCode.NoContent)
+                }
+
+                else -> {
+                    respond("", HttpStatusCode.NotFound)
+                }
+            }
+        }
+        fixture.signIn()
+        return ApiProfileRepository(
+            queryCache = QueryCache(),
+            signedInApi = SignedInApi(fixture.client, fixture.auth.session),
+            httpClient = fixture.client,
+            tusClient = TusClient(fixture.client, serverOrigin = { fixture.server.origin }),
+            authRepository = fixture.auth,
+        )
+    }
+
+    /** The client pretty-prints its bodies, so the JSON is compared by value. */
+    private fun assertJson(
+        expected: String,
+        actual: String,
+    ) = assertEquals(Json.parseToJsonElement(expected), Json.parseToJsonElement(actual))
+
+    @Test
+    fun loadingCombinesTheProfileWithTheFamilysZone() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository =
+                repository(
+                    fixture,
+                    {
+                        profileJson(
+                            birthday = """{"day":3,"month":7,"year":1990}""",
+                            timeZone = "\"Europe/London\"",
+                            avatarUrl = "\"/api/v1/files/f1\"",
+                        )
+                    },
+                )
+
+            repository.profile.test {
+                assertEquals(LoadState.Loading, awaitItem())
+                val profile = assertIs<LoadState.Content<Profile>>(awaitItem()).data
+                assertEquals(
+                    Profile(
+                        displayName = "Anna",
+                        colour = "blue",
+                        avatarUrl = "/api/v1/files/f1",
+                        email = "anna@example.com",
+                        language = "pl",
+                        timeZone = "Europe/London",
+                        familyTimeZone = "Europe/Warsaw",
+                        birthday = Birthday(day = 3, month = 7, year = 1990),
+                        role = MemberRole.Parent,
+                    ),
+                    profile,
+                )
+            }
+        }
+
+    @Test
+    fun aMissingLanguageAndZoneStayNull() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture, { profileJson(language = "null") })
+
+            repository.profile.test {
+                skipItems(1)
+                val profile = assertIs<LoadState.Content<Profile>>(awaitItem()).data
+                assertEquals(null, profile.language)
+                assertEquals(null, profile.timeZone)
+                assertEquals(null, profile.birthday)
+            }
+        }
+
+    @Test
+    fun clearingTheLanguageSendsAnExplicitNull() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture)
+
+            repository.change(ProfileChange.Language(null))
+
+            val patch = fixture.requests.single { it.method == "PATCH" }
+            assertEquals("/api/v1/account/profile", patch.path)
+            assertJson("""{"language":null}""", patch.body)
+            assertEquals("application/json", patch.contentType?.substringBefore(";"))
+        }
+
+    @Test
+    fun aChangeReloadsTheSessionsProfile() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture)
+
+            repository.change(ProfileChange.TimeZone("Europe/Paris"))
+
+            assertJson("""{"timeZone":"Europe/Paris"}""", fixture.requests.single { it.method == "PATCH" }.body)
+            assertEquals(1, fixture.requests.count { it.method == "GET" && it.path == "/api/v1/session" })
+        }
+
+    @Test
+    fun nameAndColourAreSentTogether() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture)
+
+            repository.change(ProfileChange.NameAndColour("Ania", "teal"))
+
+            assertJson("""{"displayName":"Ania","colour":"teal"}""", fixture.requests.single { it.method == "PATCH" }.body)
+        }
+
+    @Test
+    fun aBirthdayWithoutAYearLeavesTheYearOut() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture)
+
+            repository.change(ProfileChange.BirthdayChange(Birthday(day = 5, month = 11)))
+
+            assertJson("""{"birthday":{"day":5,"month":11}}""", fixture.requests.single { it.method == "PATCH" }.body)
+        }
+
+    @Test
+    fun aBirthdayWithAYearSendsIt() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture)
+
+            repository.change(ProfileChange.BirthdayChange(Birthday(day = 5, month = 11, year = 1985)))
+
+            assertJson("""{"birthday":{"day":5,"month":11,"year":1985}}""", fixture.requests.single { it.method == "PATCH" }.body)
+        }
+
+    @Test
+    fun removingTheBirthdaySendsNull() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture)
+
+            repository.change(ProfileChange.BirthdayChange(null))
+
+            assertJson("""{"birthday":null}""", fixture.requests.single { it.method == "PATCH" }.body)
+        }
+
+    @Test
+    fun aPhotoIsUploadedThenMadeTheAvatar() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture)
+            val jpeg = byteArrayOf(1, 2, 3, 4, 5)
+
+            repository.setPhoto(jpeg)
+
+            val uploads = fixture.requests.filter { it.path.startsWith("/api/v1/uploads") || it.path == "/api/v1/account/avatar" }
+            assertEquals(
+                listOf("POST /api/v1/uploads", "PATCH /api/v1/uploads/up-1", "PUT /api/v1/account/avatar"),
+                uploads.map { "${it.method} ${it.path}" },
+            )
+            assertEquals("5", uploads[0].headers["Upload-Length"])
+            assertJson("""{"fileId":"file-9"}""", uploads[2].body)
+        }
+
+    @Test
+    fun removingThePhotoDeletesTheAvatar() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture)
+
+            repository.removePhoto()
+
+            assertEquals(1, fixture.requests.count { it.method == "DELETE" && it.path == "/api/v1/account/avatar" })
+        }
+}

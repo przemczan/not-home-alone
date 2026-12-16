@@ -8,8 +8,10 @@ import com.nothomealone.auth.MetaCheck
 import com.nothomealone.auth.QueuedChangesCounter
 import com.nothomealone.auth.ServerAddressViewModel
 import com.nothomealone.auth.SessionEnded
+import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignInViewModel
 import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.TokenProvider
 import com.nothomealone.data.api.apiHttpClient
@@ -24,6 +26,7 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModulesOnBackStack
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.CoilCacheCleaner
+import com.nothomealone.profile.profileModule
 import com.nothomealone.shell.shellModule
 import com.nothomealone.states.OfflineState
 import com.nothomealone.version.ApiDeprecation
@@ -46,7 +49,7 @@ import kotlin.time.Clock
  */
 val appModule: Module =
     module {
-        includes(shellModule)
+        includes(shellModule, profileModule)
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)
         single { CoilCacheCleaner(get()) } bind SignOutCleaner::class
         single<HttpClient> {
@@ -61,7 +64,13 @@ val appModule: Module =
                 configure = { installApiDeprecation(scope.get()) },
             )
         }
-        single { TusClient(get()) }
+        single {
+            val session = get<AuthRepository>().session
+            TusClient(
+                client = get(),
+                serverOrigin = { (session.value as? SessionState.SignedIn ?: throw NotSignedInException()).server.origin },
+            )
+        }
         // The time screens show, such as Today's date and greeting; tests fix it.
         single<Clock> { Clock.System }
         single { ApiDeprecation() }

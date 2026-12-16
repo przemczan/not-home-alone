@@ -151,7 +151,7 @@ internal fun AccountSheet(
         }
         ListRow(
             title = stringResource(Res.string.common_sign_out),
-            leading = { Icon(icon = Res.drawable.ic_log_out, contentDescription = null, tint = NhaTheme.colors.destructiveForeground) },
+            leading = { Icon(icon = Res.drawable.ic_log_out, contentDescription = null, tint = NhaTheme.colors.destructiveText) },
             onClick = {
                 scope.launch {
                     val queued = authRepository.queuedChanges()
@@ -160,16 +160,29 @@ internal fun AccountSheet(
             },
         )
     }
+    SignOutDialog(
+        unsentChanges = unsentChanges,
+        onSignOut = {
+            unsentChanges = 0
+            signOut()
+        },
+        onStaySignedIn = { unsentChanges = 0 },
+    )
+}
+
+/** Design 4.4: "Sign out?" while [unsentChanges] wait to be sent, in the web's words; hidden at 0. */
+@Composable
+internal fun SignOutDialog(
+    unsentChanges: Int,
+    onSignOut: () -> Unit,
+    onStaySignedIn: () -> Unit,
+) {
     Dialog(
         visible = unsentChanges > 0,
         title = stringResource(Res.string.common_sign_out_confirm_title),
         text = pluralStringResource(Res.plurals.common_sign_out_confirm_unsent_changes_will_be_lost, unsentChanges, unsentChanges),
-        confirm =
-            DialogAction(stringResource(Res.string.common_sign_out)) {
-                unsentChanges = 0
-                signOut()
-            },
-        dismiss = DialogAction(stringResource(Res.string.common_sign_out_confirm_cancel)) { unsentChanges = 0 },
+        confirm = DialogAction(stringResource(Res.string.common_sign_out), onSignOut),
+        dismiss = DialogAction(stringResource(Res.string.common_sign_out_confirm_cancel), onStaySignedIn),
         destructive = true,
     )
 }

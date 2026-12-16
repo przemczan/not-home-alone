@@ -13,6 +13,8 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLBuilder
+import io.ktor.http.takeFrom
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readAvailable
 import kotlin.io.encoding.Base64
@@ -20,11 +22,14 @@ import kotlin.io.encoding.Base64
 /**
  * A tus 1.0.0 client for the server's `/api/v1/uploads` (docs/mobile-app/decisions/0005): creation,
  * chunked append, offset and termination. It runs on the app's HTTP client, so requests carry the bearer
- * token and the server's address, and keeps no state: a caller that resumes keeps the location and asks
- * [offset] where to go on from. The generated `appendToUpload` isn't used, as it holds the whole body in memory.
+ * token, and keeps no state: a caller that resumes keeps the location and asks [offset] where to go on from.
+ * The app's client has no base URL, so [serverOrigin] gives the signed-in server's, which the creation's
+ * request and its relative `Location` resolve against. The generated `appendToUpload` isn't used, as it
+ * holds the whole body in memory.
  */
 class TusClient(
     private val client: HttpClient,
+    private val serverOrigin: () -> String,
     private val chunkSize: Int = DEFAULT_CHUNK_SIZE,
 ) {
     /** Starts an upload of [length] bytes and answers where to send them. */
@@ -35,13 +40,13 @@ class TusClient(
     ): TusUpload =
         mapProblems {
             val response =
-                client.post(UPLOADS_PATH) {
+                client.post(resolve(UPLOADS_PATH)) {
                     tusHeaders()
                     header(UPLOAD_LENGTH, length)
                     header(UPLOAD_METADATA, uploadMetadata("filename" to fileName, "filetype" to fileType))
                 }
             TusUpload(
-                location = checkNotNull(response.headers[HttpHeaders.Location]) { "The upload's creation answered no Location" },
+                location = resolve(checkNotNull(response.headers[HttpHeaders.Location]) { "The upload's creation answered no Location" }),
                 expires = response.headers[UPLOAD_EXPIRES],
             )
         }
@@ -101,6 +106,9 @@ class TusClient(
             header(HttpHeaders.ContentType, OFFSET_OCTET_STREAM)
             setBody(chunk)
         }
+
+    /** [reference] as an absolute URL on the server: a path takes the server's origin, a full URL stays. */
+    private fun resolve(reference: String): String = URLBuilder(serverOrigin()).takeFrom(reference).buildString()
 
     private fun HttpRequestBuilder.tusHeaders() {
         header(TUS_RESUMABLE, TUS_VERSION)

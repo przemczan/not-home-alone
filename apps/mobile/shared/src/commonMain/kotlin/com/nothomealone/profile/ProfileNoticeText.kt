@@ -1,0 +1,58 @@
+package com.nothomealone.profile
+
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.accounts_profile_avatar_storage_full
+import com.nothomealone.resources.accounts_profile_avatar_too_large
+import com.nothomealone.resources.accounts_profile_avatar_unusable_generic
+import com.nothomealone.resources.accounts_profile_avatar_unusable_not_own_upload
+import com.nothomealone.resources.accounts_profile_avatar_unusable_too_many_pixels
+import com.nothomealone.resources.accounts_profile_avatar_unusable_unsupported_type
+import com.nothomealone.resources.accounts_profile_mobile_photo_unreadable
+import com.nothomealone.resources.accounts_profile_mobile_save_failed
+import com.nothomealone.resources.accounts_profile_mobile_saved
+import com.nothomealone.resources.accounts_profile_mobile_upload_failed
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+
+/** What the profile's snackbar says for [notice]; a refused photo says each reason in the web's words. */
+internal suspend fun profileNoticeText(notice: ProfileNotice): String =
+    when (notice) {
+        ProfileNotice.Saved -> {
+            getString(Res.string.accounts_profile_mobile_saved)
+        }
+
+        ProfileNotice.SaveFailed -> {
+            getString(Res.string.accounts_profile_mobile_save_failed)
+        }
+
+        ProfileNotice.PhotoUnreadable -> {
+            getString(Res.string.accounts_profile_mobile_photo_unreadable)
+        }
+
+        is ProfileNotice.PhotoRefused -> {
+            if (notice.reasons.isEmpty()) {
+                getString(Res.string.accounts_profile_avatar_unusable_generic)
+            } else {
+                notice.reasons.map { getString(refusalText(it)) }.joinToString(" ")
+            }
+        }
+
+        ProfileNotice.PhotoTooLarge -> {
+            getString(Res.string.accounts_profile_avatar_too_large)
+        }
+
+        ProfileNotice.StorageNearlyFull -> {
+            getString(Res.string.accounts_profile_avatar_storage_full)
+        }
+
+        ProfileNotice.UploadFailed -> {
+            getString(Res.string.accounts_profile_mobile_upload_failed)
+        }
+    }
+
+private fun refusalText(refusal: AvatarRefusal): StringResource =
+    when (refusal) {
+        AvatarRefusal.NotOwnUpload -> Res.string.accounts_profile_avatar_unusable_not_own_upload
+        AvatarRefusal.UnsupportedType -> Res.string.accounts_profile_avatar_unusable_unsupported_type
+        AvatarRefusal.TooManyPixels -> Res.string.accounts_profile_avatar_unusable_too_many_pixels
+    }

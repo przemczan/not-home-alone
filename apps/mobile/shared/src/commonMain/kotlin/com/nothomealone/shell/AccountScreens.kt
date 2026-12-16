@@ -3,10 +3,8 @@ package com.nothomealone.shell
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.common_account_menu_profile
 import com.nothomealone.resources.common_nav_settings
 import com.nothomealone.resources.ic_settings
-import com.nothomealone.resources.ic_user
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.DrawableResource
@@ -55,10 +53,9 @@ object AccountScreenKeys {
     const val SETTINGS = "settings"
 }
 
-/** Profile and Settings until their Tasks bring them, one line each. */
+/** Settings until its Task brings it. */
 val placeholderAccountScreens: Module =
     module {
-        single { ProfileComingSoon } bind AccountScreenEntry::class
         single { SettingsComingSoon } bind AccountScreenEntry::class
     }
 
@@ -77,17 +74,6 @@ abstract class ComingSoonAccountScreen(
         }
     }
 }
-
-@Serializable
-data object ProfileComingSoonRoute
-
-data object ProfileComingSoon : ComingSoonAccountScreen(
-    key = AccountScreenKeys.PROFILE,
-    route = ProfileComingSoonRoute,
-    title = Res.string.common_account_menu_profile,
-    icon = Res.drawable.ic_user,
-    webPath = "/account/profile",
-)
 
 @Serializable
 data object SettingsComingSoonRoute

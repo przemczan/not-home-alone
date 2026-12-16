@@ -186,7 +186,9 @@ private fun sheetMotion(
  * A modal sheet that rises from the bottom of the window, on Unstyled Drawer: a grab handle, an
  * optional [title] (a heading, and the pane title screen readers name the sheet by) with a close
  * button, the [content], which scrolls when taller than the sheet, and an optional [footer] above a
- * hairline, such as a Save button. It rests where [state] says: [BottomSheetValue.Partial] or
+ * hairline, such as a Save button. With [scrollContent] false the content scrolls itself instead, as a
+ * lazy list does: in a full-height sheet it is given the sheet's height, less the title and footer, to
+ * share with `Modifier.weight`. It rests where [state] says: [BottomSheetValue.Partial] or
  * [BottomSheetValue.Expanded], and the handle and a drag move it between them.
  *
  * The sheet draws edge to edge: it pads the navigation bar at its bottom, the keyboard pushes it up,
@@ -207,6 +209,7 @@ fun BottomSheet(
     title: String? = null,
     dismissable: Boolean = true,
     footer: (@Composable () -> Unit)? = null,
+    scrollContent: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -266,6 +269,7 @@ fun BottomSheet(
                         onClose = if (dismissable) ({ scope.launch { state.hide() } }) else null,
                         fullHeight = state.fullHeight,
                         footer = footer,
+                        scrollContent = scrollContent,
                         bottomInsets = WindowInsets.navigationBars.exclude(WindowInsets.ime).only(WindowInsetsSides.Bottom),
                         dragHandle = { DragHandle(modifier = Modifier.fillMaxWidth()) { GrabHandle() } },
                         modifier = backModifier,
@@ -363,6 +367,7 @@ internal fun BottomSheetSurface(
     modifier: Modifier = Modifier,
     fullHeight: Boolean = false,
     footer: (@Composable () -> Unit)? = null,
+    scrollContent: Boolean = true,
     bottomInsets: WindowInsets = WindowInsets(0),
     dragHandle: @Composable () -> Unit = { GrabHandle() },
     content: @Composable ColumnScope.() -> Unit,
@@ -385,7 +390,11 @@ internal fun BottomSheetSurface(
             BottomSheetTitleRow(title, onClose)
         }
         Column(
-            modifier = Modifier.weight(1f, fill = fullHeight).fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier =
+                Modifier
+                    .weight(1f, fill = fullHeight)
+                    .fillMaxWidth()
+                    .then(if (scrollContent) Modifier.verticalScroll(rememberScrollState()) else Modifier),
             content = content,
         )
         if (footer != null) {

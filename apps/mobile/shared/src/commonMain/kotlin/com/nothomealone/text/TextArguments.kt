@@ -95,6 +95,8 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "accounts_profile_birthday_turns" to listOf(TextArgument("count")),
         "accounts_profile_birthday_year_invalid" to listOf(TextArgument("min"), TextArgument("max")),
         "accounts_profile_language_family_default_named" to listOf(TextArgument("language")),
+        "accounts_profile_mobile_language_for_notifications" to listOf(TextArgument("language")),
+        "accounts_profile_mobile_time_zone_no_match" to listOf(TextArgument("query")),
         "accounts_profile_time_zone_family_named" to listOf(TextArgument("zone")),
         "accounts_profile_time_zone_use_device" to listOf(TextArgument("zone")),
         "accounts_second_factor_digit" to listOf(TextArgument("position"), TextArgument("length")),

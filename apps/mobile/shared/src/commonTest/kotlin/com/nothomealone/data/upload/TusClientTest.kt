@@ -32,7 +32,8 @@ class TusClientTest {
             requests += request
             answer(request)
         },
-        chunkSize,
+        serverOrigin = { "https://home.example" },
+        chunkSize = chunkSize,
     )
 
     @Test
@@ -55,6 +56,24 @@ class TusClientTest {
                 "filename ${Base64.encode("photo.jpg".encodeToByteArray())},filetype ${Base64.encode("image/jpeg".encodeToByteArray())}",
                 request.headers["Upload-Metadata"],
             )
+        }
+
+    @Test
+    fun resolvesTheCreationAndARelativeLocationAgainstTheServersOrigin() =
+        runTest {
+            val client =
+                TusClient(
+                    testApiClient { request ->
+                        requests += request
+                        respond("", HttpStatusCode.Created, headersOf("Location" to listOf("/api/v1/uploads/upload-2")))
+                    },
+                    serverOrigin = { "https://other.example" },
+                )
+
+            val upload = client.create(length = 1, fileName = "photo.jpg", fileType = "image/jpeg")
+
+            assertEquals("https://other.example/api/v1/uploads/upload-2", upload.location)
+            assertEquals("https://other.example/api/v1/uploads", requests.single().url.toString())
         }
 
     @Test

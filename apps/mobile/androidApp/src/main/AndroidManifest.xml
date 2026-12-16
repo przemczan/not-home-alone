@@ -45,6 +45,17 @@
                     android:pathPrefix="${appSignInPath}" />
             </intent-filter>
         </activity>
+
+        <!-- Hands the camera app a file to write the profile photo into; needs no camera permission. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.profilephotos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/profile_photo_paths" />
+        </provider>
     </application>
 
 </manifest>
