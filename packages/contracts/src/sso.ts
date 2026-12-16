@@ -237,7 +237,15 @@ export const ssoRoutes = {
     access: "public",
     responses: {
       200: z
-        .strictObject({ providers: z.array(enabledSsoProviderSchema).describe("Oldest first.") })
+        .strictObject({
+          providers: z.array(enabledSsoProviderSchema).describe("Oldest first."),
+          googleAccountSignIn: z
+            .boolean()
+            .optional()
+            .describe(
+              "Whether the native app may sign in with a phone Google account (`signInWithGoogleAccount`): the publisher's Google client is set and a Google provider is enabled. A server older than it leaves it out, which means no.",
+            ),
+        })
         .describe("The enabled providers."),
     },
   }),

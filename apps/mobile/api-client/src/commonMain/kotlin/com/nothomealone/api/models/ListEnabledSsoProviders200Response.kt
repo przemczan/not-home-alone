@@ -33,13 +33,17 @@ import kotlinx.serialization.encoding.*
  * The enabled providers.
  *
  * @param providers Oldest first.
+ * @param googleAccountSignIn Whether the native app may sign in with a phone Google account (`signInWithGoogleAccount`): the publisher's Google client is set and a Google provider is enabled. A server older than it leaves it out, which means no.
  */
 @Serializable
 
 data class ListEnabledSsoProviders200Response (
 
     /* Oldest first. */
-    @SerialName(value = "providers") @Required val providers: kotlin.collections.List<ListEnabledSsoProviders200ResponseProvidersInner>
+    @SerialName(value = "providers") @Required val providers: kotlin.collections.List<ListEnabledSsoProviders200ResponseProvidersInner>,
+
+    /* Whether the native app may sign in with a phone Google account (`signInWithGoogleAccount`): the publisher's Google client is set and a Google provider is enabled. A server older than it leaves it out, which means no. */
+    @SerialName(value = "googleAccountSignIn") val googleAccountSignIn: kotlin.Boolean? = null
 
 ) {
 

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
+import com.nothomealone.auth.PhoneAccountSignIn
 import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.AndroidSystemAppLocales
@@ -18,12 +19,12 @@ import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
+import com.nothomealone.platform.ShownActivity
 import com.nothomealone.settings.AndroidOpenSourceLibraries
 import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.core.module.Module
-import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /** Needs the application's [Context], which the app module registers through initKoin's config. */
@@ -39,7 +40,10 @@ actual val platformModule: Module =
         }
         single<SystemAppLocales> { AndroidSystemAppLocales(get()) }
         single<SecureStore> { AndroidSecureStore.create(get()) }
-        single { AndroidBrowserLauncher(get()) } bind BrowserLauncher::class
+        single { ShownActivity() }
+        single<BrowserLauncher> { AndroidBrowserLauncher(get(), get()) }
+        // The F-Droid build's; the Play build's flavor module replaces it (docs/mobile-app/decisions/0011).
+        single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
         single<NetworkMonitor> { AndroidNetworkMonitor(get()) }
         single<AppForeground> { AndroidAppForeground() }
         single<OpenSourceLibraries> { AndroidOpenSourceLibraries(get()) }

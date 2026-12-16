@@ -7,6 +7,7 @@ import {
   AppSignInRedirectInvalid,
   AvatarUnusable,
   EmailTaken,
+  GoogleAccountSignInNotOffered,
   InvalidMemberDetails,
   InvitationInvalid,
   InvitationNotFound,
@@ -22,6 +23,7 @@ import {
   SecondFactorEnrolmentRequired,
   SecondFactorFailed,
   SecondFactorNotFound,
+  SecondFactorRequired,
   SessionNotFound,
   SetupLinkInvalid,
   SignInChallengeInvalid,
@@ -69,6 +71,15 @@ export function problemOf(error: unknown): unknown {
     return new HttpProblem(400, problemTypes.appSignInCodeInvalid, {
       detail: "The code is unknown, used already or expired, or doesn't match. Sign in again.",
     });
+  }
+  if (error instanceof SecondFactorRequired) {
+    return new HttpProblem(403, problemTypes.secondFactorRequired, {
+      detail:
+        "This account confirms sign-ins with a second factor. Sign in in the browser instead.",
+    });
+  }
+  if (error instanceof GoogleAccountSignInNotOffered) {
+    return new HttpProblem(404, problemTypes.notFound);
   }
   if (error instanceof SetupLinkInvalid) {
     return new HttpProblem(400, problemTypes.setupLinkInvalid, {

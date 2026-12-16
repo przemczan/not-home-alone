@@ -5,6 +5,7 @@ export {
   type AccountsModuleDependencies,
 } from "./accounts.module.ts";
 export { SharpAvatarProcessor } from "./adapters/images/sharp-avatar-processor.ts";
+export { JoseGoogleIdTokenVerifier } from "./adapters/sso/jose-google-id-token-verifier.ts";
 export { OpenidClientSsoProtocol } from "./adapters/sso/openid-client-protocol.ts";
 export type { IssuedSetupLink } from "./application/issue-first-admin-setup-link.ts";
 export type { ListMembers } from "./application/list-members.ts";
@@ -14,6 +15,7 @@ export { memberTimeZone } from "./domain/time-zone.ts";
 export type { AdminResetAlert, AdminResetAlertRequest } from "./ports/admin-reset-alert.ts";
 export type { AvatarProcessor } from "./ports/avatar-processor.ts";
 export type { FamilyProfile } from "./ports/family-profile.ts";
+export type { GoogleIdTokenVerifier } from "./ports/google-id-token-verifier.ts";
 export type { MemberDataRemover } from "./ports/member-data-remover.ts";
 export type { MemberProfilesChanged } from "./ports/member-profiles-changed.ts";
 export type { MemberTimeZonesChanged } from "./ports/member-time-zones-changed.ts";

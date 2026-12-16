@@ -267,8 +267,11 @@
       "intro": "Sign in to NotHomeAlone on your family's server.",
       "release": "NotHomeAlone {{version}}",
       "change": "Change",
+      "continueWithGoogle": "Continue with Google",
       "openBrowser": "Sign in in your browser",
-      "browserHint": "Your browser opens the sign-in page, so your passkeys and saved passwords work as usual."
+      "browserHint": "Your browser opens the sign-in page, so your passkeys and saved passwords work as usual.",
+      "secondFactor": "Your account needs a second step. Finish signing in in your browser.",
+      "noGoogleAccount": "There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser."
     },
     "finishing": {
       "title": "Finishing sign-in…",

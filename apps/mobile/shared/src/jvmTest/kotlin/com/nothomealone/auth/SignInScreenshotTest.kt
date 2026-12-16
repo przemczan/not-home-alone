@@ -39,6 +39,10 @@ class SignInScreenshotTest {
                 )
             },
             "1.3-sign-in" to { signIn(SignInStep.Ready) },
+            "1.3-sign-in-google" to { signIn(SignInStep.Ready, googleAccountSignIn = true) },
+            "1.3-sign-in-no-google-account" to {
+                signIn(SignInStep.Ready, googleAccountSignIn = true, notice = SignInNotice.NoGoogleAccount)
+            },
             "1.5-finishing" to { signIn(SignInStep.Finishing) },
             "1.6-failed" to { signIn(SignInStep.Failed) },
             "12.1-update-app" to {
@@ -65,10 +69,22 @@ class SignInScreenshotTest {
         )
 
     @Composable
-    private fun signIn(step: SignInStep) {
+    private fun signIn(
+        step: SignInStep,
+        googleAccountSignIn: Boolean = false,
+        notice: SignInNotice? = null,
+    ) {
         SignInContent(
-            state = SignInUiState(server = testServer, release = "1.4.2", step = step),
+            state =
+                SignInUiState(
+                    server = testServer,
+                    release = "1.4.2",
+                    step = step,
+                    googleAccountSignIn = googleAccountSignIn,
+                    notice = notice,
+                ),
             onSignIn = {},
+            onSignInWithGoogle = {},
             onCancelFinishing = {},
             onChangeServer = {},
         )

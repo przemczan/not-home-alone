@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { appSignInRedirectUris } from "./app-sign-in.ts";
+import { appSignInRedirectUris, publisherGoogleServerClientId } from "./app-sign-in.ts";
 
 /**
  * The app link has one source on each side: `appSignInRedirectUris` for the server, the
@@ -56,5 +56,21 @@ describe("the app's sign-in link", () => {
     const link = new URL(gradleProperty("nha.appSignInRedirectUri") ?? "");
     expect(manifest).not.toContain(link.host);
     expect(manifest).not.toContain(link.pathname);
+  });
+});
+
+/**
+ * The publisher's Google Web client ID has one source on each side too: the server's trusted
+ * audience and the app's `serverClientId` (docs/accounts-and-access/decisions/0026).
+ */
+describe("the publisher's Google Web client", () => {
+  it("is the same ID for the server and the app", () => {
+    expect(gradleProperty("nha.googleServerClientId")).toBe(publisherGoogleServerClientId);
+  });
+
+  it("is empty, turning phone sign-in off, or a Google OAuth client ID", () => {
+    expect(publisherGoogleServerClientId).toMatch(
+      /^(?:|[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com)$/,
+    );
   });
 });

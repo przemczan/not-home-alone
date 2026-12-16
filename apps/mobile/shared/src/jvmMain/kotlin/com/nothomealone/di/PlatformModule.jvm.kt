@@ -3,6 +3,7 @@ package com.nothomealone.di
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room3.Room
 import coil3.PlatformContext
+import com.nothomealone.auth.PhoneAccountSignIn
 import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.AppDatabaseConstructor
 import com.nothomealone.data.local.buildAppDatabase
@@ -27,8 +28,8 @@ import java.nio.file.Files
 
 /**
  * The desktop JVM runs the tests only (docs/mobile-app/decisions/0010): settings go to a fresh temporary
- * file, secrets and the database stay in memory, no browser opens, the app is online and in the foreground, and it ships no
- * libraries to list.
+ * file, secrets and the database stay in memory, no browser or account picker opens, the app is online and in the
+ * foreground, and it ships no libraries to list.
  */
 actual val platformModule: Module =
     module {
@@ -45,6 +46,7 @@ actual val platformModule: Module =
         single<SystemAppLocales> { JvmSystemAppLocales() }
         single<SecureStore> { InMemorySecureStore() }
         single<BrowserLauncher> { NoBrowser }
+        single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
         single<NetworkMonitor> { JvmNetworkMonitor() }
         single<AppForeground> { JvmAppForeground() }
         single { OpenSourceLibraries { emptyList() } }

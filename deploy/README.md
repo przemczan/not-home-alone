@@ -179,6 +179,12 @@ set that to the address members use before registering it. A generic provider's 
 or `http://[::1]:<port>`) allowed too, for a local test provider; the installed service runs in
 production and refuses one.
 
+Phone sign-in from the Play app ("Continue with Google") needs an enabled Google provider and
+nothing else: there is no setting or variable to add. A member can use it only after linking their
+Google account, which they do on the web. The app shows the button only when the server reports it
+is available. The F-Droid app has no such button and signs in through the browser.
+See [accounts-and-access ADR 0026](../docs/accounts-and-access/decisions/0026-phone-google-account-sign-in.md).
+
 ## Passkeys
 
 A passkey belongs to the host name of `PUBLIC_ORIGIN`, which is its relying-party ID, and the

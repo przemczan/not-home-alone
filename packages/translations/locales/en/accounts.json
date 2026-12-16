@@ -577,6 +577,7 @@
       "otherSessionsEnded_other": "{{count}} other sessions ended.",
       "withPasskey": "With a passkey.",
       "withAppCode": "In the NotHomeAlone app.",
+      "withGoogleAccount": "In the NotHomeAlone app, with the phone's Google account.",
       "appSignIn": {
         "codeIssued": "Sent to the app link {{redirectUri}}.",
         "codeReused": "The code may have leaked, so the app session it started was ended.",

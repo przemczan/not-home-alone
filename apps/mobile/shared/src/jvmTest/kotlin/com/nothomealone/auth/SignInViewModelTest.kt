@@ -2,6 +2,7 @@ package com.nothomealone.auth
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
+import com.nothomealone.data.api.problemJsonHeaders
 import com.nothomealone.data.api.testApiClient
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.platform.BrowserLauncher
@@ -13,6 +14,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -27,6 +29,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
@@ -40,6 +43,10 @@ class SignInViewModelTest {
     private val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
     private val inbox = AppLinkInbox()
     private val secure = FakeSecureStore()
+    private val requested = mutableListOf<String>()
+    private var phone = FakePhoneAccountSignIn()
+    private var providers = """{"providers":[],"googleAccountSignIn":true}"""
+    private var googleAnswer: Pair<HttpStatusCode, String>? = null
 
     private val browser =
         object : BrowserLauncher {
@@ -66,6 +73,7 @@ class SignInViewModelTest {
         val tokens = BearerTokenStore(secure)
         val client =
             testApiClient(tokenProvider = { tokens.bearerToken() }) { request ->
+                requested += request.url.encodedPath
                 when (request.url.encodedPath) {
                     "/api/v1/app-sign-in/token" -> {
                         if (swapStatus == HttpStatusCode.OK) {
@@ -77,6 +85,23 @@ class SignInViewModelTest {
 
                     "/api/v1/session" -> {
                         respond(signedInSessionJson(), headers = json)
+                    }
+
+                    "/api/v1/sso/providers" -> {
+                        respond(providers, headers = json)
+                    }
+
+                    "/api/v1/app-sign-in/google/nonce" -> {
+                        respond("""{"nonce":"nonce-1"}""", headers = json)
+                    }
+
+                    "/api/v1/app-sign-in/google" -> {
+                        val (status, problemType) = googleAnswer ?: (HttpStatusCode.OK to "")
+                        if (status == HttpStatusCode.OK) {
+                            respond("""{"token":"tok-g","session":${signedInSessionJson()}}""", headers = json)
+                        } else {
+                            respond("""{"type":"$problemType","title":"No","status":${status.value}}""", status, problemJsonHeaders)
+                        }
                     }
 
                     else -> {
@@ -91,7 +116,7 @@ class SignInViewModelTest {
                 },
             )
         val repository =
-            AuthRepository(client, tokens, settings, redirect, signOutCleaners = { listOf(tokens) })
+            AuthRepository(client, tokens, settings, redirect, signOutCleaners = { listOf(tokens) }, phoneAccountSignIn = phone)
         repository.chooseServer(testServer)
         return SignInViewModel(
             SavedStateHandle(),
@@ -225,5 +250,102 @@ class SignInViewModelTest {
             assertNotEquals(first.parameters["code_challenge"], second.parameters["code_challenge"])
             assertEquals(SignInStep.Ready, model.step)
             assertNull(secure.secrets["bearer_token"])
+        }
+
+    private suspend fun SignInViewModel.offeringGoogle() = uiState.first { it?.googleAccountSignIn == true }
+
+    @Test
+    fun aServerThatOffersItShowsContinueWithGoogle() =
+        runTest {
+            val model = viewModel()
+
+            model.offeringGoogle()
+
+            assertEquals(1, requested.count { it == "/api/v1/sso/providers" })
+        }
+
+    @Test
+    fun aBuildWithoutThePickerNeverOffersIt() =
+        runTest {
+            phone = FakePhoneAccountSignIn(isAvailable = false)
+            val model = viewModel()
+
+            assertEquals(false, model.uiState.value?.googleAccountSignIn)
+            assertFalse("/api/v1/sso/providers" in requested)
+        }
+
+    @Test
+    fun continueWithGoogleSignsIn() =
+        runTest {
+            val model = viewModel()
+            model.offeringGoogle()
+
+            model.onSignInWithGoogle()
+
+            model.uiState.first { it == null }
+            assertEquals(listOf("nonce-1"), phone.nonces)
+            assertEquals(mapOf("bearer_token" to "tok-g"), secure.secrets)
+            assertEquals(emptyList(), opened)
+        }
+
+    @Test
+    fun closingThePickerReturnsToReadySilently() =
+        runTest {
+            val gate = CompletableDeferred<PhoneAccountSignInResult>()
+            phone.gate = gate
+            val model = viewModel()
+            model.offeringGoogle()
+
+            model.onSignInWithGoogle()
+            phone.shown.await()
+            gate.complete(PhoneAccountSignInResult.Cancelled)
+
+            val state = checkNotNull(model.uiState.value)
+            assertEquals(SignInStep.Ready, state.step)
+            assertNull(state.notice)
+            assertEquals(emptyList(), opened)
+            assertEquals(emptyMap(), secure.secrets)
+        }
+
+    @Test
+    fun aRefusedAccountFails() =
+        runTest {
+            googleAnswer = HttpStatusCode.Unauthorized to "/problems/sign-in-failed"
+            val model = viewModel()
+            model.offeringGoogle()
+
+            model.onSignInWithGoogle()
+
+            model.uiState.first { it?.step == SignInStep.Failed }
+            assertEquals(emptyMap(), secure.secrets)
+        }
+
+    @Test
+    fun anAccountWithASecondFactorGoesOnInTheBrowser() =
+        runTest {
+            googleAnswer = HttpStatusCode.Forbidden to "/problems/second-factor-required"
+            val model = viewModel()
+            model.offeringGoogle()
+
+            model.onSignInWithGoogle()
+
+            val state = model.uiState.first { it?.notice == SignInNotice.SecondFactorRequired }
+            assertEquals(SignInStep.Ready, state?.step)
+            assertEquals("/app-sign-in", Url(opened.single()).encodedPath)
+            assertEquals(emptyMap(), secure.secrets)
+        }
+
+    @Test
+    fun aPhoneWithNoGoogleAccountSaysSoOnReady() =
+        runTest {
+            phone.answer = PhoneAccountSignInResult.NoAccount
+            val model = viewModel()
+            model.offeringGoogle()
+
+            model.onSignInWithGoogle()
+
+            val state = model.uiState.first { it?.notice == SignInNotice.NoGoogleAccount }
+            assertEquals(SignInStep.Ready, state?.step)
+            assertEquals(emptyList(), opened)
         }
 }

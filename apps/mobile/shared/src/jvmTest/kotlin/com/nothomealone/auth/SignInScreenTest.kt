@@ -13,23 +13,37 @@ import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class SignInScreenTest {
     private var signIns = 0
+    private var googleSignIns = 0
     private var cancels = 0
     private var changes = 0
     private val back = SystemBack()
 
     private fun button(text: String) = hasText(text) and hasRole(Role.Button)
 
-    private fun ComposeUiTest.show(step: SignInStep) {
+    private fun ComposeUiTest.show(
+        step: SignInStep,
+        googleAccountSignIn: Boolean = false,
+        notice: SignInNotice? = null,
+    ) {
         setContent {
             back.Provide {
                 NhaTheme {
                     SignInContent(
-                        state = SignInUiState(server = testServer, release = "1.4.2", step = step),
+                        state =
+                            SignInUiState(
+                                server = testServer,
+                                release = "1.4.2",
+                                step = step,
+                                googleAccountSignIn = googleAccountSignIn,
+                                notice = notice,
+                            ),
                         onSignIn = { signIns++ },
+                        onSignInWithGoogle = { googleSignIns++ },
                         onCancelFinishing = { cancels++ },
                         onChangeServer = { changes++ },
                     )
@@ -60,6 +74,44 @@ class SignInScreenTest {
             assertEquals(1, signIns)
             onNode(button("Change")).performClick()
             assertEquals(1, changes)
+        }
+
+    @Test
+    fun readyHidesContinueWithGoogleUnlessOffered() =
+        runComposeUiTest {
+            show(SignInStep.Ready)
+
+            onNode(button("Continue with Google")).assertDoesNotExist()
+        }
+
+    @Test
+    fun readyOffersContinueWithGoogleAboveTheBrowser() =
+        runComposeUiTest {
+            show(SignInStep.Ready, googleAccountSignIn = true)
+
+            val google = onNode(button("Continue with Google")).assertIsDisplayed()
+            val browser = onNode(button("Sign in in your browser")).assertIsDisplayed()
+            assertTrue(google.fetchSemanticsNode().boundsInRoot.bottom <= browser.fetchSemanticsNode().boundsInRoot.top)
+
+            google.performClick()
+            assertEquals(1, googleSignIns)
+            assertEquals(0, signIns)
+        }
+
+    @Test
+    fun readyShowsWhyGoogleDidNotSignIn() =
+        runComposeUiTest {
+            show(SignInStep.Ready, googleAccountSignIn = true, notice = SignInNotice.SecondFactorRequired)
+            onNode(hasText("Your account needs a second step. Finish signing in in your browser.")).assertIsDisplayed()
+        }
+
+    @Test
+    fun readyShowsThatThePhoneHasNoGoogleAccount() =
+        runComposeUiTest {
+            show(SignInStep.Ready, googleAccountSignIn = true, notice = SignInNotice.NoGoogleAccount)
+            onNode(
+                hasText("There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser."),
+            ).assertIsDisplayed()
         }
 
     @Test

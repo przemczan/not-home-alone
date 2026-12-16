@@ -96,6 +96,7 @@ describe("migrate", () => {
         "0046_rewards_module",
         "0047_app_sign_in",
         "0048_push_subscription_kind",
+        "0049_google_sign_in_nonces",
       ],
       snapshot: undefined,
     });
@@ -116,6 +117,7 @@ describe("migrate", () => {
         "sso_providers",
         "sso_links",
         "sso_flows",
+        "google_sign_in_nonces",
         "webauthn_challenges",
         "notifications",
         "reminders",
@@ -209,6 +211,7 @@ describe("migrate", () => {
       "0046_rewards_module",
       "0047_app_sign_in",
       "0048_push_subscription_kind",
+      "0049_google_sign_in_nonces",
     ]);
     database.sqlite.close();
   });

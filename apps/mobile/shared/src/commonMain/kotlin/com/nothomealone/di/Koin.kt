@@ -101,6 +101,7 @@ val appModule: Module =
                 redirectUri = get<AppInfo>().appSignInRedirectUri,
                 signOutCleaners = { scope.getAll<SignOutCleaner>() },
                 queuedChangesCounters = { scope.getAll<QueuedChangesCounter>() },
+                phoneAccountSignIn = get(),
             )
         } bind SessionEnded::class
         single { SignedInApi(get(), get<AuthRepository>().session) }
@@ -126,15 +127,21 @@ val appModule: Module =
         viewModel { SignInViewModel(get(), get(), get(), get(), get(), get()) }
     }
 
-/** The platform's implementations: the HTTP engine, the device settings, the database, secure storage and the browser. */
+/**
+ * The platform's implementations: the HTTP engine, the device settings, the database, secure storage, the
+ * browser, and the phone account sign-in none has until the Play build's own module replaces it.
+ */
 expect val platformModule: Module
 
-/** Starts Koin with the app's modules; [appInfo] comes from the app module's build. */
+/**
+ * Starts Koin with the app's modules; [appInfo] comes from the app module's build. [config] comes after
+ * them, so the app module's flavor definitions replace the platform's defaults (docs/mobile-app/decisions/0011).
+ */
 fun initKoin(
     appInfo: AppInfo,
     config: KoinAppDeclaration = {},
 ): KoinApplication =
     startKoin {
-        config()
         modules(module { single { appInfo } }, platformModule, appModule)
+        config()
     }

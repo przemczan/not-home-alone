@@ -6,14 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.nothomealone.auth.AppLinkInbox
-import com.nothomealone.platform.AndroidBrowserLauncher
+import com.nothomealone.platform.ShownActivity
 import org.koin.java.KoinJavaComponent.get
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        get<AndroidBrowserLauncher>(AndroidBrowserLauncher::class.java).attach(this)
+        get<ShownActivity>(ShownActivity::class.java).attach(this)
         // A recreated activity was already handed its link before.
         if (savedInstanceState == null) deliverAppLink(intent)
         // System back on the version prompt (design 12.1, 12.2) closes the app.

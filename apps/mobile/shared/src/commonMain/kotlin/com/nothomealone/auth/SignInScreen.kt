@@ -26,6 +26,7 @@ import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.brand_google
 import com.nothomealone.resources.ic_circle_alert
 import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.ic_globe
@@ -36,11 +37,16 @@ import com.nothomealone.resources.mobile_sign_in_finishing_text
 import com.nothomealone.resources.mobile_sign_in_finishing_title
 import com.nothomealone.resources.mobile_sign_in_start_browser_hint
 import com.nothomealone.resources.mobile_sign_in_start_change
+import com.nothomealone.resources.mobile_sign_in_start_continue_with_google
 import com.nothomealone.resources.mobile_sign_in_start_intro
+import com.nothomealone.resources.mobile_sign_in_start_no_google_account
 import com.nothomealone.resources.mobile_sign_in_start_open_browser
 import com.nothomealone.resources.mobile_sign_in_start_release
+import com.nothomealone.resources.mobile_sign_in_start_second_factor
 import com.nothomealone.resources.mobile_sign_in_start_title
 import com.nothomealone.resources.mobile_sign_in_try_again
+import com.nothomealone.ui.components.Alert
+import com.nothomealone.ui.components.AlertVariant
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Card
@@ -68,6 +74,7 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel()) {
     SignInContent(
         state = current,
         onSignIn = viewModel::onSignIn,
+        onSignInWithGoogle = viewModel::onSignInWithGoogle,
         onCancelFinishing = viewModel::onCancelFinishing,
         onChangeServer = viewModel::onChangeServer,
     )
@@ -82,6 +89,7 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel()) {
 fun SignInContent(
     state: SignInUiState,
     onSignIn: () -> Unit,
+    onSignInWithGoogle: () -> Unit,
     onCancelFinishing: () -> Unit,
     onChangeServer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -91,23 +99,36 @@ fun SignInContent(
         onBackCompleted = if (state.step == SignInStep.Finishing) onCancelFinishing else onChangeServer,
     )
     when (state.step) {
-        SignInStep.Ready -> SignInReady(state, onSignIn, onChangeServer, modifier)
+        SignInStep.Ready -> SignInReady(state, onSignIn, onSignInWithGoogle, onChangeServer, modifier)
         SignInStep.Finishing -> SignInFinishing(state.server, modifier)
         SignInStep.Failed -> SignInFailed(state.server, onSignIn, onChangeServer, modifier)
     }
 }
 
-/** Design 1.3: the server's card with its release, and the button that opens the browser. */
+/**
+ * Design 1.3: the server's card with its release, "Continue with Google" when the server offers it on this
+ * build, and the button that opens the browser.
+ */
 @Composable
 private fun SignInReady(
     state: SignInUiState,
     onSignIn: () -> Unit,
+    onSignInWithGoogle: () -> Unit,
     onChangeServer: () -> Unit,
     modifier: Modifier,
 ) {
     LogoScreen(
         modifier = modifier,
         actions = {
+            if (state.googleAccountSignIn) {
+                Button(
+                    text = stringResource(Res.string.mobile_sign_in_start_continue_with_google),
+                    onClick = onSignInWithGoogle,
+                    variant = ButtonVariant.Secondary,
+                    leadingLogo = Res.drawable.brand_google,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Button(
                 text = stringResource(Res.string.mobile_sign_in_start_open_browser),
                 onClick = onSignIn,
@@ -142,6 +163,21 @@ private fun SignInReady(
                 )
             }
             ServerCard(state = state, onChangeServer = onChangeServer)
+            when (state.notice) {
+                SignInNotice.SecondFactorRequired -> {
+                    Alert(text = stringResource(Res.string.mobile_sign_in_start_second_factor), modifier = Modifier.fillMaxWidth())
+                }
+
+                SignInNotice.NoGoogleAccount -> {
+                    Alert(
+                        text = stringResource(Res.string.mobile_sign_in_start_no_google_account),
+                        variant = AlertVariant.Warning,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                null -> {}
+            }
         }
     }
 }

@@ -54,7 +54,9 @@ and behaves.
   [architecture 0014](../architecture/decisions/0014-telling-old-apps-to-update.md)).
 - It then opens the server address screen when no address is saved, the
   sign-in screen when there is an address but no token, and the signed-in app
-  otherwise ([0016](decisions/0016-sign-in-from-the-server-address.md)).
+  otherwise ([0016](decisions/0016-sign-in-from-the-server-address.md)); the
+  Play build can also sign in with the phone's Google account
+  ([accounts 0026](../accounts-and-access/decisions/0026-phone-google-account-sign-in.md)).
 - Signing in gives a bearer token, kept in the `SecureStore`
   ([architecture 0007](../architecture/decisions/0007-mobile-app-authentication.md)).
 
@@ -106,7 +108,14 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
 
 - **Sign-in** (no bottom bar): server address → Sign in → Custom Tab →
   Finishing → Today, with the notification ask over it the first time. An
-  app or server too old stops at the version prompt.
+  app or server too old stops at the version prompt. On the Play build, when
+  the server reports `googleAccountSignIn`, the screen also offers "Continue
+  with Google": Android's account picker signs in without the browser
+  ([accounts 0026](../accounts-and-access/decisions/0026-phone-google-account-sign-in.md)).
+  It needs an enabled Google provider on the server and a member who linked
+  that Google account; a member who needs a second factor is sent to the
+  browser sign-in. F-Droid builds have only the browser sign-in. Setup of the
+  Google clients is in `apps/mobile/google-sign-in/README.md`.
 - **Bottom bar:** Today, Shopping, Calendar, Chat, More. Each tab keeps its
   own back stack.
   - **Today** → an item opens in its module.

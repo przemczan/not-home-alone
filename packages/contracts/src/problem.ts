@@ -108,6 +108,11 @@ export const problemTypes = {
    */
   appSignInCodeInvalid: "/problems/app-sign-in-code-invalid",
   /**
+   * The phone Google account belongs to a member who must confirm with a second factor, so the app
+   * signs in in the browser instead. Answered with 403.
+   */
+  secondFactorRequired: "/problems/second-factor-required",
+  /**
    * The shopping list is archived, so its items and name can't change until it is restored; an
    * offline change refused with it is dropped.
    */

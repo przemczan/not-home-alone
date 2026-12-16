@@ -9,10 +9,16 @@ export const REQUEST_HEADER = "x-nha-request";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
- * The native app's swap of its one-time code, which carries no cookie and no session yet: a page of
- * another site gains nothing by sending it, as only the app holds the PKCE verifier.
+ * The native app's sign-in calls, which carry no cookie, no session yet and no browser origin: a
+ * page of another site gains nothing by sending them, as only the app holds the PKCE verifier of
+ * the code it swaps, and a Google ID token for the publisher's client is the account picker's
+ * alone. A nonce it asks for is of no use without such a token.
  */
-const APP_PATHS: ReadonlySet<string> = new Set([appSignInRoutes.exchangeAppSignInCode.path]);
+const APP_PATHS: ReadonlySet<string> = new Set([
+  appSignInRoutes.exchangeAppSignInCode.path,
+  appSignInRoutes.issueGoogleSignInNonce.path,
+  appSignInRoutes.signInWithGoogleAccount.path,
+]);
 
 type Headers = FastifyRequest["headers"];
 

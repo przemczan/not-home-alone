@@ -591,6 +591,7 @@
       "otherSessionsEnded_other": "Zakończono {{count}} innej sesji.",
       "withPasskey": "Kluczem dostępu.",
       "withAppCode": "W aplikacji NotHomeAlone.",
+      "withGoogleAccount": "W aplikacji NotHomeAlone, kontem Google z telefonu.",
       "appSignIn": {
         "codeIssued": "Wysłano na link aplikacji {{redirectUri}}.",
         "codeReused": "Kod mógł wyciec, więc sesja aplikacji, którą rozpoczął, została zakończona.",

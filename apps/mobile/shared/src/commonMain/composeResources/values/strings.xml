@@ -139,6 +139,7 @@
   <string name="accounts_audit_details_update_versions">From %1$s to %2$s.</string>
   <string name="accounts_audit_details_username_changed">Username %1$s → %2$s.</string>
   <string name="accounts_audit_details_with_app_code">In the NotHomeAlone app.</string>
+  <string name="accounts_audit_details_with_google_account">In the NotHomeAlone app, with the phone's Google account.</string>
   <string name="accounts_audit_details_with_passkey">With a passkey.</string>
   <string name="accounts_audit_device">Device: %1$s</string>
   <string name="accounts_audit_events_admin_reset">Admin reset</string>
@@ -2045,9 +2046,12 @@
   <string name="mobile_sign_in_server_title">Your family's server</string>
   <string name="mobile_sign_in_start_browser_hint">Your browser opens the sign-in page, so your passkeys and saved passwords work as usual.</string>
   <string name="mobile_sign_in_start_change">Change</string>
+  <string name="mobile_sign_in_start_continue_with_google">Continue with Google</string>
   <string name="mobile_sign_in_start_intro">Sign in to NotHomeAlone on your family's server.</string>
+  <string name="mobile_sign_in_start_no_google_account">There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser.</string>
   <string name="mobile_sign_in_start_open_browser">Sign in in your browser</string>
   <string name="mobile_sign_in_start_release">NotHomeAlone %1$s</string>
+  <string name="mobile_sign_in_start_second_factor">Your account needs a second step. Finish signing in in your browser.</string>
   <string name="mobile_sign_in_start_title">Sign in</string>
   <string name="mobile_sign_in_try_again">Try again</string>
   <string name="mobile_states_go_back">Go back</string>

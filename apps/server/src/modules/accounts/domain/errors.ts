@@ -236,3 +236,19 @@ export class AppSignInRedirectInvalid extends AccountsError {
 export class AppSignInCodeInvalid extends AccountsError {
   override readonly name = "AppSignInCodeInvalid";
 }
+
+/**
+ * Phone Google account sign-in isn't offered: the publisher's Google client isn't set, or the
+ * family has no enabled Google provider.
+ */
+export class GoogleAccountSignInNotOffered extends AccountsError {
+  override readonly name = "GoogleAccountSignInNotOffered";
+}
+
+/**
+ * The phone Google account's member must confirm with a second factor, which the app's Google
+ * account sign-in has no step for, so the app signs in in the browser instead.
+ */
+export class SecondFactorRequired extends AccountsError {
+  override readonly name = "SecondFactorRequired";
+}

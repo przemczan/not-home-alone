@@ -3,7 +3,8 @@
 The native app signs in on the web sign-in page in the system browser, then
 swaps a one-time code for its bearer token.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: roles, permissions and account options](/tasks/a8f5b576-9a21-4017-9323-5fea0d4399ad).
+- **Status:** Amended by [0026](0026-phone-google-account-sign-in.md), 2026-12-16. Agreed
+  2026-12-12, in [Grilling: roles, permissions and account options](/tasks/a8f5b576-9a21-4017-9323-5fea0d4399ad).
 
 ## Context
 

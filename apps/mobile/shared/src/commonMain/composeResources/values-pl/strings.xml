@@ -151,6 +151,7 @@
   <string name="accounts_audit_details_update_versions">Z wersji %1$s na %2$s.</string>
   <string name="accounts_audit_details_username_changed">Nazwa użytkownika %1$s → %2$s.</string>
   <string name="accounts_audit_details_with_app_code">W aplikacji NotHomeAlone.</string>
+  <string name="accounts_audit_details_with_google_account">W aplikacji NotHomeAlone, kontem Google z telefonu.</string>
   <string name="accounts_audit_details_with_passkey">Kluczem dostępu.</string>
   <string name="accounts_audit_device">Urządzenie: %1$s</string>
   <string name="accounts_audit_events_admin_reset">Reset administratora</string>
@@ -2131,9 +2132,12 @@
   <string name="mobile_sign_in_server_title">Serwer Twojej rodziny</string>
   <string name="mobile_sign_in_start_browser_hint">Przeglądarka otworzy stronę logowania, więc klucze dostępu i zapisane hasła zadziałają jak zwykle.</string>
   <string name="mobile_sign_in_start_change">Zmień</string>
+  <string name="mobile_sign_in_start_continue_with_google">Zaloguj się przez Google</string>
   <string name="mobile_sign_in_start_intro">Zaloguj się do NotHomeAlone na serwerze Twojej rodziny.</string>
+  <string name="mobile_sign_in_start_no_google_account">Na tym telefonie nie ma konta Google. Dodaj je w ustawieniach telefonu albo zaloguj się w przeglądarce.</string>
   <string name="mobile_sign_in_start_open_browser">Zaloguj się w przeglądarce</string>
   <string name="mobile_sign_in_start_release">NotHomeAlone %1$s</string>
+  <string name="mobile_sign_in_start_second_factor">Twoje konto wymaga drugiego kroku. Dokończ logowanie w przeglądarce.</string>
   <string name="mobile_sign_in_start_title">Zaloguj się</string>
   <string name="mobile_sign_in_try_again">Spróbuj ponownie</string>
   <string name="mobile_states_go_back">Wróć</string>

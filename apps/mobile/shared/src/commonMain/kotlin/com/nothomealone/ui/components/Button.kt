@@ -1,5 +1,6 @@
 package com.nothomealone.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -44,6 +46,7 @@ import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The look of a [Button], as on the web. */
@@ -82,6 +85,8 @@ fun Button(
     enabled: Boolean = true,
     leadingIcon: DrawableResource? = null,
     trailingIcon: DrawableResource? = null,
+    /** A brand's logo in its own colours before the label, such as Google's "G"; never tinted. */
+    leadingLogo: DrawableResource? = null,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -113,6 +118,9 @@ fun Button(
             horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (leadingLogo != null) {
+                Image(painter = painterResource(leadingLogo), contentDescription = null, modifier = Modifier.size(NhaSpacing.space5))
+            }
             if (leadingIcon != null) {
                 Icon(icon = leadingIcon, contentDescription = null, size = NhaSpacing.space5, tint = look.content)
             }

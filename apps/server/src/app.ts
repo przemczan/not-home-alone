@@ -3,6 +3,7 @@ import {
   apiVersions as declaredApiVersions,
   appSignInRedirectUris,
   isModuleRoute,
+  publisherGoogleServerClientId,
   routeTable,
   type ApiVersion,
   type RouteDefinition,
@@ -19,6 +20,7 @@ import {
   memberOwnTimeZone,
   SharpAvatarProcessor,
   type AvatarProcessor,
+  type GoogleIdTokenVerifier,
   type PasskeyVerifier,
   type PasswordHasher,
   type SsoProtocol,
@@ -170,6 +172,17 @@ export interface AppDependencies {
    * tests, which reach no provider.
    */
   readonly ssoProtocol: SsoProtocol;
+  /**
+   * Checks a phone Google account's ID token: jose's on Google's published keys in the server, a
+   * fake in tests, which reach no Google.
+   */
+  readonly googleIdTokenVerifier: GoogleIdTokenVerifier;
+  /**
+   * The publisher's Google Web client that phone Google account ID tokens are for: the contracts'
+   * `publisherGoogleServerClientId` by default, which must match the app's build; tests pass a test
+   * client to turn the sign-in on.
+   */
+  readonly googleServerClientId?: string;
   /**
    * WebAuthn for passkeys: @simplewebauthn/server's for the instance's origin by default; tests
    * pass a fake, as they have no authenticator.
@@ -385,6 +398,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     avatarProcessor: deps.avatarProcessor ?? new SharpAvatarProcessor(mediaSlot, images),
     ...(deps.passkeyVerifier === undefined ? {} : { passkeyVerifier: deps.passkeyVerifier }),
     allowedAppRedirectUris: deps.allowedAppRedirectUris ?? appSignInRedirectUris,
+    googleIdTokenVerifier: deps.googleIdTokenVerifier,
+    googleServerClientId: deps.googleServerClientId ?? publisherGoogleServerClientId,
   });
   const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
   const freeSpace = deps.freeSpace ?? new StatfsFreeSpace(config.dataDir);
@@ -431,9 +446,10 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         },
       },
       {
-        name: "ended SSO flows",
+        name: "ended SSO flows and Google sign-in nonces",
         run: () => {
           accounts.removeEndedSsoFlows.execute(deps.familyId);
+          accounts.removeEndedGoogleSignInNonces.execute(deps.familyId);
         },
       },
       webPush.orphansChore,

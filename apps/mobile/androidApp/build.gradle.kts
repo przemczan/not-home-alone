@@ -22,6 +22,9 @@ kotlin {
 val appSignInRedirectUri = providers.gradleProperty("nha.appSignInRedirectUri").get()
 val appSignInLink = URI(appSignInRedirectUri)
 val appDownloadPage = providers.gradleProperty("nha.appDownloadPage").get()
+// The publisher's Google Web client ID, which phone Google account sign-in asks ID tokens for; empty turns
+// it off (apps/mobile/google-sign-in/README.md).
+val googleServerClientId = providers.gradleProperty("nha.googleServerClientId").getOrElse("")
 
 android {
     // The code's package; the application ID is separate (docs/mobile-app/decisions/0021).
@@ -67,7 +70,10 @@ android {
     // signing key matches (docs/mobile-app/decisions/0011 and 0021).
     flavorDimensions += "store"
     productFlavors {
-        create("play") { dimension = "store" }
+        create("play") {
+            dimension = "store"
+            buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", "\"$googleServerClientId\"")
+        }
         create("fdroid") { dimension = "store" }
     }
 
@@ -99,6 +105,10 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
+    // Phone Google account sign-in: Google's libraries, so the Play build's only (docs/mobile-app/decisions/0011).
+    "playImplementation"(libs.androidx.credentials)
+    "playImplementation"(libs.androidx.credentials.play.services.auth)
+    "playImplementation"(libs.googleid)
 }
 
 /** Fails when a runtime classpath holds a module of a forbidden group, with [problem] as the message. */

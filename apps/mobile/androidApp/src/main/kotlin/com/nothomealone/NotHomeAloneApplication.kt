@@ -18,7 +18,7 @@ class NotHomeAloneApplication : Application() {
                 appDownloadPage = BuildConfig.APP_DOWNLOAD_PAGE,
             ),
         ) {
-            modules(module { single<Context> { this@NotHomeAloneApplication } })
+            modules(module { single<Context> { this@NotHomeAloneApplication } }, flavorModule)
         }
     }
 }
