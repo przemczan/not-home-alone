@@ -16,6 +16,7 @@ import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.TokenProvider
 import com.nothomealone.data.api.apiHttpClient
 import com.nothomealone.data.cache.QueryCache
+import com.nothomealone.data.local.AppDatabaseCleaner
 import com.nothomealone.data.upload.TusClient
 import com.nothomealone.language.AppLanguage
 import com.nothomealone.language.InstanceLanguage
@@ -30,6 +31,7 @@ import com.nothomealone.profile.profileModule
 import com.nothomealone.settings.settingsModule
 import com.nothomealone.shell.AccountScreenEntry
 import com.nothomealone.shell.shellModule
+import com.nothomealone.shoppinglist.shoppingListModule
 import com.nothomealone.states.OfflineState
 import com.nothomealone.version.ApiDeprecation
 import com.nothomealone.version.VersionGate
@@ -51,9 +53,11 @@ import kotlin.time.Clock
  */
 val appModule: Module =
     module {
-        includes(shellModule, profileModule, settingsModule)
+        includes(shellModule, profileModule, settingsModule, shoppingListModule)
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)
         single { CoilCacheCleaner(get()) } bind SignOutCleaner::class
+        // The phone's database, which the platform module builds, belongs to the member.
+        single { AppDatabaseCleaner(get()) } bind SignOutCleaner::class
         single<HttpClient> {
             // Read when a call answers, not now: the session and the version gate need this client themselves.
             val scope = this
@@ -76,6 +80,7 @@ val appModule: Module =
         // The time screens show, such as Today's date and greeting; tests fix it.
         single<Clock> { Clock.System }
         single { ApiDeprecation() }
+        single { AppScope() }
         single { OfflineState(get(), get()) }
         single { AppLanguage(get(), get()) }
         single { InstanceLanguage(get(), get()) }
@@ -117,7 +122,7 @@ val appModule: Module =
         viewModel { SignInViewModel(get(), get(), get(), get(), get(), get()) }
     }
 
-/** The platform's implementations: the HTTP engine, the device settings, secure storage and the browser. */
+/** The platform's implementations: the HTTP engine, the device settings, the database, secure storage and the browser. */
 expect val platformModule: Module
 
 /** Starts Koin with the app's modules; [appInfo] comes from the app module's build. */

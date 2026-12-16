@@ -1,7 +1,11 @@
 package com.nothomealone.di
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room3.Room
 import coil3.PlatformContext
+import com.nothomealone.data.local.AppDatabase
+import com.nothomealone.data.local.AppDatabaseConstructor
+import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.SystemAppLocales
 import com.nothomealone.platform.AppForeground
 import com.nothomealone.platform.BrowserLauncher
@@ -23,7 +27,7 @@ import java.nio.file.Files
 
 /**
  * The desktop JVM runs the tests only (docs/mobile-app/decisions/0010): settings go to a fresh temporary
- * file, secrets stay in memory, no browser opens, the app is online and in the foreground, and it ships no
+ * file, secrets and the database stay in memory, no browser opens, the app is online and in the foreground, and it ships no
  * libraries to list.
  */
 actual val platformModule: Module =
@@ -44,6 +48,7 @@ actual val platformModule: Module =
         single<NetworkMonitor> { JvmNetworkMonitor() }
         single<AppForeground> { JvmAppForeground() }
         single { OpenSourceLibraries { emptyList() } }
+        single { buildAppDatabase(Room.inMemoryDatabaseBuilder<AppDatabase> { AppDatabaseConstructor.initialize() }) }
     }
 
 private object NoBrowser : BrowserLauncher {

@@ -1,0 +1,348 @@
+package com.nothomealone.shoppinglist.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composeunstyled.Text
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_chevron_down
+import com.nothomealone.resources.ic_chevron_up
+import com.nothomealone.resources.ic_shopping_basket
+import com.nothomealone.resources.ic_shopping_cart
+import com.nothomealone.resources.shopping_list_clear_bought_button
+import com.nothomealone.resources.shopping_list_list_bought
+import com.nothomealone.resources.shopping_list_list_empty
+import com.nothomealone.resources.shopping_list_list_empty_title
+import com.nothomealone.resources.shopping_list_list_empty_view_only
+import com.nothomealone.resources.shopping_list_list_load_failed
+import com.nothomealone.resources.shopping_list_list_loading
+import com.nothomealone.resources.shopping_list_list_title
+import com.nothomealone.resources.shopping_list_lists_open_item_count
+import com.nothomealone.resources.shopping_list_shopping_mode_label
+import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shoppinglist.ShoppingModeRoute
+import com.nothomealone.shoppinglist.data.ItemChanges
+import com.nothomealone.shoppinglist.data.ListScreenData
+import com.nothomealone.shoppinglist.data.NewItem
+import com.nothomealone.shoppinglist.data.ShoppingItem
+import com.nothomealone.shoppinglist.data.ShownItem
+import com.nothomealone.states.ScreenState
+import com.nothomealone.ui.components.Badge
+import com.nothomealone.ui.components.Button
+import com.nothomealone.ui.components.ButtonVariant
+import com.nothomealone.ui.components.EmptyState
+import com.nothomealone.ui.components.Icon
+import com.nothomealone.ui.components.IconButton
+import com.nothomealone.ui.components.ListRow
+import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.TopBar
+import com.nothomealone.ui.components.TopBarBackButton
+import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.NhaTheme
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+/**
+ * Design 6.2–6.5, one list: [ShoppingListContent] wired to [viewModel], its notices and the outbox's
+ * "Back online" shown as snackbars. Leaving the list sends a clear still waiting for its snackbar;
+ * deleting the list goes back.
+ */
+@Composable
+internal fun ShoppingListScreen(
+    listId: String,
+    navigator: ShellNavigator,
+    viewModel: ShoppingListViewModel = koinViewModel { parametersOf(listId) },
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbar = rememberSnackbarHostState()
+    ShoppingNotices(
+        notices = viewModel.notices,
+        snackbar = snackbar,
+        onUndoArchive = viewModel::onRestore,
+        onUndoClear = viewModel::onUndoClear,
+        onClearKept = viewModel::onClearKept,
+    )
+    SentNotices(sent = viewModel.sent, snackbar = snackbar)
+    LaunchedEffect(viewModel) { viewModel.deleted.collect { navigator.back() } }
+    DisposableEffect(viewModel) { onDispose(viewModel::onLeave) }
+    ShoppingListContent(
+        uiState = uiState,
+        snackbar = snackbar,
+        actions =
+            ShoppingListActions(
+                onRefresh = viewModel::refresh,
+                onBack = navigator::back,
+                onShoppingMode = { navigator.push(ShoppingModeRoute(listId)) },
+                onAdd = viewModel::onAdd,
+                onSetBought = viewModel::onSetBought,
+                onEdit = viewModel::onEdit,
+                onDeleteItem = viewModel::onDeleteItem,
+                onSetFavourite = viewModel::onSetFavourite,
+                onSetBoughtOpen = viewModel::onSetBoughtOpen,
+                onClearBought = viewModel::onClearBought,
+                onDismissDropped = viewModel::onDismissDropped,
+                list =
+                    ListActions(
+                        onRename = viewModel::onRename,
+                        onSetPinned = viewModel::onSetPinned,
+                        onShare = viewModel::onShare,
+                        onArchive = viewModel::onArchive,
+                        onRestore = viewModel::onRestore,
+                        onDelete = viewModel::onDelete,
+                    ),
+            ),
+    )
+}
+
+/** What one list's controls do: [ShoppingListScreen] wires them; tests pass only those they follow. */
+internal class ShoppingListActions(
+    /** Pull to refresh and "Try again". */
+    val onRefresh: suspend () -> Unit = {},
+    val onBack: () -> Unit = {},
+    val onShoppingMode: () -> Unit = {},
+    val onAdd: (NewItem) -> Unit = {},
+    val onSetBought: (ShoppingItem, Boolean) -> Unit = { _, _ -> },
+    val onEdit: (ShoppingItem, ItemChanges) -> Unit = { _, _ -> },
+    val onDeleteItem: (ShoppingItem) -> Unit = {},
+    val onSetFavourite: (name: String, favourite: Boolean) -> Unit = { _, _ -> },
+    val onSetBoughtOpen: (Boolean) -> Unit = {},
+    val onClearBought: () -> Unit = {},
+    val onDismissDropped: () -> Unit = {},
+    val list: ListActions = ListActions(),
+)
+
+/**
+ * One list as drawn from [uiState] (design 6.2): the top bar with the name and the items to buy, shopping
+ * mode and the list's overflow; the offline or sending bar and the dropped changes' notice (6.7, 6.8);
+ * quick add pinned under them for a member who may change the items; the items to buy under their
+ * categories in the family's order; then the Bought group, which folds, and "Clear bought items". A
+ * row's checkbox ticks the item, the rest opens the item sheet.
+ */
+@Composable
+internal fun ShoppingListContent(
+    uiState: ShoppingListUiState,
+    actions: ShoppingListActions,
+    snackbar: SnackbarHostState,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val itemSheet = rememberItemSheetState()
+    val renameSheet = rememberBottomSheetState()
+    var confirming by remember { mutableStateOf<ListConfirmation?>(null) }
+    val data = uiState.data
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
+            ListTopBar(
+                uiState = uiState,
+                actions = actions,
+                onRename = { scope.launch { renameSheet.show() } },
+                onConfirm = { confirming = it },
+            )
+            OutboxBanner(offline = uiState.offline, outbox = uiState.outbox)
+            DroppedChangesNotice(
+                dropped = uiState.outbox.dropped,
+                onDismiss = actions.onDismissDropped,
+                modifier = Modifier.fillMaxWidth().padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space3),
+            )
+            if (uiState.mayChangeItems) {
+                QuickAdd(suggestions = uiState.suggestions, onAdd = actions.onAdd, onMoreDetails = itemSheet::openNew)
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                ScreenState(
+                    state = uiState.list,
+                    errorTitle = stringResource(Res.string.shopping_list_list_load_failed),
+                    onRetry = actions.onRefresh,
+                    skeleton = { ListsSkeleton(label = stringResource(Res.string.shopping_list_list_loading)) },
+                    isEmpty = { it.shown.items.isEmpty() },
+                    empty = { NoItems(mayChangeItems = uiState.mayChangeItems) },
+                ) { loaded ->
+                    RefreshableLists(onRefresh = actions.onRefresh) {
+                        Items(data = loaded, uiState = uiState, actions = actions, onOpen = itemSheet::openItem)
+                    }
+                }
+                SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+            }
+        }
+        ItemSheet(state = itemSheet, uiState = uiState, actions = actions)
+        RenameListSheet(
+            state = renameSheet,
+            list = data?.shown?.list,
+            needsConnection = uiState.needsConnection,
+            onRename = actions.list.onRename,
+        )
+        ListConfirmationDialogs(confirming = confirming, onClose = { confirming = null }, actions = actions.list)
+    }
+}
+
+@Composable
+private fun ListTopBar(
+    uiState: ShoppingListUiState,
+    actions: ShoppingListActions,
+    onRename: () -> Unit,
+    onConfirm: (ListConfirmation) -> Unit,
+) {
+    val data = uiState.data
+    val toBuy = data?.let { loaded -> uiState.groups(loaded).toBuy.sumOf { it.items.size } }
+    TopBar(
+        title = data?.shown?.list?.name ?: stringResource(Res.string.shopping_list_list_title),
+        subtitle = toBuy?.let { pluralStringResource(Res.plurals.shopping_list_lists_open_item_count, it, it) },
+        navigation = { TopBarBackButton(onClick = actions.onBack) },
+        actions = {
+            IconButton(
+                icon = Res.drawable.ic_shopping_basket,
+                contentDescription = stringResource(Res.string.shopping_list_shopping_mode_label),
+                onClick = actions.onShoppingMode,
+            )
+            val list = data?.shown?.list
+            if (list != null && hasListActions(list, uiState.permissions)) {
+                ListMenu(
+                    list = list,
+                    permissions = uiState.permissions,
+                    needsConnection = uiState.needsConnection,
+                    actions = actions.list,
+                    onRename = onRename,
+                    onConfirm = onConfirm,
+                )
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun Items(
+    data: ListScreenData,
+    uiState: ShoppingListUiState,
+    actions: ShoppingListActions,
+    onOpen: (String) -> Unit,
+) {
+    val groups = uiState.groups(data)
+    val row: @Composable (ShownItem) -> Unit = { shown ->
+        ItemRow(
+            shown = shown,
+            mayTick = uiState.mayChangeItems,
+            onSetBought = { actions.onSetBought(shown.item, it) },
+            onOpen = { onOpen(shown.item.id) },
+        )
+    }
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = NhaSpacing.space6)) {
+        groups.toBuy.forEach { group ->
+            item(key = "category-${group.category.key}") { GroupHeading(stringResource(categoryName(group.category))) }
+            items(group.items, key = { it.item.id }) { row(it) }
+        }
+        if (groups.bought.isNotEmpty()) {
+            boughtGroup(bought = groups.bought, uiState = uiState, actions = actions, row = row)
+        }
+    }
+}
+
+/** The Bought group: its heading, which opens and folds it, its rows while open, and Clear bought items. */
+private fun LazyListScope.boughtGroup(
+    bought: List<ShownItem>,
+    uiState: ShoppingListUiState,
+    actions: ShoppingListActions,
+    row: @Composable (ShownItem) -> Unit,
+) {
+    item(key = "bought") {
+        ListRow(
+            title = stringResource(Res.string.shopping_list_list_bought),
+            trailing = {
+                Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2), verticalAlignment = Alignment.CenterVertically) {
+                    Badge(text = bought.size.toString())
+                    Icon(
+                        icon = if (uiState.boughtOpen) Res.drawable.ic_chevron_up else Res.drawable.ic_chevron_down,
+                        contentDescription = null,
+                        size = NhaSpacing.space5,
+                    )
+                }
+            },
+            onClick = { actions.onSetBoughtOpen(!uiState.boughtOpen) },
+            modifier = Modifier.padding(top = NhaSpacing.space2),
+        )
+    }
+    if (uiState.boughtOpen) {
+        items(bought, key = { it.item.id }) { row(it) }
+    }
+    val list = uiState.data?.shown?.list
+    if (list != null && uiState.permissions.mayClearBought(list)) {
+        item(key = "clear-bought") {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space3),
+                verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+            ) {
+                Button(
+                    text = stringResource(Res.string.shopping_list_clear_bought_button),
+                    onClick = actions.onClearBought,
+                    variant = ButtonVariant.Secondary,
+                    enabled = !uiState.needsConnection,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (uiState.needsConnection) NeedsConnectionHint()
+            }
+        }
+    }
+}
+
+/** A category's or Bought's heading over its rows, in the list and in shopping mode. */
+@Composable
+internal fun GroupHeading(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = NhaTheme.typography.label,
+        color = NhaTheme.colors.mutedForeground,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space4, bottom = NhaSpacing.space1)
+                .semantics { heading() },
+    )
+}
+
+/** The empty list: its adding hint for a member who [mayChangeItems], else that the list is empty. */
+@Composable
+internal fun NoItems(mayChangeItems: Boolean) {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        EmptyState(
+            icon = Res.drawable.ic_shopping_cart,
+            title = stringResource(Res.string.shopping_list_list_empty_title),
+            text =
+                stringResource(
+                    if (mayChangeItems) Res.string.shopping_list_list_empty else Res.string.shopping_list_list_empty_view_only,
+                ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}

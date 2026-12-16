@@ -13,8 +13,8 @@ import org.jetbrains.compose.resources.StringResource
 /**
  * One of the server's modules in the app (docs/mobile-app/decisions/0009 and 0013). Each module registers
  * its own in Koin, `single { … } bind ModuleEntry::class`, and plugs into the shell without changing it:
- * its tab, its screens, the live events it listens to and what they invalidate, its count and its Today
- * card. The shell shows a module only while it is on with a permission other than none.
+ * its tab, its screens, the live events it listens to and what they invalidate, its count, its Today
+ * card and its banner. The shell shows a module only while it is on with a permission other than none.
  *
  * Until a module has screens in the app, a [ComingSoonModule] stands in for it, registered on its own line
  * in [placeholderModules]. The shell keeps one entry per [key], and an entry that isn't a
@@ -49,6 +49,9 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
     /** The module's card on Today (design 3.1); null for none. */
     val todayCard: TodayCard? get() = null
 
+    /** The module's banner under every tab root's top bar, after the shell's own; null for none. */
+    val banner: ShellBanner? get() = null
+
     /**
      * The web path the module's pages are under, `/<key>` by default, as the web app has them. A link under
      * it, such as a notification's, opens in the module ([LinkRouter]); a placeholder's opens on the web.
@@ -82,6 +85,15 @@ data class ModuleTab(
 interface TodayCard {
     @Composable
     fun Content(navigator: ShellNavigator)
+}
+
+/**
+ * A module's banner under the tab roots' top bars, such as the shopping list's "Sending 3 changes…"; it
+ * draws nothing while the module has nothing to say.
+ */
+interface ShellBanner {
+    @Composable
+    fun Content()
 }
 
 /** The server's module keys the app knows. */

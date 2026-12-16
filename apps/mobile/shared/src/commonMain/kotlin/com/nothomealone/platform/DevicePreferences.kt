@@ -36,6 +36,14 @@ class DevicePreferences(
 
     suspend fun hideNewerAppBanner(appVersion: String) = set(NEWER_APP_BANNER_HIDDEN_FOR, appVersion)
 
+    /**
+     * Whether a shopping list's Bought group is open (design 6.2), as the web's Show bought items is
+     * remembered on its device: one choice for every list; closed until the member opens it.
+     */
+    val shoppingBoughtOpen: Flow<Boolean> = read(SHOPPING_BOUGHT_OPEN).map { it == OPEN }
+
+    suspend fun setShoppingBoughtOpen(open: Boolean) = set(SHOPPING_BOUGHT_OPEN, OPEN.takeIf { open })
+
     private fun read(key: Preferences.Key<String>): Flow<String?> = dataStore.data.map { it[key] }.distinctUntilChanged()
 
     private suspend fun set(
@@ -49,5 +57,7 @@ class DevicePreferences(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LANGUAGE_OVERRIDE = stringPreferencesKey("language_override")
         val NEWER_APP_BANNER_HIDDEN_FOR = stringPreferencesKey("newer_app_banner_hidden_for")
+        val SHOPPING_BOUGHT_OPEN = stringPreferencesKey("shopping_bought_open")
+        const val OPEN = "open"
     }
 }

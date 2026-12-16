@@ -2557,6 +2557,10 @@
   <string name="shopping_list_clear_bought_body">They leave the list for everyone, including items others added. Items still to buy stay.</string>
   <string name="shopping_list_clear_bought_button">Clear bought items</string>
   <string name="shopping_list_clear_bought_cancel">Cancel</string>
+  <plurals name="shopping_list_clear_bought_cleared">
+    <item quantity="one">%1$d bought item cleared</item>
+    <item quantity="other">%1$d bought items cleared</item>
+  </plurals>
   <string name="shopping_list_clear_bought_confirm">Clear</string>
   <plurals name="shopping_list_clear_bought_title">
     <item quantity="one">Clear %1$d bought item?</item>
@@ -2599,6 +2603,7 @@
   <string name="shopping_list_history_remove_named">Remove %1$s from the history</string>
   <string name="shopping_list_history_remove_title">Remove %1$s from the history?</string>
   <string name="shopping_list_history_title">History and favourites</string>
+  <string name="shopping_list_item_add">Add the item</string>
   <string name="shopping_list_item_added_by">Added by %1$s</string>
   <string name="shopping_list_item_bought_by">Bought by %1$s</string>
   <string name="shopping_list_item_cancel">Cancel</string>
@@ -2609,9 +2614,14 @@
   <string name="shopping_list_item_delete_confirm">Delete</string>
   <string name="shopping_list_item_delete_confirm_body">It leaves the list for good, for everyone.</string>
   <string name="shopping_list_item_delete_confirm_title">Delete %1$s?</string>
+  <string name="shopping_list_item_discard">Discard</string>
+  <string name="shopping_list_item_discard_body">Your changes to this item aren't saved yet.</string>
+  <string name="shopping_list_item_discard_title">Discard your changes?</string>
   <string name="shopping_list_item_edit">Edit the item</string>
+  <string name="shopping_list_item_keep_editing">Keep editing</string>
   <string name="shopping_list_item_name">Item name</string>
   <string name="shopping_list_item_needs_name">Give the item a name.</string>
+  <string name="shopping_list_item_new_title">New item</string>
   <string name="shopping_list_item_no_unit">No unit</string>
   <string name="shopping_list_item_note">Note</string>
   <string name="shopping_list_item_open_details">Details of %1$s</string>
@@ -2652,6 +2662,10 @@
   <string name="shopping_list_list_title">Shopping list</string>
   <string name="shopping_list_list_unknown_member">someone no longer in the family</string>
   <string name="shopping_list_lists_archived">Archived</string>
+  <plurals name="shopping_list_lists_bought_count">
+    <item quantity="one">%1$d bought</item>
+    <item quantity="other">%1$d bought</item>
+  </plurals>
   <string name="shopping_list_lists_category_order">Category order</string>
   <string name="shopping_list_lists_empty">No lists yet</string>
   <string name="shopping_list_lists_empty_description">Make the first one to start shopping together.</string>
@@ -2660,6 +2674,8 @@
   <string name="shopping_list_lists_load_failed">The lists couldn't be loaded.</string>
   <string name="shopping_list_lists_loading">Loading the lists</string>
   <string name="shopping_list_lists_new_list">New list</string>
+  <string name="shopping_list_lists_no_archived">No archived lists</string>
+  <string name="shopping_list_lists_no_archived_description">Lists the family archives show here, ready to restore.</string>
   <string name="shopping_list_lists_no_current">Every list is archived.</string>
   <plurals name="shopping_list_lists_open_item_count">
     <item quantity="one">%1$d item to buy</item>
@@ -2679,8 +2695,17 @@
     <item quantity="other">You're offline. %1$d changes will be sent when you're back online.</item>
   </plurals>
   <string name="shopping_list_offline_needs_connection">Needs a connection</string>
+  <plurals name="shopping_list_offline_sending">
+    <item quantity="one">Sending %1$d change…</item>
+    <item quantity="other">Sending %1$d changes…</item>
+  </plurals>
+  <plurals name="shopping_list_offline_sent">
+    <item quantity="one">Back online. %1$d change sent.</item>
+    <item quantity="other">Back online. %1$d changes sent.</item>
+  </plurals>
   <string name="shopping_list_offline_waiting">Waiting to be sent</string>
   <string name="shopping_list_quick_add_add_all">Add them all</string>
+  <string name="shopping_list_quick_add_clear">Clear the field</string>
   <string name="shopping_list_quick_add_more_details">More details</string>
   <string name="shopping_list_quick_add_names">Items, one per line</string>
   <string name="shopping_list_quick_add_names_hint">Up to %1$s at once. Each comes in as 1, under Other.</string>
@@ -2698,6 +2723,7 @@
   <string name="shopping_list_share_list_confirm">Share</string>
   <string name="shopping_list_share_list_title">Share %1$s with the family?</string>
   <string name="shopping_list_shopping_mode_description">Items others add from now on stand out until you open or tick them.</string>
+  <string name="shopping_list_shopping_mode_done">Done shopping</string>
   <string name="shopping_list_shopping_mode_label">Shopping mode</string>
   <plurals name="shopping_list_show_bought_hidden">
     <item quantity="one">%1$d bought item hidden</item>

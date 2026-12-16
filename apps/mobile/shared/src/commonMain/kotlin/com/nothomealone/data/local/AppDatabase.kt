@@ -1,0 +1,59 @@
+package com.nothomealone.data.local
+
+import androidx.room3.ConstructedBy
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+import androidx.room3.RoomDatabaseConstructor
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.shoppinglist.offline.DroppedChangeEntity
+import com.nothomealone.shoppinglist.offline.OfflineCopyDao
+import com.nothomealone.shoppinglist.offline.OfflineItemEntity
+import com.nothomealone.shoppinglist.offline.OfflineListEntity
+import com.nothomealone.shoppinglist.offline.OfflineValueEntity
+import com.nothomealone.shoppinglist.offline.OutboxDao
+import com.nothomealone.shoppinglist.offline.OutboxEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+
+/**
+ * The data the phone keeps on disk (docs/mobile-app/decisions/0006): for now only the shopping list's
+ * offline copy and its outbox (live-updates 0007). It belongs to the signed-in member, so signing out
+ * empties it ([AppDatabaseCleaner]).
+ */
+@Database(
+    entities = [
+        OfflineListEntity::class,
+        OfflineItemEntity::class,
+        OfflineValueEntity::class,
+        OutboxEntity::class,
+        DroppedChangeEntity::class,
+    ],
+    version = 1,
+)
+@ConstructedBy(AppDatabaseConstructor::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun offlineCopyDao(): OfflineCopyDao
+
+    abstract fun outboxDao(): OutboxDao
+}
+
+/** Room's generated constructor of [AppDatabase], one per platform. */
+@Suppress("KotlinNoActualForExpect")
+expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
+    override fun initialize(): AppDatabase
+}
+
+/** Builds the database from a platform's [builder], on the bundled SQLite, its queries off the main thread. */
+fun buildAppDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase =
+    builder
+        .setDriver(BundledSQLiteDriver())
+        .setQueryCoroutineContext(Dispatchers.IO)
+        .build()
+
+/** Empties every table on sign-out, as family phones are shared (docs/mobile-app/decisions/0006). */
+class AppDatabaseCleaner(
+    private val database: AppDatabase,
+) : SignOutCleaner {
+    override suspend fun clear() = database.clearAllTables()
+}

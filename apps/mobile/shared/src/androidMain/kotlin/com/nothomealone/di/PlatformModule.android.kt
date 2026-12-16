@@ -3,6 +3,9 @@ package com.nothomealone.di
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.room3.Room
+import com.nothomealone.data.local.AppDatabase
+import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.AndroidSystemAppLocales
 import com.nothomealone.language.SystemAppLocales
 import com.nothomealone.platform.AndroidAppForeground
@@ -40,4 +43,10 @@ actual val platformModule: Module =
         single<NetworkMonitor> { AndroidNetworkMonitor(get()) }
         single<AppForeground> { AndroidAppForeground() }
         single<OpenSourceLibraries> { AndroidOpenSourceLibraries(get()) }
+        single {
+            val context = get<Context>()
+            buildAppDatabase(Room.databaseBuilder<AppDatabase>(context, context.getDatabasePath(DATABASE_FILE).absolutePath))
+        }
     }
+
+private const val DATABASE_FILE = "nothomealone.db"

@@ -19,9 +19,11 @@ import com.nothomealone.App
 import com.nothomealone.SystemBack
 import com.nothomealone.auth.BearerTokenStore
 import com.nothomealone.clickOnUiThread
+import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.di.appModule
 import com.nothomealone.di.platformModule
+import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
@@ -31,6 +33,7 @@ import com.nothomealone.modules.TasksComingSoon
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.platform.NetworkMonitor
+import com.nothomealone.shoppinglist.ShoppingListModuleEntry
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.TopBar
 import com.nothomealone.ui.components.hasRole
@@ -57,7 +60,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 // The signed-in shell on the desktop JVM, with the app's real modules and the server answered by a
-// MockEngine, as in AppTest. Shopping and Tasks are test modules here, which replace their placeholders.
+// MockEngine, as in AppTest. Shopping and Tasks are test modules here, which replace their placeholders and,
+// for Shopping, the real entry.
 @OptIn(ExperimentalTestApi::class)
 class ShellTest {
     private lateinit var koin: Koin
@@ -89,6 +93,23 @@ class ShellTest {
             module {
                 single { TestShopping } bind ModuleEntry::class
                 single { TestTasks } bind ModuleEntry::class
+                // The real shopping list registers its entry too, under the same key, and Koin gives the entries
+                // in no set order: the shell's modules leave it out, so TestShopping is the one shown.
+                single {
+                    val scope = this
+                    EnabledModules(
+                        queryCache = get(),
+                        registered = { scope.getAll<ModuleEntry>().filterNot { it is ShoppingListModuleEntry } },
+                        fetchModules = {
+                            scope
+                                .get<SignedInApi>()
+                                .api()
+                                .listModules()
+                                .body()
+                                .modules
+                        },
+                    )
+                }
             }
         koin = startKoin { modules(module { single { testAppInfo } }, platformModule, appModule, server, testModules) }.koin
         runBlocking {

@@ -118,7 +118,7 @@ internal fun SignedInShell(
             unreadNotifications = unread,
             onOpenNotifications = navigation::openNotifications,
             onOpenAccount = { scope.launch { accountSheet.show() } },
-            banners = { ShellBanners() },
+            banners = { ShellBanners(enabled) },
         )
     CompositionLocalProvider(LocalShellChrome provides chrome) {
         Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
@@ -151,11 +151,15 @@ internal fun SignedInShell(
     )
 }
 
-/** The banners under every tab root's top bar: a newer app, then offline, each at most once. */
+/**
+ * The banners under every tab root's top bar: a newer app, then offline, each at most once, then those of
+ * the [enabled] modules, such as the shopping list's while its offline changes are sent.
+ */
 @Composable
-private fun ShellBanners() {
+private fun ShellBanners(enabled: List<ModuleEntry>) {
     NewerAppBannerSlot()
     OfflineStateBanner()
+    enabled.forEach { module -> module.banner?.let { banner -> key(module.key) { banner.Content() } } }
 }
 
 /** Keeps [modulesOnBackStack] to the modules of every tab's back stack, each as it was last shown. */

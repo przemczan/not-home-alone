@@ -2694,6 +2694,12 @@
   <string name="shopping_list_clear_bought_body">Znikną z listy u wszystkich, także te dodane przez innych. Pozycje do kupienia zostaną.</string>
   <string name="shopping_list_clear_bought_button">Usuń kupione</string>
   <string name="shopping_list_clear_bought_cancel">Anuluj</string>
+  <plurals name="shopping_list_clear_bought_cleared">
+    <item quantity="one">Usunięto %1$d kupioną pozycję</item>
+    <item quantity="few">Usunięto %1$d kupione pozycje</item>
+    <item quantity="many">Usunięto %1$d kupionych pozycji</item>
+    <item quantity="other">Usunięto %1$d kupionej pozycji</item>
+  </plurals>
   <string name="shopping_list_clear_bought_confirm">Usuń</string>
   <plurals name="shopping_list_clear_bought_title">
     <item quantity="one">Usunąć %1$d kupioną pozycję?</item>
@@ -2744,6 +2750,7 @@
   <string name="shopping_list_history_remove_named">Usuń z historii: %1$s</string>
   <string name="shopping_list_history_remove_title">Usunąć z historii: %1$s?</string>
   <string name="shopping_list_history_title">Historia i ulubione</string>
+  <string name="shopping_list_item_add">Dodaj pozycję</string>
   <string name="shopping_list_item_added_by">Dodane przez %1$s</string>
   <string name="shopping_list_item_bought_by">Kupione przez %1$s</string>
   <string name="shopping_list_item_cancel">Anuluj</string>
@@ -2754,9 +2761,14 @@
   <string name="shopping_list_item_delete_confirm">Usuń</string>
   <string name="shopping_list_item_delete_confirm_body">Pozycja zniknie z listy na dobre, u wszystkich.</string>
   <string name="shopping_list_item_delete_confirm_title">Usunąć: %1$s?</string>
+  <string name="shopping_list_item_discard">Odrzuć</string>
+  <string name="shopping_list_item_discard_body">Zmiany w tej pozycji nie są jeszcze zapisane.</string>
+  <string name="shopping_list_item_discard_title">Odrzucić zmiany?</string>
   <string name="shopping_list_item_edit">Edytuj pozycję</string>
+  <string name="shopping_list_item_keep_editing">Edytuj dalej</string>
   <string name="shopping_list_item_name">Nazwa pozycji</string>
   <string name="shopping_list_item_needs_name">Podaj nazwę pozycji.</string>
+  <string name="shopping_list_item_new_title">Nowa pozycja</string>
   <string name="shopping_list_item_no_unit">Bez jednostki</string>
   <string name="shopping_list_item_note">Notatka</string>
   <string name="shopping_list_item_open_details">Szczegóły: %1$s</string>
@@ -2797,6 +2809,12 @@
   <string name="shopping_list_list_title">Lista zakupów</string>
   <string name="shopping_list_list_unknown_member">osobę, której nie ma już w rodzinie</string>
   <string name="shopping_list_lists_archived">Zarchiwizowane</string>
+  <plurals name="shopping_list_lists_bought_count">
+    <item quantity="one">%1$d kupiona</item>
+    <item quantity="few">%1$d kupione</item>
+    <item quantity="many">%1$d kupionych</item>
+    <item quantity="other">%1$d kupionych</item>
+  </plurals>
   <string name="shopping_list_lists_category_order">Kolejność kategorii</string>
   <string name="shopping_list_lists_empty">Nie ma jeszcze list</string>
   <string name="shopping_list_lists_empty_description">Utwórz pierwszą, aby robić zakupy razem.</string>
@@ -2805,6 +2823,8 @@
   <string name="shopping_list_lists_load_failed">Nie udało się wczytać list.</string>
   <string name="shopping_list_lists_loading">Wczytywanie list</string>
   <string name="shopping_list_lists_new_list">Nowa lista</string>
+  <string name="shopping_list_lists_no_archived">Nie ma zarchiwizowanych list</string>
+  <string name="shopping_list_lists_no_archived_description">Tu pojawią się listy zarchiwizowane przez rodzinę, gotowe do przywrócenia.</string>
   <string name="shopping_list_lists_no_current">Wszystkie listy są zarchiwizowane.</string>
   <plurals name="shopping_list_lists_open_item_count">
     <item quantity="one">%1$d pozycja do kupienia</item>
@@ -2828,8 +2848,21 @@
     <item quantity="other">Jesteś offline. %1$d zmian zostanie wysłanych po odzyskaniu połączenia.</item>
   </plurals>
   <string name="shopping_list_offline_needs_connection">Wymaga połączenia z internetem</string>
+  <plurals name="shopping_list_offline_sending">
+    <item quantity="one">Wysyłanie %1$d zmiany…</item>
+    <item quantity="few">Wysyłanie %1$d zmian…</item>
+    <item quantity="many">Wysyłanie %1$d zmian…</item>
+    <item quantity="other">Wysyłanie %1$d zmiany…</item>
+  </plurals>
+  <plurals name="shopping_list_offline_sent">
+    <item quantity="one">Połączenie wróciło. Wysłano %1$d zmianę.</item>
+    <item quantity="few">Połączenie wróciło. Wysłano %1$d zmiany.</item>
+    <item quantity="many">Połączenie wróciło. Wysłano %1$d zmian.</item>
+    <item quantity="other">Połączenie wróciło. Wysłano %1$d zmiany.</item>
+  </plurals>
   <string name="shopping_list_offline_waiting">Czeka na wysłanie</string>
   <string name="shopping_list_quick_add_add_all">Dodaj wszystkie</string>
+  <string name="shopping_list_quick_add_clear">Wyczyść pole</string>
   <string name="shopping_list_quick_add_more_details">Więcej szczegółów</string>
   <string name="shopping_list_quick_add_names">Pozycje, każda w osobnym wierszu</string>
   <string name="shopping_list_quick_add_names_hint">Najwyżej %1$s naraz. Każda trafi na listę jako 1, w kategorii Inne.</string>
@@ -2849,6 +2882,7 @@
   <string name="shopping_list_share_list_confirm">Udostępnij</string>
   <string name="shopping_list_share_list_title">Udostępnić rodzinie: %1$s?</string>
   <string name="shopping_list_shopping_mode_description">Pozycje dodane od teraz przez innych wyróżniają się, dopóki ich nie otworzysz albo nie odhaczysz.</string>
+  <string name="shopping_list_shopping_mode_done">Koniec zakupów</string>
   <string name="shopping_list_shopping_mode_label">Tryb zakupów</string>
   <plurals name="shopping_list_show_bought_hidden">
     <item quantity="one">Ukryto %1$d kupioną pozycję</item>

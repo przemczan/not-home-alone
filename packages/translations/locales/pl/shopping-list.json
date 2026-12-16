@@ -18,7 +18,13 @@
     "loading": "Wczytywanie list",
     "emptyDescription": "Utwórz pierwszą, aby robić zakupy razem.",
     "emptyViewOnly": "Tu pojawią się listy, które utworzy rodzina.",
-    "noCurrent": "Wszystkie listy są zarchiwizowane."
+    "noCurrent": "Wszystkie listy są zarchiwizowane.",
+    "boughtCount_one": "{{count}} kupiona",
+    "boughtCount_few": "{{count}} kupione",
+    "boughtCount_many": "{{count}} kupionych",
+    "boughtCount_other": "{{count}} kupionych",
+    "noArchived": "Nie ma zarchiwizowanych list",
+    "noArchivedDescription": "Tu pojawią się listy zarchiwizowane przez rodzinę, gotowe do przywrócenia."
   },
   "newList": {
     "title": "Nowa lista",
@@ -90,7 +96,13 @@
     "deleteConfirmBody": "Pozycja zniknie z listy na dobre, u wszystkich.",
     "deleteConfirm": "Usuń",
     "deleteCancel": "Zostaw",
-    "needsName": "Podaj nazwę pozycji."
+    "needsName": "Podaj nazwę pozycji.",
+    "newTitle": "Nowa pozycja",
+    "add": "Dodaj pozycję",
+    "discardTitle": "Odrzucić zmiany?",
+    "discardBody": "Zmiany w tej pozycji nie są jeszcze zapisane.",
+    "discard": "Odrzuć",
+    "keepEditing": "Edytuj dalej"
   },
   "units": {
     "pieces": "sztuki",
@@ -157,7 +169,8 @@
     "tooMany_many": "To {{count}} pozycji; dodaj najwyżej {{max}} naraz.",
     "tooMany_other": "To {{count}} pozycji; dodaj najwyżej {{max}} naraz.",
     "tooLong": "Nazwa „{{name}}” jest za długa; może mieć najwyżej {{max}} znaków.",
-    "addAll": "Dodaj wszystkie"
+    "addAll": "Dodaj wszystkie",
+    "clear": "Wyczyść pole"
   },
   "clearBought": {
     "button": "Usuń kupione",
@@ -167,7 +180,11 @@
     "title_other": "Usunąć {{count}} kupionej pozycji?",
     "body": "Znikną z listy u wszystkich, także te dodane przez innych. Pozycje do kupienia zostaną.",
     "confirm": "Usuń",
-    "cancel": "Anuluj"
+    "cancel": "Anuluj",
+    "cleared_one": "Usunięto {{count}} kupioną pozycję",
+    "cleared_few": "Usunięto {{count}} kupione pozycje",
+    "cleared_many": "Usunięto {{count}} kupionych pozycji",
+    "cleared_other": "Usunięto {{count}} kupionej pozycji"
   },
   "showBought": {
     "label": "Pokazuj kupione",
@@ -178,7 +195,8 @@
   },
   "shoppingMode": {
     "label": "Tryb zakupów",
-    "description": "Pozycje dodane od teraz przez innych wyróżniają się, dopóki ich nie otworzysz albo nie odhaczysz."
+    "description": "Pozycje dodane od teraz przez innych wyróżniają się, dopóki ich nie otworzysz albo nie odhaczysz.",
+    "done": "Koniec zakupów"
   },
   "categoryOrder": {
     "title": "Kolejność kategorii",
@@ -233,7 +251,15 @@
     "bannerWithChanges_many": "Jesteś offline. {{count}} zmian zostanie wysłanych po odzyskaniu połączenia.",
     "bannerWithChanges_other": "Jesteś offline. {{count}} zmian zostanie wysłanych po odzyskaniu połączenia.",
     "needsConnection": "Wymaga połączenia z internetem",
-    "waiting": "Czeka na wysłanie"
+    "waiting": "Czeka na wysłanie",
+    "sending_one": "Wysyłanie {{count}} zmiany…",
+    "sending_few": "Wysyłanie {{count}} zmian…",
+    "sending_many": "Wysyłanie {{count}} zmian…",
+    "sending_other": "Wysyłanie {{count}} zmiany…",
+    "sent_one": "Połączenie wróciło. Wysłano {{count}} zmianę.",
+    "sent_few": "Połączenie wróciło. Wysłano {{count}} zmiany.",
+    "sent_many": "Połączenie wróciło. Wysłano {{count}} zmian.",
+    "sent_other": "Połączenie wróciło. Wysłano {{count}} zmiany."
   },
   "dropped": {
     "message_one": "Nie udało się zapisać {{count}} zmiany wprowadzonej offline: {{names}}",

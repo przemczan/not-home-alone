@@ -2,6 +2,7 @@ package com.nothomealone.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -43,13 +44,17 @@ import org.jetbrains.compose.resources.stringResource
  * A surface that groups content, on Foundation: the card colour, a 1 dp border and large rounded
  * corners that clip what is inside. It has no padding of its own, so rows reach its edges; pad the
  * content that needs it. [raised] adds a shadow. With [onClick] the whole card is one button that
- * shades while pressed, on Unstyled Button, and at least the 48 × 48 dp touch target.
+ * shades while pressed, on Unstyled Button, and at least the 48 × 48 dp touch target. With [onLongClick]
+ * too, a long-press does that instead, on Foundation's combined clickable, which screen readers offer as
+ * the card's long-press action named [onLongClickLabel].
  */
 @Composable
 fun Card(
     modifier: Modifier = Modifier,
     raised: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = NhaTheme.colors
@@ -73,21 +78,37 @@ fun Card(
 
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    UnstyledButton(
-        onClick = onClick,
-        role = Role.Button,
-        interactionSource = interactionSource,
-        contentAlignment = Alignment.TopStart,
-        modifier =
-            surface
-                .minimumTouchTarget()
-                .nhaFocusRing(interactionSource, shape)
-                .clip(shape)
-                .background(if (pressed) colors.accentPressed else colors.card)
-                .border(NhaBorderWidth.borderWidth, colors.border, shape),
-    ) {
-        Column(content = content)
+    val pressable =
+        surface
+            .minimumTouchTarget()
+            .nhaFocusRing(interactionSource, shape)
+            .clip(shape)
+            .background(if (pressed) colors.accentPressed else colors.card)
+            .border(NhaBorderWidth.borderWidth, colors.border, shape)
+    if (onLongClick == null) {
+        UnstyledButton(
+            onClick = onClick,
+            role = Role.Button,
+            interactionSource = interactionSource,
+            contentAlignment = Alignment.TopStart,
+            modifier = pressable,
+        ) {
+            Column(content = content)
+        }
+        return
     }
+    Column(
+        modifier =
+            pressable.combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onLongClickLabel = onLongClickLabel,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            ),
+        content = content,
+    )
 }
 
 /**

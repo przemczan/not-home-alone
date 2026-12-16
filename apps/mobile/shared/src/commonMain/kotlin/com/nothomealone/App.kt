@@ -22,6 +22,7 @@ import com.nothomealone.language.ProvideAppLanguage
 import com.nothomealone.live.LiveUpdatesClient
 import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.shell.AppShell
+import com.nothomealone.shoppinglist.data.OutboxSender
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.version.UpdateAppScreen
@@ -68,6 +69,9 @@ private fun AppContent(
     val liveUpdatesClient = koinInject<LiveUpdatesClient>()
     // For the app's life: it opens the socket only while signed in, in the foreground and online.
     LaunchedEffect(Unit) { liveUpdatesClient.run() }
+    val outboxSender = koinInject<OutboxSender>()
+    // For the app's life too: it sends the shopping list's changes made offline once it can.
+    LaunchedEffect(Unit) { outboxSender.run() }
     VersionRecheck(server = session.server.takeIf { checkedAtStart }, versionGate = versionGate)
 
     Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
