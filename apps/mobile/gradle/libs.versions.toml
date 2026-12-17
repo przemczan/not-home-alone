@@ -42,6 +42,8 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.13.0"
 ktor = "3.6.2"
+# Parses note Markdown for the note editor; pure Kotlin, so it suits the F-Droid build (docs/mobile-app/README.md).
+markdown = "0.7.18"
 tink = "1.24.0"
 # Push in both builds, and FCM as the Play build's embedded distributor (docs/notifications/decisions/0008).
 unifiedpush-connector = "3.3.6"
@@ -102,6 +104,7 @@ ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
 ktor-server-websockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+markdown = { module = "org.jetbrains:markdown", version.ref = "markdown" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi-compose-desktop = { module = "io.github.takahirom.roborazzi:roborazzi-compose-desktop", version.ref = "roborazzi" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }

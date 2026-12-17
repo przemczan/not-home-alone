@@ -2401,6 +2401,7 @@
   <string name="notes_conflict_keep_mine">Keep mine as a new note</string>
   <string name="notes_conflict_save_mine">Save mine over it</string>
   <string name="notes_conflict_saved_by">Saved by %1$s while you were editing</string>
+  <string name="notes_conflict_their_version">%1$s's version</string>
   <string name="notes_conflict_title">This note was saved while you were editing</string>
   <string name="notes_delete_action">Delete the note</string>
   <string name="notes_delete_body">Deleting is final: the note and its history don't go to a bin and can't be brought back.</string>
@@ -2409,6 +2410,9 @@
   <string name="notes_delete_confirm">Delete the note</string>
   <string name="notes_delete_failed">The note couldn't be deleted. Try again.</string>
   <string name="notes_delete_title">Delete %1$s?</string>
+  <string name="notes_editor_redo">Redo</string>
+  <string name="notes_editor_saving">Saving…</string>
+  <string name="notes_editor_undo">Undo</string>
   <string name="notes_filing_archive">Archive</string>
   <string name="notes_filing_archive_view">Archive</string>
   <string name="notes_filing_archived">%1$s archived.</string>

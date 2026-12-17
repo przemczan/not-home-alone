@@ -14,18 +14,27 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationEventHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.composeunstyled.Text
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.notes.NoteHistoryRoute
+import com.nothomealone.notes.NoteRoute
 import com.nothomealone.notes.data.Note
 import com.nothomealone.notes.data.NoteDetails
 import com.nothomealone.notes.data.isNoteNotFound
 import com.nothomealone.notes.data.plainPreview
+import com.nothomealone.notes.ui.checklist.ChecklistNotices
+import com.nothomealone.notes.ui.editor.ConflictBusy
+import com.nothomealone.notes.ui.editor.SaveConflictSheet
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_arrow_left
 import com.nothomealone.resources.ic_ellipsis_vertical
@@ -41,6 +50,7 @@ import com.nothomealone.resources.notes_note_back_to_notes
 import com.nothomealone.resources.notes_note_deleted
 import com.nothomealone.resources.notes_note_load_failed
 import com.nothomealone.resources.notes_note_no_longer_shared
+import com.nothomealone.resources.notes_note_unknown_member
 import com.nothomealone.resources.notes_untitled
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.NotAvailableScreen
@@ -60,40 +70,84 @@ import com.nothomealone.ui.components.TopBarBackButton
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * One note, open: [NoteScreenContent] wired to [viewModel], going back once the member deleted the note
- * here. The editor's Task fills [status] (such as "Saving…") and [body] (design 8.3); until then the note
- * shows as plain text.
+ * One note, open (design 8.3 and 8.4): [NoteScreenContent] wired to [viewModel], its body the note edited in
+ * place ([NoteBody]) and its status "Saving…" then "Saved". Back, from the system or the top bar, saves what
+ * waits first ([NoteEditing.mayLeave]); a save refused as saved since opens [SaveConflictSheet] (8.6). It goes
+ * back once the member deleted the note here.
  */
 @Composable
 fun NoteScreen(
     noteId: String,
     navigator: ShellNavigator,
     viewModel: NoteViewModel = koinViewModel(key = "note-$noteId") { parametersOf(noteId) },
-    status: @Composable RowScope.() -> Unit = {},
-    body: @Composable (Note) -> Unit = { NotePlainView(it) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val editingState by viewModel.editing.state.collectAsStateWithLifecycle()
+    val items by viewModel.checklist.items.collectAsStateWithLifecycle(LoadState.Loading)
     val snackbar = rememberSnackbarHostState()
     val guard = rememberOfflineGuard(snackbar, stringResource(Res.string.notes_list_offline))
+    val scope = rememberCoroutineScope()
     NotesNotices(changes = viewModel.changes, snackbar = snackbar)
+    ChecklistNotices(checklist = viewModel.checklist, snackbar = snackbar)
     LaunchedEffect(viewModel) { viewModel.deleted.collect { navigator.back() } }
+    val leave: () -> Unit = { scope.launch { if (viewModel.editing.mayLeave()) navigator.back() } }
+    NavigationEventHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = editingState.hasChanges,
+        onBackCompleted = leave,
+    )
+    val unknownMember = stringResource(Res.string.notes_note_unknown_member)
+    val memberName = { id: String -> uiState.members.firstOrNull { it.id == id }?.displayName ?: unknownMember }
+    val canEdit = uiState.permissions.canEdit
+    val noChecklist = (items as? LoadState.Content)?.data?.isEmpty() == true
     NoteScreenContent(
         uiState = uiState,
         changes = viewModel.changes,
         guard = guard,
         snackbar = snackbar,
         noteLink = rememberNoteLink(),
-        onBack = navigator::back,
+        onBack = leave,
         onRefresh = viewModel::refresh,
         onDelete = viewModel::onDelete,
-        status = status,
-        body = body,
+        onHistory = { navigator.push(NoteHistoryRoute(it.id)) },
+        onAddChecklist = if (canEdit && noChecklist) viewModel.checklist::startAdding else null,
+        status = { NoteSaveStatus(editingState) },
+        body = { note ->
+            NoteBody(
+                note = note,
+                editingState = editingState,
+                canEdit = canEdit,
+                checklist = viewModel.checklist,
+                guard = guard,
+                memberName = memberName,
+                onChange = { title, text -> viewModel.editing.change(note, title, text) },
+                onDismissBanner = viewModel.editing::dismissBanner,
+            )
+        },
     )
+    val note = (uiState.note as? LoadState.Content)?.data
+    if (note != null) {
+        SaveConflictSheet(
+            visible = editingState.conflict,
+            note = note,
+            savedByName = memberName(note.updatedBy),
+            busy =
+                when {
+                    editingState.keeping -> ConflictBusy.KeepMine
+                    editingState.saving -> ConflictBusy.SaveMine
+                    else -> null
+                },
+            onSaveMine = { viewModel.editing.saveMine(note) },
+            onKeepMine = { viewModel.editing.keepMine { made -> navigator.replace(NoteRoute(made.id)) } },
+            onDiscardMine = viewModel.editing::discard,
+        )
+    }
 }
 
 /**
@@ -112,6 +166,8 @@ internal fun NoteScreenContent(
     onRefresh: suspend () -> Unit,
     onDelete: (Note) -> Unit,
     modifier: Modifier = Modifier,
+    onHistory: ((NoteDetails) -> Unit)? = null,
+    onAddChecklist: (() -> Unit)? = null,
     status: @Composable RowScope.() -> Unit = {},
     body: @Composable (Note) -> Unit = { NotePlainView(it) },
 ) {
@@ -171,12 +227,13 @@ internal fun NoteScreenContent(
             noteLink = noteLink,
             snackbar = snackbar,
             onDelete = { (it as? Note)?.let(onDelete) },
-            onHistory = null,
+            onHistory = onHistory,
+            onAddChecklist = onAddChecklist,
         )
     }
 }
 
-/** The note as plain text, its title as the headline: the note screen's body until the editor lands. */
+/** The note as plain text, its title as the headline: [NoteScreenContent]'s body when none is given. */
 @Composable
 internal fun NotePlainView(
     note: Note,

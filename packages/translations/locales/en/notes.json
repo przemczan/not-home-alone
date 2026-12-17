@@ -94,6 +94,11 @@
     "madeBy": "Made by {{name}}, {{date}}",
     "madeByYou": "Made by you, {{date}}"
   },
+  "editor": {
+    "saving": "Saving…",
+    "undo": "Undo",
+    "redo": "Redo"
+  },
   "share": {
     "label": "Share with the family",
     "privateHint": "Only you see this note.",
@@ -192,7 +197,8 @@
     "hint": "Your changes are still in the editor. Choose what to keep.",
     "saveMine": "Save mine over it",
     "keepMine": "Keep mine as a new note",
-    "discardMine": "Discard mine"
+    "discardMine": "Discard mine",
+    "theirVersion": "{{name}}'s version"
   },
   "history": {
     "open": "History",

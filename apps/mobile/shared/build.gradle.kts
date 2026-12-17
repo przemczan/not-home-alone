@@ -67,6 +67,8 @@ kotlin {
             implementation(libs.telephoto.zoomable)
             // Reads the libraries the app module's AboutLibraries plugin lists, for About › Open-source licences.
             implementation(libs.aboutlibraries.core)
+            // Parses note Markdown into the note editor's model; our own writer writes it back in Tiptap's form.
+            implementation(libs.markdown)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)

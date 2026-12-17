@@ -208,14 +208,30 @@ permissions ([mobile-app design 8](../mobile-app/design/mobile-app.html)).
   then No folder and Archive, sits above the pinned notes and the other notes.
   Each folder, No folder and Archive opens on its own screen.
 - **A note's actions** open from a long-press on its card or the open note's
-  menu, as one sheet: pin, move to a folder, archive, colour, share, copy link
-  and delete, each shown as the member's permissions allow. Pin, move and
-  archive offer Undo on a snackbar.
+  menu, as one sheet: pin, move to a folder, archive, colour, share, copy link,
+  history and delete, each shown as the member's permissions allow. Pin, move
+  and archive offer Undo on a snackbar. The open note's sheet also offers "Add
+  checklist" while the note has no items.
 - **Search** filters the notes already loaded, on the phone; the server has no
   notes search.
 - **Online only:** there is no copy on the phone. Offline, the notes shown stay
   readable and every change is off with a snackbar saying why.
-- Until the editor lands, an open note shows its title and plain text.
+- **The editor** shows formatted text, never Markdown marks, with a toolbar on
+  the keyboard for bold, italic, heading, both kinds of list, quote and link,
+  then undo and redo. It writes the Markdown the web's editor writes, and keeps
+  any other Markdown, such as a code block written on the web, as it is
+  ([mobile-app README](../mobile-app/README.md#answered-questions)).
+- **Autosave instead of Save:** where the web has a Save footer, the phone
+  saves about a second after typing stops, and on Back, showing "Saving…" then
+  "Saved" (design 8.3). Every save still names the version it started from,
+  and a refused save opens the same choice as on the web, in a sheet that back
+  can't close (8.6).
+- **A new note or checklist** stays on the phone until it has a title, text or
+  an item; its first save makes the note, with its items, and the note opens in
+  its place. An empty draft makes nothing.
+- **History** lists the last 20 versions, newest first; a version opens
+  read-only in a sheet, with "Restore this version" for whoever may restore
+  (8.5).
 
 ## Later
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.nothomealone.di.AppScope
 import com.nothomealone.live.LiveEvent
 import com.nothomealone.live.LiveEventStream
 import com.nothomealone.notes.data.NoteFolder
@@ -270,7 +271,7 @@ class NotesScreenTest {
         runComposeUiTest {
             val liveEvents = LiveEventStream()
             val tomeksNote = FakeNotesRepository(note = NotesStates.note(id = "n3", title = "Parent-teacher meeting", ownerId = "m2"))
-            val model = NoteViewModel("n3", tomeksNote, liveEvents, flowOf(NotesStates.owner))
+            val model = NoteViewModel("n3", tomeksNote, NotesStates.membersRepository, liveEvents, flowOf(NotesStates.owner), AppScope())
             setContent {
                 val uiState by model.uiState.collectAsState()
                 NotesHost(tomeksNote) { host ->

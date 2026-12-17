@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.notes.NewNoteRoute
+import com.nothomealone.notes.NoteHistoryRoute
 import com.nothomealone.notes.NoteRoute
 import com.nothomealone.notes.data.NoteFolder
 import com.nothomealone.notes.data.NotesPlace
@@ -122,6 +123,7 @@ fun NotesPlaceScreen(
                 onBack = leave,
                 onOpenNote = { navigator.push(NoteRoute(it)) },
                 onNewNote = { navigator.push(NewNoteRoute(folderId = (place as? NotesPlace.Folder)?.folderId)) },
+                onHistory = { navigator.push(NoteHistoryRoute(it.id)) },
                 noteLink = rememberNoteLink(),
             ),
     )
@@ -200,7 +202,7 @@ internal fun NotesPlaceContent(
             noteLink = actions.noteLink,
             snackbar = snackbar,
             onDelete = { changes.delete(it) },
-            onHistory = null,
+            onHistory = actions.onHistory,
         )
     }
 }

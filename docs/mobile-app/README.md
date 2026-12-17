@@ -57,6 +57,16 @@ app.
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
 - Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? Answer before the iOS target ships. (Prototype)
 - Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS target ships. (Prototype)
-- Which library for Markdown parsing in the note editor works on KMP, on both flavors? The calendar grid and the note editor are our own, and the phone shows no QR code, so neither needs a library. (Research)
 - The strings the design's notes propose go to `packages/translations` as each screen is built. (Task)
 - Bought items clear with an Undo snackbar (6.5), where the web asks in a dialog first. Should the web follow? (Grilling)
+
+## Answered questions
+
+- Which library for Markdown parsing in the note editor works on KMP, on both flavors? The calendar grid and the note editor are our own, and the phone shows no QR code, so neither needs a library. (Research)
+  **Answered:** [org.jetbrains:markdown](https://github.com/JetBrains/markdown) 0.7.18, Apache-2.0,
+  with its GitHub flavour. It is pure Kotlin on every KMP target with only the Kotlin standard library
+  under it, so it fits the F-Droid build (`checkFdroidClasspath` passes). It only parses: the note
+  editor's own writer (`notes/markdown/MarkdownWriter.kt`) writes Markdown back in the form the web's
+  Tiptap editor writes ([design-system 0012](../design-system/decisions/0012-tiptap-markdown-editor.md)),
+  so a note saved on the phone diffs cleanly on the web, and Markdown the editor doesn't make is kept as
+  it is.

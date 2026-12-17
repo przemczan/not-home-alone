@@ -48,6 +48,7 @@ import com.nothomealone.resources.ic_archive_restore
 import com.nothomealone.resources.ic_copy
 import com.nothomealone.resources.ic_folder_input
 import com.nothomealone.resources.ic_history
+import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.ic_palette
 import com.nothomealone.resources.ic_pin
 import com.nothomealone.resources.ic_pin_off
@@ -55,6 +56,7 @@ import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.ic_users
 import com.nothomealone.resources.notes_actions_copy_link
 import com.nothomealone.resources.notes_actions_link_copied
+import com.nothomealone.resources.notes_checklist_add
 import com.nothomealone.resources.notes_colour_change
 import com.nothomealone.resources.notes_colour_hint
 import com.nothomealone.resources.notes_colour_none
@@ -153,13 +155,15 @@ internal fun rememberNoteActionsState(): NoteActionsState {
 /**
  * A note's actions in a bottom sheet (design 8.7), for the note [NoteActionsState.open] named: Pin or Unpin
  * (not for an archived note), Move to folder with the folder it is in, Colour (with [NotesPermissions.canRecolour]),
- * the "Share with the family" switch (its owner only), History (when [onHistory] is given), Archive or
+ * the "Share with the family" switch (its owner only), Add checklist (when [onAddChecklist] is given, for an open
+ * note with no items), History (when [onHistory] is given), Archive or
  * Unarchive, Copy link, which copies [noteLink] of the note, and Delete the note (with
  * [NotesPermissions.canDelete]), which asks first and then calls [onDelete]; the caller deletes it with
  * [NoteChanges.delete], as the open note leaves its screen after. Move to folder opens its own sheet, whose
  * New folder makes a folder and files the note in it; Colour opens the colours and No colour. Every change is
  * made through [changes], and while offline [guard] shows its snackbar instead. Rows are tagged
- * `note-action-pin`, `-move`, `-colour`, `-share`, `-history`, `-archive`, `-copy-link` and `-delete`.
+ * `note-action-pin`, `-move`, `-colour`, `-share`, `-add-checklist`, `-history`, `-archive`, `-copy-link` and
+ * `-delete`.
  */
 @Composable
 internal fun NoteActionsSheet(
@@ -172,6 +176,7 @@ internal fun NoteActionsSheet(
     snackbar: SnackbarHostState,
     onDelete: (NoteDetails) -> Unit,
     onHistory: ((NoteDetails) -> Unit)?,
+    onAddChecklist: (() -> Unit)? = null,
 ) {
     val note = state.note
     val offline by guard.isOffline.collectAsState()
@@ -193,6 +198,7 @@ internal fun NoteActionsSheet(
                 noteLink = noteLink,
                 snackbar = snackbar,
                 onHistory = onHistory,
+                onAddChecklist = onAddChecklist,
             )
         }
     }
@@ -245,6 +251,7 @@ private fun NoteActionRows(
     noteLink: (NoteDetails) -> String,
     snackbar: SnackbarHostState,
     onHistory: ((NoteDetails) -> Unit)?,
+    onAddChecklist: (() -> Unit)?,
 ) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
@@ -280,6 +287,15 @@ private fun NoteActionRows(
         }
         if (permissions.canShare(note)) {
             ShareRow(note = note, offline = offline, guard = guard, changes = changes)
+        }
+        if (onAddChecklist != null) {
+            NoteActionRow(
+                icon = Res.drawable.ic_list_checks,
+                title = stringResource(Res.string.notes_checklist_add),
+                tag = "note-action-add-checklist",
+                offline = offline,
+                onClick = { guard.guard { state.closeThen(onAddChecklist) } },
+            )
         }
         if (onHistory != null) {
             NoteActionRow(

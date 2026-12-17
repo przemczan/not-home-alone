@@ -1,5 +1,6 @@
 package com.nothomealone.notes.ui
 
+import com.nothomealone.di.AppScope
 import com.nothomealone.live.LiveEvent
 import com.nothomealone.live.LiveEventStream
 import com.nothomealone.notes.FakeNotesRepository
@@ -42,7 +43,15 @@ class NoteViewModelTest {
         ownerId: String,
         repository: FakeNotesRepository = FakeNotesRepository(note = NotesStates.note(id = "n1", ownerId = ownerId)),
     ): NoteViewModel {
-        val model = NoteViewModel("n1", repository, liveEvents, flowOf(NotesStates.owner))
+        val model =
+            NoteViewModel(
+                "n1",
+                repository,
+                NotesStates.membersRepository,
+                liveEvents,
+                flowOf(NotesStates.owner),
+                AppScope(backgroundScope.coroutineContext),
+            )
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model

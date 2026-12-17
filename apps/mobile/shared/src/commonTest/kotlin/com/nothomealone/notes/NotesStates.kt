@@ -4,14 +4,21 @@ import com.nothomealone.auth.MemberRole
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
+import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.notes.data.Note
 import com.nothomealone.notes.data.NoteColour
 import com.nothomealone.notes.data.NoteFolder
 import com.nothomealone.notes.data.NoteSummary
+import com.nothomealone.notes.data.NoteVersion
+import com.nothomealone.notes.data.NoteVersionItem
+import com.nothomealone.notes.data.NoteVersionKind
+import com.nothomealone.notes.data.NoteVersionSummary
 import com.nothomealone.notes.data.NotesPermissions
 import com.nothomealone.notes.ui.NoteUiState
 import com.nothomealone.notes.ui.NotesListUiState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Instant
 
 /** The notes the tests show, as on design 8.1, seen by Anna (`m1`), a Parent. */
@@ -35,6 +42,12 @@ object NotesStates {
             Member("m2", "Tomek Nowak", "orange", avatarUrl = null, state = MemberState.Active),
             Member("m3", "Ola Nowak", "violet", avatarUrl = null, state = MemberState.Active),
         )
+
+    /** The family's [members], loaded. */
+    val membersRepository: MembersRepository =
+        object : MembersRepository {
+            override val members: Flow<LoadState<List<Member>>> = flowOf(LoadState.Content(this@NotesStates.members, LOADED_AT))
+        }
 
     fun summary(
         id: String,
@@ -154,6 +167,47 @@ object NotesStates {
     ) = NoteUiState(
         note = LoadState.Content(note, LOADED_AT),
         folders = folders,
+        members = members,
         permissions = permissions,
     )
+
+    fun versionSummary(
+        id: String,
+        number: Int,
+        savedAt: String,
+        savedBy: String = "m1",
+        restoredFromNumber: Int? = null,
+        title: String = "Wi-Fi and alarm codes",
+    ) = NoteVersionSummary(
+        id = id,
+        number = number,
+        kind = if (restoredFromNumber == null) NoteVersionKind.Save else NoteVersionKind.Restore,
+        restoredFromNumber = restoredFromNumber,
+        savedBy = savedBy,
+        savedAt = Instant.parse(savedAt),
+        title = title,
+    )
+
+    /** Note `n1`'s history as on design 8.5, newest first: version 14 is the current one, 11 a restore of 8. */
+    val versions =
+        listOf(
+            versionSummary("v14", 14, "2026-12-15T09:15:00Z"),
+            versionSummary("v13", 13, "2026-12-15T08:40:00Z", savedBy = "m2"),
+            versionSummary("v12", 12, "2026-12-14T21:05:00Z"),
+            versionSummary("v11", 11, "2026-12-13T18:02:00Z", restoredFromNumber = 8),
+            versionSummary("v10", 10, "2026-12-12T18:02:00Z", savedBy = "m2"),
+        )
+
+    /** Version 12, whole: its text and a checklist with a ticked item and an indented one. */
+    fun noteVersion(summary: NoteVersionSummary = versions[2]) =
+        NoteVersion(
+            summary = summary,
+            text = "**Wi-Fi**: Nowakowie-5G\n\n## Alarm\n\n- Code on the fridge\n- Call Jan if it rings",
+            checklistItems =
+                listOf(
+                    NoteVersionItem("Change the Wi-Fi password", indent = 0, ticked = true),
+                    NoteVersionItem("Tell the family", indent = 0, ticked = false),
+                    NoteVersionItem("Grandma too", indent = 1, ticked = false),
+                ),
+        )
 }

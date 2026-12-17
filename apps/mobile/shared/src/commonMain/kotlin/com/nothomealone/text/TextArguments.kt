@@ -389,6 +389,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "notes_checklist_more" to listOf(TextArgument("text")),
         "notes_checklist_ticked_by" to listOf(TextArgument("name")),
         "notes_conflict_saved_by" to listOf(TextArgument("name")),
+        "notes_conflict_their_version" to listOf(TextArgument("name")),
         "notes_delete_title" to listOf(TextArgument("title")),
         "notes_filing_archived" to listOf(TextArgument("title")),
         "notes_filing_empty_folder_title" to listOf(TextArgument("name")),

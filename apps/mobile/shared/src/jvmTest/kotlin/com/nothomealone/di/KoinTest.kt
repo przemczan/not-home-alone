@@ -3,6 +3,7 @@ package com.nothomealone.di
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
 import com.nothomealone.calendar.ui.event.EventFormRequest
+import com.nothomealone.notes.NewNoteRoute
 import com.nothomealone.notes.data.NotesPlace
 import com.nothomealone.platform.AppInfo
 import io.ktor.client.HttpClientConfig
@@ -47,6 +48,8 @@ class KoinTest {
                     String::class,
                     // NotesListViewModel's place, a parameter from its route.
                     NotesPlace::class,
+                    // NewNoteViewModel's route, a parameter.
+                    NewNoteRoute::class,
                     // The calendar's view models read the phone's zone, and the event form its request, a parameter.
                     TimeZone::class,
                     EventFormRequest::class,

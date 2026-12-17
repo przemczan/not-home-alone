@@ -14,8 +14,10 @@ import com.nothomealone.notes.data.NotesPermissions
 import com.nothomealone.notes.data.NotesQueries
 import com.nothomealone.notes.data.NotesRepository
 import com.nothomealone.notes.data.notesPermissionsOf
+import com.nothomealone.notes.ui.NewNoteViewModel
 import com.nothomealone.notes.ui.NoteViewModel
 import com.nothomealone.notes.ui.NotesListViewModel
+import com.nothomealone.notes.ui.history.NoteHistoryViewModel
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_notebook_pen
 import com.nothomealone.resources.notes_name
@@ -71,12 +73,16 @@ object NotesModuleEntry : ModuleEntry {
             NotesEvents.NOTE_RECOLOURED,
             NotesEvents.NOTE_FILED,
         ).associateWith { setOf(NotesQueries.NOTES, NotesQueries.FOLDERS, NotesQueries.NOTE) } +
-            // The open note's text loads again in the editor's own way (Task af7042bb), never under the member's hands.
-            mapOf(NotesEvents.NOTE_SAVED to setOf(NotesQueries.NOTES, NotesQueries.FOLDERS)) +
+            // The open note's text loads again in the editor's own way, never under the member's hands
+            // ([com.nothomealone.notes.ui.NoteViewModel]); a restore sends it too, replacing the checklist.
+            mapOf(
+                NotesEvents.NOTE_SAVED to
+                    setOf(NotesQueries.NOTES, NotesQueries.FOLDERS, NotesQueries.CHECKLIST, NotesQueries.VERSIONS),
+            ) +
             listOf(NotesEvents.FOLDER_SAVED, NotesEvents.FOLDER_DELETED).associateWith {
                 setOf(NotesQueries.FOLDERS, NotesQueries.NOTES)
             } +
-            // The cards count the checklist's items.
+            // The cards count the checklist's items; a version holds them.
             listOf(
                 NotesEvents.CHECKLIST_ITEM_ADDED,
                 NotesEvents.CHECKLIST_ITEM_CHANGED,
@@ -84,7 +90,7 @@ object NotesModuleEntry : ModuleEntry {
                 NotesEvents.CHECKLIST_ITEM_UNTICKED,
                 NotesEvents.CHECKLIST_ITEM_MOVED,
                 NotesEvents.CHECKLIST_ITEM_DELETED,
-            ).associateWith { setOf(NotesQueries.NOTES) } +
+            ).associateWith { setOf(NotesQueries.NOTES, NotesQueries.CHECKLIST, NotesQueries.VERSIONS) } +
             mapOf(
                 LiveProtocol.MODULE_SWITCHED to setOf(NotesQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(NotesQueries.ROOT),
@@ -110,7 +116,11 @@ val notesModule: Module =
         // The list and a folder, No folder or the Archive, by the route's place.
         viewModel { params -> NotesListViewModel(params.get(), get(), get(), notesPermissions()) }
         // One note, by the route's id.
-        viewModel { params -> NoteViewModel(params.get(), get(), get(), notesPermissions()) }
+        viewModel { params -> NoteViewModel(params.get(), get(), get(), get(), notesPermissions(), get()) }
+        // A new note's draft, by its route and "Checklist" in the member's language.
+        viewModel { params -> NewNoteViewModel(params.get(), params.get(), get()) }
+        // A note's history, by the route's id.
+        viewModel { params -> NoteHistoryViewModel(params.get(), get(), get(), notesPermissions()) }
     }
 
 private fun Scope.notesPermissions(): Flow<NotesPermissions> =

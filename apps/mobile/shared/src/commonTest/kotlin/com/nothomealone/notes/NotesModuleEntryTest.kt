@@ -12,6 +12,8 @@ import kotlin.test.assertTrue
 class NotesModuleEntryTest {
     private val everyKey = setOf(NotesQueries.NOTES, NotesQueries.FOLDERS, NotesQueries.NOTE)
     private val lists = setOf(NotesQueries.NOTES, NotesQueries.FOLDERS)
+    private val checklistAndHistory = setOf(NotesQueries.CHECKLIST, NotesQueries.VERSIONS)
+    private val itemChanges = setOf(NotesQueries.NOTES) + checklistAndHistory
 
     /** The Plan's table: what each live event loads again. */
     @Test
@@ -24,15 +26,16 @@ class NotesModuleEntryTest {
                 "notes.note-deleted" to everyKey,
                 "notes.note-recoloured" to everyKey,
                 "notes.note-filed" to everyKey,
-                "notes.note-saved" to lists,
+                // Never the open note itself: the editor reloads it only with no changes waiting.
+                "notes.note-saved" to lists + checklistAndHistory,
                 "notes.folder-saved" to lists,
                 "notes.folder-deleted" to lists,
-                "notes.checklist-item-added" to setOf(NotesQueries.NOTES),
-                "notes.checklist-item-changed" to setOf(NotesQueries.NOTES),
-                "notes.checklist-item-ticked" to setOf(NotesQueries.NOTES),
-                "notes.checklist-item-unticked" to setOf(NotesQueries.NOTES),
-                "notes.checklist-item-moved" to setOf(NotesQueries.NOTES),
-                "notes.checklist-item-deleted" to setOf(NotesQueries.NOTES),
+                "notes.checklist-item-added" to itemChanges,
+                "notes.checklist-item-changed" to itemChanges,
+                "notes.checklist-item-ticked" to itemChanges,
+                "notes.checklist-item-unticked" to itemChanges,
+                "notes.checklist-item-moved" to itemChanges,
+                "notes.checklist-item-deleted" to itemChanges,
                 LiveProtocol.MODULE_SWITCHED to setOf(NotesQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(NotesQueries.ROOT),
             )

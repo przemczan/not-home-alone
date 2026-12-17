@@ -11,6 +11,12 @@ interface ShellNavigator {
     /** One back, as the system's back and the top bar's arrow. */
     fun back()
 
+    /** Puts [route] in place of the current screen, so Back doesn't land on it, as a new note once made does. */
+    fun replace(route: Any) {
+        back()
+        push(route)
+    }
+
     /** Opens the module of [moduleKey] at its tab root, as its tab or its More row does. */
     fun openModule(moduleKey: String)
 

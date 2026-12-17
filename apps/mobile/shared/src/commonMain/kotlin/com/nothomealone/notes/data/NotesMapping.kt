@@ -1,9 +1,13 @@
 package com.nothomealone.notes.data
 
 import com.nothomealone.api.models.ChangeNoteFolder200Response
+import com.nothomealone.api.models.CreateNote201Response
 import com.nothomealone.api.models.FileNote200Response
 import com.nothomealone.api.models.GetNote200Response
+import com.nothomealone.api.models.GetNoteVersion200Response
+import com.nothomealone.api.models.ListChecklistItems200ResponseItemsInner
 import com.nothomealone.api.models.ListNoteFolders200ResponseFoldersInner
+import com.nothomealone.api.models.ListNoteVersions200ResponseVersionsInner
 import com.nothomealone.api.models.ListNotes200ResponseNotesInner
 import com.nothomealone.api.models.MakeNoteFolder201Response
 import com.nothomealone.api.models.SaveNote200Response
@@ -65,6 +69,44 @@ private fun noteOf(
         version = version,
         text = text,
     )
+
+internal fun CreateNote201Response.toNote(): Note =
+    noteOf(id, ownerId, title, shared, updatedAt, updatedBy, colour?.value, folderId, pinned, archived, version, text)
+
+internal fun ListChecklistItems200ResponseItemsInner.toChecklistItem(): ChecklistItem =
+    ChecklistItem(id = id, noteId = noteId, text = text, indent = indent, tickedBy = tickedBy)
+
+internal fun ListNoteVersions200ResponseVersionsInner.toNoteVersionSummary(): NoteVersionSummary =
+    NoteVersionSummary(
+        id = id,
+        number = number,
+        kind = versionKindOf(kind.value),
+        restoredFromNumber = restoredFromNumber,
+        savedBy = savedBy,
+        savedAt = savedAt,
+        title = title,
+    )
+
+internal fun GetNoteVersion200Response.toNoteVersion(): NoteVersion =
+    NoteVersion(
+        summary =
+            NoteVersionSummary(
+                id = id,
+                number = number,
+                kind = versionKindOf(kind.value),
+                restoredFromNumber = restoredFromNumber,
+                savedBy = savedBy,
+                savedAt = savedAt,
+                title = title,
+            ),
+        text = text,
+        checklistItems =
+            checklistItems
+                .sortedBy { it.position }
+                .map { NoteVersionItem(text = it.text, indent = it.indent, ticked = it.ticked) },
+    )
+
+private fun versionKindOf(value: String): NoteVersionKind = if (value == "restore") NoteVersionKind.Restore else NoteVersionKind.Save
 
 internal fun ListNoteFolders200ResponseFoldersInner.toNoteFolder(): NoteFolder? =
     id?.let { folderId -> NoteFolder(folderId, name, NoteColour.fromApiValue(colour.value), noteCount) }

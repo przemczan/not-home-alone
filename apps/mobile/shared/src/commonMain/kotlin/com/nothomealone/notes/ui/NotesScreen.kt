@@ -36,6 +36,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.notes.NewNoteRoute
 import com.nothomealone.notes.NoFolderRoute
 import com.nothomealone.notes.NoteFolderRoute
+import com.nothomealone.notes.NoteHistoryRoute
 import com.nothomealone.notes.NoteRoute
 import com.nothomealone.notes.NotesArchiveRoute
 import com.nothomealone.notes.NotesRoute
@@ -126,6 +127,7 @@ fun NotesScreen(
                 onOpenPlace = { navigator.push(routeOf(it)) },
                 onNewNote = { navigator.push(NewNoteRoute()) },
                 onNewChecklist = { navigator.push(NewNoteRoute(checklist = true)) },
+                onHistory = { navigator.push(NoteHistoryRoute(it.id)) },
                 noteLink = rememberNoteLink(),
             ),
     )
@@ -141,6 +143,8 @@ internal class NotesListActions(
     /** New note, made in the folder shown, if any. */
     val onNewNote: () -> Unit = {},
     val onNewChecklist: () -> Unit = {},
+    /** History in a card's actions; left out, the action doesn't show. */
+    val onHistory: ((NoteDetails) -> Unit)? = null,
     /** The address Copy link copies. */
     val noteLink: (NoteDetails) -> String = { "" },
 )
@@ -283,7 +287,7 @@ internal fun NotesContent(
             noteLink = actions.noteLink,
             snackbar = snackbar,
             onDelete = { changes.delete(it) },
-            onHistory = null,
+            onHistory = actions.onHistory,
         )
         FolderFormSheet(
             state = newFolderSheet,

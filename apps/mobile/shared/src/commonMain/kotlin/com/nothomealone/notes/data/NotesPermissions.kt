@@ -35,7 +35,18 @@ data class NotesPermissions(
         shared: Boolean,
     ): Boolean = canEdit && memberId != null && (ownerId == memberId || (shared && role == MemberRole.Parent))
 
+    /**
+     * May restore one of the note's versions (design 8.5): its owner while it is private, anyone with edit
+     * once it is shared.
+     */
+    fun canRestore(
+        ownerId: String,
+        shared: Boolean,
+    ): Boolean = canEdit && memberId != null && (shared || ownerId == memberId)
+
     fun canShare(note: NoteDetails): Boolean = canShare(note.ownerId)
+
+    fun canRestore(note: NoteDetails): Boolean = canRestore(note.ownerId, note.shared)
 
     fun canDelete(note: NoteDetails): Boolean = canDelete(note.ownerId, note.shared)
 

@@ -1,9 +1,15 @@
 package com.nothomealone.notes.data
 
 import com.nothomealone.api.apis.DefaultApi
+import com.nothomealone.api.models.AddChecklistItemRequest
+import com.nothomealone.api.models.ChangeChecklistItemRequest
+import com.nothomealone.api.models.CreateNoteRequest
+import com.nothomealone.api.models.CreateNoteRequestChecklistInner
 import com.nothomealone.api.models.FileNoteRequest
 import com.nothomealone.api.models.MakeNoteFolderRequest
+import com.nothomealone.api.models.MoveChecklistItemRequest
 import com.nothomealone.api.models.RecolourNoteRequest
+import com.nothomealone.api.models.SaveNoteRequest
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
@@ -77,6 +83,84 @@ interface NotesRepository {
 
     /** Deletes a folder of the member's; its notes move to No folder. */
     suspend fun deleteFolder(folderId: String)
+
+    /**
+     * Makes a private note owned by the member, in No folder, with [checklist]'s items in their order; its
+     * version 1 holds them all.
+     */
+    suspend fun createNote(
+        title: String,
+        text: String,
+        checklist: List<NewChecklistItem> = emptyList(),
+    ): Note
+
+    /**
+     * Saves the note's title and text, from [baseVersion], the version the member's edit started from
+     * (docs/notes/decisions/0003). The answer becomes the note's own. A save refused as saved since
+     * ([isNoteSavedSince]) loads the note again first, so the editor can show the newer version.
+     */
+    suspend fun saveNote(
+        noteId: String,
+        title: String,
+        text: String,
+        baseVersion: Int,
+    ): Note
+
+    /** The note's checklist items, in their order. */
+    fun checklist(noteId: String): Flow<LoadState<List<ChecklistItem>>>
+
+    suspend fun refreshChecklist(noteId: String)
+
+    /** Adds an item after [afterItemId], or last when null. */
+    suspend fun addChecklistItem(
+        noteId: String,
+        text: String,
+        indent: Int,
+        afterItemId: String?,
+    ): ChecklistItem
+
+    /** Changes an item's text, its indent or both; null leaves either as it is. */
+    suspend fun changeChecklistItem(
+        noteId: String,
+        itemId: String,
+        text: String? = null,
+        indent: Int? = null,
+    )
+
+    suspend fun tickChecklistItem(
+        noteId: String,
+        itemId: String,
+        ticked: Boolean,
+    )
+
+    /** Moves an item after [afterItemId], or first when null. */
+    suspend fun moveChecklistItem(
+        noteId: String,
+        itemId: String,
+        afterItemId: String?,
+    )
+
+    suspend fun deleteChecklistItem(
+        noteId: String,
+        itemId: String,
+    )
+
+    /** The note's last 20 versions, newest first. */
+    fun versions(noteId: String): Flow<LoadState<List<NoteVersionSummary>>>
+
+    suspend fun refreshVersions(noteId: String)
+
+    /** One version, whole; one dropped from the history since fails as not found ([isNoteNotFound]). */
+    fun version(
+        noteId: String,
+        versionId: String,
+    ): Flow<LoadState<NoteVersion>>
+
+    /** Restores a version, adding a new one; the note's checklist and history load again. */
+    suspend fun restoreNoteVersion(
+        noteId: String,
+        versionId: String,
+    ): Note
 }
 
 /** Notes' QueryCache keys; every one is under the module's key, so switching it off loads them all again. */
@@ -98,11 +182,31 @@ object NotesQueries {
             NotesPlace.Archive -> "$NOTES/archive"
         }
 
+    /** Every note's checklist, whatever the note; [checklist] names one. */
+    const val CHECKLIST = "$ROOT/checklist"
+
+    /** Every note's history and its versions, whatever the note; [versions] and [version] name them. */
+    const val VERSIONS = "$ROOT/versions"
+
     fun note(noteId: String): String = "$NOTE/$noteId"
+
+    fun checklist(noteId: String): String = "$CHECKLIST/$noteId"
+
+    fun versions(noteId: String): String = "$VERSIONS/$noteId"
+
+    fun version(
+        noteId: String,
+        versionId: String,
+    ): String = "${versions(noteId)}/$versionId"
 }
 
 /** Whether a note's load failed as the server's not found: deleted, private to another member, or never there. */
 fun isNoteNotFound(cause: Exception): Boolean = (cause as? ApiProblemException)?.problem?.status == HttpStatusCode.NotFound.value
+
+/** Whether a save was refused because someone saved the note since its edit started (decisions/0003). */
+fun isNoteSavedSince(cause: Throwable): Boolean = (cause as? ApiProblemException)?.problem?.type == NOTE_SAVED_SINCE_PROBLEM
+
+private const val NOTE_SAVED_SINCE_PROBLEM = "/problems/note-saved-since"
 
 class ApiNotesRepository(
     private val queryCache: QueryCache,
@@ -207,6 +311,146 @@ class ApiNotesRepository(
     override suspend fun deleteFolder(folderId: String) {
         signedInApi.api().deleteNoteFolder(folderId)
         invalidateNotesAndFolders()
+    }
+
+    override suspend fun createNote(
+        title: String,
+        text: String,
+        checklist: List<NewChecklistItem>,
+    ): Note {
+        val request =
+            CreateNoteRequest(
+                title = title,
+                text = text,
+                checklist = checklist.takeIf { it.isNotEmpty() }?.map { CreateNoteRequestChecklistInner(it.text, it.indent) },
+            )
+        return changed(api().createNote(request).body().toNote())
+    }
+
+    override suspend fun saveNote(
+        noteId: String,
+        title: String,
+        text: String,
+        baseVersion: Int,
+    ): Note {
+        val saved =
+            try {
+                api().saveNote(noteId, SaveNoteRequest(title, text, baseVersion)).body().toNote()
+            } catch (cause: ApiProblemException) {
+                if (isNoteSavedSince(cause)) queryCache.refresh(NotesQueries.note(noteId))
+                throw cause
+            }
+        // A save may make a version, or fold into the last one.
+        queryCache.invalidate(NotesQueries.versions(noteId))
+        return changed(saved)
+    }
+
+    override fun checklist(noteId: String): Flow<LoadState<List<ChecklistItem>>> =
+        queryCache.observe(NotesQueries.checklist(noteId)) {
+            api()
+                .listChecklistItems(noteId)
+                .body()
+                .items
+                .sortedBy { it.position }
+                .map { it.toChecklistItem() }
+        }
+
+    override suspend fun refreshChecklist(noteId: String) = queryCache.refresh(NotesQueries.checklist(noteId))
+
+    override suspend fun addChecklistItem(
+        noteId: String,
+        text: String,
+        indent: Int,
+        afterItemId: String?,
+    ): ChecklistItem {
+        // Left out, afterItemId puts the item last; the generated request leaves out a null.
+        val added = api().addChecklistItem(noteId, AddChecklistItemRequest(text, indent, afterItemId)).body()
+        checklistChanged(noteId)
+        return ChecklistItem(
+            id = added.id ?: error("The server answered a checklist item with no id"),
+            noteId = added.noteId,
+            text = added.text,
+            indent = added.indent,
+            tickedBy = added.tickedBy,
+        )
+    }
+
+    override suspend fun changeChecklistItem(
+        noteId: String,
+        itemId: String,
+        text: String?,
+        indent: Int?,
+    ) {
+        api().changeChecklistItem(itemId, ChangeChecklistItemRequest(text, indent))
+        checklistChanged(noteId)
+    }
+
+    override suspend fun tickChecklistItem(
+        noteId: String,
+        itemId: String,
+        ticked: Boolean,
+    ) {
+        if (ticked) api().tickChecklistItem(itemId) else api().untickChecklistItem(itemId)
+        checklistChanged(noteId)
+    }
+
+    override suspend fun moveChecklistItem(
+        noteId: String,
+        itemId: String,
+        afterItemId: String?,
+    ) {
+        api().moveChecklistItem(itemId, MoveChecklistItemRequest(afterItemId))
+        checklistChanged(noteId)
+    }
+
+    override suspend fun deleteChecklistItem(
+        noteId: String,
+        itemId: String,
+    ) {
+        api().deleteChecklistItem(itemId)
+        checklistChanged(noteId)
+    }
+
+    override fun versions(noteId: String): Flow<LoadState<List<NoteVersionSummary>>> =
+        queryCache.observe(NotesQueries.versions(noteId)) {
+            api()
+                .listNoteVersions(noteId)
+                .body()
+                .versions
+                .map { it.toNoteVersionSummary() }
+        }
+
+    override suspend fun refreshVersions(noteId: String) = queryCache.refresh(NotesQueries.versions(noteId))
+
+    override fun version(
+        noteId: String,
+        versionId: String,
+    ): Flow<LoadState<NoteVersion>> =
+        queryCache.observe(NotesQueries.version(noteId, versionId)) {
+            api().getNoteVersion(noteId, versionId).body().toNoteVersion()
+        }
+
+    override suspend fun restoreNoteVersion(
+        noteId: String,
+        versionId: String,
+    ): Note {
+        val restored =
+            try {
+                api().restoreNoteVersion(noteId, versionId).body().toNote()
+            } catch (cause: ApiProblemException) {
+                // A version dropped since: the history no longer lists it.
+                if (isNoteNotFound(cause)) queryCache.invalidate(NotesQueries.versions(noteId))
+                throw cause
+            }
+        queryCache.invalidate(NotesQueries.checklist(noteId))
+        queryCache.invalidate(NotesQueries.versions(noteId))
+        return changed(restored)
+    }
+
+    /** The checklist, and the lists, whose cards count its items. */
+    private fun checklistChanged(noteId: String) {
+        queryCache.invalidate(NotesQueries.checklist(noteId))
+        queryCache.invalidate(NotesQueries.NOTES)
     }
 
     /** Keeps the server's answer as the note's own, and loads the lists again, whose cards and counts it changes. */

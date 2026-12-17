@@ -2491,6 +2491,7 @@
   <string name="notes_conflict_keep_mine">Zachowaj moją jako nową notatkę</string>
   <string name="notes_conflict_save_mine">Zapisz moją wersję</string>
   <string name="notes_conflict_saved_by">Zapisał(a) %1$s w trakcie Twojej edycji</string>
+  <string name="notes_conflict_their_version">Wersja: %1$s</string>
   <string name="notes_conflict_title">Notatkę zapisano w trakcie Twojej edycji</string>
   <string name="notes_delete_action">Usuń notatkę</string>
   <string name="notes_delete_body">Usunięcie jest ostateczne: notatka i jej historia nie trafiają do kosza i nie da się ich przywrócić.</string>
@@ -2499,6 +2500,9 @@
   <string name="notes_delete_confirm">Usuń notatkę</string>
   <string name="notes_delete_failed">Nie udało się usunąć notatki. Spróbuj ponownie.</string>
   <string name="notes_delete_title">Usunąć notatkę %1$s?</string>
+  <string name="notes_editor_redo">Ponów</string>
+  <string name="notes_editor_saving">Zapisywanie…</string>
+  <string name="notes_editor_undo">Cofnij</string>
   <string name="notes_filing_archive">Archiwizuj</string>
   <string name="notes_filing_archive_view">Archiwum</string>
   <string name="notes_filing_archived">Zarchiwizowano notatkę %1$s.</string>

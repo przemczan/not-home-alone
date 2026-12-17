@@ -96,6 +96,11 @@
     "madeBy": "Utworzył(a) {{name}}, {{date}}",
     "madeByYou": "Utworzona przez Ciebie, {{date}}"
   },
+  "editor": {
+    "saving": "Zapisywanie…",
+    "undo": "Cofnij",
+    "redo": "Ponów"
+  },
   "share": {
     "label": "Udostępnij rodzinie",
     "privateHint": "Tylko Ty widzisz tę notatkę.",
@@ -198,7 +203,8 @@
     "hint": "Twoje zmiany są nadal w edytorze. Wybierz, co zachować.",
     "saveMine": "Zapisz moją wersję",
     "keepMine": "Zachowaj moją jako nową notatkę",
-    "discardMine": "Odrzuć moją wersję"
+    "discardMine": "Odrzuć moją wersję",
+    "theirVersion": "Wersja: {{name}}"
   },
   "history": {
     "open": "Historia",
