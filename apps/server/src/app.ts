@@ -47,6 +47,7 @@ import {
 } from "./platform/http/api-version-lifecycle.ts";
 import { SessionEndedHook } from "./platform/http/caller.ts";
 import { frameworkErrorHandler, registerErrorHandler } from "./platform/http/error-handler.ts";
+import { registerJsonBodyParser } from "./platform/http/json-body.ts";
 import { registerNotFound } from "./platform/http/not-found.ts";
 import { createPlatformHandlers, loadOpenApiFile } from "./platform/http/platform-routes.ts";
 import { registerRequestContext } from "./platform/http/request-context.ts";
@@ -233,6 +234,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   app.setSerializerCompiler(serializerCompiler);
   // Only JSON bodies parse; any other media type is a 415.
   app.removeContentTypeParser("text/plain");
+  registerJsonBodyParser(app);
   registerErrorHandler(app);
 
   await registerSecurityHeaders(app);

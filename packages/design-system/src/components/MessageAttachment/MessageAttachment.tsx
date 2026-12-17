@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { cn } from "../../lib/cn.ts";
 import { interactive } from "../../lib/interactive.ts";
 import { formatBytes } from "../../lib/formatBytes.ts";
+import { toCssLength } from "../../lib/toCssLength.ts";
 import { Icon, type IconName } from "../Icon/index.ts";
 
 /** How a file shows: an image with a thumbnail is a button, video and audio play in the page; any other file is a chip. */
@@ -50,6 +51,25 @@ export interface MessageAttachmentProps {
 
 /** How many characters of the end of a long name stay whole, the extension among them. */
 const KEPT_END = 8;
+
+/** The tallest an image shows in a bubble, in px: its box is never wider than this height allows. */
+const IMAGE_MAX_HEIGHT = 320;
+
+/**
+ * An image's box, by its shape, so it is sized before it loads: no wider than its own width, nor
+ * than `IMAGE_MAX_HEIGHT` tall; a narrower bubble (`max-w-full`) shrinks it whole. None for an
+ * image of unknown size, whose box is only capped at `max-h-80`.
+ */
+function imageBox(
+  width: number | null | undefined,
+  height: number | null | undefined,
+): { readonly width: string; readonly ratio: string } | undefined {
+  if (width == null || height == null || width <= 0 || height <= 0) return undefined;
+  return {
+    width: toCssLength(Math.min(width, (IMAGE_MAX_HEIGHT * width) / height)),
+    ratio: `${String(width)} / ${String(height)}`,
+  };
+}
 
 /** The icon of a file's type, by its kind and media type. */
 function iconOf(kind: MessageAttachmentKind, mediaType: string | undefined): IconName {
@@ -142,7 +162,8 @@ function FileChip({
  * A file in a chat message, for a MessageBubble's `attachments`. A video plays in the page, no
  * wider than the bubble, and an audio file in a player, each with a Download link under it; one
  * the browser can't play falls back to the chip, saying so. An image with a `thumbnailUrl` shows
- * it inline as a button that calls `onOpen`; a video's `displayUrl` is its poster. Any other file,
+ * it inline as a button that calls `onOpen`, its box sized by its `width` and `height` to its shape,
+ * at most 320px tall and no wider than the bubble; a video's `displayUrl` is its poster. Any other file,
  * an image without a thumbnail too, is a chip: its type's icon, its name truncated in the middle, its size, and a link that downloads it by
  * its name.
  *
@@ -167,6 +188,7 @@ export function MessageAttachment({
   const [unplayable, setUnplayable] = useState(false);
   const playable = kind === "video" || kind === "audio";
   if (kind === "image" && thumbnailUrl != null && onOpen !== undefined) {
+    const box = imageBox(width, height);
     return (
       <button
         type="button"
@@ -186,7 +208,13 @@ export function MessageAttachment({
           height={height ?? undefined}
           loading="lazy"
           decoding="async"
-          className="block h-auto max-h-80 max-w-full rounded-lg object-contain"
+          style={{ "--nha-image-w": box?.width, "--nha-image-ratio": box?.ratio }}
+          className={cn(
+            "block h-auto max-w-full rounded-lg",
+            box === undefined
+              ? "max-h-80 object-contain"
+              : "aspect-(--nha-image-ratio) w-(--nha-image-w)",
+          )}
         />
       </button>
     );

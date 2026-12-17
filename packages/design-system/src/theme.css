@@ -158,6 +158,7 @@
   --shadow-md: var(--nha-shadow-md);
   --shadow-lg: var(--nha-shadow-lg);
   --shadow-halo: var(--nha-shadow-halo);
+  --blur-overlay: var(--nha-overlay-blur);
   --font-weight-normal: var(--nha-weight-regular);
   --font-weight-medium: var(--nha-weight-medium);
   --font-weight-semibold: var(--nha-weight-semibold);

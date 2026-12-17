@@ -379,7 +379,6 @@ function EditableNote({
           primaryLabel={t("note.save")}
           form={formId}
           saving={save.isPending}
-          width="wide"
           replacesBottomBar={false}
         />
       ) : null}

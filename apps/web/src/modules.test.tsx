@@ -114,9 +114,11 @@ describe("Settings › Modules", () => {
     const { user } = renderApp("/", [fixtureSurface]);
 
     const nav = await screen.findByRole("navigation", { name: "Main" });
-    // With four modules or fewer there is no More sheet, so Settings is in the avatar menu.
-    await user.click(screen.getByRole("button", { name: "Account: Anna" }));
-    await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+    // On a phone Settings is in the More sheet.
+    await user.click(within(nav).getByRole("button", { name: "More" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "More" })).getByRole("link", { name: "Settings" }),
+    );
 
     const list = await screen.findByRole("list", { name: "Modules" });
     const fixtureSwitch = within(list).getByRole("switch", { name: "Fixture notes" });
@@ -180,9 +182,11 @@ describe("Settings › Modules", () => {
     expect(await screen.findByRole("heading", { name: "Not available" })).toBeVisible();
     expect(screen.getByText("This isn't open to you")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Open Modules" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: /^Account: / }));
-    expect(screen.getByRole("menuitem", { name: "Members" })).toBeVisible();
-    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    await user.click(within(nav).getByRole("button", { name: "More" }));
+    const sheet = screen.getByRole("dialog", { name: "More" });
+    expect(within(sheet).getByRole("link", { name: "Members" })).toBeVisible();
+    expect(within(sheet).queryByRole("link", { name: "Settings" })).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
     expect(calls.some((call) => call.method === "PUT")).toBe(false);
   });

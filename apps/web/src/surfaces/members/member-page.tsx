@@ -49,7 +49,7 @@ export function MemberPage({
 
   if (members.isError) {
     return (
-      <PageLayout width="narrow">
+      <PageLayout>
         {backLink}
         <ErrorState
           title={t("members.loadFailed")}
@@ -65,7 +65,7 @@ export function MemberPage({
   }
   if (!members.isSuccess || viewer === undefined) {
     return (
-      <PageLayout width="narrow">
+      <PageLayout>
         {backLink}
         <Card padding="none">
           <LoadingState label={t("members.loading")} />
@@ -79,7 +79,7 @@ export function MemberPage({
   );
   if (member === undefined) {
     return (
-      <PageLayout width="narrow">
+      <PageLayout>
         {backLink}
         <Alert tone="danger">{t("member.notFound")}</Alert>
       </PageLayout>
@@ -117,7 +117,7 @@ function MemberDetails({
   const self = viewer.id === member.id;
 
   return (
-    <PageLayout width="narrow">
+    <PageLayout>
       <PageHeader
         back={backLink}
         leading={

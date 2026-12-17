@@ -550,6 +550,20 @@ describe("DELETE /api/v1/account", () => {
     expectProblem(await leave(otherAdmin), 409, problemTypes.lastAdmin);
     expect(removedEntries()).toHaveLength(1);
   });
+
+  it("refuses the last enabled admin while another admin is disabled", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const otherAdmin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const disabled = await send("PUT", `/api/v1/members/${otherAdmin.member.id}/disabled`, {
+      cookie: admin.cookie,
+      payload: { disabled: true },
+    });
+    expect(disabled.statusCode, disabled.body).toBe(200);
+
+    expectProblem(await leave(admin), 409, problemTypes.lastAdmin);
+    expect(await signedIn(admin.cookie)).toBe(true);
+    expect(removedEntries()).toEqual([]);
+  });
 });
 
 /** What the modules' member-removed handlers saw, in the order they ran. */

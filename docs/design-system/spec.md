@@ -73,7 +73,8 @@ not-unreachable's, unchanged ([0001](decisions/0001-ember-accent.md),
   gap; one flush with a bordered parent, the radius minus 1px.
 - **Elevation:** `shadow-xs` buttons and fields, `shadow-sm` cards,
   `shadow-md` menus, toasts and a clickable card's hover, `shadow-lg` dialogs
-  and sheets. The overlay is `--nha-overlay`.
+  and sheets. The overlay is `--nha-overlay` over the page blurred by
+  `--nha-overlay-blur` (8px, `backdrop-blur-overlay`).
 - **Motion:** durations `instant` 80, `fast` 120, `base` 200, `slow` 280 and
   `exit` 150ms; easings `ease-out` (entrances), `ease-in` (exits),
   `ease-in-out` and `ease-sheet`; `press-scale` 0.97. Motion's springs:
@@ -155,8 +156,10 @@ Every screen uses one layout, and its header never moves
   - Error: an `Alert` saying what failed and what to do, and "Try again".
 - **Components:**
   - `PageLayout` frames every page: its `header` and the content groups,
-    16px apart. `width="narrow"` (`content-narrow`, 720px) for forms and
-    settings, `wide` (`content-max`) for the rest, and `fill` for split views
+    16px apart. `wide` (`content-max`), the default, for every page and
+    its forms ([0016](decisions/0016-one-page-width.md)), `width="narrow"`
+    (`content-narrow`, 720px) only for a short message page such as an
+    error or "not allowed", and `fill` for split views
     such as Chat, full height with no page padding. A page about one thing,
     such as a task, may put its facts in a side column from 1024px:
     `lg:grid-cols-with-aside`, the content beside a `--nha-aside-width`
@@ -321,11 +324,14 @@ One pattern for every form
 ## Navigation
 
 - **Phone:** a bottom bar with **Today, Shopping, Calendar, Chat, More**.
-  More opens a bottom sheet with **Tasks, Notes, Settings**
+  More opens a bottom sheet with **Tasks, Notes, Members, Settings**
   ([0008](decisions/0008-phone-navigation.md)).
-- Switched-off modules leave the bar and the sheet. With four or fewer
-  modules on, the bar holds Today and every module, More goes, and Settings
-  opens from the avatar menu.
+- Switched-off modules leave the bar and the sheet. The bar holds Today and
+  the first three modules on; More is always there, as Members (and Settings,
+  for an admin) are only in its sheet on a phone.
+- The avatar menu holds the member's own pages (Profile, Sign-in methods,
+  Notifications, Sign-ins, Sessions), the theme and Sign out; never Members
+  or Settings.
 - Each tab has an icon and a label; the active tab is in Ember (`--nha-indicator`); unread
   counts show as a badge, "99+" above 99, as the bell's.
 - **From 768px:** a side bar with every destination.
@@ -466,7 +472,10 @@ One pattern for every form
 - **`MentionText`** shows text with its mentions as accent-tinted `@Name`
   marks, the viewer's own stronger, never in a member colour.
   **`MentionTextarea`** is the textarea that offers members after `@`;
-  `MentionInput` is built on it, and the chat composer uses it.
+  `MentionInput` is built on it, and the chat composer uses it. Its list opens
+  under the field by default; `listPlacement="above"` opens it above, as the
+  chat composer at the foot of the screen does, so the page never scrolls to
+  show it. Comments in Tasks and Calendar keep it under.
 - **Composer:** a `Textarea` limited to 4,000 characters and a send
   `IconButton` with the `send` icon. Enter sends; Shift+Enter starts a new
   line. It is hidden for a member who may not post. A closed direct message
@@ -479,9 +488,12 @@ One pattern for every form
   `file`), `thumbnailUrl`, `displayUrl`, `width`, `height`, `onOpen` and
   `labels`.
   - **Image:** with a `thumbnailUrl` and `onOpen`, the thumbnail inline as a
-    button named "Open <name>", lazy-loaded, its `width` and `height` keeping
-    its box's shape before it loads, at most `max-h-80`; a press calls
-    `onOpen`. Without a thumbnail it is a file chip.
+    button named "Open <name>", lazy-loaded. Its `width` and `height` size its
+    box to the image's shape before it loads: at most 320px tall, so no wider
+    than 320px × width ÷ height nor than its own width, and a narrower bubble
+    shrinks it whole (`max-w-full`), never letterboxed. An image of unknown
+    size is capped at `max-h-80`. A press calls `onOpen`. Without a thumbnail
+    it is a file chip.
   - **File chip** (`file`, and an image without a thumbnail): the type's icon,
     the name truncated in the middle so the extension stays, the size, and a
     link that downloads it by its name.

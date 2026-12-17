@@ -141,20 +141,25 @@ describe("the theme picker", () => {
 });
 
 describe("the bottom bar", () => {
-  it("holds Today and every module with four or fewer, and Settings is in the avatar menu", async () => {
-    const four = fiveSurfaces.slice(0, 4);
-    signedInWith(four);
-    const { user } = renderApp("/", four);
+  it("holds Today and every module with three or fewer, and Members and Settings in More", async () => {
+    const three = fiveSurfaces.slice(0, 3);
+    signedInWith(three);
+    const { user } = renderApp("/", three);
 
     const nav = await screen.findByRole("navigation", { name: "Main" });
     await waitFor(() => {
-      expect(linkNames(nav)).toEqual(["Today", "One", "Two", "Three", "Four"]);
+      expect(linkNames(nav)).toEqual(["Today", "One", "Two", "Three"]);
     });
-    expect(within(nav).queryByRole("button", { name: "More" })).toBeNull();
+
+    await user.click(within(nav).getByRole("button", { name: "More" }));
+    const sheet = screen.getByRole("dialog", { name: "More" });
+    expect(linkNames(sheet)).toEqual(["Members", "Settings"]);
+    await user.click(within(sheet).getByRole("link", { name: "Settings" }));
+    expect(await screen.findByRole("list", { name: "Modules" })).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Account: Anna" }));
-    await user.click(screen.getByRole("menuitem", { name: "Settings" }));
-    expect(await screen.findByRole("list", { name: "Modules" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Members" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
   });
 
   it("marks the active tab", async () => {
@@ -174,7 +179,7 @@ describe("the bottom bar", () => {
     expect(within(nav).getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current");
   });
 
-  it("puts the rest and Settings in the More sheet past four modules, which closes on a choice", async () => {
+  it("puts the rest, Members and Settings in the More sheet, which closes on a choice", async () => {
     signedInWith(fiveSurfaces);
     const { user } = renderApp("/", fiveSurfaces);
 
@@ -185,16 +190,12 @@ describe("the bottom bar", () => {
 
     await user.click(within(nav).getByRole("button", { name: "More" }));
     const sheet = screen.getByRole("dialog", { name: "More" });
-    expect(linkNames(sheet)).toEqual(["Four", "Five", "Settings"]);
+    expect(linkNames(sheet)).toEqual(["Four", "Five", "Members", "Settings"]);
 
     await user.click(within(sheet).getByRole("link", { name: "Five" }));
 
     expect(await screen.findByRole("heading", { name: "Five page" })).toBeVisible();
     expect(screen.queryByRole("dialog", { name: "More" })).toBeNull();
-
-    await user.click(screen.getByRole("button", { name: "Account: Anna" }));
-    expect(screen.getByRole("menuitem", { name: "Members" })).toBeVisible();
-    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
   });
 
   it("leaves out a module the member has none on", async () => {
@@ -213,7 +214,7 @@ describe("the bottom bar", () => {
 
     const nav = await screen.findByRole("navigation", { name: "Main" });
     await waitFor(() => {
-      expect(linkNames(nav)).toEqual(["Today", "One", "Three", "Four", "Five"]);
+      expect(linkNames(nav)).toEqual(["Today", "One", "Three", "Four"]);
     });
   });
 

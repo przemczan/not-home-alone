@@ -208,8 +208,14 @@ describe("an admin without a second factor", () => {
     expect(screen.queryByLabelText(/^Family name/)).toBeNull();
     expect(screen.getAllByRole("link", { name: "Add a passkey or app" })).toHaveLength(1);
 
-    await user.click(await screen.findByRole("button", { name: "Account: Anna" }));
-    expect(screen.getByRole("menuitem", { name: "Settings" })).toBeVisible();
+    await user.click(
+      within(await screen.findByRole("navigation", { name: "Main" })).getByRole("button", {
+        name: "More",
+      }),
+    );
+    expect(
+      within(screen.getByRole("dialog", { name: "More" })).getByRole("link", { name: "Settings" }),
+    ).toBeVisible();
   });
 
   it("sees no banner once they have one", async () => {

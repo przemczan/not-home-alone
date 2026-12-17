@@ -229,7 +229,7 @@ function SignedInFrame({
   const unreadCounts = useUnreadCounts(navigation.sideBar);
   // One main navigation at a time: two would give screen readers two "Main" landmarks.
   const wide = useMediaQuery(SIDE_BAR_QUERY);
-  const account = { member, settingsInAccountMenu: navigation.settingsInAccountMenu, theme };
+  const account = { member, theme };
 
   return (
     <>
@@ -243,10 +243,12 @@ function SignedInFrame({
             unreadCounts={unreadCounts}
           />
         )}
-        {/* PageLayout sets the page's width; a page that fills the height grows in this column. */}
+        {/* PageLayout sets the page's width; a page that fills the height grows in this column.
+            Relative, so nothing absolute in a page (a screen-reader-only status) escapes the
+            scrolling area and makes the window scroll past the frame. */}
         <main
           className={cn(
-            "flex min-w-0 flex-1 flex-col pr-safe pl-safe md:overflow-y-auto md:pb-0",
+            "relative flex min-w-0 flex-1 flex-col pr-safe pl-safe md:overflow-y-auto md:pb-0",
             fullScreenOnPhone ? "min-h-0 pb-safe" : !ownFooterOnPhone && "pb-safe-bottom-bar",
           )}
         >

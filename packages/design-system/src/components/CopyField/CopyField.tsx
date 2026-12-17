@@ -87,7 +87,9 @@ export function CopyField({
   return (
     <fieldset
       aria-labelledby={label != null ? labelId : undefined}
-      className={cn("m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0", className)}
+      // Relative, so the screen-reader-only outcome (absolute) stays inside the field, not far
+      // below a page whose scrolling area has no positioned ancestor.
+      className={cn("relative m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0", className)}
     >
       {label != null && (
         <span id={labelId} className="type-label text-foreground">

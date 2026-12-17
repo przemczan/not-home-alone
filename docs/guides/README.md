@@ -1,8 +1,8 @@
 # Guides
 
 Step-by-step guides for a family that runs NotHomeAlone on its own server:
-installing it, keeping it up to date and backed up, and reaching it from
-outside the home.
+installing it, keeping it up to date and backed up, reaching it from outside
+the home, and letting a locked-out admin back in.
 
 ## Which install to choose
 
@@ -35,6 +35,7 @@ passkeys work only at that address.
 - [backups-and-restore.md](backups-and-restore.md): the daily snapshots, a copy off the server, restoring, and moving to a new server.
 - [reach-it-with-a-domain-caddy.md](reach-it-with-a-domain-caddy.md): HTTPS at your own domain with Caddy, or with your own proxy.
 - [reach-it-with-tailscale.md](reach-it-with-tailscale.md): HTTPS without a domain, with `tailscale serve`.
+- [regain-access.md](regain-access.md): let a locked-out admin back in from the server's shell, with `reset-admin`.
 
 ## Reference
 

@@ -121,7 +121,8 @@ attachment. A copy is WebP the server made, so it may be inline; the other
 headers are the files route's.
 
 **Web.** `MessageAttachment` shows an image's thumbnail inline, as a button
-"Open <name>", and a video's display copy as its poster. The design-system
+"Open <name>", its box sized to the image's shape (at most 320px tall, no wider
+than the bubble), and a video's display copy as its poster. The design-system
 `ImageViewer`, on `Dialog`, shows the display copy with the name, "Download
 original" and Close. The strings are in `chat.json` › `files`, in English and
 Polish.

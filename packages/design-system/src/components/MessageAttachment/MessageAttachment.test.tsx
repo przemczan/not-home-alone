@@ -70,6 +70,58 @@ describe("MessageAttachment", () => {
     expect(onOpen).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    // A landscape photo: 320px tall at its shape, 4/3 of that wide.
+    [4000, 3000, "426.6666666666667px"],
+    // A portrait one: much narrower than the bubble, so it is no wide dark box.
+    [3000, 4000, "240px"],
+    // A panorama: wider than any bubble, which shrinks it whole (max-w-full).
+    [8000, 1000, "2560px"],
+    // A small image keeps its own width.
+    [200, 100, "200px"],
+  ])("sizes a %ix%i image's box by its shape, at most 320px tall", (width, height, boxWidth) => {
+    const { container } = render(
+      <MessageAttachment
+        name="cat.jpg"
+        url={url}
+        size={2_000_000}
+        kind="image"
+        thumbnailUrl="/thumb.webp"
+        width={width}
+        height={height}
+        onOpen={() => undefined}
+      />,
+    );
+    const image = container.querySelector("img");
+    if (image === null) throw new Error("Expected an image.");
+    expect(image.style.getPropertyValue("--nha-image-w")).toBe(boxWidth);
+    expect(image.style.getPropertyValue("--nha-image-ratio")).toBe(
+      `${String(width)} / ${String(height)}`,
+    );
+    expect(image.classList).toContain("w-(--nha-image-w)");
+    expect(image.classList).toContain("aspect-(--nha-image-ratio)");
+    expect(image.classList).toContain("max-w-full");
+    expect(image.classList).not.toContain("object-contain");
+  });
+
+  it("caps an image of unknown size at 320px tall instead", () => {
+    const { container } = render(
+      <MessageAttachment
+        name="cat.jpg"
+        url={url}
+        size={2_000_000}
+        kind="image"
+        thumbnailUrl="/thumb.webp"
+        onOpen={() => undefined}
+      />,
+    );
+    const image = container.querySelector("img");
+    if (image === null) throw new Error("Expected an image.");
+    expect(image.hasAttribute("style")).toBe(false);
+    expect(image.classList).toContain("max-h-80");
+    expect(image.classList).toContain("max-w-full");
+  });
+
   it("shows an image without a thumbnail as a chip", () => {
     const { container } = render(
       <MessageAttachment

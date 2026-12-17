@@ -88,6 +88,13 @@ describe("Drawer", () => {
     expect(screen.getByText("Copy JSON").closest("footer")).not.toBeNull();
   });
 
+  it("blurs the page behind its overlay by the overlay-blur token", () => {
+    render(<Drawer title="History" onClose={() => undefined} />);
+    expect(document.body.querySelector("[data-vaul-overlay]")?.classList).toContain(
+      "backdrop-blur-overlay",
+    );
+  });
+
   it("has no aria-describedby without a description", () => {
     render(<Drawer title="History" onClose={() => undefined} />);
     expect(named("History").hasAttribute("aria-describedby")).toBe(false);

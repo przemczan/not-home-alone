@@ -979,6 +979,29 @@ describe("deleting a list", () => {
     expect(await created(call(family, child, calls.listLists()), 200)).toEqual({ lists: [] });
   });
 
+  it("lets an admin delete their own list with items ticked, unticked, pinned and in the history", async () => {
+    const family = await shoppingFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const list = await created<ShoppingList>(call(family, admin, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(call(family, admin, calls.addItem(list.id, "milk")));
+    const eggs = await created<ShoppingItem>(call(family, admin, calls.addItem(list.id, "eggs")));
+    await created(call(family, admin, calls.tick(milk.id, randomUUID())), 200);
+    await created(call(family, admin, calls.tick(eggs.id, randomUUID())), 200);
+    await created(call(family, admin, calls.untick(eggs.id, randomUUID())), 200);
+    await created(call(family, admin, calls.pin(list.id)), 200);
+    await created(call(family, admin, calls.star("milk")), 200);
+
+    expect((await call(family, admin, calls.deleteList(list.id))).statusCode).toBe(204);
+    expectProblem(await call(family, admin, calls.getList(list.id)), 404, problemTypes.notFound);
+    expect(await created(call(family, admin, calls.listLists()), 200)).toEqual({ lists: [] });
+    // The family's history and favourites outlive the list they were bought from.
+    const suggestions = await created<{ readonly suggestions: readonly { name: string }[] }>(
+      call(family, admin, calls.suggestions()),
+      200,
+    );
+    expect(suggestions.suggestions.map((each) => each.name)).toContain("milk");
+  });
+
   it("refuses a Child deleting another member's list as forbidden", async () => {
     const family = await shoppingFamily();
     const parent = await family.makeSignedInMember({ role: "parent" });
@@ -994,6 +1017,46 @@ describe("deleting a list", () => {
       list,
     });
     expect(family.published.map((each) => each.event.type)).toEqual([listCreatedEvent.type]);
+  });
+});
+
+/** A change as the mobile app's generated client sent one: `Content-Type: application/json`, no bytes. */
+function asJson(request: Call): Call {
+  return { ...request, headers: { ...request.headers, "content-type": "application/json" } };
+}
+
+describe("a change with no body sent as JSON", () => {
+  it("ticks, unticks, pins, archives, restores and deletes a list as with no media type", async () => {
+    const family = await shoppingFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const list = await created<ShoppingList>(call(family, admin, calls.createList("Shop")));
+    const milk = await created<ShoppingItem>(call(family, admin, calls.addItem(list.id, "milk")));
+
+    const ticked = await created<ShoppingItem>(
+      call(family, admin, asJson(calls.tick(milk.id, randomUUID()))),
+      200,
+    );
+    expect(ticked.boughtBy).toBe(admin.member.id);
+    const unticked = await created<ShoppingItem>(
+      call(family, admin, asJson(calls.untick(milk.id, randomUUID()))),
+      200,
+    );
+    expect(unticked).toEqual(milk);
+    await created(call(family, admin, asJson(calls.tick(milk.id))), 200);
+    await created(call(family, admin, asJson(calls.pin(list.id))), 200);
+    await created(call(family, admin, asJson(calls.archive(list.id))), 200);
+    await created(call(family, admin, asJson(calls.restore(list.id))), 200);
+    expect((await call(family, admin, asJson(calls.deleteList(list.id)))).statusCode).toBe(204);
+    expectProblem(await call(family, admin, calls.getList(list.id)), 404, problemTypes.notFound);
+  });
+
+  it("still refuses a route that needs a body", async () => {
+    const family = await shoppingFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const list = await created<ShoppingList>(call(family, admin, calls.createList("Shop")));
+
+    const rename = asJson({ method: "PATCH", url: `/api/v1/shopping-list/lists/${list.id}` });
+    expectProblem(await call(family, admin, rename), 400, problemTypes.validationFailed);
   });
 });
 

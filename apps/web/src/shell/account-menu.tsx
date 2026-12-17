@@ -16,14 +16,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOutboxCount } from "../api/offline/outbox.ts";
 import { useSignOut } from "../api/session.ts";
-import { membersDestination, settingsDestination } from "./navigation.ts";
 import { useLeaveSignedOut } from "./use-leave-signed-out.ts";
 
 /** The signed-in member's account, which the avatar menu is for. */
 export interface MemberAccount {
   readonly member: SignedInMember;
-  /** Whether Settings opens from the avatar menu (navigation.ts). */
-  readonly settingsInAccountMenu: boolean;
   readonly theme: UseThemeResult;
 }
 
@@ -38,7 +35,10 @@ interface AccountMenuProps {
 
 const THEME_PREFERENCES: readonly ThemePreference[] = ["auto", "light", "dark"];
 
-/** The member's avatar menu: their pages, the theme, and signing out. */
+/**
+ * The member's avatar menu: their own account's pages, the theme, and signing out. The family's
+ * pages, Members and Settings, are in the navigation (navigation.ts).
+ */
 export function AccountMenu({ account, trigger }: AccountMenuProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -47,7 +47,7 @@ export function AccountMenu({ account, trigger }: AccountMenuProps) {
   const unsentChanges = useOutboxCount();
   // Signing out clears the shopping list's outbox, so changes still waiting are lost.
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
-  const { member, settingsInAccountMenu, theme } = account;
+  const { member, theme } = account;
 
   function signOutNow() {
     signOut.mutate(undefined, {
@@ -68,15 +68,7 @@ export function AccountMenu({ account, trigger }: AccountMenuProps) {
     />
   );
 
-  const pages = [membersDestination, ...(settingsInAccountMenu ? [settingsDestination] : [])];
   const items: MenuItem[] = [
-    ...pages.map((destination): MenuItem => ({
-      label: t(destination.labelKey),
-      icon: <Icon name={destination.icon} size={14} />,
-      onSelect: () => {
-        void navigate({ to: destination.path });
-      },
-    })),
     {
       label: t("accountMenu.profile"),
       icon: <Icon name="user" size={14} />,

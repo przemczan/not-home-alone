@@ -53,6 +53,7 @@ export interface TokenSource {
   readonly spacing: TokenGroup;
   readonly radius: TokenGroup;
   readonly shadow: TokenGroup;
+  readonly blur: TokenGroup;
   readonly fontWeight: TokenGroup;
   readonly fontSize: TokenGroup;
   readonly lineHeight: TokenGroup;
@@ -69,6 +70,7 @@ export const scalarGroups = [
   { key: "spacing", title: "Spacing and sizes" },
   { key: "radius", title: "Radius" },
   { key: "shadow", title: "Shadows and focus" },
+  { key: "blur", title: "Blur" },
   { key: "fontWeight", title: "Font weights" },
   { key: "fontSize", title: "Font sizes" },
   { key: "lineHeight", title: "Line heights" },

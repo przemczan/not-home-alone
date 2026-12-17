@@ -197,6 +197,8 @@ export function Composer({
                 name: members.conversationName(conversation),
               })}
               listLabel={t("mentions.listLabel")}
+              // The composer sits at the foot of the screen: a list below it would scroll the page.
+              listPlacement="above"
               rows={1}
               maxLength={MESSAGE_TEXT_MAX_LENGTH}
               value={value}

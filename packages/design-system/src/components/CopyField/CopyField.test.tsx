@@ -13,6 +13,13 @@ describe("CopyField", () => {
     expect(group.querySelector("code")?.classList).toContain("type-mono");
   });
 
+  it("keeps its screen-reader-only outcome positioned within the field", () => {
+    render(<CopyField label="Command" value={command} />);
+    const group = screen.getByRole("group", { name: "Command" });
+    expect(group.classList).toContain("relative");
+    expect(group.querySelector("output")?.classList).toContain("sr-only");
+  });
+
   it("copies the value, confirms it and reports the outcome", async () => {
     const user = userEvent.setup();
     const onCopy = vi.fn<(outcome: CopyOutcome) => void>();

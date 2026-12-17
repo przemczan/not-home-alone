@@ -49,7 +49,7 @@ export function MembersPage({ tab }: { readonly tab: string | undefined }) {
   }
 
   return (
-    <PageLayout width="narrow">
+    <PageLayout>
       <PageHeader
         title={t("members.title")}
         actions={

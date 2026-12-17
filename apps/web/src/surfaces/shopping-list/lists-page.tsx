@@ -5,6 +5,8 @@ import {
   Disclosure,
   EmptyState,
   Icon,
+  IconButton,
+  Menu,
   PageHeader,
   PageLayout,
   type IconName,
@@ -28,6 +30,7 @@ import { NeedsConnection } from "./needs-connection.tsx";
 import { OfflineBanner } from "./offline-banner.tsx";
 import { categoryOrderPath, historyPath, listPath } from "./paths.ts";
 import { useCanEdit } from "./use-can-edit.ts";
+import { useDeleteList } from "./use-delete-list.tsx";
 
 /**
  * The lists the member sees, each leading to its screen: those they pinned first, then the rest,
@@ -87,7 +90,7 @@ export function ListsPage() {
     return (
       <RowList labelledBy={headingId}>
         {current.map((list) => (
-          <ListRow key={list.id} list={list} />
+          <ListRow key={list.id} list={list} canEdit={canEdit} />
         ))}
       </RowList>
     );
@@ -116,7 +119,7 @@ export function ListsPage() {
         <Disclosure title={<span id={archivedHeadingId}>{t("lists.archived")}</span>}>
           <RowList labelledBy={archivedHeadingId}>
             {archived.map((list) => (
-              <ListRow key={list.id} list={list} />
+              <ListRow key={list.id} list={list} canEdit={canEdit} />
             ))}
           </RowList>
         </Disclosure>
@@ -176,10 +179,10 @@ function HeaderLink({
 }
 
 /**
- * A list's row. The whole row is the link: its name reads "<list name> <marks> <n items to buy>",
- * the marks saying it is pinned or private.
+ * A list's row. The row is the link, but for its ⋯ menu at the end: the link's name reads "<list
+ * name> <marks> <n items to buy>", the marks saying it is pinned or private.
  */
-function ListRow({ list }: { readonly list: ShoppingList }) {
+function ListRow({ list, canEdit }: { readonly list: ShoppingList; readonly canEdit: boolean }) {
   const { t } = useTranslation("shopping-list");
   return (
     <li className={cn(rowClasses, "flex")}>
@@ -202,7 +205,42 @@ function ListRow({ list }: { readonly list: ShoppingList }) {
         </span>
         <Icon name="chevron-right" size={16} className="flex-none text-subtle-foreground" />
       </Link>
+      <ListRowMenu list={list} canEdit={canEdit} />
     </li>
+  );
+}
+
+/**
+ * A list's ⋯ menu on its row, as the phone's list actions: Delete the list, asking first as on the
+ * list's own ⋯ menu. None for a member who may not delete it.
+ */
+function ListRowMenu({
+  list,
+  canEdit,
+}: {
+  readonly list: ShoppingList;
+  readonly canEdit: boolean;
+}) {
+  const { t } = useTranslation("shopping-list");
+  const deleting = useDeleteList(list, canEdit);
+  if (deleting.menuItems.length === 0) return null;
+  return (
+    <>
+      <Menu
+        align="end"
+        width={240}
+        items={deleting.menuItems}
+        className="flex flex-none items-center pr-2"
+        trigger={
+          <IconButton
+            label={t("listMenu.labelNamed", { name: list.name })}
+            variant="ghost"
+            icon={<Icon name="more-horizontal" size={16} />}
+          />
+        }
+      />
+      {deleting.dialog}
+    </>
   );
 }
 

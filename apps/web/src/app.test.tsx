@@ -214,7 +214,8 @@ describe("the header", () => {
     expect(screen.getByRole("banner")).toContainElement(account);
 
     await user.click(account);
-    expect(screen.getByRole("menuitem", { name: "Members" })).toBeVisible();
+    // The family's pages are in the navigation; the menu holds the member's own.
+    expect(screen.queryByRole("menuitem", { name: "Members" })).toBeNull();
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();

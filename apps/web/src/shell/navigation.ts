@@ -18,17 +18,13 @@ export interface Destination {
 export interface Navigation {
   /** The phone's bottom bar, More aside: Today and the modules that fit. */
   readonly bottomBar: readonly Destination[];
-  /** The More sheet's entries; empty when there is no More tab. */
+  /** The More sheet's entries: the modules past the bar, Members, and Settings for an admin. */
   readonly moreSheet: readonly Destination[];
-  /** Whether Settings opens from the avatar menu, as it does when there is no More sheet. */
-  readonly settingsInAccountMenu: boolean;
   /** The side bar from 768px: every destination. */
   readonly sideBar: readonly Destination[];
 }
 
-/** The bottom bar holds Today and this many modules at most; past it, More takes the last place. */
-const MODULES_IN_A_FULL_BAR = 4;
-/** With More in the bar, the modules that still fit beside Today and More. */
+/** The modules that fit in the bottom bar beside Today and More. */
 const MODULES_BESIDE_MORE = 3;
 
 export const todayDestination: Destination = {
@@ -67,25 +63,15 @@ export function moduleDestination(surface: WebSurface): Destination {
 /**
  * Lays out the navigation for the member. `visible` are the surfaces they see, in navigation
  * order (`visibleSurfaces` leaves out the modules switched off and those they have none on).
+ * Members, and Settings for an admin, are always in the More sheet, so the phone always has More.
  */
 export function navigationFor(visible: readonly WebSurface[], isAdmin: boolean): Navigation {
   const modules = visible.map(moduleDestination);
   const settings = isAdmin ? [settingsDestination] : [];
-  const sideBar = [todayDestination, ...modules, membersDestination, ...settings];
-
-  if (modules.length <= MODULES_IN_A_FULL_BAR) {
-    return {
-      bottomBar: [todayDestination, ...modules],
-      moreSheet: [],
-      settingsInAccountMenu: isAdmin,
-      sideBar,
-    };
-  }
   return {
     bottomBar: [todayDestination, ...modules.slice(0, MODULES_BESIDE_MORE)],
-    moreSheet: [...modules.slice(MODULES_BESIDE_MORE), ...settings],
-    settingsInAccountMenu: false,
-    sideBar,
+    moreSheet: [...modules.slice(MODULES_BESIDE_MORE), membersDestination, ...settings],
+    sideBar: [todayDestination, ...modules, membersDestination, ...settings],
   };
 }
 

@@ -15,6 +15,7 @@ export type GroupKey =
   | "spacing"
   | "radius"
   | "shadow"
+  | "blur"
   | "fontWeight"
   | "fontSize"
   | "lineHeight"
@@ -67,6 +68,11 @@ const shadows: Readonly<Record<string, string>> = {
   "shadow-md": "--shadow-md",
   "shadow-lg": "--shadow-lg",
   "shadow-halo": "--shadow-halo",
+};
+
+/** `backdrop-blur-overlay`: Tailwind's blur utilities read the `--blur-*` namespace. */
+const blurs: Readonly<Record<string, string>> = {
+  "overlay-blur": "--blur-overlay",
 };
 
 const fontWeights: Readonly<Record<string, string>> = {
@@ -125,6 +131,7 @@ const exposureByGroup: Readonly<Record<GroupKey, (token: Token) => Exposure>> = 
     lookup(layoutSizes, token, "A multiple of --spacing (space-1): `p-5` is space-5."),
   radius: sameName,
   shadow: (token) => lookup(shadows, token),
+  blur: (token) => lookup(blurs, token),
   fontWeight: (token) => lookup(fontWeights, token),
   fontSize: () => notExposed("Font sizes are set by the type-* roles, never one by one."),
   lineHeight: sameName,

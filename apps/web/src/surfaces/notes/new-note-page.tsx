@@ -45,7 +45,7 @@ export function NewNotePage({ checklist }: { readonly checklist: boolean }) {
   return canEdit ? (
     <NewNoteForm checklist={checklist} header={header} />
   ) : (
-    <PageLayout width="narrow">
+    <PageLayout>
       {header}
       <Alert tone="danger">{t("errors.modulePermissionTooLow", { ns: "common" })}</Alert>
     </PageLayout>
@@ -140,7 +140,7 @@ function NewNoteForm({
 
   return (
     <>
-      <PageLayout width="narrow">
+      <PageLayout>
         {header}
         <Card>
           <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -180,7 +180,6 @@ function NewNoteForm({
         primaryLabel={t(checklist ? "newNote.createChecklist" : "newNote.create")}
         form={formId}
         saving={saving}
-        width="narrow"
         replacesBottomBar
       />
       <LeaveDialog guard={guard} subject={checklist ? "checklistDraft" : "noteDraft"} />

@@ -52,6 +52,7 @@
   },
   "listMenu": {
     "label": "List actions",
+    "labelNamed": "Actions for {{name}}",
     "pin": "Pin",
     "unpin": "Unpin",
     "share": "Share with the family",

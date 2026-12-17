@@ -115,7 +115,12 @@ export class ResetAdmin {
     const typed = username.trim();
     const member = this.#members.findByUsername(familyId, typed.toLowerCase());
     if (member === undefined) throw new NotAnAdmin(`No member has the username "${typed}".`);
-    if (!member.isAdmin) throw new NotAnAdmin(`${member.username} isn't an admin.`);
+    if (!member.isAdmin) {
+      // An admin, or a Parent for a Child, lets them back in from the app (0012).
+      throw new NotAnAdmin(
+        `${member.username} isn't an admin; give them a new set-up link or a one-time password on their page in the app's Members.`,
+      );
+    }
     if (member.disabledAt !== null) {
       throw new NotAnAdmin(`${member.username} is disabled; another admin enables them first.`);
     }

@@ -18,7 +18,7 @@ interface SettingsLayoutProps {
 export function SettingsLayout({ current, intro, children }: SettingsLayoutProps) {
   const { t } = useTranslation();
   return (
-    <PageLayout width="narrow">
+    <PageLayout>
       <PageHeader title={t("settings.title")} description={intro}>
         <SettingsSections current={current} />
       </PageHeader>

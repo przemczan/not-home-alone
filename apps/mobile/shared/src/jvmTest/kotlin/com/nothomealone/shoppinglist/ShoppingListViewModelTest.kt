@@ -148,14 +148,35 @@ class ShoppingListViewModelTest {
         }
 
     @Test
-    fun theBoughtGroupStaysOpenAsThePhoneRemembers() =
+    fun theBoughtGroupStartsOpenAndStaysClosedAsThePhoneRemembers() =
         runTest {
             val model = model()
-            assertFalse(model.uiState.value.boughtOpen)
+            assertTrue(model.uiState.value.boughtOpen)
+
+            model.onSetBoughtOpen(false)
+            assertFalse(model.uiState.first { !it.boughtOpen }.boughtOpen)
 
             model.onSetBoughtOpen(true)
-
             assertTrue(model.uiState.first { it.boughtOpen }.boughtOpen)
+        }
+
+    @Test
+    fun anItemTickedFromAFreshStartShowsInTheOpenBoughtGroupAndIsUnticked() =
+        runTest {
+            val model = model()
+            val tomatoes = ShoppingStates.items[0]
+
+            model.onSetBought(tomatoes.item, bought = true)
+            // The server's answer, as the list loads again: Tomatoes bought by Anna.
+            val ticked = tomatoes.copy(item = tomatoes.item.copy(boughtBy = "m1", boughtAt = LOADED_AT))
+            repository.listState.value =
+                LoadState.Content(ShoppingStates.listScreen(listOf(ticked) + ShoppingStates.items.drop(1)), LOADED_AT)
+
+            val state = model.uiState.first { "i1" in model.shownBought() }
+            assertTrue(state.boughtOpen)
+            model.onSetBought(ticked.item, bought = false)
+
+            assertEquals(listOf("setBought l2 i1 true", "setBought l2 i1 false"), repository.calls)
         }
 
     /** Weekly shop with [added] after its items, as when another member adds them meanwhile. */

@@ -65,7 +65,7 @@ Voice is **a senior engineer talking to a peer**, but in an app most copy is lab
 - **Focus:** a solid 2px `ring` outline, 2px outside the element, on `:focus-visible` only (the base layer draws it; components add nothing); `focus-ring-inset` draws it inside where a scroll container would clip it. Fields show the Ember edge with a 3px halo (`shadow-halo`) while typed in.
 - **Selection:** selected rows get `--nha-row-selected` (ember-50). Checked checkbox/radio/switch = ember.
 - **Motion:** fast and functional: 120ms hover/colour, 200ms switches, 280ms sheets and toasts, 150ms exits. Menus and popovers fade and scale in from their trigger on `snappy`, dialogs on `gentle`; sheets slide on `--nha-ease-sheet` (Vaul). No decorative animation, and none at all with `prefers-reduced-motion`.
-- **Transparency & blur:** sticky topbar (card @88% + blur) and dialog/drawer overlay (gray-950 @45%). Nowhere else.
+- **Transparency & blur:** sticky topbar (card @88% + blur) and dialog/drawer overlay (`bg-overlay`, gray-950 @45%, over the page blurred by `backdrop-blur-overlay`, the `--nha-overlay-blur` token). Nowhere else.
 - **Layout:** fixed 240px sidebar (56px collapsed) + 56px sticky topbar; content max 1440px. Page = PageHeader (title, description, actions, tabs) → filters/toolbar → content cards. Detail pages: 2:1 with a details column on the right. Settings: label-left/controls-right rows.
 - **Dark mode:** `data-theme="dark"` on `<html>` remaps every alias. Primary button inverts to light; Ember stays the same hue.
 - **Imagery:** none in chrome. An `Avatar` given a member's `color` shows their photo or their initials in the colour's text tone on its tint, with a ring in its strong tone around either; without a `color` the initials take a tint from the name's hash.
@@ -382,7 +382,7 @@ A missing component is added here, never styled ad hoc in a screen.
 | `--nha-field-lg`          | `272px`              | Field width: long selects.                                                                            | `--container-field-lg`                                 |
 | `--nha-form-max`          | `560px`              | Maximum width of a form, and of a form's dialog.                                                      | `--container-form`                                     |
 | `--nha-aside-width`       | `328px`              | Side column of a page about one thing, beside its content from 1024px.                                | `--container-aside`                                    |
-| `--nha-content-narrow`    | `720px`              | Maximum width of forms and settings pages.                                                            | `--container-content-narrow`                           |
+| `--nha-content-narrow`    | `720px`              | Maximum width of a short message page, such as an error.                                              | `--container-content-narrow`                           |
 | `--nha-content-max`       | `1440px`             | Maximum content width.                                                                                | `--container-content`                                  |
 
 ### Radius
@@ -405,6 +405,12 @@ A missing component is added here, never styled ad hoc in a screen.
 | `--nha-shadow-md`   | `0 4px 12px -2px rgba(16,16,15,.08), 0 1px 3px rgba(16,16,15,.05)` / `0 4px 12px -2px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06)`    | Raised panels (sign-in card, raised Card) and a clickable card's hover.                               | `--shadow-md`   |
 | `--nha-shadow-lg`   | `0 16px 40px -8px rgba(16,16,15,.18), 0 2px 6px rgba(16,16,15,.06)` / `0 16px 40px -8px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08)` | Anything floating: menus, tooltips, dialogs, drawers, toasts, chart tooltips.                         | `--shadow-lg`   |
 | `--nha-shadow-halo` | `0 0 0 3px var(--nha-ring-halo)`                                                                                                          | A field being typed in: the 3px halo outside its ring edge (focus elsewhere is the 2px ring outline). | `--shadow-halo` |
+
+### Blur
+
+| Token                | Value (light / dark) | Usage                                                                 | In Tailwind      |
+| -------------------- | -------------------- | --------------------------------------------------------------------- | ---------------- |
+| `--nha-overlay-blur` | `8px`                | Dialog and drawer backdrop: blurs the page behind the overlay colour. | `--blur-overlay` |
 
 ### Font weights
 

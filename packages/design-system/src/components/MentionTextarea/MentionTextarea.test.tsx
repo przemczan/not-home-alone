@@ -10,7 +10,11 @@ import {
   mentionValueToSegments,
   type MentionValue,
 } from "./mention-value.ts";
-import { MentionTextarea, type MentionCandidate } from "./MentionTextarea.tsx";
+import {
+  MentionTextarea,
+  type MentionCandidate,
+  type MentionListPlacement,
+} from "./MentionTextarea.tsx";
 
 const members: readonly MentionCandidate[] = [
   { memberId: "m_ann", name: "Ann Lee", color: "teal" },
@@ -26,11 +30,13 @@ function Harness({
   onKeyDown,
   onValue,
   textareaRef,
+  listPlacement,
 }: {
   readonly initial?: MentionValue;
   readonly onKeyDown?: KeyDown;
   readonly onValue?: (value: MentionValue) => void;
   readonly textareaRef?: React.Ref<HTMLTextAreaElement>;
+  readonly listPlacement?: MentionListPlacement;
 }) {
   const [value, setValue] = useState(initial);
   return (
@@ -46,6 +52,7 @@ function Harness({
         candidates={members}
         {...(onKeyDown === undefined ? {} : { onKeyDown })}
         {...(textareaRef === undefined ? {} : { ref: textareaRef })}
+        {...(listPlacement === undefined ? {} : { listPlacement })}
       />
       <button type="button" onClick={() => setValue(emptyMentionValue)}>
         Clear
@@ -84,6 +91,19 @@ describe("MentionTextarea", () => {
     expect(textarea().getAttribute("aria-activedescendant")).toBe(zoe?.id);
     await userEvent.type(textarea(), "zo");
     expect(optionNames()).toEqual(["Zoë Kowalska"]);
+  });
+
+  it("opens the list under the textarea, or above it when asked", async () => {
+    const { unmount } = render(<Harness />);
+    await userEvent.type(textarea(), "@");
+    const below = screen.getByRole("listbox").classList;
+    expect([below.contains("top-full"), below.contains("bottom-full")]).toEqual([true, false]);
+    unmount();
+    render(<Harness listPlacement="above" />);
+    await userEvent.type(textarea(), "@");
+    const above = screen.getByRole("listbox").classList;
+    expect([above.contains("top-full"), above.contains("bottom-full")]).toEqual([false, true]);
+    expect(above.contains("mb-1")).toBe(true);
   });
 
   it("picks with Enter, putting @Name and a space in the text as a mention", async () => {

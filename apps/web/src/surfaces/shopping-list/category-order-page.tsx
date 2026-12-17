@@ -39,7 +39,6 @@ export function CategoryOrderPage() {
 
   return (
     <PageLayout
-      width="narrow"
       header={
         <PageHeader
           back={<BackLink />}

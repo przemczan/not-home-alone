@@ -134,8 +134,8 @@ export function itemRow(page: Page, item: string): Locator {
 }
 
 /**
- * Opens the list's Bought group, which starts closed, unless it is open already; the device
- * remembers it open from then on.
+ * Opens the list's Bought group unless it is open already, as it starts: the device remembers it
+ * closed only once the member closes it.
  */
 export async function openBought(page: Page): Promise<void> {
   const toggle = page.getByRole("button", { name: /^Kupione/ });

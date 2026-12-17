@@ -6,7 +6,8 @@ menu, or in the Bought group at the end. This applies on the web and in the
 mobile app.
 
 - **Status:** accepted, 2026-12-17, in [Shopping list improvements](/tasks/40d13ba4-48fc-44b0-823e-68aeb95a1ce0).
-  Mockup: [redesign-mockup.html](../redesign-mockup.html).
+  Mockup: [redesign-mockup.html](../redesign-mockup.html). Amended
+  2026-12-17: Bought starts open ([below](#amendment-2026-12-17-bought-starts-open)).
 
 ## Context
 
@@ -38,14 +39,15 @@ items outside the folded Bought group and has no archived notice.
   the Show bought items switch, and Clear bought items sits inside it, at its
   foot. Its open or closed state is the device's show-bought choice (web
   `use-show-bought`, same `localStorage` key; app `DevicePreferences`).
-  **It starts closed** on both, so the web's default flips to match the
-  phone. A member who hid the bought items before still sees them closed.
+  **It starts open** on both (amended 2026-12-17, below). A member who closed
+  it, or hid the bought items before the group folded, still sees it closed.
 - **Notices take one line each.** They stack in this order: offline,
   dropped changes, archived. Offline and archived can't be dismissed. Dropped
   changes keep their dismiss button. The archived notice carries Restore for
   a member who may restore it. The texts get shorter under the same keys.
 - **Desktop width:** the list page uses `PageLayout width="narrow"`, so the
-  list reads as one column.
+  list reads as one column. Since replaced: every page is wide
+  ([design system 0016](../../design-system/decisions/0016-one-page-width.md)).
 - **Unchanged:** every action and its permission, the offline rules, the
   web's dialog before clearing and the phone's Undo, the phone's shopping
   mode screen, item rows and item details. No server, contract or API change.
@@ -55,8 +57,17 @@ items outside the folded Bought group and has no archived notice.
 - Rename, Add several and Clear bought items (while Bought is closed) take
   two clicks instead of one. Restore takes one instead of two. Every action
   stays within two clicks or taps.
-- Members who never chose to hide bought items now find them closed on the
-  web. One click on Bought opens them again, and the device remembers it.
+- A member who closes Bought finds it closed on every list on that device
+  until they open it again.
 - No new design-system parts. The web uses `PageHeader`, `Menu`, `Alert`
   (`action`, `onClose`), `Card` and `Button`. The app uses its existing
   `TopBar`, `OverflowMenu`, `Alert` and `ListRow`.
+
+## Amendment, 2026-12-17: Bought starts open
+
+Starting closed hid an item the moment it was ticked: it moved into the
+closed group, so a member who ticked the wrong item couldn't see it to untick
+it, and read it as ticking having failed. Bought now starts open on the web
+and on the phone. Closing it is remembered on the device as before (web
+`localStorage` `"false"`, app `"closed"`), and a member who opened it while it
+started closed keeps it open.
