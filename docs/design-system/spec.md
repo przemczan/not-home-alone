@@ -159,8 +159,13 @@ Every screen uses one layout, and its header never moves
     16px apart. `wide` (`content-max`), the default, for every page and
     its forms ([0016](decisions/0016-one-page-width.md)), `width="narrow"`
     (`content-narrow`, 720px) only for a short message page such as an
-    error or "not allowed", and `fill` for split views
-    such as Chat, full height with no page padding. A page about one thing,
+    error or "not allowed", and `fill` for split views such as Chat: the
+    height left, with panes that scroll on their own. Under 1024px it runs
+    edge to edge, without the page padding; from 1024px it keeps the page
+    padding and its `width` like any page, and the split view is framed as
+    a Card (`rounded-lg`, `border`, `shadow-sm`), its panes rounding their
+    own corners so nothing that overflows them, such as the @mentions list,
+    is cut off ([research](research/chat-width.html)). A page about one thing,
     such as a task, may put its facts in a side column from 1024px:
     `lg:grid-cols-with-aside`, the content beside a `--nha-aside-width`
     (328px) aside, one column below in reading order.
@@ -439,6 +444,11 @@ One pattern for every form
 
 ## Chat
 
+- **Layout:** the conversation list beside the open conversation from 768px,
+  a `PageLayout` with `fill`. From 1024px the split view sits within the
+  common width (`content-max`), framed as a Card under the PageHeader;
+  between 768px and 1024px it runs edge to edge. On a phone the list and a
+  conversation each take the whole screen.
 - **`MessageBubble`:** one chat message, plain text with line breaks kept.
   - The member's own on the right, in `--nha-brand` with
     `--nha-brand-foreground` text.

@@ -89,8 +89,9 @@ export function ChatLayout() {
   const open = selectedId !== undefined;
   return (
     <PageLayout fill>
-      {/* The page padding the split view leaves out, so the title sits where every page has it. */}
-      <div className="flex-none px-4 pt-4 pb-3 md:px-page md:pt-page md:pb-4">
+      {/* The page padding the split view leaves out under 1024px, so the title sits where every
+          page has it; from 1024px PageLayout keeps the padding itself. */}
+      <div className="flex-none px-4 pt-4 pb-3 md:px-page md:pt-page md:pb-4 lg:p-0">
         <PageHeader
           title={t("list.title")}
           back={
@@ -104,7 +105,9 @@ export function ChatLayout() {
           }
         />
       </div>
-      <div className="flex min-h-0 flex-1 border-0 border-t border-solid border-border">
+      {/* From 1024px the split view is framed as a Card. Its panes round their own corners rather
+          than the frame clipping them, which would cut off the @mentions list. */}
+      <div className="flex min-h-0 flex-1 border-0 border-t border-solid border-border lg:rounded-lg lg:border lg:shadow-sm">
         <ConversationList
           state={state}
           selectedId={selectedId}
@@ -112,7 +115,7 @@ export function ChatLayout() {
           onQueryChange={setQuery}
           canEdit={canEdit}
           className={cn(
-            "flex-1 md:w-60 md:flex-none md:border-0 md:border-r md:border-solid md:border-border lg:w-75",
+            "flex-1 md:w-60 md:flex-none md:border-0 md:border-r md:border-solid md:border-border lg:w-75 lg:rounded-l-lg",
             open && "hidden md:flex",
           )}
         />
