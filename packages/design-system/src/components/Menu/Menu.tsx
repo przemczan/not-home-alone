@@ -23,10 +23,13 @@ const panelClasses = [
   "rounded-lg border border-solid border-border bg-popover p-1 text-foreground shadow-md",
 ].join(" ");
 
+// The highlight fill is the item's focus indicator, as an option's is in a Combobox, with no ring:
+// Radix focuses an item as the pointer moves over it, and before the page's first click the
+// browser takes that focus as `:focus-visible`, so a ring would follow the mouse.
 const itemVariants = cva(
   [
     "group flex h-control-md w-full items-center gap-2 rounded-md px-2.5 text-left type-body-sm",
-    "transition-colors duration-fast ease-out focus-ring-inset",
+    "transition-colors duration-fast ease-out focus-visible:outline-none",
     interactive,
   ],
   {

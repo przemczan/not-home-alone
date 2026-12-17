@@ -4,7 +4,8 @@
  * - hover: each component adds its own `hover:` colours; Tailwind v4 applies `hover:` only under
  *   `@media (hover: hover)`, so a tap never leaves a stuck hover;
  * - focus: the base `:focus-visible` rule draws a 2px `ring` outline at 2px offset (theme.css), so
- *   components add nothing, and never `outline-none`; `focus-ring-inset` draws it inside instead;
+ *   components add nothing, and never `outline-none`, but for a menu's items and a list's options,
+ *   whose highlight fill marks focus; `focus-ring-inset` draws it inside instead;
  * - disabled: `not-allowed` at 50% opacity, whether disabled natively, by `aria-disabled` or by
  *   Radix's `data-disabled`.
  */

@@ -170,7 +170,7 @@ describe("Menu", () => {
     const edit = item(/^Edit/);
     expect(edit.classList).toContain("rounded-md");
     expect(edit.classList).toContain("cursor-pointer");
-    expect(edit.classList).toContain("focus-ring-inset");
+    expect(edit.classList).toContain("focus-visible:outline-none");
     expect(edit.classList).toContain("text-foreground");
     expect(edit.classList).toContain("data-highlighted:bg-accent");
     expect(item("Delete").classList).toContain("text-destructive-text");
