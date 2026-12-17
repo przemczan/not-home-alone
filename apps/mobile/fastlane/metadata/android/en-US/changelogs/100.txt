@@ -1,0 +1,1 @@
+First release: Today screen, shopping lists with offline use and shopping mode, chat with photos and files, notifications by push and email, profile, settings, light and dark theme, English and Polish.

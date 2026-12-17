@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -36,6 +37,7 @@ import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** One list's own behaviour (design 6.2–6.5), on [ShoppingListContent] with a fixed state. */
 @OptIn(ExperimentalTestApi::class)
@@ -56,7 +58,13 @@ class ShoppingListScreenTest {
                             onEdit = { item, changes -> events += "edit ${item.name} $changes" },
                             onClearBought = { events += "clear" },
                             onDismissDropped = { events += "dismiss dropped" },
-                            list = ListActions(onArchive = { events += "archive ${it.id}" }),
+                            onOpenCategoryOrder = { events += "category order" },
+                            onOpenHistory = { events += "history" },
+                            list =
+                                ListActions(
+                                    onArchive = { events += "archive ${it.id}" },
+                                    onRestore = { events += "restore ${it.id}" },
+                                ),
                         ),
                 )
             }
@@ -68,11 +76,21 @@ class ShoppingListScreenTest {
 
     private fun row(name: String) = hasText(name) and hasRole(Role.Button)
 
+    private val clearBoughtButton = hasText("Clear bought items") and hasRole(Role.Button)
+
+    private val archivedNotice = hasText("This list is archived.")
+
+    private val restore = hasText("Restore") and hasRole(Role.Button)
+
+    private fun ComposeUiTest.openMenu() {
+        onNode(hasContentDescription("More options") and hasRole(Role.Button)).performClick()
+        waitFor(hasText("Category order"))
+    }
+
     /** "Clear bought items", under the items, scrolled to. */
     private fun ComposeUiTest.clearBought(): SemanticsNodeInteraction {
-        val button = hasText("Clear bought items") and hasRole(Role.Button)
-        onNode(hasScrollToIndexAction()).performScrollToNode(button)
-        return onNode(button)
+        onNode(hasScrollToIndexAction()).performScrollToNode(clearBoughtButton)
+        return onNode(clearBoughtButton)
     }
 
     private fun ComposeUiTest.openSheet(name: String) {
@@ -109,6 +127,11 @@ class ShoppingListScreenTest {
 
             onNode(quickAdd).assertDoesNotExist()
             onNode(checkbox("Milk")).assertIsNotEnabled()
+            onNode(hasText("7 items to buy · View only")).assertExists()
+            onNode(archivedNotice).assertDoesNotExist()
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Apples") and hasRole(Role.Button))
+            onNode(checkbox("Apples")).assertIsNotEnabled()
+            onNode(clearBoughtButton).assertDoesNotExist()
 
             openSheet("Milk")
             onNode(hasText("the 3.2% one")).assertExists()
@@ -160,10 +183,10 @@ class ShoppingListScreenTest {
                 }
             }
 
-            waitFor(hasText("You're offline. 3 changes will be sent when you're back online."))
+            waitFor(hasText("You're offline · 3 changes to send"))
             uiState = ShoppingStates.listState(outbox = OutboxStatus(waiting = 3, sending = OutboxSending.Sending(3)))
             waitFor(hasText("Sending 3 changes…"))
-            onNode(hasText("You're offline.", substring = true)).assertDoesNotExist()
+            onNode(hasText("You're offline", substring = true)).assertDoesNotExist()
         }
 
     @Test
@@ -217,5 +240,108 @@ class ShoppingListScreenTest {
             waitForIdle()
 
             assertEquals(listOf("add Cheese"), events)
+        }
+
+    @Test
+    fun clearBoughtIsTheLastRowOfTheOpenBoughtGroup() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(boughtOpen = true))
+
+            val clear = clearBought().fetchSemanticsNode().boundsInRoot
+            val lastBought = onNode(row("Apples")).fetchSemanticsNode().boundsInRoot
+            assertTrue(clear.top >= lastBought.bottom, "Clear bought items comes after the last bought item")
+            onNode(hasText("7 items to buy")).assertExists()
+        }
+
+    @Test
+    fun theClosedBoughtGroupHidesItsRowsAndClearBought() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(boughtOpen = false))
+
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Bought") and hasRole(Role.Button))
+            onNode(row("Apples")).assertDoesNotExist()
+            onNode(clearBoughtButton).assertDoesNotExist()
+        }
+
+    @Test
+    fun anArchivedListSaysSoAndAnEditorCanRestoreIt() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(archived = true))
+
+            onNode(archivedNotice).assertExists()
+            onNode(hasText("7 items to buy")).assertExists()
+            onNode(quickAdd).assertDoesNotExist()
+            onNode(checkbox("Milk")).assertIsNotEnabled()
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Apples") and hasRole(Role.Button))
+            onNode(clearBoughtButton).assertDoesNotExist()
+
+            onNode(restore).performClick()
+            assertEquals(listOf("restore l2"), events)
+        }
+
+    @Test
+    fun anArchivedListsRestoreNeedsAConnection() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(archived = true, offline = true))
+
+            onNode(archivedNotice).assertExists()
+            onNode(restore).assertIsNotEnabled()
+        }
+
+    @Test
+    fun aViewOnlyMemberSeesAnArchivedListWithoutRestore() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(archived = true, permissions = ShoppingStates.viewer))
+
+            onNode(archivedNotice).assertExists()
+            onNode(restore).assertDoesNotExist()
+            onNode(hasText("7 items to buy · View only")).assertExists()
+            onNode(quickAdd).assertDoesNotExist()
+            onNode(checkbox("Milk")).assertIsNotEnabled()
+        }
+
+    @Test
+    fun theOverflowLinksToCategoryOrderAndHistory() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState())
+
+            openMenu()
+            onNode(hasText("Rename the list") and hasRole(Role.Button)).assertExists()
+            onNode(hasText("History and favourites") and hasRole(Role.Button)).assertExists()
+            onNode(hasText("Category order") and hasRole(Role.Button)).performClick()
+            waitForIdle()
+            openMenu()
+            onNode(hasText("History and favourites") and hasRole(Role.Button)).performClick()
+            waitForIdle()
+
+            assertEquals(listOf("category order", "history"), events)
+        }
+
+    @Test
+    fun theOverflowOfAnArchivedListOffersRestoreAndTheLinksOnly() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(archived = true))
+
+            openMenu()
+            onNode(hasText("History and favourites") and hasRole(Role.Button)).assertExists()
+            onAllNodes(restore).assertCountEquals(2)
+            onNode(hasText("Delete the list") and hasRole(Role.Button)).assertExists()
+            onNode(hasText("Rename the list")).assertDoesNotExist()
+            onNode(hasText("Unpin")).assertDoesNotExist()
+            onNode(hasText("Pin")).assertDoesNotExist()
+            onNode(hasText("Archive") and hasRole(Role.Button)).assertDoesNotExist()
+        }
+
+    @Test
+    fun aViewOnlyMembersOverflowHasPinAndTheLinksOnly() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(permissions = ShoppingStates.viewer))
+
+            openMenu()
+            onNode(hasText("Unpin") and hasRole(Role.Button)).assertExists()
+            onNode(hasText("History and favourites") and hasRole(Role.Button)).assertExists()
+            onNode(hasText("Rename the list")).assertDoesNotExist()
+            onNode(hasText("Archive") and hasRole(Role.Button)).assertDoesNotExist()
+            onNode(hasText("Delete the list")).assertDoesNotExist()
         }
 }

@@ -1,0 +1,1 @@
+Pierwsza wersja: ekran Dziś, listy zakupów z trybem zakupów i pracą bez internetu, czat ze zdjęciami i plikami, powiadomienia push i e-mail, profil, ustawienia, motyw jasny i ciemny, polski i angielski.

@@ -48,9 +48,9 @@ test("a private list shows only for its owner until shared, then archives for bo
   await test.step("A archives it, which moves to Archived on B's lists screen", async () => {
     await anna.getByRole("button", { name: "Opcje listy" }).click();
     await anna.getByRole("menuitem", { name: "Zarchiwizuj" }).click();
-    await expect(
-      anna.getByText("Ta lista jest zarchiwizowana. Przywróć ją, aby coś w niej zmienić."),
-    ).toBeVisible();
+    const notice = anna.getByRole("status").filter({ hasText: "Ta lista jest zarchiwizowana." });
+    await expect(notice).toBeVisible();
+    await expect(notice.getByRole("button", { name: "Przywróć" })).toBeVisible();
     await expect(anna.getByLabel("Nazwa pozycji")).toBeHidden();
 
     await expect(

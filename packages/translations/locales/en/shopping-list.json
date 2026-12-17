@@ -32,7 +32,8 @@
     "backToLists": "All lists",
     "rename": "Rename the list",
     "madeBy": "Made by {{name}}",
-    "archivedNotice": "This list is archived. Restore it to change it.",
+    "archivedNotice": "This list is archived.",
+    "viewOnly": "View only",
     "addItem": "Add an item",
     "itemName": "Item name",
     "empty": "Nothing to buy yet. Add the first item and everyone sees it at once.",
@@ -56,6 +57,7 @@
     "share": "Share with the family",
     "archive": "Archive",
     "restore": "Restore",
+    "addSeveral": "Add several items",
     "delete": "Delete the list",
     "archivedToast": "{{name}} archived.",
     "undo": "Undo"
@@ -147,8 +149,7 @@
   },
   "quickAdd": {
     "moreDetails": "More details",
-    "several": "Add several",
-    "one": "Add one",
+    "add": "Add",
     "names": "Items, one per line",
     "namesHint": "Up to {{max}} at once. Each comes in as 1, under Other.",
     "tooMany_one": "That's {{count}} item; add at most {{max}} at once.",
@@ -166,11 +167,6 @@
     "cancel": "Cancel",
     "cleared_one": "{{count}} bought item cleared",
     "cleared_other": "{{count}} bought items cleared"
-  },
-  "showBought": {
-    "label": "Show bought items",
-    "hidden_one": "{{count}} bought item hidden",
-    "hidden_other": "{{count}} bought items hidden"
   },
   "shoppingMode": {
     "label": "Shopping mode",
@@ -221,8 +217,8 @@
   },
   "offline": {
     "banner": "You're offline.",
-    "bannerWithChanges_one": "You're offline. {{count}} change will be sent when you're back online.",
-    "bannerWithChanges_other": "You're offline. {{count}} changes will be sent when you're back online.",
+    "bannerWithChanges_one": "You're offline · {{count}} change to send",
+    "bannerWithChanges_other": "You're offline · {{count}} changes to send",
     "needsConnection": "Needs a connection",
     "waiting": "Waiting to be sent",
     "sending_one": "Sending {{count}} change…",

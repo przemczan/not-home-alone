@@ -13,7 +13,7 @@ export function OfflineBanner() {
   const waiting = useOutboxCount();
   if (online) return null;
   return (
-    <Alert tone="info">
+    <Alert tone="warning">
       {waiting === 0 ? t("offline.banner") : t("offline.bannerWithChanges", { count: waiting })}
     </Alert>
   );

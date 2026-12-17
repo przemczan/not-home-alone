@@ -1,0 +1,69 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { BumpError, bumpVersion } from "./bump.ts";
+import { GRADLE_FILE } from "./gradle-version.ts";
+
+const GRADLE_SNIPPET = `android {
+    defaultConfig {
+        applicationId = "com.notnullsoft.nothomealone"
+        versionCode = 10900
+        versionName = "1.9.0"
+    }
+}
+`;
+
+let root: string;
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "mobile-bump-"));
+  await mkdir(dirname(join(root, GRADLE_FILE)), { recursive: true });
+  await writeFile(join(root, GRADLE_FILE), GRADLE_SNIPPET);
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+describe("bumpVersion", () => {
+  it("writes the literals and both changelog drafts", async () => {
+    const written = await bumpVersion({
+      root,
+      version: "1.10.0",
+      subjects: ["feat(today): show the week", "chore: tidy"],
+    });
+    expect(written).toEqual([
+      GRADLE_FILE,
+      "apps/mobile/fastlane/metadata/android/en-US/changelogs/11000.txt",
+      "apps/mobile/fastlane/metadata/android/pl-PL/changelogs/11000.txt",
+    ]);
+    expect(await readFile(join(root, GRADLE_FILE), "utf8")).toBe(
+      GRADLE_SNIPPET.replace("10900", "11000").replace('"1.9.0"', '"1.10.0"'),
+    );
+    const [, english = "", polish = ""] = written;
+    expect(await readFile(join(root, english), "utf8")).toBe("New:\n• Show the week\n");
+    expect(await readFile(join(root, polish), "utf8")).toBe("Nowości:\n• Show the week\n");
+  });
+
+  it.each(["1.9.0", "1.8.5", "0.99.99"])("refuses %s, not above 1.9.0", async (version) => {
+    await expect(bumpVersion({ root, version, subjects: [] })).rejects.toThrow(BumpError);
+    await expect(bumpVersion({ root, version, subjects: [] })).rejects.toThrow(
+      /current version 1\.9\.0 \(version code 10900\)/,
+    );
+    expect(await readFile(join(root, GRADLE_FILE), "utf8")).toBe(GRADLE_SNIPPET);
+  });
+
+  it("refuses a version whose code is higher but whose name isn't", async () => {
+    await writeFile(join(root, GRADLE_FILE), GRADLE_SNIPPET.replace('"1.9.0"', '"2.0.0"'));
+    await expect(bumpVersion({ root, version: "1.10.0", subjects: [] })).rejects.toThrow(
+      /current version 2\.0\.0/,
+    );
+  });
+
+  it("refuses a version that isn't one", async () => {
+    await expect(bumpVersion({ root, version: "2.0", subjects: [] })).rejects.toThrow(
+      /not an app version/,
+    );
+  });
+});

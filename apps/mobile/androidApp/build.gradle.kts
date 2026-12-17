@@ -26,6 +26,21 @@ val appDownloadPage = providers.gradleProperty("nha.appDownloadPage").get()
 // it off (apps/mobile/google-sign-in/README.md).
 val googleServerClientId = providers.gradleProperty("nha.googleServerClientId").getOrElse("")
 
+// The release key, from the environment: all four variables or none (docs/mobile-app/releasing.md). With
+// none, release builds come out unsigned, and the release workflow signs them in its own job instead.
+val releaseSigningVariables =
+    listOf("MOBILE_KEYSTORE_FILE", "MOBILE_STORE_PASSWORD", "MOBILE_KEY_ALIAS", "MOBILE_KEY_PASSWORD")
+        .associateWith { providers.environmentVariable(it).orNull?.takeIf(String::isNotEmpty) }
+val releaseSigning: Map<String, String>? =
+    when (releaseSigningVariables.values.count { it != null }) {
+        0 -> null
+        releaseSigningVariables.size -> releaseSigningVariables.mapValues { (_, value) -> value!! }
+        else -> throw GradleException(
+            "Set all four release signing variables or none; missing: " +
+                releaseSigningVariables.filterValues { it == null }.keys.joinToString(", "),
+        )
+    }
+
 android {
     // The code's package; the application ID is separate (docs/mobile-app/decisions/0021).
     namespace = "com.nothomealone"
@@ -41,8 +56,9 @@ android {
         applicationId = "com.notnullsoft.nothomealone"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        // Literal until the Release Task gives the version (docs/mobile-app/decisions/0011).
-        versionCode = 1
+        // Literals, as F-Droid reads them; `pnpm mobile:bump <version>` writes both
+        // (docs/mobile-app/decisions/0024-app-releases.md).
+        versionCode = 100
         versionName = "0.1.0"
 
         manifestPlaceholders["appSignInScheme"] = appSignInScheme
@@ -59,6 +75,14 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = file(releaseSigning.getValue("MOBILE_KEYSTORE_FILE"))
+                storePassword = releaseSigning.getValue("MOBILE_STORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("MOBILE_KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("MOBILE_KEY_PASSWORD")
+            }
         }
     }
 
@@ -81,6 +105,12 @@ android {
         getByName("debug") {
             applicationIdSuffix = ".debug"
             signingConfig = signingConfigs.getByName("debug")
+        }
+        getByName("release") {
+            signingConfig = signingConfigs.findByName("release")
+            // Nothing of the checkout's git state in the APK, so a rebuild from the tag is identical
+            // (F-Droid's reproducible builds, docs/mobile-app/decisions/0011).
+            vcsInfo.include = false
         }
     }
 

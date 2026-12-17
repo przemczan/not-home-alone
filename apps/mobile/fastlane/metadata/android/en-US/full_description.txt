@@ -1,0 +1,17 @@
+NotHomeAlone is the Android app for your family's own NotHomeAlone server. Everything the family shares lives in one place, on a server you run yourself.
+
+Important: the app needs a NotHomeAlone server. Your family (or whoever sets it up for you) runs that server. On first start, the app asks for the server address, then you sign in. Without a server, the app has nothing to show.
+
+What you can do
+- Today: one screen with what needs your attention, from every part of the app.
+- Shopping list: lists the whole family adds to, with a shopping mode for use in the shop. It keeps working offline and sends your changes when you are back online.
+- Chat: rooms for the whole family and one-to-one conversations, with photos and files, and a viewer to zoom into images.
+- Tasks, Calendar, Notes and Rewards: chores and who does them, events and reminders, shared notes and checklists, and points spent on rewards. Your family's server shows the parts it has switched on.
+- Notifications: a push when someone writes to you or something needs you, and the same by email if you turn that on. Quiet hours let you choose when not to be disturbed.
+- Profile and settings: your photo, your email, theme (light or dark), language (English or Polish) and your signed-in sessions.
+
+Your data stays with your family
+- The data lives on your family's server, not with us.
+- No ads and no tracking. The app has no analytics.
+- Open source, under the AGPL.
+- The F-Droid build has no Google libraries. It gets push notifications through UnifiedPush (for example with ntfy). The Google Play build can also use Google Play services for push.

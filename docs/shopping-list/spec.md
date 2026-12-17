@@ -100,6 +100,32 @@ one departure ([0004](decisions/0004-ticking-off-and-clearing.md)):
 - A private list is seen and changed only by its owner.
 - The shopping list doesn't share lists with chosen members.
 
+## The list screen
+
+An open list shows one line of quick add and then the items; the rest sits
+behind two header controls or in the Bought group
+([0005](decisions/0005-condensed-list-screen.md),
+[mockup](redesign-mockup.html)). The web and the phone match.
+
+- **Header:** the list's name and one caption, "N items to buy · Made by …",
+  with "View only" for a member without edit. Two controls follow: the
+  **Shopping mode** toggle and the **⋯ list menu**.
+- **The ⋯ menu** holds Rename the list and Add several items, Pin, Send to
+  chat and Share with the family, Category order and History and favourites,
+  then Archive or Restore and Delete the list. Each shows only to a member
+  who may use it (see [Who may do what](#who-may-do-what)).
+- **Quick add** is one row: the name field with its suggestions, a button
+  that unfolds the other fields, and Add.
+- **Bought** items fold into one group at the end, with their count, closed
+  by default. Opening it shows them and, for a member with edit, Clear bought
+  items at its foot. The device remembers whether it is open; this is the
+  show-bought choice.
+- **Notices** take one line each, in this order: offline, dropped changes
+  (dismissible) and archived. The archived notice carries Restore for a
+  member who may restore the list.
+- An archived list, or one the member may only view, has no quick add and no
+  Clear bought items, and its items can't be ticked.
+
 ## On the phone
 
 The mobile app's shopping list behaves as the web's, with the same rules and

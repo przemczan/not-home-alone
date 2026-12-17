@@ -1,0 +1,189 @@
+// Puts a built app release on a Google Play track, in one edit: the bundle is uploaded unless Play
+// already has its version code (promoting a tested build to another track never uploads it again), with
+// --listing the store listing's texts and images are updated, then the track gets the release with the
+// changelogs of its version code as notes, then the edit is committed. Any failure discards the edit.
+//
+//   node tools/mobile-release/src/publish-play.ts --release mobile-v1.2.3 --aab <file>
+//     --track internal|alpha|beta|production --mode live|draft [--listing]
+//
+// PLAY_SERVICE_ACCOUNT_JSON holds the key of a service account with release rights in Play Console.
+// GITHUB_STEP_SUMMARY (set by Actions) gets a line about the result.
+
+import { appendFile } from "node:fs/promises";
+import { parseArgs } from "node:util";
+import { IMAGE_TYPES, openEdit, type PlayEdit } from "./google-play-api.ts";
+import { LISTING_FOLDER, readListing, releaseNotesOf } from "./store-listing.ts";
+import {
+  isMode,
+  isTrack,
+  MODES,
+  requestedRelease,
+  TRACKS,
+  trackReleasesAfter,
+  type Mode,
+  type RequestedRelease,
+  type Track,
+} from "./track-releases.ts";
+import { formatVersion, tagOf, versionCodeOf, versionOfTag } from "./version.ts";
+
+export const PACKAGE_NAME = "com.notnullsoft.nothomealone";
+
+const USAGE =
+  "Usage: node tools/mobile-release/src/publish-play.ts --release mobile-v<version> --aab <file> " +
+  `--track ${TRACKS.join("|")} --mode ${MODES.join("|")} [--listing]`;
+
+export class PublishUsageError extends Error {
+  override readonly name = "PublishUsageError";
+}
+
+export class PublishError extends Error {
+  override readonly name = "PublishError";
+}
+
+export interface PublishArguments {
+  readonly releaseTag: string;
+  readonly versionName: string;
+  readonly versionCode: number;
+  readonly aabPath: string;
+  readonly track: Track;
+  readonly mode: Mode;
+  readonly listing: boolean;
+}
+
+/** Parses the command line, or throws a usage error saying what is wrong. */
+export function parsePublishArguments(argv: readonly string[]): PublishArguments {
+  let values;
+  try {
+    ({ values } = parseArgs({
+      args: [...argv],
+      options: {
+        release: { type: "string" },
+        aab: { type: "string" },
+        track: { type: "string" },
+        mode: { type: "string" },
+        listing: { type: "boolean" },
+      },
+      strict: true,
+    }));
+  } catch (error) {
+    throw new PublishUsageError(
+      `${error instanceof Error ? error.message : "bad arguments"}\n${USAGE}`,
+    );
+  }
+  const { release, aab, track, mode } = values;
+  if (release === undefined || aab === undefined || track === undefined || mode === undefined) {
+    throw new PublishUsageError(`--release, --aab, --track and --mode are required\n${USAGE}`);
+  }
+  const version = versionOfTag(release);
+  if (version === null) {
+    throw new PublishUsageError(
+      `--release "${release}" is not a tag such as ${tagOf({ major: 1, minor: 2, patch: 3 })}`,
+    );
+  }
+  if (!isTrack(track)) {
+    throw new PublishUsageError(`--track "${track}" is not one of ${TRACKS.join(", ")}`);
+  }
+  if (!isMode(mode)) {
+    throw new PublishUsageError(`--mode "${mode}" is not one of ${MODES.join(", ")}`);
+  }
+  return {
+    releaseTag: release,
+    versionName: formatVersion(version),
+    versionCode: versionCodeOf(version),
+    aabPath: aab,
+    track,
+    mode,
+    listing: values.listing === true,
+  };
+}
+
+/** The line a run adds to the job summary. */
+export function summaryLine(
+  options: { track: string; versionName: string },
+  release: RequestedRelease,
+): string {
+  const status = release.status === "draft" ? "draft" : "live";
+  const next = release.status === "draft" ? ". Publish the draft in Play Console" : "";
+  return `Play ${options.track}: ${options.versionName} (${status})${next}\n`;
+}
+
+async function ensureBundle(edit: PlayEdit, options: PublishArguments): Promise<void> {
+  const { versionCode, aabPath, track, releaseTag } = options;
+  if ((await edit.bundleVersionCodes()).includes(versionCode)) {
+    console.log(`Version code ${versionCode} is already on Play, assigning it to ${track}`);
+    return;
+  }
+  console.log(`Uploading ${aabPath}`);
+  const uploaded = await edit.uploadBundle(aabPath);
+  if (uploaded !== versionCode) {
+    throw new PublishError(
+      `${aabPath} has version code ${uploaded}, ${releaseTag} needs ${versionCode}`,
+    );
+  }
+}
+
+async function updateListing(edit: PlayEdit, root: string): Promise<void> {
+  for (const { language, texts, images } of await readListing(root)) {
+    console.log(`Updating the ${language} listing`);
+    await edit.updateListing(language, texts);
+    for (const imageType of IMAGE_TYPES) {
+      const files = images[imageType];
+      if (files !== undefined) await edit.replaceImages(language, imageType, files);
+    }
+  }
+}
+
+/** Does the whole publish in [edit] and commits it; the caller discards the edit on failure. */
+export async function publish(
+  edit: PlayEdit,
+  options: PublishArguments,
+  listingRoot: string = LISTING_FOLDER,
+): Promise<RequestedRelease> {
+  await ensureBundle(edit, options);
+  if (options.listing) await updateListing(edit, listingRoot);
+  const release = requestedRelease({
+    track: options.track,
+    mode: options.mode,
+    versionCode: options.versionCode,
+    versionName: options.versionName,
+    releaseNotes: await releaseNotesOf(listingRoot, options.versionCode),
+  });
+  const releases = trackReleasesAfter(await edit.trackReleases(options.track), release);
+  await edit.setTrackReleases(options.track, releases);
+  await edit.commit();
+  console.log(
+    `${options.track}: ${releases.map((each) => `${each.name} ${each.status}`).join(", ")}`,
+  );
+  return release;
+}
+
+async function main(): Promise<number> {
+  let options;
+  try {
+    options = parsePublishArguments(process.argv.slice(2));
+  } catch (error) {
+    if (!(error instanceof PublishUsageError)) throw error;
+    console.error(error.message);
+    return 2;
+  }
+  const serviceAccountJson = process.env["PLAY_SERVICE_ACCOUNT_JSON"];
+  if (!serviceAccountJson) {
+    console.error("PLAY_SERVICE_ACCOUNT_JSON is not set");
+    return 2;
+  }
+  const edit = await openEdit(PACKAGE_NAME, serviceAccountJson);
+  try {
+    const release = await publish(edit, options);
+    const summary = process.env["GITHUB_STEP_SUMMARY"];
+    const line = summaryLine(options, release);
+    if (summary) await appendFile(summary, line);
+    else console.log(line.trim());
+    return 0;
+  } catch (error) {
+    await edit.discard().catch(() => undefined);
+    console.error(error instanceof Error ? error.message : error);
+    return 1;
+  }
+}
+
+if (import.meta.main) process.exitCode = await main();

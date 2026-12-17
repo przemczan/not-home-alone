@@ -32,6 +32,7 @@ app.
 - [0021-application-id-and-package.md](decisions/0021-application-id-and-package.md): application ID `com.notnullsoft.nothomealone` for both flavors, `.debug` on debug builds, and the package `com.nothomealone`.
 - [0022-sign-in-link-on-the-publishers-domain.md](decisions/0022-sign-in-link-on-the-publishers-domain.md): the sign-in code returns on the verified App Link `https://notnullsoft.pl/nothomealone/app-sign-in`, one source and a test, a shared debug key, `assetlinks.json` published by hand. Superseded by 0023.
 - [0023-sign-in-link-on-the-apps-own-scheme.md](decisions/0023-sign-in-link-on-the-apps-own-scheme.md): the sign-in code returns on the app's own scheme `com.notnullsoft.nothomealone:/app-sign-in`, with no domain to verify, so sign-in works with any server; PKCE keeps a caught code useless.
+- [0024-app-releases.md](decisions/0024-app-releases.md): the app released by hand as `mobile-v<version>`, apart from the server's releases; the version bumped through a pull request; one key for Play, F-Droid and GitHub, with reproducible F-Droid builds and no fallback. The user publishes under their own Play developer account and F-Droid inclusion request, and holds the key, backed up offline.
 
 ## Research
 
@@ -44,6 +45,7 @@ app.
 ## Links
 
 - [Docs index](../README.md)
+- [releasing.md](releasing.md): the app's release runbook: one-time setup, each release, secrets, checking a release, and the release key's backup, rotation and loss ([0024](decisions/0024-app-releases.md)).
 - [architecture › The mobile app](../architecture/spec.md#the-mobile-app), with [0006](../architecture/decisions/0006-api-shape-and-versioning.md), [0007](../architecture/decisions/0007-mobile-app-authentication.md), [0008](../architecture/decisions/0008-file-storage.md), [0012](../architecture/decisions/0012-translations.md) and [0014](../architecture/decisions/0014-telling-old-apps-to-update.md).
 - [live-updates › The mobile app](../live-updates/spec.md#the-mobile-app) and the shopping list's offline [0007](../live-updates/decisions/0007-shopping-list-offline-queue.md) and [0008](../live-updates/decisions/0008-shopping-list-offline-merge.md).
 - [notifications 0008](../notifications/decisions/0008-mobile-app-push.md): how push reaches the app, with Google's part in the `play` flavor of 0011.
@@ -52,7 +54,6 @@ app.
 
 ## Open questions
 
-- Who publishes to Play and F-Droid, under which developer account, and who holds the signing key? (Grilling)
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
 - Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? Answer before the iOS target ships. (Prototype)
 - Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS target ships. (Prototype)

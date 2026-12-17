@@ -113,6 +113,15 @@ describe("checkBrand", () => {
     ]);
   });
 
+  it("passes on the publisher's legal name, but not on the bare brand", () => {
+    const root = repository({
+      "apps/mobile/fdroid/recipe.yml": "AuthorName: NotNullSoft sp. z o.o.\nName: NotNullSoft\n",
+    });
+    expect(checkBrand(root)).toEqual([
+      { path: "apps/mobile/fdroid/recipe.yml", line: 2, match: "NotNullSoft" },
+    ]);
+  });
+
   it("passes on docs/ and other folders outside apps/, packages/ and deploy/", () => {
     const root = repository({
       "docs/design-system/spec.md": `A copy of ${PRODUCT}'s, itself ${COMPANY}'s.\n`,

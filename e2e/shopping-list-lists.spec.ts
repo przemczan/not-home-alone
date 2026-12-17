@@ -2,7 +2,7 @@ import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { ORIGIN } from "./support/instance.ts";
 import { expectFormOpensForTheWidth, expectTouchFriendly } from "./support/layout.ts";
-import { openLive, unique } from "./support/shopping-list.ts";
+import { chooseFromListMenu, openLive, unique } from "./support/shopping-list.ts";
 
 test("a list is made in the New list form, opens once made, and is renamed in a form", async ({
   browser,
@@ -44,7 +44,7 @@ test("a list is made in the New list form, opens once made, and is renamed in a 
   });
 
   await test.step("the list is renamed", async () => {
-    await parent.getByRole("button", { name: "Zmień nazwę listy" }).click();
+    await chooseFromListMenu(parent, "Zmień nazwę listy");
     const dialog = parent.getByRole("dialog", { name: "Zmień nazwę listy" });
     await expect(dialog).toBeVisible();
     await expectTouchFriendly(parent);

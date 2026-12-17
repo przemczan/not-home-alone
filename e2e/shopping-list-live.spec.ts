@@ -2,9 +2,11 @@ import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 import {
+  chooseFromListMenu,
   displayNameOf,
   itemRow,
   makeListOnScreen,
+  openBought,
   openDetails,
   openLive,
   unique,
@@ -40,6 +42,8 @@ test("two Parents see each other's changes to a list without reloading", async (
     await field.fill(item);
     await field.press("Enter");
     await expect(field).toHaveValue("");
+    // The field keeps focus after Enter, and the family's favourites may open over the items.
+    await field.press("Escape");
     await expect(
       itemRow(anna, item).getByRole("img", { name: `Dodane przez ${benName}` }),
     ).toBeVisible();
@@ -48,6 +52,9 @@ test("two Parents see each other's changes to a list without reloading", async (
   await test.step("A ticks it, which B sees as bought by A", async () => {
     // Clicked, not checked: the box shows the server's answer, so it changes only once that comes.
     await anna.getByRole("checkbox", { name: item, exact: true }).click();
+    // A ticked item goes to the Bought group, which starts closed.
+    await openBought(anna);
+    await openBought(ben);
     await expect(anna.getByRole("checkbox", { name: item, exact: true })).toBeChecked();
     await expect(ben.getByRole("checkbox", { name: item, exact: true })).toBeChecked();
     await expectTouchFriendly(ben);
@@ -65,7 +72,7 @@ test("two Parents see each other's changes to a list without reloading", async (
 
   await test.step("A renames the list, which B sees renamed", async () => {
     const newName = unique("Weekend");
-    await anna.getByRole("button", { name: "Zmień nazwę listy" }).click();
+    await chooseFromListMenu(anna, "Zmień nazwę listy");
     await anna.getByLabel("Nazwa listy").fill(newName);
     await expectTouchFriendly(anna);
     await anna.getByRole("button", { name: "Zapisz nazwę" }).click();
@@ -89,6 +96,8 @@ test("two Parents see each other's changes to a list without reloading", async (
     const field = ben.getByLabel("Nazwa pozycji");
     await field.fill(bought);
     await field.press("Enter");
+    // The field keeps focus after Enter, and the family's favourites may open over the items.
+    await field.press("Escape");
     await ben.getByRole("checkbox", { name: bought, exact: true }).click();
     await expect(anna.getByRole("checkbox", { name: bought, exact: true })).toBeChecked();
 

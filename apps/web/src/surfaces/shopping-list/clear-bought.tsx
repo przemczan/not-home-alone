@@ -8,7 +8,8 @@ import { NeedsConnection } from "./needs-connection.tsx";
 
 /**
  * Clears every bought item from the list, other members' too, after a confirmation that says how
- * many go. Shown only to a member who may edit, while a bought item exists; it needs a connection.
+ * many go. Shown at the foot of the open Bought group, only to a member who may change the list;
+ * it needs a connection.
  */
 export function ClearBought({
   listId,
@@ -30,7 +31,7 @@ export function ClearBought({
     <>
       <NeedsConnection offline={!online}>
         <Button
-          variant="secondary"
+          variant="danger-ghost"
           iconLeft={<Icon name="trash-2" size={14} />}
           disabled={!online}
           onClick={() => {

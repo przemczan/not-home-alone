@@ -8,15 +8,19 @@ Google Cloud, outside this repository.
 
 ## What to create
 
-One project holds four OAuth clients, as an Android client takes one
+One project holds three OAuth clients, as an Android client takes one
 fingerprint:
 
 | Client  | Package                              | Fingerprint (SHA-1)                       |
 | ------- | ------------------------------------ | ----------------------------------------- |
 | Web     | none                                 | none                                      |
-| Android | `com.notnullsoft.nothomealone`       | the Play app-signing key                  |
-| Android | `com.notnullsoft.nothomealone`       | the upload key                            |
+| Android | `com.notnullsoft.nothomealone`       | the release key                           |
 | Android | `com.notnullsoft.nothomealone.debug` | the debug key `androidApp/debug.keystore` |
+
+Play signs the app with our own release key, which is also the key we upload
+with ([0024](../../../docs/mobile-app/decisions/0024-app-releases.md)), so one
+client covers both the builds Play signs and the ones installed before Play
+re-signs them.
 
 The Web client's ID is the one the app and the server use. The Android
 clients are what let Google issue a token to the app at all; the app never
@@ -32,9 +36,7 @@ holds their IDs.
    - type **Web application**, any name. No redirect URI is needed. Copy its
      client ID;
    - type **Android**, with the package `com.notnullsoft.nothomealone` and
-     the SHA-1 of the Play app-signing key;
-   - type **Android** again, with the same package and the SHA-1 of the
-     upload key, for builds installed before Play re-signs them;
+     the SHA-1 of the release key;
    - type **Android**, with the package `com.notnullsoft.nothomealone.debug`
      and the SHA-1 of the debug key.
 
@@ -46,15 +48,15 @@ Google wants the certificate's SHA-1, in the form `AA:BB:...` (20 pairs).
   `keytool -list -v -keystore apps/mobile/androidApp/debug.keystore -alias androiddebugkey -storepass android`
   and read the `SHA1:` line. The key is committed, so every developer's
   debug build has the same fingerprint.
-- **Upload key:** the same command with the release keystore, its alias and
-  its password.
-- **Play app-signing key:** Play Console › Test and release › App integrity ›
-  App signing. Play re-signs the app, so users and Play testers get this
-  key, not the upload key. Register both.
-- **F-Droid's key:** F-Droid builds include no Google library and show no
-  Google button, so this feature does not need F-Droid's key. Add it only
-  if the publisher ever ships the feature in an F-Droid build; read it from
-  the signed APK with `apksigner verify --print-certs`.
+- **Release key:** the same command with the release keystore, its alias and
+  its password ([releasing.md](../../../docs/mobile-app/releasing.md)). Play
+  Console › Test and release › App integrity › App signing shows the
+  app-signing key's SHA-1, which must be the same. If it isn't, the app wasn't
+  enrolled with our own key: register Play's key in another Android client
+  too.
+- **F-Droid:** F-Droid publishes our signed APK, so its builds carry the
+  release key too. They include no Google library and show no Google button,
+  so this feature needs nothing more for them.
 
 ## Where the Web client ID goes
 

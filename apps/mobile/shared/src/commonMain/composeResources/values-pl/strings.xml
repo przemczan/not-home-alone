@@ -3042,7 +3042,7 @@
   <string name="shopping_list_item_unit">Jednostka</string>
   <string name="shopping_list_list_add_item">Dodaj pozycję</string>
   <string name="shopping_list_list_added_by">Dodane przez %1$s</string>
-  <string name="shopping_list_list_archived_notice">Ta lista jest zarchiwizowana. Przywróć ją, aby coś w niej zmienić.</string>
+  <string name="shopping_list_list_archived_notice">Ta lista jest zarchiwizowana.</string>
   <string name="shopping_list_list_back_to_lists">Wszystkie listy</string>
   <string name="shopping_list_list_bought">Kupione</string>
   <string name="shopping_list_list_bought_by">Kupione przez %1$s</string>
@@ -3058,6 +3058,7 @@
   <string name="shopping_list_list_load_failed">Nie udało się wczytać listy.</string>
   <string name="shopping_list_list_loading">Wczytywanie listy</string>
   <string name="shopping_list_list_made_by">Utworzona przez %1$s</string>
+  <string name="shopping_list_list_menu_add_several">Dodaj kilka pozycji</string>
   <string name="shopping_list_list_menu_archive">Zarchiwizuj</string>
   <string name="shopping_list_list_menu_archived_toast">Zarchiwizowano listę %1$s.</string>
   <string name="shopping_list_list_menu_delete">Usuń listę</string>
@@ -3072,6 +3073,7 @@
   <string name="shopping_list_list_rename">Zmień nazwę listy</string>
   <string name="shopping_list_list_title">Lista zakupów</string>
   <string name="shopping_list_list_unknown_member">osobę, której nie ma już w rodzinie</string>
+  <string name="shopping_list_list_view_only">Tylko podgląd</string>
   <string name="shopping_list_lists_archived">Zarchiwizowane</string>
   <plurals name="shopping_list_lists_bought_count">
     <item quantity="one">%1$d kupiona</item>
@@ -3106,10 +3108,10 @@
   <string name="shopping_list_new_list_title">Nowa lista</string>
   <string name="shopping_list_offline_banner">Jesteś offline.</string>
   <plurals name="shopping_list_offline_banner_with_changes">
-    <item quantity="one">Jesteś offline. %1$d zmiana zostanie wysłana po odzyskaniu połączenia.</item>
-    <item quantity="few">Jesteś offline. %1$d zmiany zostaną wysłane po odzyskaniu połączenia.</item>
-    <item quantity="many">Jesteś offline. %1$d zmian zostanie wysłanych po odzyskaniu połączenia.</item>
-    <item quantity="other">Jesteś offline. %1$d zmian zostanie wysłanych po odzyskaniu połączenia.</item>
+    <item quantity="one">Jesteś offline · %1$d zmiana do wysłania</item>
+    <item quantity="few">Jesteś offline · %1$d zmiany do wysłania</item>
+    <item quantity="many">Jesteś offline · %1$d zmian do wysłania</item>
+    <item quantity="other">Jesteś offline · %1$d zmiany do wysłania</item>
   </plurals>
   <string name="shopping_list_offline_needs_connection">Wymaga połączenia z internetem</string>
   <plurals name="shopping_list_offline_sending">
@@ -3125,13 +3127,12 @@
     <item quantity="other">Połączenie wróciło. Wysłano %1$d zmiany.</item>
   </plurals>
   <string name="shopping_list_offline_waiting">Czeka na wysłanie</string>
+  <string name="shopping_list_quick_add_add">Dodaj</string>
   <string name="shopping_list_quick_add_add_all">Dodaj wszystkie</string>
   <string name="shopping_list_quick_add_clear">Wyczyść pole</string>
   <string name="shopping_list_quick_add_more_details">Więcej szczegółów</string>
   <string name="shopping_list_quick_add_names">Pozycje, każda w osobnym wierszu</string>
   <string name="shopping_list_quick_add_names_hint">Najwyżej %1$s naraz. Każda trafi na listę jako 1, w kategorii Inne.</string>
-  <string name="shopping_list_quick_add_one">Dodaj jedną</string>
-  <string name="shopping_list_quick_add_several">Dodaj kilka</string>
   <string name="shopping_list_quick_add_too_long">Nazwa „%1$s” jest za długa; może mieć najwyżej %2$s znaków.</string>
   <plurals name="shopping_list_quick_add_too_many">
     <item quantity="one">To %1$d pozycja; dodaj najwyżej %2$s naraz.</item>
@@ -3148,13 +3149,6 @@
   <string name="shopping_list_shopping_mode_description">Pozycje dodane od teraz przez innych wyróżniają się, dopóki ich nie otworzysz albo nie odhaczysz.</string>
   <string name="shopping_list_shopping_mode_done">Koniec zakupów</string>
   <string name="shopping_list_shopping_mode_label">Tryb zakupów</string>
-  <plurals name="shopping_list_show_bought_hidden">
-    <item quantity="one">Ukryto %1$d kupioną pozycję</item>
-    <item quantity="few">Ukryto %1$d kupione pozycje</item>
-    <item quantity="many">Ukryto %1$d kupionych pozycji</item>
-    <item quantity="other">Ukryto %1$d kupionej pozycji</item>
-  </plurals>
-  <string name="shopping_list_show_bought_label">Pokazuj kupione</string>
   <string name="shopping_list_states_slow">To trwa dłużej niż zwykle.</string>
   <string name="shopping_list_states_try_again">Spróbuj ponownie</string>
   <string name="shopping_list_suggestions_favourite">Ulubione</string>
