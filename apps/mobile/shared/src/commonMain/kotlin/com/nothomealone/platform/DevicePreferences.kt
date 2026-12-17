@@ -38,11 +38,12 @@ class DevicePreferences(
 
     /**
      * Whether a shopping list's Bought group is open (design 6.2), as the web's Show bought items is
-     * remembered on its device: one choice for every list; closed until the member opens it.
+     * remembered on its device: one choice for every list; open, so an item just ticked stays in sight to be
+     * unticked, until the member closes it. An "open" kept from when it started closed opens it too.
      */
-    val shoppingBoughtOpen: Flow<Boolean> = read(SHOPPING_BOUGHT_OPEN).map { it == OPEN }
+    val shoppingBoughtOpen: Flow<Boolean> = read(SHOPPING_BOUGHT_OPEN).map { it != CLOSED }
 
-    suspend fun setShoppingBoughtOpen(open: Boolean) = set(SHOPPING_BOUGHT_OPEN, OPEN.takeIf { open })
+    suspend fun setShoppingBoughtOpen(open: Boolean) = set(SHOPPING_BOUGHT_OPEN, CLOSED.takeUnless { open })
 
     /**
      * Whether the in-context notification ask (design 1.7) was shown on this phone: once, after the first
@@ -67,7 +68,7 @@ class DevicePreferences(
         val NEWER_APP_BANNER_HIDDEN_FOR = stringPreferencesKey("newer_app_banner_hidden_for")
         val SHOPPING_BOUGHT_OPEN = stringPreferencesKey("shopping_bought_open")
         val NOTIFICATION_ASK_SHOWN = stringPreferencesKey("notification_ask_shown")
-        const val OPEN = "open"
+        const val CLOSED = "closed"
         const val SHOWN = "shown"
     }
 }

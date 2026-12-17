@@ -46,7 +46,7 @@ test("a phone gets the bottom bar, and no side bar", async ({ browser }) => {
   await expect(nav.getByRole("button", { name: "Więcej" })).toBeVisible();
   await expect(nav).toHaveCount(1);
   await expect(nav.getByRole("link", { name: "Dziś" })).toHaveAttribute("aria-current", "page");
-  // Members is in the avatar menu on a phone, and only in the side bar otherwise.
+  // Members is in the More sheet on a phone, and in the side bar otherwise.
   await expect(nav.getByRole("link", { name: "Osoby" })).toHaveCount(0);
   const bar = await nav.boundingBox();
   expect(bar?.y, "the bar's top").toBeGreaterThan(700);

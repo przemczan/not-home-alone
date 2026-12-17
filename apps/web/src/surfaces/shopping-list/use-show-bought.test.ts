@@ -11,33 +11,33 @@ function shown(): boolean {
 }
 
 describe("the Bought group's open state", () => {
-  it("starts closed with nothing stored", () => {
-    expect(shown()).toBe(false);
+  it("starts open with nothing stored", () => {
+    expect(shown()).toBe(true);
   });
 
-  it("stays closed for a member who hid bought items before the group folded", () => {
+  it("stays closed for a member who closed it", () => {
     window.localStorage.setItem(SHOW_BOUGHT_STORAGE_KEY, "false");
     expect(shown()).toBe(false);
   });
 
-  it("starts open once stored open", () => {
+  it("starts open once stored open while it started closed", () => {
     window.localStorage.setItem(SHOW_BOUGHT_STORAGE_KEY, "true");
     expect(shown()).toBe(true);
   });
 
-  it("stores opening, and removes the key on closing", () => {
+  it("stores closing, and removes the key on opening", () => {
     const { result } = renderHook(() => useShowBought());
-
-    act(() => {
-      result.current[1](true);
-    });
-    expect(result.current[0]).toBe(true);
-    expect(window.localStorage.getItem(SHOW_BOUGHT_STORAGE_KEY)).toBe("true");
 
     act(() => {
       result.current[1](false);
     });
     expect(result.current[0]).toBe(false);
+    expect(window.localStorage.getItem(SHOW_BOUGHT_STORAGE_KEY)).toBe("false");
+
+    act(() => {
+      result.current[1](true);
+    });
+    expect(result.current[0]).toBe(true);
     expect(window.localStorage.getItem(SHOW_BOUGHT_STORAGE_KEY)).toBeNull();
   });
 });

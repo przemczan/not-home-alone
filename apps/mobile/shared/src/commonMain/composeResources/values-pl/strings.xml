@@ -3063,6 +3063,7 @@
   <string name="shopping_list_list_menu_archived_toast">Zarchiwizowano listę %1$s.</string>
   <string name="shopping_list_list_menu_delete">Usuń listę</string>
   <string name="shopping_list_list_menu_label">Opcje listy</string>
+  <string name="shopping_list_list_menu_label_named">Opcje listy %1$s</string>
   <string name="shopping_list_list_menu_pin">Przypnij</string>
   <string name="shopping_list_list_menu_restore">Przywróć</string>
   <string name="shopping_list_list_menu_share">Udostępnij rodzinie</string>

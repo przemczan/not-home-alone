@@ -1,7 +1,6 @@
 import { cva } from "class-variance-authority";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type * as React from "react";
-import { cn } from "../../lib/cn.ts";
 import { interactive } from "../../lib/interactive.ts";
 import { Avatar, type MemberColour } from "../Avatar/index.ts";
 import { Field } from "../Field/index.ts";
@@ -15,11 +14,24 @@ import {
 import { Textarea, type TextareaProps } from "../Textarea/index.ts";
 import type { MentionValue } from "./mention-value.ts";
 
-/** Under the textarea, as wide as it, as the Combobox's list. */
-const listboxClasses = [
-  "absolute top-full right-0 left-0 z-dropdown m-0 mt-1 max-h-64 list-none overflow-y-auto",
-  "rounded-lg border border-solid border-border bg-popover p-1 text-foreground shadow-md",
-];
+/** As wide as the textarea, as the Combobox's list, under it or above it by `listPlacement`. */
+const listboxVariants = cva(
+  [
+    "absolute right-0 left-0 z-dropdown m-0 max-h-64 list-none overflow-y-auto",
+    "rounded-lg border border-solid border-border bg-popover p-1 text-foreground shadow-md",
+  ],
+  {
+    variants: {
+      placement: {
+        below: "top-full mt-1",
+        above: "bottom-full mb-1",
+      },
+    },
+  },
+);
+
+/** Where the list of members opens: under the textarea, or above it for one at the screen's foot. */
+export type MentionListPlacement = "below" | "above";
 
 const optionVariants = cva(
   [
@@ -59,6 +71,12 @@ export interface MentionTextareaProps extends Omit<
   candidates: readonly MentionCandidate[];
   /** The listbox's accessible name, such as "Members". */
   listLabel: string;
+  /**
+   * Where the list opens: `above` for a composer at the foot of the screen, where a list below
+   * would run off it.
+   * @defaultValue "below"
+   */
+  listPlacement?: MentionListPlacement;
 }
 
 /**
@@ -96,6 +114,7 @@ export function MentionTextarea({
   onValueChange,
   candidates,
   listLabel,
+  listPlacement = "below",
   label,
   hint,
   error,
@@ -264,7 +283,7 @@ export function MentionTextarea({
           role="listbox"
           aria-label={listLabel}
           hidden={!expanded}
-          className={cn(listboxClasses)}
+          className={listboxVariants({ placement: listPlacement })}
         >
           {expanded &&
             matches.map((candidate, index) => (

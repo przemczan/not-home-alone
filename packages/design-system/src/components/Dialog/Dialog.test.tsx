@@ -99,6 +99,11 @@ describe("Dialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("blurs the page behind its overlay by the overlay-blur token", () => {
+    render(<Dialog open title="Blur" onClose={() => undefined} />);
+    expect(overlay().classList).toContain("backdrop-blur-overlay");
+  });
+
   it("stays open on Escape until the caller closes it", async () => {
     render(<Dialog open title="Stay" onClose={() => undefined} />);
     await userEvent.keyboard("{Escape}");

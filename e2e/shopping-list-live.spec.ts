@@ -52,7 +52,7 @@ test("two Parents see each other's changes to a list without reloading", async (
   await test.step("A ticks it, which B sees as bought by A", async () => {
     // Clicked, not checked: the box shows the server's answer, so it changes only once that comes.
     await anna.getByRole("checkbox", { name: item, exact: true }).click();
-    // A ticked item goes to the Bought group, which starts closed.
+    // A ticked item goes to the Bought group, which starts open.
     await openBought(anna);
     await openBought(ben);
     await expect(anna.getByRole("checkbox", { name: item, exact: true })).toBeChecked();

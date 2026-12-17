@@ -5,6 +5,9 @@ opens a bottom sheet with Tasks, Notes and Settings. The More tab goes when
 four or fewer modules are on.
 
 - **Status:** agreed, 2026-12-12, in [Grilling: design system: brand colours, tone, mobile-first and themes](/tasks/fdee8427-0ce5-4e58-9da9-776973b4f1d6).
+  Changed 2026-12-17: Members and Settings left the avatar menu for the More
+  sheet, so More stays with any number of modules and the bar holds Today
+  and three modules at most ([spec › Navigation](../spec.md#navigation)).
 
 ## Context
 

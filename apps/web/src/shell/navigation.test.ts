@@ -16,23 +16,21 @@ const allModules = ["shopping-list", "calendar", "chat", "tasks", "notes"].map(s
 const ids = (destinations: readonly Destination[]) => destinations.map(({ id }) => id);
 
 describe("navigationFor", () => {
-  it("puts Today, the first three modules and More in a bar of six destinations", () => {
+  it("puts Today, the first three modules and More in the bar, the rest, Members and Settings in More", () => {
     const navigation = navigationFor(allModules, true);
 
     expect(ids(navigation.bottomBar)).toEqual(["today", "shopping-list", "calendar", "chat"]);
-    expect(ids(navigation.moreSheet)).toEqual(["tasks", "notes", "settings"]);
-    expect(navigation.settingsInAccountMenu).toBe(false);
+    expect(ids(navigation.moreSheet)).toEqual(["tasks", "notes", "members", "settings"]);
   });
 
   it("leaves Settings out of the More sheet for a member who isn't an admin", () => {
     const navigation = navigationFor(allModules, false);
 
-    expect(ids(navigation.moreSheet)).toEqual(["tasks", "notes"]);
-    expect(navigation.settingsInAccountMenu).toBe(false);
+    expect(ids(navigation.moreSheet)).toEqual(["tasks", "notes", "members"]);
   });
 
-  it.each([0, 1, 4])(
-    "puts Today and every module in the bar with %i modules, and Settings in the avatar menu",
+  it.each([0, 1, 3])(
+    "puts Today and every module in the bar with %i modules, and Members and Settings in More",
     (count) => {
       const navigation = navigationFor(allModules.slice(0, count), true);
 
@@ -40,15 +38,21 @@ describe("navigationFor", () => {
         "today",
         ...allModules.slice(0, count).map(({ key }) => key),
       ]);
-      expect(navigation.moreSheet).toEqual([]);
-      expect(navigation.settingsInAccountMenu).toBe(true);
+      expect(ids(navigation.moreSheet)).toEqual(["members", "settings"]);
     },
   );
+
+  it("moves the fourth module to More, as Members always needs it", () => {
+    const navigation = navigationFor(allModules.slice(0, 4), false);
+
+    expect(ids(navigation.bottomBar)).toEqual(["today", "shopping-list", "calendar", "chat"]);
+    expect(ids(navigation.moreSheet)).toEqual(["tasks", "members"]);
+  });
 
   it("never offers Settings to a member who isn't an admin", () => {
     const navigation = navigationFor(allModules.slice(0, 2), false);
 
-    expect(navigation.settingsInAccountMenu).toBe(false);
+    expect(ids(navigation.moreSheet)).not.toContain("settings");
     expect(ids(navigation.sideBar)).not.toContain("settings");
   });
 
@@ -75,7 +79,7 @@ describe("navigationFor", () => {
     const navigation = navigationFor(visibleSurfaces(allModules, modules), true);
 
     expect(ids(navigation.bottomBar)).toEqual(["today", "shopping-list", "tasks", "notes"]);
-    expect(navigation.moreSheet).toEqual([]);
+    expect(ids(navigation.moreSheet)).toEqual(["members", "settings"]);
     expect(ids(navigation.sideBar)).not.toContain("chat");
     expect(ids(navigation.sideBar)).not.toContain("calendar");
   });

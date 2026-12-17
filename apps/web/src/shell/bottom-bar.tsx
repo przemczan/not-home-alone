@@ -36,33 +36,29 @@ export function BottomBar({ navigation, unreadCounts }: BottomBarProps) {
             />
           </li>
         ))}
-        {navigation.moreSheet.length > 0 && (
-          <li className="min-w-0 flex-1">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={moreOpen}
-              className={navTabClassName(moreActive)}
-              onClick={() => {
-                setMoreOpenOn(pathname);
-              }}
-            >
-              <NavTabContent icon="more-horizontal" label={t("nav.more")} />
-            </button>
-          </li>
-        )}
+        <li className="min-w-0 flex-1">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            className={navTabClassName(moreActive)}
+            onClick={() => {
+              setMoreOpenOn(pathname);
+            }}
+          >
+            <NavTabContent icon="more-horizontal" label={t("nav.more")} />
+          </button>
+        </li>
       </ul>
-      {navigation.moreSheet.length > 0 && (
-        <MoreSheet
-          open={moreOpen}
-          entries={navigation.moreSheet}
-          active={active}
-          unreadCounts={unreadCounts}
-          onClose={() => {
-            setMoreOpenOn(undefined);
-          }}
-        />
-      )}
+      <MoreSheet
+        open={moreOpen}
+        entries={navigation.moreSheet}
+        active={active}
+        unreadCounts={unreadCounts}
+        onClose={() => {
+          setMoreOpenOn(undefined);
+        }}
+      />
     </nav>
   );
 }

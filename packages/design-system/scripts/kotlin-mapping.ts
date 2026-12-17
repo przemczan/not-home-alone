@@ -120,6 +120,10 @@ const mappingByGroup: Readonly<Record<GroupKey, (token: Token) => KotlinMapping>
   spacing: spacingMapping,
   radius: byPrefix("NhaRadius", "radius-", false),
   shadow: shadowMapping,
+  blur: () =>
+    notMapped(
+      "Compose blurs only the content it draws, not what lies behind a dialog's window, so the phone dims alone.",
+    ),
   fontWeight: byPrefix("NhaFontWeight", "weight-"),
   fontSize: byPrefix("NhaFontSize", "text-"),
   lineHeight: byPrefix("NhaLineHeight", "leading-"),

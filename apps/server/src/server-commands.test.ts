@@ -71,6 +71,41 @@ async function makeAdmin(): Promise<SignedInTestMember> {
   return family.makeSignedInMember({ role: "parent", isAdmin: true, username: "ola" });
 }
 
+/** Leaves the admin signing in with a passkey alone, their authenticator app swapped for it. */
+function passkeyOnly(memberId: string): void {
+  const { sqlite } = family.database;
+  sqlite.prepare("DELETE FROM second_factors WHERE member_id = ?").run(memberId);
+  sqlite
+    .prepare(
+      `INSERT INTO second_factors (id, family_id, member_id, kind, name, created_at,
+         credential_id, public_key, sign_count)
+       VALUES (?, ?, ?, 'passkey', 'Phone', 0, 'credential', x'00', 0)`,
+    )
+    .run(crypto.randomUUID(), family.familyId, memberId);
+  sqlite.prepare("UPDATE members SET password_hash = NULL WHERE id = ?").run(memberId);
+}
+
+/** Leaves the admin signing in with a linked SSO sign-in, their authenticator app kept. */
+function ssoOnly(memberId: string): void {
+  const { sqlite } = family.database;
+  const providerId = crypto.randomUUID();
+  const issuer = "https://id.example.org";
+  sqlite
+    .prepare(
+      `INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id,
+         client_secret_sealed, enabled, created_at, updated_at)
+       VALUES (?, ?, 'oidc', 'Family ID', ?, 'client', x'00', 1, 0, 0)`,
+    )
+    .run(providerId, family.familyId, issuer);
+  sqlite
+    .prepare(
+      `INSERT INTO sso_links (id, family_id, member_id, provider_id, issuer, subject, created_at)
+       VALUES (?, ?, ?, ?, ?, 'subject', 0)`,
+    )
+    .run(crypto.randomUUID(), family.familyId, memberId, providerId, issuer);
+  sqlite.prepare("UPDATE members SET password_hash = NULL WHERE id = ?").run(memberId);
+}
+
 describe("reset-admin", () => {
   it.each([
     ["an unknown username", "nobody"],
@@ -105,6 +140,14 @@ describe("reset-admin", () => {
     expect(state()).toEqual(before);
     expect(auditRows(family)).toHaveLength(entries);
     expect(sessionCountOf(admin.member.id)).toBeGreaterThan(0);
+  });
+
+  it("tells a member who isn't an admin how they get back in from the app", async () => {
+    await makeAdmin();
+    await family.makeSignedInMember({ role: "parent", username: "dad" });
+    await expect(family.resetAdmin("dad")).rejects.toThrow(
+      "dad isn't an admin; give them a new set-up link or a one-time password on their page in the app's Members.",
+    );
   });
 
   it("finds the admin by username in any case, spaces around it aside", async () => {
@@ -273,6 +316,56 @@ describe("reset-admin", () => {
       await post("/api/v1/setup", { token, password: "yet another password here" }),
       400,
       problemTypes.setupLinkInvalid,
+    );
+  });
+
+  describe("for an admin who has no password", () => {
+    it.each([
+      ["a passkey", passkeyOnly, 0],
+      ["SSO", ssoOnly, 1],
+    ])(
+      "lets one who signs in with %s alone set a password that signs them in, with their new second factor",
+      async (_case, signInMethodOf, ssoLinksKept) => {
+        const admin = await makeAdmin();
+        signInMethodOf(admin.member.id);
+        expectProblem(await signIn("ola", MEMBER_PASSWORD), 401, problemTypes.signInFailed);
+
+        const token = setupTokenOf((await family.resetAdmin("ola")).url);
+        expect(auditEntries(family, "admin.reset")[0]?.details).toMatchObject({
+          reset: ["password", "second-factor"],
+        });
+        expect(countOf("second_factors", admin.member.id)).toBe(0);
+        expect((await post("/api/v1/setup-links/inspect", { token })).json()).toMatchObject({
+          purpose: "admin-reset",
+          username: "ola",
+        });
+
+        const enrolment = await startSetupTotp(family, token, family.nextAddress());
+        const setUp = await post("/api/v1/setup", {
+          token,
+          password: MEMBER_PASSWORD,
+          secondFactor: setupSecondFactor(enrolment, family.clock),
+        });
+        expect(setUp.statusCode, setUp.body).toBe(200);
+        expect(setUp.json()).toMatchObject({
+          signedIn: true,
+          member: { id: admin.member.id, isAdmin: true },
+          recoveryCodes: expect.any(Array),
+        });
+
+        const signedIn = await family.signInWithTotp("ola", enrolment.setupKey);
+        const session = await family.app.inject({
+          method: "GET",
+          url: "/api/v1/session",
+          headers: { cookie: signedIn.cookie },
+        });
+        expect(session.json()).toMatchObject({
+          signedIn: true,
+          member: { id: admin.member.id, isAdmin: true },
+        });
+        // A linked sign-in stays: the reset takes only the password and the second factors.
+        expect(countOf("sso_links", admin.member.id)).toBe(ssoLinksKept);
+      },
     );
   });
 });

@@ -145,7 +145,16 @@ internal fun SignedInShell(
         )
     CompositionLocalProvider(LocalShellChrome provides chrome) {
         Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-            NavHost(navController = navController, graph = graph, modifier = Modifier.weight(1f).fillMaxWidth())
+            val transitions = rememberScreenTransitions()
+            NavHost(
+                navController = navController,
+                graph = graph,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                enterTransition = transitions.enter,
+                exitTransition = transitions.exit,
+                popEnterTransition = transitions.enter,
+                popExitTransition = transitions.exit,
+            )
             if (onTabRoot) {
                 ShellBottomBar(
                     tabs = tabs,

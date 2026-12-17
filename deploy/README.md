@@ -197,8 +197,11 @@ instead. Changing `PUBLIC_ORIGIN` to another host name leaves every passkey adde
 When an admin can't sign in and no other admin can help, run `sudo nothomealone reset-admin
 <username>`. It clears the admin's password, second factors and recovery codes, ends every session
 they have, and prints a one-time link, valid for 1 hour, to set a new password and enrol a new
-authenticator app. It refuses an unknown username, a member who isn't an admin and a disabled
-admin. It and `setup-link` write their own entry in the audit log, by "server command".
+authenticator app or passkey. It works the same for an admin who had no password and signed in
+with a passkey or a sign-in provider; linked providers stay. It refuses an unknown username, a
+member who isn't an admin (whom an admin lets back in from their page in Members) and a disabled
+admin. It and `setup-link` write their own entry in the audit log, by "server command". Step by
+step: [Regain access as an admin](../docs/guides/regain-access.md).
 
 ## Backups
 

@@ -6,7 +6,7 @@ import { UnreadBadge, type UnreadCounts } from "./unread-counts.tsx";
 
 interface MoreSheetProps {
   readonly open: boolean;
-  /** The destinations past the bottom bar's places, and Settings for an admin. */
+  /** The modules past the bottom bar's places, Members, and Settings for an admin. */
   readonly entries: readonly Destination[];
   readonly active: Destination | undefined;
   readonly unreadCounts: UnreadCounts;

@@ -316,6 +316,53 @@ describe("the lists screen", () => {
     ).toHaveAttribute("href", `/shopping-list/${OLD_LIST_ID}`);
   });
 
+  it("deletes a list from its row's menu after the list menu's confirmation", async () => {
+    let lists = [list(), list({ id: OTHER_LIST_ID, name: "DIY" })];
+    const calls = stubApi({
+      ...platform(),
+      "GET /api/v1/shopping-list/lists": () => ({ lists }),
+      [`DELETE /api/v1/shopping-list/lists/${LIST_ID}`]: () => {
+        lists = lists.filter((each) => each.id !== LIST_ID);
+        return new Response(null, { status: 204 });
+      },
+    });
+    const { user } = renderApp("/shopping-list", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Actions for Groceries" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete the list" }));
+    const confirm = screen.getByRole("dialog", { name: "Delete Groceries?" });
+    expect(confirm).toHaveAccessibleDescription("The list and all its items go for good.");
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: /^Groceries/ })).toBeNull();
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("link", { name: /^DIY/ })).toBeVisible();
+    expect(calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual([
+      `/api/v1/shopping-list/lists/${LIST_ID}`,
+    ]);
+  });
+
+  it("keeps a list on Keep it, and offers no row menu to a member who may not delete", async () => {
+    const calls = stubApi({
+      ...platform(),
+      "GET /api/v1/session": () => signedInAs({ id: BEN, role: "child", isAdmin: false }),
+      "GET /api/v1/shopping-list/lists": () => ({
+        lists: [list(), list({ id: OTHER_LIST_ID, name: "Ben's", ownerId: BEN })],
+      }),
+    });
+    const { user } = renderApp("/shopping-list", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Actions for Ben's" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete the list" }));
+    await user.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Anna's list: a Child may delete only their own.
+    expect(screen.queryByRole("button", { name: "Actions for Groceries" })).toBeNull();
+    expect(calls.filter((call) => call.method === "DELETE")).toEqual([]);
+  });
+
   it("says when there are no lists yet", async () => {
     stubApi({ ...platform(), "GET /api/v1/shopping-list/lists": () => ({ lists: [] }) });
     renderApp("/shopping-list", surfaces);
@@ -350,9 +397,8 @@ describe("the list screen", () => {
     const dairy = await screen.findByRole("list", { name: "Dairy" });
     expect(within(dairy).getByRole("checkbox", { name: "Milk" })).not.toBeChecked();
     expect(await within(dairy).findByRole("img", { name: "Added by Ben" })).toBeVisible();
-    // Bought items fold into a group that starts closed.
-    expect(screen.queryByRole("list", { name: "Bought" })).toBeNull();
-    await openBought(user);
+    // Bought items fold into a group that starts open.
+    await boughtOpen();
     const boughtList = screen.getByRole("list", { name: "Bought" });
     expect(within(boughtList).getByRole("checkbox", { name: "Bread" })).toBeChecked();
     expect(
@@ -377,6 +423,48 @@ describe("the list screen", () => {
     expect(screen.getByText("0 items to buy")).toBeVisible();
   });
 
+  it("ticks an item and unticks it from the open Bought group, from a fresh start", async () => {
+    let item = milk();
+    const calls = stubApi({
+      ...platform(),
+      [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () => ({ list: list(), items: [item] }),
+      [`PUT /api/v1/shopping-list/items/${MILK_ID}/bought`]: () => {
+        item = milk({ boughtBy: ANNA, boughtAt: AT });
+        return item;
+      },
+      [`DELETE /api/v1/shopping-list/items/${MILK_ID}/bought`]: () => {
+        item = milk();
+        return item;
+      },
+    });
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("checkbox", { name: "Milk" }));
+    // The ticked item stays in sight, in the Bought group, which starts open.
+    await boughtOpen();
+    const ticked = within(screen.getByRole("list", { name: "Bought" })).getByRole("checkbox", {
+      name: "Milk",
+    });
+    expect(ticked).toBeChecked();
+    await waitFor(() => {
+      expect(item.boughtBy).toBe(ANNA);
+    });
+
+    await user.click(ticked);
+
+    const dairy = await screen.findByRole("list", { name: "Dairy" });
+    expect(within(dairy).getByRole("checkbox", { name: "Milk" })).not.toBeChecked();
+    await waitFor(() => {
+      expect(item.boughtBy).toBeNull();
+    });
+    const changes = calls.filter((call) => call.path.endsWith("/bought"));
+    expect(changes.map((call) => call.method)).toEqual(["PUT", "DELETE"]);
+    // Neither change waits nor was refused.
+    expect(screen.queryByText(/couldn't be applied/)).toBeNull();
+    expect(screen.queryByText(/offline/)).toBeNull();
+    expect(await outboxEntries(ANNA)).toEqual([]);
+  });
+
   it("shows the amount, unit and note on the row, and who bought it in its details", async () => {
     stubApi({
       ...platform(),
@@ -393,7 +481,7 @@ describe("the list screen", () => {
     expect(await screen.findByRole("checkbox", { name: "Milk" })).toHaveAccessibleDescription(
       "2 bottles · Lactose-free, the blue one",
     );
-    await openBought(user);
+    await boughtOpen();
     expect(screen.getByRole("checkbox", { name: "Bread" })).toHaveAccessibleDescription("0.5 kg");
 
     await user.click(screen.getByRole("button", { name: "Details of Bread" }));
@@ -424,7 +512,7 @@ describe("the list screen", () => {
     });
     const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
-    await openBought(user);
+    await boughtOpen();
     expect(await screen.findByRole("img", { name: "Added by Cleo (removed)" })).toBeVisible();
     expect(screen.getByText("Made by Cleo (removed)")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Details of Milk" }));
@@ -500,11 +588,9 @@ function listScreen(
   };
 }
 
-/** Opens the list's Bought group, which starts closed; answers its toggle. */
-async function openBought(user: ReturnType<typeof renderApp>["user"]): Promise<HTMLElement> {
+/** The list's Bought group's toggle, once it shows: the group starts open with nothing stored. */
+async function boughtOpen(): Promise<HTMLElement> {
   const toggle = await screen.findByRole("button", { name: /^Bought/ });
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await user.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "true");
   return toggle;
 }
@@ -702,32 +788,34 @@ describe("grouping and display", () => {
     expect(within(screen.getByRole("list", { name: "Dairy" })).getByText("Milk")).toBeVisible();
   });
 
-  it("folds bought items into a group that starts closed, and remembers it open on the device", async () => {
+  it("folds bought items into a group that starts open, and remembers it closed on the device", async () => {
     stubApi(listScreen(() => [milk(), bread]));
     const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
-    expect(await screen.findByRole("button", { name: "Bought 1" })).toBeVisible();
-    expect(screen.queryByRole("checkbox", { name: "Bread" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Clear bought items" })).toBeNull();
-    expect(screen.queryByText(/hidden/)).toBeNull();
-
-    const toggle = await openBought(user);
+    const toggle = await boughtOpen();
     expect(screen.getByRole("checkbox", { name: "Bread" })).toBeVisible();
     // Clear bought items sits at the group's foot.
     expect(screen.getByRole("button", { name: "Clear bought items" })).toBeVisible();
-    expect(window.localStorage.getItem("nha-shopping-list-show-bought")).toBe("true");
+    expect(screen.queryByText(/hidden/)).toBeNull();
+
+    await user.click(toggle);
+    expect(screen.queryByRole("checkbox", { name: "Bread" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear bought items" })).toBeNull();
+    expect(window.localStorage.getItem("nha-shopping-list-show-bought")).toBe("false");
 
     cleanup();
     const again = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
-    expect(await screen.findByRole("checkbox", { name: "Bread" })).toBeVisible();
-
-    await again.user.click(screen.getByRole("button", { name: "Bought 1" }));
+    const closed = await screen.findByRole("button", { name: "Bought 1" });
+    expect(closed).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("checkbox", { name: "Bread" })).toBeNull();
+
+    await again.user.click(closed);
+    expect(screen.getByRole("checkbox", { name: "Bread" })).toBeVisible();
     expect(window.localStorage.getItem("nha-shopping-list-show-bought")).toBeNull();
     expect(toggle).not.toBeInTheDocument();
   });
 
-  it("keeps the group closed for a member who hid bought items before", async () => {
+  it("keeps the group closed for a member who closed it", async () => {
     window.localStorage.setItem("nha-shopping-list-show-bought", "false");
     stubApi(listScreen(() => [milk(), bread]));
     renderApp(`/shopping-list/${LIST_ID}`, surfaces);
@@ -790,7 +878,7 @@ describe("grouping and display", () => {
     );
     const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
-    await openBought(user);
+    await boughtOpen();
     await user.click(screen.getByRole("button", { name: "Clear bought items" }));
     const confirm = screen.getByRole("dialog", { name: "Clear 2 bought items?" });
     await user.click(within(confirm).getByRole("button", { name: "Clear" }));
@@ -1014,7 +1102,7 @@ describe("a member who may only view", () => {
     expect(screen.queryByRole("button", { name: "More details" })).toBeNull();
     // Shopping mode changes nothing on the server, so it is theirs too.
     expect(screen.getByRole("button", { name: "Shopping mode" })).toBeEnabled();
-    await openBought(user);
+    await boughtOpen();
     expect(screen.getByRole("checkbox", { name: "Bread" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Clear bought items" })).toBeNull();
     const menu = await menuItems(user);
@@ -1282,7 +1370,7 @@ describe("an archived list", () => {
     expect(screen.queryByLabelText("Item name")).toBeNull();
     // Not view only: the member may edit, so restore.
     expect(screen.queryByText("View only")).toBeNull();
-    await openBought(user);
+    await boughtOpen();
     expect(screen.getByRole("checkbox", { name: "Bread" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Clear bought items" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Details of Milk" }));
@@ -1732,7 +1820,7 @@ describe("offline", () => {
     expect(await screen.findByText("You're offline.")).toBeVisible();
 
     await user.click(screen.getByRole("checkbox", { name: "Milk" }));
-    await openBought(user);
+    await boughtOpen();
     await waitFor(() => {
       expect(screen.getByRole("checkbox", { name: "Milk" })).toBeChecked();
     });
@@ -1786,7 +1874,7 @@ describe("offline", () => {
 
     goOffline();
 
-    await openBought(user);
+    await boughtOpen();
     const clear = await screen.findByRole("button", { name: "Clear bought items" });
     expect(clear).toBeDisabled();
     expect(clear).toHaveAccessibleDescription("Needs a connection");
@@ -1892,7 +1980,7 @@ describe("offline", () => {
     const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
 
     await user.click(await screen.findByRole("checkbox", { name: "Milk" }));
-    await openBought(user);
+    await boughtOpen();
     // The tick moves Milk under Bought once it is in the outbox: a click on its row before then
     // could land on the row as it leaves.
     await waitFor(() => {

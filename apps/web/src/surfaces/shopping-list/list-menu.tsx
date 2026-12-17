@@ -8,12 +8,11 @@ import {
   type MenuItem,
 } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../../api/session.ts";
 import {
   useArchiveShoppingList,
-  useDeleteShoppingList,
   usePinShoppingList,
   useShareShoppingList,
 } from "../../api/shopping-list.ts";
@@ -24,7 +23,8 @@ import { RenameListDialog } from "./list-dialogs.tsx";
 import { listErrorText } from "./list-errors.ts";
 import { categoryOrderPath, historyPath } from "./paths.ts";
 import { AddSeveralForm } from "./quick-add.tsx";
-import { useMayDelete } from "./use-may-delete.ts";
+import { useConnectionLabel } from "./needs-connection.tsx";
+import { useDeleteList } from "./use-delete-list.tsx";
 
 /**
  * A list's actions, each shown only to a member who may use it (docs/shopping-list/spec.md › Who
@@ -48,12 +48,11 @@ export function ListMenu({
   const navigate = useNavigate();
   const toast = useToast();
   const session = useSession();
-  const mayDelete = useMayDelete(list.ownerId);
   const pin = usePinShoppingList(list.id);
   const archive = useArchiveShoppingList(list.id);
   const share = useShareShoppingList(list.id);
-  const remove = useDeleteShoppingList(list.id);
-  const [confirming, setConfirming] = useState<"share" | "delete" | undefined>(undefined);
+  const deleting = useDeleteList(list, canEdit);
+  const [confirmingShare, setConfirmingShare] = useState(false);
   const [editing, setEditing] = useState<"rename" | "add-several" | undefined>(undefined);
   const isOwner = session.data?.signedIn === true && session.data.member.id === list.ownerId;
   const archived = list.archivedAt !== null;
@@ -65,16 +64,7 @@ export function ListMenu({
     title: list.name,
     private: list.private,
   });
-  // A menu item has no description of its own, so the hint goes in its name.
-  const label = (text: string): ReactNode =>
-    online ? (
-      text
-    ) : (
-      <span className="flex flex-col">
-        <span>{text}</span>{" "}
-        <span className="type-caption text-subtle-foreground">{t("offline.needsConnection")}</span>
-      </span>
-    );
+  const label = useConnectionLabel();
 
   // Pinning and archiving take no confirmation, so a failure shows as a toast.
   function showError(error: unknown) {
@@ -102,7 +92,7 @@ export function ListMenu({
   }
 
   function close() {
-    setConfirming(undefined);
+    setConfirmingShare(false);
   }
 
   function stopEditing() {
@@ -147,7 +137,7 @@ export function ListMenu({
             disabled: !online,
             onSelect: () => {
               share.reset();
-              setConfirming("share");
+              setConfirmingShare(true);
             },
           },
         ]
@@ -186,20 +176,7 @@ export function ListMenu({
           },
         ]
       : []),
-    ...(canEdit && mayDelete
-      ? [
-          {
-            label: label(t("listMenu.delete")),
-            icon: <Icon name="trash-2" size={14} />,
-            danger: true,
-            disabled: !online,
-            onSelect: () => {
-              remove.reset();
-              setConfirming("delete");
-            },
-          },
-        ]
-      : []),
+    ...deleting.menuItems,
   ];
 
   // The groups there are, a divider between each two.
@@ -225,7 +202,7 @@ export function ListMenu({
       {editing === "rename" ? <RenameListDialog list={list} onClose={stopEditing} /> : null}
       {editing === "add-several" ? <AddSeveralForm listId={list.id} onClose={stopEditing} /> : null}
       <ConfirmDialog
-        open={confirming === "share"}
+        open={confirmingShare}
         destructive={false}
         title={t("shareList.title", { name: list.name })}
         body={t("shareList.body")}
@@ -239,19 +216,7 @@ export function ListMenu({
         onClose={close}
       />
       {/* Once deleted, the list's screen finds it gone and goes back to the lists. */}
-      <ConfirmDialog
-        open={confirming === "delete"}
-        title={t("deleteList.title", { name: list.name })}
-        body={t("deleteList.body")}
-        cancelLabel={t("deleteList.cancel")}
-        confirmLabel={t("deleteList.confirm")}
-        pending={remove.isPending}
-        error={remove.error}
-        onConfirm={() => {
-          remove.mutate();
-        }}
-        onClose={close}
-      />
+      {deleting.dialog}
     </>
   );
 }

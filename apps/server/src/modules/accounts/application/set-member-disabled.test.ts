@@ -8,6 +8,7 @@ import { SqliteTransactionRunner } from "../adapters/sqlite/sqlite-transaction-r
 import { LastAdmin } from "../domain/errors.ts";
 import type { Actor } from "./actor.ts";
 import { EndMemberSessions } from "./end-member-sessions.ts";
+import { LeaveFamily, MemberRemover, RemoveMember } from "./remove-member.ts";
 import { SetAdmin } from "./set-admin.ts";
 import { SetMemberDisabled } from "./set-member-disabled.ts";
 
@@ -24,6 +25,11 @@ afterEach(async () => {
   await family.close();
 });
 
+/** The last admin is refused before anything is removed, so the removal's other parts never run. */
+function notReached(): never {
+  throw new Error("The last admin's removal went past its guard");
+}
+
 /** The use cases on the family's database, telling `ended` of each session that ends. */
 function useCases() {
   const dependencies = {
@@ -36,10 +42,23 @@ function useCases() {
     // These members have no second factors, so no recovery codes to remove.
     secondFactors: { removeCodesUnlessSecondStep: () => false },
   };
+  const remover = new MemberRemover({
+    ...dependencies,
+    keeper: { removeAll: notReached },
+    ssoLinks: { removeAllForMember: notReached },
+    ssoFlows: { removeAllForMember: notReached },
+    links: { removeAllForMember: notReached },
+    emailConfirmations: { removeForMember: notReached },
+    invitations: { revokeOpenCreatedBy: notReached },
+    avatarFiles: { deleteInTransaction: notReached },
+    memberData: { remove: notReached },
+  });
   return {
     setMemberDisabled: new SetMemberDisabled(dependencies),
     setAdmin: new SetAdmin(dependencies),
     endMemberSessions: new EndMemberSessions(dependencies),
+    removeMember: new RemoveMember({ remover, members: dependencies.members }),
+    leaveFamily: new LeaveFamily({ remover, members: dependencies.members }),
   };
 }
 
@@ -95,6 +114,36 @@ describe("the family's last enabled admin", () => {
       LastAdmin,
     );
     expect(auditEntries(family, "member.admin-unmarked")).toEqual([]);
+  });
+
+  it("can't be removed, even by another admin who was disabled meanwhile", async () => {
+    const ola = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const ben = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const { setMemberDisabled, removeMember } = useCases();
+
+    setMemberDisabled.execute(adminActor(ola.member.id), ben.member.id, true, origin);
+
+    await expect(
+      removeMember.execute(adminActor(ben.member.id), ola.member.id, origin),
+    ).rejects.toThrow(LastAdmin);
+    const members = new SqliteMemberRepository(family.database.db);
+    expect(members.findById(family.familyId, ola.member.id)).toMatchObject({
+      isAdmin: true,
+      removedAt: null,
+    });
+    expect(auditEntries(family, "member.removed")).toEqual([]);
+  });
+
+  it("can't delete their own account while the only other admin is disabled", async () => {
+    const ola = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const ben = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const { setMemberDisabled, leaveFamily } = useCases();
+
+    setMemberDisabled.execute(adminActor(ola.member.id), ben.member.id, true, origin);
+
+    await expect(leaveFamily.execute(adminActor(ola.member.id), origin)).rejects.toThrow(LastAdmin);
+    expect(sessionIdsOf(ola.member.id)).not.toEqual([]);
+    expect(auditEntries(family, "member.removed")).toEqual([]);
   });
 });
 

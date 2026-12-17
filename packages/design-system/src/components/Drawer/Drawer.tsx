@@ -202,7 +202,7 @@ export function Drawer({
       autoFocus
     >
       <Sheet.Portal>
-        <Sheet.Overlay className="fixed inset-0 z-drawer bg-overlay" />
+        <Sheet.Overlay className="fixed inset-0 z-drawer bg-overlay backdrop-blur-overlay" />
         <Sheet.Content
           ref={content}
           {...(body.description == null && { "aria-describedby": undefined })}

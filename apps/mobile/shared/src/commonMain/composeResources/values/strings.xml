@@ -2912,6 +2912,7 @@
   <string name="shopping_list_list_menu_archived_toast">%1$s archived.</string>
   <string name="shopping_list_list_menu_delete">Delete the list</string>
   <string name="shopping_list_list_menu_label">List actions</string>
+  <string name="shopping_list_list_menu_label_named">Actions for %1$s</string>
   <string name="shopping_list_list_menu_pin">Pin</string>
   <string name="shopping_list_list_menu_restore">Restore</string>
   <string name="shopping_list_list_menu_share">Share with the family</string>

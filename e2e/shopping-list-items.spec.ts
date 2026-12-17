@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
@@ -46,8 +47,7 @@ test("a Child edits a Parent's item but can't delete it, and clears every bought
   });
 
   await test.step("the Child clears the bought items, the Parent's included", async () => {
-    // Clear bought items sits at the foot of the Bought group, which starts closed.
-    await expect(child.getByRole("button", { name: "Usuń kupione" })).toBeHidden();
+    // Clear bought items sits at the foot of the Bought group, which starts open.
     await openBought(child);
     await child.getByRole("button", { name: "Usuń kupione" }).click();
     const confirm = child.getByRole("dialog", { name: "Usunąć 1 kupioną pozycję?" });
@@ -112,3 +112,56 @@ test("a category order change regroups another member's open list without reload
   await expect(order.nth(1)).toHaveText("Nabiał");
   await expect(groups).toHaveText(["Pieczywo", "Nabiał"]);
 });
+
+test("an item is ticked, then unticked, from a fresh start", async ({ browser }) => {
+  const [parent] = await signedInFamily(browser, [{ role: "parent" }]);
+  const listName = unique("Na dziś");
+  const listId = await makeList(parent, listName);
+  const item = unique("Pomidory");
+  await addItem(parent, listId, item);
+
+  await openLive(parent, `/shopping-list/${listId}`);
+  await expect(parent.getByRole("heading", { level: 1, name: listName })).toBeVisible();
+  const bought = parent.getByRole("list", { name: "Kupione" });
+
+  await test.step("ticked, it shows in the open Bought group and the server has it", async () => {
+    // Clicked, not checked: the row moves to the Bought group, so the box clicked is gone.
+    await parent.getByRole("checkbox", { name: item, exact: true }).click();
+    await expect(parent.getByRole("button", { name: /^Kupione/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(bought.getByRole("checkbox", { name: item, exact: true })).toBeChecked();
+    await expect.poll(async () => boughtOnServer(parent, listId, item)).toBe(true);
+  });
+
+  await test.step("unticked, it is to buy again, here and on the server", async () => {
+    await bought.getByRole("checkbox", { name: item, exact: true }).click();
+    await expect(parent.getByRole("checkbox", { name: item, exact: true })).not.toBeChecked();
+    await expect(bought).toHaveCount(0);
+    await expect.poll(async () => boughtOnServer(parent, listId, item)).toBe(false);
+  });
+
+  await test.step("nothing waits to be sent or was refused, after a reload too", async () => {
+    await parent.reload();
+    await expect(parent.getByRole("checkbox", { name: item, exact: true })).not.toBeChecked();
+    await expect(parent.getByText(/Nie udało się zapisać|do wysłania/)).toHaveCount(0);
+  });
+});
+
+/** Whether the server has the item named `name` on the list as bought. */
+async function boughtOnServer(page: Page, listId: string, name: string): Promise<boolean> {
+  const response = await page.request.get(`/api/v1/shopping-list/lists/${listId}`);
+  expect(response.status(), "reading the list").toBe(200);
+  const details: unknown = await response.json();
+  const items =
+    typeof details === "object" && details !== null && "items" in details ? details.items : [];
+  const item = (Array.isArray(items) ? items : []).find(
+    (each: unknown) =>
+      typeof each === "object" && each !== null && "name" in each && each.name === name,
+  );
+  if (typeof item !== "object" || item === null || !("boughtBy" in item)) {
+    throw new Error(`${name} isn't on the list`);
+  }
+  return item.boughtBy !== null;
+}

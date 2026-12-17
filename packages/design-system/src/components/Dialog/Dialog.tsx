@@ -187,7 +187,7 @@ export function Dialog({
           <DialogPrimitive.Portal forceMount>
             <DialogPrimitive.Overlay asChild forceMount>
               <motion.div
-                className="fixed inset-0 z-modal bg-overlay"
+                className="fixed inset-0 z-modal bg-overlay backdrop-blur-overlay"
                 {...overlayMotion}
                 transition={transition}
               />

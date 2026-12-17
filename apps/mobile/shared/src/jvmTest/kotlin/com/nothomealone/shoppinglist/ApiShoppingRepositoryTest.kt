@@ -8,8 +8,11 @@ import com.nothomealone.shoppinglist.data.ListScreenData
 import com.nothomealone.shoppinglist.data.ListsScreenData
 import com.nothomealone.shoppinglist.data.NeedsConnectionException
 import com.nothomealone.shoppinglist.data.NewItem
+import com.nothomealone.shoppinglist.data.SendOutcome
 import com.nothomealone.shoppinglist.data.ShoppingQueries
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -131,6 +134,64 @@ class ApiShoppingRepositoryTest {
                 assertEquals(1, shown.list.boughtItemCount)
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun aTickThenAnUntickAndDeletingTheListAreTakenByTheServer() =
+        runTest {
+            val fixture = fixture()
+            var boughtBy: String? = null
+            var deleted = false
+            fixture.signedIn.handler = { request ->
+                val labelled = request.headers[HttpHeaders.ContentType] ?: request.body.contentType?.toString()
+                when {
+                    // As the server does: a request labelled JSON with no bytes is a bad request.
+                    labelled != null && request.body.toByteArray().isEmpty() -> {
+                        respondProblem(400, "/problems/bad-request")
+                    }
+
+                    "${request.method.value} ${request.url.encodedPath}" == "GET /api/v1/shopping-list/lists/l1" -> {
+                        respondJson("""{"list":${listJson()},"items":[${itemJson(boughtBy = boughtBy)}]}""")
+                    }
+
+                    "${request.method.value} ${request.url.encodedPath}" == "PUT /api/v1/shopping-list/items/i1/bought" -> {
+                        boughtBy = "m1"
+                        respondJson(itemJson(boughtBy = boughtBy))
+                    }
+
+                    "${request.method.value} ${request.url.encodedPath}" == "DELETE /api/v1/shopping-list/items/i1/bought" -> {
+                        boughtBy = null
+                        respondJson(itemJson())
+                    }
+
+                    "${request.method.value} ${request.url.encodedPath}" == "DELETE /api/v1/shopping-list/lists/l1" -> {
+                        deleted = true
+                        respond("", HttpStatusCode.NoContent)
+                    }
+
+                    else -> {
+                        respond("", HttpStatusCode.NotFound)
+                    }
+                }
+            }
+            val repository = fixture.repository()
+            val milk =
+                assertIs<LoadState.Content<ListScreenData>>(repository.list("l1").first { it is LoadState.Content })
+                    .data.shown.items
+                    .single()
+                    .item
+
+            repository.setBought("l1", milk, bought = true)
+            assertEquals(SendOutcome.Sent, fixture.sender.pass())
+            assertEquals("m1", boughtBy)
+            repository.setBought("l1", milk.copy(boughtBy = "m1"), bought = false)
+            assertEquals(SendOutcome.Sent, fixture.sender.pass())
+            assertEquals(null, boughtBy)
+            assertEquals(emptyList(), repository.droppedChanges.first())
+            assertEquals(0, repository.waitingChangeCount.first())
+
+            repository.deleteList("l1")
+            assertEquals(true, deleted)
         }
 
     @Test

@@ -272,8 +272,8 @@ data class ShoppingListUiState(
     val permissions: ShoppingPermissions = ShoppingPermissions.None,
     /** The phone is offline. */
     val offline: Boolean = false,
-    /** Whether the Bought group is open, as this phone remembers it. */
-    val boughtOpen: Boolean = false,
+    /** Whether the Bought group is open, as this phone remembers it: open by default. */
+    val boughtOpen: Boolean = true,
     /** The bought items hidden as cleared. */
     val clearedItemIds: Set<String> = emptySet(),
     /** Shopping mode's seen items; null outside shopping mode. */

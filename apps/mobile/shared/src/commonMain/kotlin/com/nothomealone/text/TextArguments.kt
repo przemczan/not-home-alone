@@ -488,6 +488,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "shopping_list_list_bought_by" to listOf(TextArgument("name")),
         "shopping_list_list_made_by" to listOf(TextArgument("name")),
         "shopping_list_list_menu_archived_toast" to listOf(TextArgument("name")),
+        "shopping_list_list_menu_label_named" to listOf(TextArgument("name")),
         "shopping_list_lists_bought_count" to listOf(TextArgument("count")),
         "shopping_list_lists_open_item_count" to listOf(TextArgument("count")),
         "shopping_list_offline_banner_with_changes" to listOf(TextArgument("count")),

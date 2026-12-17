@@ -22,6 +22,7 @@ test("the More sheet, a Drawer, opens and closes on a phone under the CSP", asyn
   const sheet = page.getByRole("dialog", { name: "Więcej" });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("link", { name: "Notatki" })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Osoby" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   expect(await cspViolations()).toEqual([]);

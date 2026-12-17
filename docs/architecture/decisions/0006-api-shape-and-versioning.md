@@ -17,7 +17,10 @@ phone app may be older than the server it talks to.
 
 ## Decision
 
-- **Shape:** REST with JSON bodies under `/api/v1`.
+- **Shape:** REST with JSON bodies under `/api/v1`. A request labelled
+  `application/json` with no bytes has no body, as one with no media type: a
+  generated client may label a bodiless PUT or DELETE so, and the Android
+  app's did (`apps/server/src/platform/http/json-body.ts`).
 - **One route table** in `packages/contracts`: each route declares its
   method, path, access level, and request and response zod schemas. The
   server registers routes from it ([0003](0003-fastify-server.md)) and the web
