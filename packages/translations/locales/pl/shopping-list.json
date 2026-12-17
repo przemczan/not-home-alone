@@ -36,7 +36,8 @@
     "backToLists": "Wszystkie listy",
     "rename": "Zmień nazwę listy",
     "madeBy": "Utworzona przez {{name}}",
-    "archivedNotice": "Ta lista jest zarchiwizowana. Przywróć ją, aby coś w niej zmienić.",
+    "archivedNotice": "Ta lista jest zarchiwizowana.",
+    "viewOnly": "Tylko podgląd",
     "addItem": "Dodaj pozycję",
     "itemName": "Nazwa pozycji",
     "empty": "Nie ma jeszcze nic do kupienia. Dodaj pierwszą pozycję, a wszyscy od razu ją zobaczą.",
@@ -60,6 +61,7 @@
     "share": "Udostępnij rodzinie",
     "archive": "Zarchiwizuj",
     "restore": "Przywróć",
+    "addSeveral": "Dodaj kilka pozycji",
     "delete": "Usuń listę",
     "archivedToast": "Zarchiwizowano listę {{name}}.",
     "undo": "Cofnij"
@@ -160,8 +162,7 @@
   },
   "quickAdd": {
     "moreDetails": "Więcej szczegółów",
-    "several": "Dodaj kilka",
-    "one": "Dodaj jedną",
+    "add": "Dodaj",
     "names": "Pozycje, każda w osobnym wierszu",
     "namesHint": "Najwyżej {{max}} naraz. Każda trafi na listę jako 1, w kategorii Inne.",
     "tooMany_one": "To {{count}} pozycja; dodaj najwyżej {{max}} naraz.",
@@ -185,13 +186,6 @@
     "cleared_few": "Usunięto {{count}} kupione pozycje",
     "cleared_many": "Usunięto {{count}} kupionych pozycji",
     "cleared_other": "Usunięto {{count}} kupionej pozycji"
-  },
-  "showBought": {
-    "label": "Pokazuj kupione",
-    "hidden_one": "Ukryto {{count}} kupioną pozycję",
-    "hidden_few": "Ukryto {{count}} kupione pozycje",
-    "hidden_many": "Ukryto {{count}} kupionych pozycji",
-    "hidden_other": "Ukryto {{count}} kupionej pozycji"
   },
   "shoppingMode": {
     "label": "Tryb zakupów",
@@ -246,10 +240,10 @@
   },
   "offline": {
     "banner": "Jesteś offline.",
-    "bannerWithChanges_one": "Jesteś offline. {{count}} zmiana zostanie wysłana po odzyskaniu połączenia.",
-    "bannerWithChanges_few": "Jesteś offline. {{count}} zmiany zostaną wysłane po odzyskaniu połączenia.",
-    "bannerWithChanges_many": "Jesteś offline. {{count}} zmian zostanie wysłanych po odzyskaniu połączenia.",
-    "bannerWithChanges_other": "Jesteś offline. {{count}} zmian zostanie wysłanych po odzyskaniu połączenia.",
+    "bannerWithChanges_one": "Jesteś offline · {{count}} zmiana do wysłania",
+    "bannerWithChanges_few": "Jesteś offline · {{count}} zmiany do wysłania",
+    "bannerWithChanges_many": "Jesteś offline · {{count}} zmian do wysłania",
+    "bannerWithChanges_other": "Jesteś offline · {{count}} zmiany do wysłania",
     "needsConnection": "Wymaga połączenia z internetem",
     "waiting": "Czeka na wysłanie",
     "sending_one": "Wysyłanie {{count}} zmiany…",

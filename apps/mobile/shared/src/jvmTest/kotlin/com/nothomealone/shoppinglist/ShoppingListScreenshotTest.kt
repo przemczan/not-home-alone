@@ -3,10 +3,13 @@ package com.nothomealone.shoppinglist
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.ItemUnit
@@ -30,7 +33,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * One list (design 6.2, 6.4, 6.5, 6.7) and its shopping mode (6.6) in light and dark, on a 360 × 780 dp
+ * One list (design 6.2, 6.4, 6.5, 6.7; its archived and view-only states, its open Bought group and its
+ * overflow as in docs/shopping-list/decisions/0005) and its shopping mode (6.6) in light and dark, on a 360 × 780 dp
  * phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`: [ShoppingListContent] or
  * [ShoppingModeContent] with a fixed state.
  */
@@ -72,6 +76,18 @@ class ShoppingListScreenshotTest {
             // Fewer items to buy, so the open Bought group shows under them.
             "6.2-one-list" to
                 Scene(ShoppingStates.listState(items = ShoppingStates.items.filterNot { it.item.id in setOf("i2", "i6", "i7") })),
+            // Scrolled to the end: Clear bought items is the open Bought group's last row.
+            "6.2-bought-open" to
+                Scene(ShoppingStates.listState(boughtOpen = true)) {
+                    onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Clear bought items") and hasRole(Role.Button))
+                },
+            "6.2-list-menu" to
+                Scene(ShoppingStates.listState(boughtOpen = false)) {
+                    onNode(hasContentDescription("More options") and hasRole(Role.Button)).performClick()
+                    waitFor(hasText("Category order"))
+                },
+            "6.2-archived" to Scene(ShoppingStates.listState(archived = true, boughtOpen = false)),
+            "6.2-view-only" to Scene(ShoppingStates.listState(permissions = ShoppingStates.viewer, boughtOpen = false)),
             "6.4-item-sheet" to
                 Scene(ShoppingStates.listState(boughtOpen = false)) {
                     onNode(hasText("Milk") and hasRole(Role.Button)).performClick()

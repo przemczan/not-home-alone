@@ -126,10 +126,16 @@ export function changesOf(
  */
 export function ItemNameField({
   name,
+  hideLabel = false,
   onNameChange,
   onChoose,
 }: {
   readonly name: string;
+  /**
+   * Quick add's one row: the label is only the field's accessible name, and "Add an item" shows
+   * in the empty field instead.
+   */
+  readonly hideLabel?: boolean;
   readonly onNameChange: (name: string) => void;
   /** The member chose a suggestion: its name is the item's, and its fields fill the rest. */
   readonly onChoose: (suggestion: ShoppingSuggestion) => void;
@@ -139,7 +145,13 @@ export function ItemNameField({
   const shown = suggestionsFor(suggestions.data?.suggestions ?? [], name);
   return (
     <Combobox
-      label={t("list.itemName")}
+      {...(hideLabel
+        ? {
+            "aria-label": t("list.itemName"),
+            placeholder: t("list.addItem"),
+            iconLeft: <Icon name="plus" size={16} />,
+          }
+        : { label: t("list.itemName") })}
       maxLength={ITEM_NAME_MAX_LENGTH}
       required
       value={name}

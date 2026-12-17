@@ -1,14 +1,6 @@
 import { ITEM_NAME_MAX_LENGTH, QUICK_ADD_MAX_NAMES } from "@nothomealone/contracts";
-import {
-  Alert,
-  Button,
-  Card,
-  Disclosure,
-  Icon,
-  Section,
-  Textarea,
-} from "@nothomealone/design-system";
-import { useState, type FormEvent } from "react";
+import { Alert, Button, FormDialog, Icon, IconButton, Textarea } from "@nothomealone/design-system";
+import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { quickAddNames, useAddShoppingItem, useAddShoppingItems } from "../../api/shopping-list.ts";
 import {
@@ -22,46 +14,25 @@ import {
 import { listErrorText } from "./list-errors.ts";
 
 /**
- * Adding to the list: one item by name, where Enter adds it, with its other fields folded away;
- * or several at once, one name per line.
+ * Adding one item to the list, in one row: its name, where Enter adds it, a button that unfolds
+ * its other fields under the row, and Add. Several at once are added from the list's menu.
  */
 export function QuickAdd({ listId }: { readonly listId: string }) {
-  const { t } = useTranslation("shopping-list");
-  const [several, setSeveral] = useState(false);
-
-  return (
-    <Section
-      title={t("list.addItem")}
-      actions={
-        <Button
-          variant="ghost"
-          onClick={() => {
-            setSeveral(!several);
-          }}
-        >
-          {t(several ? "quickAdd.one" : "quickAdd.several")}
-        </Button>
-      }
-    >
-      <Card padding="sm">
-        {several ? <AddSeveralForm listId={listId} /> : <AddOneForm listId={listId} />}
-      </Card>
-    </Section>
-  );
-}
-
-function AddOneForm({ listId }: { readonly listId: string }) {
   const { t, i18n } = useTranslation("shopping-list");
   const addItem = useAddShoppingItem(listId);
+  const detailsId = useId();
   const [name, setName] = useState("");
   const [draft, setDraft] = useState(() => defaultDraft(i18n.language));
   const [tried, setTried] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const fields = readDraft(draft);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setTried(true);
     const trimmed = name.trim();
+    // A quantity it can't read is said under its field, so the details unfold to show why.
+    if (fields === undefined) setDetailsOpen(true);
     if (trimmed === "" || fields === undefined) return;
     addItem.mutate(newItemOf(trimmed, fields), {
       onSuccess: () => {
@@ -73,12 +44,13 @@ function AddOneForm({ listId }: { readonly listId: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
-      {/* The field and its button share one row at every width, a phone's included. */}
-      <div className="flex items-end gap-3">
+    <form onSubmit={submit} aria-label={t("list.addItem")} className="flex flex-col gap-3">
+      {/* The field and its buttons share one row at every width, a phone's included. */}
+      <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <ItemNameField
             name={name}
+            hideLabel
             onNameChange={setName}
             onChoose={(suggestion) => {
               setName(suggestion.name);
@@ -86,28 +58,49 @@ function AddOneForm({ listId }: { readonly listId: string }) {
             }}
           />
         </div>
+        <IconButton
+          label={t("quickAdd.moreDetails")}
+          icon={<Icon name="sliders-horizontal" size={16} />}
+          aria-expanded={detailsOpen}
+          aria-controls={detailsId}
+          onClick={() => {
+            setDetailsOpen(!detailsOpen);
+          }}
+        />
         <Button
           type="submit"
           loading={addItem.isPending}
           iconLeft={<Icon name="plus" size={14} />}
           className="flex-none"
         >
-          {t("list.addItem")}
+          {t("quickAdd.add")}
         </Button>
       </div>
-      <Disclosure title={t("quickAdd.moreDetails")}>
-        <ItemFields
-          draft={draft}
-          onChange={setDraft}
-          quantityInvalid={tried && fields === undefined}
-        />
-      </Disclosure>
+      <div id={detailsId} hidden={!detailsOpen}>
+        {detailsOpen ? (
+          <ItemFields
+            draft={draft}
+            onChange={setDraft}
+            quantityInvalid={tried && fields === undefined}
+          />
+        ) : null}
+      </div>
       {addItem.isError ? <Alert tone="danger">{listErrorText(addItem.error, t)}</Alert> : null}
     </form>
   );
 }
 
-function AddSeveralForm({ listId }: { readonly listId: string }) {
+/**
+ * Adding several items at once, one name per line, in a form dialog that closes once they are
+ * on the list. Rendered only while open, so each opening starts empty.
+ */
+export function AddSeveralForm({
+  listId,
+  onClose,
+}: {
+  readonly listId: string;
+  readonly onClose: () => void;
+}) {
   const { t } = useTranslation("shopping-list");
   const addItems = useAddShoppingItems(listId);
   const [text, setText] = useState("");
@@ -123,18 +116,30 @@ function AddSeveralForm({ listId }: { readonly listId: string }) {
       ? undefined
       : t("quickAdd.tooLong", { name: tooLong, max: ITEM_NAME_MAX_LENGTH });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     if (names.length === 0 || error !== undefined) return;
-    addItems.mutate(names, {
-      onSuccess: () => {
-        setText("");
-      },
-    });
+    addItems.mutate(names, { onSuccess: onClose });
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    <FormDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={t("listMenu.addSeveral")}
+      primary={{
+        label: t("quickAdd.addAll"),
+        loading: addItems.isPending,
+        disabled: error !== undefined,
+      }}
+      cancelLabel={t("listDialog.cancel")}
+      closeLabel={t("listDialog.close")}
+      error={
+        addItems.isError ? <Alert tone="danger">{listErrorText(addItems.error, t)}</Alert> : null
+      }
+      onSubmit={submit}
+    >
       <Textarea
         label={t("quickAdd.names")}
         hint={t("quickAdd.namesHint", { max: QUICK_ADD_MAX_NAMES })}
@@ -146,17 +151,6 @@ function AddSeveralForm({ listId }: { readonly listId: string }) {
           setText(event.target.value);
         }}
       />
-      <div className="flex">
-        <Button
-          type="submit"
-          loading={addItems.isPending}
-          disabled={error !== undefined}
-          iconLeft={<Icon name="plus" size={14} />}
-        >
-          {t("quickAdd.addAll")}
-        </Button>
-      </div>
-      {addItems.isError ? <Alert tone="danger">{listErrorText(addItems.error, t)}</Alert> : null}
-    </form>
+    </FormDialog>
   );
 }

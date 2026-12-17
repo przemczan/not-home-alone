@@ -1,7 +1,7 @@
 import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
-import { makeList, openDetails, openLive, unique } from "./support/shopping-list.ts";
+import { makeList, openBought, openDetails, openLive, unique } from "./support/shopping-list.ts";
 
 test("a bought item is suggested with its unit, starred, and its history removed", async ({
   browser,
@@ -17,12 +17,13 @@ test("a bought item is suggested with its unit, starred, and its history removed
 
   await test.step("the Parent adds and ticks the item with its unit on a shared list", async () => {
     await field.fill(milk);
-    await parent.getByText("Więcej szczegółów").click();
+    await parent.getByRole("button", { name: "Więcej szczegółów" }).click();
     await parent.getByRole("combobox", { name: "Jednostka" }).selectOption("l");
-    await parent.getByRole("button", { name: "Dodaj pozycję" }).click();
+    await parent.getByRole("button", { name: "Dodaj", exact: true }).click();
     await expect(field).toHaveValue("");
     // The ticked row moves to the bought list as a new element, which check() can't follow.
     await parent.getByRole("checkbox", { name: milk, exact: true }).click();
+    await openBought(parent);
     await expect(
       parent.getByRole("list", { name: "Kupione" }).getByRole("checkbox", { name: milk }),
     ).toBeChecked();
@@ -37,7 +38,7 @@ test("a bought item is suggested with its unit, starred, and its history removed
     await expectTouchFriendly(parent);
     await option.click();
     await expect(field).toHaveValue(milk);
-    await parent.getByText("Więcej szczegółów").click();
+    await parent.getByRole("button", { name: "Więcej szczegółów" }).click();
     await expect(parent.getByRole("combobox", { name: "Jednostka" })).toHaveValue("l");
     await field.fill("");
   });

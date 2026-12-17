@@ -7,6 +7,7 @@ import {
   displayNameOf,
   itemRow,
   makeList,
+  openBought,
   openDetails,
   openLive,
   tickItem,
@@ -45,6 +46,8 @@ test("a Parent changes a list offline, and the changes are sent once she is back
     await expect(anna.getByRole("heading", { level: 1, name: listName })).toBeVisible();
     await expect(anna.getByRole("checkbox", { name: eggs, exact: true })).not.toBeChecked();
     await expect(anna.getByRole("checkbox", { name: cheese, exact: true })).not.toBeChecked();
+    // The device remembers the Bought group open from then on, offline too.
+    await openBought(anna);
     await expect(
       anna.getByRole("list", { name: "Kupione" }).getByRole("checkbox", { name: milk }),
     ).toBeChecked();
@@ -61,6 +64,8 @@ test("a Parent changes a list offline, and the changes are sent once she is back
     await field.fill(bread);
     await field.press("Enter");
     await expect(field).toHaveValue("");
+    // The field keeps focus after Enter, and the family's favourites may open over the items.
+    await field.press("Escape");
     await expect(anna.getByRole("checkbox", { name: bread, exact: true })).toBeVisible();
 
     await anna.getByRole("checkbox", { name: eggs, exact: true }).click();
@@ -83,15 +88,14 @@ test("a Parent changes a list offline, and the changes are sent once she is back
     await expect(
       itemRow(anna, bread).getByRole("img", { name: "Czeka na wysłanie" }),
     ).toBeVisible();
-    await expect(
-      anna.getByText("Jesteś offline. 4 zmiany zostaną wysłane po odzyskaniu połączenia."),
-    ).toBeVisible();
+    await expect(anna.getByText("Jesteś offline · 4 zmiany do wysłania")).toBeVisible();
   });
 
   await test.step("meanwhile B, online, ticks the eggs first and deletes the cheese", async () => {
     await openLive(ben, `/shopping-list/${listId}`);
     await expect(ben.getByRole("heading", { level: 1, name: listName })).toBeVisible();
     await ben.getByRole("checkbox", { name: eggs, exact: true }).click();
+    await openBought(ben);
     await expect(ben.getByRole("checkbox", { name: eggs, exact: true })).toBeChecked();
 
     const details = await openDetails(ben, cheese);
@@ -104,7 +108,7 @@ test("a Parent changes a list offline, and the changes are sent once she is back
 
   await test.step("back online, A's changes are sent, and the one that can't apply is named", async () => {
     await anna.context().setOffline(false);
-    await expect(anna.getByText(/^Jesteś offline\./)).toBeHidden();
+    await expect(anna.getByText(/^Jesteś offline/)).toBeHidden();
     await expect(
       anna.getByText(`Nie udało się zapisać 1 zmiany wprowadzonej offline: ${cheese}`),
     ).toBeVisible();

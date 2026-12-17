@@ -497,7 +497,6 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "shopping_list_quick_add_too_long" to listOf(TextArgument("name"), TextArgument("max")),
         "shopping_list_quick_add_too_many" to listOf(TextArgument("count"), TextArgument("max")),
         "shopping_list_share_list_title" to listOf(TextArgument("name")),
-        "shopping_list_show_bought_hidden" to listOf(TextArgument("count")),
         "shopping_list_today_items_on" to listOf(TextArgument("count"), TextArgument("list")),
         "shopping_list_today_more" to listOf(TextArgument("count")),
         "tasks_form_remove_step" to listOf(TextArgument("number")),

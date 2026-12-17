@@ -2891,7 +2891,7 @@
   <string name="shopping_list_item_unit">Unit</string>
   <string name="shopping_list_list_add_item">Add an item</string>
   <string name="shopping_list_list_added_by">Added by %1$s</string>
-  <string name="shopping_list_list_archived_notice">This list is archived. Restore it to change it.</string>
+  <string name="shopping_list_list_archived_notice">This list is archived.</string>
   <string name="shopping_list_list_back_to_lists">All lists</string>
   <string name="shopping_list_list_bought">Bought</string>
   <string name="shopping_list_list_bought_by">Bought by %1$s</string>
@@ -2907,6 +2907,7 @@
   <string name="shopping_list_list_load_failed">The list couldn't be loaded.</string>
   <string name="shopping_list_list_loading">Loading the list</string>
   <string name="shopping_list_list_made_by">Made by %1$s</string>
+  <string name="shopping_list_list_menu_add_several">Add several items</string>
   <string name="shopping_list_list_menu_archive">Archive</string>
   <string name="shopping_list_list_menu_archived_toast">%1$s archived.</string>
   <string name="shopping_list_list_menu_delete">Delete the list</string>
@@ -2921,6 +2922,7 @@
   <string name="shopping_list_list_rename">Rename the list</string>
   <string name="shopping_list_list_title">Shopping list</string>
   <string name="shopping_list_list_unknown_member">someone no longer in the family</string>
+  <string name="shopping_list_list_view_only">View only</string>
   <string name="shopping_list_lists_archived">Archived</string>
   <plurals name="shopping_list_lists_bought_count">
     <item quantity="one">%1$d bought</item>
@@ -2951,8 +2953,8 @@
   <string name="shopping_list_new_list_title">New list</string>
   <string name="shopping_list_offline_banner">You're offline.</string>
   <plurals name="shopping_list_offline_banner_with_changes">
-    <item quantity="one">You're offline. %1$d change will be sent when you're back online.</item>
-    <item quantity="other">You're offline. %1$d changes will be sent when you're back online.</item>
+    <item quantity="one">You're offline · %1$d change to send</item>
+    <item quantity="other">You're offline · %1$d changes to send</item>
   </plurals>
   <string name="shopping_list_offline_needs_connection">Needs a connection</string>
   <plurals name="shopping_list_offline_sending">
@@ -2964,13 +2966,12 @@
     <item quantity="other">Back online. %1$d changes sent.</item>
   </plurals>
   <string name="shopping_list_offline_waiting">Waiting to be sent</string>
+  <string name="shopping_list_quick_add_add">Add</string>
   <string name="shopping_list_quick_add_add_all">Add them all</string>
   <string name="shopping_list_quick_add_clear">Clear the field</string>
   <string name="shopping_list_quick_add_more_details">More details</string>
   <string name="shopping_list_quick_add_names">Items, one per line</string>
   <string name="shopping_list_quick_add_names_hint">Up to %1$s at once. Each comes in as 1, under Other.</string>
-  <string name="shopping_list_quick_add_one">Add one</string>
-  <string name="shopping_list_quick_add_several">Add several</string>
   <string name="shopping_list_quick_add_too_long">The name “%1$s” is too long; it can have at most %2$s characters.</string>
   <plurals name="shopping_list_quick_add_too_many">
     <item quantity="one">That's %1$d item; add at most %2$s at once.</item>
@@ -2985,11 +2986,6 @@
   <string name="shopping_list_shopping_mode_description">Items others add from now on stand out until you open or tick them.</string>
   <string name="shopping_list_shopping_mode_done">Done shopping</string>
   <string name="shopping_list_shopping_mode_label">Shopping mode</string>
-  <plurals name="shopping_list_show_bought_hidden">
-    <item quantity="one">%1$d bought item hidden</item>
-    <item quantity="other">%1$d bought items hidden</item>
-  </plurals>
-  <string name="shopping_list_show_bought_label">Show bought items</string>
   <string name="shopping_list_states_slow">This is taking longer than usual.</string>
   <string name="shopping_list_states_try_again">Try again</string>
   <string name="shopping_list_suggestions_favourite">Favourite</string>

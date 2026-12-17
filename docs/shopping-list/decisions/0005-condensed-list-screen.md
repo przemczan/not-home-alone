@@ -1,0 +1,62 @@
+# 0005: The list screen shows quick add and the items first
+
+An open list shows one line of quick add and then the items. The rest of
+the list's controls sit in two header controls, Shopping mode and the ⋯ list
+menu, or in the Bought group at the end. This applies on the web and in the
+mobile app.
+
+- **Status:** accepted, 2026-12-17, in [Shopping list improvements](/tasks/40d13ba4-48fc-44b0-823e-68aeb95a1ce0).
+  Mockup: [redesign-mockup.html](../redesign-mockup.html).
+
+## Context
+
+Members open a list mostly to shop from it. On the web, a header with a
+Rename button, a card with two switches (Show bought items and Shopping mode,
+with its description) and a two-line quick add section all sit above the
+items. On desktop the first item starts about 420px down, and on a phone it
+starts below the fold. The mobile app is leaner, but it shows Clear bought
+items outside the folded Bought group and has no archived notice.
+
+## Decision
+
+- **Header:** the list's name; one caption line, "N items to buy · Made by
+  …", plus "View only" for a member without edit; then two controls.
+  - **Shopping mode** is a toggle button (pressed while on). On a phone it
+    shows its icon only, like the app's basket. Its description becomes the
+    button's tooltip and accessible description.
+  - **⋯ list menu** holds Rename the list, Add several items, Pin, Send to
+    chat, Share with the family, Category order, History and favourites,
+    Archive or Restore, and Delete the list. Each item shows only to a member
+    who may use it, as today. Category order and History stay on All lists
+    too.
+- **Quick add is a compact single-line field, not a button that opens it.**
+  The row holds the name field, a sliders button for More details and Add.
+  Adding is the edit people make most, in the shop too. A button would cost
+  a tap on every item and hide the suggestions. A field also matches the
+  phone, which already has one line. Add several moves into ⋯.
+- **Bought folds into one group** at the end, with its count. It replaces
+  the Show bought items switch, and Clear bought items sits inside it, at its
+  foot. Its open or closed state is the device's show-bought choice (web
+  `use-show-bought`, same `localStorage` key; app `DevicePreferences`).
+  **It starts closed** on both, so the web's default flips to match the
+  phone. A member who hid the bought items before still sees them closed.
+- **Notices take one line each.** They stack in this order: offline,
+  dropped changes, archived. Offline and archived can't be dismissed. Dropped
+  changes keep their dismiss button. The archived notice carries Restore for
+  a member who may restore it. The texts get shorter under the same keys.
+- **Desktop width:** the list page uses `PageLayout width="narrow"`, so the
+  list reads as one column.
+- **Unchanged:** every action and its permission, the offline rules, the
+  web's dialog before clearing and the phone's Undo, the phone's shopping
+  mode screen, item rows and item details. No server, contract or API change.
+
+## Consequences
+
+- Rename, Add several and Clear bought items (while Bought is closed) take
+  two clicks instead of one. Restore takes one instead of two. Every action
+  stays within two clicks or taps.
+- Members who never chose to hide bought items now find them closed on the
+  web. One click on Bought opens them again, and the device remembers it.
+- No new design-system parts. The web uses `PageHeader`, `Menu`, `Alert`
+  (`action`, `onClose`), `Card` and `Button`. The app uses its existing
+  `TopBar`, `OverflowMenu`, `Alert` and `ListRow`.

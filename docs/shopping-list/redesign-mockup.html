@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotHomeAlone · Shopping list: the items come first</title>
+<style>
+/* ==========================================================================
+   1. Tokens, copied from docs/design-system/research/redesign-direction.html
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --nha-background: #f4f4f2;
+  --nha-foreground: #0f0f0e;
+  --nha-card: #ffffff;
+  --nha-popover: #ffffff;
+  --nha-popover-foreground: #0f0f0e;
+  --nha-primary: #181817;
+  --nha-primary-foreground: #ffffff;
+  --nha-primary-hover: #3a3a37;
+  --nha-primary-pressed: #50504c;
+  --nha-secondary: #e9e9e6;
+  --nha-muted: #f4f4f2;
+  --nha-muted-foreground: #50504c;
+  --nha-subtle-foreground: #6b6b66;
+  --nha-accent: #f4f4f2;
+  --nha-accent-pressed: #e9e9e6;
+  --nha-destructive: #c8102e;
+  --nha-destructive-text: #8e0b20;
+  --nha-destructive-subtle: #fdeef0;
+  --nha-destructive-border: #fad9dd;
+  --nha-border: #dededa;
+  --nha-border-strong: #d1d1cc;
+  --nha-input: #8a8a84;
+  --nha-ring: #f23d0f;
+  --nha-ring-halo: rgba(242, 61, 15, 0.24);
+  --nha-brand: #cc2f07;
+  --nha-brand-hover: #9e2406;
+  --nha-brand-foreground: #ffffff;
+  --nha-brand-subtle: #fff2ed;
+  --nha-brand-subtle-foreground: #9e2406;
+  --nha-indicator: #f23d0f;
+  --nha-success: #1e9e57;
+  --nha-success-subtle: #edf8f1;
+  --nha-success-foreground: #106a3b;
+  --nha-warning: #e5a00d;
+  --nha-warning-subtle: #fff8e6;
+  --nha-warning-foreground: #865b05;
+  --nha-info: #2f6bdb;
+  --nha-info-subtle: #eef3fd;
+  --nha-info-foreground: #1d4699;
+  --nha-sidebar: #ffffff;
+  --nha-sidebar-foreground: #50504c;
+  --nha-sidebar-accent: #f4f4f2;
+  --nha-sidebar-accent-foreground: #0f0f0e;
+  --nha-sidebar-border: #dededa;
+  --nha-overlay: rgba(15, 15, 14, 0.45);
+
+  --nha-member-orange: #d15a06; --nha-member-orange-subtle: #fff0e3; --nha-member-orange-foreground: #8f3c00;
+  --nha-member-green: #2b9149; --nha-member-green-subtle: #e6f6ea; --nha-member-green-foreground: #1b6331;
+  --nha-member-blue: #2f6bdb; --nha-member-blue-subtle: #e8effc; --nha-member-blue-foreground: #1d4699;
+  --nha-member-violet: #7c5cd6; --nha-member-violet-subtle: #f0ebfc; --nha-member-violet-foreground: #5032a6;
+
+  --nha-shadow-xs: 0 1px 2px rgba(16, 16, 15, 0.05);
+  --nha-shadow-sm: 0 1px 2px rgba(16, 16, 15, 0.04), 0 2px 6px -2px rgba(16, 16, 15, 0.06);
+  --nha-shadow-md: 0 10px 28px -8px rgba(16, 16, 15, 0.16), 0 2px 6px rgba(16, 16, 15, 0.06);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(16, 16, 15, 0.28), 0 4px 12px rgba(16, 16, 15, 0.08);
+
+  --nha-radius-xs: 6px;
+  --nha-radius-sm: 8px;
+  --nha-radius-md: 12px;
+  --nha-radius-lg: 16px;
+  --nha-radius-xl: 20px;
+  --nha-radius-full: 999px;
+
+  --nha-control: 44px;
+  --nha-row: 44px;
+  --nha-row-relaxed: 52px;
+  --nha-app-bar: 56px;
+  --nha-bottom-bar: 64px;
+  --nha-sidebar-width: 240px;
+  --nha-field-xs: 112px;
+  --nha-field-sm: 128px;
+  --nha-field-md: 176px;
+  --nha-content-narrow: 720px;
+
+  --nha-duration-instant: 80ms;
+  --nha-duration-fast: 120ms;
+  --nha-duration-base: 200ms;
+  --nha-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nha-press-scale: 0.97;
+
+  --font-sans: "Geist", "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --nha-type-page-title: 600 24px/1.25 var(--font-sans);
+  --nha-type-dialog-title: 600 20px/1.3 var(--font-sans);
+  --nha-type-section-title: 600 18px/1.4 var(--font-sans);
+  --nha-type-card-title: 600 16px/1.4 var(--font-sans);
+  --nha-type-body: 400 16px/1.5 var(--font-sans);
+  --nha-type-body-sm: 400 14px/1.45 var(--font-sans);
+  --nha-type-label: 500 14px/1.3 var(--font-sans);
+  --nha-type-caption: 400 14px/1.4 var(--font-sans);
+  --nha-type-mono: 400 14px/1.5 var(--font-mono);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --nha-background: #0f0f0e;
+  --nha-foreground: #f4f4f2;
+  --nha-card: #181817;
+  --nha-popover: #181817;
+  --nha-popover-foreground: #f4f4f2;
+  --nha-primary: #f4f4f2;
+  --nha-primary-foreground: #0f0f0e;
+  --nha-primary-hover: #dededa;
+  --nha-primary-pressed: #d1d1cc;
+  --nha-secondary: #262624;
+  --nha-muted: #262624;
+  --nha-muted-foreground: #b1b1ab;
+  --nha-subtle-foreground: #8a8a84;
+  --nha-accent: #262624;
+  --nha-accent-pressed: #3a3a37;
+  --nha-destructive-text: #ff8a97;
+  --nha-destructive-subtle: rgba(200, 16, 46, 0.2);
+  --nha-destructive-border: rgba(200, 16, 46, 0.36);
+  --nha-border: #262624;
+  --nha-border-strong: #3a3a37;
+  --nha-input: #6b6b66;
+  --nha-ring-halo: rgba(242, 61, 15, 0.32);
+  --nha-brand-subtle: rgba(242, 61, 15, 0.16);
+  --nha-brand-subtle-foreground: #ff9370;
+  --nha-success-subtle: rgba(30, 158, 87, 0.16);
+  --nha-success-foreground: #6fd69b;
+  --nha-warning-subtle: rgba(229, 160, 13, 0.16);
+  --nha-warning-foreground: #ffc266;
+  --nha-info-subtle: rgba(47, 107, 219, 0.18);
+  --nha-info-foreground: #93b5f5;
+  --nha-sidebar: #0f0f0e;
+  --nha-sidebar-foreground: #b1b1ab;
+  --nha-sidebar-accent: #262624;
+  --nha-sidebar-accent-foreground: #f4f4f2;
+  --nha-sidebar-border: #262624;
+  --nha-overlay: rgba(0, 0, 0, 0.65);
+
+  --nha-member-orange: #f58a3d; --nha-member-orange-subtle: #442f1f; --nha-member-orange-foreground: #ffc196;
+  --nha-member-green: #4cc472; --nha-member-green-subtle: #223a29; --nha-member-green-foreground: #a3e6b6;
+  --nha-member-blue: #6a9bf0; --nha-member-blue-subtle: #283242; --nha-member-blue-foreground: #b5cdf8;
+  --nha-member-violet: #a48cf0; --nha-member-violet-subtle: #342f42; --nha-member-violet-foreground: #d2c5f8;
+
+  --nha-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   2. The document around the samples
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: var(--nha-type-body); background: #ebebe8; color: #0f0f0e; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+[hidden] { display: none !important; }
+code { font: var(--nha-type-mono); font-size: 13px; background: rgba(15, 15, 14, 0.06); padding: 1px 5px; border-radius: 5px; }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.doc-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 32px; background: rgba(255, 255, 255, 0.88); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid #dededa; }
+.doc-top .mark { width: 32px; height: 32px; flex: none; }
+.doc-top strong { font: 600 16px/1.3 var(--font-sans); white-space: nowrap; }
+.doc-top .doc-status { margin-left: auto; }
+.doc-toc { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.doc-toc a { display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 8px; color: #50504c; font: var(--nha-type-label); text-decoration: none; white-space: nowrap; }
+.doc-toc a:hover { background: #f4f4f2; color: #0f0f0e; }
+
+.doc { max-width: 1520px; margin: 0 auto; padding: 48px 32px 96px; }
+.doc-hero { display: grid; gap: 16px; max-width: 900px; margin-bottom: 40px; }
+.doc-hero h1 { font: 600 36px/1.15 var(--font-sans); letter-spacing: -0.015em; }
+.doc-hero p { color: #50504c; font-size: 18px; line-height: 1.55; }
+.doc-section { padding-top: 64px; scroll-margin-top: 64px; }
+.doc-section > h2 { font: 600 30px/1.2 var(--font-sans); letter-spacing: -0.015em; margin-bottom: 8px; }
+.doc-section > .lede { color: #50504c; max-width: 900px; margin-bottom: 24px; }
+.doc-section h3.sub { font: 600 20px/1.3 var(--font-sans); margin: 40px 0 8px; }
+.doc-section p.note { color: #50504c; font: var(--nha-type-body-sm); max-width: 900px; margin: 0 0 16px; }
+.eyebrow { font: 500 14px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #9e2406; }
+.hint-line { display: inline-flex; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid #dededa; font: var(--nha-type-body-sm); color: #3a3a37; justify-self: start; }
+.hint-line .i { width: 16px; height: 16px; color: #cc2f07; }
+
+.changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+.change { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 16px 20px; }
+.change .tag { font: 500 14px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #fff2ed; color: #9e2406; white-space: nowrap; }
+.change .tag.keep { background: #edf8f1; color: #106a3b; }
+.change .tag.found { background: #eef3fd; color: #1d4699; }
+.change p { font: var(--nha-type-body-sm); color: #3a3a37; }
+.change strong { display: block; font: 600 16px/1.4 var(--font-sans); color: #0f0f0e; margin-bottom: 2px; }
+
+.frames { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.frames.vs { display: grid; grid-template-columns: auto auto; justify-content: start; }
+.frame-wrap { min-width: 0; }
+.frame-caption { font: var(--nha-type-label); color: #50504c; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.frame-caption .pill { font: 500 12px/1 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; background: #e3e3df; color: #50504c; }
+.frame-caption .pill.after { background: #fff2ed; color: #9e2406; }
+.scroll-x { overflow-x: auto; padding-bottom: 8px; }
+
+.spec-table { width: 100%; max-width: 1100px; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #dededa; border-radius: 16px; overflow: hidden; margin-bottom: 8px; }
+.spec-table th, .spec-table td { padding: 10px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid #e9e9e6; font: var(--nha-type-body-sm); color: #3a3a37; }
+.spec-table tr:last-child td { border-bottom: 0; }
+.spec-table th { font: var(--nha-type-label); color: #50504c; background: #fafaf9; }
+.spec-table td:first-child { font-weight: 500; color: #0f0f0e; }
+.spec-table .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spec-table .up { color: #106a3b; font-weight: 500; }
+.spec-table .same { color: #6b6b66; }
+.spec-table .more { color: #865b05; font-weight: 500; }
+
+/* ==========================================================================
+   3. Components, as the design system builds them
+   ========================================================================== */
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; cursor: pointer; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; min-height: var(--nha-control); min-width: var(--nha-control); padding: 0 16px; border-radius: var(--nha-radius-md); border: 1px solid transparent; font: var(--nha-type-label); white-space: nowrap; user-select: none; transition: background-color var(--nha-duration-fast) var(--nha-ease-out), color var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out); }
+.btn .i { width: 18px; height: 18px; }
+.btn:active { transform: scale(var(--nha-press-scale)); }
+.btn:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+.btn-icon { padding: 0; width: var(--nha-control); }
+.btn-primary { background: var(--nha-primary); color: var(--nha-primary-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-accent { background: var(--nha-brand); color: var(--nha-brand-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-outline { background: var(--nha-card); color: var(--nha-foreground); border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-xs); }
+.btn-ghost { color: var(--nha-foreground); }
+.btn-ghost.muted { color: var(--nha-muted-foreground); }
+.btn-danger-ghost { color: var(--nha-destructive-text); }
+.btn-sm { min-height: 36px; min-width: 36px; padding: 0 12px; border-radius: var(--nha-radius-sm); }
+.btn-sm.btn-icon { width: 36px; padding: 0; }
+@media (hover: hover) {
+  .btn-primary:hover { background: var(--nha-primary-hover); }
+  .btn-accent:hover { background: var(--nha-brand-hover); }
+  .btn-outline:hover, .btn-ghost:hover { background: var(--nha-accent); }
+  .btn-danger-ghost:hover { background: var(--nha-destructive-subtle); }
+}
+.btn-ghost[aria-expanded="true"] { background: var(--nha-accent-pressed); }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--nha-radius-full); border: 1px solid var(--nha-border); background: var(--nha-secondary); color: var(--nha-muted-foreground); font: 500 13px/1 var(--font-sans); white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
+.badge .i { width: 13px; height: 13px; }
+.badge.brand { background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); border-color: transparent; }
+.badge.plain { background: transparent; }
+
+.avatar { --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--m-subtle); color: var(--m-fg); font: 600 12px/1 var(--font-sans); box-shadow: inset 0 0 0 1.5px var(--m); }
+.avatar.md { width: 32px; height: 32px; font-size: 14px; box-shadow: inset 0 0 0 2px var(--m); }
+.m-orange { --m: var(--nha-member-orange); --m-subtle: var(--nha-member-orange-subtle); --m-fg: var(--nha-member-orange-foreground); }
+.m-green { --m: var(--nha-member-green); --m-subtle: var(--nha-member-green-subtle); --m-fg: var(--nha-member-green-foreground); }
+.m-blue { --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); }
+.m-violet { --m: var(--nha-member-violet); --m-subtle: var(--nha-member-violet-subtle); --m-fg: var(--nha-member-violet-foreground); }
+
+.card { background: var(--nha-card); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg); box-shadow: var(--nha-shadow-sm); min-width: 0; overflow: hidden; }
+.card-pad { padding: 16px; }
+
+.input { display: flex; align-items: center; gap: 10px; height: var(--nha-control); width: 100%; min-width: 0; padding: 0 12px; background: var(--nha-card); color: var(--nha-foreground); border: 1px solid var(--nha-input); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-xs); font: var(--nha-type-body); cursor: text; }
+.input .ph { color: var(--nha-subtle-foreground); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.input .val { flex: 1; min-width: 0; white-space: nowrap; }
+.input .val::after { content: ""; display: inline-block; width: 1.5px; height: 18px; margin-left: 1px; vertical-align: -3px; background: var(--nha-foreground); animation: caret 1.1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.input .lead { width: 18px; height: 18px; color: var(--nha-subtle-foreground); }
+.input .trail { width: 18px; height: 18px; color: var(--nha-muted-foreground); }
+.input.focus { border-color: var(--nha-ring); box-shadow: 0 0 0 3px var(--nha-ring-halo); }
+.select { justify-content: space-between; cursor: pointer; }
+.field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.label { font: var(--nha-type-label); }
+.help { font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+.textarea { height: 132px; align-items: flex-start; padding-top: 10px; white-space: pre-line; line-height: 1.5; }
+.field-row { display: flex; gap: 8px; align-items: start; flex-wrap: wrap; }
+.w-xs { width: var(--nha-field-xs); }
+.w-sm { width: var(--nha-field-sm); }
+.w-md { width: var(--nha-field-md); }
+
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--nha-control); padding: 4px 0; }
+.switch-row .row-text { display: grid; gap: 2px; }
+.switch-row .switch-label { font: 500 16px/1.35 var(--font-sans); }
+.switch { position: relative; width: 40px; height: 24px; flex: none; border-radius: var(--nha-radius-full); background: var(--nha-input); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+.switch.on { background: var(--nha-indicator); }
+.switch.on::after { transform: translateX(16px); }
+
+.checkbox { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--nha-input); border-radius: var(--nha-radius-xs); background: var(--nha-card); color: #fff; }
+.checkbox .i { width: 14px; height: 14px; stroke-width: 3; opacity: 0; }
+.checkbox.on { background: var(--nha-indicator); border-color: var(--nha-indicator); }
+.checkbox.on .i { opacity: 1; }
+.checkbox.off { opacity: 0.45; }
+.checkbox.round { border-radius: 50%; }
+
+.disclosure { display: flex; align-items: center; gap: 6px; font: var(--nha-type-label); color: var(--nha-muted-foreground); min-height: 32px; }
+.disclosure .i { width: 16px; height: 16px; }
+
+/* Alert as the design system has it: tone, text, an action and a dismiss button */
+.alert { display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 2px 4px 2px 12px; border-radius: var(--nha-radius-md); border: 1px solid; font: var(--nha-type-body-sm); }
+.alert > .i { width: 18px; height: 18px; }
+.alert .alert-text { flex: 1; min-width: 0; padding: 6px 0; }
+.alert .alert-text.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alert .btn { color: inherit; }
+.alert.info { border-color: color-mix(in srgb, var(--nha-info) 30%, transparent); background: var(--nha-info-subtle); color: var(--nha-info-foreground); }
+.alert.warning { border-color: color-mix(in srgb, var(--nha-warning) 36%, transparent); background: var(--nha-warning-subtle); color: var(--nha-warning-foreground); }
+.alert.neutral { border-color: var(--nha-border-strong); background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.alert.tall { align-items: flex-start; padding: 12px 16px; }
+.alert.tall > .i { margin-top: 1px; }
+
+.menu-anchor { position: relative; display: inline-flex; flex: none; }
+.menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; width: 248px; display: grid; gap: 2px; padding: 6px; background: var(--nha-popover); color: var(--nha-popover-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-md); text-align: left; }
+.menu-item { display: flex; align-items: center; gap: 10px; min-height: var(--nha-control); padding: 0 10px; border-radius: var(--nha-radius-sm); font: var(--nha-type-label); color: var(--nha-foreground); width: 100%; text-align: left; }
+.menu-item .i { width: 18px; height: 18px; color: var(--nha-muted-foreground); }
+.menu-item.danger, .menu-item.danger .i { color: var(--nha-destructive-text); }
+.menu-item .new { margin-left: auto; }
+@media (hover: hover) { .menu-item:hover { background: var(--nha-accent); } }
+.menu-sep { height: 1px; background: var(--nha-border); margin: 4px 6px; }
+.menu-cap { padding: 8px 10px 4px; font: 500 12px/1.2 var(--font-sans); letter-spacing: 0.02em; color: var(--nha-subtle-foreground); }
+
+.scene { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.scene .overlay { position: absolute; inset: 0; background: var(--nha-overlay); }
+.fd { position: relative; display: flex; flex-direction: column; width: 520px; max-width: 100%; background: var(--nha-popover); color: var(--nha-popover-foreground); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-xl); box-shadow: var(--nha-shadow-lg); }
+.fd-head { display: flex; align-items: center; gap: 12px; padding: 16px 8px 0 24px; }
+.fd-head h2 { flex: 1; font: var(--nha-type-dialog-title); }
+.fd-body { padding: 16px 24px 20px; display: grid; gap: 16px; }
+.fd-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--nha-border); }
+.frame-phone .scene { align-items: flex-end; padding: 0; }
+.frame-phone .fd { width: 100%; border-radius: var(--nha-radius-xl) var(--nha-radius-xl) 0 0; border-width: 1px 0 0; }
+.frame-phone .fd-head { padding: 8px 4px 0 16px; }
+.frame-phone .fd-body { padding: 12px 16px 16px; }
+.frame-phone .fd-foot { display: grid; grid-template-columns: 1fr 1.6fr; padding: 12px 16px 28px; }
+.sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--nha-border-strong); margin: 8px auto 0; display: none; }
+.frame-phone .sheet-handle { display: block; }
+
+.tooltip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 260px; padding: 8px 12px; border-radius: var(--nha-radius-sm); background: var(--nha-primary); color: var(--nha-primary-foreground); font: var(--nha-type-caption); box-shadow: var(--nha-shadow-md); }
+
+/* ==========================================================================
+   4. The web app's shell (from the App shell Task)
+   ========================================================================== */
+.frame { position: relative; overflow: hidden; flex: none; border: 1px solid #c9c9c4; background: var(--nha-background); color: var(--nha-foreground); box-shadow: 0 30px 60px -30px rgba(16, 16, 15, 0.35); }
+.frame[data-theme="dark"] { border-color: #2b2b29; }
+.frame-desktop { width: 1280px; border-radius: 16px; }
+.frame-phone, .frame-app { width: 360px; border-radius: 32px; }
+
+.app { display: grid; grid-template-columns: var(--nha-sidebar-width) 1fr; height: 100%; }
+.sidebar { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: var(--nha-sidebar); border-right: 1px solid var(--nha-sidebar-border); }
+.sb-brand { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 0 0 6px; margin-bottom: 8px; }
+.mark { width: 32px; height: 32px; flex: none; }
+.sb-family { flex: 1; font: 600 16px/1.3 var(--font-sans); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav { display: grid; gap: 2px; }
+.nav-sep { height: 1px; background: var(--nha-sidebar-border); margin: 8px 6px; }
+.nav-item { display: flex; align-items: center; gap: 12px; height: var(--nha-control); padding: 0 12px; border-radius: var(--nha-radius-sm); color: var(--nha-sidebar-foreground); font: var(--nha-type-label); }
+.nav-item[aria-current="page"] { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); }
+.nav-item[aria-current="page"] .i { color: var(--nha-indicator); }
+.sb-foot { margin-top: auto; }
+.sb-foot .nav-item { height: 52px; padding-left: 8px; width: 100%; }
+
+.main { position: relative; overflow: auto; min-width: 0; }
+.page { margin: 0 auto; padding: 24px 32px 48px; }
+.page.wide { max-width: none; }
+.page.narrow { max-width: calc(var(--nha-content-narrow) + 64px); }
+.page-head { padding-bottom: 4px; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin: 0 0 4px -4px; padding: 0 6px 0 4px; border-radius: var(--nha-radius-sm); font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.back-link .i { width: 16px; height: 16px; }
+.title-row { display: flex; align-items: center; gap: 8px; min-height: var(--nha-control); }
+.page-title { flex: 1; min-width: 0; font: var(--nha-type-page-title); letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-desc { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); margin-top: 2px; }
+.page-desc .dot { color: var(--nha-subtle-foreground); }
+.page-body { display: grid; gap: 16px; padding-top: 20px; align-content: start; }
+.page-body.roomy { gap: 32px; }
+.section { display: grid; gap: 12px; min-width: 0; }
+.sec-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.sec-head .grow { flex: 1; }
+.section-title { font: var(--nha-type-section-title); }
+.notices { display: grid; gap: 8px; }
+
+.phone-app { display: flex; flex-direction: column; height: 100%; }
+.app-bar { display: flex; align-items: center; gap: 10px; height: var(--nha-app-bar); flex: none; padding: 0 4px 0 16px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); }
+.app-bar .grow { flex: 1; }
+.phone-scroll { flex: 1; overflow: auto; position: relative; min-height: 0; }
+.phone-scroll .page { padding: 16px 16px 32px; }
+.phone-scroll .page-body { padding-top: 16px; }
+.phone-scroll .page-title { font-size: 22px; }
+.phone-scroll .lbl { display: none; }
+.phone-scroll .btn.has-lbl { width: var(--nha-control); padding: 0; }
+.bottom-bar { display: grid; grid-template-columns: repeat(5, 1fr); flex: none; height: calc(var(--nha-bottom-bar) + 16px); padding-bottom: 16px; background: var(--nha-card); border-top: 1px solid var(--nha-border); }
+.bb-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--nha-muted-foreground); font: 500 13px/1 var(--font-sans); }
+.bb-item .i { width: 24px; height: 24px; }
+.bb-item[aria-current="page"] { color: var(--nha-foreground); }
+.bb-item[aria-current="page"] .i { color: var(--nha-indicator); }
+
+/* ==========================================================================
+   5. The list screen: new in this mockup
+   ========================================================================== */
+/* Quick add: one line, the field, More details and Add */
+.qa { position: relative; display: grid; gap: 12px; }
+.qa-row { display: flex; align-items: center; gap: 8px; }
+.qa-row .input { flex: 1; }
+.suggest { position: absolute; top: 50px; left: 0; right: 104px; z-index: 12; padding: 6px; background: var(--nha-popover); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-md); }
+.phone-scroll .suggest { right: 0; }
+.sug { display: flex; align-items: center; gap: 10px; min-height: var(--nha-control); padding: 0 10px; border-radius: var(--nha-radius-sm); }
+.sug:first-child { background: var(--nha-accent); }
+.sug .i { width: 16px; height: 16px; color: var(--nha-warning); fill: var(--nha-warning); }
+.sug .n { flex: 1; font: var(--nha-type-body); }
+.sug .n b { font-weight: 600; }
+.sug .meta { font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+.details { display: grid; gap: 16px; padding: 16px; border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg); background: var(--nha-card); box-shadow: var(--nha-shadow-sm); }
+
+/* Items: category headings over one card of rows each */
+.groups { display: grid; gap: 20px; }
+.grp { display: grid; gap: 8px; }
+.grp-head { font: var(--nha-type-label); color: var(--nha-muted-foreground); padding-left: 4px; }
+.irow { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 4px 6px 16px; border-top: 1px solid var(--nha-border); }
+.irow:first-child { border-top: 0; }
+.irow .itxt { flex: 1; min-width: 0; }
+.iname { font: 500 16px/1.35 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isub { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.irow.bought .iname { text-decoration: line-through; text-decoration-color: var(--nha-subtle-foreground); color: var(--nha-muted-foreground); font-weight: 400; }
+.irow .wait { width: 16px; height: 16px; color: var(--nha-subtle-foreground); }
+.irow .chev { color: var(--nha-subtle-foreground); }
+.irow.is-new { background: linear-gradient(90deg, var(--nha-brand-subtle), transparent 70%); }
+
+/* The Bought group: a card whose head opens it; Clear bought items at its foot */
+.fold-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--nha-row-relaxed); padding: 0 12px 0 16px; text-align: left; }
+.fold-head > .i:first-child { color: var(--nha-success); }
+.fold-head .t { flex: 1; font: 500 16px/1.35 var(--font-sans); }
+.fold-head .chev { color: var(--nha-muted-foreground); transition: transform var(--nha-duration-base) var(--nha-ease-out); }
+.fold-head[aria-expanded="true"] .chev { transform: rotate(180deg); }
+@media (hover: hover) { .fold-head:hover { background: var(--nha-accent); } }
+.fold-body { border-top: 1px solid var(--nha-border); }
+.fold-foot { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--nha-border); }
+.fold-foot .help { padding-left: 4px; }
+
+.empty { display: grid; justify-items: center; gap: 8px; padding: 28px 24px; text-align: center; }
+.empty-icon { width: 40px; height: 40px; border-radius: var(--nha-radius-md); display: grid; place-items: center; border: 1px solid var(--nha-border); background: var(--nha-muted); color: var(--nha-subtle-foreground); }
+.empty-title { font: var(--nha-type-card-title); }
+.empty-text { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); max-width: 34ch; }
+
+.visually-hidden-tag { font: 500 12px/1 var(--font-mono); color: var(--nha-subtle-foreground); border: 1px dashed var(--nha-border-strong); border-radius: 6px; padding: 4px 6px; justify-self: start; }
+
+/* ==========================================================================
+   6. The Android app: status bar, top bar, rows in dp (mobile-app design 6)
+   ========================================================================== */
+.droid { display: flex; flex-direction: column; height: 100%; background: var(--nha-background); }
+.status { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 20px; font: 600 13px/1 var(--font-sans); background: var(--nha-card); flex: none; }
+.status .dots { display: flex; gap: 6px; align-items: center; }
+.status .dots span { width: 14px; height: 10px; border-radius: 2px; background: currentColor; opacity: 0.75; }
+.tb { display: flex; align-items: center; height: 64px; padding: 0 4px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); flex: none; position: relative; z-index: 6; }
+.tb .ib { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; color: var(--nha-foreground); flex: none; }
+.tb .ib .i { width: 22px; height: 22px; }
+@media (hover: hover) { .tb .ib:hover { background: var(--nha-accent); } }
+.tb-2 { flex: 1; min-width: 0; padding: 0 8px 0 4px; }
+.tb-title { font: 600 18px/1.3 var(--font-sans); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-sub { font: 400 14px/1.3 var(--font-sans); color: var(--nha-muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-bar { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px 0 16px; font: var(--nha-type-body-sm); flex: none; border-bottom: 1px solid; }
+.d-bar .i { width: 18px; height: 18px; }
+.d-bar .t { flex: 1; min-width: 0; padding: 8px 0; }
+.d-bar.warning { background: var(--nha-warning-subtle); color: var(--nha-warning-foreground); border-color: color-mix(in srgb, var(--nha-warning) 30%, transparent); }
+.d-bar.info { background: var(--nha-info-subtle); color: var(--nha-info-foreground); border-color: color-mix(in srgb, var(--nha-info) 26%, transparent); }
+.d-bar.neutral { background: var(--nha-secondary); color: var(--nha-muted-foreground); border-color: var(--nha-border); }
+.d-bar .btn { color: inherit; min-height: 40px; }
+.d-quick { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px; background: var(--nha-background); flex: none; }
+.d-quick .input { flex: 1; height: 48px; }
+.d-quick .ib { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; color: var(--nha-muted-foreground); }
+.d-scroll { flex: 1; overflow: auto; min-height: 0; position: relative; padding-bottom: 24px; }
+.d-sh { font: var(--nha-type-label); color: var(--nha-muted-foreground); padding: 16px 16px 4px; }
+.d-row { display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 0 16px 0 4px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); }
+.d-row .cbt { width: 48px; height: 48px; display: grid; place-items: center; flex: none; }
+.d-row .itxt { flex: 1; min-width: 0; padding-right: 8px; }
+.d-row.bought .iname { text-decoration: line-through; color: var(--nha-muted-foreground); font-weight: 400; }
+.d-grp { border-top: 1px solid var(--nha-border); }
+.d-fold { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 16px; background: var(--nha-card); border-top: 1px solid var(--nha-border); border-bottom: 1px solid var(--nha-border); text-align: left; margin-top: 16px; }
+.d-fold > .i:first-child { color: var(--nha-success); }
+.d-fold .t { flex: 1; font: 500 16px/1.35 var(--font-sans); }
+.d-fold .chev { color: var(--nha-muted-foreground); transition: transform var(--nha-duration-base) var(--nha-ease-out); }
+.d-fold[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.d-clear { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 16px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); color: var(--nha-destructive-text); font: var(--nha-type-label); font-size: 16px; text-align: left; }
+.d-clear .i { width: 20px; height: 20px; }
+.d-clear-old { padding: 12px 16px; }
+.d-clear-old .btn { width: 100%; }
+.d-menu { position: absolute; top: 72px; right: 8px; z-index: 20; width: 256px; padding: 8px 0; background: var(--nha-popover); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-lg); border: 1px solid var(--nha-border); }
+.d-menu .menu-item { border-radius: 0; min-height: 48px; padding: 0 16px; gap: 14px; font-size: 16px; font-weight: 400; }
+.d-menu .menu-sep { margin: 6px 0; }
+.d-nav { display: grid; grid-template-columns: repeat(5, 1fr); height: 80px; padding-bottom: 12px; background: var(--nha-card); border-top: 1px solid var(--nha-border); flex: none; }
+.d-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--nha-muted-foreground); font: 500 12px/1 var(--font-sans); }
+.d-nav a .pill { width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; }
+.d-nav a .i { width: 22px; height: 22px; }
+.d-nav a[aria-current="page"] { color: var(--nha-foreground); }
+.d-nav a[aria-current="page"] .pill { background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); }
+.d-handle { height: 0; }
+.d-empty { display: grid; justify-items: center; gap: 8px; padding: 56px 32px; text-align: center; }
+
+/* Callouts on a frame: numbered marks the notes below refer to */
+.callout { position: absolute; z-index: 25; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #cc2f07; color: #fff; font: 600 13px/1 var(--font-sans); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), var(--nha-shadow-md); pointer-events: none; }
+.notes-list { display: grid; gap: 10px; max-width: 900px; margin-top: 20px; counter-reset: n; }
+.notes-list li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; font: var(--nha-type-body-sm); color: #3a3a37; }
+.notes-list li::before { counter-increment: n; content: counter(n); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #cc2f07; color: #fff; font: 600 13px/1 var(--font-sans); }
+.notes-list strong { color: #0f0f0e; }
+</style>
+</head>
+<body>
+
+<!-- Icons: Lucide outlines, inlined so the file loads nothing -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" style="fill: var(--nha-background)"/><path d="M5 15l11-9 11 9" fill="none" stroke="#f23d0f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="21.5" r="4.25" fill="#f23d0f"/><circle cx="21.5" cy="23" r="2.75" fill="#f23d0f"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-check-check" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+    <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-more-v" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+    <symbol id="i-basket" viewBox="0 0 24 24"><path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="M4.5 15.5h15"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/></symbol>
+    <symbol id="i-list-plus" viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-order" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+  </defs>
+</svg>
+
+<header class="doc-top">
+  <svg class="mark" data-theme="light" aria-hidden="true"><use href="#mark"/></svg>
+  <strong>Shopping list: the items come first</strong>
+  <nav class="doc-toc" aria-label="Sections">
+    <a href="#summary">Summary</a>
+    <a href="#web">Web: before and after</a>
+    <a href="#menu">The list menu</a>
+    <a href="#quick-add">Quick add</a>
+    <a href="#bought">Bought</a>
+    <a href="#notices">Notices</a>
+    <a href="#states">States</a>
+    <a href="#app">Mobile app</a>
+    <a href="#reach">Every action</a>
+    <a href="#build">For Implement</a>
+  </nav>
+  <span class="badge brand doc-status" style="height:28px;padding:0 12px">For Review the design</span>
+</header>
+
+<main class="doc">
+
+  <div class="doc-hero">
+    <span class="eyebrow">NotHomeAlone · shopping list · condensed list screen</span>
+    <h1>Open a list and see the list: quick add, then the items, and nothing else in the way</h1>
+    <p>The list screen loses its switches card, its Rename button and its two-line quick add. What's left above the items is one line to add to the list; everything else moves into the header's two controls, <strong>Shopping mode</strong> and the <strong>⋯ list menu</strong>, or folds into the <strong>Bought</strong> group at the end. The web and the mobile app get the same layout. Built only from the design system's parts (<code>PageHeader</code>, <code>Menu</code>, <code>Alert</code>, <code>Card</code>, <code>Button</code>): no new tokens or components, and no server, contract or API change.</p>
+    <p>The sample is the Nowak family's <em>Weekly shop</em>, made by Ola: 7 items to buy, 5 bought. Ola is a Parent, Tomek a Parent, Zosia and Jan Children.</p>
+    <p class="hint-line"><svg class="i"><use href="#i-mouse"/></svg>Live: in every “after” frame, ⋯ opens the list menu, Bought folds and opens, Shopping mode turns on and off, and the sliders open More details. Frames scroll inside.</p>
+  </div>
+
+  <section class="doc-section" id="summary" style="padding-top:0">
+    <h2>Summary</h2>
+    <p class="lede">What changes, and what stays as it is.</p>
+    <div class="changes">
+      <div class="change"><span class="tag">header</span><p><strong>Two controls: Shopping mode and ⋯</strong>The Rename button and the switches card leave the page. Shopping mode is a toggle button in the header, where the phone's basket already is. Everything else about the list is in ⋯, Rename at the top.</p></div>
+      <div class="change"><span class="tag">quick add</span><p><strong>One line, always open</strong>The field, a sliders button for More details and Add, on one 44px row with no section heading or card. Add several moves to the list menu. A field, not a button: adding is the one edit people make in the shop, and a button would cost a tap every time.</p></div>
+      <div class="change"><span class="tag">bought</span><p><strong>Bought folds into one row</strong>“Bought 5” at the end of the list opens and folds the group, which replaces the Show bought items switch. Clear bought items sits inside it, at its foot. The device remembers the choice, as today.</p></div>
+      <div class="change"><span class="tag">notices</span><p><strong>One line each</strong>Offline and archived stay visible and can't be dismissed; dropped changes keep their dismiss. The archived notice carries Restore for a member who may restore.</p></div>
+      <div class="change"><span class="tag">width</span><p><strong>The web list reads as a column</strong>On desktop the page is <code>PageLayout width="narrow"</code> (720px), like a checklist, instead of rows stretched across 1000px.</p></div>
+      <div class="change"><span class="tag found">found</span><p><strong>The phone showed no archived notice</strong>The mobile app has the text but never shows it, and its Clear bought items stays outside the folded group. Both are fixed with the same treatment as the web.</p></div>
+      <div class="change"><span class="tag keep">kept</span><p><strong>Behaviour and permissions</strong>Every action, every permission check, the offline rules, the web's dialog before clearing and the phone's Undo, the phone's shopping mode screen, the item rows and the item details. Nothing is removed. <code>use-show-bought</code> keeps its key, with one change of default (see <a href="#bought">Bought</a>).</p></div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== WEB -->
+  <section class="doc-section" id="web">
+    <h2>Web: before and after</h2>
+    <p class="lede">A member with edit, online, with the bought items shown (today's default). Before, the first item to buy sits about 420px down on desktop and below the fold on a phone. After, it's right under quick add, about 200px down.</p>
+
+    <h3 class="sub">Desktop, 1280px</h3>
+    <div class="frames">
+      <div class="slot" data-shell="desktop" data-caption="Before" data-state='{"v":"before"}'></div>
+      <div class="slot" data-shell="desktop" data-caption="After" data-callouts="web" data-state='{}'></div>
+    </div>
+    <ol class="notes-list">
+      <li><span><strong>Shopping mode</strong> is a toggle button: outline when off, filled in the brand colour with <code>aria-pressed="true"</code> when on. Its tooltip and accessible description are today's switch description, “Items others add from now on stand out until you open or tick them.” On a phone it shows its icon only, as the app's basket does.</span></li>
+      <li><span><strong>⋯ holds the list</strong>: Rename the list, Add several items, Pin, Send to chat, Share, Category order, History and favourites, Archive or Restore, Delete. See <a href="#menu">The list menu</a>.</span></li>
+      <li><span><strong>One caption line</strong>: “7 items to buy · Made by Ola Nowak”, the count the phone's top bar already shows. A view-only member also sees a “View only” badge here.</span></li>
+      <li><span><strong>Quick add</strong> on one row. The “Items” section heading stays for screen readers only; the category headings carry the list.</span></li>
+      <li><span><strong>Bought</strong> is the last card. Closed, it's one row with the count.</span></li>
+    </ol>
+
+    <h3 class="sub">Phone, 360px</h3>
+    <div class="frames">
+      <div class="slot" data-shell="phone" data-caption="Before" data-state='{"v":"before"}'></div>
+      <div class="slot" data-shell="phone" data-caption="After" data-state='{}'></div>
+      <div class="slot" data-shell="phone" data-caption="After · dark" data-theme="dark" data-state='{"boughtOpen":true}'></div>
+    </div>
+
+    <h3 class="sub">Desktop, dark</h3>
+    <div class="frames">
+      <div class="slot" data-shell="desktop" data-caption="After · dark" data-theme="dark" data-state='{"shopping":true,"boughtOpen":true}'></div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== MENU -->
+  <section class="doc-section" id="menu">
+    <h2>The list menu</h2>
+    <p class="lede">One <code>Menu</code> for the whole list, in four groups: change the list, share or keep it handy, the family's shopping settings, and archive or delete. Each item shows only to a member who may use it, with exactly today's checks. Offline, every item is disabled with “Needs a connection” under its name, as today; Add several stays enabled, because the added items wait in the outbox like any other.</p>
+    <div class="frames">
+      <div class="slot" data-shell="desktop" data-caption="Edit, Ola, the list's owner" data-state='{"menu":true}'></div>
+      <div class="slot" data-shell="phone" data-caption="Phone, edit" data-state='{"menu":true}'></div>
+      <div class="slot" data-shell="phone" data-caption="Phone, view only" data-state='{"menu":true,"role":"view"}'></div>
+    </div>
+    <table class="spec-table" style="margin-top:24px">
+      <thead><tr><th>Item</th><th>Shows for</th><th>Does</th></tr></thead>
+      <tbody>
+        <tr><td>Rename the list</td><td>edit, not archived</td><td>Opens <code>RenameListDialog</code>, as the Rename button did. Moved from the header.</td></tr>
+        <tr><td>Add several items</td><td>edit, not archived</td><td>Opens a dialog (a sheet on phones) holding today's <code>AddSeveralForm</code>: one name per line, “Add them all”. Moved from quick add's “Add several”. Web only, as today.</td></tr>
+        <tr><td>Pin / Unpin</td><td>view</td><td>Unchanged.</td></tr>
+        <tr><td>Send to chat</td><td>view, edit on chat, not private, chat on</td><td>Unchanged (<code>useItemActions</code>).</td></tr>
+        <tr><td>Share with the family</td><td>edit, the owner, a private list</td><td>Unchanged, asks first.</td></tr>
+        <tr><td>Category order</td><td>view</td><td>Goes to <code>/shopping-list/category-order</code>. New here; still on All lists too.</td></tr>
+        <tr><td>History and favourites</td><td>view</td><td>Goes to <code>/shopping-list/history</code>. New here; still on All lists too.</td></tr>
+        <tr><td>Archive / Restore</td><td>edit</td><td>Unchanged: archive toasts with Undo. Restore also sits on the archived notice.</td></tr>
+        <tr><td>Delete the list</td><td>edit, and its owner, a Parent or an admin</td><td>Unchanged, asks first, after a divider, in the danger colour.</td></tr>
+      </tbody>
+    </table>
+    <p class="note">The phone app's overflow gets the same items in the same order, minus Add several and Send to chat, which it doesn't have today.</p>
+  </section>
+
+  <!-- ====================================================================== QUICK ADD -->
+  <section class="doc-section" id="quick-add">
+    <h2>Quick add</h2>
+    <p class="lede"><strong>Choice: a compact single-line field, not a button that opens it.</strong> Adding is the edit people make most, at home and in the shop (“we're out of coffee”). A button would add a tap to every item, hide the suggestions behind it and make the phone and the web differ, since the phone's quick add is already one line. One 44px row costs less height than one item row, so the items still come first.</p>
+    <div class="frames">
+      <div class="slot" data-shell="desktop" data-caption="Typing: suggestions under the field" data-state='{"qa":"typing","boughtOpen":false}'></div>
+      <div class="slot" data-shell="phone" data-caption="More details open" data-state='{"qa":"details"}'></div>
+      <div class="slot" data-shell="phone" data-caption="Add several items, from ⋯" data-state='{"dialog":"several"}'></div>
+    </div>
+    <ol class="notes-list">
+      <li><span><strong>The row:</strong> the item name field with a <code>+</code> in it and the placeholder “Add an item”; the sliders button (“More details”, <code>aria-expanded</code>); then <strong>Add</strong>. Enter adds, the field clears and keeps focus, as today. On a phone, Add shows its icon only.</span></li>
+      <li><span><strong>More details</strong> opens today's <code>ItemFields</code> (quantity, unit, category, note) under the row, in a card, and the sliders stay pressed. It replaces the “More details” disclosure line, which took a row of its own even when closed.</span></li>
+      <li><span><strong>Suggestions</strong> open under the field while it has focus, as today.</span></li>
+      <li><span><strong>Add several</strong> moves to ⋯ (two clicks, as many as it takes today with the toggle and the field). It's for typing a whole list at home, not something to keep on the shop screen.</span></li>
+    </ol>
+  </section>
+
+  <!-- ====================================================================== BOUGHT -->
+  <section class="doc-section" id="bought">
+    <h2>Bought</h2>
+    <p class="lede">The bought items fold into one group at the end of the list, as the phone already does. Its head row is the toggle (“Bought”, the count, a chevron, <code>aria-expanded</code>); open, it lists the bought items and, for a member who may clear them, <strong>Clear bought items</strong> at its foot. It replaces the Show bought items switch, and its open or closed state is that switch's value: <code>useShowBought</code> keeps its <code>localStorage</code> key and stays per device, for every list.</p>
+    <div class="frames">
+      <div class="slot" data-shell="desktop" data-caption="Open, with Clear bought items" data-state='{"boughtOpen":true,"scrollEnd":true}'></div>
+      <div class="slot" data-shell="phone" data-caption="Closed" data-state='{"scrollEnd":true}'></div>
+      <div class="slot" data-shell="phone" data-caption="Open, view only: no Clear" data-state='{"boughtOpen":true,"role":"view","scrollEnd":true}'></div>
+    </div>
+    <ol class="notes-list">
+      <li><span><strong>Closed by default</strong>, on the web as on the phone. Today the web shows bought items until a member hides them; the phone starts folded. In the shop the bought items are the ones you no longer need. So the hook's default flips: no stored choice now means closed; opening it stores <code>"true"</code>, closing it removes the key, and a member who hid them before still sees them closed. This is the one change inside <code>use-show-bought.ts</code>, recorded in decision 0005.</span></li>
+      <li><span><strong>Clear bought items</strong> keeps its behaviour: the web asks in its dialog, the phone clears at once with Undo. It needs a connection; offline it's disabled with “Needs a connection” beside it.</span></li>
+      <li><span>With no bought items, the group doesn't show.</span></li>
+    </ol>
+  </section>
+
+  <!-- ====================================================================== NOTICES -->
+  <section class="doc-section" id="notices">
+    <h2>Notices</h2>
+    <p class="lede">The same <code>Alert</code>, with shorter texts so each fits one line on a 360px phone. They stack above quick add in this order: offline, dropped changes, archived. Offline and archived can't be dismissed: they say what the member can't do. Dropped changes keep their dismiss, now the Alert's own ✕ (<code>onClose</code>, “Dismiss”).</p>
+    <div class="frames">
+      <div class="slot" data-shell="desktop" data-caption="Offline with changes waiting, and a dropped change" data-state='{"offline":2,"dropped":true}'></div>
+      <div class="slot" data-shell="phone" data-caption="Phone, the same" data-state='{"offline":2,"dropped":true}'></div>
+    </div>
+    <table class="spec-table" style="margin-top:24px">
+      <thead><tr><th>Notice</th><th>Text, before</th><th>Text, after</th><th>Tone · dismiss</th></tr></thead>
+      <tbody>
+        <tr><td>Offline</td><td>You're offline. 2 changes will be sent when you're back online.</td><td>You're offline · 2 changes to send</td><td>warning · no</td></tr>
+        <tr><td>Offline, nothing waiting</td><td>You're offline.</td><td>You're offline.</td><td>warning · no</td></tr>
+        <tr><td>Dropped changes</td><td>1 offline change couldn't be applied: Butter</td><td>unchanged, on one line, cut with “…” when long (the whole text is the Alert's accessible text and its <code>title</code>)</td><td>warning · ✕</td></tr>
+        <tr><td>Archived, may restore</td><td>This list is archived. Restore it to change it.</td><td>This list is archived. <strong>[Restore]</strong></td><td>neutral · no</td></tr>
+        <tr><td>Archived, view only</td><td>This list is archived. Restore it to change it.</td><td>This list is archived.</td><td>neutral · no</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Offline moves from the info tone to warning, so it reads as a limit rather than a tip, as the phone's bar already does. The archived notice is neutral: nothing is wrong. The offline and archived texts change their values under the same keys in both apps; no new keys.</p>
+  </section>
+
+  <!-- ====================================================================== STATES -->
+  <section class="doc-section" id="states">
+    <h2>Read-only, archived, empty, shopping mode</h2>
+    <p class="lede">The same screen for every member and state; only what the member may do changes. A view-only member and an archived list show no quick add, no Clear bought items, and checkboxes that can't be ticked.</p>
+    <h3 class="sub">Phone, 360px</h3>
+    <div class="frames">
+      <div class="slot" data-shell="phone" data-caption="View only (Jan)" data-state='{"role":"view"}'></div>
+      <div class="slot" data-shell="phone" data-caption="Archived, may restore" data-state='{"archived":true}'></div>
+      <div class="slot" data-shell="phone" data-caption="Archived, view only" data-state='{"archived":true,"role":"view"}'></div>
+      <div class="slot" data-shell="phone" data-caption="Empty list" data-state='{"empty":true}'></div>
+      <div class="slot" data-shell="phone" data-caption="Shopping mode on" data-state='{"shopping":true}'></div>
+    </div>
+    <h3 class="sub">Desktop</h3>
+    <div class="frames">
+      <div class="slot" data-shell="desktop" data-caption="Archived, may restore, with ⋯ open" data-state='{"archived":true,"menu":true}'></div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== APP -->
+  <section class="doc-section" id="app">
+    <h2>Mobile app</h2>
+    <p class="lede">The phone app is already close: one top bar with the basket and the overflow, one quick-add line, Bought folded. It gets the rest of the same treatment so it matches the web: <strong>Clear bought items moves inside the open Bought group</strong>, the <strong>archived notice shows</strong> under the top bar with Restore, the overflow gains <strong>Category order</strong> and <strong>History and favourites</strong>, and the top bar's subtitle says “View only” for a member who can't change the list. Shopping mode stays its own screen (design 6.6).</p>
+    <div class="frames">
+      <div class="slot" data-shell="app" data-caption="Before" data-state='{"v":"before"}'></div>
+      <div class="slot" data-shell="app" data-caption="After" data-state='{}'></div>
+      <div class="slot" data-shell="app" data-caption="After, Bought open" data-state='{"boughtOpen":true,"scrollEnd":true}'></div>
+      <div class="slot" data-shell="app" data-caption="After, overflow" data-state='{"menu":true}'></div>
+    </div>
+    <div class="frames" style="margin-top:28px">
+      <div class="slot" data-shell="app" data-caption="Archived, may restore" data-state='{"archived":true}'></div>
+      <div class="slot" data-shell="app" data-caption="Offline, a dropped change" data-state='{"offline":2,"dropped":true}'></div>
+      <div class="slot" data-shell="app" data-caption="View only" data-state='{"role":"view","boughtOpen":true}'></div>
+      <div class="slot" data-shell="app" data-caption="After · dark" data-theme="dark" data-state='{}'></div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== REACH -->
+  <section class="doc-section" id="reach">
+    <h2>Every action, still within two</h2>
+    <p class="lede">Clicks or taps from the open list, for a member allowed to do it. Nothing is removed; three actions take one more click than before, and five take fewer or the same.</p>
+    <table class="spec-table">
+      <thead><tr><th>Action</th><th>Before (web)</th><th>After (web and app)</th><th class="n">Before</th><th class="n">After</th></tr></thead>
+      <tbody>
+        <tr><td>Add an item</td><td>Type, Enter</td><td>Type, Enter</td><td class="n">—</td><td class="n same">—</td></tr>
+        <tr><td>More details on a new item</td><td>“More details” disclosure</td><td>Sliders button</td><td class="n">1</td><td class="n same">1</td></tr>
+        <tr><td>Add several</td><td>“Add several” toggle</td><td>⋯ › Add several items</td><td class="n">1</td><td class="n more">2</td></tr>
+        <tr><td>Rename</td><td>Rename button</td><td>⋯ › Rename the list</td><td class="n">1</td><td class="n more">2</td></tr>
+        <tr><td>Shopping mode</td><td>Switch</td><td>Shopping mode button (app: basket)</td><td class="n">1</td><td class="n same">1</td></tr>
+        <tr><td>Show bought</td><td>Switch</td><td>Bought row</td><td class="n">1</td><td class="n same">1</td></tr>
+        <tr><td>Clear bought</td><td>Clear bought items</td><td>Bought › Clear bought items (1 when open)</td><td class="n">1</td><td class="n more">2</td></tr>
+        <tr><td>Pin / Unpin</td><td>⋯ › Pin</td><td>⋯ › Pin</td><td class="n">2</td><td class="n same">2</td></tr>
+        <tr><td>Send to chat</td><td>⋯ › Send to chat</td><td>⋯ › Send to chat</td><td class="n">2</td><td class="n same">2</td></tr>
+        <tr><td>Share with the family</td><td>⋯ › Share</td><td>⋯ › Share</td><td class="n">2</td><td class="n same">2</td></tr>
+        <tr><td>Archive</td><td>⋯ › Archive</td><td>⋯ › Archive</td><td class="n">2</td><td class="n same">2</td></tr>
+        <tr><td>Restore</td><td>⋯ › Restore</td><td>Restore on the notice, or ⋯ › Restore</td><td class="n">2</td><td class="n up">1</td></tr>
+        <tr><td>Delete the list</td><td>⋯ › Delete the list</td><td>⋯ › Delete the list</td><td class="n">2</td><td class="n same">2</td></tr>
+        <tr><td>Category order</td><td>All lists › Category order</td><td>⋯ › Category order</td><td class="n">2</td><td class="n same">2</td></tr>
+        <tr><td>History and favourites</td><td>All lists › History</td><td>⋯ › History and favourites</td><td class="n">2</td><td class="n same">2</td></tr>
+        <tr><td>Tick, open an item</td><td>Checkbox, row</td><td>Checkbox, row</td><td class="n">1</td><td class="n same">1</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ====================================================================== BUILD -->
+  <section class="doc-section" id="build">
+    <h2>For Implement</h2>
+    <p class="lede">Where each change goes. Decision: <code>docs/shopping-list/decisions/0005-condensed-list-screen.md</code>.</p>
+    <table class="spec-table">
+      <thead><tr><th>Where</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td><code>list-page.tsx</code></td><td><code>PageLayout width="narrow"</code>. <code>ListHeading</code>: description “{count} · Made by …” (<code>lists.openItemCount</code> + <code>list.madeBy</code>), a “View only” badge for a member without edit; actions = Shopping mode toggle + <code>ListMenu</code>; Rename button removed. <code>ListView</code>: switches card removed; <code>useShoppingMode</code> moves up to the page so the header's toggle and <code>Items</code> share it. Notices: offline, dropped, archived (with Restore when <code>canEdit</code>).</td></tr>
+        <tr><td><code>list-menu.tsx</code></td><td>New items: Rename the list (opens <code>RenameListDialog</code>), Add several items (opens a <code>FormDialog</code> with <code>AddSeveralForm</code>), Category order and History and favourites (links). Groups split by dividers as shown.</td></tr>
+        <tr><td><code>quick-add.tsx</code></td><td>No <code>Section</code> or <code>Card</code>; one row: <code>ItemNameField</code> (label visually hidden, placeholder “Add an item”), a sliders <code>IconButton</code> toggling <code>ItemFields</code> below, Add. <code>AddSeveralForm</code> exported for the dialog.</td></tr>
+        <tr><td><code>items.tsx</code>, <code>clear-bought.tsx</code></td><td>The Bought group becomes a card with a toggle head (open = <code>showBought</code>), its rows, and <code>ClearBought</code> at its foot as a <code>danger-ghost</code> button. The “N bought items hidden” line goes. “Items” heading visually hidden.</td></tr>
+        <tr><td><code>use-show-bought.ts</code></td><td>Default closed: shown only when the stored value is <code>"true"</code>; opening stores <code>"true"</code>, closing removes it. Same key.</td></tr>
+        <tr><td><code>offline-banner.tsx</code>, <code>dropped-changes-notice.tsx</code></td><td>Tone warning; dropped changes use the Alert's <code>onClose</code>, text on one line.</td></tr>
+        <tr><td>Mobile: <code>ShoppingListScreen.kt</code>, <code>ListMenu.kt</code>, <code>ListGroups.kt</code></td><td>Clear bought items as the last row inside the open group; archived bar with Restore under the top bar; overflow gains Category order and History and favourites (the lists screen's routes); “View only” in the top bar's subtitle. <code>QuickAdd.kt</code> keeps its single line.</td></tr>
+        <tr><td>Texts (en, pl), web and mobile</td><td>New: <code>listMenu.addSeveral</code> “Add several items” / “Dodaj kilka pozycji”; <code>list.viewOnly</code> “View only” / “Tylko podgląd”; <code>quickAdd.add</code> “Add” / “Dodaj”; <code>list.restore</code> “Restore” / “Przywróć” (or reuse <code>listMenu.restore</code>). Changed values: <code>list.archivedNotice</code> “This list is archived.” / “Ta lista jest zarchiwizowana.”; <code>offline.bannerWithChanges</code> “You're offline · {{count}} change(s) to send” / “Jesteś offline · {{count}} zmiana / zmiany / zmian do wysłania”. Removed: <code>showBought.label</code>, <code>showBought.hidden</code>, <code>quickAdd.several</code>, <code>quickAdd.one</code> once unused.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const icon = (id, cls = "i") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+  const SIZE = { desktop: [1280, 860], phone: [360, 780], app: [360, 780] };
+
+  const MEMBERS = {
+    O: ["O", "m-violet", "Ola"], T: ["T", "m-green", "Tomek"], Z: ["Z", "m-blue", "Zosia"], J: ["J", "m-orange", "Jan"],
+  };
+  const TO_BUY = [
+    ["Produce", [["Tomatoes", "1 kg", "O"], ["Bananas", "6 pieces", "Z", { isNew: true }]]],
+    ["Dairy", [["Milk", "2 l · the 3.2% one", "T"], ["Eggs", "10 pieces · free range", "O"], ["Butter", "1 pack", "O", { waiting: true }]]],
+    ["Bakery", [["Bread", "1 piece · sourdough", "T"]]],
+    ["Pantry", [["Coffee", "1 pack · beans", "J"]]],
+  ];
+  const BOUGHT = [["Apples", "Bought by Tomek"], ["Yoghurt", "Bought by Ola"], ["Pasta", "Bought by Tomek"], ["Rice", "Bought by Ola"], ["Tea", "Bought by Zosia"]];
+
+  const avatar = (key) => { const [i, c, n] = MEMBERS[key]; return `<span class="avatar ${c}" role="img" aria-label="Added by ${n}">${i}</span>`; };
+  const mayChange = (s) => s.role !== "view" && !s.archived;
+
+  // ------------------------------------------------------------ web rows
+  function webRow(item, s, bought = false) {
+    const [name, sub, by, flags = {}] = item;
+    const tickable = mayChange(s);
+    const isNew = !bought && s.shopping && flags.isNew;
+    const box = bought ? `<span class="checkbox on${tickable ? "" : " off"}">${icon("check")}</span>` : `<span class="checkbox${tickable ? "" : " off"}">${icon("check")}</span>`;
+    return `<li class="irow${bought ? " bought" : ""}${isNew ? " is-new" : ""}">${box}
+      <div class="itxt"><p class="iname">${name}</p><p class="isub">${sub}</p></div>
+      ${flags.waiting && s.offline ? icon("clock", "i wait") : ""}
+      ${isNew ? '<span class="badge brand">New</span>' : ""}
+      ${by ? avatar(by) : ""}
+      <button class="btn btn-ghost btn-icon btn-sm chev" aria-label="Open ${name}">${icon("right")}</button></li>`;
+  }
+  const webGroups = (s) => TO_BUY.map(([cat, items]) => `
+    <div class="grp"><h3 class="grp-head">${cat}</h3><div class="card"><ul>${items.map((i) => webRow(i, s)).join("")}</ul></div></div>`).join("");
+
+  // ------------------------------------------------------------ web menu
+  function webMenu(s) {
+    const edit = s.role !== "view";
+    const live = edit && !s.archived;
+    const item = (ic, label, extra = "") => `<button class="menu-item${extra}">${icon(ic)}${label}</button>`;
+    const groups = [
+      live ? [item("pencil", "Rename the list"), `<button class="menu-item" data-act="several">${icon("list-plus")}Add several items</button>`] : [],
+      [item("pin", "Pin"), item("send", "Send to chat"), ...(live && s.private ? [item("share", "Share with the family")] : [])],
+      [item("order", "Category order"), item("history", "History and favourites")],
+      edit ? [s.archived ? `<button class="menu-item" data-act="restore">${icon("restore")}Restore</button>` : item("archive", "Archive"), item("trash", "Delete the list", " danger")] : [],
+    ].filter((g) => g.length);
+    return `<div class="menu" role="menu">${groups.map((g) => g.join("")).join('<div class="menu-sep"></div>')}</div>`;
+  }
+
+  // ------------------------------------------------------------ web notices
+  function webNotices(s) {
+    const out = [];
+    if (s.offline) out.push(`<div class="alert warning" role="status">${icon("wifi-off")}<p class="alert-text one">You're offline · ${s.offline} changes to send</p></div>`);
+    if (s.dropped) out.push(`<div class="alert warning" role="status">${icon("warn")}<p class="alert-text one" title="1 offline change couldn't be applied: Butter">1 offline change couldn't be applied: Butter</p><button class="btn btn-ghost btn-icon" aria-label="Dismiss">${icon("x")}</button></div>`);
+    if (s.archived) out.push(`<div class="alert neutral" role="status">${icon("archive")}<p class="alert-text one">This list is archived.</p>${s.role !== "view" ? '<button class="btn btn-sm btn-outline" data-act="restore">Restore</button>' : ""}</div>`);
+    return out.length ? `<div class="notices">${out.join("")}</div>` : "";
+  }
+
+  // ------------------------------------------------------------ web quick add
+  function webQuickAdd(s) {
+    if (!mayChange(s)) return "";
+    const typing = s.qa === "typing";
+    const details = s.qa === "details";
+    const field = typing
+      ? `<div class="input focus">${icon("plus", "i lead")}<span class="val">Mi</span></div>`
+      : `<div class="input${details ? " focus" : ""}">${icon("plus", "i lead")}${details ? '<span class="val">Cheese</span>' : '<span class="ph">Add an item</span>'}</div>`;
+    const suggest = typing ? `<div class="suggest" role="listbox">
+      <div class="sug">${icon("star")}<span class="n"><b>Mi</b>lk</span><span class="meta">Dairy · 2 l</span></div>
+      <div class="sug"><span style="width:16px"></span><span class="n"><b>Mi</b>nced meat</span><span class="meta">Meat · 500 g</span></div>
+      <div class="sug"><span style="width:16px"></span><span class="n"><b>Mi</b>nt</span><span class="meta">Produce · 1 bunch</span></div></div>` : "";
+    const fields = details ? `<div class="details">
+      <div class="field-row">
+        <div class="field"><span class="label">Quantity</span><div class="input w-xs"><span class="val" style="flex:1">200</span></div></div>
+        <div class="field"><span class="label">Unit</span><div class="input select w-sm"><span>g</span>${icon("down", "i trail")}</div></div>
+        <div class="field"><span class="label">Category</span><div class="input select w-md"><span>Dairy</span>${icon("down", "i trail")}</div></div>
+      </div>
+      <div class="field"><span class="label">Note <span style="font-weight:400;color:var(--nha-subtle-foreground)">(optional)</span></span><div class="input"><span class="ph">Brand, size, where to find it</span></div></div></div>` : "";
+    return `<form class="qa" aria-label="Add an item">
+      <div class="qa-row">${field}
+        <button type="button" class="btn btn-ghost btn-icon" data-act="details" aria-label="More details" aria-expanded="${details}">${icon("sliders")}</button>
+        <button type="button" class="btn btn-primary has-lbl" aria-label="Add">${icon("plus")}<span class="lbl">Add</span></button>
+      </div>${suggest}${fields}</form>`;
+  }
+
+  // ------------------------------------------------------------ web bought
+  function webBought(s) {
+    if (s.empty) return "";
+    const open = !!s.boughtOpen;
+    const clear = mayChange(s);
+    return `<div class="card">
+      <button class="fold-head" data-act="bought" aria-expanded="${open}">${icon("check-check")}<span class="t">Bought</span><span class="badge">${BOUGHT.length}</span>${icon("down", "i chev")}</button>
+      ${open ? `<div class="fold-body"><ul>${BOUGHT.map(([n, sub]) => webRow([n, sub, null], s, true)).join("")}</ul></div>
+        ${clear ? `<div class="fold-foot"><button class="btn btn-danger-ghost btn-sm"${s.offline ? " disabled" : ""}>${icon("trash")}Clear bought items</button>${s.offline ? '<span class="help">Needs a connection</span>' : ""}</div>` : ""}` : ""}
+    </div>`;
+  }
+
+  // ------------------------------------------------------------ web page, after
+  function webAfter(s) {
+    const viewOnly = s.role === "view";
+    const count = s.empty ? "Nothing to buy" : "7 items to buy";
+    const shopBtn = `<span class="menu-anchor"><button class="btn ${s.shopping ? "btn-accent" : "btn-outline"} has-lbl" data-act="shop" aria-pressed="${!!s.shopping}" title="Items others add from now on stand out until you open or tick them.">${icon("basket")}<span class="lbl">Shopping mode</span></button></span>`;
+    const head = `<header class="page-head">
+      <a class="back-link">${icon("back")}All lists</a>
+      <div class="title-row"><h1 class="page-title">Weekly shop</h1>${shopBtn}
+        <span class="menu-anchor"><button class="btn btn-outline btn-icon" data-act="menu" aria-label="List actions" aria-expanded="${!!s.menu}">${icon("more")}</button>${s.menu ? webMenu(s) : ""}</span></div>
+      <p class="page-desc"><span>${count}</span><span class="dot">·</span><span>Made by Ola Nowak</span>${viewOnly ? `<span class="badge plain">${icon("eye")}View only</span>` : ""}</p>
+    </header>`;
+    const items = s.empty
+      ? `<div class="card"><div class="empty"><div class="empty-icon">${icon("cart")}</div><p class="empty-title">Nothing on the list yet</p><p class="empty-text">${mayChange(s) ? "Nothing to buy yet. Add the first item and everyone sees it at once." : "The list is empty."}</p></div></div>`
+      : `<div class="groups">${webGroups(s)}${webBought(s)}</div>`;
+    const dialog = s.dialog === "several" ? `<div class="scene"><div class="overlay" data-act="close"></div><div class="fd" role="dialog" aria-label="Add several items"><div class="sheet-handle"></div>
+      <div class="fd-head"><h2>Add several items</h2><button class="btn btn-ghost btn-icon" data-act="close" aria-label="Close">${icon("x")}</button></div>
+      <div class="fd-body"><div class="field"><span class="label">Items, one per line</span><div class="input textarea focus">Cheese\nOlive oil\nRice<span class="val"></span></div><span class="help">Up to 50 at once. Each comes in as 1, under Other.</span></div></div>
+      <div class="fd-foot"><button class="btn btn-outline" data-act="close">Cancel</button><button class="btn btn-primary">${icon("plus")}Add them all</button></div></div></div>` : "";
+    return `<div class="page narrow">${head}<div class="page-body">${webNotices(s)}${webQuickAdd(s)}${items}</div></div>${dialog}`;
+  }
+
+  // ------------------------------------------------------------ web page, before (as built today)
+  function webBefore(s) {
+    const head = `<header class="page-head">
+      <a class="back-link">${icon("back")}All lists</a>
+      <div class="title-row"><h1 class="page-title">Weekly shop</h1>
+        <button class="btn btn-outline">${icon("pencil")}Rename the list</button>
+        <button class="btn btn-outline btn-icon" aria-label="List actions">${icon("more")}</button></div>
+      <p class="page-desc">Made by Ola Nowak</p></header>`;
+    const switches = `<div class="card card-pad" style="padding:8px 16px">
+      <div class="switch-row"><span class="switch-label">Show bought items</span><span class="switch on"></span></div>
+      <div class="switch-row"><span class="row-text"><span class="switch-label">Shopping mode</span><span class="help">Items others add from now on stand out until you open or tick them.</span></span><span class="switch"></span></div></div>`;
+    const quick = `<section class="section"><div class="sec-head"><h2 class="section-title">Add an item</h2><span class="grow"></span><button class="btn btn-ghost">Add several</button></div>
+      <div class="card card-pad"><div style="display:grid;gap:12px"><div style="display:flex;gap:12px;align-items:flex-end">
+        <div class="field" style="flex:1"><span class="label">Item name</span><div class="input"><span class="ph"></span></div></div>
+        <button class="btn btn-primary">${icon("plus")}Add an item</button></div>
+        <span class="disclosure">${icon("right")}More details</span></div></div></section>`;
+    const bought = `<div class="grp"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 class="grp-head">Bought</h3><button class="btn btn-outline">${icon("trash")}Clear bought items</button></div>
+      <div class="card"><ul>${BOUGHT.map(([n, sub]) => webRow([n, sub, null], s, true)).join("")}</ul></div></div>`;
+    return `<div class="page wide">${head}<div class="page-body roomy" style="gap:16px">${switches}${quick}
+      <section class="section" style="margin-top:16px"><h2 class="section-title">Items</h2><div class="groups">${webGroups(s)}${bought}</div></section></div></div>`;
+  }
+
+  // ------------------------------------------------------------ web shells
+  const SIDEBAR = `<aside class="sidebar">
+    <div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><a class="btn btn-ghost btn-icon" aria-label="Notifications">${icon("bell")}</a></div>
+    <nav class="nav" aria-label="Main">
+      <a class="nav-item">${icon("home")}Today</a><a class="nav-item" aria-current="page">${icon("cart")}Shopping</a><a class="nav-item">${icon("cal")}Calendar</a>
+      <a class="nav-item">${icon("chat")}Chat</a><a class="nav-item">${icon("tasks")}Tasks</a><a class="nav-item">${icon("notes")}Notes</a>
+      <div class="nav-sep"></div><a class="nav-item">${icon("users")}Members</a></nav>
+    <div class="sb-foot"><button class="nav-item"><span class="avatar md m-violet">O</span>Ola Nowak</button></div></aside>`;
+  const APP_BAR = `<div class="app-bar"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="grow"></span>
+    <a class="btn btn-ghost btn-icon" aria-label="Notifications">${icon("bell")}</a><button class="btn btn-ghost btn-icon" aria-label="Ola Nowak"><span class="avatar m-violet" style="width:28px;height:28px">O</span></button></div>`;
+  const BOTTOM_BAR = `<nav class="bottom-bar" aria-label="Main"><a class="bb-item">${icon("home")}Today</a><a class="bb-item" aria-current="page">${icon("cart")}Shopping</a><a class="bb-item">${icon("cal")}Calendar</a><a class="bb-item">${icon("chat")}Chat</a><a class="bb-item">${icon("more")}More</a></nav>`;
+
+  // ------------------------------------------------------------ the Android app
+  function appRow(item, s, bought = false) {
+    const [name, sub, by] = item;
+    const tickable = mayChange(s);
+    return `<div class="d-row${bought ? " bought" : ""}"><span class="cbt"><span class="checkbox round${bought ? " on" : ""}${tickable ? "" : " off"}">${icon("check")}</span></span>
+      <div class="itxt"><p class="iname">${name}</p><p class="isub">${sub}</p></div>${by ? avatar(by) : ""}</div>`;
+  }
+  function appMenu(s, before) {
+    const edit = s.role !== "view";
+    const live = edit && !s.archived;
+    const item = (ic, label, extra = "") => `<button class="menu-item${extra}">${icon(ic)}${label}</button>`;
+    const groups = before
+      ? [[item("pencil", "Rename the list"), item("pin", "Pin"), item("archive", "Archive"), item("trash", "Delete the list", " danger")]]
+      : [
+          live ? [item("pencil", "Rename the list")] : [],
+          s.archived ? [] : [item("pin", "Pin")],
+          [item("order", "Category order"), item("history", "History and favourites")],
+          edit ? [s.archived ? item("restore", "Restore") : item("archive", "Archive"), item("trash", "Delete the list", " danger")] : [],
+        ].filter((g) => g.length);
+    return `<div class="d-menu" role="menu">${groups.map((g) => g.join("")).join('<div class="menu-sep"></div>')}</div>`;
+  }
+  function droid(s) {
+    const before = s.v === "before";
+    const viewOnly = s.role === "view";
+    const sub = (s.empty ? "Nothing to buy" : "7 items to buy") + (!before && viewOnly ? " · View only" : "");
+    const top = `<header class="tb"><button class="ib" aria-label="All lists">${icon("back")}</button>
+      <div class="tb-2"><p class="tb-title">Weekly shop</p><p class="tb-sub">${sub}</p></div>
+      <button class="ib" aria-label="Shopping mode">${icon("basket")}</button>
+      <button class="ib" data-act="menu" aria-label="List actions">${icon("more-v")}</button></header>`;
+    const bars = [];
+    if (s.offline) bars.push(`<div class="d-bar warning">${icon("wifi-off")}<p class="t">You're offline · ${s.offline} changes to send</p></div>`);
+    if (s.archived && !before) bars.push(`<div class="d-bar neutral">${icon("archive")}<p class="t">This list is archived.</p>${viewOnly ? "" : '<button class="btn btn-ghost btn-sm" data-act="restore">Restore</button>'}</div>`);
+    const dropped = s.dropped ? `<div style="padding:12px 16px 0"><div class="alert warning">${icon("warn")}<p class="alert-text one">1 offline change couldn't be applied: Butter</p><button class="btn btn-ghost btn-icon" aria-label="Dismiss">${icon("x")}</button></div></div>` : "";
+    const quick = mayChange(s) ? `<div class="d-quick"><div class="input">${icon("plus", "i lead")}<span class="ph">Add an item</span></div><button class="ib" aria-label="More details">${icon("sliders")}</button></div>` : "";
+    const groups = TO_BUY.map(([cat, items]) => `<p class="d-sh">${cat}</p><div class="d-grp">${items.map((i) => appRow(i, s)).join("")}</div>`).join("");
+    const open = !!s.boughtOpen;
+    const clearAllowed = mayChange(s);
+    let bought = `<button class="d-fold" data-act="bought" aria-expanded="${open}">${icon("check-check")}<span class="t">Bought</span><span class="badge">${BOUGHT.length}</span>${icon("down", "i chev")}</button>`;
+    if (open) bought += BOUGHT.map(([n, t]) => appRow([n, t, null], s, true)).join("");
+    if (before && clearAllowed) bought += `<div class="d-clear-old"><button class="btn btn-outline">Clear bought items</button></div>`;
+    if (!before && open && clearAllowed) bought += `<button class="d-clear"${s.offline ? " disabled style=\"opacity:.5\"" : ""}>${icon("trash")}Clear bought items</button>`;
+    const body = s.empty
+      ? `<div class="d-empty"><div class="empty-icon">${icon("cart")}</div><p class="empty-title">Nothing on the list yet</p><p class="empty-text">Nothing to buy yet. Add the first item and everyone sees it at once.</p></div>`
+      : groups + bought;
+    const nav = `<nav class="d-nav"><a><span class="pill">${icon("home")}</span>Today</a><a aria-current="page"><span class="pill">${icon("cart")}</span>Shopping</a><a><span class="pill">${icon("cal")}</span>Calendar</a><a><span class="pill">${icon("chat")}</span>Chat</a><a><span class="pill">${icon("more")}</span>More</a></nav>`;
+    return `<div class="droid"><div class="status"><span>9:41</span><span class="dots"><span></span><span></span><span style="width:22px"></span></span></div>
+      ${top}${bars.join("")}${dropped}${quick}<div class="d-scroll" data-scroll>${body}</div>${nav}${s.menu ? appMenu(s, before) : ""}</div>`;
+  }
+
+  // ------------------------------------------------------------ frames
+  const content = (s) => (s.v === "before" ? webBefore(s) : webAfter(s));
+  const SHELLS = {
+    desktop: (s) => `<div class="app">${SIDEBAR}<div class="main" data-scroll>${content(s)}</div></div>`,
+    phone: (s) => `<div class="phone-app">${APP_BAR}<div class="phone-scroll" data-scroll>${content(s)}</div>${BOTTOM_BAR}</div>`,
+    app: droid,
+  };
+  // Numbered marks on the first desktop "after" frame, matching the notes under it.
+  const CALLOUTS = { web: [[1, '[data-act="shop"]'], [2, '[data-act="menu"]'], [3, ".page-desc"], [4, ".qa"], [5, ".fold-head"]] };
+
+  function placeCallouts(frame, key) {
+    const box = frame.getBoundingClientRect();
+    (CALLOUTS[key] || []).forEach(([n, selector]) => {
+      const target = frame.querySelector(selector);
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      const mark = document.createElement("span");
+      mark.className = "callout";
+      mark.textContent = n;
+      mark.style.left = `${rect.left - box.left - 12}px`;
+      mark.style.top = `${rect.top - box.top - 12}px`;
+      frame.append(mark);
+    });
+  }
+
+  const ACTIONS = {
+    menu: (s) => { s.menu = !s.menu; },
+    bought: (s) => { s.boughtOpen = !s.boughtOpen; },
+    shop: (s) => { s.shopping = !s.shopping; },
+    details: (s) => { s.qa = s.qa === "details" ? "idle" : "details"; },
+    several: (s) => { s.menu = false; s.dialog = "several"; },
+    close: (s) => { s.dialog = null; },
+    restore: (s) => { s.archived = false; s.menu = false; },
+  };
+
+  function mount(slot) {
+    const shell = slot.dataset.shell;
+    const theme = slot.dataset.theme || "light";
+    const state = JSON.parse(slot.dataset.state || "{}");
+    const [width, height] = SIZE[shell];
+    const before = state.v === "before";
+    const wrap = document.createElement("div");
+    wrap.className = "frame-wrap";
+    wrap.innerHTML = `<p class="frame-caption"><span class="pill${before ? "" : " after"}">${before ? "Before" : "After"}</span>${slot.dataset.caption.replace(/^(Before|After)[ ,·]*/, "") || (shell === "app" ? "Android app" : "Web")} · ${width} × ${height}</p>`;
+    const frame = document.createElement("div");
+    frame.className = `frame frame-${shell}`;
+    frame.dataset.theme = theme;
+    frame.style.height = `${height}px`;
+    const draw = () => {
+      frame.innerHTML = SHELLS[shell](state);
+      if (frame.isConnected) placeCallouts(frame, slot.dataset.callouts);
+      if (state.scrollEnd) frame.querySelectorAll("[data-scroll]").forEach((el) => { el.scrollTop = el.scrollHeight; });
+    };
+    frame.addEventListener("click", (event) => {
+      const target = event.target.closest("[data-act]");
+      if (!target || !ACTIONS[target.dataset.act]) return;
+      event.preventDefault();
+      if (target.dataset.act !== "menu") state.menu = false;
+      ACTIONS[target.dataset.act](state);
+      delete state.scrollEnd;
+      draw();
+    });
+    draw();
+    if (shell === "desktop") {
+      const scroller = document.createElement("div");
+      scroller.className = "scroll-x";
+      scroller.append(frame);
+      wrap.append(scroller);
+    } else {
+      wrap.append(frame);
+    }
+    slot.replaceWith(wrap);
+    placeCallouts(frame, slot.dataset.callouts);
+    if (state.scrollEnd) frame.querySelectorAll("[data-scroll]").forEach((el) => { el.scrollTop = el.scrollHeight; });
+  }
+
+  document.querySelectorAll(".slot[data-shell]").forEach(mount);
+})();
+</script>
+</body>
+</html>

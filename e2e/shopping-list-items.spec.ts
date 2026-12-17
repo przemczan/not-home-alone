@@ -3,8 +3,10 @@ import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
 import {
   addItem,
+  chooseFromListMenu,
   itemRow,
   makeList,
+  openBought,
   openDetails,
   openLive,
   setCategoryOrder,
@@ -44,6 +46,9 @@ test("a Child edits a Parent's item but can't delete it, and clears every bought
   });
 
   await test.step("the Child clears the bought items, the Parent's included", async () => {
+    // Clear bought items sits at the foot of the Bought group, which starts closed.
+    await expect(child.getByRole("button", { name: "Usuń kupione" })).toBeHidden();
+    await openBought(child);
     await child.getByRole("button", { name: "Usuń kupione" }).click();
     const confirm = child.getByRole("dialog", { name: "Usunąć 1 kupioną pozycję?" });
     await expect(confirm).toContainText("także te dodane przez innych");
@@ -63,12 +68,13 @@ test("quick add puts several names on the list at once", async ({ browser }) => 
   const names = [unique("Pomidory"), unique("Ogórki"), unique("Papryka")];
 
   await openLive(parent, `/shopping-list/${listId}`);
-  await parent.getByRole("button", { name: "Dodaj kilka" }).click();
-  const field = parent.getByLabel("Pozycje, każda w osobnym wierszu");
+  await chooseFromListMenu(parent, "Dodaj kilka pozycji");
+  const dialog = parent.getByRole("dialog", { name: "Dodaj kilka pozycji" });
+  const field = dialog.getByLabel("Pozycje, każda w osobnym wierszu");
   await field.fill(names.join("\n"));
   await expectTouchFriendly(parent);
-  await parent.getByRole("button", { name: "Dodaj wszystkie" }).click();
-  await expect(field).toHaveValue("");
+  await dialog.getByRole("button", { name: "Dodaj wszystkie" }).click();
+  await expect(dialog).toBeHidden();
 
   // Quick-added items all go under Other.
   const other = parent.getByRole("list", { name: "Inne" });

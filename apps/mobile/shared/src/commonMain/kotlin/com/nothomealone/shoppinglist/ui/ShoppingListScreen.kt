@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -24,26 +25,35 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_archive
 import com.nothomealone.resources.ic_chevron_down
 import com.nothomealone.resources.ic_chevron_up
 import com.nothomealone.resources.ic_shopping_basket
 import com.nothomealone.resources.ic_shopping_cart
+import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.shopping_list_clear_bought_button
+import com.nothomealone.resources.shopping_list_list_archived_notice
 import com.nothomealone.resources.shopping_list_list_bought
 import com.nothomealone.resources.shopping_list_list_empty
 import com.nothomealone.resources.shopping_list_list_empty_title
 import com.nothomealone.resources.shopping_list_list_empty_view_only
 import com.nothomealone.resources.shopping_list_list_load_failed
 import com.nothomealone.resources.shopping_list_list_loading
+import com.nothomealone.resources.shopping_list_list_menu_restore
 import com.nothomealone.resources.shopping_list_list_title
+import com.nothomealone.resources.shopping_list_list_view_only
 import com.nothomealone.resources.shopping_list_lists_open_item_count
 import com.nothomealone.resources.shopping_list_shopping_mode_label
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shoppinglist.CategoryOrderRoute
+import com.nothomealone.shoppinglist.ShoppingHistoryRoute
 import com.nothomealone.shoppinglist.ShoppingModeRoute
 import com.nothomealone.shoppinglist.data.ItemChanges
 import com.nothomealone.shoppinglist.data.ListScreenData
@@ -64,6 +74,7 @@ import com.nothomealone.ui.components.TopBar
 import com.nothomealone.ui.components.TopBarBackButton
 import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch
@@ -111,6 +122,8 @@ internal fun ShoppingListScreen(
                 onSetBoughtOpen = viewModel::onSetBoughtOpen,
                 onClearBought = viewModel::onClearBought,
                 onDismissDropped = viewModel::onDismissDropped,
+                onOpenCategoryOrder = { navigator.push(CategoryOrderRoute) },
+                onOpenHistory = { navigator.push(ShoppingHistoryRoute) },
                 list =
                     ListActions(
                         onRename = viewModel::onRename,
@@ -138,15 +151,19 @@ internal class ShoppingListActions(
     val onSetBoughtOpen: (Boolean) -> Unit = {},
     val onClearBought: () -> Unit = {},
     val onDismissDropped: () -> Unit = {},
+    /** The overflow's Category order and History and favourites, as on the lists screen. */
+    val onOpenCategoryOrder: () -> Unit = {},
+    val onOpenHistory: () -> Unit = {},
     val list: ListActions = ListActions(),
 )
 
 /**
- * One list as drawn from [uiState] (design 6.2): the top bar with the name and the items to buy, shopping
- * mode and the list's overflow; the offline or sending bar and the dropped changes' notice (6.7, 6.8);
+ * One list as drawn from [uiState] (design 6.2, docs/shopping-list/decisions/0005): the top bar with the
+ * name, the items to buy and "View only" for a member without edit, shopping mode and the list's overflow;
+ * the offline or sending bar, the dropped changes' notice (6.7, 6.8) and the archived bar, in that order;
  * quick add pinned under them for a member who may change the items; the items to buy under their
- * categories in the family's order; then the Bought group, which folds, and "Clear bought items". A
- * row's checkbox ticks the item, the rest opens the item sheet.
+ * categories in the family's order; then the Bought group, which folds, with "Clear bought items" as its
+ * last row while open. A row's checkbox ticks the item, the rest opens the item sheet.
  */
 @Composable
 internal fun ShoppingListContent(
@@ -174,6 +191,14 @@ internal fun ShoppingListContent(
                 onDismiss = actions.onDismissDropped,
                 modifier = Modifier.fillMaxWidth().padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space3),
             )
+            data?.shown?.list?.takeIf { it.archived }?.let { list ->
+                ArchivedBar(
+                    mayRestore = uiState.permissions.mayArchiveOrRestore(list),
+                    needsConnection = uiState.needsConnection,
+                    onRestore = { actions.list.onRestore(list) },
+                    modifier = if (uiState.outbox.dropped.isEmpty()) Modifier else Modifier.padding(top = NhaSpacing.space3),
+                )
+            }
             if (uiState.mayChangeItems) {
                 QuickAdd(suggestions = uiState.suggestions, onAdd = actions.onAdd, onMoreDetails = itemSheet::openNew)
             }
@@ -213,9 +238,14 @@ private fun ListTopBar(
 ) {
     val data = uiState.data
     val toBuy = data?.let { loaded -> uiState.groups(loaded).toBuy.sumOf { it.items.size } }
+    val viewOnly = stringResource(Res.string.shopping_list_list_view_only)
     TopBar(
         title = data?.shown?.list?.name ?: stringResource(Res.string.shopping_list_list_title),
-        subtitle = toBuy?.let { pluralStringResource(Res.plurals.shopping_list_lists_open_item_count, it, it) },
+        subtitle =
+            toBuy?.let {
+                val count = pluralStringResource(Res.plurals.shopping_list_lists_open_item_count, it, it)
+                if (uiState.permissions.canEdit) count else "$count · $viewOnly"
+            },
         navigation = { TopBarBackButton(onClick = actions.onBack) },
         actions = {
             IconButton(
@@ -224,7 +254,7 @@ private fun ListTopBar(
                 onClick = actions.onShoppingMode,
             )
             val list = data?.shown?.list
-            if (list != null && hasListActions(list, uiState.permissions)) {
+            if (list != null) {
                 ListMenu(
                     list = list,
                     permissions = uiState.permissions,
@@ -232,6 +262,8 @@ private fun ListTopBar(
                     actions = actions.list,
                     onRename = onRename,
                     onConfirm = onConfirm,
+                    onOpenCategoryOrder = actions.onOpenCategoryOrder,
+                    onOpenHistory = actions.onOpenHistory,
                 )
             }
         },
@@ -266,7 +298,10 @@ private fun Items(
     }
 }
 
-/** The Bought group: its heading, which opens and folds it, its rows while open, and Clear bought items. */
+/**
+ * The Bought group: its heading, which opens and folds it, and while open its rows, then Clear bought items
+ * for a member who may clear them, off without a connection.
+ */
 private fun LazyListScope.boughtGroup(
     bought: List<ShownItem>,
     uiState: ShoppingListUiState,
@@ -290,25 +325,68 @@ private fun LazyListScope.boughtGroup(
             modifier = Modifier.padding(top = NhaSpacing.space2),
         )
     }
-    if (uiState.boughtOpen) {
-        items(bought, key = { it.item.id }) { row(it) }
-    }
+    if (!uiState.boughtOpen) return
+    items(bought, key = { it.item.id }) { row(it) }
     val list = uiState.data?.shown?.list
     if (list != null && uiState.permissions.mayClearBought(list)) {
         item(key = "clear-bought") {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space3),
-                verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space2, vertical = NhaSpacing.space1),
+                verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
             ) {
                 Button(
                     text = stringResource(Res.string.shopping_list_clear_bought_button),
                     onClick = actions.onClearBought,
-                    variant = ButtonVariant.Secondary,
+                    variant = ButtonVariant.DangerGhost,
                     enabled = !uiState.needsConnection,
-                    modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = Res.drawable.ic_trash_2,
                 )
-                if (uiState.needsConnection) NeedsConnectionHint()
+                if (uiState.needsConnection) NeedsConnectionHint(modifier = Modifier.padding(horizontal = NhaSpacing.space2))
             }
+        }
+    }
+}
+
+/**
+ * "This list is archived." under the top bar, the width of the screen in the neutral tone, with Restore
+ * for a member who [mayRestore] it, off without a connection. It can't be dismissed.
+ */
+@Composable
+private fun ArchivedBar(
+    mayRestore: Boolean,
+    needsConnection: Boolean,
+    onRestore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = NhaTheme.colors
+    val hairline = colors.border
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = NhaSpacing.space12)
+                .background(colors.muted)
+                .drawBehind {
+                    val y = size.height - NhaBorderWidth.borderWidth.toPx() / 2
+                    drawLine(hairline, Offset(0f, y), Offset(size.width, y), NhaBorderWidth.borderWidth.toPx())
+                }.padding(start = NhaSpacing.space4, end = NhaSpacing.space2),
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon = Res.drawable.ic_archive, contentDescription = null, size = NhaSpacing.space5, tint = colors.mutedForeground)
+        Text(
+            text = stringResource(Res.string.shopping_list_list_archived_notice),
+            style = NhaTheme.typography.caption,
+            color = colors.foreground,
+            modifier = Modifier.weight(1f).padding(vertical = NhaSpacing.space2Point5),
+        )
+        if (mayRestore) {
+            Button(
+                text = stringResource(Res.string.shopping_list_list_menu_restore),
+                onClick = onRestore,
+                variant = ButtonVariant.Ghost,
+                enabled = !needsConnection,
+            )
         }
     }
 }

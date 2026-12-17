@@ -133,6 +133,23 @@ export function itemRow(page: Page, item: string): Locator {
     .filter({ has: page.getByRole("checkbox", { name: item, exact: true }) });
 }
 
+/**
+ * Opens the list's Bought group, which starts closed, unless it is open already; the device
+ * remembers it open from then on.
+ */
+export async function openBought(page: Page): Promise<void> {
+  const toggle = page.getByRole("button", { name: /^Kupione/ });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+}
+
+/** Opens one of the list's menu items, from its ⋯ button. */
+export async function chooseFromListMenu(page: Page, item: string): Promise<void> {
+  await page.getByRole("button", { name: "Opcje listy" }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
+
 /** Opens an item's details from its row; answers the dialog, named by the item. */
 export async function openDetails(page: Page, item: string): Promise<Locator> {
   await page.getByRole("button", { name: `Szczegóły: ${item}`, exact: true }).click();
