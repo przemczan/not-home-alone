@@ -741,7 +741,7 @@
     "mobile": {
       "changePhoto": "Zmień zdjęcie",
       "languageForNotifications": "{{language}} · także w powiadomieniach",
-      "emailReadOnly": "E-mail zmienisz w przeglądarce, bo wymaga to podania hasła.",
+      "emailOnWeb": "Zmień go albo użyj adresu z połączonego konta w przeglądarce",
       "openOnWeb": "Otwórz w przeglądarce",
       "saved": "Profil zapisany",
       "saveFailed": "Nie udało się zapisać profilu. Spróbuj ponownie.",
@@ -1087,6 +1087,8 @@
       "typeSaveFailed": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
       "typeInApp": "{{type}}, w aplikacji",
       "typePush": "{{type}}, push",
+      "typeEmail": "{{type}}, e-mail",
+      "typeEmailUnavailable": "Nie można teraz włączyć e-maila. Ustawienia wczytano ponownie.",
       "sessionsIntro": "Wszystkie urządzenia, na których jesteś zalogowany. Zakończ sesję, której nie rozpoznajesz, albo tę na urządzeniu, którego już nie używasz: zostanie od razu wylogowane.",
       "appOnDevice": "Aplikacja NotHomeAlone na {{device}}",
       "systemSignedIn": "{{system}} · zalogowano {{date}}",

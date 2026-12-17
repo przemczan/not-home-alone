@@ -20,7 +20,8 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * The member's notification settings (designs 5.2 and 5.3): each switch shows its new state at once and
- * saves it, going back with a snackbar when the save fails; quiet hours save from their sheet, which
+ * saves it, going back with a snackbar when the save fails (email that can't be turned on now also loads
+ * the settings again, to show why); quiet hours save from their sheet, which
  * closes with "Quiet hours saved." or stays open to say From and To can't be the same time.
  */
 class NotificationSettingsViewModel(
@@ -53,13 +54,19 @@ class NotificationSettingsViewModel(
     fun onInAppChange(
         type: NotificationTypeSetting,
         inApp: Boolean,
-    ) = switch(type.type, Channels(inApp = inApp, push = type.push))
+    ) = switch(type.type, Channels(inApp = inApp, push = type.push, email = type.email))
 
     /** The "Push" switch of [type], as shown. */
     fun onPushChange(
         type: NotificationTypeSetting,
         push: Boolean,
-    ) = switch(type.type, Channels(inApp = type.inApp, push = push))
+    ) = switch(type.type, Channels(inApp = type.inApp, push = push, email = type.email))
+
+    /** The "Email" switch of [type], as shown. */
+    fun onEmailChange(
+        type: NotificationTypeSetting,
+        email: Boolean,
+    ) = switch(type.type, Channels(inApp = type.inApp, push = type.push, email = email))
 
     /** "Save quiet hours": equal times are refused here already, as the server would. */
     fun onSaveQuietHours(chosen: QuietHours) {
@@ -100,7 +107,7 @@ class NotificationSettingsViewModel(
         viewModelScope.launch {
             val failure =
                 try {
-                    typeSaves.withLock { repository.setType(type, inApp = channels.inApp, push = channels.push) }
+                    typeSaves.withLock { repository.setType(type, inApp = channels.inApp, push = channels.push, email = channels.email) }
                     null
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -110,9 +117,16 @@ class NotificationSettingsViewModel(
             // Saved, the cache has the server's answer; failed, the switch goes back. A later switch stays.
             switched.update { if (it[type] == channels) it - type else it }
             if (failure == null) return@launch
+            val problem = (failure as? ApiProblemException)?.problem?.type
+            if (problem == NOTIFICATION_EMAIL_UNAVAILABLE) {
+                // Email stopped reaching the member since the settings loaded: loading them again shows why.
+                noticeChannel.send(NotificationSettingsNotice.TypeEmailUnavailable)
+                repository.refresh()
+                return@launch
+            }
             noticeChannel.send(NotificationSettingsNotice.TypeSaveFailed)
             // A type the member may no longer receive leaves the list.
-            if (failure is ApiProblemException && failure.problem.type == NOTIFICATION_TYPE_NOT_FOUND) repository.refresh()
+            if (problem == NOTIFICATION_TYPE_NOT_FOUND) repository.refresh()
         }
     }
 
@@ -120,13 +134,15 @@ class NotificationSettingsViewModel(
         const val STOP_TIMEOUT_MILLIS = 5_000L
         const val VALIDATION_FAILED = "/problems/validation-failed"
         const val NOTIFICATION_TYPE_NOT_FOUND = "/problems/notification-type-not-found"
+        const val NOTIFICATION_EMAIL_UNAVAILABLE = "/problems/notification-email-unavailable"
     }
 }
 
-/** A type's two switches. */
+/** A type's three switches. */
 private data class Channels(
     val inApp: Boolean,
     val push: Boolean,
+    val email: Boolean,
 )
 
 private data class QuietHoursProgress(
@@ -139,7 +155,7 @@ private fun LoadState<NotificationSettings>.withChannels(switched: Map<String, C
     if (this !is LoadState.Content || switched.isEmpty()) return this
     val types =
         data.types.map { type ->
-            switched[type.type]?.let { type.copy(inApp = it.inApp, push = it.push) } ?: type
+            switched[type.type]?.let { type.copy(inApp = it.inApp, push = it.push, email = it.email) } ?: type
         }
     return copy(data = data.copy(types = types))
 }
@@ -156,6 +172,9 @@ data class NotificationSettingsUiState(
 sealed interface NotificationSettingsNotice {
     /** A switch went back, as its save failed. */
     data object TypeSaveFailed : NotificationSettingsNotice
+
+    /** The email switch went back, as email can't reach the member now; the settings load again. */
+    data object TypeEmailUnavailable : NotificationSettingsNotice
 
     /** "Quiet hours saved.", as the sheet closes. */
     data object QuietHoursSaved : NotificationSettingsNotice

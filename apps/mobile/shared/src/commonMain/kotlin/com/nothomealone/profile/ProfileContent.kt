@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +43,11 @@ import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.accounts_profile_email_close
-import com.nothomealone.resources.accounts_profile_email_label
 import com.nothomealone.resources.accounts_profile_load_failed
 import com.nothomealone.resources.accounts_profile_mobile_discard
 import com.nothomealone.resources.accounts_profile_mobile_discard_body
 import com.nothomealone.resources.accounts_profile_mobile_discard_title
-import com.nothomealone.resources.accounts_profile_mobile_email_read_only
 import com.nothomealone.resources.accounts_profile_mobile_keep_editing
-import com.nothomealone.resources.accounts_profile_mobile_open_on_web
 import com.nothomealone.resources.accounts_profile_save
 import com.nothomealone.resources.common_account_menu_profile
 import com.nothomealone.resources.common_sign_out
@@ -98,6 +95,7 @@ internal class ProfileActions(
     val onRemovePhoto: () -> Unit = {},
     val onCropDone: (crop: CropRect, quarterTurns: Int) -> Unit = { _, _ -> },
     val onCropCancelled: () -> Unit = {},
+    val onConfirmEmail: () -> Unit = {},
     val onOpenEmailOnWeb: () -> Unit = {},
     val onLanguageChosen: (String?) -> Unit = {},
     val onTimeZoneChosen: (String?) -> Unit = {},
@@ -128,11 +126,23 @@ internal fun ProfileContent(
     val timeZoneSheet = rememberBottomSheetState(fullHeight = true)
     val birthdaySheet = rememberBottomSheetState()
     var emailDialogShown by remember { mutableStateOf(false) }
+    val sending = uiState.progress.sendingConfirmation
     var discardDialogShown by remember { mutableStateOf(false) }
     val cropping = uiState.progress.crop != null
 
     fun back() {
         if (uiState.hasUnsavedChanges) discardDialogShown = true else actions.onBack()
+    }
+
+    // The link's notice is a snackbar, which the dialog would cover: it closes once the link is sent, or not.
+    var sendingSeen by remember { mutableStateOf(false) }
+    LaunchedEffect(sending) {
+        if (sending) {
+            sendingSeen = true
+        } else if (sendingSeen) {
+            sendingSeen = false
+            emailDialogShown = false
+        }
     }
 
     // Without unsaved changes the back stack takes Back itself, with its predictive animation.
@@ -209,17 +219,19 @@ internal fun ProfileContent(
             )
         }
 
-        Dialog(
-            visible = emailDialogShown,
-            title = stringResource(Res.string.accounts_profile_email_label),
-            text = stringResource(Res.string.accounts_profile_mobile_email_read_only),
-            confirm =
-                DialogAction(stringResource(Res.string.accounts_profile_mobile_open_on_web)) {
+        if (profile != null) {
+            EmailDialog(
+                visible = emailDialogShown,
+                profile = profile,
+                sending = sending,
+                onConfirm = actions.onConfirmEmail,
+                onOpenOnWeb = {
                     emailDialogShown = false
                     actions.onOpenEmailOnWeb()
                 },
-            dismiss = DialogAction(stringResource(Res.string.accounts_profile_email_close)) { emailDialogShown = false },
-        )
+                onClose = { emailDialogShown = false },
+            )
+        }
         Dialog(
             visible = discardDialogShown,
             title = stringResource(Res.string.accounts_profile_mobile_discard_title),

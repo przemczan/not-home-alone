@@ -176,7 +176,37 @@ class ProfileViewModel(
         }
     }
 
-    /** The email row: its text says why it is read-only, and this opens Account › Profile on the web. */
+    /**
+     * "Confirm" or "Send again" in the email dialog: a link to the address waiting to be confirmed, and a
+     * notice saying where it went or why it didn't. An address no longer waiting, such as one confirmed or
+     * dropped on the web meanwhile, loads the profile again instead.
+     */
+    fun onConfirmEmail() {
+        val state = uiState.value
+        if (state.progress.sendingConfirmation) return
+        val address = (state.profile as? LoadState.Content)?.data?.pendingEmail?.address ?: return
+        progress.update { it.copy(sendingConfirmation = true) }
+        viewModelScope.launch {
+            try {
+                repository.sendEmailConfirmation()
+                noticeChannel.send(ProfileNotice.EmailLinkSent(address))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                val type = (exception as? ApiProblemException)?.problem?.type
+                // The profile the dialog showed is out of date: what it shows now says the rest.
+                if (type == NO_PENDING_EMAIL || type == EMAIL_NOT_SET) refreshQuietly()
+                emailNoticeOf(type, address)?.let { noticeChannel.send(it) }
+            } finally {
+                progress.update { it.copy(sendingConfirmation = false) }
+            }
+        }
+    }
+
+    /**
+     * "Change it, or use a linked account's email, on the web" in the email dialog: both ask for a recent
+     * sign-in the app can't renew, so this opens Account › Profile on the web.
+     */
     fun onOpenEmailOnWeb() = openOnWeb(WebPaths.PROFILE)
 
     /** "Delete account": leaving the family is on the web's account page (accounts-and-access 0014). */
@@ -217,6 +247,16 @@ class ProfileViewModel(
             } catch (_: Exception) {
                 noticeChannel.send(ProfileNotice.SaveFailed)
             }
+        }
+    }
+
+    private suspend fun refreshQuietly() {
+        try {
+            repository.refresh()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // The profile stays as loaded, which the screen's state shows.
         }
     }
 
@@ -267,6 +307,8 @@ data class ProfileProgress(
     val saving: Boolean = false,
     val crop: CropState? = null,
     val pendingPhoto: PendingPhoto? = null,
+    /** A confirmation link is on its way to the address waiting to be confirmed. */
+    val sendingConfirmation: Boolean = false,
     /** The changes "Sign out" warns about; 0 with no dialog. */
     val unsentChanges: Int = 0,
 )
@@ -339,6 +381,24 @@ sealed interface ProfileNotice {
     data object StorageNearlyFull : ProfileNotice
 
     data object UploadFailed : ProfileNotice
+
+    /** A confirmation link went to [address]. */
+    data class EmailLinkSent(
+        val address: String,
+    ) : ProfileNotice
+
+    /** `email-not-set`: no mail server is set up, so [address] can't be confirmed yet. */
+    data class EmailNotSet(
+        val address: String,
+    ) : ProfileNotice
+
+    /** `email-sending-failed`: the mail server didn't take the link to [address]. */
+    data class EmailSendingFailed(
+        val address: String,
+    ) : ProfileNotice
+
+    /** `rate-limited`: too many links in an hour. */
+    data object EmailRateLimited : ProfileNotice
 }
 
 /** Why the server refused a photo, as an `avatar-unusable` problem's reasons (packages/contracts/src/problem.ts). */
@@ -351,6 +411,23 @@ enum class AvatarRefusal(
 }
 
 private const val AVATAR_UNUSABLE = "/problems/avatar-unusable"
+private const val NO_PENDING_EMAIL = "/problems/no-pending-email"
+private const val EMAIL_NOT_SET = "/problems/email-not-set"
+private const val EMAIL_SENDING_FAILED = "/problems/email-sending-failed"
+private const val RATE_LIMITED = "/problems/rate-limited"
+
+/** What a failed link to [address] says, by its problem [type]; none for `no-pending-email`, which loads again. */
+internal fun emailNoticeOf(
+    type: String?,
+    address: String,
+): ProfileNotice? =
+    when (type) {
+        NO_PENDING_EMAIL -> null
+        EMAIL_NOT_SET -> ProfileNotice.EmailNotSet(address)
+        EMAIL_SENDING_FAILED -> ProfileNotice.EmailSendingFailed(address)
+        RATE_LIMITED -> ProfileNotice.EmailRateLimited
+        else -> ProfileNotice.SaveFailed
+    }
 
 internal fun photoNoticeOf(exception: Exception): ProfileNotice =
     when {

@@ -7,6 +7,10 @@ import com.nothomealone.resources.accounts_profile_avatar_unusable_generic
 import com.nothomealone.resources.accounts_profile_avatar_unusable_not_own_upload
 import com.nothomealone.resources.accounts_profile_avatar_unusable_too_many_pixels
 import com.nothomealone.resources.accounts_profile_avatar_unusable_unsupported_type
+import com.nothomealone.resources.accounts_profile_email_link_not_set
+import com.nothomealone.resources.accounts_profile_email_link_sent
+import com.nothomealone.resources.accounts_profile_email_rate_limited
+import com.nothomealone.resources.accounts_profile_email_sending_failed
 import com.nothomealone.resources.accounts_profile_mobile_photo_unreadable
 import com.nothomealone.resources.accounts_profile_mobile_save_failed
 import com.nothomealone.resources.accounts_profile_mobile_saved
@@ -47,6 +51,22 @@ internal suspend fun profileNoticeText(notice: ProfileNotice): String =
 
         ProfileNotice.UploadFailed -> {
             getString(Res.string.accounts_profile_mobile_upload_failed)
+        }
+
+        is ProfileNotice.EmailLinkSent -> {
+            getString(Res.string.accounts_profile_email_link_sent, notice.address)
+        }
+
+        is ProfileNotice.EmailNotSet -> {
+            getString(Res.string.accounts_profile_email_link_not_set, notice.address)
+        }
+
+        is ProfileNotice.EmailSendingFailed -> {
+            getString(Res.string.accounts_profile_email_sending_failed, notice.address)
+        }
+
+        ProfileNotice.EmailRateLimited -> {
+            getString(Res.string.accounts_profile_email_rate_limited)
         }
     }
 

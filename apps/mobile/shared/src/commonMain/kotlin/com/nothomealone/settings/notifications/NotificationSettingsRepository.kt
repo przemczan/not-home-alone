@@ -19,11 +19,15 @@ interface NotificationSettingsRepository {
 
     suspend fun refresh()
 
-    /** Throws the `notification-type-not-found` problem for a type the member may no longer receive. */
+    /**
+     * Throws the `notification-type-not-found` problem for a type the member may no longer receive, and the
+     * `notification-email-unavailable` problem when [email] is on but email can't be sent to the member now.
+     */
     suspend fun setType(
         type: String,
         inApp: Boolean,
         push: Boolean,
+        email: Boolean,
     )
 
     /** Throws the `validation-failed` problem when From and To are the same time. */
@@ -50,8 +54,10 @@ class ApiNotificationSettingsRepository(
         type: String,
         inApp: Boolean,
         push: Boolean,
+        email: Boolean,
     ) {
-        val answer = signedInApi.api().setNotificationTypeSetting(type, SetNotificationTypeSettingRequest(inApp = inApp, push = push))
+        val request = SetNotificationTypeSettingRequest(inApp = inApp, push = push, email = email)
+        val answer = signedInApi.api().setNotificationTypeSetting(type, request)
         queryCache.put(SettingsQueries.NOTIFICATIONS, answer.body().toNotificationSettings())
     }
 
@@ -76,6 +82,12 @@ internal fun GetNotificationSettings200Response.toNotificationSettings(): Notifi
                 from = LocalTime.parse(quietHours.from),
                 to = LocalTime.parse(quietHours.to),
             ),
+        emailAvailability =
+            when (emailAvailability) {
+                GetNotificationSettings200Response.EmailAvailability.available -> EmailAvailability.Available
+                GetNotificationSettings200Response.EmailAvailability.emailMinusNotMinusSet -> EmailAvailability.EmailNotSet
+                GetNotificationSettings200Response.EmailAvailability.noMinusConfirmedMinusEmail -> EmailAvailability.NoConfirmedEmail
+            },
         types =
             types.map {
                 NotificationTypeSetting(
@@ -85,6 +97,8 @@ internal fun GetNotificationSettings200Response.toNotificationSettings(): Notifi
                     labelKey = it.labelKey,
                     inApp = it.inApp,
                     push = it.push,
+                    email = it.email,
+                    emailOffered = it.emailOffered,
                 )
             },
     )

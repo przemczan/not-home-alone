@@ -48,6 +48,7 @@ class FakeProfileRepository(
     var removals = 0
     var failure: Exception? = null
     var refreshes = 0
+    var confirmations = 0
     override val profile = state
 
     override suspend fun refresh() {
@@ -67,6 +68,11 @@ class FakeProfileRepository(
     override suspend fun removePhoto() {
         failure?.let { throw it }
         removals++
+    }
+
+    override suspend fun sendEmailConfirmation() {
+        failure?.let { throw it }
+        confirmations++
     }
 }
 
@@ -112,6 +118,8 @@ class ProfileViewModelTest {
             colour = "blue",
             avatarUrl = "/api/v1/files/f1",
             email = "anna@example.com",
+            pendingEmail = PendingEmail("anna@new.example", linkExpiresAt = null),
+            emailConfirmationAvailable = true,
             language = "pl",
             timeZone = null,
             familyTimeZone = "Europe/Warsaw",
@@ -601,6 +609,111 @@ class ProfileViewModelTest {
                 ),
                 opened,
             )
+        }
+
+    @Test
+    fun confirmingTheEmailSendsALinkAndSaysWhere() =
+        runTest {
+            val (model, _) = model()
+            model.notices.test {
+                model.onConfirmEmail()
+
+                assertEquals(ProfileNotice.EmailLinkSent("anna@new.example"), awaitItem())
+                assertEquals(1, repository.confirmations)
+                assertFalse(model.state().progress.sendingConfirmation)
+            }
+        }
+
+    @Test
+    fun theLinkIsSentOnceWhileOnItsWay() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            var sent = 0
+            val slow =
+                object : ProfileRepository by repository {
+                    override suspend fun sendEmailConfirmation() {
+                        sent++
+                        gate.await()
+                    }
+                }
+            val (slowModel, _) = model(profiles = slow)
+
+            slowModel.onConfirmEmail()
+            slowModel.onConfirmEmail()
+
+            assertTrue(slowModel.state().progress.sendingConfirmation)
+            assertEquals(1, sent)
+            gate.complete(Unit)
+            assertFalse(slowModel.state().progress.sendingConfirmation)
+        }
+
+    @Test
+    fun nothingIsSentWithoutAnAddressWaiting() =
+        runTest {
+            repository.state.value = LoadState.Content(original.copy(pendingEmail = null), Instant.parse("2026-12-16T09:00:00Z"))
+            val (model, _) = model()
+
+            model.onConfirmEmail()
+
+            assertEquals(0, repository.confirmations)
+        }
+
+    private fun emailProblem(type: String) =
+        ApiProblemException(ApiProblem(type = "/problems/$type", title = type, status = 409), Headers.Empty)
+
+    private suspend fun TestScope.noticeAfterConfirming(failure: Exception): ProfileNotice {
+        val (model, _) = model()
+        repository.failure = failure
+        var notice: ProfileNotice? = null
+        model.notices.test {
+            model.onConfirmEmail()
+            notice = awaitItem()
+            assertFalse(model.state().progress.sendingConfirmation)
+        }
+        return checkNotNull(notice)
+    }
+
+    @Test
+    fun noMailServerSaysTheAddressCantBeConfirmedYetAndLoadsAgain() =
+        runTest {
+            assertEquals(ProfileNotice.EmailNotSet("anna@new.example"), noticeAfterConfirming(emailProblem("email-not-set")))
+            assertEquals(1, repository.refreshes)
+        }
+
+    @Test
+    fun aLinkTheMailServerRefusedSaysSo() =
+        runTest {
+            assertEquals(
+                ProfileNotice.EmailSendingFailed("anna@new.example"),
+                noticeAfterConfirming(emailProblem("email-sending-failed")),
+            )
+        }
+
+    @Test
+    fun tooManyLinksSaysToWait() =
+        runTest {
+            assertEquals(ProfileNotice.EmailRateLimited, noticeAfterConfirming(emailProblem("rate-limited")))
+        }
+
+    @Test
+    fun anyOtherFailedLinkIsAFailedSave() =
+        runTest {
+            assertEquals(ProfileNotice.SaveFailed, noticeAfterConfirming(RuntimeException("offline")))
+            assertEquals(0, repository.refreshes)
+        }
+
+    @Test
+    fun anAddressNoLongerWaitingLoadsTheProfileAgainQuietly() =
+        runTest {
+            val (model, _) = model()
+            repository.failure = emailProblem("no-pending-email")
+            model.notices.test {
+                model.onConfirmEmail()
+
+                expectNoEvents()
+                assertEquals(1, repository.refreshes)
+                assertFalse(model.state().progress.sendingConfirmation)
+            }
         }
 
     @Test

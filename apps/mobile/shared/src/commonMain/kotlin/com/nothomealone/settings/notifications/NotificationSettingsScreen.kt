@@ -3,6 +3,7 @@ package com.nothomealone.settings.notifications
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,10 +25,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
 import com.nothomealone.data.cache.LoadState
@@ -35,6 +42,8 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_settings_mobile_quiet_hours_off
 import com.nothomealone.resources.accounts_settings_mobile_quiet_hours_on
 import com.nothomealone.resources.accounts_settings_mobile_quiet_hours_save_failed
+import com.nothomealone.resources.accounts_settings_mobile_type_email
+import com.nothomealone.resources.accounts_settings_mobile_type_email_unavailable
 import com.nothomealone.resources.accounts_settings_mobile_type_in_app
 import com.nothomealone.resources.accounts_settings_mobile_type_push
 import com.nothomealone.resources.accounts_settings_mobile_type_save_failed
@@ -46,15 +55,25 @@ import com.nothomealone.resources.notifications_settings_quiet_hours_label
 import com.nothomealone.resources.notifications_settings_quiet_hours_saved
 import com.nothomealone.resources.notifications_settings_quiet_hours_title
 import com.nothomealone.resources.notifications_settings_types_admin_alerts
+import com.nothomealone.resources.notifications_settings_types_email
+import com.nothomealone.resources.notifications_settings_types_email_confirm_link
+import com.nothomealone.resources.notifications_settings_types_email_no_confirmed
+import com.nothomealone.resources.notifications_settings_types_email_not_offered
+import com.nothomealone.resources.notifications_settings_types_email_not_set
 import com.nothomealone.resources.notifications_settings_types_empty
 import com.nothomealone.resources.notifications_settings_types_in_app
 import com.nothomealone.resources.notifications_settings_types_push
 import com.nothomealone.resources.notifications_settings_types_title
 import com.nothomealone.settings.RowDivider
 import com.nothomealone.settings.SettingsSectionHeader
+import com.nothomealone.shell.AccountScreens
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.RefreshOnReturn
 import com.nothomealone.states.ScreenState
+import com.nothomealone.ui.components.Alert
 import com.nothomealone.ui.components.BottomSheetState
+import com.nothomealone.ui.components.Button
+import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.ListRow
 import com.nothomealone.ui.components.ListRowChevron
@@ -76,19 +95,23 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.floor
 
 /**
  * Notifications (design 5.2), pushed from Settings: [NotificationSettingsContent] wired to [viewModel], its
- * notices shown as snackbars, and the quiet hours sheet (5.3) closed once they are saved.
+ * notices shown as snackbars, and the quiet hours sheet (5.3) closed once they are saved. The settings load
+ * again each time the member comes back to them, such as from the browser after confirming their email.
  */
 @Composable
 internal fun NotificationSettingsScreen(
     navigator: ShellNavigator,
     viewModel: NotificationSettingsViewModel = koinViewModel(),
+    accountScreens: AccountScreens = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
     val quietHoursSheet = rememberBottomSheetState()
+    val profileRoute = accountScreens.profile?.route
 
     LaunchedEffect(viewModel) {
         viewModel.notices.collect { notice ->
@@ -96,6 +119,7 @@ internal fun NotificationSettingsScreen(
             launch { snackbar.show(getString(noticeText(notice))) }
         }
     }
+    RefreshOnReturn(viewModel) { viewModel.refresh() }
 
     NotificationSettingsContent(
         uiState = uiState,
@@ -107,6 +131,8 @@ internal fun NotificationSettingsScreen(
                 onRefresh = viewModel::refresh,
                 onInAppChange = viewModel::onInAppChange,
                 onPushChange = viewModel::onPushChange,
+                onEmailChange = viewModel::onEmailChange,
+                onOpenProfile = profileRoute?.let { route -> { navigator.push(route) } },
                 onSaveQuietHours = viewModel::onSaveQuietHours,
                 onQuietHoursChanged = viewModel::onQuietHoursChanged,
             ),
@@ -116,6 +142,7 @@ internal fun NotificationSettingsScreen(
 private fun noticeText(notice: NotificationSettingsNotice) =
     when (notice) {
         NotificationSettingsNotice.TypeSaveFailed -> Res.string.accounts_settings_mobile_type_save_failed
+        NotificationSettingsNotice.TypeEmailUnavailable -> Res.string.accounts_settings_mobile_type_email_unavailable
         NotificationSettingsNotice.QuietHoursSaved -> Res.string.notifications_settings_quiet_hours_saved
         NotificationSettingsNotice.QuietHoursSaveFailed -> Res.string.accounts_settings_mobile_quiet_hours_save_failed
     }
@@ -127,15 +154,19 @@ internal class NotificationSettingsActions(
     val onRefresh: suspend () -> Unit = {},
     val onInAppChange: (NotificationTypeSetting, Boolean) -> Unit = { _, _ -> },
     val onPushChange: (NotificationTypeSetting, Boolean) -> Unit = { _, _ -> },
+    val onEmailChange: (NotificationTypeSetting, Boolean) -> Unit = { _, _ -> },
+    /** "Go to your profile", to confirm an email address; null hides it. */
+    val onOpenProfile: (() -> Unit)? = {},
     val onSaveQuietHours: (QuietHours) -> Unit = {},
     val onQuietHoursChanged: () -> Unit = {},
 )
 
 /**
  * The notification settings as drawn from [uiState] (design 5.2): what this phone does with them (the
- * bound [deviceSection]), the quiet hours row, then each type's "In the app" and "Push" switches by
- * module, admin alerts last, under column heads that stay pinned under the top bar. The switches work
- * whatever Android allows this phone, as they are the member's settings on every device.
+ * bound [deviceSection]), why email can't be sent to the member when it can't, the quiet hours row, then
+ * each type's "In the app", "Push" and "Email" switches by module, admin alerts last, under column heads
+ * that stay pinned under the top bar. The switches work whatever Android allows this phone, as they are
+ * the member's settings on every device.
  */
 @Composable
 internal fun NotificationSettingsContent(
@@ -211,13 +242,23 @@ private fun NotificationSettingsList(
     ) {
         LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
             item(key = "device") { deviceSection.Content() }
+            if (settings.emailAvailability != EmailAvailability.Available) {
+                item(key = "email") { EmailUnavailableAlert(settings.emailAvailability, actions.onOpenProfile) }
+            }
             item(key = "quiet-hours") { QuietHoursGroup(settings.quietHours, onOpenQuietHours) }
             stickyHeader(key = "columns") { ColumnHeads() }
             if (groups.isEmpty()) {
                 item(key = "empty") { NoTypes() }
             }
             groups.forEachIndexed { index, group ->
-                item(key = "group-${group.moduleKey}") { TypeGroup(group, first = index == 0, actions = actions) }
+                item(key = "group-${group.moduleKey}") {
+                    TypeGroup(
+                        group = group,
+                        first = index == 0,
+                        emailAvailable = settings.emailAvailability == EmailAvailability.Available,
+                        actions = actions,
+                    )
+                }
             }
         }
     }
@@ -246,44 +287,122 @@ private fun QuietHoursGroup(
     }
 }
 
-/** "Notification types" with its two columns' names, on the background so rows scroll away under it. */
+/**
+ * Why the email switches are disabled, under this phone's alert as in the design: no mail server, or no
+ * confirmed address, which "Go to your profile" leads to confirming.
+ */
+@Composable
+private fun EmailUnavailableAlert(
+    availability: EmailAvailability,
+    onOpenProfile: (() -> Unit)?,
+) {
+    val noConfirmedEmail = availability == EmailAvailability.NoConfirmedEmail
+    val text =
+        if (noConfirmedEmail) {
+            Res.string.notifications_settings_types_email_no_confirmed
+        } else {
+            Res.string.notifications_settings_types_email_not_set
+        }
+    val footer: (@Composable () -> Unit)? =
+        onOpenProfile?.takeIf { noConfirmedEmail }?.let { onClick ->
+            {
+                Button(
+                    text = stringResource(Res.string.notifications_settings_types_email_confirm_link),
+                    onClick = onClick,
+                    variant = ButtonVariant.Secondary,
+                )
+            }
+        }
+    Box(modifier = Modifier.fillMaxWidth().padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space4)) {
+        Alert(text = stringResource(text), footer = footer, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * "Notification types" with its three columns' names, on the background so rows scroll away under it.
+ * At a large font scale the title and the names shrink as far as their size at 100% so that no word
+ * breaks in the middle, as the bottom bar's labels do (mobile-app 0014).
+ */
 @Composable
 private fun ColumnHeads() {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(NhaTheme.colors.background)
-                .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space5, bottom = NhaSpacing.space2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(Res.string.notifications_settings_types_title).uppercase(),
-            style = NhaTheme.typography.overline,
-            color = NhaTheme.colors.subtleForeground,
-            modifier = Modifier.weight(1f).semantics { heading() },
+    val title = stringResource(Res.string.notifications_settings_types_title).uppercase()
+    val heads =
+        listOf(
+            stringResource(Res.string.notifications_settings_types_in_app),
+            stringResource(Res.string.notifications_settings_types_push),
+            stringResource(Res.string.notifications_settings_types_email),
         )
-        // Each switch says its column, so screen readers skip the heads, as on the web.
-        ColumnHead(stringResource(Res.string.notifications_settings_types_in_app))
-        ColumnHead(stringResource(Res.string.notifications_settings_types_push))
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().background(NhaTheme.colors.background)) {
+        val titleWidth = maxWidth - NhaSpacing.space4 * 2 - TypeCellWidth * TYPE_COLUMNS
+        val titleStyle = wordsFitting(listOf(title), NhaTheme.typography.overline, titleWidth)
+        val headStyle = wordsFitting(heads, NhaTheme.typography.label, TypeCellWidth)
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space5, bottom = NhaSpacing.space2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = titleStyle,
+                color = NhaTheme.colors.subtleForeground,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            // Each switch says its column, so screen readers skip the heads, as on the web.
+            heads.forEach { ColumnHead(it, headStyle) }
+        }
     }
 }
 
 @Composable
-private fun ColumnHead(text: String) {
+private fun ColumnHead(
+    text: String,
+    style: TextStyle,
+) {
     Text(
         text = text,
-        style = NhaTheme.typography.label,
+        style = style,
         color = NhaTheme.colors.mutedForeground,
         textAlign = TextAlign.Center,
         modifier = Modifier.width(TypeCellWidth).clearAndSetSemantics {},
     )
 }
 
+/** [style] at the largest size, down to its size at 100%, at which every word of [texts] fits [width] on its own. */
+@Composable
+private fun wordsFitting(
+    texts: List<String>,
+    style: TextStyle,
+    width: Dp,
+): TextStyle {
+    val density = LocalDensity.current
+    val available = with(density) { width.toPx() }
+    val widest = widestWord(texts, style)
+    if (widest <= available) return style
+    val full = style.fontSize.value
+    val smallest = full / density.fontScale.coerceAtLeast(1f)
+    val fitting = floor(full * available / widest * SIZE_STEPS_PER_SP) / SIZE_STEPS_PER_SP
+    return style.copy(fontSize = fitting.coerceIn(smallest, full).sp)
+}
+
+/** The width in pixels of the widest word of [texts] in [style], which no line break can split. */
+@Composable
+private fun widestWord(
+    texts: List<String>,
+    style: TextStyle,
+): Int {
+    val measurer = rememberTextMeasurer()
+    return texts
+        .flatMap { it.split(' ') }
+        .maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
+}
+
 @Composable
 private fun TypeGroup(
     group: NotificationTypeGroup,
     first: Boolean,
+    emailAvailable: Boolean,
     actions: NotificationSettingsActions,
 ) {
     val title =
@@ -295,50 +414,93 @@ private fun TypeGroup(
     PlainRows {
         group.types.forEachIndexed { index, type ->
             if (index > 0) RowDivider()
-            TypeRow(type, actions)
+            TypeRow(type, emailAvailable = emailAvailable, actions = actions)
         }
     }
 }
 
-/** One type: its name, then its "In the app" and "Push" switches, each named with the type for a screen reader. */
+/**
+ * One type: its name, then its "In the app", "Push" and "Email" switches, each named with the type for a
+ * screen reader. A type never emailed, as chat's, leaves the email cell empty but says so to a screen
+ * reader; the email switch is disabled while email can't reach the member. When a word of the name
+ * can't fit beside the switches, as at a large font scale, the name takes a line of its own above them.
+ */
 @Composable
 private fun TypeRow(
     type: NotificationTypeSetting,
+    emailAvailable: Boolean,
     actions: NotificationSettingsActions,
 ) {
     val label = typeLabel(type.namespace, type.labelKey)?.let { stringResource(it) } ?: type.type
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = NhaSpacing.space14).padding(horizontal = NhaSpacing.space4),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = NhaTheme.typography.body,
-            color = NhaTheme.colors.foreground,
-            modifier = Modifier.weight(1f).padding(end = NhaSpacing.space2, top = NhaSpacing.space2, bottom = NhaSpacing.space2),
-        )
-        TypeCell {
-            Switch(
-                checked = type.inApp,
-                onCheckedChange = { actions.onInAppChange(type, it) },
-                label = stringResource(Res.string.accounts_settings_mobile_type_in_app, label),
-                showLabel = false,
-            )
+    val style = NhaTheme.typography.body
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4)) {
+        val besideSwitches = maxWidth - NhaSpacing.space2 - TypeCellWidth * TYPE_COLUMNS
+        val text: @Composable (Modifier) -> Unit = { modifier ->
+            Text(text = label, style = style, color = NhaTheme.colors.foreground, modifier = modifier)
         }
-        TypeCell {
-            Switch(
-                checked = type.push,
-                onCheckedChange = { actions.onPushChange(type, it) },
-                label = stringResource(Res.string.accounts_settings_mobile_type_push, label),
-                showLabel = false,
-            )
+        if (widestWord(listOf(label), style) <= with(LocalDensity.current) { besideSwitches.toPx() }) {
+            Row(modifier = Modifier.fillMaxWidth().heightIn(min = NhaSpacing.space14), verticalAlignment = Alignment.CenterVertically) {
+                text(Modifier.weight(1f).padding(end = NhaSpacing.space2, top = NhaSpacing.space2, bottom = NhaSpacing.space2))
+                TypeSwitches(type, label, emailAvailable, actions)
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = NhaSpacing.space2)) {
+                text(Modifier.fillMaxWidth())
+                Row(modifier = Modifier.fillMaxWidth().padding(top = NhaSpacing.space2), horizontalArrangement = Arrangement.End) {
+                    TypeSwitches(type, label, emailAvailable, actions)
+                }
+            }
         }
     }
 }
 
+/** A type's three cells, under the column heads. */
 @Composable
-private fun TypeCell(content: @Composable () -> Unit) {
-    Box(modifier = Modifier.width(TypeCellWidth), contentAlignment = Alignment.Center) { content() }
+private fun TypeSwitches(
+    type: NotificationTypeSetting,
+    label: String,
+    emailAvailable: Boolean,
+    actions: NotificationSettingsActions,
+) {
+    TypeCell {
+        Switch(
+            checked = type.inApp,
+            onCheckedChange = { actions.onInAppChange(type, it) },
+            label = stringResource(Res.string.accounts_settings_mobile_type_in_app, label),
+            showLabel = false,
+        )
+    }
+    TypeCell {
+        Switch(
+            checked = type.push,
+            onCheckedChange = { actions.onPushChange(type, it) },
+            label = stringResource(Res.string.accounts_settings_mobile_type_push, label),
+            showLabel = false,
+        )
+    }
+    if (type.emailOffered) {
+        TypeCell {
+            Switch(
+                checked = type.email,
+                onCheckedChange = { actions.onEmailChange(type, it) },
+                label = stringResource(Res.string.accounts_settings_mobile_type_email, label),
+                enabled = emailAvailable,
+                showLabel = false,
+            )
+        }
+    } else {
+        val notOffered = stringResource(Res.string.notifications_settings_types_email_not_offered)
+        // Sized as a switch, so a screen reader has something to land on.
+        TypeCell(modifier = Modifier.height(NhaSpacing.space8).semantics { contentDescription = notOffered }) {}
+    }
+}
+
+@Composable
+private fun TypeCell(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier = modifier.width(TypeCellWidth), contentAlignment = Alignment.Center) { content() }
 }
 
 /** The design's `.rows.list-plain`: rows the width of the screen, on the surface, between two hairlines. */
@@ -376,6 +538,7 @@ private fun NotificationSettingsSkeleton() {
                     Skeleton(modifier = Modifier.weight(1f).height(NhaSpacing.space4))
                     Skeleton(modifier = Modifier.width(NhaSpacing.space13).height(NhaSpacing.space8))
                     Skeleton(modifier = Modifier.width(NhaSpacing.space13).height(NhaSpacing.space8))
+                    Skeleton(modifier = Modifier.width(NhaSpacing.space13).height(NhaSpacing.space8))
                 }
             }
         }
@@ -386,4 +549,8 @@ private fun NotificationSettingsSkeleton() {
 private val TypeCellWidth = NhaSpacing.space14 + NhaSpacing.space1
 
 private const val SKELETON_ROWS = 4
+private const val SIZE_STEPS_PER_SP = 4
+
+/** In the app, push and email. */
+private const val TYPE_COLUMNS = 3
 private const val HEADER_WIDTH = 0.4f

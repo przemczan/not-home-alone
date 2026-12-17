@@ -546,7 +546,7 @@
   <string name="accounts_profile_mobile_discard_body">Nowe imię i kolor nie są jeszcze zapisane.</string>
   <string name="accounts_profile_mobile_discard_title">Odrzucić zmiany?</string>
   <string name="accounts_profile_mobile_done">Gotowe</string>
-  <string name="accounts_profile_mobile_email_read_only">E-mail zmienisz w przeglądarce, bo wymaga to podania hasła.</string>
+  <string name="accounts_profile_mobile_email_on_web">Zmień go albo użyj adresu z połączonego konta w przeglądarce</string>
   <string name="accounts_profile_mobile_keep_editing">Edytuj dalej</string>
   <string name="accounts_profile_mobile_language_for_notifications">%1$s · także w powiadomieniach</string>
   <string name="accounts_profile_mobile_manage_children">Zarządzaj dziećmi</string>
@@ -656,6 +656,8 @@
   <string name="accounts_settings_mobile_theme_auto_supporting">Zgodnie z ustawieniem ciemnego motywu w Androidzie.</string>
   <string name="accounts_settings_mobile_theme_hint">Dotyczy tylko tego telefonu.</string>
   <string name="accounts_settings_mobile_this_device">To urządzenie</string>
+  <string name="accounts_settings_mobile_type_email">%1$s, e-mail</string>
+  <string name="accounts_settings_mobile_type_email_unavailable">Nie można teraz włączyć e-maila. Ustawienia wczytano ponownie.</string>
   <string name="accounts_settings_mobile_type_in_app">%1$s, w aplikacji</string>
   <string name="accounts_settings_mobile_type_push">%1$s, push</string>
   <string name="accounts_settings_mobile_type_save_failed">Nie udało się zapisać ustawienia. Spróbuj ponownie.</string>

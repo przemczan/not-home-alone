@@ -18,7 +18,10 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class ApiProfileRepositoryTest {
     private val directory = Files.createTempDirectory("api-profile-repository-test")
@@ -33,9 +36,12 @@ class ApiProfileRepositoryTest {
         language: String = "\"pl\"",
         timeZone: String = "null",
         avatarUrl: String = "null",
+        pendingEmail: String = "null",
+        emailConfirmationAvailable: Boolean = false,
     ) = """
         {"id":"m1","username":"anna","displayName":"Anna","role":"parent","isAdmin":true,"state":"active",
-         "colour":"blue","avatarUrl":$avatarUrl,"birthday":$birthday,"email":"anna@example.com","pendingEmail":null,"emailConfirmationAvailable":false,
+         "colour":"blue","avatarUrl":$avatarUrl,"birthday":$birthday,"email":"anna@example.com","pendingEmail":$pendingEmail,
+         "emailConfirmationAvailable":$emailConfirmationAvailable,
          "language":$language,"timeZone":$timeZone}
         """.trimIndent()
 
@@ -76,6 +82,10 @@ class ApiProfileRepositoryTest {
 
                 "DELETE /api/v1/account/avatar" -> {
                     respond("", HttpStatusCode.NoContent)
+                }
+
+                "POST /api/v1/account/email/confirmation" -> {
+                    respond(profile(), headers = fixture.jsonHeaders)
                 }
 
                 else -> {
@@ -124,6 +134,8 @@ class ApiProfileRepositoryTest {
                         colour = "blue",
                         avatarUrl = "/api/v1/files/f1",
                         email = "anna@example.com",
+                        pendingEmail = null,
+                        emailConfirmationAvailable = false,
                         language = "pl",
                         timeZone = "Europe/London",
                         familyTimeZone = "Europe/Warsaw",
@@ -247,5 +259,65 @@ class ApiProfileRepositoryTest {
             repository.removePhoto()
 
             assertEquals(1, fixture.requests.count { it.method == "DELETE" && it.path == "/api/v1/account/avatar" })
+        }
+
+    @Test
+    fun theAddressWaitingToBeConfirmedIsMapped() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository =
+                repository(
+                    fixture,
+                    {
+                        profileJson(
+                            pendingEmail = """{"address":"anna@new.example","linkExpiresAt":"2026-12-17T10:00:00.000Z"}""",
+                            emailConfirmationAvailable = true,
+                        )
+                    },
+                )
+
+            repository.profile.test {
+                skipItems(1)
+                val profile = assertIs<LoadState.Content<Profile>>(awaitItem()).data
+                assertEquals(PendingEmail("anna@new.example", Instant.parse("2026-12-17T10:00:00Z")), profile.pendingEmail)
+                assertTrue(profile.emailConfirmationAvailable)
+            }
+        }
+
+    @Test
+    fun anAddressBeforeItsFirstLinkHasNoExpiry() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture, { profileJson(pendingEmail = """{"address":"anna@new.example","linkExpiresAt":null}""") })
+
+            repository.profile.test {
+                skipItems(1)
+                val profile = assertIs<LoadState.Content<Profile>>(awaitItem()).data
+                assertEquals(PendingEmail("anna@new.example", null), profile.pendingEmail)
+                assertFalse(profile.emailConfirmationAvailable)
+            }
+        }
+
+    @Test
+    fun sendingAConfirmationPostsThenLoadsTheProfileAgain() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            var linkExpiresAt = "null"
+            val repository =
+                repository(fixture, { profileJson(pendingEmail = """{"address":"anna@new.example","linkExpiresAt":$linkExpiresAt}""") })
+
+            repository.profile.test {
+                skipItems(1)
+                assertEquals(null, assertIs<LoadState.Content<Profile>>(awaitItem()).data.pendingEmail?.linkExpiresAt)
+                linkExpiresAt = "\"2026-12-17T10:00:00.000Z\""
+
+                repository.sendEmailConfirmation()
+
+                val reloaded = assertIs<LoadState.Content<Profile>>(awaitItem()).data
+                assertEquals(Instant.parse("2026-12-17T10:00:00Z"), reloaded.pendingEmail?.linkExpiresAt)
+            }
+            val confirmation = fixture.requests.single { it.path == "/api/v1/account/email/confirmation" }
+            assertEquals("POST", confirmation.method)
+            assertEquals(1, fixture.requests.count { it.method == "GET" && it.path == "/api/v1/session" })
         }
 }

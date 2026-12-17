@@ -47,6 +47,12 @@ class ProfileScreenshotTest {
     private val scenes: Map<String, Scene> =
         mapOf(
             "4.1-profile" to Scene(ProfileContentStates.loaded(ProfileContentStates.anna)),
+            "4.1-profile-email-pending" to Scene(ProfileContentStates.loaded(ProfileContentStates.annaPending)),
+            "4.1-profile-email-dialog" to
+                Scene(ProfileContentStates.loaded(ProfileContentStates.annaPending)) {
+                    clickOnUiThread(hasText("Email address") and hasRole(Role.Button))
+                    waitFor(hasText("Confirm") and hasRole(Role.Button))
+                },
             "4.2-photo-sheet" to
                 Scene(ProfileContentStates.loaded(ProfileContentStates.anna)) {
                     // As a tap on the phone does, which leaves no focus ring behind.

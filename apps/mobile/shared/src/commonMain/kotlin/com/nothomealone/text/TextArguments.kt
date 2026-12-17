@@ -132,6 +132,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "accounts_settings_mobile_quiet_hours_on" to listOf(TextArgument("from"), TextArgument("to")),
         "accounts_settings_mobile_system_last_used" to listOf(TextArgument("system"), TextArgument("moment")),
         "accounts_settings_mobile_system_signed_in" to listOf(TextArgument("system"), TextArgument("date")),
+        "accounts_settings_mobile_type_email" to listOf(TextArgument("type")),
         "accounts_settings_mobile_type_in_app" to listOf(TextArgument("type")),
         "accounts_settings_mobile_type_push" to listOf(TextArgument("type")),
         "accounts_setup_admin_reset_intro" to listOf(TextArgument("username")),

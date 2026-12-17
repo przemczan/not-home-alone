@@ -39,6 +39,12 @@ interface ProfileRepository {
     suspend fun setPhoto(jpeg: ByteArray)
 
     suspend fun removePhoto()
+
+    /**
+     * Sends a new link to the address waiting to be confirmed (accounts-and-access 0027); the problems are
+     * `no-pending-email`, `email-not-set`, `email-sending-failed` and `rate-limited`.
+     */
+    suspend fun sendEmailConfirmation()
 }
 
 class ApiProfileRepository(
@@ -78,6 +84,11 @@ class ApiProfileRepository(
 
     override suspend fun removePhoto() {
         signedInApi.api().removeOwnAvatar()
+        changed()
+    }
+
+    override suspend fun sendEmailConfirmation() {
+        signedInApi.api().sendEmailConfirmation()
         changed()
     }
 
@@ -147,6 +158,8 @@ private fun GetOwnProfile200Response.toProfile(familyTimeZone: String): Profile 
         colour = colour.value,
         avatarUrl = avatarUrl,
         email = email,
+        pendingEmail = pendingEmail?.let { PendingEmail(address = it.address, linkExpiresAt = it.linkExpiresAt) },
+        emailConfirmationAvailable = emailConfirmationAvailable,
         language = language?.value,
         timeZone = timeZone,
         familyTimeZone = familyTimeZone,

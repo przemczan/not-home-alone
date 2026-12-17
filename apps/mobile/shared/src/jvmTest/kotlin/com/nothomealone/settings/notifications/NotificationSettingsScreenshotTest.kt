@@ -20,28 +20,34 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Notifications (design 5.2) and its quiet hours sheet (5.3) in light and dark, on a 360 × 780 dp phone, as
+ * Notifications (design 5.2), also with email that can't be sent for want of a confirmed address, and its
+ * quiet hours sheet (5.3) in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`, for Anna, an admin. The section about this
  * phone is push's to draw, so it shows nothing here.
  */
 @OptIn(ExperimentalTestApi::class)
 class NotificationSettingsScreenshotTest {
     private class Scene(
+        val settings: NotificationSettings = NotificationSettingsStates.anna,
         val act: ComposeUiTest.() -> Unit = {},
     )
 
-    private val content: @Composable () -> Unit = {
-        NotificationSettingsContent(
-            uiState = NotificationSettingsStates.loaded(NotificationSettingsStates.anna),
-            actions = NotificationSettingsActions(),
-            snackbar = rememberSnackbarHostState(),
-            deviceSection = NotificationsDeviceSection.None,
-        )
-    }
+    private fun content(settings: NotificationSettings): @Composable () -> Unit =
+        {
+            NotificationSettingsContent(
+                uiState = NotificationSettingsStates.loaded(settings),
+                actions = NotificationSettingsActions(),
+                snackbar = rememberSnackbarHostState(),
+                deviceSection = NotificationsDeviceSection.None,
+            )
+        }
 
     private val scenes: Map<String, Scene> =
         mapOf(
+            // Chat's types have no email switch.
             "5.2-notifications" to Scene(),
+            "5.2-notifications-email-unavailable" to
+                Scene(NotificationSettingsStates.anna.copy(emailAvailability = EmailAvailability.NoConfirmedEmail)),
             "5.3-quiet-hours" to
                 Scene {
                     // As a tap on the phone does, which leaves no focus ring behind.
@@ -58,7 +64,7 @@ class NotificationSettingsScreenshotTest {
                 val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
                 try {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-                        setContent { NhaTheme(mode) { content() } }
+                        setContent { NhaTheme(mode) { content(scene.settings)() } }
                         waitForIdle()
                         scene.act(this)
                         waitForIdle()

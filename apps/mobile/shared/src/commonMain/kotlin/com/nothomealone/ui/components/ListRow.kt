@@ -44,8 +44,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A row of a list, the width of its parent: an optional [leading] icon or avatar, the [title] with
- * optional [supportingText] below it, an optional [meta] such as a time, and an optional [trailing]
- * control or [ListRowChevron]. At least 56 dp high, 72 dp with both a leading slot and supporting
+ * optional [supportingText] below it, and under that any [supporting] content of the caller's own, such as
+ * a line with a [Badge]; an optional [meta] such as a time, and an optional [trailing] control or
+ * [ListRowChevron]. At least 56 dp high, 72 dp with both a leading slot and supporting
  * text, and taller when the text grows. Screen readers hear the row as one item. With [onClick] it is
  * a button on Unstyled Button that shades while pressed; [selected] marks the current choice.
  */
@@ -58,6 +59,7 @@ fun ListRow(
     trailing: (@Composable () -> Unit)? = null,
     meta: String? = null,
     selected: Boolean = false,
+    supporting: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = NhaTheme.colors
@@ -73,6 +75,7 @@ fun ListRow(
         ListRowContent(
             title = title,
             supportingText = supportingText,
+            supporting = supporting,
             leading = leading,
             trailing = trailing,
             meta = meta,
@@ -98,7 +101,7 @@ fun ListRow(
                 .nhaFocusRing(interactionSource, RectangleShape)
                 .background(if (pressed) colors.accentPressed else background),
     ) {
-        ListRowContent(title, supportingText, leading, trailing, meta, Modifier.fillMaxWidth())
+        ListRowContent(title, supportingText, supporting, leading, trailing, meta, Modifier.fillMaxWidth())
     }
 }
 
@@ -106,6 +109,7 @@ fun ListRow(
 private fun ListRowContent(
     title: String,
     supportingText: String?,
+    supporting: (@Composable () -> Unit)?,
     leading: (@Composable () -> Unit)?,
     trailing: (@Composable () -> Unit)?,
     meta: String?,
@@ -126,6 +130,7 @@ private fun ListRowContent(
             if (supportingText != null) {
                 Text(text = supportingText, style = typography.bodySm, color = colors.mutedForeground)
             }
+            supporting?.invoke()
         }
         if (meta != null) {
             Text(text = meta, style = typography.mono, color = colors.subtleForeground)

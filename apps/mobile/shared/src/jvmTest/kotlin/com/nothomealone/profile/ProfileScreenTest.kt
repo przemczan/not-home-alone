@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.SystemBack
+import com.nothomealone.clickOnUiThread
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -164,5 +165,105 @@ class ProfileScreenTest {
 
             assertEquals(listOf("back"), events)
             onNode(hasText("Discard your changes?")).assertDoesNotExist()
+        }
+
+    private val emailRow = hasText("Email address") and hasRole(Role.Button)
+    private val confirm = hasText("Confirm") and hasRole(Role.Button)
+    private val sendAgain = hasText("Send again") and hasRole(Role.Button)
+    private val onWeb = hasText("Change it, or use a linked account's email, on the web") and hasRole(Role.Button)
+
+    /** The profile with [profile]'s email, its dialog opened from the email row. */
+    private fun ComposeUiTest.showEmailDialog(
+        profile: Profile,
+        progress: ProfileProgress = ProfileProgress(),
+    ) {
+        setContent {
+            NhaTheme {
+                ProfileContent(
+                    uiState = ProfileContentStates.loaded(profile, progress),
+                    snackbar = rememberSnackbarHostState(),
+                    actions =
+                        ProfileActions(
+                            onConfirmEmail = { events += "confirm" },
+                            onOpenEmailOnWeb = { events += "web" },
+                        ),
+                )
+            }
+        }
+        waitForIdle()
+        clickOnUiThread(emailRow)
+        waitFor(onWeb)
+    }
+
+    @Test
+    fun theEmailRowShowsTheAddressWaitingAsNotConfirmed() =
+        runComposeUiTest {
+            showProfile(ProfileContentStates.annaPending)
+
+            onNode(
+                emailRow and hasText("anna@nowak.family") and hasText("anna.nowak@example.com") and hasText("Not confirmed"),
+            ).assertExists()
+        }
+
+    @Test
+    fun aConfirmedEmailOnlyHandsOffToTheWeb() =
+        runComposeUiTest {
+            showEmailDialog(ProfileContentStates.anna)
+
+            onNode(hasText("anna@nowak.family") and hasRole(Role.Button).not()).assertExists()
+            onNode(confirm).assertDoesNotExist()
+            onNode(sendAgain).assertDoesNotExist()
+        }
+
+    @Test
+    fun anAddressWaitingCanBeConfirmed() =
+        runComposeUiTest {
+            showEmailDialog(ProfileContentStates.annaPending)
+            onNode(hasText("Waiting to be confirmed. Nothing is sent to it until then.")).assertExists()
+
+            onNode(confirm).assertIsEnabled().performClick()
+            waitForIdle()
+
+            assertEquals(listOf("confirm"), events)
+        }
+
+    @Test
+    fun anAddressWithALinkSentSendsAgain() =
+        runComposeUiTest {
+            // The link works until 21:10 in Warsaw, Anna's zone.
+            showEmailDialog(ProfileContentStates.annaLinkSent)
+
+            onNode(sendAgain).assertIsEnabled()
+            onNode(confirm).assertDoesNotExist()
+            onNode(hasText("We sent a link to it. It works until 16 December, 21:10.")).assertExists()
+        }
+
+    @Test
+    fun withoutAMailServerConfirmWaitsForAnAdmin() =
+        runComposeUiTest {
+            showEmailDialog(ProfileContentStates.annaPending.copy(emailConfirmationAvailable = false))
+
+            onNode(confirm).assertIsNotEnabled()
+            onNode(hasText("An admin must set up email in Settings › Email before an address can be confirmed.")).assertExists()
+        }
+
+    @Test
+    fun confirmWaitsWhileTheLinkIsOnItsWay() =
+        runComposeUiTest {
+            showEmailDialog(ProfileContentStates.annaPending, ProfileProgress(sendingConfirmation = true))
+
+            onNode(confirm).assertIsNotEnabled()
+        }
+
+    @Test
+    fun changingTheEmailOpensTheWeb() =
+        runComposeUiTest {
+            showEmailDialog(ProfileContentStates.annaPending)
+
+            onNode(onWeb).performClick()
+            waitForIdle()
+
+            assertEquals(listOf("web"), events)
+            onNode(onWeb).assertDoesNotExist()
         }
 }

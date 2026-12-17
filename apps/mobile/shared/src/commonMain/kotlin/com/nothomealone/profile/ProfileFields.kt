@@ -8,6 +8,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,15 +40,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.composeunstyled.Text
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_fields_display_name
 import com.nothomealone.resources.accounts_profile_birthday_label
 import com.nothomealone.resources.accounts_profile_delete_account_title
 import com.nothomealone.resources.accounts_profile_email_label
 import com.nothomealone.resources.accounts_profile_email_none
+import com.nothomealone.resources.accounts_profile_email_not_confirmed
 import com.nothomealone.resources.accounts_profile_language_family_default
 import com.nothomealone.resources.accounts_profile_language_label
 import com.nothomealone.resources.accounts_profile_mobile_birthday_not_set
@@ -72,12 +77,13 @@ import com.nothomealone.resources.common_languages_pl
 import com.nothomealone.resources.ic_camera
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_external_link
-import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.mobile_notifications_day_and_month
 import com.nothomealone.shell.memberColor
 import com.nothomealone.today.monthName
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
+import com.nothomealone.ui.components.Badge
+import com.nothomealone.ui.components.BadgeTone
 import com.nothomealone.ui.components.Card
 import com.nothomealone.ui.components.Field
 import com.nothomealone.ui.components.Icon
@@ -277,7 +283,10 @@ private fun ColourSwatch(
     }
 }
 
-/** The email (read-only), language, time zone and birthday rows, each opening its dialog or sheet. */
+/**
+ * The email, language, time zone and birthday rows, each opening its dialog or sheet. The email row shows
+ * the confirmed address, and under it one waiting to be confirmed, marked "Not confirmed".
+ */
 @Composable
 internal fun ProfileSettingsCard(
     profile: Profile,
@@ -286,12 +295,16 @@ internal fun ProfileSettingsCard(
     onOpenTimeZone: () -> Unit,
     onOpenBirthday: () -> Unit,
 ) {
-    val subtle = NhaTheme.colors.subtleForeground
+    val pending = profile.pendingEmail
     Card(modifier = Modifier.fillMaxWidth()) {
         ListRow(
             title = stringResource(Res.string.accounts_profile_email_label),
             supportingText = profile.email ?: stringResource(Res.string.accounts_profile_email_none),
-            trailing = { Icon(icon = Res.drawable.ic_lock, contentDescription = null, size = NhaSpacing.space5, tint = subtle) },
+            supporting =
+                pending?.let {
+                    { PendingEmailLine(address = it.address, modifier = Modifier.padding(top = NhaSpacing.space1)) }
+                },
+            trailing = { ListRowChevron() },
             onClick = onOpenEmail,
         )
         RowDivider()
@@ -319,6 +332,25 @@ internal fun ProfileSettingsCard(
             trailing = { ListRowChevron() },
             onClick = onOpenBirthday,
         )
+    }
+}
+
+/** An address waiting to be confirmed, marked "Not confirmed", which wraps under it when there is no room. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PendingEmailLine(
+    address: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = NhaTheme.typography.bodySm,
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = address, style = style, color = NhaTheme.colors.foreground)
+        Badge(text = stringResource(Res.string.accounts_profile_email_not_confirmed), tone = BadgeTone.Warning)
     }
 }
 

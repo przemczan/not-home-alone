@@ -526,7 +526,7 @@
   <string name="accounts_profile_mobile_discard_body">Your new name and colour aren't saved yet.</string>
   <string name="accounts_profile_mobile_discard_title">Discard your changes?</string>
   <string name="accounts_profile_mobile_done">Done</string>
-  <string name="accounts_profile_mobile_email_read_only">Your email changes on the web, as it asks for your password.</string>
+  <string name="accounts_profile_mobile_email_on_web">Change it, or use a linked account's email, on the web</string>
   <string name="accounts_profile_mobile_keep_editing">Keep editing</string>
   <string name="accounts_profile_mobile_language_for_notifications">%1$s · also for notifications</string>
   <string name="accounts_profile_mobile_manage_children">Manage children</string>
@@ -636,6 +636,8 @@
   <string name="accounts_settings_mobile_theme_auto_supporting">Follows Android's dark theme setting.</string>
   <string name="accounts_settings_mobile_theme_hint">Applies to this phone only.</string>
   <string name="accounts_settings_mobile_this_device">This device</string>
+  <string name="accounts_settings_mobile_type_email">%1$s, email</string>
+  <string name="accounts_settings_mobile_type_email_unavailable">Email can't be turned on now. Your settings were loaded again.</string>
   <string name="accounts_settings_mobile_type_in_app">%1$s, in the app</string>
   <string name="accounts_settings_mobile_type_push">%1$s, push</string>
   <string name="accounts_settings_mobile_type_save_failed">The setting couldn't be saved. Try again.</string>

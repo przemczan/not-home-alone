@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
@@ -77,15 +78,33 @@ fun Dialog(
     dismiss: DialogAction? = null,
     destructive: Boolean = false,
 ) {
+    Dialog(visible = visible, title = title, onDismissRequest = dismiss?.onClick, modifier = modifier) {
+        DialogBody(text = text, confirm = confirm, dismiss = dismiss, destructive = destructive)
+    }
+}
+
+/**
+ * A [Dialog] whose [content] under the [title] is the caller's own, for a dialog with more to show than one
+ * line, such as an address and its state: [DialogButtons] end it as on every dialog. Back and a tap on the
+ * scrim call [onDismissRequest]; with none they do nothing.
+ */
+@Composable
+fun Dialog(
+    visible: Boolean,
+    title: String,
+    onDismissRequest: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val reducedMotion = NhaTheme.reducedMotion
     val enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(NhaDuration.durationBase, easing = NhaEasing.easeOut))
     val exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(NhaDuration.durationExit, easing = NhaEasing.easeIn))
     val overlay = NhaTheme.colors.overlay
-    val cancellable = dismiss != null
+    val cancellable = onDismissRequest != null
 
     UnstyledDialog(
         visible = visible,
-        onDismissRequest = { dismiss?.onClick() },
+        onDismissRequest = { onDismissRequest?.invoke() },
         properties = DialogProperties(dismissOnBackPress = cancellable, dismissOnClickOutside = cancellable),
         overlay = { Scrim(scrimColor = overlay, enter = enter, exit = exit) },
     ) {
@@ -94,7 +113,7 @@ fun Dialog(
         NavigationEventHandler(
             state = rememberNavigationEventState(NavigationEventInfo.None),
             isBackEnabled = visible,
-            onBackCompleted = { dismiss?.onClick() },
+            onBackCompleted = { onDismissRequest?.invoke() },
         )
         Box(
             modifier =
@@ -105,7 +124,7 @@ fun Dialog(
             contentAlignment = Alignment.Center,
         ) {
             DialogPanel(paneTitle = title, enter = enter, exit = exit, modifier = modifier) {
-                DialogSurface(title = title, text = text, confirm = confirm, dismiss = dismiss, destructive = destructive)
+                DialogSurface(title = title, content = content)
             }
         }
     }
@@ -115,7 +134,6 @@ fun Dialog(
  * The dialog as drawn, without its behaviour: the raised surface with the large radius and floating
  * shadow, the title, the text and the buttons. [Dialog] uses it; the catalogue draws it in place.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DialogSurface(
     title: String,
@@ -124,6 +142,18 @@ internal fun DialogSurface(
     modifier: Modifier = Modifier,
     dismiss: DialogAction? = null,
     destructive: Boolean = false,
+) {
+    DialogSurface(title = title, modifier = modifier) {
+        DialogBody(text = text, confirm = confirm, dismiss = dismiss, destructive = destructive)
+    }
+}
+
+/** The raised surface with the large radius and floating shadow, the title, and the [content] under it. */
+@Composable
+private fun DialogSurface(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = NhaTheme.colors
     val shape = RoundedCornerShape(NhaRadius.xl)
@@ -142,26 +172,49 @@ internal fun DialogSurface(
             color = colors.foreground,
             modifier = Modifier.padding(bottom = NhaSpacing.space2).semantics { heading() },
         )
-        Text(
-            text = text,
-            style = NhaTheme.typography.body,
-            color = colors.mutedForeground,
-            modifier = Modifier.padding(bottom = NhaSpacing.space5),
-        )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2, Alignment.End),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-        ) {
-            if (dismiss != null) {
-                Button(text = dismiss.label, onClick = dismiss.onClick, variant = ButtonVariant.Ghost)
-            }
-            Button(
-                text = confirm.label,
-                onClick = confirm.onClick,
-                variant = if (destructive) ButtonVariant.Danger else ButtonVariant.Primary,
-            )
+        content()
+    }
+}
+
+/** A plain dialog's line of [text] and its buttons. */
+@Composable
+private fun DialogBody(
+    text: String,
+    confirm: DialogAction,
+    dismiss: DialogAction?,
+    destructive: Boolean,
+) {
+    Text(
+        text = text,
+        style = NhaTheme.typography.body,
+        color = NhaTheme.colors.mutedForeground,
+        modifier = Modifier.padding(bottom = NhaSpacing.space5),
+    )
+    DialogButtons {
+        if (dismiss != null) {
+            Button(text = dismiss.label, onClick = dismiss.onClick, variant = ButtonVariant.Ghost)
         }
+        Button(
+            text = confirm.label,
+            onClick = confirm.onClick,
+            variant = if (destructive) ButtonVariant.Danger else ButtonVariant.Primary,
+        )
+    }
+}
+
+/**
+ * A dialog's buttons at its end, right-aligned, which wrap below each other when the text is large: the
+ * dismissing ghost button first, then the main one.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun DialogButtons(buttons: @Composable () -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+    ) {
+        buttons()
     }
 }
 

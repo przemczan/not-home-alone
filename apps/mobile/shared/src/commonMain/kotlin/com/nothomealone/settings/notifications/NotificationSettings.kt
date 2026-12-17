@@ -4,12 +4,14 @@ import kotlinx.datetime.LocalTime
 
 /**
  * The member's own notification settings (docs/notifications/spec.md#settings-and-quiet-hours): their
- * [timeZone], which quiet hours follow, their [quietHours], and in-app and push for each type they may
- * receive now, in the server's order. They belong to the member, not to this phone.
+ * [timeZone], which quiet hours follow, their [quietHours], whether email can be sent to them, and in-app,
+ * push and email for each type they may receive now, in the server's order. They belong to the member, not
+ * to this phone.
  */
 data class NotificationSettings(
     val timeZone: String,
     val quietHours: QuietHours,
+    val emailAvailability: EmailAvailability,
     val types: List<NotificationTypeSetting>,
 )
 
@@ -34,7 +36,22 @@ data class NotificationTypeSetting(
     val labelKey: String,
     val inApp: Boolean,
     val push: Boolean,
+    /** Off until the member turns it on (notifications 0009). */
+    val email: Boolean,
+    /** False for chat's types, which are never emailed: no switch shows. */
+    val emailOffered: Boolean,
 )
+
+/** Whether notifications can be emailed to the member now, and why not. */
+enum class EmailAvailability {
+    Available,
+
+    /** No mail server is set up on this server. */
+    EmailNotSet,
+
+    /** The member has no confirmed email address (accounts-and-access 0027). */
+    NoConfirmedEmail,
+}
 
 /** The types of one module, or the platform's admin alerts when [moduleKey] is null. */
 data class NotificationTypeGroup(

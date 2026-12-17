@@ -30,7 +30,7 @@ class FakeNotificationSettingsRepository(
     initial: NotificationSettings,
 ) : NotificationSettingsRepository {
     val state = MutableStateFlow<LoadState<NotificationSettings>>(LoadState.Content(initial, LOADED_AT))
-    val typeSaves = mutableListOf<Triple<String, Boolean, Boolean>>()
+    val typeSaves = mutableListOf<TypeSave>()
     val quietHoursSaves = mutableListOf<QuietHours>()
     var failure: Exception? = null
     var gate: CompletableDeferred<Unit>? = null
@@ -47,11 +47,12 @@ class FakeNotificationSettingsRepository(
         type: String,
         inApp: Boolean,
         push: Boolean,
+        email: Boolean,
     ) {
         gate?.await()
         failure?.let { throw it }
-        typeSaves += Triple(type, inApp, push)
-        val types = current.types.map { if (it.type == type) it.copy(inApp = inApp, push = push) else it }
+        typeSaves += TypeSave(type, inApp, push, email)
+        val types = current.types.map { if (it.type == type) it.copy(inApp = inApp, push = push, email = email) else it }
         state.value = LoadState.Content(current.copy(types = types), LOADED_AT)
     }
 
@@ -61,6 +62,13 @@ class FakeNotificationSettingsRepository(
         quietHoursSaves += quietHours
         state.value = LoadState.Content(current.copy(quietHours = quietHours), LOADED_AT)
     }
+
+    data class TypeSave(
+        val type: String,
+        val inApp: Boolean,
+        val push: Boolean,
+        val email: Boolean,
+    )
 
     private companion object {
         val LOADED_AT: Instant = Instant.parse("2026-12-16T08:00:00Z")
@@ -91,7 +99,10 @@ class NotificationSettingsViewModelTest {
     private fun NotificationSettingsViewModel.type(type: String): NotificationTypeSetting =
         assertIs<LoadState.Content<NotificationSettings>>(uiState.value.settings).data.types.single { it.type == type }
 
-    private fun problem(type: String) = ApiProblemException(ApiProblem(type = type, title = "Refused", status = 400), Headers.Empty)
+    private fun problem(
+        type: String,
+        status: Int = 400,
+    ) = ApiProblemException(ApiProblem(type = type, title = "Refused", status = status), Headers.Empty)
 
     @Test
     fun aSwitchShowsAtOnceAndSaves() =
@@ -105,7 +116,7 @@ class NotificationSettingsViewModelTest {
             assertFalse(model.type("chat.room-message").push)
             assertTrue(model.type("chat.room-message").inApp)
             gate.complete(Unit)
-            assertEquals(listOf(Triple("chat.room-message", true, false)), repository.typeSaves)
+            assertEquals(listOf(FakeNotificationSettingsRepository.TypeSave("chat.room-message", true, false, false)), repository.typeSaves)
             assertFalse(model.type("chat.room-message").push)
         }
 
@@ -140,6 +151,73 @@ class NotificationSettingsViewModelTest {
                 assertEquals(NotificationSettingsNotice.TypeSaveFailed, awaitItem())
             }
             assertTrue(model.type("tasks.task-given").push)
+            assertEquals(1, repository.refreshes)
+        }
+
+    @Test
+    fun theEmailSwitchShowsAtOnceAndSaves() =
+        runTest {
+            val model = model()
+            val gate = CompletableDeferred<Unit>()
+            repository.gate = gate
+
+            model.onEmailChange(model.type("tasks.task-given"), true)
+
+            assertTrue(model.type("tasks.task-given").email)
+            gate.complete(Unit)
+            assertEquals(listOf(FakeNotificationSettingsRepository.TypeSave("tasks.task-given", true, true, true)), repository.typeSaves)
+            assertTrue(model.type("tasks.task-given").email)
+        }
+
+    @Test
+    fun theEmailSwitchGoesBackWhenItsSaveFails() =
+        runTest {
+            val model = model()
+            val gate = CompletableDeferred<Unit>()
+            repository.gate = gate
+            repository.failure = IllegalStateException("offline")
+
+            model.notices.test {
+                model.onEmailChange(model.type("backup-failed"), false)
+                assertFalse(model.type("backup-failed").email)
+
+                gate.complete(Unit)
+
+                assertEquals(NotificationSettingsNotice.TypeSaveFailed, awaitItem())
+                assertTrue(model.type("backup-failed").email)
+            }
+            assertEquals(0, repository.refreshes)
+        }
+
+    @Test
+    fun inAppAndPushKeepTheEmailChoice() =
+        runTest {
+            val model = model()
+
+            model.onInAppChange(model.type("backup-failed"), false)
+            model.onPushChange(model.type("backup-failed"), false)
+
+            assertEquals(
+                listOf(
+                    FakeNotificationSettingsRepository.TypeSave("backup-failed", inApp = false, push = true, email = true),
+                    FakeNotificationSettingsRepository.TypeSave("backup-failed", inApp = false, push = false, email = true),
+                ),
+                repository.typeSaves,
+            )
+            assertTrue(model.type("backup-failed").email)
+        }
+
+    @Test
+    fun emailThatCanNotBeTurnedOnNowSaysSoAndLoadsTheSettingsAgain() =
+        runTest {
+            val model = model()
+            repository.failure = problem("/problems/notification-email-unavailable", status = 409)
+
+            model.notices.test {
+                model.onEmailChange(model.type("tasks.task-given"), true)
+                assertEquals(NotificationSettingsNotice.TypeEmailUnavailable, awaitItem())
+            }
+            assertFalse(model.type("tasks.task-given").email)
             assertEquals(1, repository.refreshes)
         }
 

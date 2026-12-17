@@ -32,21 +32,25 @@ class ApiNotificationSettingsRepositoryTest {
     private fun settingsJson(
         quietHours: String = """{"enabled":true,"from":"22:00","to":"07:00"}""",
         roomMessagePush: Boolean = false,
+        emailAvailability: String = "available",
     ) = """
-        {"timeZone":"Europe/Warsaw","quietHours":$quietHours,"emailAvailability":"available","types":[
-          {"type":"backup-failed","moduleKey":null,"namespace":"notifications","labelKey":"types.backup-failed","inApp":true,"push":true,"email":false,"emailOffered":true},
+        {"timeZone":"Europe/Warsaw","quietHours":$quietHours,"emailAvailability":"$emailAvailability","types":[
+          {"type":"backup-failed","moduleKey":null,"namespace":"notifications","labelKey":"types.backup-failed","inApp":true,"push":true,"email":true,"emailOffered":true},
           {"type":"chat.room-message","moduleKey":"chat","namespace":"chat",
            "labelKey":"notifications.roomMessage.settingsLabel","inApp":true,"push":$roomMessagePush,"email":false,"emailOffered":false}
         ]}
         """.trimIndent()
 
-    private suspend fun TestScope.repository(fixture: SignedInFixture): ApiNotificationSettingsRepository {
+    private suspend fun TestScope.repository(
+        fixture: SignedInFixture,
+        emailAvailability: String = "available",
+    ): ApiNotificationSettingsRepository {
         var loads = 0
         fixture.handler = { request ->
             when ("${request.method.value} ${request.url.encodedPath}") {
                 "GET /api/v1/account/notification-settings" -> {
                     loads++
-                    respond(settingsJson(), headers = fixture.jsonHeaders)
+                    respond(settingsJson(emailAvailability = emailAvailability), headers = fixture.jsonHeaders)
                 }
 
                 "PUT /api/v1/account/notification-settings/types/chat.room-message" -> {
@@ -80,9 +84,19 @@ class ApiNotificationSettingsRepositoryTest {
                 val settings = assertIs<LoadState.Content<NotificationSettings>>(awaitItem()).data
                 assertEquals("Europe/Warsaw", settings.timeZone)
                 assertEquals(QuietHours(enabled = true, from = LocalTime(22, 0), to = LocalTime(7, 0)), settings.quietHours)
+                assertEquals(EmailAvailability.Available, settings.emailAvailability)
                 assertEquals(
                     listOf(
-                        NotificationTypeSetting("backup-failed", null, "notifications", "types.backup-failed", inApp = true, push = true),
+                        NotificationTypeSetting(
+                            "backup-failed",
+                            null,
+                            "notifications",
+                            "types.backup-failed",
+                            inApp = true,
+                            push = true,
+                            email = true,
+                            emailOffered = true,
+                        ),
                         NotificationTypeSetting(
                             "chat.room-message",
                             "chat",
@@ -90,10 +104,28 @@ class ApiNotificationSettingsRepositoryTest {
                             "notifications.roomMessage.settingsLabel",
                             inApp = true,
                             push = false,
+                            email = false,
+                            emailOffered = false,
                         ),
                     ),
                     settings.types,
                 )
+            }
+        }
+
+    @Test
+    fun eachReasonEmailCanNotBeSentIsMapped() =
+        runTest {
+            mapOf(
+                "email-not-set" to EmailAvailability.EmailNotSet,
+                "no-confirmed-email" to EmailAvailability.NoConfirmedEmail,
+            ).forEach { (sent, expected) ->
+                val repository = repository(SignedInFixture(backgroundScope, directory), emailAvailability = sent)
+
+                repository.settings.test {
+                    skipItems(1)
+                    assertEquals(expected, assertIs<LoadState.Content<NotificationSettings>>(awaitItem()).data.emailAvailability)
+                }
             }
         }
 
@@ -105,13 +137,13 @@ class ApiNotificationSettingsRepositoryTest {
 
             repository.settings.test {
                 skipItems(2)
-                repository.setType("chat.room-message", inApp = true, push = true)
+                repository.setType("chat.room-message", inApp = true, push = true, email = false)
 
                 val settings = assertIs<LoadState.Content<NotificationSettings>>(awaitItem()).data
                 assertEquals(true, settings.types.single { it.type == "chat.room-message" }.push)
             }
             val put = fixture.requests.single { it.method == "PUT" }
-            assertEquals(Json.parseToJsonElement("""{"inApp":true,"push":true}"""), Json.parseToJsonElement(put.body))
+            assertEquals(Json.parseToJsonElement("""{"inApp":true,"push":true,"email":false}"""), Json.parseToJsonElement(put.body))
             assertEquals(1, fixture.requests.count { it.method == "GET" })
         }
 

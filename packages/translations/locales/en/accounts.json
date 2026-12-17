@@ -723,7 +723,7 @@
     "mobile": {
       "changePhoto": "Change photo",
       "languageForNotifications": "{{language}} · also for notifications",
-      "emailReadOnly": "Your email changes on the web, as it asks for your password.",
+      "emailOnWeb": "Change it, or use a linked account's email, on the web",
       "openOnWeb": "Open on the web",
       "saved": "Profile saved",
       "saveFailed": "The profile couldn't be saved. Try again.",
@@ -1065,6 +1065,8 @@
       "typeSaveFailed": "The setting couldn't be saved. Try again.",
       "typeInApp": "{{type}}, in the app",
       "typePush": "{{type}}, push",
+      "typeEmail": "{{type}}, email",
+      "typeEmailUnavailable": "Email can't be turned on now. Your settings were loaded again.",
       "sessionsIntro": "Every device you're signed in on. End a session you don't recognise, or one on a device you no longer use: that device is signed out at once.",
       "appOnDevice": "NotHomeAlone app on {{device}}",
       "systemSignedIn": "{{system}} · signed in {{date}}",

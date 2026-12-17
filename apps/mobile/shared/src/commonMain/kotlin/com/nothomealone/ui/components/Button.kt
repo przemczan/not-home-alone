@@ -74,7 +74,8 @@ enum class ButtonVariant {
  * A button with a text label, an optional [leadingIcon] and an optional [trailingIcon] (such as the
  * external-link arrow of a button that leaves the app), on Unstyled Button: at least 48 dp high,
  * a 16 sp medium label that wraps and grows with the font scale. While not [enabled] it draws the
- * disabled look and screen readers announce it as disabled.
+ * disabled look and screen readers announce it as disabled. While [loading] it is disabled too, with a
+ * spinner before its label, such as while what it sent is on its way.
  */
 @Composable
 fun Button(
@@ -87,20 +88,22 @@ fun Button(
     trailingIcon: DrawableResource? = null,
     /** A brand's logo in its own colours before the label, such as Google's "G"; never tinted. */
     leadingLogo: DrawableResource? = null,
+    loading: Boolean = false,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val shape = RoundedCornerShape(NhaRadius.md)
-    val look = buttonLook(variant, enabled, pressed, colors)
+    val active = enabled && !loading
+    val look = buttonLook(variant, active, pressed, colors)
     val ghost = variant == ButtonVariant.Ghost || variant == ButtonVariant.DangerGhost
     val horizontalPadding = if (ghost) NhaSpacing.space3Point5 else NhaSpacing.space5
-    val shadowed = enabled && variant == ButtonVariant.Secondary
+    val shadowed = active && variant == ButtonVariant.Secondary
     val shadows = if (shadowed) NhaTheme.shadows.xs else emptyList()
 
     UnstyledButton(
         onClick = onClick,
-        enabled = enabled,
+        enabled = active,
         role = Role.Button,
         interactionSource = interactionSource,
         contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = NhaSpacing.space2),
@@ -121,7 +124,10 @@ fun Button(
             if (leadingLogo != null) {
                 Image(painter = painterResource(leadingLogo), contentDescription = null, modifier = Modifier.size(NhaSpacing.space5))
             }
-            if (leadingIcon != null) {
+            if (loading) {
+                // Says "Loading" with the label, so screen readers hear why it waits.
+                Spinner()
+            } else if (leadingIcon != null) {
                 Icon(icon = leadingIcon, contentDescription = null, size = NhaSpacing.space5, tint = look.content)
             }
             Text(

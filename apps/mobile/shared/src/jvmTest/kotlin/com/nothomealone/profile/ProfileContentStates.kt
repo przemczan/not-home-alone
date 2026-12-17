@@ -13,6 +13,8 @@ internal object ProfileContentStates {
             colour = "teal",
             avatarUrl = null,
             email = "anna@nowak.family",
+            pendingEmail = null,
+            emailConfirmationAvailable = true,
             language = "en",
             timeZone = "Europe/Warsaw",
             familyTimeZone = "Europe/Warsaw",
@@ -27,12 +29,20 @@ internal object ProfileContentStates {
             colour = "pink",
             avatarUrl = null,
             email = null,
+            pendingEmail = null,
+            emailConfirmationAvailable = true,
             language = null,
             timeZone = null,
             familyTimeZone = "Europe/Warsaw",
             birthday = null,
             role = MemberRole.Child,
         )
+
+    /** Anna changing her email to one not confirmed yet, before its first link. */
+    val annaPending = anna.copy(pendingEmail = PendingEmail("anna.nowak@example.com", linkExpiresAt = null))
+
+    /** Anna with a link to the new address sent, which works until the next evening. */
+    val annaLinkSent = anna.copy(pendingEmail = PendingEmail("anna.nowak@example.com", Instant.parse("2026-12-16T20:10:00Z")))
 
     fun loaded(
         profile: Profile,
