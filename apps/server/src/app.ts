@@ -80,6 +80,11 @@ import { createDownloadHandlers } from "./platform/storage/download-handlers.ts"
 import { FamilySettings } from "./platform/family-settings.ts";
 import { createFamilySettingsHandlers } from "./platform/family-settings-routes.ts";
 import { dataPaths } from "./platform/paths.ts";
+import {
+  createEmailPlatform,
+  createEmailSettingsHandlers,
+  type MailSender,
+} from "./platform/email/index.ts";
 import { FileSettings } from "./platform/storage/file-settings.ts";
 import { createFileSettingsHandlers } from "./platform/storage/file-settings-routes.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
@@ -196,6 +201,8 @@ export interface AppDependencies {
   readonly allowedAppRedirectUris?: readonly string[];
   /** web-push's, reaching the push services, by default; tests pass a fake, which reaches none. */
   readonly pushSender?: PushSender;
+  /** SMTP through the mail server set in Settings › Email by default; tests pass a fake. */
+  readonly mailSender?: MailSender;
   /**
    * Resolves the mobile app's push endpoints to check their addresses: the system's by default;
    * tests pass a fake, which reaches no DNS server.
@@ -259,6 +266,17 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     workFolder: dataPaths(config.dataDir).mediaWork,
     logger: deps.logger,
   });
+  const email = createEmailPlatform({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    clock,
+    secretKey: deps.secretKey,
+    origin,
+    familyName: () => familySettings.current().name,
+    defaultLanguage: config.defaultLanguage,
+    logger: deps.logger,
+    ...(deps.mailSender === undefined ? {} : { sender: deps.mailSender }),
+  });
   const familyTimeZoneIn = (tx: Db): string =>
     new FamilySettings({ db: tx, familyId: deps.familyId }).current().timeZone;
   const platform: ModulePlatform = {
@@ -284,6 +302,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         startedNotifications().modulePort.markRead(reading);
       },
     },
+    email: { sender: email.sender, layout: email.layout },
     reminders: {
       replaceForItem: (tx, replacement) => {
         startedNotifications().reminders.replaceForItem(tx, replacement);
@@ -333,19 +352,21 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ...(deps.pushResolver === undefined ? {} : { resolver: deps.pushResolver }),
     logger: deps.logger,
   });
+  // Accounts is built below; the members are read only at delivery or a request.
+  const recipients = accountRecipients(
+    () => accounts.listMembers,
+    deps.familyId,
+    config.defaultLanguage,
+    () => familySettings.current().timeZone,
+  );
   notifications = createNotificationsPlatform({
     db: deps.db.db,
     familyId: deps.familyId,
     clock,
     registry: modules.registry,
     moduleAccess,
-    // Accounts is built next and the stream once the app has its hooks; both run only at delivery.
-    recipients: accountRecipients(
-      () => accounts.listMembers,
-      deps.familyId,
-      config.defaultLanguage,
-      () => familySettings.current().timeZone,
-    ),
+    // The stream is built once the app has its hooks; it runs only at delivery.
+    recipients,
     publishChanged: (memberIds) => {
       if (eventStream === undefined) throw new Error("A live event was published before start");
       eventStream.publishPlatform(
@@ -579,6 +600,15 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         auditLog,
         registry: modules.registry,
         db: deps.db.db,
+      }),
+      ...createEmailSettingsHandlers({
+        emailSettings: email.settings,
+        sender: email.sender,
+        layout: email.layout,
+        languageOf: (memberId) =>
+          recipients.find([memberId])[0]?.language ?? config.defaultLanguage,
+        auditLog,
+        clock,
       }),
       ...createBackupsHandlers({
         backups,

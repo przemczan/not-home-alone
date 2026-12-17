@@ -11597,6 +11597,431 @@
         }
       }
     },
+    "/api/v1/settings/email": {
+      "get": {
+        "operationId": "getEmailSettings",
+        "description": "Answers the mail server the instance sends email through, never its password. Admins only.",
+        "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "The instance's email settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mailServer": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "host": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 253,
+                              "pattern": "^[^\\s/:@]+$",
+                              "description": "The mail server's host name or address, such as `smtp.example.com`."
+                            },
+                            "port": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 65535,
+                              "description": "The mail server's port, such as 587."
+                            },
+                            "security": {
+                              "type": "string",
+                              "enum": ["tls", "starttls", "none"],
+                              "description": "How the connection is secured: `tls` from the start, `starttls` upgraded after connecting, or `none`."
+                            },
+                            "username": {
+                              "anyOf": [
+                                { "type": "string", "minLength": 1, "maxLength": 320 },
+                                { "type": "null" }
+                              ],
+                              "description": "The username the server signs in to the mail server with; null to send unsigned."
+                            },
+                            "senderAddress": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The address emails are sent from."
+                            },
+                            "senderName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100,
+                                  "pattern": "^[^\\r\\n]*$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "The name emails are sent under, such as `The Smiths`; null for the address alone."
+                            },
+                            "passwordSet": {
+                              "type": "boolean",
+                              "description": "Whether a password is saved; the password itself is never answered."
+                            }
+                          },
+                          "required": [
+                            "host",
+                            "port",
+                            "security",
+                            "username",
+                            "senderAddress",
+                            "senderName",
+                            "passwordSet"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The mail server the instance sends email through."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The mail server; null while email is off, as it is until an admin sets one."
+                    }
+                  },
+                  "required": ["mailServer"],
+                  "additionalProperties": false,
+                  "description": "The instance's email settings."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "changeEmailSettings",
+        "description": "Sets the mail server, or turns email off with `mailServer: null`; the next email uses it, with no restart. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The new email settings.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mailServer": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "host": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 253,
+                            "pattern": "^[^\\s/:@]+$",
+                            "description": "The mail server's host name or address, such as `smtp.example.com`."
+                          },
+                          "port": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 65535,
+                            "description": "The mail server's port, such as 587."
+                          },
+                          "security": {
+                            "type": "string",
+                            "enum": ["tls", "starttls", "none"],
+                            "description": "How the connection is secured: `tls` from the start, `starttls` upgraded after connecting, or `none`."
+                          },
+                          "username": {
+                            "anyOf": [
+                              { "type": "string", "minLength": 1, "maxLength": 320 },
+                              { "type": "null" }
+                            ],
+                            "description": "The username the server signs in to the mail server with; null to send unsigned."
+                          },
+                          "senderAddress": {
+                            "type": "string",
+                            "maxLength": 254,
+                            "format": "email",
+                            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                            "description": "The address emails are sent from."
+                          },
+                          "senderName": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100,
+                                "pattern": "^[^\\r\\n]*$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The name emails are sent under, such as `The Smiths`; null for the address alone."
+                          },
+                          "password": {
+                            "description": "The mail server's password: left out to keep the saved one, null to clear it.",
+                            "anyOf": [
+                              { "type": "string", "minLength": 1, "maxLength": 1024 },
+                              { "type": "null" }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "host",
+                          "port",
+                          "security",
+                          "username",
+                          "senderAddress",
+                          "senderName"
+                        ],
+                        "additionalProperties": false,
+                        "description": "The mail server to send email through."
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The mail server to send through; null turns email off and forgets the password."
+                  }
+                },
+                "required": ["mailServer"],
+                "additionalProperties": false,
+                "description": "The new email settings."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The email settings as they are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mailServer": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "host": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 253,
+                              "pattern": "^[^\\s/:@]+$",
+                              "description": "The mail server's host name or address, such as `smtp.example.com`."
+                            },
+                            "port": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 65535,
+                              "description": "The mail server's port, such as 587."
+                            },
+                            "security": {
+                              "type": "string",
+                              "enum": ["tls", "starttls", "none"],
+                              "description": "How the connection is secured: `tls` from the start, `starttls` upgraded after connecting, or `none`."
+                            },
+                            "username": {
+                              "anyOf": [
+                                { "type": "string", "minLength": 1, "maxLength": 320 },
+                                { "type": "null" }
+                              ],
+                              "description": "The username the server signs in to the mail server with; null to send unsigned."
+                            },
+                            "senderAddress": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The address emails are sent from."
+                            },
+                            "senderName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100,
+                                  "pattern": "^[^\\r\\n]*$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "The name emails are sent under, such as `The Smiths`; null for the address alone."
+                            },
+                            "passwordSet": {
+                              "type": "boolean",
+                              "description": "Whether a password is saved; the password itself is never answered."
+                            }
+                          },
+                          "required": [
+                            "host",
+                            "port",
+                            "security",
+                            "username",
+                            "senderAddress",
+                            "senderName",
+                            "passwordSet"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The mail server the instance sends email through."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The mail server; null while email is off, as it is until an admin sets one."
+                    }
+                  },
+                  "required": ["mailServer"],
+                  "additionalProperties": false,
+                  "description": "The email settings as they are now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/email/test": {
+      "post": {
+        "operationId": "sendTestEmail",
+        "description": "Sends a test email to the address, in the caller's language, and answers once the mail server took it; `email-not-set` while email is off, `email-sending-failed` with the reason when it fails. At most 5 a minute per admin. Admins only.",
+        "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The address to send a test email to.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                    "description": "Where the test email goes."
+                  }
+                },
+                "required": ["to"],
+                "additionalProperties": false,
+                "description": "The address to send a test email to."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "The mail server took the test email." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings/backups": {
       "get": {
         "operationId": "getBackups",
@@ -17499,6 +17924,136 @@
                                     "required": ["setting", "before", "after"],
                                     "additionalProperties": false,
                                     "description": "The family's name or time zone changed."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
+                                        "const": "email",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "host": {
+                                            "description": "The mail server's host; null while email is off.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "port": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "The mail server's port; null while email is off."
+                                          },
+                                          "security": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": ["tls", "starttls", "none"]
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "How the connection is secured; null while email is off."
+                                          },
+                                          "username": {
+                                            "description": "The username; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "passwordSet": {
+                                            "type": "boolean",
+                                            "description": "Whether a password is saved; never the password itself."
+                                          },
+                                          "senderAddress": {
+                                            "description": "The address emails are sent from; null while email is off.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "senderName": {
+                                            "description": "The name emails are sent under; null for none.",
+                                            "type": ["string", "null"]
+                                          }
+                                        },
+                                        "required": [
+                                          "host",
+                                          "port",
+                                          "security",
+                                          "username",
+                                          "passwordSet",
+                                          "senderAddress",
+                                          "senderName"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "host": {
+                                            "description": "The mail server's host; null while email is off.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "port": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "The mail server's port; null while email is off."
+                                          },
+                                          "security": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": ["tls", "starttls", "none"]
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "How the connection is secured; null while email is off."
+                                          },
+                                          "username": {
+                                            "description": "The username; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "passwordSet": {
+                                            "type": "boolean",
+                                            "description": "Whether a password is saved; never the password itself."
+                                          },
+                                          "senderAddress": {
+                                            "description": "The address emails are sent from; null while email is off.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "senderName": {
+                                            "description": "The name emails are sent under; null for none.",
+                                            "type": ["string", "null"]
+                                          }
+                                        },
+                                        "required": [
+                                          "host",
+                                          "port",
+                                          "security",
+                                          "username",
+                                          "passwordSet",
+                                          "senderAddress",
+                                          "senderName"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      },
+                                      "passwordChanged": {
+                                        "type": "boolean",
+                                        "description": "Whether a new password was saved, which the values alone can't show."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after", "passwordChanged"],
+                                    "additionalProperties": false
                                   }
                                 ],
                                 "description": "Which settings changed, and their values before and after."
@@ -21526,6 +22081,136 @@
                                     "required": ["setting", "before", "after"],
                                     "additionalProperties": false,
                                     "description": "The family's name or time zone changed."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
+                                        "const": "email",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "host": {
+                                            "description": "The mail server's host; null while email is off.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "port": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "The mail server's port; null while email is off."
+                                          },
+                                          "security": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": ["tls", "starttls", "none"]
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "How the connection is secured; null while email is off."
+                                          },
+                                          "username": {
+                                            "description": "The username; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "passwordSet": {
+                                            "type": "boolean",
+                                            "description": "Whether a password is saved; never the password itself."
+                                          },
+                                          "senderAddress": {
+                                            "description": "The address emails are sent from; null while email is off.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "senderName": {
+                                            "description": "The name emails are sent under; null for none.",
+                                            "type": ["string", "null"]
+                                          }
+                                        },
+                                        "required": [
+                                          "host",
+                                          "port",
+                                          "security",
+                                          "username",
+                                          "passwordSet",
+                                          "senderAddress",
+                                          "senderName"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "host": {
+                                            "description": "The mail server's host; null while email is off.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "port": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "The mail server's port; null while email is off."
+                                          },
+                                          "security": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": ["tls", "starttls", "none"]
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "How the connection is secured; null while email is off."
+                                          },
+                                          "username": {
+                                            "description": "The username; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "passwordSet": {
+                                            "type": "boolean",
+                                            "description": "Whether a password is saved; never the password itself."
+                                          },
+                                          "senderAddress": {
+                                            "description": "The address emails are sent from; null while email is off.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "senderName": {
+                                            "description": "The name emails are sent under; null for none.",
+                                            "type": ["string", "null"]
+                                          }
+                                        },
+                                        "required": [
+                                          "host",
+                                          "port",
+                                          "security",
+                                          "username",
+                                          "passwordSet",
+                                          "senderAddress",
+                                          "senderName"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      },
+                                      "passwordChanged": {
+                                        "type": "boolean",
+                                        "description": "Whether a new password was saved, which the values alone can't show."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after", "passwordChanged"],
+                                    "additionalProperties": false
                                   }
                                 ],
                                 "description": "Which settings changed, and their values before and after."

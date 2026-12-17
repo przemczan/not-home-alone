@@ -4,6 +4,7 @@ import type { Database } from "../../../../platform/database/open.ts";
 import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import { newComment, type TaskComment } from "../../domain/comment.ts";
 import { newSeries, type Series } from "../../domain/series.ts";
@@ -148,6 +149,7 @@ function definitionOn(
       files: storage.files,
       uploads: new UploadClaims(new FakeClock()),
       media: unusedMedia,
+      email: unusedEmail,
       notifications: {
         notify: async () => undefined,
         withdraw: ({ itemId, memberIds }) => {

@@ -183,4 +183,5 @@ domain's spec; this list links there.
 | [**Reward**](decisions/0009-tasks-scope.md) | Something the family defines that a member buys with points. |
 | [**Calendar**](decisions/0005-calendar-module-name.md) | The module for what happens when. Never "Events" as a module name. |
 | [**Event**](../calendar/spec.md) | Something on the calendar. |
+| [**Mail server**](../installation/decisions/0024-smtp-settings.md) | The SMTP server an admin sets in Admin Settings › Email, which NotHomeAlone sends email through. Without one, no email is sent. |
 | [**Live update**](../live-updates/spec.md) | A change that reaches every open screen without a reload. |

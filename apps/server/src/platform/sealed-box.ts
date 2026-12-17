@@ -5,7 +5,13 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } f
  * one can't be opened as another.
  */
 export type SecretKeyPurpose =
-  "totp-secret" | "enrolment" | "recovery-code" | "sso-client-secret" | "sso-flow" | "vapid";
+  | "totp-secret"
+  | "enrolment"
+  | "recovery-code"
+  | "sso-client-secret"
+  | "sso-flow"
+  | "vapid"
+  | "smtp-password";
 
 const KEY_BYTES = 32;
 const IV_BYTES = 12;

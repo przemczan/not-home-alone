@@ -6,6 +6,7 @@ const sections = [
   { value: "modules", path: "/settings/modules", labelKey: "settings.sections.modules" },
   { value: "family", path: "/settings/family", labelKey: "settings.sections.family" },
   { value: "files", path: "/settings/files", labelKey: "settings.sections.files" },
+  { value: "email", path: "/settings/email", labelKey: "settings.sections.email" },
   { value: "backups", path: "/settings/backups", labelKey: "settings.sections.backups" },
   { value: "updates", path: "/settings/updates", labelKey: "settings.sections.updates" },
   { value: "sign-in", path: "/settings/sign-in", labelKey: "settings.sections.signIn" },

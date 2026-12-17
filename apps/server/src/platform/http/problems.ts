@@ -76,6 +76,8 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.appSignInRedirectInvalid]: "The app link is not allowed",
   [problemTypes.appSignInCodeInvalid]: "The sign-in code is not valid",
   [problemTypes.secondFactorRequired]: "Sign in in the browser to confirm with a second factor",
+  [problemTypes.emailNotSet]: "Email is off: no mail server is set",
+  [problemTypes.emailSendingFailed]: "The mail server didn't take the email",
 };
 
 export interface ProblemDetails {

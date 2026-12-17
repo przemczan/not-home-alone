@@ -5,6 +5,7 @@ import type {
 } from "@nothomealone/contracts";
 import type { Clock } from "../clock.ts";
 import type { Database, Db } from "../database/open.ts";
+import type { Email } from "../email/index.ts";
 import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
 import type { LiveEvents } from "../live-updates/live-events.ts";
 import type { ModuleMedia } from "../media/module-media.ts";
@@ -326,6 +327,11 @@ export interface ModulePlatform {
   readonly media: ModuleMedia;
   /** Sends the module's notifications, and withdraws them when their item goes. */
   readonly notifications: ModuleNotifications;
+  /**
+   * Sends an email in the shared layout, only while an admin has set a mail server
+   * (docs/architecture/decisions/0020-email.md).
+   */
+  readonly email: Email;
   /** Stores and removes the module's reminders, in the transaction of the change they follow. */
   readonly reminders: ModuleReminders;
   /** Reads the time zones a module's wall-clock dates are in. */

@@ -86,6 +86,7 @@
       "modules": "Moduły",
       "family": "Rodzina",
       "files": "Pliki",
+      "email": "E-mail",
       "backups": "Kopie zapasowe",
       "updates": "Aktualizacje",
       "signIn": "Logowanie",
@@ -172,6 +173,86 @@
         "empty": "Nie ma jeszcze plików",
         "unknownMember": "Nieznana osoba",
         "loadFailed": "Nie udało się wczytać zajętego miejsca."
+      }
+    },
+    "email": {
+      "group": "Serwer poczty",
+      "intro": "Ustaw serwer poczty, przez który NotHomeAlone wysyła e-maile, np. serwer SMTP Twojego dostawcy poczty. Kolejny e-mail użyje go bez ponownego uruchamiania.",
+      "on": "E-mail jest włączony: NotHomeAlone wysyła e-maile przez ten serwer poczty.",
+      "off": "E-mail jest wyłączony. Skonfiguruj serwer poczty, aby go włączyć.",
+      "host": {
+        "label": "Host",
+        "hint": "Nazwa hosta lub adres serwera poczty, np. smtp.example.com.",
+        "required": "Wpisz nazwę hosta lub adres serwera poczty.",
+        "invalid": "Wpisz samą nazwę hosta lub adres, bez https://, portu i ścieżki."
+      },
+      "port": {
+        "label": "Port",
+        "invalid": "Wpisz port od 1 do 65535."
+      },
+      "security": {
+        "label": "Zabezpieczenie",
+        "options": {
+          "tls": "TLS",
+          "starttls": "STARTTLS",
+          "none": "Brak"
+        },
+        "hints": {
+          "tls": "Szyfrowane od początku, zwykle port 465.",
+          "starttls": "Szyfrowane po połączeniu, zwykle port 587.",
+          "none": "Bez szyfrowania: tylko dla serwera poczty w sieci domowej."
+        }
+      },
+      "username": {
+        "label": "Nazwa użytkownika",
+        "hint": "Zostaw puste, jeśli serwer poczty nie wymaga logowania."
+      },
+      "password": {
+        "label": "Hasło",
+        "hint": "Hasło, którym serwer loguje się do serwera poczty.",
+        "saved": "Zapisane — wpisz, aby zmienić",
+        "savedHint": "Zostaw puste, aby zachować zapisane hasło.",
+        "clearedHint": "Zapisane hasło zostanie usunięte po zapisaniu.",
+        "clear": "Usuń hasło",
+        "keep": "Zachowaj zapisane hasło"
+      },
+      "senderAddress": {
+        "label": "Adres nadawcy",
+        "hint": "Adres, z którego przychodzą e-maile.",
+        "invalid": "Wpisz adres e-mail, np. rodzina@example.com."
+      },
+      "senderName": {
+        "label": "Nazwa nadawcy",
+        "hint": "Nazwa, pod którą przychodzą e-maile, np. Kowalscy."
+      },
+      "saved": "Zapisano ustawienia e-maila.",
+      "loadFailed": "Nie udało się wczytać ustawień e-maila.",
+      "forbidden": "Tylko administrator może zmieniać ustawienia e-maila.",
+      "confirmNeeded": "Potwierdź hasło, aby zmienić ustawienia e-maila.",
+      "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie.",
+      "turnOff": {
+        "button": "Wyłącz e-mail",
+        "title": "Wyłączyć e-mail?",
+        "body": "Serwer przestanie wysyłać e-maile i zapomni hasło do serwera poczty.",
+        "confirm": "Wyłącz",
+        "cancel": "Anuluj",
+        "close": "Zamknij",
+        "done": "Wyłączono e-mail."
+      },
+      "test": {
+        "title": "Testowy e-mail",
+        "intro": "Wyślij testowy e-mail przez zapisany serwer poczty, aby sprawdzić, czy działa.",
+        "to": "Wyślij do",
+        "send": "Wyślij testowy e-mail",
+        "needsMailServer": "Najpierw zapisz serwer poczty.",
+        "invalidAddress": "Wpisz adres e-mail, np. ty@example.com.",
+        "sent": "Wysłano testowy e-mail na adres {{to}}.",
+        "notSet": "E-mail jest wyłączony. Najpierw zapisz serwer poczty.",
+        "connectionFailed": "Nie udało się połączyć z serwerem poczty. Sprawdź host, port i zabezpieczenie.",
+        "authenticationFailed": "Serwer poczty odrzucił logowanie. Sprawdź nazwę użytkownika i hasło.",
+        "rejected": "Serwer poczty odrzucił e-mail. Sprawdź adres nadawcy i adres odbiorcy.",
+        "failed": "Nie wysłano testowego e-maila. Spróbuj ponownie.",
+        "rateLimited": "Za dużo testowych e-maili. Odczekaj minutę i spróbuj ponownie."
       }
     },
     "backups": {

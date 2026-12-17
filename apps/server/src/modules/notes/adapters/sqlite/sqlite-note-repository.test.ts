@@ -4,6 +4,7 @@ import type { Database } from "../../../../platform/database/open.ts";
 import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import { newChecklistItem, tick, type ChecklistItem } from "../../domain/checklist-item.ts";
 import { archived, filedIn, pinned, unfiled } from "../../domain/filing.ts";
@@ -152,6 +153,7 @@ async function definitionOn(opened: Database): Promise<ModuleDefinition> {
     files: storage.files,
     uploads: new UploadClaims(new FakeClock()),
     media: unusedMedia,
+    email: unusedEmail,
     notifications: {
       notify: async () => undefined,
       withdraw: () => undefined,

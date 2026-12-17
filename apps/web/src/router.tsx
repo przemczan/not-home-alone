@@ -30,6 +30,7 @@ import { validateTabSearch } from "./surfaces/members/paths.ts";
 import { NotificationsPage } from "./surfaces/notifications/notifications-page.tsx";
 import { AuditLogSettingsPage } from "./surfaces/settings/audit-log-settings-page.tsx";
 import { BackupsSettingsPage } from "./surfaces/settings/backups-settings-page.tsx";
+import { EmailSettingsPage } from "./surfaces/settings/email-settings-page.tsx";
 import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx";
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
 import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
@@ -111,6 +112,11 @@ function createRouteTree(
     getParentRoute: () => rootRoute,
     path: "/settings/files",
     component: () => <FilesSettingsPage surfaces={surfaces} />,
+  });
+  const emailSettingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/email",
+    component: EmailSettingsPage,
   });
   const backupsSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -195,6 +201,7 @@ function createRouteTree(
     modulesSettingsRoute,
     familySettingsRoute,
     filesSettingsRoute,
+    emailSettingsRoute,
     backupsSettingsRoute,
     updatesSettingsRoute,
     signInSettingsRoute,

@@ -1,0 +1,11 @@
+{
+  "layout": {
+    "sentFrom": "Sent by NotHomeAlone at {{address}}.",
+    "linkFallback": "If the button doesn't work, copy this link into your browser:"
+  },
+  "test": {
+    "subject": "Test email from NotHomeAlone",
+    "body": "This is a test email. If you can read it, NotHomeAlone can send email through your mail server.",
+    "why": "An admin sent it from Settings › Email."
+  }
+}

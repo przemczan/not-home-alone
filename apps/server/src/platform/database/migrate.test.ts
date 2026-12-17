@@ -97,6 +97,7 @@ describe("migrate", () => {
         "0047_app_sign_in",
         "0048_push_subscription_kind",
         "0049_google_sign_in_nonces",
+        "0050_email_settings",
       ],
       snapshot: undefined,
     });
@@ -212,6 +213,7 @@ describe("migrate", () => {
       "0047_app_sign_in",
       "0048_push_subscription_kind",
       "0049_google_sign_in_nonces",
+      "0050_email_settings",
     ]);
     database.sqlite.close();
   });

@@ -48,6 +48,7 @@ const signedInScreens: readonly Screen[] = [
   { name: "settings-modules", path: () => "/settings/modules" },
   { name: "settings-family", path: () => "/settings/family" },
   { name: "settings-files", path: () => "/settings/files" },
+  { name: "settings-email", path: () => "/settings/email" },
   { name: "settings-backups", path: () => "/settings/backups" },
   { name: "settings-updates", path: () => "/settings/updates" },
   { name: "settings-sign-in", path: () => "/settings/sign-in" },

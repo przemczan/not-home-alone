@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import type { Database } from "../../../../platform/database/open.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import { newItem, type ShoppingItem, tick, untick } from "../../domain/shopping-item.ts";
 import { shoppingListModule } from "../../index.ts";
@@ -456,6 +457,7 @@ describe("deleting the module's data", () => {
       files: storage.files,
       uploads: new UploadClaims(new FakeClock()),
       media: unusedMedia,
+      email: unusedEmail,
       notifications: {
         notify: async () => undefined,
         withdraw: () => undefined,

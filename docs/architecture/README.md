@@ -26,6 +26,7 @@ an API that a future native mobile app can use.
 - [0017-write-once-storage-port.md](decisions/0017-write-once-storage-port.md): files written once, deletions held during a snapshot.
 - [0018-webhooks-and-home-assistant-later.md](decisions/0018-webhooks-and-home-assistant-later.md): three rules keep webhooks and Home Assistant possible later.
 - [0019-memory-baseline.md](decisions/0019-memory-baseline.md): the memory baseline in a 2 GB container, and the 50 MB rule for later parts.
+- [0020-email.md](decisions/0020-email.md): email goes out only when an admin has set a mail server; three uses, one port, one layout.
 - Live updates transport: [live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md).
 
 ## Research

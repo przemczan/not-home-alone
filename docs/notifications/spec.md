@@ -91,7 +91,11 @@ From [0001](decisions/0001-notifications-domain.md):
   ([0008](decisions/0008-mobile-app-push.md)). The server side is built
   ([the mobile app's push](#the-mobile-apps-push)); the app's side and the iOS
   relay are not yet.
-- **No email** now ([chat 0006](../chat/decisions/0006-no-email.md) for chat).
+- **Email** only when an admin has set a mail server, and then only for types a
+  member opted into, never chat
+  ([architecture 0020](../architecture/decisions/0020-email.md),
+  [chat 0006](../chat/decisions/0006-no-email.md)). The notifications by
+  email are built later.
 
 ### In the app
 

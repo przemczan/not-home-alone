@@ -174,9 +174,13 @@ describe("auditEventSchemas", () => {
     ]);
     expect(keysOf(z.toJSONSchema(auditEventSchemas["settings.changed"]))).toContain("days");
     // A renamed member's usernames are ones a member really had, never one someone typed; a linked
-    // SSO sign-in's id names the row, never a set-up link.
+    // SSO sign-in's id names the row, never a set-up link. The email settings' username is the mail
+    // server's account an admin saved, and their password fields only say whether one is set.
     const allowed = new Set([
       "member.profile-changed.username",
+      "settings.changed.username",
+      "settings.changed.passwordSet",
+      "settings.changed.passwordChanged",
       "sso-link.added.linkId",
       "sso-link.removed.linkId",
     ]);

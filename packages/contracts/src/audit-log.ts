@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mailServerSecurities } from "./email-settings.ts";
 import { moduleKeySchema, permissionSchema } from "./modules.ts";
 import { defineRoute } from "./route.ts";
 import { secondFactorKinds, secondFactorMethods } from "./sign-in-methods.ts";
@@ -146,6 +147,24 @@ const familyValuesSchema = z
   })
   .describe("The family's name and time zone.");
 
+const emailValuesSchema = z
+  .strictObject({
+    host: z.string().nullable().describe("The mail server's host; null while email is off."),
+    port: z.number().int().nullable().describe("The mail server's port; null while email is off."),
+    security: z
+      .enum(mailServerSecurities)
+      .nullable()
+      .describe("How the connection is secured; null while email is off."),
+    username: z.string().nullable().describe("The username; null for none."),
+    passwordSet: z.boolean().describe("Whether a password is saved; never the password itself."),
+    senderAddress: z
+      .string()
+      .nullable()
+      .describe("The address emails are sent from; null while email is off."),
+    senderName: z.string().nullable().describe("The name emails are sent under; null for none."),
+  })
+  .describe("The email settings; every value null while email is off.");
+
 const signInLimitsValuesSchema = z
   .strictObject({
     failuresPerMinute: z.number().int().describe("Failed sign-ins allowed per address a minute."),
@@ -258,6 +277,11 @@ const settingsChangedDetails = z
       "The session lifetimes changed.",
     ),
     settingChange("family", familyValuesSchema, "The family's name or time zone changed."),
+    settingChange("email", emailValuesSchema, "The email settings changed.").extend({
+      passwordChanged: z
+        .boolean()
+        .describe("Whether a new password was saved, which the values alone can't show."),
+    }),
   ])
   .describe("Which settings changed, and their values before and after.");
 

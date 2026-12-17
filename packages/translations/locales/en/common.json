@@ -84,6 +84,7 @@
       "modules": "Modules",
       "family": "Family",
       "files": "Files",
+      "email": "Email",
       "backups": "Backups",
       "updates": "Updates",
       "signIn": "Sign-in",
@@ -164,6 +165,86 @@
         "empty": "No files yet",
         "unknownMember": "Unknown member",
         "loadFailed": "Couldn't load the storage use."
+      }
+    },
+    "email": {
+      "group": "Mail server",
+      "intro": "Set the mail server NotHomeAlone sends email through, such as your email provider's SMTP server. The next email uses it, with no restart.",
+      "on": "Email is on: NotHomeAlone sends email through this mail server.",
+      "off": "Email is off. Set up a mail server to turn it on.",
+      "host": {
+        "label": "Host",
+        "hint": "The mail server's host name or address, such as smtp.example.com.",
+        "required": "Enter the mail server's host name or address.",
+        "invalid": "Enter the host name or address alone, without https://, a port or a path."
+      },
+      "port": {
+        "label": "Port",
+        "invalid": "Enter a port from 1 to 65535."
+      },
+      "security": {
+        "label": "Security",
+        "options": {
+          "tls": "TLS",
+          "starttls": "STARTTLS",
+          "none": "None"
+        },
+        "hints": {
+          "tls": "Encrypted from the start, usually port 465.",
+          "starttls": "Encrypted once connected, usually port 587.",
+          "none": "Not encrypted: only for a mail server on your home network."
+        }
+      },
+      "username": {
+        "label": "Username",
+        "hint": "Leave it empty if the mail server needs no sign-in."
+      },
+      "password": {
+        "label": "Password",
+        "hint": "The password the server signs in to the mail server with.",
+        "saved": "Saved — type to change",
+        "savedHint": "Leave it empty to keep the saved password.",
+        "clearedHint": "The saved password will be removed when you save.",
+        "clear": "Clear password",
+        "keep": "Keep the saved password"
+      },
+      "senderAddress": {
+        "label": "Sender address",
+        "hint": "The address emails come from.",
+        "invalid": "Enter an email address, such as family@example.com."
+      },
+      "senderName": {
+        "label": "Sender name",
+        "hint": "The name emails come from, such as The Smiths."
+      },
+      "saved": "Email settings saved.",
+      "loadFailed": "Couldn't load the email settings.",
+      "forbidden": "Only an admin can change the email settings.",
+      "confirmNeeded": "Confirm your password to change the email settings.",
+      "invalid": "The server refused these values. Check them and try again.",
+      "turnOff": {
+        "button": "Turn off email",
+        "title": "Turn off email?",
+        "body": "The server stops sending email and forgets the mail server's password.",
+        "confirm": "Turn off",
+        "cancel": "Cancel",
+        "close": "Close",
+        "done": "Email turned off."
+      },
+      "test": {
+        "title": "Test email",
+        "intro": "Send a test email through the saved mail server to check it works.",
+        "to": "Send to",
+        "send": "Send test email",
+        "needsMailServer": "Save a mail server first.",
+        "invalidAddress": "Enter an email address, such as you@example.com.",
+        "sent": "Test email sent to {{to}}.",
+        "notSet": "Email is off. Save a mail server first.",
+        "connectionFailed": "Couldn't connect to the mail server. Check the host, port and security.",
+        "authenticationFailed": "The mail server refused the sign-in. Check the username and password.",
+        "rejected": "The mail server rejected the email. Check the sender address and the address you sent to.",
+        "failed": "The test email wasn't sent. Try again.",
+        "rateLimited": "Too many test emails. Wait a minute and try again."
       }
     },
     "backups": {

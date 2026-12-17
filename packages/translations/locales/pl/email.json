@@ -1,0 +1,11 @@
+{
+  "layout": {
+    "sentFrom": "Wysłane przez NotHomeAlone z {{address}}.",
+    "linkFallback": "Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:"
+  },
+  "test": {
+    "subject": "Testowy e-mail z NotHomeAlone",
+    "body": "To jest testowy e-mail. Jeśli go czytasz, NotHomeAlone może wysyłać e-maile przez Twój serwer poczty.",
+    "why": "Administrator wysłał go z Ustawień › E-mail."
+  }
+}

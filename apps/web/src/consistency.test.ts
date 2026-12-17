@@ -236,6 +236,8 @@ const formsAllowed: Readonly<Record<string, string>> = {
     "a new note's full-page draft editor, which is the page itself",
   "surfaces/settings/audit-log-settings-page.tsx":
     "the audit log's filter bar over its events, not a form that saves",
+  "surfaces/settings/email-settings-page.tsx":
+    "Settings › Email's Test email card, which sends one email and saves nothing",
 };
 
 describe("<form appears only where a form may sit outside a FormDialog", () => {

@@ -33,6 +33,7 @@ server: a signed install script with a helper service, or one container image.
 - [0021-restore-in-the-container.md](decisions/0021-restore-in-the-container.md): in the container, restore runs in a one-off container while the app is stopped.
 - [0022-tailscale-guide.md](decisions/0022-tailscale-guide.md): the Tailscale guide uses `tailscale serve` with Tailscale's own certificate.
 - [0023-bundled-ffmpeg.md](decisions/0023-bundled-ffmpeg.md): each release also ships a minimal ffmpeg, built from pinned source.
+- [0024-smtp-settings.md](decisions/0024-smtp-settings.md): SMTP is set in Admin Settings › Email, with the password sealed in the database.
 
 ## Research
 

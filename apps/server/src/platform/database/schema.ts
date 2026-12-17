@@ -8,7 +8,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
-import type { ReleaseCheckFailure } from "@nothomealone/contracts";
+import { mailServerSecurities, type ReleaseCheckFailure } from "@nothomealone/contracts";
 import type { UpdateReason, UpdateState, UpdateStep } from "@nothomealone/update-helper";
 import { BACKUP_FAILED_CONTEXTS } from "../backups/backup-types.ts";
 import { SNAPSHOT_KINDS } from "../backups/layout.ts";
@@ -134,6 +134,35 @@ export const fileSettings = sqliteTable("file_settings", {
   /** The admin who changed them last; no foreign key, as the platform sits below accounts. */
   changedByMemberId: text("changed_by_member_id").notNull(),
 });
+
+/**
+ * The mail server the family's email goes through (docs/installation/decisions/0024-smtp-settings.md);
+ * no row means email is off.
+ */
+export const emailSettings = sqliteTable(
+  "email_settings",
+  {
+    familyId: text("family_id")
+      .primaryKey()
+      .references(() => families.id),
+    host: text("host").notNull(),
+    port: integer("port").notNull(),
+    security: text("security", { enum: mailServerSecurities }).notNull(),
+    /** Null to send without signing in. */
+    username: text("username"),
+    /** Sealed by `SealedBox` under `smtp-password`, bound to the family's id; null for none. */
+    sealedPassword: blob("sealed_password", { mode: "buffer" }),
+    senderAddress: text("sender_address").notNull(),
+    senderName: text("sender_name"),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+    /** The admin who changed them last; no foreign key, as the platform sits below accounts. */
+    changedByMemberId: text("changed_by_member_id").notNull(),
+  },
+  (table) => [
+    check("email_settings_security_check", sql`${table.security} IN ('tls', 'starttls', 'none')`),
+  ],
+);
 
 /**
  * The security audit log (docs/accounts-and-access/decisions/0015-audit-log.md): security events

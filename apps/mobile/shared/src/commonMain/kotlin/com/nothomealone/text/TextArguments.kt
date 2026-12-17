@@ -23,6 +23,13 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "accounts_audit_details_retry_after" to listOf(TextArgument("seconds")),
         "accounts_audit_details_session_ended_ended_all" to listOf(TextArgument("count")),
         "accounts_audit_details_settings_audit_retention" to listOf(TextArgument("before"), TextArgument("after")),
+        "accounts_audit_details_settings_email" to
+            listOf(
+                TextArgument("before"),
+                TextArgument("after"),
+                TextArgument("beforePassword"),
+                TextArgument("afterPassword"),
+            ),
         "accounts_audit_details_settings_family" to
             listOf(
                 TextArgument("beforeName"),
@@ -273,6 +280,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "common_settings_audit_log_retention_too_small" to listOf(TextArgument("min")),
         "common_settings_backups_failing_title" to listOf(TextArgument("day")),
         "common_settings_backups_moment_and_size" to listOf(TextArgument("moment"), TextArgument("size")),
+        "common_settings_email_test_sent" to listOf(TextArgument("to")),
         "common_settings_family_name_hint" to listOf(TextArgument("max")),
         "common_settings_family_name_too_long" to listOf(TextArgument("max")),
         "common_settings_files_free_space_now" to listOf(TextArgument("size")),
@@ -316,6 +324,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "common_settings_updates_run_installing" to listOf(TextArgument("version")),
         "common_settings_updates_run_step_of" to listOf(TextArgument("index"), TextArgument("count"), TextArgument("step")),
         "common_sign_out_confirm_unsent_changes_will_be_lost" to listOf(TextArgument("count")),
+        "email_layout_sent_from" to listOf(TextArgument("address")),
         "mobile_components_avatar_stack_and_more" to listOf(TextArgument("names"), TextArgument("count")),
         "mobile_components_avatar_stack_overflow" to listOf(TextArgument("number")),
         "mobile_components_count_over_max" to listOf(TextArgument("max")),

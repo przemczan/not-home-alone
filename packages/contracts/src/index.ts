@@ -126,6 +126,26 @@ export {
   type SnapshotKind,
 } from "./backups.ts";
 export {
+  EMAIL_ADDRESS_MAX_LENGTH,
+  emailAddressSchema,
+  emailSendingFailures,
+  emailSettingsRoutes,
+  emailSettingsSchema,
+  MAIL_SERVER_HOST_MAX_LENGTH,
+  MAIL_SERVER_PASSWORD_MAX_LENGTH,
+  MAIL_SERVER_USERNAME_MAX_LENGTH,
+  mailServerSchema,
+  mailServerSecurities,
+  SENDER_NAME_MAX_LENGTH,
+  type EmailSendingFailure,
+  type EmailSettings,
+  type EmailSettingsChange,
+  type MailServer,
+  type MailServerChange,
+  type MailServerSecurity,
+  type TestEmail,
+} from "./email-settings.ts";
+export {
   FILE_SIZE_LIMIT_MAX_BYTES,
   FILE_SIZE_LIMIT_MIN_BYTES,
   fileSettingsRoutes,

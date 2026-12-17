@@ -263,6 +263,16 @@ function formatLifetime(
   return t("audit.details.lifetime", { idle: duration(idleMinutes), max: duration(maxMinutes) });
 }
 
+/** A side of an email settings change: "off", or the mail server as "host:port". */
+function formatMailServer(
+  values: { readonly host: string | null; readonly port: number | null },
+  t: TFunction<"accounts">,
+): string {
+  return values.host === null || values.port === null
+    ? t("audit.details.mailServer.off")
+    : `${values.host}:${values.port}`;
+}
+
 /**
  * How a sign-in was made, when it says more than a password: a passkey, the app's code or the app
  * with the phone's Google account.
@@ -363,6 +373,24 @@ function detailsOf(
             beforeTimeZone: change.before.timeZone,
             afterTimeZone: change.after.timeZone,
           });
+        case "email": {
+          // Never a password: only whether one is saved, and whether a new one was.
+          const password = (set: boolean) =>
+            t(
+              set
+                ? "audit.details.mailServer.passwordSet"
+                : "audit.details.mailServer.passwordNotSet",
+            );
+          const afterPassword = password(change.after.passwordSet);
+          return t("audit.details.settings.email", {
+            before: formatMailServer(change.before, t),
+            after: formatMailServer(change.after, t),
+            beforePassword: password(change.before.passwordSet),
+            afterPassword: change.passwordChanged
+              ? `${afterPassword} ${t("audit.details.mailServer.newPassword")}`
+              : afterPassword,
+          });
+        }
       }
       return undefined;
     }

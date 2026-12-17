@@ -512,9 +512,16 @@
         "audit-retention": "Przechowywanie dziennika zdarzeń: {{before}} → {{after}} dni.",
         "sign-in-limits": "Limity nieudanych logowań: na minutę {{beforeMinute}} → {{afterMinute}}, na godzinę {{beforeHour}} → {{afterHour}}.",
         "session-lifetimes": "Czas trwania sesji: własne urządzenie {{ownBefore}} → {{ownAfter}}; wspólne urządzenie {{sharedBefore}} → {{sharedAfter}}.",
-        "family": "Rodzina: nazwa {{beforeName}} → {{afterName}}, strefa czasowa {{beforeTimeZone}} → {{afterTimeZone}}."
+        "family": "Rodzina: nazwa {{beforeName}} → {{afterName}}, strefa czasowa {{beforeTimeZone}} → {{afterTimeZone}}.",
+        "email": "E-mail: serwer poczty {{before}} → {{after}}, hasło {{beforePassword}} → {{afterPassword}}."
       },
       "noFamilyName": "brak",
+      "mailServer": {
+        "off": "wyłączony",
+        "passwordSet": "ustawione",
+        "passwordNotSet": "nieustawione",
+        "newPassword": "(nowe hasło)"
+      },
       "lifetime": "{{idle}} bez używania, najwyżej {{max}}",
       "signedInOnSharedDevice": "Na wspólnym urządzeniu.",
       "sessionEnded": {

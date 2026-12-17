@@ -2,6 +2,7 @@ import enAccounts from "../locales/en/accounts.json" with { type: "json" };
 import enCalendar from "../locales/en/calendar.json" with { type: "json" };
 import enChat from "../locales/en/chat.json" with { type: "json" };
 import enCommon from "../locales/en/common.json" with { type: "json" };
+import enEmail from "../locales/en/email.json" with { type: "json" };
 import enNotes from "../locales/en/notes.json" with { type: "json" };
 import enRewards from "../locales/en/rewards.json" with { type: "json" };
 import enNotifications from "../locales/en/notifications.json" with { type: "json" };
@@ -11,6 +12,7 @@ import plAccounts from "../locales/pl/accounts.json" with { type: "json" };
 import plCalendar from "../locales/pl/calendar.json" with { type: "json" };
 import plChat from "../locales/pl/chat.json" with { type: "json" };
 import plCommon from "../locales/pl/common.json" with { type: "json" };
+import plEmail from "../locales/pl/email.json" with { type: "json" };
 import plNotes from "../locales/pl/notes.json" with { type: "json" };
 import plRewards from "../locales/pl/rewards.json" with { type: "json" };
 import plNotifications from "../locales/pl/notifications.json" with { type: "json" };
@@ -40,6 +42,7 @@ export const resources = {
     tasks: plTasks,
     rewards: plRewards,
     notes: plNotes,
+    email: plEmail,
   },
   en: {
     common: enCommon,
@@ -51,6 +54,7 @@ export const resources = {
     tasks: enTasks,
     rewards: enRewards,
     notes: enNotes,
+    email: enEmail,
   },
 } as const satisfies Record<Language, Record<string, unknown>>;
 

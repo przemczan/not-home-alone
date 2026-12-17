@@ -124,6 +124,7 @@ export async function buildTestApp(
     | "random"
     | "allowedAppRedirectUris"
     | "googleServerClientId"
+    | "mailSender"
   > & {
     /** One that refuses every request when left out: no test reaches GitHub. */
     readonly fetch?: Fetch;
@@ -198,6 +199,7 @@ export async function buildTestApp(
     allowedAppRedirectUris: options.allowedAppRedirectUris ?? [TEST_APP_REDIRECT_URI],
     pushSender,
     pushResolver,
+    ...(options.mailSender === undefined ? {} : { mailSender: options.mailSender }),
     modules: (options.modules ?? instanceModules).map((module) =>
       typeof module === "function" ? module : () => module,
     ),

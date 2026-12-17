@@ -192,6 +192,34 @@ describe("Settings › Audit log", () => {
         },
       },
       {
+        ...entryBase,
+        id: "r2b",
+        at: "2026-12-12T10:45:00.000Z",
+        type: "settings.changed",
+        details: {
+          setting: "email",
+          before: {
+            host: null,
+            port: null,
+            security: null,
+            username: null,
+            passwordSet: false,
+            senderAddress: null,
+            senderName: null,
+          },
+          after: {
+            host: "smtp.example.com",
+            port: 587,
+            security: "starttls",
+            username: "family@example.com",
+            passwordSet: true,
+            senderAddress: "family@example.com",
+            senderName: null,
+          },
+          passwordChanged: true,
+        },
+      },
+      {
         ...serverCommand,
         id: "r1",
         at: "2026-12-12T10:40:00.000Z",
@@ -222,6 +250,11 @@ describe("Settings › Audit log", () => {
 
     expect(
       within(today).getByText("Family: name none → Kowalscy, time zone Europe/Warsaw → UTC."),
+    ).toBeVisible();
+    expect(
+      within(today).getByText(
+        "Email: mail server off → smtp.example.com:587, password not set → set (new password).",
+      ),
     ).toBeVisible();
     const issuedRow = within(itemOf(within(today).getByText("Set-up link issued")));
     expect(issuedRow.getByText(/^For the first admin\. Expires /)).toBeVisible();

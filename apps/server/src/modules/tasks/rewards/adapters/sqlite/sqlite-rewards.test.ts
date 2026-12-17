@@ -5,6 +5,7 @@ import type { ModuleDefinition } from "../../../../../platform/modules/index.ts"
 import { UploadClaims } from "../../../../../platform/storage/uploads/module-uploads.ts";
 import { FakeClock } from "../../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../../test-support/test-app.ts";
+import { unusedEmail } from "../../../../../test-support/unused-email.ts";
 import { unusedMedia } from "../../../../../test-support/unused-media.ts";
 import { SqliteTaskPoints } from "../../../adapters/sqlite/sqlite-task-points.ts";
 import { SqliteTaskRepository } from "../../../adapters/sqlite/sqlite-task-repository.ts";
@@ -156,6 +157,7 @@ function definitionOn(
       files: storage.files,
       uploads: new UploadClaims(new FakeClock()),
       media: unusedMedia,
+      email: unusedEmail,
       notifications: {
         notify: async () => undefined,
         withdraw: ({ moduleKey, itemId, memberIds }) => {

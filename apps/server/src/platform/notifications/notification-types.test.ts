@@ -7,6 +7,7 @@ import {
   temporaryFileStorage,
   type TestFileStorage,
 } from "../../test-support/test-app.ts";
+import { unusedEmail } from "../../test-support/unused-email.ts";
 import { unusedMedia } from "../../test-support/unused-media.ts";
 import type { ModuleNotificationType, ModulePlatform } from "../modules/module-definition.ts";
 import {
@@ -42,6 +43,7 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
     files: storage.files,
     uploads: new UploadClaims(new FakeClock()),
     media: unusedMedia,
+    email: unusedEmail,
     notifications: {
       notify: async () => undefined,
       withdraw: () => undefined,

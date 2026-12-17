@@ -506,9 +506,16 @@
         "audit-retention": "Audit log retention: {{before}} → {{after}} days.",
         "sign-in-limits": "Failed sign-in limits: a minute {{beforeMinute}} → {{afterMinute}}, an hour {{beforeHour}} → {{afterHour}}.",
         "session-lifetimes": "Session lifetimes: own device {{ownBefore}} → {{ownAfter}}; shared device {{sharedBefore}} → {{sharedAfter}}.",
-        "family": "Family: name {{beforeName}} → {{afterName}}, time zone {{beforeTimeZone}} → {{afterTimeZone}}."
+        "family": "Family: name {{beforeName}} → {{afterName}}, time zone {{beforeTimeZone}} → {{afterTimeZone}}.",
+        "email": "Email: mail server {{before}} → {{after}}, password {{beforePassword}} → {{afterPassword}}."
       },
       "noFamilyName": "none",
+      "mailServer": {
+        "off": "off",
+        "passwordSet": "set",
+        "passwordNotSet": "not set",
+        "newPassword": "(new password)"
+      },
       "lifetime": "{{idle}} unused, {{max}} at most",
       "signedInOnSharedDevice": "On a shared device.",
       "sessionEnded": {

@@ -12,7 +12,7 @@ see and do through roles and permissions.
 - [0003-second-factor-and-passkeys.md](decisions/0003-second-factor-and-passkeys.md): a second factor for admins, passkeys for every member.
 - [0004-joining.md](decisions/0004-joining.md): joining by invitation, or added directly with a set-up link.
 - [0005-first-admin.md](decisions/0005-first-admin.md): the first admin comes from a set-up link the installer prints.
-- [0006-members-without-email.md](decisions/0006-members-without-email.md): members without email sign in with a username, reset by a parent.
+- [0006-members-without-email.md](decisions/0006-members-without-email.md): members without email sign in with a username, reset by a parent. Its "no email codes" is superseded by architecture 0020.
 - [0007-shared-devices.md](decisions/0007-shared-devices.md): shared devices get a short session; household devices come later.
 - [0008-session-lifetimes.md](decisions/0008-session-lifetimes.md): long sessions on own devices, short on shared ones.
 - [0009-roles.md](decisions/0009-roles.md): fixed roles Parent and Child, with an admin mark.

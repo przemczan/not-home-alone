@@ -199,6 +199,13 @@ export const problemTypes = {
    * stays readable, and its authors may still edit and delete their messages. Answered with 409.
    */
   conversationClosed: "/problems/conversation-closed",
+  /** No mail server is set, so email is off; an admin sets one in Settings › Email. Answered with 409. */
+  emailNotSet: "/problems/email-not-set",
+  /**
+   * The mail server didn't take the email; `reasons` holds why, one of `emailSendingFailures`.
+   * Answered with 502.
+   */
+  emailSendingFailed: "/problems/email-sending-failed",
 } as const;
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */

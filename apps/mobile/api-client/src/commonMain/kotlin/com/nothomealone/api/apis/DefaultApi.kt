@@ -48,6 +48,8 @@ import com.nothomealone.api.models.ChangeCalendarEvent200Response
 import com.nothomealone.api.models.ChangeCalendarEventRequest
 import com.nothomealone.api.models.ChangeChecklistItem200Response
 import com.nothomealone.api.models.ChangeChecklistItemRequest
+import com.nothomealone.api.models.ChangeEmailSettings200Response
+import com.nothomealone.api.models.ChangeEmailSettingsRequest
 import com.nothomealone.api.models.ChangeFamilySettings200Response
 import com.nothomealone.api.models.ChangeFamilySettingsRequest
 import com.nothomealone.api.models.ChangeFileSettings200Response
@@ -105,6 +107,7 @@ import com.nothomealone.api.models.GetCalendarEvent200Response
 import com.nothomealone.api.models.GetCalendarReminderSettings200Response
 import com.nothomealone.api.models.GetChatConversation200Response
 import com.nothomealone.api.models.GetChatUnreadCount200Response
+import com.nothomealone.api.models.GetEmailSettings200Response
 import com.nothomealone.api.models.GetFamilySettings200Response
 import com.nothomealone.api.models.GetFileSettings200Response
 import com.nothomealone.api.models.GetHealth200Response
@@ -203,6 +206,7 @@ import com.nothomealone.api.models.ReplaceOneTimePasswordRequest
 import com.nothomealone.api.models.SaveNote200Response
 import com.nothomealone.api.models.SaveNoteRequest
 import com.nothomealone.api.models.SendBackTaskRequest
+import com.nothomealone.api.models.SendTestEmailRequest
 import com.nothomealone.api.models.SetCalendarReminderSettings200Response
 import com.nothomealone.api.models.SetMemberAdminRequest
 import com.nothomealone.api.models.SetMemberDisabledRequest
@@ -995,6 +999,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PATCH,
             "/api/v1/notes/checklist-items/{itemId}".replace("{" + "itemId" + "}", "$itemId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Sets the mail server, or turns email off with &#x60;mailServer: null&#x60;; the next email uses it, with no restart. Admins only, with a recent sign-in.
+     * @param changeEmailSettingsRequest The new email settings.
+     * @return ChangeEmailSettings200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeEmailSettings(changeEmailSettingsRequest: ChangeEmailSettingsRequest): HttpResponse<ChangeEmailSettings200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeEmailSettingsRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/settings/email",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -3087,6 +3124,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/chat/unread-count",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Answers the mail server the instance sends email through, never its password. Admins only.
+     * @return GetEmailSettings200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getEmailSettings(): HttpResponse<GetEmailSettings200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/settings/email",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -6746,6 +6815,38 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Sends a test email to the address, in the caller&#39;s language, and answers once the mail server took it; &#x60;email-not-set&#x60; while email is off, &#x60;email-sending-failed&#x60; with the reason when it fails. At most 5 a minute per admin. Admins only.
+     * @param sendTestEmailRequest The address to send a test email to.
+     * @return void
+     */
+    open suspend fun sendTestEmail(sendTestEmailRequest: SendTestEmailRequest): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = sendTestEmailRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/settings/email/test",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**

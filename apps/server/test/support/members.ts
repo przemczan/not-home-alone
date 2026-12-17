@@ -104,6 +104,7 @@ export type FamilyOptions = Pick<
   | "allowedAppRedirectUris"
   | "googleIdTokenVerifier"
   | "googleServerClientId"
+  | "mailSender"
 >;
 
 /**

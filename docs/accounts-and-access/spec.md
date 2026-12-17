@@ -168,7 +168,9 @@ integration sessions. Each fact links its ADR.
 - **Audit** ([0015](decisions/0015-audit-log.md)): `app-sign-in.code-issued`,
   `sign-in.succeeded` and `sign-in.failed` with method `app-code`, and
   `app-sign-in.code-reused`. None holds a code, verifier or token.
-- No public sign-up, no email codes, no self-service password reset.
+- No public sign-up, no self-service password reset. Email codes: none; email
+  is sent only when an admin has set a mail server
+  ([architecture 0020](../architecture/decisions/0020-email.md)).
 
 ## Sessions
 
