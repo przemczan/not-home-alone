@@ -20,6 +20,9 @@
     "mobile:check": "node apps/mobile/scripts/gradle.ts mobileCheck",
     "mobile:build": "node apps/mobile/scripts/gradle.ts assemblePlayDebug assembleFdroidDebug",
     "mobile:screenshots": "node apps/mobile/scripts/gradle.ts recordScreenshots",
+    "screenshots": "pnpm mobile:screenshots && pnpm screenshots:store && pnpm build && pnpm screenshots:web",
+    "screenshots:store": "node scripts/screenshots/store.ts",
+    "screenshots:web": "playwright test --config scripts/screenshots/playwright.config.ts",
     "mobile:api": "node apps/mobile/scripts/gradle.ts generateApiClient",
     "mobile:bump": "node tools/mobile-release/src/bump.ts",
     "translations:mobile": "pnpm --filter @nothomealone/translations mobile",
@@ -47,6 +50,7 @@
     "oxlint-tsgolint": "7.0.2007",
     "prettier": "3.10.1",
     "semantic-release": "25.0.9",
+    "sharp": "0.35.6",
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vitest": "5.1.1"
