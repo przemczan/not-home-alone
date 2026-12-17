@@ -27,7 +27,12 @@ export const ssoLinkSchema = z
       .string()
       .nullable()
       .describe(
-        "The email the provider showed when it was linked, for display only; null if none.",
+        "The email the provider showed at its last sign-in; null if none. Sign-in never matches on it.",
+      ),
+    emailVerified: z
+      .boolean()
+      .describe(
+        "Whether the provider marked the email verified, so the member may make it their account email without a confirmation link (docs/accounts-and-access/decisions/0027-confirmed-email.md).",
       ),
     createdAt: z.iso.datetime().describe("When it was linked."),
     lastUsedAt: z.iso.datetime().nullable().describe("When it last signed in; null if never."),

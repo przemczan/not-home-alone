@@ -1,17 +1,6 @@
 import type { Language } from "@nothomealone/translations";
 import type { Role } from "../domain/member.ts";
-
-/**
- * Why the mail server didn't take an email: it couldn't be reached, it refused the sign-in, or it
- * refused the email or its address.
- */
-export type EmailSendingFailure = "connection-failed" | "authentication-failed" | "rejected";
-
-/** How sending one email went: sent, no mail server set, or the mail server didn't take it. */
-export type EmailDelivery =
-  | { readonly status: "sent" }
-  | { readonly status: "not-set" }
-  | { readonly status: "failed"; readonly reason: EmailSendingFailure };
+import type { EmailDelivery } from "./email-delivery.ts";
 
 export interface InvitationEmail {
   /** The invitee's address. */

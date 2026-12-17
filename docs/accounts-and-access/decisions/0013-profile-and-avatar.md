@@ -3,7 +3,7 @@
 A member's profile is a display name, a username they may change, an optional
 email, a language and a member colour; the avatar is a photo, or initials.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: roles, permissions and account options](/tasks/a8f5b576-9a21-4017-9323-5fea0d4399ad).
+- **Status:** Amended by [0027](0027-confirmed-email.md) (the email counts only once confirmed), 2026-12-17. Agreed 2026-12-12, in [Grilling: roles, permissions and account options](/tasks/a8f5b576-9a21-4017-9323-5fea0d4399ad).
 
 ## Context
 
@@ -22,6 +22,7 @@ and file storage is decided ([architecture 0008](../../architecture/decisions/00
 - **Avatar:** an uploaded photo, or initials in the member colour when there
   is none.
 - Changing the email needs a recent sign-in ([0008](0008-session-lifetimes.md)).
+- The email is confirmed by a link and used for nothing until then ([0027](0027-confirmed-email.md)).
 
 ## Reasons
 

@@ -1,11 +1,8 @@
 import type { Language } from "@nothomealone/translations";
 import type { Email } from "../../../../platform/email/index.ts";
 import type { FamilyProfile } from "../../ports/family-profile.ts";
-import type {
-  EmailDelivery,
-  InvitationEmail,
-  InvitationMailer,
-} from "../../ports/invitation-mailer.ts";
+import type { EmailDelivery } from "../../ports/email-delivery.ts";
+import type { InvitationEmail, InvitationMailer } from "../../ports/invitation-mailer.ts";
 
 /**
  * Renders an invitation in the platform's shared email layout and sends it with the platform's

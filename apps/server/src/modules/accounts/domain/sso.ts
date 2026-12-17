@@ -1,4 +1,5 @@
 import type { MemberAdder } from "./member.ts";
+import { normalizeEmail } from "./profile.ts";
 
 /**
  * docs/accounts-and-access/decisions/0002-sso-providers.md: signing in with Google, GitHub or a
@@ -59,10 +60,36 @@ export interface SsoLink {
   readonly providerId: string;
   readonly issuer: string;
   readonly subject: string;
-  /** What the provider said the email was when linked, for display only. */
+  /**
+   * What the provider said the email was at the link's last sign-in. Sign-in never matches on it
+   * (0002); the member may make it their account email only while `emailVerified`
+   * (docs/accounts-and-access/decisions/0027-confirmed-email.md).
+   */
   readonly email: string | null;
+  /** Whether the provider marked `email` verified at the last sign-in. */
+  readonly emailVerified: boolean;
   readonly createdAt: Date;
   readonly lastUsedAt: Date | null;
+}
+
+/** What a sign-in tells of the identity's email, which each sign-in refreshes on its link. */
+export interface SsoLinkEmail {
+  readonly email: string | null;
+  readonly emailVerified: boolean;
+}
+
+/**
+ * The email a provider vouched for, and whether it counts as verified: Google verifies every
+ * account's email, GitHub and generic OpenID Connect providers say so themselves
+ * (docs/accounts-and-access/decisions/0027-confirmed-email.md).
+ */
+export function linkEmailOf(
+  kind: SsoProviderKind,
+  identity: { readonly email?: string; readonly emailVerified?: boolean },
+): SsoLinkEmail {
+  const email = identity.email === undefined ? "" : normalizeEmail(identity.email);
+  if (email === "") return { email: null, emailVerified: false };
+  return { email, emailVerified: kind === "google" || identity.emailVerified === true };
 }
 
 /** A link with what the member sees of its provider. */

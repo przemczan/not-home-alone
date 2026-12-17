@@ -8,6 +8,7 @@ import type {
 } from "@nothomealone/contracts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import type { Caller } from "../../../../platform/http/caller.ts";
+import type { PendingEmailStatus } from "../../application/email-confirmations.ts";
 import type { CreatedInvitation } from "../../application/invitation-emailing.ts";
 import type { Invitation } from "../../domain/invitation.ts";
 import type { FamilyDetails } from "../../ports/family-profile.ts";
@@ -72,11 +73,29 @@ export function memberBody(member: Member, signInMethods: SignInMethodCount): Me
   };
 }
 
+/** Where the member's email stands: the one waiting for its link, and whether a link can be sent. */
+export interface ProfileEmailStatus {
+  readonly pendingEmail: PendingEmailStatus | null;
+  readonly confirmationAvailable: boolean;
+}
+
 /** The whole profile, which only the member and whoever manages them see. */
-export function profileBody(member: Member, signInMethods: SignInMethodCount): Profile {
+export function profileBody(
+  member: Member,
+  signInMethods: SignInMethodCount,
+  email: ProfileEmailStatus,
+): Profile {
   return {
     ...memberBody(member, signInMethods),
     email: member.email,
+    pendingEmail:
+      email.pendingEmail === null
+        ? null
+        : {
+            address: email.pendingEmail.address,
+            linkExpiresAt: email.pendingEmail.linkExpiresAt?.toISOString() ?? null,
+          },
+    emailConfirmationAvailable: email.confirmationAvailable,
     language: member.language,
     timeZone: member.timeZone,
   };
@@ -118,6 +137,7 @@ export function ssoLinkBody(view: SsoLinkView): SsoLinkBody {
     providerName: view.providerName,
     providerEnabled: view.providerEnabled,
     email: view.link.email,
+    emailVerified: view.link.emailVerified,
     createdAt: view.link.createdAt.toISOString(),
     lastUsedAt: view.link.lastUsedAt?.toISOString() ?? null,
   };

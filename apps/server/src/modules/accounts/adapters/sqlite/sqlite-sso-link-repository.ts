@@ -1,6 +1,6 @@
 import { and, asc, count, eq } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
-import type { SsoLink, SsoLinkView } from "../../domain/sso.ts";
+import type { SsoLink, SsoLinkEmail, SsoLinkView } from "../../domain/sso.ts";
 import { SsoIdentityTaken, type SsoLinkRepository } from "../../ports/sso-repository.ts";
 import { ssoLinks, ssoProviders } from "./schema.ts";
 
@@ -75,10 +75,10 @@ export class SqliteSsoLinkRepository implements SsoLinkRepository {
     }
   }
 
-  markUsed(familyId: string, linkId: string, usedAt: Date): void {
+  markUsed(familyId: string, linkId: string, usedAt: Date, email: SsoLinkEmail): void {
     this.#db
       .update(ssoLinks)
-      .set({ lastUsedAt: usedAt })
+      .set({ lastUsedAt: usedAt, email: email.email, emailVerified: email.emailVerified })
       .where(and(eq(ssoLinks.familyId, familyId), eq(ssoLinks.id, linkId)))
       .run();
   }

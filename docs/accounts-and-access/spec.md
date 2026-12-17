@@ -31,7 +31,8 @@ integration sessions. Each fact links its ADR.
   - **Enabled:** only enabled providers show on the sign-in, join and confirm
     pages; a disabled one signs no one in, and its links wait. A provider with
     linked sign-ins can be disabled, not removed, and its issuer can't change.
-  - **Matching:** on (issuer, subject) only, never by email; GitHub's subject
+  - **Matching:** on (issuer, subject) only, never by email; each sign-in refreshes the link's email and verified
+    flag ([0027](decisions/0027-confirmed-email.md)); GitHub's subject
     is the account's numeric id. With no public sign-up, an identity no member
     has linked is refused, saying the same as any other failed SSO sign-in.
   - **The round trip:** authorization code with PKCE S256, state and nonce,
@@ -241,7 +242,9 @@ integration sessions. Each fact links its ADR.
 ## Members without email
 
 - Email is optional for every member
-  ([0006](decisions/0006-members-without-email.md)).
+  ([0006](decisions/0006-members-without-email.md)). A typed email stays
+  pending and is used for nothing until the member opens the link sent to it
+  ([0027](decisions/0027-confirmed-email.md)).
 - A member without email signs in with a username and password, or a passkey.
 - A Parent (for a Child) or an admin resets their password: a one-time
   password the member changes at their next sign-in, or a set-up link, handed
@@ -304,7 +307,8 @@ an admin switches a module on or off ([modules 0004](../modules/decisions/0004-w
 ## Account options
 
 - **Profile** ([0013](decisions/0013-profile-and-avatar.md)): display name;
-  username, unique, changeable; optional email; language; **member colour**,
+  username, unique, changeable; optional email, confirmed by a link
+  ([0027](decisions/0027-confirmed-email.md)); language; **member colour**,
   assigned on joining and changed by the member or their parent
   ([design-system 0007](../design-system/decisions/0007-member-colours.md)).
 - **Time zone** ([0025](decisions/0025-member-time-zone.md)): optional, the
@@ -373,6 +377,8 @@ private items. Only admins do this to a Parent.
 - **Invitation emails:** `invitation.emailed`, with the invitation and, when it
   failed, the reason; outcome succeeded or failed. Never the address or the
   link. Nothing is recorded when no mail server is set, as nothing was tried.
+- **Email:** `member.email-confirmation-requested` (sent or not) and
+  `member.email-changed` (change, via); never the address.
 - Admins read it with filters; each member sees their own sign-ins and
   sessions.
 - Kept 365 days by default, changeable by admins.

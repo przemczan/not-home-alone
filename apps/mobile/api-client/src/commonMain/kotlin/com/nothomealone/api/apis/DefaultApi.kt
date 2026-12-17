@@ -74,6 +74,7 @@ import com.nothomealone.api.models.CheckSetupSecondFactorRequest
 import com.nothomealone.api.models.ClearBoughtShoppingItems200Response
 import com.nothomealone.api.models.CompleteSetup200Response
 import com.nothomealone.api.models.CompleteSetupRequest
+import com.nothomealone.api.models.ConfirmEmailRequest
 import com.nothomealone.api.models.ConfirmSignInRequest
 import com.nothomealone.api.models.ConfirmSignInWithPasskeyRequest
 import com.nothomealone.api.models.CountUnreadNotifications200Response
@@ -244,7 +245,9 @@ import com.nothomealone.api.models.SwitchModuleRequest
 import com.nothomealone.api.models.TakeBackup201Response
 import com.nothomealone.api.models.UndoTaskDone200Response
 import com.nothomealone.api.models.UpdateMemberProfileRequest
+import com.nothomealone.api.models.UpdateOwnProfile200Response
 import com.nothomealone.api.models.UpdateOwnProfileRequest
+import com.nothomealone.api.models.UseLinkedEmailRequest
 import com.nothomealone.api.models.VerifySecondFactorRequest
 
 import com.nothomealone.api.infrastructure.*
@@ -1148,12 +1151,12 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Adds, changes or removes the caller&#39;s email. An email another member uses is &#x60;email-taken&#x60;.
+     * Adds, changes or removes the caller&#39;s email (docs/accounts-and-access/decisions/0027-confirmed-email.md). A new email waits as &#x60;pendingEmail&#x60;, and the confirmed one stays in use, until the link sent to it is opened; while no mail server is set, no link is sent. Typing the confirmed email again drops the waiting one; null removes both. An email another member confirmed is &#x60;email-taken&#x60;; a link the mail server didn&#39;t take is &#x60;email-sending-failed&#x60;, and the email still waits. Sending links is limited to 5 an hour per member (&#x60;rate-limited&#x60;).
      * @param changeOwnEmailRequest The member&#39;s new email.
-     * @return GetOwnProfile200Response
+     * @return UpdateOwnProfile200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun changeOwnEmail(changeOwnEmailRequest: ChangeOwnEmailRequest): HttpResponse<GetOwnProfile200Response> {
+    open suspend fun changeOwnEmail(changeOwnEmailRequest: ChangeOwnEmailRequest): HttpResponse<UpdateOwnProfile200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 
@@ -1582,6 +1585,38 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Confirms the email a confirmation link was sent to, signed in or not; the link works once. An unknown, used, voided or expired link is &#x60;email-confirmation-invalid&#x60;, with why in &#x60;reasons&#x60;; an email another member confirmed first is &#x60;email-taken&#x60;. The token travels in the body, so it never reaches a log. Limited to 20 a minute per address (&#x60;rate-limited&#x60;).
+     * @param confirmEmailRequest The confirmation link to use.
+     * @return void
+     */
+    open suspend fun confirmEmail(confirmEmailRequest: ConfirmEmailRequest): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>()
+
+        val localVariableBody = confirmEmailRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/email-confirmations",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = false,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**
@@ -3334,10 +3369,10 @@ open class DefaultApi : ApiClient {
      * 
      * Answers the profile of a member the caller manages.
      * @param memberId The member&#39;s id.
-     * @return GetOwnProfile200Response
+     * @return UpdateOwnProfile200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun getMemberProfile(memberId: kotlin.String): HttpResponse<GetOwnProfile200Response> {
+    open suspend fun getMemberProfile(memberId: kotlin.String): HttpResponse<UpdateOwnProfile200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 
@@ -4470,6 +4505,9 @@ open class DefaultApi : ApiClient {
         
         @SerialName(value = "member.email-changed")
         memberPeriodEmailMinusChanged("member.email-changed"),
+        
+        @SerialName(value = "member.email-confirmation-requested")
+        memberPeriodEmailMinusConfirmationMinusRequested("member.email-confirmation-requested"),
         
         @SerialName(value = "member.avatar-changed")
         memberPeriodAvatarMinusChanged("member.avatar-changed"),
@@ -6263,10 +6301,10 @@ open class DefaultApi : ApiClient {
      * 
      * Removes the avatar photo of a member the caller manages.
      * @param memberId The member&#39;s id.
-     * @return GetOwnProfile200Response
+     * @return UpdateOwnProfile200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun removeMemberAvatar(memberId: kotlin.String): HttpResponse<GetOwnProfile200Response> {
+    open suspend fun removeMemberAvatar(memberId: kotlin.String): HttpResponse<UpdateOwnProfile200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 
@@ -6295,10 +6333,10 @@ open class DefaultApi : ApiClient {
     /**
      * 
      * Removes the caller&#39;s avatar photo, so their initials show in their colour.
-     * @return GetOwnProfile200Response
+     * @return UpdateOwnProfile200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun removeOwnAvatar(): HttpResponse<GetOwnProfile200Response> {
+    open suspend fun removeOwnAvatar(): HttpResponse<UpdateOwnProfile200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 
@@ -6822,6 +6860,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Sends a new confirmation link to the caller&#39;s waiting email, valid 24 hours; every older link stops working. No waiting email is &#x60;no-pending-email&#x60;, no mail server &#x60;email-not-set&#x60;, a link the mail server didn&#39;t take &#x60;email-sending-failed&#x60;. Limited to 5 links an hour per member, with changing the email (&#x60;rate-limited&#x60;).
+     * @return UpdateOwnProfile200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun sendEmailConfirmation(): HttpResponse<UpdateOwnProfile200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/account/email/confirmation",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Sends an open invitation&#39;s email again with a new link: the old link stops working, and the new one is answered, so it can still be copied if sending fails. &#x60;email-not-set&#x60; while no mail server is set, &#x60;invitation-has-no-email&#x60; for one without an email, and &#x60;not-found&#x60; for one that isn&#39;t open. Admins only.
      * @param invitationId The invitation&#39;s id.
      * @return CreateInvitation201Response
@@ -6957,10 +7027,10 @@ open class DefaultApi : ApiClient {
      * Makes the avatar of a member the caller manages from a photo the caller uploaded. The photo is turned upright, cropped to its centre square, resized to 512 px WebP and stripped of every metadata, such as its location; the upload and any older avatar are deleted. A file that isn&#39;t the caller&#39;s own upload, isn&#39;t a JPEG, PNG or WebP, or is larger than 40 megapixels is &#x60;avatar-unusable&#x60;.
      * @param memberId The member&#39;s id.
      * @param setOwnAvatarRequest The uploaded photo to make the avatar from.
-     * @return GetOwnProfile200Response
+     * @return UpdateOwnProfile200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun setMemberAvatar(memberId: kotlin.String, setOwnAvatarRequest: SetOwnAvatarRequest): HttpResponse<GetOwnProfile200Response> {
+    open suspend fun setMemberAvatar(memberId: kotlin.String, setOwnAvatarRequest: SetOwnAvatarRequest): HttpResponse<UpdateOwnProfile200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 
@@ -7194,10 +7264,10 @@ open class DefaultApi : ApiClient {
      * 
      * Makes the caller&#39;s avatar from a photo they uploaded. The photo is turned upright, cropped to its centre square, resized to 512 px WebP and stripped of every metadata, such as its location; the upload and any older avatar are deleted. A file that isn&#39;t the caller&#39;s own upload, isn&#39;t a JPEG, PNG or WebP, or is larger than 40 megapixels is &#x60;avatar-unusable&#x60;.
      * @param setOwnAvatarRequest The uploaded photo to make the avatar from.
-     * @return GetOwnProfile200Response
+     * @return UpdateOwnProfile200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun setOwnAvatar(setOwnAvatarRequest: SetOwnAvatarRequest): HttpResponse<GetOwnProfile200Response> {
+    open suspend fun setOwnAvatar(setOwnAvatarRequest: SetOwnAvatarRequest): HttpResponse<UpdateOwnProfile200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 
@@ -8577,10 +8647,10 @@ open class DefaultApi : ApiClient {
      * Changes the display name, username, colour or birthday of a member the caller manages. A username in use is &#x60;username-taken&#x60;.
      * @param memberId The member&#39;s id.
      * @param updateMemberProfileRequest The member&#39;s profile fields to change; a field left out stays as it is. Their email, language and time zone are theirs alone to change.
-     * @return GetOwnProfile200Response
+     * @return UpdateOwnProfile200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun updateMemberProfile(memberId: kotlin.String, updateMemberProfileRequest: UpdateMemberProfileRequest): HttpResponse<GetOwnProfile200Response> {
+    open suspend fun updateMemberProfile(memberId: kotlin.String, updateMemberProfileRequest: UpdateMemberProfileRequest): HttpResponse<UpdateOwnProfile200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 
@@ -8610,10 +8680,10 @@ open class DefaultApi : ApiClient {
      * 
      * Changes the caller&#39;s display name, username, language, time zone, colour or birthday. A username in use is &#x60;username-taken&#x60;; a time zone the server doesn&#39;t know is &#x60;validation-failed&#x60;.
      * @param updateOwnProfileRequest The profile fields to change; a field left out stays as it is.
-     * @return GetOwnProfile200Response
+     * @return UpdateOwnProfile200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun updateOwnProfile(updateOwnProfileRequest: UpdateOwnProfileRequest): HttpResponse<GetOwnProfile200Response> {
+    open suspend fun updateOwnProfile(updateOwnProfileRequest: UpdateOwnProfileRequest): HttpResponse<UpdateOwnProfile200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 
@@ -8625,6 +8695,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PATCH,
             "/api/v1/account/profile",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Makes the email of one of the caller&#39;s linked sign-ins their confirmed email, without a link, when its provider marked it verified; a waiting email is dropped. A link without an email or not verified is &#x60;linked-email-unusable&#x60;, one that isn&#39;t the caller&#39;s &#x60;not-found&#x60;, an email another member confirmed &#x60;email-taken&#x60;.
+     * @param useLinkedEmailRequest The linked sign-in whose email to use.
+     * @return UpdateOwnProfile200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun useLinkedEmail(useLinkedEmailRequest: UseLinkedEmailRequest): HttpResponse<UpdateOwnProfile200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = useLinkedEmailRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/account/email/linked",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

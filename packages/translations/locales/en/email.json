@@ -17,5 +17,12 @@
     "expires": "The invitation works once, until {{expiresAt}}.",
     "button": "Join the family",
     "why": "An admin of the family sent you this invitation. If you didn't expect it, ignore this email."
+  },
+  "emailConfirmation": {
+    "subject": "Confirm your email for NotHomeAlone",
+    "body": "Open the link to confirm this is your email. Until you do, NotHomeAlone sends nothing to it.",
+    "expires": "The link works once, until {{expiresAt}}.",
+    "button": "Confirm email",
+    "why": "Someone typed this address on their NotHomeAlone account. If it wasn't you, ignore this email: nothing changes until the link is opened."
   }
 }

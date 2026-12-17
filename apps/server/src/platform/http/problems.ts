@@ -79,6 +79,9 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.emailNotSet]: "Email is off: no mail server is set",
   [problemTypes.invitationHasNoEmail]: "The invitation has no email",
   [problemTypes.emailSendingFailed]: "The mail server didn't take the email",
+  [problemTypes.emailConfirmationInvalid]: "The email confirmation link is not valid",
+  [problemTypes.noPendingEmail]: "No email is waiting to be confirmed",
+  [problemTypes.linkedEmailUnusable]: "The linked account's email can't be used",
 };
 
 export interface ProblemDetails {

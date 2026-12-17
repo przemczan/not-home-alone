@@ -13,12 +13,14 @@ import {
   SecretKeySealer,
 } from "./adapters/crypto/secret-key-crypto.ts";
 import { SvgQrCodeRenderer } from "./adapters/crypto/svg-qr-code-renderer.ts";
+import { PlatformConfirmationMailer } from "./adapters/email/platform-confirmation-mailer.ts";
 import { PlatformInvitationMailer } from "./adapters/email/platform-invitation-mailer.ts";
 import {
   createAccountsHandlers,
   sessionCallerResolver,
 } from "./adapters/http/accounts-handlers.ts";
 import { SqliteAppSignInCodeRepository } from "./adapters/sqlite/sqlite-app-sign-in-code-repository.ts";
+import { SqliteEmailConfirmationRepository } from "./adapters/sqlite/sqlite-email-confirmation-repository.ts";
 import { SqliteInvitationRepository } from "./adapters/sqlite/sqlite-invitation-repository.ts";
 import { SqliteMemberRepository } from "./adapters/sqlite/sqlite-member-repository.ts";
 import { SqliteRecoveryCodeRepository } from "./adapters/sqlite/sqlite-recovery-code-repository.ts";
@@ -45,11 +47,16 @@ import {
 import { RemoveAvatar, SetAvatar } from "./application/avatars.ts";
 import { ChangeEmail } from "./application/change-email.ts";
 import { CompleteSetup } from "./application/complete-setup.ts";
+import { ConfirmEmail } from "./application/confirm-email.ts";
 import { ConfirmSignIn } from "./application/confirm-sign-in.ts";
 import { CreateInvitation } from "./application/create-invitation.ts";
 import { EndAllSessions } from "./application/end-all-sessions.ts";
 import { EndMemberSessions } from "./application/end-member-sessions.ts";
 import { EndSession } from "./application/end-session.ts";
+import {
+  EmailConfirmations,
+  RemoveEndedEmailConfirmations,
+} from "./application/email-confirmations.ts";
 import { InspectInvitation } from "./application/inspect-invitation.ts";
 import { InspectSetupLink } from "./application/inspect-setup-link.ts";
 import { InvitationEmailing } from "./application/invitation-emailing.ts";
@@ -90,6 +97,7 @@ import { ResolveSession } from "./application/resolve-session.ts";
 import { RevokeInvitation } from "./application/revoke-invitation.ts";
 import { SecondFactorKeeper } from "./application/second-factor-keeper.ts";
 import { SignInChallenges, VerifySecondFactor } from "./application/second-factor-sign-in.ts";
+import { SendEmailConfirmation } from "./application/send-email-confirmation.ts";
 import { SendInvitationEmail } from "./application/send-invitation-email.ts";
 import { SessionStarter } from "./application/session-starter.ts";
 import { SessionStatus } from "./application/session-status.ts";
@@ -119,9 +127,11 @@ import {
 import { SignOut } from "./application/sign-out.ts";
 import { TotpEnrolments } from "./application/totp-enrolment.ts";
 import { UpdateProfile } from "./application/update-profile.ts";
+import { UseLinkedEmail } from "./application/use-linked-email.ts";
 import { sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/session.ts";
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
+import type { ConfirmationMailer } from "./ports/confirmation-mailer.ts";
 import type { FamilyProfile } from "./ports/family-profile.ts";
 import type { GoogleIdTokenVerifier } from "./ports/google-id-token-verifier.ts";
 import type { InvitationMailer } from "./ports/invitation-mailer.ts";
@@ -230,6 +240,12 @@ const unsetInvitationMailer: InvitationMailer = {
   send: () => Promise.resolve({ status: "not-set" }),
 };
 
+/** The confirmation mailer of a composition that sends no email. */
+const unsetConfirmationMailer: ConfirmationMailer = {
+  isSet: () => false,
+  sendConfirmationLink: () => Promise.resolve({ status: "not-set" }),
+};
+
 /** The verifier of a composition that signs no one in with a phone Google account. */
 const unavailableGoogleIdTokenVerifier: GoogleIdTokenVerifier = {
   verify: () => Promise.reject(new SsoExchangeFailedError("Google sign-in isn't available here")),
@@ -254,6 +270,13 @@ export interface AccountsModule {
   readonly signInChallenges: SignInChallenges;
   /** Sweeps the SSO flows used or expired; the server runs it every hour. */
   readonly removeEndedSsoFlows: RemoveEndedSsoFlows;
+  /** Sweeps the email confirmation links used or expired; the server runs it every hour. */
+  readonly removeEndedEmailConfirmations: RemoveEndedEmailConfirmations;
+  /**
+   * The member's confirmed email, the one other modules may send to; null without one, or for a
+   * member who isn't in the family (docs/accounts-and-access/decisions/0027-confirmed-email.md).
+   */
+  confirmedEmailOf(familyId: string, memberId: string): string | null;
   /** Sweeps the phone Google account sign-ins' nonces used or expired; the server runs it every hour. */
   readonly removeEndedGoogleSignInNonces: RemoveEndedGoogleSignInNonces;
   /** Sweeps the passkey ceremonies' challenges used or expired; the server runs it every hour. */
@@ -287,6 +310,22 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   });
   const hasher = dependencies.passwordHasher ?? new Argon2PasswordHasher();
   const tokens = new RandomTokenGenerator();
+  const emailConfirmationRepository = new SqliteEmailConfirmationRepository(database.db);
+  const emailConfirmations = new EmailConfirmations({
+    confirmations: emailConfirmationRepository,
+    mailer:
+      dependencies.email === undefined
+        ? unsetConfirmationMailer
+        : new PlatformConfirmationMailer({
+            email: dependencies.email.platform,
+            family: familyProfile,
+            defaultLanguage: dependencies.email.defaultLanguage,
+          }),
+    tokens,
+    transactions,
+    clock,
+    audit,
+  });
   const notifier = dependencies.sessionEnded;
   // Its deletions run on the connection accounts' transactions run on, so they are part of them.
   const avatarFiles = new StorageAvatarFiles(dependencies.files, database.db);
@@ -352,6 +391,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     ssoLinks,
     ssoFlows: ssoFlowRepository,
     links,
+    emailConfirmations: emailConfirmationRepository,
     invitations,
     avatarFiles,
     memberData: dependencies.memberData,
@@ -542,7 +582,35 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       timeZonesChanged: dependencies.memberTimeZones,
       profilesChanged: dependencies.memberProfiles,
     }),
-    changeEmail: new ChangeEmail({ members, transactions, clock, audit }),
+    changeEmail: new ChangeEmail({
+      members,
+      confirmations: emailConfirmations,
+      transactions,
+      clock,
+      audit,
+    }),
+    sendEmailConfirmation: new SendEmailConfirmation({
+      members,
+      confirmations: emailConfirmations,
+      transactions,
+    }),
+    confirmEmail: new ConfirmEmail({
+      confirmations: emailConfirmationRepository,
+      members,
+      tokens,
+      transactions,
+      clock,
+      audit,
+    }),
+    useLinkedEmail: new UseLinkedEmail({
+      members,
+      links: ssoLinks,
+      confirmations: emailConfirmations,
+      transactions,
+      clock,
+      audit,
+    }),
+    emailConfirmations,
     setAvatar: new SetAvatar({
       members,
       files: avatarFiles,
@@ -757,6 +825,14 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     sessionIds: (familyId) => sessions.listIds(familyId),
     signInChallenges,
     removeEndedSsoFlows: new RemoveEndedSsoFlows({ flows: ssoFlowRepository, clock }),
+    removeEndedEmailConfirmations: new RemoveEndedEmailConfirmations({
+      confirmations: emailConfirmationRepository,
+      clock,
+    }),
+    confirmedEmailOf: (familyId, memberId) => {
+      const member = members.findById(familyId, memberId);
+      return member === undefined || member.removedAt !== null ? null : member.email;
+    },
     removeEndedGoogleSignInNonces: new RemoveEndedGoogleSignInNonces({
       nonces: googleSignInNonces,
       clock,

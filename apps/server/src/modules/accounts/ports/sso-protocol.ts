@@ -2,12 +2,18 @@ import type { SsoProviderKind } from "../domain/sso.ts";
 
 /**
  * The identity a provider vouched for. Only (issuer, subject) ever matches a sign-in; `email` and
- * `name` are for display.
+ * `name` are for display, and a verified `email` may become the member's account email
+ * (docs/accounts-and-access/decisions/0027-confirmed-email.md).
  */
 export interface SsoIdentity {
   readonly issuer: string;
   readonly subject: string;
   readonly email?: string;
+  /**
+   * Whether the provider marked `email` verified: OpenID Connect's `email_verified` claim, or
+   * GitHub's primary verified address; left out counts as not.
+   */
+  readonly emailVerified?: boolean;
   readonly name?: string;
 }
 

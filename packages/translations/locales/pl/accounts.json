@@ -451,7 +451,8 @@
         "email-changed": "Zmieniono e-mail",
         "avatar-changed": "Zmieniono zdjęcie",
         "permissions-changed": "Zmieniono uprawnienia",
-        "removed": "Usunięto członka"
+        "removed": "Usunięto członka",
+        "email-confirmation-requested": "Prośba o potwierdzenie e-maila"
       },
       "password": {
         "one-time-set": "Ustawiono hasło jednorazowe",
@@ -669,6 +670,14 @@
           "unhealthy": "Nowe wydanie nie przeszło kontroli stanu.",
           "rollback-failed": "Wycofanie się nie powiodło; serwer jest zatrzymany."
         }
+      },
+      "emailConfirmation": {
+        "sent": "Wysłano link potwierdzający.",
+        "notSent": "Nie wysłano linku potwierdzającego."
+      },
+      "emailVia": {
+        "confirmation-link": "Potwierdzono linkiem.",
+        "linked-account": "Potwierdzono jako zweryfikowany e-mail połączonego konta."
       }
     },
     "loadOlder": "Wczytaj starsze zdarzenia",
@@ -829,7 +838,26 @@
       "removed": "E-mail usunięty.",
       "invalid": "Wpisz adres e-mail, na przykład imie@example.com.",
       "taken": "Ten e-mail ma już inny członek. Wpisz inny.",
-      "confirmNeeded": "Potwierdź hasło, aby zmienić e-mail."
+      "confirmNeeded": "Potwierdź hasło, aby zmienić e-mail.",
+      "notConfirmed": "Niepotwierdzony",
+      "pendingNoLink": "Czeka na potwierdzenie. Do tego czasu nic na niego nie wysyłamy.",
+      "pendingLinkOpen": "Wysłaliśmy na niego link. Działa do {{time}}.",
+      "confirm": "Potwierdź",
+      "sendAgain": "Wyślij ponownie",
+      "cancelPending": "Anuluj",
+      "unavailable": "Zanim adres będzie można potwierdzić, administrator musi skonfigurować e-mail w Ustawienia › E-mail.",
+      "linkSent": "Wysłaliśmy link na adres {{email}}. Otwórz go w ciągu 24 godzin, aby potwierdzić adres.",
+      "linkNotSet": "Adresu {{email}} nie da się potwierdzić, dopóki administrator nie skonfiguruje e-maila w Ustawienia › E-mail. Do tego czasu nic na niego nie wysyłamy.",
+      "sendingFailed": "Serwer pocztowy nie przyjął linku na adres {{email}}. Spróbuj później użyć opcji Wyślij ponownie.",
+      "rateLimited": "Za dużo linków potwierdzających w ciągu godziny. Odczekaj chwilę i spróbuj ponownie.",
+      "noPending": "Żaden adres nie czeka już na potwierdzenie.",
+      "pendingCancelled": "Usunięto niepotwierdzony adres.",
+      "dismiss": "Zamknij",
+      "linkedHint": "{{provider}} potwierdza, że ten adres jest zweryfikowany, więc nie wymaga linku.",
+      "useLinked": "Użyj adresu {{email}} z konta {{provider}}",
+      "linkedUsed": "{{email}} to teraz Twój e-mail.",
+      "linkedUnusable": "Nie można użyć e-maila z tego konta. Zaloguj się nim ponownie i spróbuj jeszcze raz.",
+      "linkedTaken": "Ten e-mail ma już inny członek."
     },
     "errors": {
       "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie.",
@@ -1068,5 +1096,43 @@
       "endSession": "Zakończ sesję",
       "endAllSessions": "Zakończ wszystkie sesje"
     }
+  },
+  "confirmEmail": {
+    "title": "Potwierdź e-mail",
+    "checking": "Potwierdzamy Twój e-mail…",
+    "done": {
+      "title": "E-mail potwierdzony",
+      "body": "Twój adres e-mail jest potwierdzony. Od teraz NotHomeAlone wysyła na niego Twoje e-maile."
+    },
+    "noLink": {
+      "title": "Brak linku potwierdzającego",
+      "body": "Otwórz link z e-maila, który Ci wysłaliśmy."
+    },
+    "used": {
+      "title": "Ten link został już użyty",
+      "body": "Każdy link działa tylko raz. Jeśli adres nadal nie jest potwierdzony, wyślij nowy link w sekcji Konto › Profil."
+    },
+    "expired": {
+      "title": "Ten link wygasł",
+      "body": "Link działa przez 24 godziny. Wyślij nowy w sekcji Konto › Profil."
+    },
+    "unknown": {
+      "title": "Ten link nie działa",
+      "body": "Mógł go zastąpić nowszy link. Wyślij nowy w sekcji Konto › Profil."
+    },
+    "taken": {
+      "title": "Ten e-mail jest zajęty",
+      "body": "Inny członek rodziny potwierdził ten adres wcześniej. Dodaj inny w sekcji Konto › Profil."
+    },
+    "rateLimited": {
+      "title": "Za dużo prób",
+      "body": "Odczekaj minutę i spróbuj ponownie."
+    },
+    "failed": {
+      "title": "Nie udało się potwierdzić e-maila"
+    },
+    "tryAgain": "Spróbuj ponownie",
+    "toProfile": "Przejdź do profilu",
+    "signIn": "Zaloguj się"
   }
 }

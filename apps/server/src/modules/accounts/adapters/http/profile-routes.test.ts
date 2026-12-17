@@ -161,6 +161,8 @@ describe("who may see and change a profile", () => {
       avatarUrl: null,
       birthday: null,
       email: null,
+      pendingEmail: null,
+      emailConfirmationAvailable: false,
       language: null,
       timeZone: null,
     });
@@ -371,44 +373,69 @@ describe("the email", () => {
     expect(auditEntries(family, "member.email-changed")).toEqual([]);
   });
 
-  it("is stored in lowercase, once on the instance, and its entries never hold it", async () => {
+  it("waits in lowercase until confirmed, never unique while it waits, and its entries never hold it", async () => {
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const parent = await family.makeSignedInMember({ role: "parent" });
     const setEmail = (member: SignedInTestMember, email: string | null) =>
       request("PUT", "/api/v1/account/email", member.cookie, { email });
 
+    // No mail server is set: the email waits, with no link sent to it.
     expect(profileOf(await setEmail(admin, "Mum@Example.com"))).toMatchObject({
-      email: "mum@example.com",
+      email: null,
+      pendingEmail: { address: "mum@example.com", linkExpiresAt: null },
+      emailConfirmationAvailable: false,
     });
-    expectProblem(await setEmail(parent, "MUM@example.COM"), 409, problemTypes.emailTaken);
+    expect(profileOf(await setEmail(parent, "MUM@example.COM"))).toMatchObject({
+      email: null,
+      pendingEmail: { address: "mum@example.com", linkExpiresAt: null },
+    });
     expectProblem(await setEmail(parent, "not an email"), 400, problemTypes.validationFailed);
-    expect(profileOf(await setEmail(admin, "mum@example.com"))).toMatchObject({
-      email: "mum@example.com",
-    });
     expect(profileOf(await setEmail(admin, "mother@example.com"))).toMatchObject({
-      email: "mother@example.com",
+      pendingEmail: { address: "mother@example.com" },
     });
-    expect(profileOf(await setEmail(parent, "mum@example.com"))).toMatchObject({
-      email: "mum@example.com",
+    expect(await ownProfile(admin)).toMatchObject({
+      email: null,
+      pendingEmail: { address: "mother@example.com", linkExpiresAt: null },
     });
-    expect(profileOf(await setEmail(admin, null))).toMatchObject({ email: null });
+    expect(profileOf(await setEmail(admin, null))).toMatchObject({
+      email: null,
+      pendingEmail: null,
+    });
+    expect(await ownProfile(admin)).toMatchObject({ email: null, pendingEmail: null });
 
+    // Nothing was confirmed, so no email changed; each typed email is a request kept for later.
+    expect(auditEntries(family, "member.email-changed")).toEqual([]);
     expect(
-      auditEntries(family, "member.email-changed").map((entry) => [
+      auditEntries(family, "member.email-confirmation-requested").map((entry) => [
         entry.actor,
         entry.targetMemberId,
+        entry.outcome,
         entry.details,
       ]),
     ).toEqual([
-      [{ kind: "member", memberId: admin.member.id }, admin.member.id, { change: "added" }],
-      [{ kind: "member", memberId: admin.member.id }, admin.member.id, { change: "changed" }],
-      [{ kind: "member", memberId: parent.member.id }, parent.member.id, { change: "added" }],
-      [{ kind: "member", memberId: admin.member.id }, admin.member.id, { change: "removed" }],
+      [
+        { kind: "member", memberId: admin.member.id },
+        admin.member.id,
+        "succeeded",
+        { sent: false },
+      ],
+      [
+        { kind: "member", memberId: parent.member.id },
+        parent.member.id,
+        "succeeded",
+        { sent: false },
+      ],
+      [
+        { kind: "member", memberId: admin.member.id },
+        admin.member.id,
+        "succeeded",
+        { sent: false },
+      ],
     ]);
     const stored = JSON.stringify(auditRows(family)).toLowerCase();
     expect(stored).not.toContain("example.com");
     // Another member never sees it.
-    const members = await request("GET", "/api/v1/members", parent.cookie);
+    const members = await request("GET", "/api/v1/members", admin.cookie);
     expect(members.body).not.toContain("example.com");
   });
 });

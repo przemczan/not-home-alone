@@ -6,6 +6,9 @@ import {
   type Member,
   type OwnProfileChange,
   type Profile,
+  type SignInMethod,
+  type SignInMethods,
+  type SsoLink,
 } from "@nothomealone/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -68,6 +71,8 @@ const ola: Member = {
 const profileOf = (member: Member, extra: Partial<Profile> = {}): Profile => ({
   ...member,
   email: null,
+  pendingEmail: null,
+  emailConfirmationAvailable: true,
   language: null,
   timeZone: null,
   ...extra,
@@ -319,10 +324,14 @@ describe("the own profile page", () => {
         confirmed = true;
         return asAnna();
       },
-      "PUT /api/v1/account/email": (call) =>
-        confirmed
-          ? profileOf(anna, profileRoutes.changeOwnEmail.request.body.parse(call.body))
-          : problem(problemTypes.recentSignInRequired, 403),
+      "PUT /api/v1/account/email": (call) => {
+        if (!confirmed) return problem(problemTypes.recentSignInRequired, 403);
+        const { email } = profileRoutes.changeOwnEmail.request.body.parse(call.body);
+        return profileOf(anna, {
+          pendingEmail:
+            email === null ? null : { address: email, linkExpiresAt: "2026-12-14T09:00:00.000Z" },
+        });
+      },
     });
 
     expect(within(card("Email")).getByText("No email address")).toBeVisible();
@@ -337,13 +346,19 @@ describe("the own profile page", () => {
     await user.type(within(dialog).getByLabelText("Password"), "my long password");
     await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
-    const notifications = screen.getByRole("region", { name: "Notifications" });
-    expect(await within(notifications).findByText("Email saved.")).toBeVisible();
+    expect(
+      await within(card("Email")).findByText(
+        "We sent a link to anna@example.com. Open it within 24 hours to confirm the address.",
+      ),
+    ).toBeVisible();
     const puts = calls.filter((call) => call.method === "PUT");
     expect(puts).toHaveLength(2);
     expect(puts.at(-1)?.body).toEqual({ email: "anna@example.com" });
     expect(screen.queryByRole("dialog", { name: "Change your email address" })).toBeNull();
-    expect(await within(card("Email")).findByText("anna@example.com")).toBeVisible();
+    // Waiting for its link: the confirmed email is still none.
+    expect(within(card("Email")).getByText("No email address")).toBeVisible();
+    expect(within(card("Email")).getByRole("heading", { name: "anna@example.com" })).toBeVisible();
+    expect(within(card("Email")).getByText("Not confirmed")).toBeVisible();
   });
 
   it("removes the email from its dialog", async () => {
@@ -451,6 +466,275 @@ describe("the own profile page", () => {
       expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
     });
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+  });
+});
+
+/** The sign-in methods: a password and the given linked sign-ins. */
+function signInMethods(links: readonly SsoLink[]) {
+  return {
+    methods: [
+      { kind: "password" },
+      ...links.map((link) => ({ kind: "sso", link }) satisfies SignInMethod),
+    ],
+    secondFactors: [],
+    recoveryCodesLeft: 0,
+    secondFactorRequired: false,
+    secondStepRequired: false,
+  } satisfies SignInMethods;
+}
+
+/** A linked Google sign-in whose verified email is anna@gmail.com, but for `extra`. */
+function ssoLink(extra: Partial<SsoLink>): SsoLink {
+  return {
+    id: "8b3e5c4d-6f7a-4b8c-8d9e-1f2a3b4c5d6e",
+    providerId: "9c4f6d5e-7a8b-4c9d-8e0f-2a3b4c5d6e7f",
+    providerKind: "google",
+    providerName: "Google",
+    providerEnabled: true,
+    email: "anna@gmail.com",
+    emailVerified: true,
+    createdAt: "2026-12-01T08:00:00.000Z",
+    lastUsedAt: null,
+    ...extra,
+  };
+}
+
+describe("confirming the own email", () => {
+  const linkExpiresAt = "2026-12-14T09:00:00.000Z";
+
+  it("shows the confirmed email alone, with nothing to confirm", async () => {
+    await openOwnProfile({}, profileOf(anna, { email: "anna@example.com" }));
+
+    const email = card("Email");
+    expect(within(email).getByText("anna@example.com")).toBeVisible();
+    expect(within(email).queryByText("Not confirmed")).toBeNull();
+    expect(within(email).queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(within(email).queryByRole("button", { name: "Send again" })).toBeNull();
+  });
+
+  it("sends a waiting email's link again, or cancels it for the confirmed one", async () => {
+    const { calls, user } = await openOwnProfile(
+      {
+        "POST /api/v1/account/email/confirmation": () =>
+          profileOf(anna, {
+            email: "anna@example.com",
+            pendingEmail: {
+              address: "anna@new.example",
+              linkExpiresAt: "2026-12-14T11:00:00.000Z",
+            },
+          }),
+        "PUT /api/v1/account/email": () => profileOf(anna, { email: "anna@example.com" }),
+      },
+      profileOf(anna, {
+        email: "anna@example.com",
+        pendingEmail: { address: "anna@new.example", linkExpiresAt },
+      }),
+    );
+
+    const email = card("Email");
+    expect(within(email).getByText("anna@example.com")).toBeVisible();
+    expect(within(email).getByRole("heading", { name: "anna@new.example" })).toBeVisible();
+    expect(within(email).getByText("Not confirmed")).toBeVisible();
+    expect(within(email).getByText(/^We sent a link to it\. It works until .*2026/)).toBeVisible();
+    expect(within(email).queryByRole("button", { name: "Confirm" })).toBeNull();
+
+    await user.click(within(email).getByRole("button", { name: "Send again" }));
+    expect(
+      await within(email).findByText(
+        "We sent a link to anna@new.example. Open it within 24 hours to confirm the address.",
+      ),
+    ).toBeVisible();
+    expect(calls.filter((call) => call.path === "/api/v1/account/email/confirmation")).toHaveLength(
+      1,
+    );
+
+    await user.click(within(email).getByRole("button", { name: "Cancel" }));
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Unconfirmed address removed.")).toBeVisible();
+    // The confirmed email typed again drops the waiting one.
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
+      email: "anna@example.com",
+    });
+    await waitFor(() => {
+      expect(within(email).queryByText("Not confirmed")).toBeNull();
+    });
+  });
+
+  it("confirms a waiting email no link went to, and says when the mail server didn't take it", async () => {
+    const { calls, user } = await openOwnProfile(
+      {
+        "POST /api/v1/account/email/confirmation": () =>
+          problem(problemTypes.emailSendingFailed, 502, { reasons: ["rejected"] }),
+        "PUT /api/v1/account/email": () => profileOf(anna),
+      },
+      profileOf(anna, { pendingEmail: { address: "anna@new.example", linkExpiresAt: null } }),
+    );
+
+    const email = card("Email");
+    expect(within(email).getByText("No email address")).toBeVisible();
+    expect(
+      within(email).getByText("Waiting to be confirmed. Nothing is sent to it until then."),
+    ).toBeVisible();
+    expect(within(email).queryByRole("button", { name: "Send again" })).toBeNull();
+
+    await user.click(within(email).getByRole("button", { name: "Confirm" }));
+    expect(
+      await within(email).findByText(
+        "The mail server didn't take the link to anna@new.example. Try Send again later.",
+      ),
+    ).toBeVisible();
+
+    // Without a confirmed email, Cancel removes the waiting one.
+    await user.click(within(email).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ email: null });
+    });
+  });
+
+  it("can't confirm while no mail server is set, and says an admin sets one up", async () => {
+    await openOwnProfile(
+      {},
+      profileOf(anna, {
+        emailConfirmationAvailable: false,
+        pendingEmail: { address: "anna@new.example", linkExpiresAt: null },
+      }),
+    );
+
+    const email = card("Email");
+    const confirm = within(email).getByRole("button", { name: "Confirm" });
+    expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAccessibleDescription(
+      "An admin must set up email in Settings › Email before an address can be confirmed.",
+    );
+    expect(within(email).getByRole("button", { name: "Cancel" })).toBeEnabled();
+  });
+
+  it("says a saved email can't be confirmed until a mail server is set", async () => {
+    const { user } = await openOwnProfile(
+      {
+        "PUT /api/v1/account/email": () =>
+          profileOf(anna, {
+            emailConfirmationAvailable: false,
+            pendingEmail: { address: "anna@example.com", linkExpiresAt: null },
+          }),
+      },
+      profileOf(anna, { emailConfirmationAvailable: false }),
+    );
+
+    await user.click(within(card("Email")).getByRole("button", { name: "Add email" }));
+    const form = await screen.findByRole("dialog", { name: "Change your email address" });
+    await user.type(within(form).getByLabelText(/Email address/), "anna@example.com");
+    await user.click(within(form).getByRole("button", { name: "Save email" }));
+
+    expect(
+      await within(card("Email")).findByText(
+        "anna@example.com can't be confirmed until an admin sets up email in Settings › Email. Until then, nothing is sent to it.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("keeps a saved email waiting when the mail server didn't take its link", async () => {
+    let profile = profileOf(anna);
+    const { user } = await openOwnProfile({
+      "GET /api/v1/account/profile": () => profile,
+      "PUT /api/v1/account/email": () => {
+        profile = profileOf(anna, {
+          pendingEmail: { address: "anna@example.com", linkExpiresAt },
+        });
+        return problem(problemTypes.emailSendingFailed, 502, { reasons: ["connection-failed"] });
+      },
+    });
+
+    await user.click(within(card("Email")).getByRole("button", { name: "Add email" }));
+    const form = await screen.findByRole("dialog", { name: "Change your email address" });
+    await user.type(within(form).getByLabelText(/Email address/), "anna@example.com");
+    await user.click(within(form).getByRole("button", { name: "Save email" }));
+
+    expect(
+      await within(card("Email")).findByText(
+        "The mail server didn't take the link to anna@example.com. Try Send again later.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "Change your email address" })).toBeNull();
+    expect(
+      await within(card("Email")).findByRole("heading", { name: "anna@example.com" }),
+    ).toBeVisible();
+  });
+
+  it("says when too many links went out", async () => {
+    const { user } = await openOwnProfile({
+      "PUT /api/v1/account/email": () => problem(problemTypes.rateLimited, 429),
+    });
+
+    await user.click(within(card("Email")).getByRole("button", { name: "Add email" }));
+    const form = await screen.findByRole("dialog", { name: "Change your email address" });
+    await user.type(within(form).getByLabelText(/Email address/), "anna@example.com");
+    await user.click(within(form).getByRole("button", { name: "Save email" }));
+
+    expect(
+      await within(form).findByText(
+        "Too many confirmation links in an hour. Wait a while and try again.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("offers a linked account's verified email, after the password", async () => {
+    let confirmed = false;
+    const google = ssoLink({});
+    const { calls, user } = await openOwnProfile(
+      {
+        "GET /api/v1/account/sign-in-methods": () =>
+          signInMethods([
+            google,
+            // Not verified, and the confirmed one: neither is offered.
+            ssoLink({
+              id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+              providerName: "Work",
+              providerKind: "oidc",
+              email: "anna@work.example",
+              emailVerified: false,
+            }),
+            ssoLink({
+              id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+              providerName: "GitHub",
+              providerKind: "github",
+              email: "anna@example.com",
+            }),
+          ]),
+        "POST /api/v1/session/confirm": () => {
+          confirmed = true;
+          return asAnna();
+        },
+        "PUT /api/v1/account/email/linked": () =>
+          confirmed
+            ? profileOf(anna, { email: "anna@gmail.com" })
+            : problem(problemTypes.recentSignInRequired, 403),
+      },
+      profileOf(anna, { email: "anna@example.com" }),
+    );
+
+    const email = card("Email");
+    const use = await within(email).findByRole("button", {
+      name: "Use anna@gmail.com from Google",
+    });
+    expect(
+      within(email).getByText("Google says this address is verified, so it needs no link."),
+    ).toBeVisible();
+    expect(within(email).queryByRole("button", { name: /anna@work\.example/ })).toBeNull();
+    expect(within(email).queryByRole("button", { name: /from GitHub/ })).toBeNull();
+
+    await user.click(use);
+    const dialog = await screen.findByRole("dialog", { name: "Confirm your password" });
+    await user.type(within(dialog).getByLabelText("Password"), "my long password");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(
+      await within(notifications).findByText("anna@gmail.com is now your email."),
+    ).toBeVisible();
+    expect(
+      calls.filter((call) => call.path === "/api/v1/account/email/linked").at(-1)?.body,
+    ).toEqual({ ssoLinkId: google.id });
   });
 });
 

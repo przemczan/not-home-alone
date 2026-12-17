@@ -67,6 +67,8 @@ const signedOutPages: Readonly<Record<string, string>> = {
   "surfaces/sign-in/sign-in-page.tsx": "signed out: the sign-in card",
   "surfaces/setup/setup-page.tsx": "signed out: setting up the instance's first admin",
   "surfaces/join/join-page.tsx": "signed out: joining the family with an invitation",
+  "surfaces/confirm-email/confirm-email-page.tsx":
+    "signed in or out, standalone: opening an email confirmation link",
   "surfaces/account/new-password-page.tsx":
     "the one-time-password guard's card, before the member may use anything else",
   "surfaces/app-sign-in/app-sign-in-page.tsx":

@@ -13,6 +13,8 @@ import {
 export interface FakeIdentity {
   readonly subject: string;
   readonly email?: string;
+  /** Whether the provider marked the email verified; left out, it says nothing. */
+  readonly emailVerified?: boolean;
   /** The provider's own issuer when left out. */
   readonly issuer?: string;
 }
@@ -96,6 +98,9 @@ export class FakeSsoProtocol implements SsoProtocol {
       issuer: issued.identity.issuer ?? provider.issuer,
       subject: issued.identity.subject,
       ...(issued.identity.email === undefined ? {} : { email: issued.identity.email }),
+      ...(issued.identity.emailVerified === undefined
+        ? {}
+        : { emailVerified: issued.identity.emailVerified }),
     };
   }
 }

@@ -468,10 +468,11 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         },
       },
       {
-        name: "ended SSO flows and Google sign-in nonces",
+        name: "ended SSO flows, Google sign-in nonces and email confirmation links",
         run: () => {
           accounts.removeEndedSsoFlows.execute(deps.familyId);
           accounts.removeEndedGoogleSignInNonces.execute(deps.familyId);
+          accounts.removeEndedEmailConfirmations.execute(deps.familyId);
         },
       },
       webPush.orphansChore,

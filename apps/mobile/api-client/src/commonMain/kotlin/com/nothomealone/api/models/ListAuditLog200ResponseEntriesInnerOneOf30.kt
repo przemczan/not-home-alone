@@ -23,7 +23,6 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf30Details
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOfActor
 
 import kotlinx.serialization.*
@@ -31,7 +30,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A second-factor.added entry.
+ * A password.removed entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -41,7 +40,7 @@ import kotlinx.serialization.encoding.*
  * @param ip The client's address, when it came through the API.
  * @param userAgent The client's user agent, at most 512 characters, when it sent one.
  * @param type The event's type.
- * @param details
+ * @param details This event has no details.
  */
 @Serializable
 
@@ -70,7 +69,8 @@ data class ListAuditLog200ResponseEntriesInnerOneOf30 (
     /* The event's type. */
     @SerialName(value = "type") @Required val type: ListAuditLog200ResponseEntriesInnerOneOf30.Type,
 
-    @SerialName(value = "details") @Required val details: ListAuditLog200ResponseEntriesInnerOneOf30Details
+    /* This event has no details. */
+    @SerialName(value = "details") @Required val details: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement?>
 
 ) {
 
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf30 (
     /**
      * The event's type.
      *
-     * Values: secondMinusFactorPeriodAdded
+     * Values: passwordPeriodRemoved
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "second-factor.added") secondMinusFactorPeriodAdded("second-factor.added");
+        @SerialName(value = "password.removed") passwordPeriodRemoved("password.removed");
         override fun toString(): kotlin.String = value
     }
 

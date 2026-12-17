@@ -29,11 +29,10 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * An SSO sign-in unlinked from the member.
+ * An SSO sign-in linked to the member; never the provider's email.
  *
  * @param linkId The linked sign-in's id.
  * @param providerId The SSO provider's id.
- * @param byManager A Parent or an admin unlinked it, rather than the member themselves.
  */
 @Serializable
 
@@ -43,10 +42,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf37Details (
     @SerialName(value = "linkId") @Required val linkId: kotlin.String,
 
     /* The SSO provider's id. */
-    @SerialName(value = "providerId") @Required val providerId: kotlin.String,
-
-    /* A Parent or an admin unlinked it, rather than the member themselves. */
-    @SerialName(value = "byManager") @Required val byManager: kotlin.Boolean
+    @SerialName(value = "providerId") @Required val providerId: kotlin.String
 
 ) {
 

@@ -208,7 +208,26 @@ export const problemTypes = {
    * Answered with 502.
    */
   emailSendingFailed: "/problems/email-sending-failed",
+  /**
+   * The email confirmation link can't confirm; `reasons` holds why, one of
+   * `emailConfirmationRefusals`. Answered with 400.
+   */
+  emailConfirmationInvalid: "/problems/email-confirmation-invalid",
+  /** The member has no email waiting to be confirmed. Answered with 409. */
+  noPendingEmail: "/problems/no-pending-email",
+  /**
+   * The linked account's email can't become the account email: it has none, or its provider didn't
+   * mark it verified. Answered with 409.
+   */
+  linkedEmailUnusable: "/problems/linked-email-unusable",
 } as const;
+
+/**
+ * Why an email confirmation link can't confirm, as an `email-confirmation-invalid` problem's
+ * `reasons`: no link has this token, it was used or a newer link voided it, or its 24 hours passed.
+ */
+export const emailConfirmationRefusals = ["unknown", "used", "expired"] as const;
+export type EmailConfirmationRefusal = (typeof emailConfirmationRefusals)[number];
 
 /** Why a new password is refused, as a `password-rejected` problem's `reasons`. */
 export const passwordRejections = ["too-short", "too-long", "breached", "unchanged"] as const;

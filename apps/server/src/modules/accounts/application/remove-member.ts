@@ -3,6 +3,7 @@ import { mayLeave, mayRemove, removedUsername, type Member } from "../domain/mem
 import type { AuditOrigin, AuditRecorder, MemberRemovedBy } from "../ports/audit-recorder.ts";
 import type { AvatarFiles } from "../ports/avatar-files.ts";
 import type { Clock } from "../ports/clock.ts";
+import type { EmailConfirmationRepository } from "../ports/email-confirmation-repository.ts";
 import type { InvitationRepository } from "../ports/invitation-repository.ts";
 import type { MemberDataRemover } from "../ports/member-data-remover.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
@@ -21,6 +22,7 @@ export interface MemberRemoverDependencies {
   readonly ssoLinks: Pick<SsoLinkRepository, "removeAllForMember">;
   readonly ssoFlows: Pick<SsoFlowRepository, "removeAllForMember">;
   readonly links: Pick<SetupLinkRepository, "removeAllForMember">;
+  readonly emailConfirmations: Pick<EmailConfirmationRepository, "removeForMember">;
   readonly invitations: Pick<InvitationRepository, "revokeOpenCreatedBy">;
   readonly avatarFiles: Pick<AvatarFiles, "deleteInTransaction">;
   /** The member's data the platform and the modules keep. */
@@ -82,6 +84,7 @@ export class MemberRemover {
     deps.ssoLinks.removeAllForMember(familyId, memberId);
     deps.ssoFlows.removeAllForMember(familyId, memberId);
     deps.links.removeAllForMember(familyId, memberId);
+    deps.emailConfirmations.removeForMember(familyId, memberId);
     deps.invitations.revokeOpenCreatedBy(familyId, memberId, now);
     const avatar = member.avatarFileId === null ? [] : [member.avatarFileId];
     deps.avatarFiles.deleteInTransaction(familyId, avatar);

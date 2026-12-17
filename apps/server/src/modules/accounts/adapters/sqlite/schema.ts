@@ -37,8 +37,14 @@ export const members = sqliteTable(
     /** When a Parent or an admin disabled the member; null while active. */
     disabledAt: integer("disabled_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-    /** Trimmed and lowercase; only the member sets it (0013). */
+    /**
+     * The confirmed email, trimmed and lowercase; only the member sets it (0013), and only a link
+     * opened or a verified linked account confirms it
+     * (docs/accounts-and-access/decisions/0027-confirmed-email.md).
+     */
     email: text("email").unique(),
+    /** An email the member typed, waiting for its confirmation link; never unique, used for nothing. */
+    pendingEmail: text("pending_email"),
     /** One of the UI languages; null follows the instance's default language. */
     language: text("language").$type<Language>(),
     /**
@@ -147,6 +153,31 @@ export const setupLinks = sqliteTable(
       sql`(${table.purpose} IN ('member', 'admin-reset')) = (${table.memberId} IS NOT NULL)`,
     ),
   ],
+);
+
+/**
+ * docs/accounts-and-access/decisions/0027-confirmed-email.md: the single-use links sent to members'
+ * pending emails, 24 hours each; a newer one deletes the member's older ones.
+ */
+export const emailConfirmations = sqliteTable(
+  "email_confirmations",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    /** The pending email the link was sent to. */
+    email: text("email").notNull(),
+    /** The SHA-256 of the link's token; the token itself is never stored. */
+    tokenHash: blob("token_hash", { mode: "buffer" }).notNull().unique(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [index("email_confirmations_family_member_idx").on(table.familyId, table.memberId)],
 );
 
 /**
@@ -356,8 +387,10 @@ export const ssoLinks = sqliteTable(
       .references(() => ssoProviders.id),
     issuer: text("issuer").notNull(),
     subject: text("subject").notNull(),
-    /** What the provider said the email was when linked, for display only. */
+    /** What the provider said the email was at the last sign-in; never matched on (0002). */
     email: text("email"),
+    /** Whether the provider marked `email` verified at the last sign-in (0027). */
+    emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
   },

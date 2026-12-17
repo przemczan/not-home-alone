@@ -10,6 +10,8 @@ import {
 export interface FakeGoogleAccount {
   readonly subject: string;
   readonly email?: string;
+  /** Whether the provider marked the email verified; left out, it says nothing. */
+  readonly emailVerified?: boolean;
 }
 
 /** What the fake ID token says besides the account, as Google would have signed it. */
@@ -60,6 +62,9 @@ export class FakeGoogleIdTokenVerifier implements GoogleIdTokenVerifier {
       issuer: GOOGLE_ISSUER,
       subject: issued.account.subject,
       ...(issued.account.email === undefined ? {} : { email: issued.account.email }),
+      ...(issued.account.emailVerified === undefined
+        ? {}
+        : { emailVerified: issued.account.emailVerified }),
     };
   }
 }

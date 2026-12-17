@@ -29,34 +29,19 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * How the member changed their password, never the password.
+ * A one-time password set for the member, never the password.
  *
- * @param reason The member replaced the one-time password they signed in with, or changed their password in Account › Sign-in methods.
- * @param sessionsEnded How many other sessions of the member ended with it.
+ * @param sessionsEnded How many sessions of the member ended with it.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf28Details (
 
-    /* The member replaced the one-time password they signed in with, or changed their password in Account › Sign-in methods. */
-    @SerialName(value = "reason") @Required val reason: ListAuditLog200ResponseEntriesInnerOneOf28Details.Reason,
-
-    /* How many other sessions of the member ended with it. */
-    @SerialName(value = "sessionsEnded") val sessionsEnded: kotlin.Int? = null
+    /* How many sessions of the member ended with it. */
+    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Int
 
 ) {
 
-    /**
-     * The member replaced the one-time password they signed in with, or changed their password in Account › Sign-in methods.
-     *
-     * Values: oneMinusTimeMinusPasswordMinusReplaced,changed
-     */
-    @Serializable
-    enum class Reason(val value: kotlin.String) {
-        @SerialName(value = "one-time-password-replaced") oneMinusTimeMinusPasswordMinusReplaced("one-time-password-replaced"),
-        @SerialName(value = "changed") changed("changed");
-        override fun toString(): kotlin.String = value
-    }
 
 }
 

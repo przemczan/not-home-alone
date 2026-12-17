@@ -1,3 +1,4 @@
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import type { CustomFetch } from "openid-client";
 import { describe, expect, it } from "vitest";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
@@ -54,6 +55,15 @@ function discoveryOf(issuer: string): Record<string, unknown> {
   };
 }
 
+/** A GitHub callback whose state is the flow's. */
+const githubCallback = {
+  redirectUri: REDIRECT_URI,
+  query: { code: "the-code", state: "the-state" },
+  expectedState: "the-state",
+  expectedNonce: null,
+  codeVerifier: "v".repeat(43),
+};
+
 const github = {
   kind: "github",
   issuer: "https://github.com",
@@ -85,28 +95,126 @@ describe("OpenidClientSsoProtocol", () => {
     expect(calls).toEqual([]);
   });
 
-  it("names a GitHub account by its numeric id", async () => {
+  it("names a GitHub account by its numeric id, with its primary email and whether it's verified", async () => {
     const { sso, calls } = protocol({
       [GITHUB_ENDPOINTS.token]: { access_token: "gh-token", token_type: "bearer" },
-      [GITHUB_ENDPOINTS.user]: { id: 4242, login: "kid", name: null, email: "kid@example.org" },
+      [GITHUB_ENDPOINTS.user]: { id: 4242, login: "kid", name: null, email: "public@example.org" },
+      [GITHUB_ENDPOINTS.emails]: [
+        { email: "old@example.org", primary: false, verified: true },
+        { email: "kid@example.org", primary: true, verified: true },
+      ],
     });
 
-    const identity = await sso.exchange(github, {
-      redirectUri: REDIRECT_URI,
-      query: { code: "the-code", state: "the-state" },
-      expectedState: "the-state",
-      expectedNonce: null,
-      codeVerifier: "v".repeat(43),
-    });
+    const identity = await sso.exchange(github, githubCallback);
 
     expect(identity).toEqual({
       issuer: "https://github.com",
       subject: "4242",
       email: "kid@example.org",
+      emailVerified: true,
       name: "kid",
     });
-    expect(calls.map((call) => call.url)).toEqual([GITHUB_ENDPOINTS.token, GITHUB_ENDPOINTS.user]);
+    expect(calls.map((call) => call.url)).toEqual([
+      GITHUB_ENDPOINTS.token,
+      GITHUB_ENDPOINTS.user,
+      GITHUB_ENDPOINTS.emails,
+    ]);
     expect(calls[0]?.body).toContain("code_verifier=" + "v".repeat(43));
+  });
+
+  it("takes GitHub's primary email unverified when GitHub says so", async () => {
+    const { sso } = protocol({
+      [GITHUB_ENDPOINTS.token]: { access_token: "gh-token", token_type: "bearer" },
+      [GITHUB_ENDPOINTS.user]: { id: 4242, login: "kid", name: "Kid", email: null },
+      [GITHUB_ENDPOINTS.emails]: [{ email: "kid@example.org", primary: true, verified: false }],
+    });
+
+    expect(await sso.exchange(github, githubCallback)).toMatchObject({
+      email: "kid@example.org",
+      emailVerified: false,
+      name: "Kid",
+    });
+  });
+
+  it("falls back to the profile's email, unverified, when GitHub's email list fails", async () => {
+    const failing = protocol({
+      [GITHUB_ENDPOINTS.token]: { access_token: "gh-token", token_type: "bearer" },
+      [GITHUB_ENDPOINTS.user]: { id: 4242, login: "kid", name: null, email: "kid@example.org" },
+    });
+    const unreadable = protocol({
+      [GITHUB_ENDPOINTS.token]: { access_token: "gh-token", token_type: "bearer" },
+      [GITHUB_ENDPOINTS.user]: { id: 4242, login: "kid", name: null, email: "kid@example.org" },
+      [GITHUB_ENDPOINTS.emails]: { message: "not a list" },
+    });
+    const noEmail = protocol({
+      [GITHUB_ENDPOINTS.token]: { access_token: "gh-token", token_type: "bearer" },
+      [GITHUB_ENDPOINTS.user]: { id: 4242, login: "kid", name: null, email: null },
+    });
+
+    for (const { sso } of [failing, unreadable]) {
+      expect(await sso.exchange(github, githubCallback)).toEqual({
+        issuer: "https://github.com",
+        subject: "4242",
+        email: "kid@example.org",
+        emailVerified: false,
+        name: "kid",
+      });
+    }
+    expect(await noEmail.sso.exchange(github, githubCallback)).toEqual({
+      issuer: "https://github.com",
+      subject: "4242",
+      name: "kid",
+    });
+  });
+
+  it("reads an OpenID Connect provider's email_verified claim from its signed ID token", async () => {
+    const issuer = "https://id.example.org";
+    const clock = new FakeClock();
+    const { privateKey, publicKey } = await generateKeyPair("RS256");
+    const jwk = { ...(await exportJWK(publicKey)), kid: "k1", alg: "RS256", use: "sig" };
+    const idToken = (claims: Record<string, unknown>) => {
+      const now = Math.floor(clock.now().getTime() / 1000);
+      return new SignJWT({
+        iss: issuer,
+        aud: "c",
+        sub: "subject-1",
+        nonce: "n",
+        iat: now,
+        exp: now + 600,
+        ...claims,
+      })
+        .setProtectedHeader({ alg: "RS256", kid: "k1" })
+        .sign(privateKey);
+    };
+    const exchange = async (claims: Record<string, unknown>) => {
+      const { fetch } = fakeFetch({
+        ...discoveryOf(issuer),
+        [`${issuer}/jwks`]: { keys: [jwk] },
+        [`${issuer}/token`]: {
+          access_token: "at",
+          token_type: "bearer",
+          id_token: await idToken(claims),
+        },
+      });
+      const sso = new OpenidClientSsoProtocol({ clock, allowLoopbackHttp: false, fetch });
+      return sso.exchange(
+        { kind: "oidc", issuer, clientId: "c", clientSecret: "s" },
+        { ...githubCallback, expectedNonce: "n" },
+      );
+    };
+
+    expect(await exchange({ email: "ola@example.org", email_verified: true })).toEqual({
+      issuer,
+      subject: "subject-1",
+      email: "ola@example.org",
+      emailVerified: true,
+    });
+    expect(await exchange({ email: "ola@example.org", email_verified: false })).toMatchObject({
+      email: "ola@example.org",
+      emailVerified: false,
+    });
+    expect(await exchange({ email: "ola@example.org" })).toMatchObject({ emailVerified: false });
+    expect(await exchange({ email_verified: true })).toEqual({ issuer, subject: "subject-1" });
   });
 
   it("refuses a callback whose state isn't the flow's before calling the provider", async () => {

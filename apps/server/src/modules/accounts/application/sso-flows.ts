@@ -5,6 +5,7 @@ import { normalizeDisplayName, normalizeUsername, type Member } from "../domain/
 import { hasEnded, type SessionLifetimes } from "../domain/session.ts";
 import {
   isInstancePath,
+  linkEmailOf,
   SSO_FLOW_LIFETIME_MS,
   withError,
   type SsoFlow,
@@ -357,7 +358,7 @@ export class CompleteSsoFlow {
       };
       return this.#failed(flow, failure, origin);
     }
-    links.markUsed(flow.familyId, link.id, clock.now());
+    links.markUsed(flow.familyId, link.id, clock.now(), linkEmailOf(provider.kind, identity));
     if (challenges.isRequiredFor(member)) {
       // The code step finishes it, as after a password; it records the sign-in then.
       const started = challenges.start(member, flow.sharedDevice, provider.id);
@@ -435,7 +436,7 @@ export class CompleteSsoFlow {
     // A new token as for a confirmed password, so a token seen before can't use the renewal.
     const { token, tokenHash } = renewalToken(session, tokens);
     sessions.renew(flow.familyId, session.id, tokenHash, now);
-    links.markUsed(flow.familyId, link.id, now);
+    links.markUsed(flow.familyId, link.id, now, linkEmailOf(provider.kind, identity));
     this.#recordConfirmation(flow, provider.id, "succeeded", origin);
     const renewed = { ...session, tokenHash, recentSignInAt: now, lastUsedAt: now };
     return { location: back, signedIn: signedInWith(renewed, member, token, lifetimes(), now) };
@@ -469,7 +470,7 @@ export class CompleteSsoFlow {
         );
         const link = newLink(member, provider, identity, clock.now());
         links.add(link);
-        links.markUsed(member.familyId, link.id, clock.now());
+        links.markUsed(member.familyId, link.id, clock.now(), link);
         audit.record({
           type: "sso-link.added",
           details: { linkId: link.id, providerId: provider.id },
@@ -578,7 +579,7 @@ function newLink(member: Member, provider: SsoProvider, identity: SsoIdentity, n
     providerId: provider.id,
     issuer: identity.issuer,
     subject: identity.subject,
-    email: identity.email ?? null,
+    ...linkEmailOf(provider.kind, identity),
     createdAt: now,
     lastUsedAt: null,
   };

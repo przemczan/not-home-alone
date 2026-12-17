@@ -1,4 +1,4 @@
-import type { SsoFlow, SsoLink, SsoLinkView, SsoProvider } from "../domain/sso.ts";
+import type { SsoFlow, SsoLink, SsoLinkEmail, SsoLinkView, SsoProvider } from "../domain/sso.ts";
 
 /** The settings of a provider a change writes; each one left out stays. */
 export type SsoProviderUpdate = Partial<
@@ -31,7 +31,8 @@ export interface SsoLinkRepository {
   countForProvider(familyId: string, providerId: string): number;
   /** Throws {@link SsoIdentityTaken} when the identity is linked already. */
   add(link: SsoLink): void;
-  markUsed(familyId: string, linkId: string, usedAt: Date): void;
+  /** Marks the link signed in with at `usedAt`, with the email the provider showed this time. */
+  markUsed(familyId: string, linkId: string, usedAt: Date, email: SsoLinkEmail): void;
   remove(familyId: string, linkId: string): void;
   /** Removes every link of the member's; answers how many. */
   removeAllForMember(familyId: string, memberId: string): number;

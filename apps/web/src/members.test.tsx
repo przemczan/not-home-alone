@@ -121,6 +121,7 @@ const googleLink: SsoLink = {
   providerName: "Google",
   providerEnabled: true,
   email: "ola@example.com",
+  emailVerified: false,
   createdAt: "2026-12-01T08:00:00.000Z",
   lastUsedAt: null,
 };

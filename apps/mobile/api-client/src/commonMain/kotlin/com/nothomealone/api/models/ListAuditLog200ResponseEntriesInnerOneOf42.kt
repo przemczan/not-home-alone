@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A admin.reset entry.
+ * A settings.changed entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf42 (
     /**
      * The event's type.
      *
-     * Values: adminPeriodReset
+     * Values: settingsPeriodChanged
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "admin.reset") adminPeriodReset("admin.reset");
+        @SerialName(value = "settings.changed") settingsPeriodChanged("settings.changed");
         override fun toString(): kotlin.String = value
     }
 

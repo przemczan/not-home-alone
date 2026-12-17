@@ -5,7 +5,7 @@ import {
   SignInFailed,
 } from "../domain/errors.ts";
 import { GOOGLE_SIGN_IN_NONCE_LIFETIME_MS } from "../domain/google-sign-in-nonce.ts";
-import { googleAccountSignInProvider, type SsoProvider } from "../domain/sso.ts";
+import { googleAccountSignInProvider, linkEmailOf, type SsoProvider } from "../domain/sso.ts";
 import type {
   AuditOrigin,
   AuditRecorder,
@@ -210,7 +210,12 @@ export class SignInWithGoogleAccount {
     }
     if (this.#challenges.isRequiredFor(member)) throw new SecondFactorRequired();
     return this.#transactions.run(() => {
-      this.#links.markUsed(familyId, link.id, this.#clock.now());
+      this.#links.markUsed(
+        familyId,
+        link.id,
+        this.#clock.now(),
+        linkEmailOf(provider.kind, identity),
+      );
       const signedIn = this.#starter.start(member, { sharedDevice: false, client: "app", origin });
       this.#audit.record({
         type: "sign-in.succeeded",

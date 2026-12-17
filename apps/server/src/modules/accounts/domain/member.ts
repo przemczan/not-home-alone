@@ -26,8 +26,14 @@ export interface Member {
   /** When a Parent or an admin disabled the member; null while they may sign in. */
   readonly disabledAt: Date | null;
   readonly createdAt: Date;
-  /** Trimmed and lowercase, unique across the instance; only the member sets it. */
+  /**
+   * The confirmed email, the only one anything is sent to or matched on: trimmed and lowercase,
+   * unique across the instance; only the member sets it
+   * (docs/accounts-and-access/decisions/0027-confirmed-email.md).
+   */
   readonly email: string | null;
+  /** An email the member typed, used for nothing until its confirmation link is opened. */
+  readonly pendingEmail: string | null;
   /** The member's language; null follows the instance's default language. */
   readonly language: Language | null;
   /**
@@ -89,6 +95,7 @@ export function newMember(
     | "passwordChangeRequired"
     | "disabledAt"
     | "email"
+    | "pendingEmail"
     | "language"
     | "timeZone"
     | "birthday"
@@ -109,6 +116,7 @@ export function newMember(
     passwordChangeRequired: false,
     disabledAt: null,
     email: null,
+    pendingEmail: null,
     language: null,
     timeZone: null,
     birthday: null,

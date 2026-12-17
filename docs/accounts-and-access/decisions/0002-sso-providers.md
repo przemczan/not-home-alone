@@ -23,6 +23,8 @@ GitHub is a developer's provider few family members have.
 - Only enabled providers show on the sign-in page.
 - A sign-in matches only on (issuer, subject), never by email. A provider with
   linked sign-ins can be disabled, not removed, and its issuer can't change.
+- Each sign-in refreshes the link's email and verified flag
+  ([0027](0027-confirmed-email.md)); matching stays (issuer, subject) only.
 
 ## Reasons
 

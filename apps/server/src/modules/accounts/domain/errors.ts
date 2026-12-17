@@ -103,9 +103,56 @@ export class SessionNotFound extends AccountsError {
   override readonly name = "SessionNotFound";
 }
 
-/** Another member of the instance uses the email already. */
+/** Another member of the instance confirmed the email already. */
 export class EmailTaken extends AccountsError {
   override readonly name = "EmailTaken";
+}
+
+/**
+ * Why an email confirmation link can't confirm, as the contracts' `emailConfirmationRefusals`
+ * name them.
+ */
+export type EmailConfirmationRefusal = "unknown" | "used" | "expired";
+
+/**
+ * The email confirmation link can't confirm
+ * (docs/accounts-and-access/decisions/0027-confirmed-email.md).
+ */
+export class EmailConfirmationInvalid extends AccountsError {
+  override readonly name = "EmailConfirmationInvalid";
+  readonly reason: EmailConfirmationRefusal;
+
+  constructor(reason: EmailConfirmationRefusal) {
+    super(`The email confirmation link can't confirm: ${reason}`);
+    this.reason = reason;
+  }
+}
+
+/** The member has no email waiting to be confirmed. */
+export class NoPendingEmail extends AccountsError {
+  override readonly name = "NoPendingEmail";
+}
+
+/** The linked sign-in has no email, or its provider didn't mark it verified. */
+export class LinkedEmailUnusable extends AccountsError {
+  override readonly name = "LinkedEmailUnusable";
+}
+
+/**
+ * Why the mail server didn't take an email: it couldn't be reached, it refused the sign-in, or it
+ * refused the email or its address.
+ */
+export type EmailSendingFailure = "connection-failed" | "authentication-failed" | "rejected";
+
+/** The mail server didn't take the email; what it was for stays as it was before sending. */
+export class EmailSendingFailed extends AccountsError {
+  override readonly name = "EmailSendingFailed";
+  readonly reason: EmailSendingFailure;
+
+  constructor(reason: EmailSendingFailure) {
+    super(`The mail server didn't take the email: ${reason}`);
+    this.reason = reason;
+  }
 }
 
 /**

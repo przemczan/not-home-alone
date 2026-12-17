@@ -29,39 +29,19 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The SSO provider, never its client secret.
+ * The member renamed a passkey; never its names, credential id or public key.
  *
- * @param providerId The SSO provider's id.
- * @param kind The kind of provider.
- * @param name The provider's name.
+ * @param secondFactorId The passkey's id, as a second factor's.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf33Details (
 
-    /* The SSO provider's id. */
-    @SerialName(value = "providerId") @Required val providerId: kotlin.String,
-
-    /* The kind of provider. */
-    @SerialName(value = "kind") @Required val kind: ListAuditLog200ResponseEntriesInnerOneOf33Details.Kind,
-
-    /* The provider's name. */
-    @SerialName(value = "name") @Required val name: kotlin.String
+    /* The passkey's id, as a second factor's. */
+    @SerialName(value = "secondFactorId") @Required val secondFactorId: kotlin.String
 
 ) {
 
-    /**
-     * The kind of provider.
-     *
-     * Values: google,github,oidc
-     */
-    @Serializable
-    enum class Kind(val value: kotlin.String) {
-        @SerialName(value = "google") google("google"),
-        @SerialName(value = "github") github("github"),
-        @SerialName(value = "oidc") oidc("oidc");
-        override fun toString(): kotlin.String = value
-    }
 
 }
 

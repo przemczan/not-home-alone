@@ -35,7 +35,7 @@ class ApiProfileRepositoryTest {
         avatarUrl: String = "null",
     ) = """
         {"id":"m1","username":"anna","displayName":"Anna","role":"parent","isAdmin":true,"state":"active",
-         "colour":"blue","avatarUrl":$avatarUrl,"birthday":$birthday,"email":"anna@example.com",
+         "colour":"blue","avatarUrl":$avatarUrl,"birthday":$birthday,"email":"anna@example.com","pendingEmail":null,"emailConfirmationAvailable":false,
          "language":$language,"timeZone":$timeZone}
         """.trimIndent()
 

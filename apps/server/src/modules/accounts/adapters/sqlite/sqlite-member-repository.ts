@@ -139,13 +139,31 @@ export class SqliteMemberRepository implements MemberRepository {
     }
   }
 
-  setEmail(familyId: string, memberId: string, email: string | null): void {
+  setPendingEmail(familyId: string, memberId: string, email: string | null): void {
+    this.#update(familyId, memberId, { pendingEmail: email });
+  }
+
+  confirmEmail(familyId: string, memberId: string, email: string): void {
     try {
-      this.#update(familyId, memberId, { email });
+      this.#update(familyId, memberId, { email, pendingEmail: null });
     } catch (error) {
       if (isUniqueViolationOf(error, "members.email")) throw new EmailTaken();
       throw error;
     }
+  }
+
+  confirmedEmailInUse(email: string): boolean {
+    const row = this.#db
+      .select({ id: members.id })
+      .from(members)
+      .where(eq(members.email, email))
+      .limit(1)
+      .get();
+    return row !== undefined;
+  }
+
+  clearEmail(familyId: string, memberId: string): void {
+    this.#update(familyId, memberId, { email: null, pendingEmail: null });
   }
 
   setAvatarFileId(familyId: string, memberId: string, fileId: string | null): void {
@@ -159,6 +177,7 @@ export class SqliteMemberRepository implements MemberRepository {
       passwordHash: null,
       passwordChangeRequired: false,
       email: null,
+      pendingEmail: null,
       language: null,
       timeZone: null,
       webauthnUserId: null,

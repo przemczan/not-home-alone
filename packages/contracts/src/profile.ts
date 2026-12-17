@@ -8,7 +8,8 @@ import {
   usernameSchema,
 } from "./accounts.ts";
 import { languageSchema } from "./platform.ts";
-import { defineRoute } from "./route.ts";
+import { defineRoute, noContent } from "./route.ts";
+import { ssoLinkIdSchema } from "./sso-link.ts";
 
 export const EMAIL_MAX_LENGTH = 254;
 
@@ -18,6 +19,24 @@ export const emailSchema = z
   .describe("An email address; stored trimmed and in lowercase, unique on the instance.");
 
 /**
+ * An email the member typed that waits for its confirmation link
+ * (docs/accounts-and-access/decisions/0027-confirmed-email.md); it is used for nothing until then.
+ */
+export const pendingEmailSchema = z
+  .strictObject({
+    address: emailSchema.describe("The email typed, waiting to be confirmed."),
+    linkExpiresAt: z.iso
+      .datetime()
+      .nullable()
+      .describe(
+        "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off.",
+      ),
+  })
+  .describe("An email waiting to be confirmed.");
+
+export type PendingEmail = z.infer<typeof pendingEmailSchema>;
+
+/**
  * A member's whole profile (docs/accounts-and-access/decisions/0013-profile-and-avatar.md), as the
  * member and whoever manages them see it: what every member sees, and the email and language too.
  */
@@ -25,7 +44,17 @@ export const profileSchema = memberSchema
   .extend({
     email: emailSchema
       .nullable()
-      .describe("The member's email, which only they change; null when they have none."),
+      .describe(
+        "The member's confirmed email, the only one anything is sent to; null when they have none.",
+      ),
+    pendingEmail: pendingEmailSchema
+      .nullable()
+      .describe("The email waiting to be confirmed; null when none is."),
+    emailConfirmationAvailable: z
+      .boolean()
+      .describe(
+        "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting.",
+      ),
     language: languageSchema
       .nullable()
       .describe("The member's language; null means the instance's default language."),
@@ -125,7 +154,7 @@ export const profileRoutes = {
     path: "/api/v1/account/email",
     operationId: "changeOwnEmail",
     description:
-      "Adds, changes or removes the caller's email. An email another member uses is `email-taken`.",
+      "Adds, changes or removes the caller's email (docs/accounts-and-access/decisions/0027-confirmed-email.md). A new email waits as `pendingEmail`, and the confirmed one stays in use, until the link sent to it is opened; while no mail server is set, no link is sent. Typing the confirmed email again drops the waiting one; null removes both. An email another member confirmed is `email-taken`; a link the mail server didn't take is `email-sending-failed`, and the email still waits. Sending links is limited to 5 an hour per member (`rate-limited`).",
     access: "member",
     recentSignIn: true,
     request: {
@@ -134,6 +163,30 @@ export const profileRoutes = {
           email: emailSchema.nullable().describe("The new email; null removes it."),
         })
         .describe("The member's new email."),
+    },
+    responses: { 200: profileSchema },
+  }),
+  sendEmailConfirmation: defineRoute({
+    method: "post",
+    path: "/api/v1/account/email/confirmation",
+    operationId: "sendEmailConfirmation",
+    description:
+      "Sends a new confirmation link to the caller's waiting email, valid 24 hours; every older link stops working. No waiting email is `no-pending-email`, no mail server `email-not-set`, a link the mail server didn't take `email-sending-failed`. Limited to 5 links an hour per member, with changing the email (`rate-limited`).",
+    access: "member",
+    responses: { 200: profileSchema },
+  }),
+  useLinkedEmail: defineRoute({
+    method: "put",
+    path: "/api/v1/account/email/linked",
+    operationId: "useLinkedEmail",
+    description:
+      "Makes the email of one of the caller's linked sign-ins their confirmed email, without a link, when its provider marked it verified; a waiting email is dropped. A link without an email or not verified is `linked-email-unusable`, one that isn't the caller's `not-found`, an email another member confirmed `email-taken`.",
+    access: "member",
+    recentSignIn: true,
+    request: {
+      body: z
+        .strictObject({ ssoLinkId: ssoLinkIdSchema })
+        .describe("The linked sign-in whose email to use."),
     },
     responses: { 200: profileSchema },
   }),
@@ -190,5 +243,29 @@ export const profileRoutes = {
     access: "member",
     request: { params: memberParamsSchema },
     responses: { 200: profileSchema },
+  }),
+} as const;
+
+export const emailConfirmationTokenSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .describe("The token of the email confirmation link.");
+
+/** The public end of an email confirmation link (docs/accounts-and-access/decisions/0027-confirmed-email.md). */
+export const emailConfirmationRoutes = {
+  confirmEmail: defineRoute({
+    method: "post",
+    path: "/api/v1/email-confirmations",
+    operationId: "confirmEmail",
+    description:
+      "Confirms the email a confirmation link was sent to, signed in or not; the link works once. An unknown, used, voided or expired link is `email-confirmation-invalid`, with why in `reasons`; an email another member confirmed first is `email-taken`. The token travels in the body, so it never reaches a log. Limited to 20 a minute per address (`rate-limited`).",
+    access: "public",
+    request: {
+      body: z
+        .strictObject({ token: emailConfirmationTokenSchema })
+        .describe("The confirmation link to use."),
+    },
+    responses: { 204: noContent("The email is confirmed.") },
   }),
 } as const;

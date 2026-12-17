@@ -6,7 +6,9 @@ import {
   AppSignInCodeInvalid,
   AppSignInRedirectInvalid,
   AvatarUnusable,
+  EmailConfirmationInvalid,
   EmailNotSet,
+  EmailSendingFailed,
   EmailTaken,
   GoogleAccountSignInNotOffered,
   InvalidMemberDetails,
@@ -16,8 +18,10 @@ import {
   LastAdmin,
   LastSecondFactor,
   LastSignInMethod,
+  LinkedEmailUnusable,
   MemberNotFound,
   ModuleNotFound,
+  NoPendingEmail,
   NotAllowed,
   PasskeyFailed,
   PasswordRejected,
@@ -110,6 +114,18 @@ export function problemOf(error: unknown): unknown {
     return new HttpProblem(409, problemTypes.emailNotSet, {
       detail: "No mail server is set; an admin sets one in Settings › Email.",
     });
+  }
+  if (error instanceof EmailSendingFailed) {
+    return new HttpProblem(502, problemTypes.emailSendingFailed, { reasons: [error.reason] });
+  }
+  if (error instanceof EmailConfirmationInvalid) {
+    return new HttpProblem(400, problemTypes.emailConfirmationInvalid, {
+      reasons: [error.reason],
+    });
+  }
+  if (error instanceof NoPendingEmail) return new HttpProblem(409, problemTypes.noPendingEmail);
+  if (error instanceof LinkedEmailUnusable) {
+    return new HttpProblem(409, problemTypes.linkedEmailUnusable);
   }
   if (error instanceof InvitationHasNoEmail) {
     return new HttpProblem(409, problemTypes.invitationHasNoEmail, {

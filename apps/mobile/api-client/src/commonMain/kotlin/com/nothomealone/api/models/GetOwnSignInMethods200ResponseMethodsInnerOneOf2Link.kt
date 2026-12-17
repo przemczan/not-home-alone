@@ -36,7 +36,8 @@ import kotlinx.serialization.encoding.*
  * @param providerKind The kind of provider: Google, GitHub, or any generic OpenID Connect provider.
  * @param providerName The provider's name.
  * @param providerEnabled Whether the provider is enabled; a disabled one's sign-in doesn't work for now.
- * @param email The email the provider showed when it was linked, for display only; null if none.
+ * @param email The email the provider showed at its last sign-in; null if none. Sign-in never matches on it.
+ * @param emailVerified Whether the provider marked the email verified, so the member may make it their account email without a confirmation link (docs/accounts-and-access/decisions/0027-confirmed-email.md).
  * @param createdAt When it was linked.
  * @param lastUsedAt When it last signed in; null if never.
  */
@@ -59,8 +60,11 @@ data class GetOwnSignInMethods200ResponseMethodsInnerOneOf2Link (
     /* Whether the provider is enabled; a disabled one's sign-in doesn't work for now. */
     @SerialName(value = "providerEnabled") @Required val providerEnabled: kotlin.Boolean,
 
-    /* The email the provider showed when it was linked, for display only; null if none. */
+    /* The email the provider showed at its last sign-in; null if none. Sign-in never matches on it. */
     @SerialName(value = "email") @Required val email: kotlin.String?,
+
+    /* Whether the provider marked the email verified, so the member may make it their account email without a confirmation link (docs/accounts-and-access/decisions/0027-confirmed-email.md). */
+    @SerialName(value = "emailVerified") @Required val emailVerified: kotlin.Boolean,
 
     /* When it was linked. */
     @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant,

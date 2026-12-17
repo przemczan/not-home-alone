@@ -1,4 +1,4 @@
-import type { EmailSendingFailure } from "./invitation-mailer.ts";
+import type { EmailSendingFailure } from "../domain/errors.ts";
 
 /** Where a request came from, as the audit log records it. */
 export interface AuditOrigin {
@@ -163,7 +163,16 @@ export type AccountsAuditEvent =
     }
   | {
       readonly type: "member.email-changed";
-      readonly details: { readonly change: "added" | "changed" | "removed" };
+      /** How a new confirmed email was confirmed; left out for a removal. Never the address. */
+      readonly details: {
+        readonly change: "added" | "changed" | "removed";
+        readonly via?: "confirmation-link" | "linked-account";
+      };
+    }
+  | {
+      readonly type: "member.email-confirmation-requested";
+      /** Whether a link was sent; never the address or the link. */
+      readonly details: { readonly sent: boolean };
     }
   | {
       readonly type: "member.avatar-changed";

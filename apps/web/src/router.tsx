@@ -22,6 +22,7 @@ import { ProfilePage } from "./surfaces/account/profile-page.tsx";
 import { SessionsPage } from "./surfaces/account/sessions-page.tsx";
 import { SignInHistoryPage } from "./surfaces/account/sign-in-history-page.tsx";
 import { SignInMethodsPage } from "./surfaces/account/sign-in-methods/sign-in-methods-page.tsx";
+import { ConfirmEmailPage } from "./surfaces/confirm-email/confirm-email-page.tsx";
 import { HomePage } from "./surfaces/home/home-page.tsx";
 import { JoinPage } from "./surfaces/join/join-page.tsx";
 import { MemberPage } from "./surfaces/members/member-page.tsx";
@@ -70,6 +71,11 @@ function createRouteTree(
     getParentRoute: () => rootRoute,
     path: "/join",
     component: JoinPage,
+  });
+  const confirmEmailRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/confirm-email",
+    component: ConfirmEmailPage,
   });
   const membersRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -195,6 +201,7 @@ function createRouteTree(
     signInRoute,
     setupRoute,
     joinRoute,
+    confirmEmailRoute,
     membersRoute,
     memberRoute,
     notificationsRoute,

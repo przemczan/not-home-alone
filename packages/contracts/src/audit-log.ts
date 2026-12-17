@@ -40,6 +40,7 @@ export const auditEventTypes = [
   "member.sessions-ended",
   "member.profile-changed",
   "member.email-changed",
+  "member.email-confirmation-requested",
   "member.avatar-changed",
   "member.permissions-changed",
   "password.one-time-set",
@@ -499,9 +500,28 @@ export const auditEventSchemas = {
     .strictObject({
       change: z
         .enum(["added", "changed", "removed"])
-        .describe("Whether the member added, changed or removed their email; never the address."),
+        .describe(
+          "Whether the member's confirmed email was added, changed or removed; never the address.",
+        ),
+      via: z
+        .enum(["confirmation-link", "linked-account"])
+        .optional()
+        .describe(
+          "How the new email was confirmed: by its link, or as a linked account's verified email; left out for a removal and for entries from before confirmation.",
+        ),
     })
-    .describe("The member's email changed."),
+    .describe("The member's confirmed email changed."),
+  "member.email-confirmation-requested": z
+    .strictObject({
+      sent: z
+        .boolean()
+        .describe(
+          "Whether a confirmation link was sent; false while no mail server is set or when it didn't take the email.",
+        ),
+    })
+    .describe(
+      "The member typed an email to confirm, or asked for a new link; never the address or the link.",
+    ),
   "member.avatar-changed": z
     .strictObject({
       change: z.enum(["set", "removed"]).describe("Whether a photo was set or removed."),

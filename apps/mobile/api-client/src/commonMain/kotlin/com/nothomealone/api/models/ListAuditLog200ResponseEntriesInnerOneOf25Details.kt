@@ -29,30 +29,19 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The member's avatar photo changed.
+ * The member typed an email to confirm, or asked for a new link; never the address or the link.
  *
- * @param change Whether a photo was set or removed.
+ * @param sent Whether a confirmation link was sent; false while no mail server is set or when it didn't take the email.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf25Details (
 
-    /* Whether a photo was set or removed. */
-    @SerialName(value = "change") @Required val change: ListAuditLog200ResponseEntriesInnerOneOf25Details.Change
+    /* Whether a confirmation link was sent; false while no mail server is set or when it didn't take the email. */
+    @SerialName(value = "sent") @Required val sent: kotlin.Boolean
 
 ) {
 
-    /**
-     * Whether a photo was set or removed.
-     *
-     * Values: set,removed
-     */
-    @Serializable
-    enum class Change(val value: kotlin.String) {
-        @SerialName(value = "set") set("set"),
-        @SerialName(value = "removed") removed("removed");
-        override fun toString(): kotlin.String = value
-    }
 
 }
 

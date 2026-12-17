@@ -1,4 +1,6 @@
 import {
+  emailConfirmationRoutes,
+  problemTypes,
   profileRoutes,
   type MemberProfileChange,
   type OwnProfileChange,
@@ -6,7 +8,7 @@ import {
 } from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { calendarQueryKey } from "./calendar.ts";
-import { callRoute } from "./client.ts";
+import { ApiProblem, callRoute } from "./client.ts";
 import { membersQueryKey } from "./members.ts";
 import { sessionQueryKey } from "./session.ts";
 import { uploadFile } from "./uploads.ts";
@@ -58,13 +60,72 @@ export function useUpdateOwnProfile() {
   });
 }
 
-/** Adds, changes or removes the member's own email. Needs a recent sign-in. */
+/**
+ * Adds, changes or removes the member's own email; a new one waits to be confirmed, and its link
+ * goes out when a mail server is set. Needs a recent sign-in. A link the mail server didn't take
+ * still leaves the email waiting, so the profile is asked again then.
+ */
 export function useChangeOwnEmail() {
+  const queryClient = useQueryClient();
   const remember = useRememberProfile(true);
   return useMutation({
     mutationFn: (email: string | null) =>
       callRoute(profileRoutes.changeOwnEmail, { body: { email } }),
     onSuccess: remember,
+    onError: async (error) => {
+      if (error instanceof ApiProblem && error.problem.type === problemTypes.emailSendingFailed) {
+        await queryClient.invalidateQueries({ queryKey: ownProfileQueryKey });
+      }
+    },
+  });
+}
+
+/**
+ * Sends a new confirmation link to the member's waiting email; every older one stops working. A
+ * failed send may still have voided the older link, so the profile is asked again then.
+ */
+export function useSendEmailConfirmation() {
+  const queryClient = useQueryClient();
+  const remember = useRememberProfile(true);
+  return useMutation({
+    mutationFn: () => callRoute(profileRoutes.sendEmailConfirmation),
+    onSuccess: remember,
+    onError: () => queryClient.invalidateQueries({ queryKey: ownProfileQueryKey }),
+  });
+}
+
+/**
+ * Makes a linked sign-in's verified email the member's confirmed one, without a link. Needs a
+ * recent sign-in.
+ */
+export function useTakeLinkedEmail() {
+  const remember = useRememberProfile(true);
+  return useMutation({
+    mutationFn: (ssoLinkId: string) =>
+      callRoute(profileRoutes.useLinkedEmail, { body: { ssoLinkId } }),
+    onSuccess: remember,
+  });
+}
+
+/**
+ * Opens an email confirmation link: posts its token once (a query, so a second mount, as in
+ * StrictMode, shares the one request and nothing asks it again), and then asks the member's own
+ * profile again, should they be signed in. Answers true once the email is confirmed.
+ */
+export function useConfirmEmail(token: string) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: ["email-confirmation", token],
+    queryFn: async () => {
+      await callRoute(emailConfirmationRoutes.confirmEmail, { body: { token } });
+      await queryClient.invalidateQueries({ queryKey: ownProfileQueryKey });
+      return true;
+    },
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 

@@ -22,7 +22,7 @@ import { notificationSettingsRoutes } from "./notification-settings.ts";
 import { notificationsRoutes } from "./notifications.ts";
 import { passkeysRoutes } from "./passkeys.ts";
 import { platformRoutes } from "./platform.ts";
-import { profileRoutes } from "./profile.ts";
+import { emailConfirmationRoutes, profileRoutes } from "./profile.ts";
 import type { RouteDefinition } from "./route.ts";
 import { rewardsRoutes } from "./rewards/routes.ts";
 import { shoppingListRoutes } from "./shopping-list/routes.ts";
@@ -44,6 +44,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(memberManagementRoutes),
   ...Object.values(memberPermissionsRoutes),
   ...Object.values(profileRoutes),
+  ...Object.values(emailConfirmationRoutes),
   ...Object.values(modulesRoutes),
   ...Object.values(fileSettingsRoutes),
   ...Object.values(emailSettingsRoutes),

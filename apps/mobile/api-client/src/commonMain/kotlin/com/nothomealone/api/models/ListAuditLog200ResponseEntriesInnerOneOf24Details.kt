@@ -29,21 +29,25 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The member's email changed.
+ * The member's confirmed email changed.
  *
- * @param change Whether the member added, changed or removed their email; never the address.
+ * @param change Whether the member's confirmed email was added, changed or removed; never the address.
+ * @param via How the new email was confirmed: by its link, or as a linked account's verified email; left out for a removal and for entries from before confirmation.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf24Details (
 
-    /* Whether the member added, changed or removed their email; never the address. */
-    @SerialName(value = "change") @Required val change: ListAuditLog200ResponseEntriesInnerOneOf24Details.Change
+    /* Whether the member's confirmed email was added, changed or removed; never the address. */
+    @SerialName(value = "change") @Required val change: ListAuditLog200ResponseEntriesInnerOneOf24Details.Change,
+
+    /* How the new email was confirmed: by its link, or as a linked account's verified email; left out for a removal and for entries from before confirmation. */
+    @SerialName(value = "via") val via: ListAuditLog200ResponseEntriesInnerOneOf24Details.Via? = null
 
 ) {
 
     /**
-     * Whether the member added, changed or removed their email; never the address.
+     * Whether the member's confirmed email was added, changed or removed; never the address.
      *
      * Values: added,changed,removed
      */
@@ -52,6 +56,17 @@ data class ListAuditLog200ResponseEntriesInnerOneOf24Details (
         @SerialName(value = "added") added("added"),
         @SerialName(value = "changed") changed("changed"),
         @SerialName(value = "removed") removed("removed");
+        override fun toString(): kotlin.String = value
+    }
+    /**
+     * How the new email was confirmed: by its link, or as a linked account's verified email; left out for a removal and for entries from before confirmation.
+     *
+     * Values: confirmationMinusLink,linkedMinusAccount
+     */
+    @Serializable
+    enum class Via(val value: kotlin.String) {
+        @SerialName(value = "confirmation-link") confirmationMinusLink("confirmation-link"),
+        @SerialName(value = "linked-account") linkedMinusAccount("linked-account");
         override fun toString(): kotlin.String = value
     }
 

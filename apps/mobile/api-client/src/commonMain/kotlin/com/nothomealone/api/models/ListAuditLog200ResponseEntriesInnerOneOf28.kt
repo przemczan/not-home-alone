@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A password.changed entry.
+ * A password.one-time-set entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf28 (
     /**
      * The event's type.
      *
-     * Values: passwordPeriodChanged
+     * Values: passwordPeriodOneMinusTimeMinusSet
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "password.changed") passwordPeriodChanged("password.changed");
+        @SerialName(value = "password.one-time-set") passwordPeriodOneMinusTimeMinusSet("password.one-time-set");
         override fun toString(): kotlin.String = value
     }
 

@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.GetOwnProfile200ResponsePendingEmail
 import com.nothomealone.api.models.ListMembers200ResponseMembersInnerBirthday
 
 import kotlinx.serialization.*
@@ -42,6 +43,8 @@ import kotlinx.serialization.encoding.*
  * @param avatarUrl Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour.
  * @param birthday
  * @param email An email address; stored trimmed and in lowercase, unique on the instance.
+ * @param pendingEmail
+ * @param emailConfirmationAvailable Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting.
  * @param language A UI language, as an ISO 639-1 code.
  * @param timeZone The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.
  */
@@ -77,6 +80,11 @@ data class GetOwnProfile200Response (
 
     /* An email address; stored trimmed and in lowercase, unique on the instance. */
     @SerialName(value = "email") @Required val email: kotlin.String?,
+
+    @SerialName(value = "pendingEmail") @Required val pendingEmail: GetOwnProfile200ResponsePendingEmail?,
+
+    /* Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting. */
+    @SerialName(value = "emailConfirmationAvailable") @Required val emailConfirmationAvailable: kotlin.Boolean,
 
     /* A UI language, as an ISO 639-1 code. */
     @SerialName(value = "language") @Required val language: GetOwnProfile200Response.Language?,

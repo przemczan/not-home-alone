@@ -79,11 +79,27 @@ describe("JoseGoogleIdTokenVerifier", () => {
       issuer: GOOGLE_ISSUER,
       subject: "110169484474386276334",
       email: "ola@example.org",
+      emailVerified: false,
       name: "Ola",
     });
     expect(await verify(await idToken({ iss: "accounts.google.com" }))).toMatchObject({
       issuer: GOOGLE_ISSUER,
     });
+  });
+
+  it("answers whether Google marked the email verified, only when it says true", async () => {
+    expect(await verify(await idToken({ email_verified: true }))).toMatchObject({
+      email: "ola@example.org",
+      emailVerified: true,
+    });
+    for (const emailVerified of [false, "true", undefined]) {
+      expect(await verify(await idToken({ email_verified: emailVerified }))).toMatchObject({
+        emailVerified: false,
+      });
+    }
+    const withoutEmail = await verify(await idToken({ email: undefined, email_verified: true }));
+    expect(withoutEmail).not.toHaveProperty("email");
+    expect(withoutEmail).not.toHaveProperty("emailVerified");
   });
 
   it("refuses a token for another audience", async () => {

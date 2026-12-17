@@ -42,13 +42,22 @@ export interface MemberRepository {
   isAvatar(familyId: string, fileId: string): boolean;
   /** Throws `UsernameTaken` when a new username is in use anywhere on the instance. */
   updateProfile(familyId: string, memberId: string, update: ProfileUpdate): void;
-  /** Throws `EmailTaken` when another member of the instance uses the email. */
-  setEmail(familyId: string, memberId: string, email: string | null): void;
+  /** Sets the email waiting for its confirmation link, or drops it with null. */
+  setPendingEmail(familyId: string, memberId: string, email: string | null): void;
+  /**
+   * Makes `email` the member's confirmed email and drops their pending one. Throws `EmailTaken`
+   * when another member of the instance confirmed it first.
+   */
+  confirmEmail(familyId: string, memberId: string, email: string): void;
+  /** Whether any member of the instance has confirmed the email. */
+  confirmedEmailInUse(email: string): boolean;
+  /** Removes both the confirmed and the pending email. */
+  clearEmail(familyId: string, memberId: string): void;
   /** The stored file of the member's avatar photo, or null for their initials. */
   setAvatarFileId(familyId: string, memberId: string, fileId: string | null): void;
   /**
    * Marks the member removed as of `removedAt`, keeping only their display name, role and colour:
-   * their password, email, language, birthday, avatar, admin mark and passkey user handle go, and
+   * their password, emails, language, birthday, avatar, admin mark and passkey user handle go, and
    * their username becomes `username`, a placeholder that frees the old one.
    */
   markRemoved(familyId: string, memberId: string, username: string, removedAt: Date): void;

@@ -76,7 +76,9 @@ export class JoseGoogleIdTokenVerifier implements GoogleIdTokenVerifier {
       return {
         issuer,
         subject: payload.sub,
-        ...(typeof email === "string" ? { email } : {}),
+        ...(typeof email === "string"
+          ? { email, emailVerified: payload["email_verified"] === true }
+          : {}),
         ...(typeof name === "string" ? { name } : {}),
       };
     } catch (error) {

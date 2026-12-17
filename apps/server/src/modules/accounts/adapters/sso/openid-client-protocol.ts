@@ -28,6 +28,7 @@ export const GITHUB_ENDPOINTS = {
   authorize: "https://github.com/login/oauth/authorize",
   token: "https://github.com/login/oauth/access_token",
   user: "https://api.github.com/user",
+  emails: "https://api.github.com/user/emails",
 } as const;
 
 const githubMetadata: ServerMetadata = {
@@ -52,6 +53,10 @@ const githubUser = z.looseObject({
   name: z.string().nullish(),
   email: z.string().nullish(),
 });
+
+const githubEmails = z.array(
+  z.looseObject({ email: z.string(), primary: z.boolean(), verified: z.boolean() }),
+);
 
 export interface OpenidClientSsoProtocolOptions {
   readonly clock: Clock;
@@ -134,7 +139,9 @@ export class OpenidClientSsoProtocol implements SsoProtocol {
       return {
         issuer: provider.issuer,
         subject: claims.sub,
-        ...(typeof claims["email"] === "string" ? { email: claims["email"] } : {}),
+        ...(typeof claims["email"] === "string"
+          ? { email: claims["email"], emailVerified: claims["email_verified"] === true }
+          : {}),
         ...(typeof claims["name"] === "string" ? { name: claims["name"] } : {}),
       };
     } catch (error) {
@@ -202,7 +209,43 @@ export class OpenidClientSsoProtocol implements SsoProtocol {
   }
 
   async #githubIdentity(accessToken: string): Promise<SsoIdentity> {
-    const response = await this.#fetch(GITHUB_ENDPOINTS.user, {
+    const response = await this.#githubGet(GITHUB_ENDPOINTS.user, accessToken);
+    if (!response.ok)
+      throw new SsoExchangeFailedError(`GitHub answered ${String(response.status)}`);
+    const user = githubUser.parse(await response.json());
+    const primary = await this.#githubPrimaryEmail(accessToken);
+    const email =
+      primary ?? (user.email == null ? undefined : { address: user.email, verified: false });
+    return {
+      issuer: GITHUB_ISSUER,
+      subject: String(user.id),
+      ...(email === undefined ? {} : { email: email.address, emailVerified: email.verified }),
+      name: user.name ?? user.login,
+    };
+  }
+
+  /**
+   * The account's primary email, as `/user/emails` lists it, and whether GitHub verified it
+   * (docs/accounts-and-access/decisions/0027-confirmed-email.md). Undefined when GitHub doesn't
+   * answer it, so the sign-in goes on with the profile's email, counted unverified.
+   */
+  async #githubPrimaryEmail(
+    accessToken: string,
+  ): Promise<{ readonly address: string; readonly verified: boolean } | undefined> {
+    try {
+      const response = await this.#githubGet(GITHUB_ENDPOINTS.emails, accessToken);
+      if (!response.ok) return undefined;
+      const primary = githubEmails.parse(await response.json()).find((each) => each.primary);
+      return primary === undefined
+        ? undefined
+        : { address: primary.email, verified: primary.verified };
+    } catch {
+      return undefined;
+    }
+  }
+
+  #githubGet(url: string, accessToken: string): ReturnType<CustomFetch> {
+    return this.#fetch(url, {
       method: "GET",
       headers: {
         accept: "application/vnd.github+json",
@@ -214,15 +257,6 @@ export class OpenidClientSsoProtocol implements SsoProtocol {
       redirect: "manual",
       signal: AbortSignal.timeout(this.#timeoutMs),
     });
-    if (!response.ok)
-      throw new SsoExchangeFailedError(`GitHub answered ${String(response.status)}`);
-    const user = githubUser.parse(await response.json());
-    return {
-      issuer: GITHUB_ISSUER,
-      subject: String(user.id),
-      ...(user.email == null ? {} : { email: user.email }),
-      name: user.name ?? user.login,
-    };
   }
 
   #isLoopbackHttp(issuer: string): boolean {

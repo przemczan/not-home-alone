@@ -99,6 +99,7 @@ describe("migrate", () => {
         "0049_google_sign_in_nonces",
         "0050_email_settings",
         "0051_invitation_email",
+        "0052_confirmed_email",
       ],
       snapshot: undefined,
     });
@@ -120,6 +121,7 @@ describe("migrate", () => {
         "sso_links",
         "sso_flows",
         "google_sign_in_nonces",
+        "email_confirmations",
         "webauthn_challenges",
         "notifications",
         "reminders",
@@ -216,6 +218,7 @@ describe("migrate", () => {
       "0049_google_sign_in_nonces",
       "0050_email_settings",
       "0051_invitation_email",
+      "0052_confirmed_email",
     ]);
     database.sqlite.close();
   });
@@ -848,11 +851,16 @@ describe("migrate", () => {
           VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red'),
                  ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange');
       `);
-      const members = database.sqlite.prepare("SELECT * FROM members ORDER BY id").all();
+      const members = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM members ORDER BY id")
+        .all();
 
       migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
 
-      expect(database.sqlite.prepare("SELECT * FROM members ORDER BY id").all()).toEqual(members);
+      // A later migration adds the pending email, which members without an email leave empty.
+      expect(database.sqlite.prepare("SELECT * FROM members ORDER BY id").all()).toEqual(
+        members.map((member) => ({ ...member, pending_email: null })),
+      );
       // No row means the defaults; a row is one per member, and only the allowed choices fit.
       expect(database.sqlite.prepare("SELECT * FROM task_reminder_settings").all()).toEqual([]);
       database.sqlite.exec(`
@@ -1505,6 +1513,64 @@ describe("migrate", () => {
               'https://ntfy.sh/up-def', x'04', x'05', 4);
         `),
       ).toThrow(/CHECK constraint failed/);
+      database.sqlite.close();
+    });
+
+    it("moves the emails there are to pending once confirmed emails come, and trusts Google's", async () => {
+      const before = "0052_confirmed_email";
+      const previousRelease = join(root, "before-confirmed-email");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour, email)
+          VALUES ('mum', 'family', 'mum', 'Mum', 'parent', 1, 0, 'red', 'mum@example.com'),
+                 ('kid', 'family', 'kid', 'Kid', 'child', 0, 0, 'orange', NULL);
+        INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id, client_secret_sealed,
+          enabled, created_at, updated_at)
+          VALUES ('google', 'family', 'google', 'Google', 'https://accounts.google.com', 'g', x'00', 1, 0, 0),
+                 ('oidc', 'family', 'oidc', 'Company', 'https://id.example.org', 'o', x'00', 1, 0, 0);
+        INSERT INTO sso_links (id, family_id, member_id, provider_id, issuer, subject, email, created_at)
+          VALUES ('google-link', 'family', 'mum', 'google', 'https://accounts.google.com', 'g1', 'mum@gmail.com', 1),
+                 ('google-no-email', 'family', 'kid', 'google', 'https://accounts.google.com', 'g2', NULL, 1),
+                 ('oidc-link', 'family', 'mum', 'oidc', 'https://id.example.org', 'o1', 'mum@example.org', 1);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite.prepare("SELECT id, email, pending_email FROM members ORDER BY id").all(),
+      ).toEqual([
+        { id: "kid", email: null, pending_email: null },
+        { id: "mum", email: null, pending_email: "mum@example.com" },
+      ]);
+      expect(
+        database.sqlite
+          .prepare("SELECT id, email, email_verified FROM sso_links ORDER BY id")
+          .all(),
+      ).toEqual([
+        { id: "google-link", email: "mum@gmail.com", email_verified: 1 },
+        { id: "google-no-email", email: null, email_verified: 0 },
+        { id: "oidc-link", email: "mum@example.org", email_verified: 0 },
+      ]);
+      expect(database.sqlite.prepare("SELECT * FROM email_confirmations").all()).toEqual([]);
+      // A pending email is never unique: two members may wait for the same one.
+      expect(() =>
+        database.sqlite.exec(
+          "UPDATE members SET pending_email = 'mum@example.com' WHERE id = 'kid'",
+        ),
+      ).not.toThrow();
       database.sqlite.close();
     });
 

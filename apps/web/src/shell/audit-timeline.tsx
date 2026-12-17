@@ -47,6 +47,7 @@ function iconOf(entry: AuditEntry): IconName {
     case "member.avatar-changed":
       return "user";
     case "member.email-changed":
+    case "member.email-confirmation-requested":
       return "mail";
     case "member.removed":
       return "user-x";
@@ -418,8 +419,19 @@ function detailsOf(
         ? changed
         : `${changed} ${t("audit.details.usernameChanged", username)}`;
     }
-    case "member.email-changed":
-      return t(`audit.details.emailChange.${entry.details.change}`);
+    // Never the address, nor the link.
+    case "member.email-changed": {
+      const change = t(`audit.details.emailChange.${entry.details.change}`);
+      return entry.details.via === undefined
+        ? change
+        : `${change} ${t(`audit.details.emailVia.${entry.details.via}`)}`;
+    }
+    case "member.email-confirmation-requested":
+      return t(
+        entry.details.sent
+          ? "audit.details.emailConfirmation.sent"
+          : "audit.details.emailConfirmation.notSent",
+      );
     case "member.removed":
       return [
         t(`audit.details.memberRemoved.${entry.details.by}`),

@@ -390,6 +390,50 @@ describe("Settings › Audit log", () => {
     expect(row.getByText("For: Ben")).toBeVisible();
   });
 
+  it("describes an email's confirmation, never its address", async () => {
+    const entries: AuditEntry[] = [
+      {
+        ...entryBase,
+        id: "m2",
+        at: "2026-12-12T10:10:00.000Z",
+        type: "member.email-changed",
+        targetMemberId: annaId,
+        details: { change: "added", via: "linked-account" },
+      },
+      {
+        ...entryBase,
+        id: "m1",
+        at: "2026-12-12T10:05:00.000Z",
+        type: "member.email-confirmation-requested",
+        targetMemberId: annaId,
+        details: { sent: false },
+      },
+      {
+        ...entryBase,
+        id: "m0",
+        at: "2026-12-12T10:00:00.000Z",
+        type: "member.email-confirmation-requested",
+        targetMemberId: annaId,
+        details: { sent: true },
+      },
+    ];
+    adminApi({ [`GET ${url}`]: () => ({ entries, nextCursor: null }) });
+    renderApp("/settings/audit-log");
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    expect(
+      within(itemOf(within(today).getByText("Email changed"))).getByText(
+        "Email added. Confirmed as a linked account's verified email.",
+      ),
+    ).toBeVisible();
+    const requests = within(today)
+      .getAllByText("Email confirmation requested")
+      .map((title) => within(itemOf(title)));
+    expect(requests).toHaveLength(2);
+    expect(requests[0]?.getByText("No confirmation link was sent.")).toBeVisible();
+    expect(requests[1]?.getByText("Confirmation link sent.")).toBeVisible();
+  });
+
   it("describes a member removed, under their name marked removed", async () => {
     const entries: AuditEntry[] = [
       {

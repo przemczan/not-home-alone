@@ -1,11 +1,17 @@
-import { profileRoutes } from "@nothomealone/contracts";
+import { emailConfirmationRoutes, profileRoutes } from "@nothomealone/contracts";
+import type { Clock } from "../../../../platform/clock.ts";
+import { clientAddressKey, RateLimiter } from "../../../../platform/http/rate-limit.ts";
 import { auditOriginOf } from "../../../../platform/http/request-context.ts";
 import { handle, type RouteHandlers } from "../../../../platform/http/routes.ts";
 import type { RemoveAvatar, SetAvatar } from "../../application/avatars.ts";
 import type { ChangeEmail } from "../../application/change-email.ts";
+import type { ConfirmEmail } from "../../application/confirm-email.ts";
+import type { EmailConfirmations } from "../../application/email-confirmations.ts";
 import type { ReadProfile } from "../../application/read-profile.ts";
+import type { SendEmailConfirmation } from "../../application/send-email-confirmation.ts";
 import type { SignInMethodCounter } from "../../application/sign-in-method-count.ts";
 import type { UpdateProfile } from "../../application/update-profile.ts";
+import type { UseLinkedEmail } from "../../application/use-linked-email.ts";
 import type { Member } from "../../domain/member.ts";
 import { profileBody, signedInCaller } from "./bodies.ts";
 import { answeringProblems } from "./problems.ts";
@@ -15,17 +21,34 @@ export interface ProfileServices {
   readonly readProfile: ReadProfile;
   readonly updateProfile: UpdateProfile;
   readonly changeEmail: ChangeEmail;
+  readonly sendEmailConfirmation: SendEmailConfirmation;
+  readonly confirmEmail: ConfirmEmail;
+  readonly useLinkedEmail: UseLinkedEmail;
+  readonly emailConfirmations: EmailConfirmations;
   readonly setAvatar: SetAvatar;
   readonly removeAvatar: RemoveAvatar;
   readonly signInMethods: SignInMethodCounter;
 }
 
 /**
- * The profile routes. The member's own routes are the managed ones on the caller themselves, so
- * both keep the same rules; the language is on the own route alone, as the contracts take it.
+ * docs/accounts-and-access/decisions/0027-confirmed-email.md: at most 20 confirmation links opened a
+ * minute per address, as for set-up links, so tokens can't be guessed.
  */
-export function createProfileHandlers(services: ProfileServices): RouteHandlers {
-  const bodyOf = (member: Member) => profileBody(member, services.signInMethods.countFor(member));
+const confirmationLinkRules = [{ limit: 20, windowMs: 60 * 1000 }];
+
+/**
+ * The profile routes, and the public end of email confirmation links. The member's own routes are
+ * the managed ones on the caller themselves, so both keep the same rules; the language is on the
+ * own route alone, as the contracts take it.
+ */
+export function createProfileHandlers(services: ProfileServices, clock: Clock): RouteHandlers {
+  const { emailConfirmations } = services;
+  const confirmationLinkUses = new RateLimiter(confirmationLinkRules, clock);
+  const bodyOf = (member: Member) =>
+    profileBody(member, services.signInMethods.countFor(member), {
+      pendingEmail: emailConfirmations.pendingEmailOf(member),
+      confirmationAvailable: emailConfirmations.isAvailable(),
+    });
 
   return {
     ...handle(profileRoutes.getOwnProfile, (_input, context) =>
@@ -50,13 +73,44 @@ export function createProfileHandlers(services: ProfileServices): RouteHandlers 
     ),
 
     ...handle(profileRoutes.changeOwnEmail, ({ body }, context) =>
-      answeringProblems(() => {
-        const member = services.changeEmail.execute(
+      answeringProblems(async () => {
+        const member = await services.changeEmail.execute(
           signedInCaller(context),
           body.email,
           auditOriginOf(context),
         );
         return { status: 200, body: bodyOf(member) };
+      }),
+    ),
+
+    ...handle(profileRoutes.sendEmailConfirmation, (_input, context) =>
+      answeringProblems(async () => {
+        const member = await services.sendEmailConfirmation.execute(
+          signedInCaller(context),
+          auditOriginOf(context),
+        );
+        return { status: 200, body: bodyOf(member) };
+      }),
+    ),
+
+    ...handle(profileRoutes.useLinkedEmail, ({ body }, context) =>
+      answeringProblems(() => {
+        const member = services.useLinkedEmail.execute(
+          signedInCaller(context),
+          body.ssoLinkId,
+          auditOriginOf(context),
+        );
+        return { status: 200, body: bodyOf(member) };
+      }),
+    ),
+
+    ...handle(emailConfirmationRoutes.confirmEmail, ({ body }, context) =>
+      answeringProblems(() => {
+        const address = clientAddressKey(context.clientAddress);
+        confirmationLinkUses.assertAllowed(address);
+        confirmationLinkUses.record(address);
+        services.confirmEmail.execute(context.familyId, body.token, auditOriginOf(context));
+        return { status: 204 };
       }),
     ),
 

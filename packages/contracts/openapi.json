@@ -3573,8 +3573,12 @@
                                     "description": "Whether the provider is enabled; a disabled one's sign-in doesn't work for now."
                                   },
                                   "email": {
-                                    "description": "The email the provider showed when it was linked, for display only; null if none.",
+                                    "description": "The email the provider showed at its last sign-in; null if none. Sign-in never matches on it.",
                                     "type": ["string", "null"]
+                                  },
+                                  "emailVerified": {
+                                    "type": "boolean",
+                                    "description": "Whether the provider marked the email verified, so the member may make it their account email without a confirmation link (docs/accounts-and-access/decisions/0027-confirmed-email.md)."
                                   },
                                   "createdAt": {
                                     "type": "string",
@@ -3601,6 +3605,7 @@
                                   "providerName",
                                   "providerEnabled",
                                   "email",
+                                  "emailVerified",
                                   "createdAt",
                                   "lastUsedAt"
                                 ],
@@ -6488,8 +6493,12 @@
                             "description": "Whether the provider is enabled; a disabled one's sign-in doesn't work for now."
                           },
                           "email": {
-                            "description": "The email the provider showed when it was linked, for display only; null if none.",
+                            "description": "The email the provider showed at its last sign-in; null if none. Sign-in never matches on it.",
                             "type": ["string", "null"]
+                          },
+                          "emailVerified": {
+                            "type": "boolean",
+                            "description": "Whether the provider marked the email verified, so the member may make it their account email without a confirmation link (docs/accounts-and-access/decisions/0027-confirmed-email.md)."
                           },
                           "createdAt": {
                             "type": "string",
@@ -6516,6 +6525,7 @@
                           "providerName",
                           "providerEnabled",
                           "email",
+                          "emailVerified",
                           "createdAt",
                           "lastUsedAt"
                         ],
@@ -9669,7 +9679,43 @@
                         },
                         { "type": "null" }
                       ],
-                      "description": "The member's email, which only they change; null when they have none."
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
                     },
                     "language": {
                       "anyOf": [
@@ -9698,6 +9744,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
                     "language",
                     "timeZone"
                   ],
@@ -9929,7 +9977,43 @@
                         },
                         { "type": "null" }
                       ],
-                      "description": "The member's email, which only they change; null when they have none."
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
                     },
                     "language": {
                       "anyOf": [
@@ -9958,6 +10042,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
                     "language",
                     "timeZone"
                   ],
@@ -10011,7 +10097,7 @@
     "/api/v1/account/email": {
       "put": {
         "operationId": "changeOwnEmail",
-        "description": "Adds, changes or removes the caller's email. An email another member uses is `email-taken`.",
+        "description": "Adds, changes or removes the caller's email (docs/accounts-and-access/decisions/0027-confirmed-email.md). A new email waits as `pendingEmail`, and the confirmed one stays in use, until the link sent to it is opened; while no mail server is set, no link is sent. Typing the confirmed email again drops the waiting one; null removes both. An email another member confirmed is `email-taken`; a link the mail server didn't take is `email-sending-failed`, and the email still waits. Sending links is limited to 5 an hour per member (`rate-limited`).",
         "x-access": "member",
         "x-recent-sign-in": true,
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -10141,7 +10227,43 @@
                         },
                         { "type": "null" }
                       ],
-                      "description": "The member's email, which only they change; null when they have none."
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
                     },
                     "language": {
                       "anyOf": [
@@ -10170,6 +10292,471 @@
                     "avatarUrl",
                     "birthday",
                     "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
+                    "language",
+                    "timeZone"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/email/confirmation": {
+      "post": {
+        "operationId": "sendEmailConfirmation",
+        "description": "Sends a new confirmation link to the caller's waiting email, valid 24 hours; every older link stops working. No waiting email is `no-pending-email`, no mail server `email-not-set`, a link the mail server didn't take `email-sending-failed`. Limited to 5 links an hour per member, with changing the email (`rate-limited`).",
+        "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
+                    "language",
+                    "timeZone"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's profile."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/email/linked": {
+      "put": {
+        "operationId": "useLinkedEmail",
+        "description": "Makes the email of one of the caller's linked sign-ins their confirmed email, without a link, when its provider marked it verified; a waiting email is dropped. A link without an email or not verified is `linked-email-unusable`, one that isn't the caller's `not-found`, an email another member confirmed `email-taken`.",
+        "x-access": "member",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The linked sign-in whose email to use.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ssoLinkId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The linked sign-in's id."
+                  }
+                },
+                "required": ["ssoLinkId"],
+                "additionalProperties": false,
+                "description": "The linked sign-in whose email to use."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A member's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member's id."
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "The member's username, in lowercase."
+                    },
+                    "displayName": { "type": "string", "description": "The name the family sees." },
+                    "role": {
+                      "type": "string",
+                      "enum": ["parent", "child"],
+                      "description": "A member's role: a Parent or a Child."
+                    },
+                    "isAdmin": {
+                      "type": "boolean",
+                      "description": "Whether the member is an admin; only a Parent may be one."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["active", "setup-pending", "disabled", "removed"],
+                      "description": "Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared."
+                    },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The member's colour, on their avatar and, later, their calendar events."
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$" },
+                        { "type": "null" }
+                      ],
+                      "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                    },
+                    "birthday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31,
+                              "description": "The day of the month, 1–31."
+                            },
+                            "month": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 12,
+                              "description": "The month, 1 for January to 12."
+                            },
+                            "year": {
+                              "description": "The year of birth, when the member wants their age shown as “Turns N”; never in the future.",
+                              "type": "integer",
+                              "minimum": 1900,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["day", "month"],
+                          "additionalProperties": false,
+                          "description": "A birthday: a day and month every member sees, with an optional year. 29 February is allowed with no year or a leap year."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's birthday, which every member sees; null when not given."
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "description": "An email address; stored trimmed and in lowercase, unique on the instance."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["pl", "en"],
+                          "description": "A UI language, as an ISO 639-1 code."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The member's language; null means the instance's default language."
+                    },
+                    "timeZone": {
+                      "description": "The member's IANA time zone, which their quiet hours and reminders follow; null means the family's.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "displayName",
+                    "role",
+                    "isAdmin",
+                    "state",
+                    "colour",
+                    "avatarUrl",
+                    "birthday",
+                    "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
                     "language",
                     "timeZone"
                   ],
@@ -10345,7 +10932,43 @@
                         },
                         { "type": "null" }
                       ],
-                      "description": "The member's email, which only they change; null when they have none."
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
                     },
                     "language": {
                       "anyOf": [
@@ -10374,6 +10997,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
                     "language",
                     "timeZone"
                   ],
@@ -10525,7 +11150,43 @@
                         },
                         { "type": "null" }
                       ],
-                      "description": "The member's email, which only they change; null when they have none."
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
                     },
                     "language": {
                       "anyOf": [
@@ -10554,6 +11215,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
                     "language",
                     "timeZone"
                   ],
@@ -10721,7 +11384,43 @@
                         },
                         { "type": "null" }
                       ],
-                      "description": "The member's email, which only they change; null when they have none."
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
                     },
                     "language": {
                       "anyOf": [
@@ -10750,6 +11449,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
                     "language",
                     "timeZone"
                   ],
@@ -10980,7 +11681,43 @@
                         },
                         { "type": "null" }
                       ],
-                      "description": "The member's email, which only they change; null when they have none."
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
                     },
                     "language": {
                       "anyOf": [
@@ -11009,6 +11746,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
                     "language",
                     "timeZone"
                   ],
@@ -11198,7 +11937,43 @@
                         },
                         { "type": "null" }
                       ],
-                      "description": "The member's email, which only they change; null when they have none."
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
                     },
                     "language": {
                       "anyOf": [
@@ -11227,6 +12002,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
                     "language",
                     "timeZone"
                   ],
@@ -11392,7 +12169,43 @@
                         },
                         { "type": "null" }
                       ],
-                      "description": "The member's email, which only they change; null when they have none."
+                      "description": "The member's confirmed email, the only one anything is sent to; null when they have none."
+                    },
+                    "pendingEmail": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "The email typed, waiting to be confirmed."
+                            },
+                            "linkExpiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the latest confirmation link sent to it stops working; null when no link is open, as for an email stored before confirmation existed or one typed while email is off."
+                            }
+                          },
+                          "required": ["address", "linkExpiresAt"],
+                          "additionalProperties": false,
+                          "description": "An email waiting to be confirmed."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The email waiting to be confirmed; null when none is."
+                    },
+                    "emailConfirmationAvailable": {
+                      "type": "boolean",
+                      "description": "Whether a mail server is set, so a confirmation link can be sent; while it isn't, a typed email stays waiting."
                     },
                     "language": {
                       "anyOf": [
@@ -11421,6 +12234,8 @@
                     "avatarUrl",
                     "birthday",
                     "email",
+                    "pendingEmail",
+                    "emailConfirmationAvailable",
                     "language",
                     "timeZone"
                   ],
@@ -11430,6 +12245,76 @@
               }
             }
           },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/email-confirmations": {
+      "post": {
+        "operationId": "confirmEmail",
+        "description": "Confirms the email a confirmation link was sent to, signed in or not; the link works once. An unknown, used, voided or expired link is `email-confirmation-invalid`, with why in `reasons`; an email another member confirmed first is `email-taken`. The token travels in the body, so it never reaches a log. Limited to 20 a minute per address (`rate-limited`).",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The confirmation link to use.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The token of the email confirmation link."
+                  }
+                },
+                "required": ["token"],
+                "additionalProperties": false,
+                "description": "The confirmation link to use."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "The email is confirmed." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {
@@ -14558,6 +15443,7 @@
                 "member.sessions-ended",
                 "member.profile-changed",
                 "member.email-changed",
+                "member.email-confirmation-requested",
                 "member.avatar-changed",
                 "member.permissions-changed",
                 "password.one-time-set",
@@ -16734,12 +17620,17 @@
                                   "change": {
                                     "type": "string",
                                     "enum": ["added", "changed", "removed"],
-                                    "description": "Whether the member added, changed or removed their email; never the address."
+                                    "description": "Whether the member's confirmed email was added, changed or removed; never the address."
+                                  },
+                                  "via": {
+                                    "description": "How the new email was confirmed: by its link, or as a linked account's verified email; left out for a removal and for entries from before confirmation.",
+                                    "type": "string",
+                                    "enum": ["confirmation-link", "linked-account"]
                                   }
                                 },
                                 "required": ["change"],
                                 "additionalProperties": false,
-                                "description": "The member's email changed."
+                                "description": "The member's confirmed email changed."
                               }
                             },
                             "required": [
@@ -16755,6 +17646,82 @@
                             ],
                             "additionalProperties": false,
                             "description": "A member.email-changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.email-confirmation-requested",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "sent": {
+                                    "type": "boolean",
+                                    "description": "Whether a confirmation link was sent; false while no mail server is set or when it didn't take the email."
+                                  }
+                                },
+                                "required": ["sent"],
+                                "additionalProperties": false,
+                                "description": "The member typed an email to confirm, or asked for a new link; never the address or the link."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.email-confirmation-requested entry."
                           },
                           {
                             "type": "object",
@@ -20976,12 +21943,17 @@
                                   "change": {
                                     "type": "string",
                                     "enum": ["added", "changed", "removed"],
-                                    "description": "Whether the member added, changed or removed their email; never the address."
+                                    "description": "Whether the member's confirmed email was added, changed or removed; never the address."
+                                  },
+                                  "via": {
+                                    "description": "How the new email was confirmed: by its link, or as a linked account's verified email; left out for a removal and for entries from before confirmation.",
+                                    "type": "string",
+                                    "enum": ["confirmation-link", "linked-account"]
                                   }
                                 },
                                 "required": ["change"],
                                 "additionalProperties": false,
-                                "description": "The member's email changed."
+                                "description": "The member's confirmed email changed."
                               }
                             },
                             "required": [
@@ -20997,6 +21969,82 @@
                             ],
                             "additionalProperties": false,
                             "description": "A member.email-changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "member.email-confirmation-requested",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "sent": {
+                                    "type": "boolean",
+                                    "description": "Whether a confirmation link was sent; false while no mail server is set or when it didn't take the email."
+                                  }
+                                },
+                                "required": ["sent"],
+                                "additionalProperties": false,
+                                "description": "The member typed an email to confirm, or asked for a new link; never the address or the link."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A member.email-confirmation-requested entry."
                           },
                           {
                             "type": "object",

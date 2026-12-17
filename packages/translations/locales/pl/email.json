@@ -17,5 +17,12 @@
     "expires": "Zaproszenie działa jeden raz, do {{expiresAt}}.",
     "button": "Dołącz do rodziny",
     "why": "To zaproszenie wysłał Ci administrator rodziny. Jeśli się go nie spodziewasz, zignoruj tego e-maila."
+  },
+  "emailConfirmation": {
+    "subject": "Potwierdź swój adres e-mail w NotHomeAlone",
+    "body": "Otwórz link, aby potwierdzić, że to Twój adres e-mail. Dopóki tego nie zrobisz, NotHomeAlone niczego na niego nie wysyła.",
+    "expires": "Link działa raz, do {{expiresAt}}.",
+    "button": "Potwierdź adres e-mail",
+    "why": "Ktoś wpisał ten adres na swoim koncie w NotHomeAlone. Jeśli to nie Ty, zignoruj tę wiadomość: nic się nie zmieni, dopóki link nie zostanie otwarty."
   }
 }

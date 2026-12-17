@@ -635,6 +635,53 @@ describe("signing in with SSO", () => {
     expect(ownLinks(await ownMethods(child))[0]?.lastUsedAt).not.toBeNull();
   });
 
+  it("refreshes the link's email and whether it's verified at each sign-in, still matching on the subject", async () => {
+    const provider = await addProvider(await makeAdmin());
+    const child = await linkedChild(provider, { subject: "kid-1", email: "kid@example.org" });
+    expect(ownLinks(await ownMethods(child))[0]).toMatchObject({
+      email: "kid@example.org",
+      emailVerified: false,
+    });
+
+    expectRedirect(
+      await signInWith(provider.id, {
+        subject: "kid-1",
+        email: " Kid.New@Example.org ",
+        emailVerified: true,
+      }),
+      "/",
+    );
+    expect(ownLinks(await ownMethods(child))[0]).toMatchObject({
+      email: "kid.new@example.org",
+      emailVerified: true,
+    });
+
+    expectRedirect(await signInWith(provider.id, { subject: "kid-1" }), "/");
+    expect(ownLinks(await ownMethods(child))[0]).toMatchObject({
+      email: null,
+      emailVerified: false,
+    });
+  });
+
+  it("refreshes the link's email when the member confirms a sign-in with it", async () => {
+    const provider = await addProvider(await makeAdmin());
+    const child = await linkedChild(provider, { subject: "kid-1", email: "kid@example.org" });
+
+    const response = await roundTrip(provider.id, await startConfirm(child, provider.id), {
+      subject: "kid-1",
+      email: "kid@example.org",
+      emailVerified: true,
+    });
+
+    expectRedirect(response, "/settings?tab=sign-in");
+    const token = sessionTokenOf(response);
+    if (token === undefined) throw new Error("No session cookie");
+    expect(ownLinks(await ownMethods({ cookie: sessionCookieHeader(token) }))[0]).toMatchObject({
+      email: "kid@example.org",
+      emailVerified: true,
+    });
+  });
+
   it("goes home without a return path", async () => {
     const provider = await addProvider(await makeAdmin());
     await linkedChild(provider, { subject: "kid-1" });
@@ -831,6 +878,7 @@ describe("linking an SSO sign-in", () => {
         providerName: "Family ID",
         providerEnabled: true,
         email: "kid@example.org",
+        emailVerified: false,
         createdAt: family.clock.now().toISOString(),
         lastUsedAt: null,
       },
@@ -840,6 +888,29 @@ describe("linking an SSO sign-in", () => {
       targetMemberId: child.member.id,
       details: { linkId: ownLinks(methods)[0]?.id, providerId: provider.id },
     });
+  });
+
+  it("marks the link's email verified only when the provider says so, and Google's always", async () => {
+    const admin = await makeAdmin();
+    const oidc = await addProvider(admin);
+    const google = await addProvider(admin, { kind: "google", issuer: undefined });
+    const child = await family.makeSignedInMember({ role: "child" });
+
+    await link(child, oidc.id, { subject: "kid-1", email: "Kid@Example.org", emailVerified: true });
+    await link(child, google.id, { subject: "kid-g", email: "kid@gmail.com" });
+
+    expect(
+      ownLinks(await ownMethods(child)).map((each) => [
+        each.providerId,
+        each.email,
+        each.emailVerified,
+      ]),
+    ).toEqual(
+      expect.arrayContaining([
+        [oidc.id, "kid@example.org", true],
+        [google.id, "kid@gmail.com", true],
+      ]),
+    );
   });
 
   it("refuses an identity linked to anyone already", async () => {

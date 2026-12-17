@@ -48,6 +48,7 @@ describe("guardRedirect", () => {
     expect(guardRedirect(session, "/sign-in", "/sign-in")).toBeUndefined();
     expect(guardRedirect(session, "/setup", "/setup")).toBeUndefined();
     expect(guardRedirect(session, "/join", "/join")).toBeUndefined();
+    expect(guardRedirect(session, "/confirm-email", "/confirm-email")).toBeUndefined();
     expect(guardRedirect(session, "/account/new-password", "/account/new-password")).toEqual({
       to: "/sign-in",
       next: "/account/new-password",

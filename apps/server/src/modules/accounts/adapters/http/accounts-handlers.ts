@@ -153,7 +153,7 @@ export function createAccountsHandlers(
       sessionAnswer,
       familyName,
     }),
-    ...createProfileHandlers(services),
+    ...createProfileHandlers(services, clock),
     ...createMemberPermissionsHandlers(services),
     ...createSignInMethodsHandlers(services),
     ...createSsoHandlers(services, { usingSetupLink }),

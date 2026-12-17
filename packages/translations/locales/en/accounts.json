@@ -445,7 +445,8 @@
         "email-changed": "Email changed",
         "avatar-changed": "Photo changed",
         "permissions-changed": "Permissions changed",
-        "removed": "Member removed"
+        "removed": "Member removed",
+        "email-confirmation-requested": "Email confirmation requested"
       },
       "password": {
         "one-time-set": "One-time password set",
@@ -651,6 +652,14 @@
           "unhealthy": "The new release didn't pass its health check.",
           "rollback-failed": "Rolling back failed; the server is stopped."
         }
+      },
+      "emailConfirmation": {
+        "sent": "Confirmation link sent.",
+        "notSent": "No confirmation link was sent."
+      },
+      "emailVia": {
+        "confirmation-link": "Confirmed by its link.",
+        "linked-account": "Confirmed as a linked account's verified email."
       }
     },
     "loadOlder": "Load older events",
@@ -809,7 +818,26 @@
       "removed": "Email removed.",
       "invalid": "Enter an email address, such as name@example.com.",
       "taken": "Another member uses that email. Enter another.",
-      "confirmNeeded": "Confirm your password to change your email."
+      "confirmNeeded": "Confirm your password to change your email.",
+      "notConfirmed": "Not confirmed",
+      "pendingNoLink": "Waiting to be confirmed. Nothing is sent to it until then.",
+      "pendingLinkOpen": "We sent a link to it. It works until {{time}}.",
+      "confirm": "Confirm",
+      "sendAgain": "Send again",
+      "cancelPending": "Cancel",
+      "unavailable": "An admin must set up email in Settings › Email before an address can be confirmed.",
+      "linkSent": "We sent a link to {{email}}. Open it within 24 hours to confirm the address.",
+      "linkNotSet": "{{email}} can't be confirmed until an admin sets up email in Settings › Email. Until then, nothing is sent to it.",
+      "sendingFailed": "The mail server didn't take the link to {{email}}. Try Send again later.",
+      "rateLimited": "Too many confirmation links in an hour. Wait a while and try again.",
+      "noPending": "No address is waiting to be confirmed any more.",
+      "pendingCancelled": "Unconfirmed address removed.",
+      "dismiss": "Dismiss",
+      "linkedHint": "{{provider}} says this address is verified, so it needs no link.",
+      "useLinked": "Use {{email}} from {{provider}}",
+      "linkedUsed": "{{email}} is now your email.",
+      "linkedUnusable": "That account's email can't be used. Sign in with it again, then try once more.",
+      "linkedTaken": "Another member uses that email."
     },
     "errors": {
       "invalid": "The server refused these values. Check them and try again.",
@@ -1046,5 +1074,43 @@
       "endSession": "End session",
       "endAllSessions": "End all sessions"
     }
+  },
+  "confirmEmail": {
+    "title": "Confirm your email",
+    "checking": "Confirming your email…",
+    "done": {
+      "title": "Email confirmed",
+      "body": "Your email address is confirmed. From now on, NotHomeAlone sends your emails to it."
+    },
+    "noLink": {
+      "title": "No confirmation link",
+      "body": "Open the link in the email we sent you."
+    },
+    "used": {
+      "title": "This link was already used",
+      "body": "Each link works once. If your address still isn't confirmed, send a new link from Account › Profile."
+    },
+    "expired": {
+      "title": "This link has expired",
+      "body": "A link works for 24 hours. Send a new one from Account › Profile."
+    },
+    "unknown": {
+      "title": "This link doesn't work",
+      "body": "A newer link may have replaced it. Send a new one from Account › Profile."
+    },
+    "taken": {
+      "title": "This email is in use",
+      "body": "Another member confirmed this address first. Add another one in Account › Profile."
+    },
+    "rateLimited": {
+      "title": "Too many attempts",
+      "body": "Wait a minute, then try again."
+    },
+    "failed": {
+      "title": "Your email couldn't be confirmed"
+    },
+    "tryAgain": "Try again",
+    "toProfile": "Go to your profile",
+    "signIn": "Sign in"
   }
 }

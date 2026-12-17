@@ -45,7 +45,8 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
     fields: ["username", "colour"],
     username: { before: "ola", after: "ola.k" },
   },
-  "member.email-changed": { change: "added" },
+  "member.email-changed": { change: "added", via: "confirmation-link" },
+  "member.email-confirmation-requested": { sent: true },
   "member.avatar-changed": { change: "set" },
   "member.permissions-changed": {
     changes: [{ module: "shopping-list", before: "edit", after: "none" }],

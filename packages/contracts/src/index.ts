@@ -264,22 +264,28 @@ export {
 } from "./platform.ts";
 export {
   EMAIL_MAX_LENGTH,
+  emailConfirmationRoutes,
+  emailConfirmationTokenSchema,
   emailSchema,
   memberProfileChangeSchema,
   ownProfileChangeSchema,
+  pendingEmailSchema,
   profileRoutes,
   profileSchema,
   type MemberProfileChange,
   type OwnProfileChange,
+  type PendingEmail,
   type Profile,
 } from "./profile.ts";
 export {
   avatarRefusals,
+  emailConfirmationRefusals,
   passwordRejections,
   problemMediaType,
   problemSchema,
   problemTypes,
   type AvatarRefusal,
+  type EmailConfirmationRefusal,
   type PasswordRejection,
   type Problem,
   type ProblemType,
