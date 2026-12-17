@@ -159,7 +159,7 @@ function FileChip({
 }
 
 /**
- * A file in a chat message, for a MessageBubble's `attachments`. A video plays in the page, no
+ * A file in a chat message, for a ChatMessage's `attachments`. A video plays in the page, no
  * wider than the bubble, and an audio file in a player, each with a Download link under it; one
  * the browser can't play falls back to the chip, saying so. An image with a `thumbnailUrl` shows
  * it inline as a button that calls `onOpen`, its box sized by its `width` and `height` to its shape,

@@ -1,5 +1,5 @@
 import type { ChatMessage } from "@nothomealone/contracts";
-import type { MessageBubbleGrouped } from "@nothomealone/design-system";
+import type { ChatMessageGrouped } from "@nothomealone/design-system";
 
 /** How far apart one member's messages may be and still share a group. */
 export const GROUP_GAP_MS = 5 * 60 * 1000;
@@ -27,8 +27,8 @@ export interface MessageDay {
   readonly blocks: readonly (MessageGroup | NewMessagesRule)[];
 }
 
-/** Where the group's `index`th message of `length` sits, which joins the corners between bubbles. */
-export function positionIn(index: number, length: number): MessageBubbleGrouped {
+/** Where the group's `index`th message of `length` sits, which decides whether it heads the group. */
+export function positionIn(index: number, length: number): ChatMessageGrouped {
   if (length === 1) return "single";
   if (index === 0) return "first";
   return index === length - 1 ? "last" : "middle";

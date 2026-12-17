@@ -243,7 +243,7 @@ draws them in both themes.
 | TimeWheel                 | Foundation                                | snapping lazy columns; quiet hours, event and task times                       |
 | CalendarGrid              | Foundation                                | our own month grid, with a dot per member colour                               |
 | TimeGrid                  | Foundation                                | our own week and day grid                                                      |
-| MessageBubble             | Foundation                                | replies, reactions, attachments, "Seen by"                                     |
+| ChatMessage               | Foundation                                | replies, reactions, attachments, "Seen by"                                     |
 | Composer, MentionInput    | Unstyled `TextField`                      | our own mention popup and ranges                                               |
 | ReactionPicker            | Unstyled `Drawer`                         | our own emoji grid                                                             |
 | UploadQueue               | Unstyled `Progress`                       | in our own rows, with retry                                                    |

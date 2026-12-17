@@ -11,8 +11,8 @@ describe("MessageQuote", () => {
     expect(excerpt.classList).toContain("line-clamp-2");
     expect(excerpt.classList).toContain("whitespace-pre-wrap");
     expect(screen.queryByRole("button")).toBeNull();
-    // The accent's edge, never the author's member colour (decision 0007).
-    expect(excerpt.parentElement?.classList).toContain("border-indicator");
+    // A grey bar, never the author's member colour (decision 0007).
+    expect(excerpt.parentElement?.classList).toContain("border-border-strong");
     expect(excerpt.parentElement?.className).not.toMatch(/member-/);
   });
 
@@ -43,16 +43,5 @@ describe("MessageQuote", () => {
     button.focus();
     await userEvent.keyboard("{Enter}");
     expect(onClick).toHaveBeenCalledTimes(2);
-  });
-
-  it("reads on the accent fill of an own bubble", () => {
-    render(
-      <MessageQuote author="Anna" tone="on-accent" deleted="Message deleted">
-        Hi
-      </MessageQuote>,
-    );
-    const deleted = screen.getByText("Message deleted");
-    expect(deleted.classList).toContain("text-brand-foreground/75");
-    expect(deleted.parentElement?.classList).toContain("text-brand-foreground");
   });
 });

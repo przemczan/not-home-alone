@@ -26,6 +26,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.heading
@@ -34,8 +35,8 @@ import com.composeunstyled.Text
 import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageFile
+import com.nothomealone.chat.ui.components.ChatMessage
 import com.nothomealone.chat.ui.components.MessageAttachments
-import com.nothomealone.chat.ui.components.MessageBubble
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_messages_load_older
 import com.nothomealone.resources.chat_messages_new_messages
@@ -86,7 +87,7 @@ internal class MessageListModel(
 
 /**
  * The messages, oldest first, sitting at the bottom while they don't fill the screen: each day under its
- * label, "New messages" where the member's unread ones began, and each message's bubble with its files. It opens at
+ * label, "New messages" where the member's unread ones began, and each message's row with its files. It opens at
  * "New messages", else at the newest; follows new messages while at the bottom, and always the member's
  * own; asks for older ones at the top; and brings the [jump]'s message into view, loading older pages
  * until it is there.
@@ -107,8 +108,9 @@ internal fun MessageList(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5, Alignment.Bottom),
-        contentPadding = PaddingValues(horizontal = NhaSpacing.space3, vertical = NhaSpacing.space2),
+        // Rows run edge to edge, so a mention's tint spans the screen; each pads its own content.
+        verticalArrangement = Arrangement.Bottom,
+        contentPadding = PaddingValues(top = NhaSpacing.space2, bottom = NhaSpacing.space1),
     ) {
         if (model.loadingOlder) item(key = "older") { LoadingOlder() }
         items(model.items, key = { it.key }, contentType = { it::class }) { item ->
@@ -124,7 +126,7 @@ internal fun MessageList(
                 is ConversationItem.Item -> {
                     val message = item.message
                     val onLongPress = { actions.onLongPress(message, tops[message.id] ?: 0f) }
-                    MessageBubble(
+                    ChatMessage(
                         message = message,
                         author = people.byId[message.authorId],
                         viewerId = people.viewerId,
@@ -255,43 +257,50 @@ private fun LoadingOlder() {
     }
 }
 
-/** A day's label in a pill, centred (`.daysep`). */
+/** A day's label in a pill on a rule across the list (`.day`). */
 @Composable
 private fun DaySeparator(label: String) {
     val colors = NhaTheme.colors
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(top = NhaSpacing.space2Point5, bottom = NhaSpacing.space1),
-        contentAlignment = Alignment.Center,
+    val shape = CircleShape
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = NhaSpacing.space3, bottom = NhaSpacing.space1Point5)
+                .padding(horizontal = NhaSpacing.space4),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(modifier = Modifier.weight(1f).height(NhaBorderWidth.borderWidth).background(colors.border))
         Text(
             text = label,
-            style = NhaTheme.typography.bodySm.copy(fontWeight = NhaFontWeight.weightMedium),
+            style = NhaTheme.typography.label,
             color = colors.mutedForeground,
             modifier =
                 Modifier
                     .semantics { heading() }
-                    .background(colors.card, CircleShape)
-                    .border(NhaBorderWidth.borderWidth, colors.border, CircleShape)
-                    .padding(horizontal = NhaSpacing.space3, vertical = NhaSpacing.space1Point5),
+                    .then(NhaTheme.shadows.xs.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(shape, shadow) })
+                    .background(colors.card, shape)
+                    .border(NhaBorderWidth.borderWidth, colors.border, shape)
+                    .padding(horizontal = NhaSpacing.space3, vertical = NhaSpacing.space1),
         )
+        Box(modifier = Modifier.weight(1f).height(NhaBorderWidth.borderWidth).background(colors.border))
     }
 }
 
-/** "New messages" between two accent hairlines (`.newrule`). */
+/** "New messages": an Ember line across the list, its label at the end (`.newline`). */
 @Composable
 private fun NewMessagesLine() {
     val colors = NhaTheme.colors
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = NhaSpacing.space3, bottom = NhaSpacing.space1),
+        modifier = Modifier.fillMaxWidth().padding(vertical = NhaSpacing.space1Point5).padding(horizontal = NhaSpacing.space4),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2Point5),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.weight(1f).height(NhaBorderWidth.borderWidth).background(colors.brand))
+        Box(modifier = Modifier.weight(1f).height(NhaBorderWidth.borderWidth).background(colors.indicator))
         Text(
             text = stringResource(Res.string.chat_messages_new_messages),
-            style = NhaTheme.typography.bodySm.copy(fontWeight = NhaFontWeight.weightSemibold),
+            style = NhaTheme.typography.label.copy(fontWeight = NhaFontWeight.weightSemibold),
             color = colors.brandSubtleForeground,
         )
-        Box(modifier = Modifier.weight(1f).height(NhaBorderWidth.borderWidth).background(colors.brand))
     }
 }

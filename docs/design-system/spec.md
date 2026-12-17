@@ -51,7 +51,7 @@ not-unreachable's, unchanged ([0001](decisions/0001-ember-accent.md),
 | `--nha-border-strong` | `#d1d1cc` | `#3a3a37` | outline button and chip edges, a clickable card's hover edge |
 | `--nha-input` | `#8a8a84` | `#6b6b66` | field, checkbox and switch edges (3:1) |
 | `--nha-ring` | `#f23d0f` (ember-500) | `#f23d0f` | the focus ring |
-| `--nha-brand` / `-foreground` | `#cc2f07` (ember-600) / `#ffffff` | the same | sign-in button, checked box, own chat bubble, today, count badges (5.28:1) |
+| `--nha-brand` / `-foreground` | `#cc2f07` (ember-600) / `#ffffff` | the same | sign-in button, checked box, today, count badges (5.28:1) |
 | `--nha-brand-subtle` / `-foreground` | `#fff2ed` / `#9e2406` | `rgba(242, 61, 15, 0.16)` / `#ff9370` | selected rows and chips, brand badge |
 | `--nha-indicator` | `#f23d0f` | `#f23d0f` | active tab line, active nav icon, switch on, unread dot; never behind text |
 
@@ -308,7 +308,7 @@ One pattern for every form
 - Shown on the avatar (initials in the text tone on the tint, and a ring in
   the strong tone, around a photo too), on calendar events (tint, text tone
   and a strong bar), on task assignees and in the member filter. Never on
-  chat bubbles.
+  chat messages.
 
 | Colour | Light: strong / tint / text | Dark: strong / tint / text |
 |---|---|---|
@@ -449,22 +449,33 @@ One pattern for every form
   common width (`content-max`), framed as a Card under the PageHeader;
   between 768px and 1024px it runs edge to edge. On a phone the list and a
   conversation each take the whole screen.
-- **`MessageBubble`:** one chat message, plain text with line breaks kept.
-  - The member's own on the right, in `--nha-brand` with
-    `--nha-brand-foreground` text.
-  - Another's on the left, on `--nha-card` with a `--nha-border` outline, so it
-    stands out on the page, with their `Avatar`, name and
-    time. Only the avatar carries the member colour; the bubble and name stay
-    neutral ([0007](decisions/0007-member-colours.md)).
-  - The time in mono, and "edited" beside it for an edited message.
-  - A deleted message shows "Message deleted", muted in a dashed outline,
-    with no text and no "edited".
-  - An actions slot beside the bubble, usually a `Menu` of the message's
-    actions.
-  - Optional `quote` (a `MessageQuote`), `reactions` (`ReactionChips`),
-    `pinned` (a pin mark by the time) and `highlighted` (a ring, briefly, on a message jumped to).
+- **`ChatMessage`:** one chat message, in one column at every width as in
+  Slack ([0017](decisions/0017-chat-messages-in-one-column.md)), plain text
+  with line breaks kept. The message area of a conversation sits on
+  `--nha-card`.
+  - Every message, the member's own included, shows the sender's `Avatar`
+    (`md`, 32px, under 768px; `lg`, 40px, from it), their name in semibold and
+    the time in mono, then the content as wide as the pane. No bubble.
+  - The member's own name is in `--nha-brand-subtle-foreground`; everyone
+    else's in `--nha-foreground`. Only the avatar carries the member colour
+    ([0007](decisions/0007-member-colours.md)).
+  - One member's messages within 5 minutes share one header (`grouped`); the
+    others show their time in the avatar's place on hover, focus or a tap.
+  - A message that mentions the member (`mentionsViewer`) takes
+    `--nha-brand-subtle` across the row, with a 3px `--nha-indicator` bar at
+    its edge.
+  - On hover or focus the row takes `--nha-row-hover`, and its toolbar floats
+    over its top right: three quick reactions (the member's own marked as in
+    the `ReactionPicker`), More reactions, Reply and the message's menu. On a
+    phone a long press opens them in a sheet.
+  - "edited" after the text; "Pinned" with a pin mark by the time; a deleted
+    message shows "Message deleted", muted, with no text and no "edited".
+  - Optional `quote` (a `MessageQuote`), `attachments`, `reactions`
+    (`ReactionChips`) and `highlighted` (a ring, briefly, on a message jumped
+    to).
 - **`MessageQuote`:** the message a reply answers: its author and the start of
-  its text, or "Message deleted". Mentions in it show as `@Name`.
+  its text, or "Message deleted", behind a 3px `--nha-border-strong` bar.
+  Mentions in it show as `@Name`.
 - **`ReactionChips`:** one chip per emoji with its count; the caller's own are
   marked, and a tap toggles it.
 - **`ReactionPicker`:** the six quick emoji first, then the rest in groups
@@ -474,7 +485,10 @@ One pattern for every form
 - **`AvatarStack`:** small overlapping `Avatar`s, at most four, then "+N";
   read as one image named by its label, such as "Seen by Ola, Jan". Under a
   message, the members who read up to it.
-- **New messages:** a rule in the accent with "New messages" in its middle,
+- **Days:** the day's name in a pill on a rule. The pill sticks to the top while
+  its day scrolls; the rule stays where the day starts, so it never crosses a
+  message.
+- **New messages:** a rule in `--nha-indicator` with "New messages" at its end,
   above the first message unread when the conversation opened, which it
   scrolls to. It stays until the member leaves the conversation.
 - **Unread conversations:** the name in semibold, the others in medium, and an
@@ -487,20 +501,21 @@ One pattern for every form
   chat composer at the foot of the screen does, so the page never scrolls to
   show it. Comments in Tasks and Calendar keep it under.
 - **Composer:** a `Textarea` limited to 4,000 characters and a send
-  `IconButton` with the `send` icon. Enter sends; Shift+Enter starts a new
+  `IconButton` with the `send` icon, grey (`--nha-secondary`) until there is
+  something to send. The reply being written shows inside its card. Enter sends; Shift+Enter starts a new
   line. It is hidden for a member who may not post. A closed direct message
   shows an `Alert` in its place, saying why it takes no new messages.
   Opening a conversation, and the member's own post, scroll the composer
   into view; on a phone `scroll-mb-safe-bottom-bar` keeps it clear of the
   bottom bar.
-- **`MessageAttachment`:** a file in a bubble's `attachments` slot. Props:
+- **`MessageAttachment`:** a file in a message's `attachments` slot. Props:
   `name`, `url`, `size`, `mediaType`, `kind` (`image`, `video`, `audio` or
   `file`), `thumbnailUrl`, `displayUrl`, `width`, `height`, `onOpen` and
   `labels`.
   - **Image:** with a `thumbnailUrl` and `onOpen`, the thumbnail inline as a
     button named "Open <name>", lazy-loaded. Its `width` and `height` size its
     box to the image's shape before it loads: at most 320px tall, so no wider
-    than 320px × width ÷ height nor than its own width, and a narrower bubble
+    than 320px × width ÷ height nor than its own width, and a narrower message
     shrinks it whole (`max-w-full`), never letterboxed. An image of unknown
     size is capped at `max-h-80`. A press calls `onOpen`. Without a thumbnail
     it is a file chip.
@@ -508,13 +523,13 @@ One pattern for every form
     the name truncated in the middle so the extension stays, the size, and a
     link that downloads it by its name.
   - **Video:** a `<video controls preload="metadata" playsInline>` no wider than
-    the bubble, with the name and a Download link under it; its `displayUrl`,
+    the message, with the name and a Download link under it; its `displayUrl`,
     the poster frame the server made, is the `poster`.
   - **Audio:** an `<audio controls preload="metadata">` with the same Download
     link.
   - **Fallback:** a video or audio file that fails to play becomes a file chip
     saying "This file can't play here. Download it instead."
-  - A bubble with files and no text shows no empty text line.
+  - A message with files and no text shows no empty text line.
 - **`ImageViewer`:** a chat image shown large in a modal `Dialog` titled by
   the file's name: the display copy scaled to fit, with the name as its `alt`,
   a secondary "Download original" `ButtonLink` that saves the original by its

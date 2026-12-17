@@ -5,7 +5,12 @@ import {
   reactions,
   type ChatMessage,
 } from "@nothomealone/contracts";
-import { ReactionChips, ReactionPicker, type ReactionChip } from "@nothomealone/design-system";
+import {
+  IconButton,
+  ReactionChips,
+  ReactionPicker,
+  type ReactionChip,
+} from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useReact, useUnreact } from "../../api/chat.ts";
 import type { ChatMembers } from "./use-chat-members.ts";
@@ -44,7 +49,7 @@ function useEmojiName(): (emoji: string) => string {
 }
 
 /**
- * A message's reactions under its bubble: a chip per emoji with its count, pressed when the viewer
+ * A message's reactions under its content: a chip per emoji with its count, pressed when the viewer
  * gave it, named and with a tooltip by who did ("Thumbs up: Anna and Ben"). A chip toggles the
  * viewer's own where they may react; otherwise the chips are read-only.
  */
@@ -88,7 +93,40 @@ export function MessageReactions({
 }
 
 /**
- * Add reaction, beside a message's bubble: the six quick reactions, then More reactions with the
+ * One quick reaction on a message's toolbar, named for its emoji and pressed when the viewer gave
+ * it; pressing it again takes it back.
+ */
+export function QuickReaction({
+  conversationId,
+  message,
+  members,
+  emoji,
+}: {
+  readonly conversationId: string;
+  readonly message: ChatMessage;
+  readonly members: ChatMembers;
+  readonly emoji: string;
+}) {
+  const toggle = useToggleReaction(conversationId, message, members.viewerId);
+  const emojiName = useEmojiName();
+  const pressed = ownEmoji(message, members.viewerId).has(emoji);
+  return (
+    <IconButton
+      label={emojiName(emoji)}
+      variant="ghost"
+      aria-pressed={pressed}
+      // Pressed as in the reaction picker: the accent's tint, never a member colour.
+      {...(pressed && { className: "border-indicator bg-brand-subtle" })}
+      icon={<span className="type-body leading-none">{emoji}</span>}
+      onClick={() => {
+        toggle(emoji);
+      }}
+    />
+  );
+}
+
+/**
+ * Add reaction, on a message's toolbar: the six quick reactions, then More reactions with the
  * rest by group, the viewer's own shown pressed; choosing one of theirs takes it back. `inline`
  * shows them in place, in a phone's message sheet, which `onPicked` then closes.
  */

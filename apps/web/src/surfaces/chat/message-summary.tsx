@@ -29,13 +29,11 @@ export function summarised(message: ChatMessage): SummarisedMessage {
 export function MessageSummary({
   message,
   members,
-  tone = "default",
 }: {
   readonly message: SummarisedMessage;
   readonly members: ChatMembers;
-  readonly tone?: "default" | "on-accent";
 }) {
-  if (message.text !== "") return <MessageText text={message.text} members={members} tone={tone} />;
+  if (message.text !== "") return <MessageText text={message.text} members={members} />;
   if (message.link !== null) return <LinkLabel link={message.link} />;
   return (
     <MessageFilesSummary fileCount={message.fileCount} firstFileName={message.firstFileName} />

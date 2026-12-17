@@ -58,7 +58,7 @@ import {
   MentionTextarea,
   Menu,
   MessageAttachment,
-  MessageBubble,
+  ChatMessage,
   MessageQuote,
   PageHeader,
   PageLayout,
@@ -745,7 +745,6 @@ const cases: Readonly<Record<string, Case>> = {
         <MessageQuote author="Ada Lovelace">On my way</MessageQuote>
         <MessageQuote
           author="Grace Hopper"
-          tone="on-accent"
           onClick={() => undefined}
           label="Go to Grace Hopper's message"
         >
@@ -833,18 +832,19 @@ const cases: Readonly<Record<string, Case>> = {
     // The chip, the thumbnail button, and each player's Download link.
     targets: 4,
   },
-  MessageBubble: {
+  ChatMessage: {
     element: (
-      <MessageBubble
-        side="own"
+      <ChatMessage
+        own
+        sender={{ name: "Ada Lovelace" }}
         time="14:02"
         dateTime="2026-10-20T14:02:00Z"
         actions={<IconButton label="Message actions" icon={<Icon name="more-horizontal" />} />}
       >
         On my way
-      </MessageBubble>
+      </ChatMessage>
     ),
-    // The actions the caller puts beside the bubble.
+    // The toolbar the caller puts on the message.
     targets: 1,
   },
   PageHeader: {

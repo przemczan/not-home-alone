@@ -238,14 +238,30 @@ async function messageItems(): Promise<HTMLElement[]> {
   return within(day).getAllByRole("listitem");
 }
 
-/** A message's bubble: its text, or Message deleted. */
-function bubbleOf(item: HTMLElement): HTMLElement {
-  const bubble = item.querySelector<HTMLElement>(".rounded-lg");
-  if (bubble === null) throw new Error("Expected a message bubble.");
-  return bubble;
+/** A message's row: the one element that carries its id, its highlight and its mention tint. */
+function messageOf(item: HTMLElement): HTMLElement {
+  const row = item.querySelector<HTMLElement>("[id^='chat-message-']");
+  if (row === null) throw new Error("Expected a message row.");
+  return row;
 }
 
-const bubbleText = (item: HTMLElement) => bubbleOf(item).textContent;
+/**
+ * What a message says: its quote, files, text (or Message deleted) in order, without the header
+ * of name, time and pin, the reactions or the toolbar.
+ */
+function messageText(item: HTMLElement): string {
+  const column = messageOf(item).children[1];
+  if (column === undefined) throw new Error("Expected a message's content column.");
+  return Array.from(column.children)
+    .filter(
+      (part) =>
+        !part.classList.contains("items-baseline") &&
+        !part.classList.contains("justify-end") &&
+        !part.classList.contains("max-w-full"),
+    )
+    .map((part) => part.textContent)
+    .join("");
+}
 
 async function threeMessageItems(): Promise<[HTMLElement, HTMLElement, HTMLElement]> {
   const [first, second, third, ...rest] = await messageItems();
@@ -510,7 +526,7 @@ describe("a new room", () => {
 });
 
 describe("a conversation", () => {
-  it("shows the member's own messages on the right, others' with their avatar and name, edited and deleted ones marked", async () => {
+  it("shows every message as one row with its sender's avatar and name, the member's own name in Ember, edited and deleted ones marked", async () => {
     stubApi({
       ...platform(),
       ...opened(general(), () => [
@@ -534,18 +550,27 @@ describe("a conversation", () => {
 
     expect(await screen.findByRole("heading", { level: 2, name: "General" })).toBeVisible();
     const items = await threeMessageItems();
-    expect(items.map((item) => bubbleText(item))).toEqual([
+    expect(items.map((item) => messageText(item))).toEqual([
       "Dinner at seven",
       "Message deleted",
-      "On my way",
+      // The edited mark follows the text.
+      "On my wayedited",
     ]);
 
     const [bens, deleted, own] = items;
     expect(within(bens).getByRole("img", { name: "Ben" })).toBeVisible();
     expect(within(bens).getByText("Ben").tagName).toBe("STRONG");
-    expect(within(bens).getByText("Dinner at seven")).toHaveClass("bg-card");
-    expect(within(own).getByText("On my way")).toHaveClass("bg-brand");
-    expect(within(own).queryByRole("img")).toBeNull();
+    expect(within(bens).getByText("Ben")).toHaveClass("text-foreground");
+    // No bubble: everyone's text sits on the page, the member's own included.
+    for (const text of ["Dinner at seven", "On my way"]) {
+      const line = screen.getByText(text);
+      expect(line).toHaveClass("whitespace-pre-wrap");
+      expect(line.className).not.toMatch(/\bbg-(brand|card)\b/);
+    }
+    expect(messageOf(own)).not.toHaveClass("flex-row-reverse");
+    // The member's own message shows the sender like the others, with the name in Ember.
+    expect(within(own).getByRole("img", { name: "Anna" })).toBeVisible();
+    expect(within(own).getByText("Anna")).toHaveClass("text-brand-subtle-foreground");
     expect(within(own).getByText("edited")).toBeVisible();
     expect(within(deleted).getByText("Message deleted")).toHaveClass("text-subtle-foreground");
     expect(within(deleted).queryByRole("button", { name: "Message actions" })).toBeNull();
@@ -601,7 +626,7 @@ describe("a conversation", () => {
 
     await user.keyboard("{Enter}");
 
-    expect(await screen.findByText(/^See you/)).toHaveClass("bg-brand");
+    expect(await screen.findByText(/^See you/)).toHaveClass("whitespace-pre-wrap");
     expect(posts(calls)[0]?.body).toEqual({ text: "See you\nsoon" });
     expect(box).toHaveValue("");
   });
@@ -620,7 +645,7 @@ describe("a conversation", () => {
     await user.click(await screen.findByRole("button", { name: "Load older messages" }));
 
     await waitFor(async () => {
-      expect((await messageItems()).map((item) => bubbleText(item))).toEqual([
+      expect((await messageItems()).map((item) => messageText(item))).toEqual([
         "Earlier",
         "Dinner at seven",
       ]);
@@ -686,7 +711,7 @@ describe("a conversation", () => {
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
   });
 
-  it("opens a message's actions in a sheet on a long press on a phone, with no toolbar by the bubble", async () => {
+  it("opens a message's actions in a sheet on a long press on a phone, with no toolbar by the message", async () => {
     stubApi({
       ...platform(),
       ...opened(general(), () => [
@@ -971,22 +996,22 @@ describe("replies", () => {
     const [bens, reply, toDeleted] = await threeMessageItems();
     const quote = within(reply).getByRole("button", { name: "Go to the message from Ben" });
     expect(quote).toHaveTextContent("BenDinner at seven, @Anna?");
-    expect(bubbleText(reply)).toBe("BenDinner at seven, @Anna?Yes");
+    expect(messageText(reply)).toBe("BenDinner at seven, @Anna?Yes");
     const deletedQuote = within(toDeleted).getByRole("button", {
       name: "Go to the message from Anna",
     });
     expect(deletedQuote).toHaveTextContent("AnnaMessage deleted");
 
-    expect(bubbleOf(bens)).not.toHaveAttribute("data-highlighted");
+    expect(messageOf(bens)).not.toHaveAttribute("data-highlighted");
     await user.click(quote);
-    expect(bubbleOf(bens)).toHaveAttribute("data-highlighted");
+    expect(messageOf(bens)).toHaveAttribute("data-highlighted");
 
     // The original isn't loaded: nothing else happens.
     await user.click(deletedQuote);
-    expect(bubbleOf(toDeleted)).not.toHaveAttribute("data-highlighted");
+    expect(messageOf(toDeleted)).not.toHaveAttribute("data-highlighted");
   });
 
-  it("replies to a message from its menu, cancelled by the X or Escape", async () => {
+  it("replies to a message from its toolbar, cancelled by the X or Escape", async () => {
     wideScreen();
     const sent: ChatMessage[] = [];
     const calls = stubApi({
@@ -1000,8 +1025,7 @@ describe("replies", () => {
     });
     const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
 
-    await user.click(await screen.findByRole("button", { name: "Message actions" }));
-    await user.click(screen.getByRole("menuitem", { name: "Reply" }));
+    await user.click(await screen.findByRole("button", { name: "Reply" }));
     const bar = screen.getByRole("group", { name: "Replying to Ben" });
     expect(bar).toHaveTextContent("Replying to BenDinner at seven");
     expect(screen.getByRole("combobox", { name: "Message" })).toHaveFocus();
@@ -1009,13 +1033,11 @@ describe("replies", () => {
     await user.click(within(bar).getByRole("button", { name: "Cancel reply" }));
     expect(screen.queryByRole("group", { name: "Replying to Ben" })).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Message actions" }));
-    await user.click(screen.getByRole("menuitem", { name: "Reply" }));
+    await user.click(screen.getByRole("button", { name: "Reply" }));
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("group", { name: "Replying to Ben" })).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Message actions" }));
-    await user.click(screen.getByRole("menuitem", { name: "Reply" }));
+    await user.click(screen.getByRole("button", { name: "Reply" }));
     await user.keyboard("On it{Enter}");
 
     expect(await screen.findByText("On it")).toBeVisible();
@@ -1037,7 +1059,7 @@ describe("mentions", () => {
     expect(await screen.findByText("@Anna")).toHaveClass("font-semibold");
     expect(screen.getByText("@Cleo (removed)")).not.toHaveClass("font-semibold");
     const [item] = await messageItems();
-    expect(bubbleText(item!)).toBe(
+    expect(messageText(item!)).toBe(
       "@Anna, @Cleo (removed) and @someone no longer in the family said hi",
     );
   });
@@ -1239,8 +1261,8 @@ describe("pins", () => {
     const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
 
     const [pinned, other] = await messageItems();
-    expect(within(pinned!).getByRole("img", { name: "Pinned" })).toBeVisible();
-    expect(within(other!).queryByRole("img", { name: "Pinned" })).toBeNull();
+    expect(within(pinned!).getByText("Pinned")).toBeVisible();
+    expect(within(other!).queryByText("Pinned")).toBeNull();
 
     await user.click(within(other!).getByRole("button", { name: "Message actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Pin" }));
@@ -1304,7 +1326,7 @@ describe("pins", () => {
     expect(screen.queryByRole("dialog", { name: "Pinned messages" })).toBeNull();
     const [shown] = await messageItems();
     await waitFor(() => {
-      expect(bubbleOf(shown!)).toHaveAttribute("data-highlighted");
+      expect(messageOf(shown!)).toHaveAttribute("data-highlighted");
     });
   });
 
@@ -1334,11 +1356,11 @@ describe("a message's replies, reactions and pins by its flags", () => {
     expect(within(none!).queryByRole("button", { name: "Add reaction" })).toBeNull();
     expect(within(all!).getByRole("button", { name: "Add reaction" })).toBeVisible();
 
+    // Reply is a button of the toolbar of its own; the menu holds the rest.
+    expect(within(none!).queryByRole("button", { name: "Reply" })).toBeNull();
+    expect(within(all!).getByRole("button", { name: "Reply" })).toBeVisible();
     await user.click(within(all!).getByRole("button", { name: "Message actions" }));
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "Reply",
-      "Pin",
-    ]);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Pin"]);
   });
 });
 
@@ -1958,8 +1980,8 @@ describe("files in messages", () => {
       "clip.mp4",
       "song.mp3",
     ]);
-    // A bubble of files alone has no line of text.
-    expect(bubbleText(filesOnly)).toBe(
+    // A message of files alone has no line of text.
+    expect(messageText(filesOnly)).toBe(
       "report.pdf84 KBphoto.jpg84 KBclip.mp4Downloadsong.mp3Download",
     );
 
@@ -2055,7 +2077,7 @@ describe("links in messages", () => {
   const switchedOff: ResolvedLink = { state: "switched-off", module: "notes" };
   const notAvailable: ResolvedLink = { state: "not-available", module: "notes" };
 
-  it("shows a message's link in its bubble: an available one links to its item, the others say why not", async () => {
+  it("shows a message's link in its row: an available one links to its item, the others say why not", async () => {
     stubApi({
       ...platform(),
       ...opened(general(), () => [
@@ -2070,9 +2092,9 @@ describe("links in messages", () => {
     const link = within(own).getByRole("link", { name: /Pasta night/ });
     expect(link).toHaveAttribute("href", "/notes/n1");
     expect(link).toHaveTextContent("Notes");
-    // Above the text, on a card the accent of the member's own bubble can't make unreadable.
-    expect(link.parentElement).toHaveClass("bg-card");
-    expect(bubbleText(off)).toBe("Notes is switched offOld one");
+    // The link is the card itself, shown directly above the text, with no wrapper of its own.
+    expect(link.parentElement).not.toHaveClass("bg-card");
+    expect(messageText(off)).toBe("Notes is switched offOld one");
     expect(within(off).queryByRole("link")).toBeNull();
     expect(within(gone).getByText("Not available")).toBeVisible();
     expect(within(gone).queryByRole("link")).toBeNull();

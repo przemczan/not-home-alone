@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotHomeAlone · Chat messages in one column</title>
+<style>
+/* ==========================================================================
+   1. Tokens: the --nha-* variables as packages/design-system/src/tokens.css has them
+   (copied from members-page.html, plus the row tokens Chat's list uses).
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --nha-background: #f4f4f2;
+  --nha-foreground: #0f0f0e;
+  --nha-card: #ffffff;
+  --nha-card-foreground: #0f0f0e;
+  --nha-popover: #ffffff;
+  --nha-popover-foreground: #0f0f0e;
+  --nha-primary: #181817;
+  --nha-primary-foreground: #ffffff;
+  --nha-primary-hover: #3a3a37;
+  --nha-primary-pressed: #50504c;
+  --nha-secondary: #e9e9e6;
+  --nha-secondary-foreground: #0f0f0e;
+  --nha-muted: #f4f4f2;
+  --nha-muted-foreground: #50504c;
+  --nha-subtle-foreground: #6b6b66;
+  --nha-accent: #f4f4f2;
+  --nha-accent-pressed: #e9e9e6;
+  --nha-accent-foreground: #0f0f0e;
+  --nha-destructive: #c8102e;
+  --nha-destructive-hover: #aa0d27;
+  --nha-destructive-pressed: #8e0b20;
+  --nha-destructive-foreground: #ffffff;
+  --nha-destructive-text: #8e0b20;
+  --nha-destructive-subtle: #fdeef0;
+  --nha-destructive-border: #fad9dd;
+  --nha-border: #dededa;
+  --nha-border-strong: #d1d1cc;
+  --nha-input: #8a8a84;
+  --nha-ring: #f23d0f;
+  --nha-ring-halo: rgba(242, 61, 15, 0.24);
+  --nha-brand: #cc2f07;
+  --nha-brand-hover: #9e2406;
+  --nha-brand-pressed: #6e1906;
+  --nha-brand-foreground: #ffffff;
+  --nha-brand-subtle: #fff2ed;
+  --nha-brand-subtle-foreground: #9e2406;
+  --nha-indicator: #f23d0f;
+  --nha-success: #1e9e57;
+  --nha-success-subtle: #edf8f1;
+  --nha-success-foreground: #106a3b;
+  --nha-warning: #e5a00d;
+  --nha-warning-subtle: #fff8e6;
+  --nha-warning-foreground: #865b05;
+  --nha-info: #2f6bdb;
+  --nha-info-subtle: #eef3fd;
+  --nha-info-foreground: #1d4699;
+  --nha-sidebar: #ffffff;
+  --nha-sidebar-foreground: #50504c;
+  --nha-sidebar-accent: #f4f4f2;
+  --nha-sidebar-accent-foreground: #0f0f0e;
+  --nha-sidebar-border: #dededa;
+  --nha-overlay: rgba(15, 15, 14, 0.45);
+
+  --nha-member-red: #d63a3a; --nha-member-red-subtle: #fdecec; --nha-member-red-foreground: #9e1f1f;
+  --nha-member-orange: #d15a06; --nha-member-orange-subtle: #fff0e3; --nha-member-orange-foreground: #8f3c00;
+  --nha-member-yellow: #a77c00; --nha-member-yellow-subtle: #fff6d6; --nha-member-yellow-foreground: #6e5200;
+  --nha-member-green: #2b9149; --nha-member-green-subtle: #e6f6ea; --nha-member-green-foreground: #1b6331;
+  --nha-member-teal: #0f8a7e; --nha-member-teal-subtle: #e1f5f2; --nha-member-teal-foreground: #0a5c55;
+  --nha-member-blue: #2f6bdb; --nha-member-blue-subtle: #e8effc; --nha-member-blue-foreground: #1d4699;
+  --nha-member-violet: #7c5cd6; --nha-member-violet-subtle: #f0ebfc; --nha-member-violet-foreground: #5032a6;
+  --nha-member-pink: #cc3d88; --nha-member-pink-subtle: #fcebf4; --nha-member-pink-foreground: #951d5d;
+
+  --nha-shadow-xs: 0 1px 2px rgba(16, 16, 15, 0.05);
+  --nha-shadow-sm: 0 1px 2px rgba(16, 16, 15, 0.04), 0 2px 6px -2px rgba(16, 16, 15, 0.06);
+  --nha-shadow-md: 0 10px 28px -8px rgba(16, 16, 15, 0.16), 0 2px 6px rgba(16, 16, 15, 0.06);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(16, 16, 15, 0.28), 0 4px 12px rgba(16, 16, 15, 0.08);
+
+  --nha-radius-xs: 6px;
+  --nha-radius-sm: 8px;
+  --nha-radius-md: 12px;
+  --nha-radius-lg: 16px;
+  --nha-radius-xl: 20px;
+  --nha-radius-full: 999px;
+
+  --nha-control: 44px;
+  --nha-control-lg: 48px;
+  --nha-row: 44px;
+  --nha-row-relaxed: 52px;
+  --nha-app-bar: 56px;
+  --nha-tab-bar: 48px;
+  --nha-bottom-bar: 64px;
+  --nha-sidebar-width: 240px;
+  --nha-field-xs: 112px;
+  --nha-field-sm: 144px;
+  --nha-field-md: 176px;
+  --nha-field-lg: 272px;
+  --nha-form-max: 560px;
+  --nha-content-narrow: 720px;
+  --nha-content-max: 1440px;
+
+  --nha-duration-instant: 80ms;
+  --nha-duration-fast: 120ms;
+  --nha-duration-base: 200ms;
+  --nha-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nha-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --nha-press-scale: 0.97;
+
+  --font-sans: "Geist", "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --nha-type-page-title: 600 24px/1.25 var(--font-sans);
+  --nha-type-dialog-title: 600 20px/1.3 var(--font-sans);
+  --nha-type-section-title: 600 18px/1.4 var(--font-sans);
+  --nha-type-card-title: 600 16px/1.4 var(--font-sans);
+  --nha-type-body: 400 16px/1.5 var(--font-sans);
+  --nha-type-body-sm: 400 14px/1.45 var(--font-sans);
+  --nha-type-label: 500 14px/1.3 var(--font-sans);
+  --nha-type-caption: 400 14px/1.4 var(--font-sans);
+  --nha-type-mono: 400 14px/1.5 var(--font-mono);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --nha-background: #0f0f0e;
+  --nha-foreground: #f4f4f2;
+  --nha-card: #181817;
+  --nha-card-foreground: #f4f4f2;
+  --nha-popover: #181817;
+  --nha-popover-foreground: #f4f4f2;
+  --nha-primary: #f4f4f2;
+  --nha-primary-foreground: #0f0f0e;
+  --nha-primary-hover: #dededa;
+  --nha-primary-pressed: #d1d1cc;
+  --nha-secondary: #262624;
+  --nha-secondary-foreground: #f4f4f2;
+  --nha-muted: #262624;
+  --nha-muted-foreground: #b1b1ab;
+  --nha-subtle-foreground: #8a8a84;
+  --nha-accent: #262624;
+  --nha-accent-pressed: #3a3a37;
+  --nha-accent-foreground: #f4f4f2;
+  --nha-destructive-text: #ff8a97;
+  --nha-destructive-subtle: rgba(200, 16, 46, 0.2);
+  --nha-destructive-border: rgba(200, 16, 46, 0.36);
+  --nha-border: #262624;
+  --nha-border-strong: #3a3a37;
+  --nha-input: #6b6b66;
+  --nha-ring-halo: rgba(242, 61, 15, 0.32);
+  --nha-brand-subtle: rgba(242, 61, 15, 0.16);
+  --nha-brand-subtle-foreground: #ff9370;
+  --nha-success-subtle: rgba(30, 158, 87, 0.16);
+  --nha-success-foreground: #6fd69b;
+  --nha-warning-subtle: rgba(229, 160, 13, 0.16);
+  --nha-warning-foreground: #ffc266;
+  --nha-info-subtle: rgba(47, 107, 219, 0.18);
+  --nha-info-foreground: #93b5f5;
+  --nha-sidebar: #0f0f0e;
+  --nha-sidebar-foreground: #b1b1ab;
+  --nha-sidebar-accent: #262624;
+  --nha-sidebar-accent-foreground: #f4f4f2;
+  --nha-sidebar-border: #262624;
+  --nha-overlay: rgba(0, 0, 0, 0.65);
+
+  --nha-member-red: #f06b6b; --nha-member-red-subtle: #432928; --nha-member-red-foreground: #ffb3b3;
+  --nha-member-orange: #f58a3d; --nha-member-orange-subtle: #442f1f; --nha-member-orange-foreground: #ffc196;
+  --nha-member-yellow: #e8b43a; --nha-member-yellow-subtle: #42371e; --nha-member-yellow-foreground: #f6d88a;
+  --nha-member-green: #4cc472; --nha-member-green-subtle: #223a29; --nha-member-green-foreground: #a3e6b6;
+  --nha-member-teal: #33bfb0; --nha-member-teal-subtle: #1d3936; --nha-member-teal-foreground: #94e2d9;
+  --nha-member-blue: #6a9bf0; --nha-member-blue-subtle: #283242; --nha-member-blue-foreground: #b5cdf8;
+  --nha-member-violet: #a48cf0; --nha-member-violet-subtle: #342f42; --nha-member-violet-foreground: #d2c5f8;
+  --nha-member-pink: #ef75b4; --nha-member-pink-subtle: #432b36; --nha-member-pink-foreground: #f9bcdc;
+
+  --nha-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   2. The document around the frames
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: var(--nha-type-body); background: #ebebe8; color: var(--nha-foreground); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p { margin: 0; }
+[hidden] { display: none !important; }
+code, .mono { font: var(--nha-type-mono); }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.doc-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 32px; background: rgba(255, 255, 255, 0.88); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid #dededa; }
+.doc-top .mark { width: 32px; height: 32px; }
+.doc-top strong { font: 600 16px/1.3 var(--font-sans); white-space: nowrap; }
+.doc-top .doc-status { margin-left: auto; }
+.doc-toc { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.doc-toc a { display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 8px; color: #50504c; font: var(--nha-type-label); white-space: nowrap; }
+.doc-toc a:hover { background: #f4f4f2; color: #0f0f0e; }
+.doc { max-width: 1560px; margin: 0 auto; padding: 48px 32px 96px; }
+.doc-hero { display: grid; gap: 16px; max-width: 840px; margin-bottom: 40px; }
+.doc-hero h1 { font: 600 36px/1.15 var(--font-sans); letter-spacing: -0.015em; }
+.doc-hero p { color: #50504c; font-size: 18px; line-height: 1.55; }
+.doc-section { padding-top: 64px; scroll-margin-top: 64px; }
+.doc-section > h2 { font: 600 30px/1.2 var(--font-sans); letter-spacing: -0.015em; margin-bottom: 8px; }
+.doc-section > .lede { color: #50504c; max-width: 840px; margin-bottom: 24px; }
+.doc-section h3.sub { font: 600 20px/1.3 var(--font-sans); margin: 40px 0 8px; }
+.doc-section p.note { color: #50504c; font: var(--nha-type-body-sm); max-width: 840px; margin: 0 0 16px; }
+.eyebrow { font: 500 14px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #9e2406; }
+.changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+.change { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 16px 20px; }
+.change .tag { font: 500 14px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #fff2ed; color: #9e2406; white-space: nowrap; }
+.change .tag.keep { background: #edf8f1; color: #106a3b; }
+.change .tag.ask { background: #eef3fd; color: #1d4699; }
+.change p { font: var(--nha-type-body-sm); color: #3a3a37; }
+.change strong { display: block; font: 600 16px/1.4 var(--font-sans); color: #0f0f0e; margin-bottom: 2px; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin: 16px 0 8px; }
+.rule { background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 20px; box-shadow: var(--nha-shadow-sm); }
+.rule h4 { font: 600 16px/1.4 var(--font-sans); margin-bottom: 8px; }
+.rule ul { margin: 0; padding-left: 20px; color: #3a3a37; font: var(--nha-type-body-sm); display: grid; gap: 6px; }
+.spec-table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #dededa; border-radius: 16px; overflow: hidden; }
+.spec-table th, .spec-table td { padding: 10px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid #e9e9e6; font: var(--nha-type-body-sm); color: #3a3a37; }
+.spec-table tr:last-child td { border-bottom: 0; }
+.spec-table th { font: var(--nha-type-label); color: #50504c; background: #fafaf9; }
+.spec-table td:first-child code { color: #0f0f0e; font-weight: 500; }
+.spec-table .was { display: block; color: #6b6b66; text-decoration: line-through; }
+.spec-table .yes { color: #106a3b; font-weight: 600; }
+.spec-table .no { color: #8a8a84; }
+.stack { display: grid; gap: 24px; }
+.scroll-x { overflow-x: auto; padding-bottom: 8px; }
+.frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.frame-caption { font: var(--nha-type-label); color: #50504c; margin: 0 0 8px; }
+.themed { background: var(--nha-background); color: var(--nha-foreground); border: 1px solid #d1d1cc; border-radius: 20px; padding: 24px; }
+[data-theme="dark"].themed { border-color: #262624; }
+.theme-label { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; font: 500 14px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--nha-muted-foreground); }
+.theme-label::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--nha-foreground); box-shadow: 0 0 0 1px var(--nha-border-strong); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+/* ==========================================================================
+   3. Components, as the design system draws them
+   ========================================================================== */
+button, a, [role="tab"], [role="radio"], .row-link, .choice, .swatch-btn, [data-close] { cursor: pointer; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--nha-control); min-width: var(--nha-control); padding: 0 16px; border-radius: var(--nha-radius-md); border: 1px solid transparent; font: var(--nha-type-label); white-space: nowrap; user-select: none; flex: none; transition: background-color var(--nha-duration-fast) var(--nha-ease-out), border-color var(--nha-duration-fast) var(--nha-ease-out), color var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out); }
+.btn .i { width: 18px; height: 18px; }
+.btn:not(:disabled):active { transform: scale(var(--nha-press-scale)); }
+.btn:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.btn:disabled { opacity: 0.5; }
+.btn-icon { padding: 0; width: var(--nha-control); }
+.btn-block { width: 100%; }
+.btn-primary { background: var(--nha-primary); color: var(--nha-primary-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-outline { background: var(--nha-card); color: var(--nha-foreground); border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-xs); }
+.btn-ghost { color: var(--nha-foreground); }
+.btn-ghost.muted { color: var(--nha-muted-foreground); }
+.btn-destructive { background: var(--nha-destructive); color: var(--nha-destructive-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-danger-ghost { color: var(--nha-destructive-text); }
+.btn-danger-outline { background: var(--nha-card); color: var(--nha-destructive-text); border-color: var(--nha-destructive-border); box-shadow: var(--nha-shadow-xs); }
+.btn-copied { background: var(--nha-success-subtle); color: var(--nha-success-foreground); border-color: transparent; }
+.btn-link { min-height: 32px; padding: 0 2px; color: var(--nha-foreground); text-decoration: underline; text-decoration-color: var(--nha-border-strong); text-underline-offset: 4px; font: var(--nha-type-label); }
+@media (hover: hover) {
+  .btn-primary:not(:disabled):hover { background: var(--nha-primary-hover); }
+  .btn-outline:not(:disabled):hover, .btn-ghost:not(:disabled):hover { background: var(--nha-accent); }
+  .btn-destructive:not(:disabled):hover { background: var(--nha-destructive-hover); }
+  .btn-danger-ghost:not(:disabled):hover, .btn-danger-outline:not(:disabled):hover { background: var(--nha-destructive-subtle); }
+  .btn-link:hover { color: var(--nha-brand-subtle-foreground); text-decoration-color: currentColor; }
+}
+
+.count { position: absolute; top: 4px; right: 4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--nha-radius-full); display: grid; place-items: center; background: var(--nha-brand); color: var(--nha-brand-foreground); font: 600 14px/1 var(--font-sans); box-shadow: 0 0 0 2px var(--nha-card); }
+.has-count { position: relative; }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--nha-radius-full); font: var(--nha-type-label); white-space: nowrap; background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.badge.brand { background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); }
+.badge.success { background: var(--nha-success-subtle); color: var(--nha-success-foreground); }
+.badge.warning { background: var(--nha-warning-subtle); color: var(--nha-warning-foreground); }
+.badge.danger { background: var(--nha-destructive-subtle); color: var(--nha-destructive-text); }
+.badge.info { background: var(--nha-info-subtle); color: var(--nha-info-foreground); }
+
+.avatar { --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--m-subtle); color: var(--m-fg); font: 600 14px/1 var(--font-sans); box-shadow: inset 0 0 0 2px var(--m); }
+.avatar.sm { width: 28px; height: 28px; }
+.avatar.md { width: 40px; height: 40px; font-size: 15px; }
+.avatar.xl { width: 64px; height: 64px; font-size: 24px; box-shadow: inset 0 0 0 3px var(--m); }
+.avatar.dim { opacity: 0.55; }
+.m-red { --m: var(--nha-member-red); --m-subtle: var(--nha-member-red-subtle); --m-fg: var(--nha-member-red-foreground); }
+.m-orange { --m: var(--nha-member-orange); --m-subtle: var(--nha-member-orange-subtle); --m-fg: var(--nha-member-orange-foreground); }
+.m-green { --m: var(--nha-member-green); --m-subtle: var(--nha-member-green-subtle); --m-fg: var(--nha-member-green-foreground); }
+.m-teal { --m: var(--nha-member-teal); --m-subtle: var(--nha-member-teal-subtle); --m-fg: var(--nha-member-teal-foreground); }
+.m-blue { --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); }
+.m-violet { --m: var(--nha-member-violet); --m-subtle: var(--nha-member-violet-subtle); --m-fg: var(--nha-member-violet-foreground); }
+.m-pink { --m: var(--nha-member-pink); --m-subtle: var(--nha-member-pink-subtle); --m-fg: var(--nha-member-pink-foreground); }
+.m-yellow { --m: var(--nha-member-yellow); --m-subtle: var(--nha-member-yellow-subtle); --m-fg: var(--nha-member-yellow-foreground); }
+
+
+/* ==========================================================================
+   4. App shell and page (as members-page.html draws them)
+   ========================================================================== */
+.frame { position: relative; overflow: hidden; flex: none; border: 1px solid #c9c9c4; background: var(--nha-background); color: var(--nha-foreground); box-shadow: 0 30px 60px -30px rgba(16, 16, 15, 0.35); }
+.frame[data-theme="dark"] { border-color: #2b2b29; }
+.frame-desktop { width: 1280px; height: 820px; border-radius: 16px; }
+.frame-phone { width: 360px; height: 760px; border-radius: 32px; }
+
+.app { display: grid; grid-template-columns: var(--nha-sidebar-width) 1fr; height: 100%; }
+.sidebar { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: var(--nha-sidebar); border-right: 1px solid var(--nha-sidebar-border); }
+.sb-brand { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 0 0 6px; margin-bottom: 8px; }
+.sb-brand .mark, .app-bar .mark { width: 32px; height: 32px; flex: none; }
+.sb-family { flex: 1; font: 600 16px/1.3 var(--font-sans); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav { display: grid; gap: 2px; }
+.nav-sep { height: 1px; background: var(--nha-sidebar-border); margin: 8px 6px; }
+.nav-item { display: flex; align-items: center; gap: 12px; height: var(--nha-control); padding: 0 12px; border-radius: var(--nha-radius-sm); color: var(--nha-sidebar-foreground); font: var(--nha-type-label); }
+.nav-item[aria-current="page"] { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); }
+.nav-item[aria-current="page"] .i { color: var(--nha-indicator); }
+@media (hover: hover) { .nav-item:hover { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); } }
+.nav-item .count { position: static; margin-left: auto; box-shadow: none; }
+.sb-foot { margin-top: auto; }
+.sb-foot .nav-item { height: 52px; padding-left: 8px; width: 100%; }
+.sb-foot .nav-item .chev { margin-left: auto; }
+
+:root, [data-theme="light"] { --nha-row-hover: #fafaf9; --nha-row-selected: #fff2ed; }
+[data-theme="dark"] { --nha-row-hover: #1e1e1c; --nha-row-selected: #301f1a; }
+
+.clist { width: 240px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--nha-card); border-right: 1px solid var(--nha-border); }
+.clist-top { padding: 12px 16px 8px; }
+.search { display: flex; align-items: center; gap: 8px; height: var(--nha-control); padding: 0 12px; border: 1px solid var(--nha-input); border-radius: var(--nha-radius-md); background: var(--nha-card); color: var(--nha-subtle-foreground); font: var(--nha-type-body); white-space: nowrap; overflow: hidden; }
+.search .i { width: 16px; height: 16px; color: var(--nha-muted-foreground); }
+.clist-body { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 16px; padding: 0 8px 16px; }
+.sec-h { display: flex; align-items: center; justify-content: space-between; min-height: var(--nha-control); padding: 0 4px 0 8px; }
+.sec-h h3 { font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.sec-h .btn-icon { min-height: 36px; min-width: 36px; width: 36px; color: var(--nha-muted-foreground); }
+.rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.row { position: relative; display: flex; align-items: center; gap: 12px; min-height: var(--nha-row); padding: 0 8px; border-radius: var(--nha-radius-sm); font: 500 15px/1.3 var(--font-sans); color: var(--nha-foreground); }
+.row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.sel { background: var(--nha-row-selected); }
+.row.sel::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: -8px; width: 3px; border-radius: 0 4px 4px 0; background: var(--nha-indicator); }
+.row.unread .name { font-weight: 600; }
+.row .num { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; background: var(--nha-brand); color: var(--nha-brand-foreground); font: 600 13px/1 var(--font-sans); }
+.tile { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--nha-radius-sm); background: var(--nha-muted); color: var(--nha-muted-foreground); }
+.tile .i { width: 18px; height: 18px; }
+.c-head .tile { width: 40px; height: 40px; background: var(--nha-secondary); }
+
+.pane { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.c-head { flex: none; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 12px 0 24px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); }
+.c-title { flex: 1; min-width: 0; display: grid; }
+.c-title h2 { font: var(--nha-type-card-title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-title p { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.members-btn { display: none; align-items: center; gap: 8px; height: var(--nha-control); padding: 0 12px 0 8px; border-radius: var(--nha-radius-sm); font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.a-stack { display: flex; }
+.a-stack .avatar { width: 24px; height: 24px; font-size: 11px; box-shadow: inset 0 0 0 2px var(--m), 0 0 0 2px var(--nha-card); }
+.a-stack .avatar + .avatar { margin-left: -6px; }
+.c-head .btn-icon { color: var(--nha-muted-foreground); }
+
+/* ==========================================================================
+   6. The conversation, as the options draw it
+   ========================================================================== */
+.conv { --gut: 40px; --px: 24px; display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1; background: var(--nha-card); }
+.is-phone .conv { --gut: 32px; --px: 16px; }
+.conv-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.msgs { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 0 4px; }
+.msgs.auto { overflow: visible; justify-content: flex-start; padding-top: 12px; }
+
+.c-head .back { margin-left: -8px; }
+.is-phone .c-head { height: 60px; padding: 0 4px 0 12px; gap: 8px; }
+.is-phone .c-head .tile { width: 36px; height: 36px; }
+.is-desktop .members-btn { display: inline-flex; }
+
+/* A day: a pill on a rule, which sticks to the top while its day scrolls. */
+.day { display: flex; align-items: center; margin: 12px 0 6px; padding: 0 var(--px); }
+.day::before, .day::after { content: ""; flex: 1; border-top: 1px solid var(--nha-border); }
+.day span { flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border: 1px solid var(--nha-border); border-radius: var(--nha-radius-full); background: var(--nha-card); box-shadow: var(--nha-shadow-xs); font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+
+/* New messages: an indicator line, its label at the end. */
+.newline { display: flex; align-items: center; gap: 10px; margin: 6px 0; padding: 0 var(--px); }
+.newline::before { content: ""; flex: 1; border-top: 1px solid var(--nha-indicator); }
+.newline span { font: 600 14px/1 var(--font-sans); color: var(--nha-brand-subtle-foreground); }
+
+/* One message: the avatar's gutter, then the name and time, then the content. */
+.msg { position: relative; display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: 12px; padding: 2px var(--px); transition: background-color var(--nha-duration-fast) var(--nha-ease-out); }
+.msg.head { margin-top: 6px; padding-top: 8px; }
+.msg.tail { padding-bottom: 8px; }
+.msg-gut { display: flex; justify-content: flex-end; align-items: flex-start; }
+.msg-gut .avatar { margin-top: 2px; }
+.msg-gut .t { visibility: hidden; font: 400 14px/24px var(--font-mono); letter-spacing: -0.03em; color: var(--nha-subtle-foreground); white-space: nowrap; }
+.msg.hover .msg-gut .t, .msg.tap .msg-gut .t { visibility: visible; }
+.msg-main { min-width: 0; }
+.msg-meta { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
+.msg-name { font: 600 16px/1.5 var(--font-sans); }
+.msg-time { font: var(--nha-type-mono); color: var(--nha-subtle-foreground); }
+.msg-pin { display: inline-flex; align-items: center; gap: 4px; align-self: center; font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.msg-pin .i { width: 14px; height: 14px; color: var(--nha-indicator); }
+.msg-body { min-width: 0; }
+.msg-text { font: var(--nha-type-body); overflow-wrap: anywhere; white-space: pre-wrap; }
+.edited { margin-left: 6px; font: var(--nha-type-caption); color: var(--nha-subtle-foreground); white-space: nowrap; }
+.msg-deleted { display: inline-flex; align-items: center; gap: 6px; font: var(--nha-type-body-sm); color: var(--nha-subtle-foreground); }
+.msg-deleted .i { width: 16px; height: 16px; }
+.mention { padding: 0 3px; border-radius: 4px; background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); font-weight: 500; }
+.mention.me { background: var(--nha-brand); color: var(--nha-brand-foreground); font-weight: 600; }
+.msg.hover { background: var(--nha-row-hover); }
+
+/* A message that mentions the viewer: Slack's highlight, in the brand's soft tint. */
+.msg.you { background: var(--nha-brand-subtle); }
+.msg.you::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--nha-indicator); }
+
+/* The toolbar, over the message's top right while it is pointed at or focused. */
+.tools { position: absolute; z-index: 3; top: -24px; right: calc(var(--px) - 4px); display: flex; align-items: center; gap: 2px; padding: 3px; background: var(--nha-popover); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-md); }
+.tools .btn-icon { min-height: 40px; min-width: 40px; width: 40px; border-radius: var(--nha-radius-sm); color: var(--nha-muted-foreground); }
+.tools .emoji { font-size: 20px; line-height: 1; }
+.tools .sep { width: 1px; height: 24px; margin: 0 2px; background: var(--nha-border); }
+.tools .btn-icon.on { background: var(--nha-accent); color: var(--nha-foreground); }
+
+/* A reply's quote: the author and the start of the message, behind a bar. */
+.quote { display: block; max-width: 560px; margin: 2px 0 6px; padding: 2px 0 2px 12px; border-left: 3px solid var(--nha-border-strong); border-radius: 2px; }
+.quote b { display: block; font: 600 14px/1.45 var(--font-sans); }
+.quote span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+
+/* A link to an item in another module, and a file: one card each. */
+.mcard { display: flex; align-items: center; gap: 12px; width: min(100%, 400px); margin: 4px 0; padding: 10px 8px 10px 10px; background: var(--nha-card); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-xs); }
+.mcard .tile { width: 40px; height: 40px; background: var(--nha-secondary); border-radius: var(--nha-radius-sm); }
+.mcard .tile.pdf { background: var(--nha-destructive-subtle); color: var(--nha-destructive-text); }
+.mcard .txt { flex: 1; min-width: 0; display: grid; }
+.mcard strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.4 var(--font-sans); }
+.mcard small { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.mcard .btn-icon { color: var(--nha-muted-foreground); }
+.mcard .chev { width: 18px; height: 18px; margin-right: 6px; color: var(--nha-subtle-foreground); }
+.photo { display: block; width: 400px; max-width: 100%; aspect-ratio: 16 / 9; margin: 4px 0 6px; border-radius: var(--nha-radius-md); border: 1px solid var(--nha-border); background:
+  radial-gradient(circle at 22% 72%, #d8372a 0 4%, transparent 4.3%),
+  radial-gradient(circle at 31% 80%, #e0452f 0 3.2%, transparent 3.5%),
+  radial-gradient(circle at 64% 76%, #cf3326 0 3.6%, transparent 3.9%),
+  radial-gradient(circle at 74% 66%, #e35537 0 2.8%, transparent 3.1%),
+  radial-gradient(ellipse at 50% 120%, #3f6b33 0 48%, transparent 48.5%),
+  radial-gradient(ellipse at 10% 110%, #557f40 0 40%, transparent 40.5%),
+  radial-gradient(circle at 82% 22%, #fff4cc 0 6%, transparent 6.5%),
+  linear-gradient(180deg, #a9cfe6 0%, #d8ebf2 55%, #8fb873 55.2%, #6c9a55 100%); }
+
+/* Reactions: one chip per emoji; the viewer's own marked. */
+.reacts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.rc { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 1px solid var(--nha-border-strong); border-radius: var(--nha-radius-full); background: var(--nha-card); font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.rc .e { font-size: 16px; line-height: 1; }
+.rc.mine { background: var(--nha-brand-subtle); border-color: var(--nha-indicator); color: var(--nha-brand-subtle-foreground); font-weight: 600; }
+.rc.add { padding: 0 6px; color: var(--nha-subtle-foreground); visibility: hidden; }
+.rc.add .i { width: 16px; height: 16px; }
+.msg.hover .rc.add { visibility: visible; }
+
+/* Seen by: small avatars at the end of the line under the last message read. */
+.seen { display: flex; justify-content: flex-end; padding: 2px var(--px) 4px; }
+.seen .avatar { width: 20px; height: 20px; font-size: 11px; box-shadow: inset 0 0 0 1.5px var(--m), 0 0 0 2px var(--nha-card); }
+.seen .avatar + .avatar { margin-left: -4px; }
+
+.typing { flex: none; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 var(--px); font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+.typing .dots { display: inline-flex; gap: 3px; }
+.typing .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--nha-subtle-foreground); animation: blink 1.2s infinite both; }
+.typing .dots i:nth-child(2) { animation-delay: 0.2s; }
+.typing .dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+/* The composer: one card with Attach, the text and Send. */
+.composer-wrap { flex: none; padding: 0 var(--px) 16px; }
+.is-phone .composer-wrap { padding-bottom: 12px; }
+.composer { display: flex; flex-direction: column; background: var(--nha-card); border: 1px solid var(--nha-input); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-xs); }
+.composer.focus { border-color: var(--nha-ring); box-shadow: var(--nha-shadow-xs), 0 0 0 3px var(--nha-ring-halo); }
+.composer-row { display: flex; align-items: flex-end; gap: 4px; padding: 4px; }
+.composer .btn-icon { color: var(--nha-muted-foreground); }
+.composer .send { border-radius: var(--nha-radius-sm); }
+.composer .send.off { background: var(--nha-secondary); color: var(--nha-subtle-foreground); box-shadow: none; }
+.ta { flex: 1; min-width: 0; min-height: 44px; padding: 10px 4px; font: var(--nha-type-body); color: var(--nha-foreground); }
+.ta.ph { color: var(--nha-subtle-foreground); }
+.ta .caret { display: inline-block; width: 1.5px; height: 20px; margin-left: 1px; vertical-align: -4px; background: var(--nha-foreground); }
+.replying { display: flex; align-items: center; gap: 10px; margin: 4px 4px 0; padding: 6px 4px 6px 12px; border-radius: var(--nha-radius-sm); background: var(--nha-muted); }
+.replying .i.lead { width: 16px; height: 16px; color: var(--nha-muted-foreground); }
+.replying .q { flex: 1; min-width: 0; display: grid; }
+.replying .q b { font: 600 14px/1.4 var(--font-sans); }
+.replying .q span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.replying .btn-icon { min-height: 36px; min-width: 36px; width: 36px; }
+.hint { margin: 6px 4px 0; font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+.hint kbd { font: 500 13px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var(--nha-border-strong); border-bottom-width: 2px; border-radius: 5px; color: var(--nha-muted-foreground); }
+.is-phone .hint { display: none; }
+
+/* ==========================================================================
+   7. The options: only how the viewer's own messages, and the content, are set off
+   ========================================================================== */
+/* A. Flat: every message the same; yours are known by your name and avatar. */
+
+/* B. Flat, yours shaded: a quiet grey band behind your messages. */
+.opt-b { --own: var(--nha-muted); --own-hover: var(--nha-secondary); }
+[data-theme="dark"] .opt-b, .opt-b[data-theme="dark"] { --own: #20201e; --own-hover: #2a2a28; }
+.opt-b .msg.own { background: var(--own); }
+.opt-b .msg.own.hover { background: var(--own-hover); }
+.opt-b .msg.own + .seen { background: var(--own); }
+
+/* C. Soft bubbles on one side: Slack's header, the text in a bubble. */
+.opt-c .conv-body { background: var(--nha-background); }
+.opt-c .msg.hover { background: transparent; }
+.opt-c .msg-body { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: min(100%, 640px); padding: 8px 12px; background: var(--nha-card); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-xs) var(--nha-radius-md) var(--nha-radius-md) var(--nha-radius-md); }
+.opt-c .msg:not(.head) .msg-body { border-radius: var(--nha-radius-xs) var(--nha-radius-md) var(--nha-radius-md) var(--nha-radius-xs); }
+.opt-c .msg.own .msg-body { background: var(--nha-secondary); border-color: transparent; }
+.opt-c .msg-meta { margin-bottom: 4px; }
+.opt-c .msg.head .msg-name { line-height: 1.4; }
+.opt-c .mcard { box-shadow: none; }
+.opt-c .msg-body > * { max-width: 100%; min-width: 0; }
+.opt-c .msg-body.bare { padding: 0; background: none; border: 0; }
+.opt-c .msg-body.bare .mcard { box-shadow: var(--nha-shadow-xs); }
+.opt-c .msg.own .mcard, .opt-c .msg.own .quote { border-color: var(--nha-border-strong); }
+.opt-c .day span { background: var(--nha-background); }
+.opt-c .seen .avatar { box-shadow: inset 0 0 0 1.5px var(--m), 0 0 0 2px var(--nha-background); }
+.opt-c .msg.you { background: transparent; }
+.opt-c .msg.you::before { display: none; }
+.opt-c .msg.you .msg-body { border-color: var(--nha-indicator); box-shadow: 0 0 0 1px var(--nha-indicator); }
+
+/* ==========================================================================
+   8. Frames and this document
+   ========================================================================== */
+.frame-desktop { width: 1280px; height: 960px; }
+.frame-phone { width: 360px; height: 760px; border-radius: 32px; display: flex; flex-direction: column; }
+.frame-phone .conv { border-radius: 0 0 31px 31px; overflow: hidden; }
+.status { flex: none; display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 4px 24px 0; background: var(--nha-card); font: 600 14px/1 var(--font-sans); }
+.status .bat { width: 22px; height: 11px; border: 1.5px solid currentColor; border-radius: 3px; position: relative; opacity: 0.85; }
+.status .bat::after { content: ""; position: absolute; inset: 1.5px 6px 1.5px 1.5px; background: currentColor; border-radius: 1px; }
+.chat-main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 32px; background: var(--nha-background); }
+.chat-page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: var(--nha-content-max); margin: 0 auto; }
+.page-title-row { display: flex; align-items: center; gap: 12px; min-height: var(--nha-control); }
+.page-title-row h1 { flex: 1; min-width: 0; font: var(--nha-type-page-title); letter-spacing: -0.015em; }
+.chat-split { flex: 1; min-height: 0; display: flex; overflow: hidden; border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg); box-shadow: var(--nha-shadow-sm); background: var(--nha-card); }
+.clist { width: 300px; }
+.pane { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+.overlay { position: absolute; inset: 0; z-index: 8; background: var(--nha-overlay); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; padding: 8px 16px 20px; background: var(--nha-popover); border-radius: var(--nha-radius-xl) var(--nha-radius-xl) 31px 31px; box-shadow: var(--nha-shadow-lg); }
+.sheet .handle { display: block; width: 40px; height: 5px; margin: 0 auto 12px; border-radius: 999px; background: var(--nha-border-strong); }
+.sheet-msg { display: flex; gap: 10px; align-items: flex-start; padding: 4px 4px 12px; border-bottom: 1px solid var(--nha-border); }
+.sheet-msg .who { display: grid; min-width: 0; }
+.sheet-msg b { font: 600 14px/1.4 var(--font-sans); }
+.sheet-msg b time { margin-left: 6px; font: var(--nha-type-mono); font-weight: 400; color: var(--nha-subtle-foreground); }
+.sheet-msg span { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-quick { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--nha-border); }
+.sheet-quick .btn-icon { font-size: 24px; line-height: 1; border-radius: 999px; background: var(--nha-secondary); }
+.sheet-quick .btn-icon .i { color: var(--nha-muted-foreground); }
+.sheet-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.sheet-list li { display: flex; align-items: center; gap: 14px; min-height: var(--nha-row-relaxed); padding: 0 12px; border-radius: var(--nha-radius-sm); font: var(--nha-type-body); }
+.sheet-list li .i { color: var(--nha-muted-foreground); }
+.sheet-list li.danger, .sheet-list li.danger .i { color: var(--nha-destructive-text); }
+
+.doc-top .switches { display: flex; gap: 8px; margin-left: auto; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: #e9e9e6; border-radius: 12px; }
+.seg button { height: 38px; padding: 0 12px; border-radius: 9px; font: var(--nha-type-label); color: #50504c; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: #fff; color: #0f0f0e; box-shadow: var(--nha-shadow-xs); }
+.seg button:focus-visible { outline: 2px solid #f23d0f; outline-offset: 2px; }
+.callout { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; max-width: 1080px; padding: 20px 24px; background: #fff; border: 1px solid #dededa; border-left: 4px solid #cc2f07; border-radius: 16px; box-shadow: var(--nha-shadow-sm); }
+.callout .tag { font: 500 14px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #fff2ed; color: #9e2406; white-space: nowrap; }
+.callout strong { display: block; font: 600 18px/1.4 var(--font-sans); margin-bottom: 4px; }
+.callout p { color: #3a3a37; font: var(--nha-type-body-sm); max-width: 900px; }
+.callout p + p { margin-top: 8px; }
+.options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.option { display: flex; flex-direction: column; gap: 16px; background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 20px; box-shadow: var(--nha-shadow-sm); }
+.option.picked { border-color: #cc2f07; box-shadow: 0 0 0 3px rgba(242, 61, 15, 0.16), var(--nha-shadow-sm); }
+.option-head { display: flex; align-items: center; gap: 10px; }
+.option-head .letter { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px; background: #f4f4f2; font: 600 16px/1 var(--font-sans); }
+.option.picked .option-head .letter { background: #cc2f07; color: #fff; }
+.option-head h3 { font: 600 18px/1.3 var(--font-sans); flex: 1; }
+.option-head .tag { font: 500 13px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #fff2ed; color: #9e2406; white-space: nowrap; }
+.option > p { font: var(--nha-type-body-sm); color: #3a3a37; }
+.option ul { margin: 0; padding-left: 20px; display: grid; align-content: start; gap: 6px; color: #3a3a37; font: var(--nha-type-body-sm); }
+.option li.pro::marker { color: #1e9e57; }
+.option li.con::marker { color: #c8102e; }
+.mini { border: 1px solid #d1d1cc; border-radius: 12px; overflow: hidden; display: flex; background: var(--nha-background); color: var(--nha-foreground); }
+.mini[data-theme="dark"] { border-color: #2b2b29; }
+.mini .conv { --px: 16px; --gut: 32px; }
+.mini .msgs { justify-content: flex-start; padding: 6px 0 10px; }
+.phones { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.phone-block { display: grid; gap: 10px; }
+.cap { display: flex; align-items: center; gap: 10px; font: var(--nha-type-label); color: #50504c; }
+.cap .opt { font: 600 13px/1 var(--font-mono); padding: 6px 9px; border-radius: 999px; background: #e9e9e6; color: #3a3a37; }
+.cap .opt.rec { background: #fff2ed; color: #9e2406; }
+.anatomy { display: grid; grid-template-columns: 720px minmax(0, 1fr); gap: 32px; align-items: start; }
+.anatomy .mini { border-radius: 16px; box-shadow: 0 30px 60px -30px rgba(16, 16, 15, 0.35); }
+.anatomy .mini .conv { --px: 24px; --gut: 40px; }
+.anatomy .rules { grid-template-columns: 1fr; margin: 0; gap: 12px; }
+.anatomy .rule { padding: 16px 20px; box-shadow: none; }
+.anatomy .rule h4 { margin-bottom: 4px; }
+.anatomy .rule p { font: var(--nha-type-body-sm); color: #3a3a37; }
+.build li { margin-bottom: 4px; }
+.build code { font-size: 13px; }
+@media (max-width: 1200px) { .options { grid-template-columns: 1fr; } .anatomy { grid-template-columns: 1fr; } }
+</style>
+</head>
+
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" style="fill: var(--nha-background)"/><path d="M5 15l11-9 11 9" fill="none" stroke="#f23d0f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="21.5" r="4.25" fill="#f23d0f"/><circle cx="21.5" cy="23" r="2.75" fill="#f23d0f"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-smile-plus" viewBox="0 0 24 24"><path d="M22 11v1a10 10 0 1 1-9-10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/><path d="M16 5h6M19 2v6"/></symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  </svg>
+
+<header class="doc-top">
+  <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+  <strong>Chat messages</strong>
+  <nav class="doc-toc" aria-label="Sections"><a href="#options">Options</a><a href="#desktop">Desktop</a><a href="#phone">Phone</a><a href="#anatomy">A message</a><a href="#build">What changes</a></nav>
+  <div class="switches">
+    <div class="seg" role="group" aria-label="Option"><button type="button" data-opt="a" aria-pressed="false">A</button><button type="button" data-opt="b" aria-pressed="true">B</button><button type="button" data-opt="c" aria-pressed="false">C</button></div>
+    <div class="seg" role="group" aria-label="Theme"><button type="button" data-theme-to="light" aria-pressed="true">Light</button><button type="button" data-theme-to="dark" aria-pressed="false">Dark</button></div>
+  </div>
+</header>
+
+<main class="doc">
+  <div class="doc-hero">
+    <span class="eyebrow">Design · Chat · For review</span>
+    <h1>Every message in one column, like Slack</h1>
+    <p>Today your messages sit on the right in solid Ember and everyone else's on the left. On a phone that reads well; on a desktop your eyes jump across a wide gap, and the orange is the loudest thing on the screen. These three options put every message in one column at every width: the avatar, the name and the time, then the text, as Slack does. They differ only in how your own messages are set off. The conversation list, the header and what a message can do stay as they are.</p>
+  </div>
+
+  <div class="callout">
+    <span class="tag">Recommended</span>
+    <div>
+      <strong>B, flat, with your messages on a quiet grey band</strong>
+      <p>It reads like Slack: names and times line up on the left, so a long conversation is easy to scan, and a message is as wide as the pane allows. Your own messages are still easy to find, on a soft grey band instead of orange. The one layout fits a 360px phone and a 1440px desktop; only the avatar and the side padding get smaller.</p>
+      <p>Ember is kept for what needs your attention: a message that mentions you, the New messages line, your reactions and unread counts.</p>
+    </div>
+  </div>
+
+  <section class="doc-section" id="options">
+    <h2>The options</h2>
+    <p class="lede">The same four messages in each. Use the switch at the top to see any option in the frames further down, in light or dark.</p>
+    <div class="options">
+      <article class="option" data-option-card="a">
+        <div class="option-head"><span class="letter">A</span><h3>Flat</h3></div>
+        <div class="mini live" data-render="mini" data-opt="a"></div>
+        <p>Every message looks the same. You find yours by your name and avatar, as in Slack.</p>
+        <ul>
+          <li class="pro">The calmest and closest to Slack.</li>
+          <li class="pro">Nothing new in the design system.</li>
+          <li class="con">In a long conversation your own messages are hard to spot.</li>
+        </ul>
+      </article>
+      <article class="option picked" data-option-card="b">
+        <div class="option-head"><span class="letter">B</span><h3>Flat, yours shaded</h3><span class="tag">Recommended</span></div>
+        <div class="mini live" data-render="mini" data-opt="b"></div>
+        <p>As A, with your messages on a soft grey band: the page's own grey in light, a step lighter than the card in dark.</p>
+        <ul>
+          <li class="pro">Your messages are easy to find, without colour.</li>
+          <li class="pro">Text runs the whole width of the pane.</li>
+          <li class="con">A new chat token, <code>--nha-message-own</code>.</li>
+        </ul>
+      </article>
+      <article class="option" data-option-card="c">
+        <div class="option-head"><span class="letter">C</span><h3>Soft bubbles</h3></div>
+        <div class="mini live" data-render="mini" data-opt="c"></div>
+        <p>Slack's header over a bubble: white with an edge for others, neutral grey for yours, all on the left.</p>
+        <ul>
+          <li class="pro">Still feels like a messenger, which children know from their phones.</li>
+          <li class="con">Bubbles take more room and make a long conversation busier.</li>
+          <li class="con">Further from Slack.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="doc-section" id="desktop">
+    <h2>Desktop, 1280 × 960</h2>
+    <p class="lede">The Chat page as it is since c4514f0: the title, then the split view in one frame. The pointer is on Oskar's second message, which shows its time in the gutter, the add-reaction chip and the toolbar. Zosia's message mentions you, so it has the soft Ember tint and a bar at its edge.</p>
+    <div class="scroll-x"><div data-render="desktop" class="live"></div></div>
+  </section>
+
+  <section class="doc-section" id="phone">
+    <h2>Phone, 360 × 760</h2>
+    <p class="lede">The same rows, with a 32px avatar and 16px side padding. Each option side by side, then a long press on your own message, which opens the actions as a bottom sheet as it does today.</p>
+    <div class="phones">
+      <div class="phone-block"><p class="cap"><span class="opt">A</span>Flat</p><div data-render="phone" data-opt="a"></div></div>
+      <div class="phone-block"><p class="cap"><span class="opt rec">B</span>Flat, yours shaded</p><div data-render="phone" data-opt="b"></div></div>
+      <div class="phone-block"><p class="cap"><span class="opt">C</span>Soft bubbles</p><div data-render="phone" data-opt="c"></div></div>
+      <div class="phone-block"><p class="cap"><span class="opt live-opt">B</span>Long press on your message</p><div data-render="sheet" class="live"></div></div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="anatomy">
+    <h2>A message, part by part</h2>
+    <p class="lede">The whole conversation at 720px, everything a message can hold, with the composer replying. It follows the switch at the top.</p>
+    <div class="anatomy">
+      <div data-render="anatomy" class="live"></div>
+      <div class="rules">
+        <div class="rule"><h4>The row</h4><p>The avatar (40px from 768px, 32px below), then the name in semibold and the time in mono, then the text at 16px. Messages are as wide as the pane; there is no left or right.</p></div>
+        <div class="rule"><h4>Groups</h4><p>One member's messages within 5 minutes of each other share one name, as today (<code>group-messages.ts</code>). The others show their time in the avatar's place on hover, focus or a tap.</p></div>
+        <div class="rule"><h4>Hover and focus</h4><p>Where the device can hover, the row takes <code>--nha-row-hover</code> and the toolbar floats over its top right: three quick reactions, More reactions, Reply and the message's menu. Keyboard focus in the row shows it too. On touch, a long press opens the same actions in a sheet.</p></div>
+        <div class="rule"><h4>Replies, links, files and images</h4><p>A reply's quote sits above the text behind a 3px bar, and jumps to the original. A link to another module, and a file, are cards up to 400px wide; images up to 400px wide, as tall as their shape needs, at most 320px.</p></div>
+        <div class="rule"><h4>Reactions</h4><p><code>ReactionChips</code> under the content, unchanged: your own are marked in the soft Ember. The add-reaction chip shows on hover.</p></div>
+        <div class="rule"><h4>Edited, pinned, deleted</h4><p>"(edited)" after the text, so it shows on grouped messages too. "Pinned" with the pin by the time. A deleted message keeps its row: "Message deleted", muted, with no text.</p></div>
+        <div class="rule"><h4>Mentions of you</h4><p>New: a message that mentions you takes <code>--nha-brand-subtle</code> across the row and a 3px <code>--nha-indicator</code> bar at its edge, as Slack does in yellow. In C the bubble takes an Ember edge instead.</p></div>
+        <div class="rule"><h4>Days, New messages, Seen by</h4><p>The day is a pill on a rule that sticks while its day scrolls. New messages is an Ember line with its label at the end. Seen by stays at the end of the line under the last message each member read.</p></div>
+        <div class="rule"><h4>Composer</h4><p>Unchanged in what it does; the reply being written sits inside the composer card, with a button to cancel it. Send stays grey until there is something to send. The keys hint shows from 1024px.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="build">
+    <h2>What changes, with B</h2>
+    <p class="lede">For the Implement Stage. With A, skip the token; with C, keep a bubble in <code>ChatMessage</code> and give it the two fills.</p>
+    <div class="rules build">
+      <div class="rule"><h4>Design system</h4><ul>
+        <li><code>MessageBubble</code> becomes <code>ChatMessage</code>: no <code>side</code>; an <code>own</code> flag, the <code>sender</code> on every message (name and avatar), <code>grouped</code> as today, and a new <code>mentionsViewer</code> flag. The other props stay.</li>
+        <li><code>MessageQuote</code> loses <code>tone="on-accent"</code>: one look, a bar in <code>--nha-border-strong</code>.</li>
+        <li>New token <code>--nha-message-own</code>: light <code>#f4f4f2</code> (<code>muted</code>), dark <code>#20201e</code>; on hover light <code>#e9e9e6</code>, dark <code>#2a2a28</code>.</li>
+        <li><code>--nha-brand</code> is no longer behind chat text: the Colours table drops "own chat bubble".</li>
+      </ul></div>
+      <div class="rule"><h4>Web</h4><ul>
+        <li><code>message-list.tsx</code> renders <code>ChatMessage</code> for every message, mine included; the pane's message area moves onto <code>--nha-card</code>.</li>
+        <li>The day label becomes a pill on a rule; New messages an Ember line, its label at the end.</li>
+        <li>The <code>ModuleLink</code> workaround for the accent bubble goes.</li>
+        <li>The composer holds the reply strip; Send is grey while empty.</li>
+      </ul></div>
+      <div class="rule"><h4>Android</h4><ul>
+        <li>The same rows in <code>shared/…/chat/ui/MessageList.kt</code> and its bubble composable, so the app matches the web on phones, as asked: one design for every device.</li>
+        <li>Its screenshot tests are redrawn.</li>
+      </ul></div>
+      <div class="rule"><h4>Docs</h4><ul>
+        <li>Design-system spec › Chat: <code>ChatMessage</code> replaces the <code>MessageBubble</code> bullets; Member colours says "never on chat messages".</li>
+        <li>Decision <a href="../decisions/0017-chat-messages-in-one-column.md">0017</a> goes from proposed to agreed with the option picked.</li>
+      </ul></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const people = {
+  ola: { name: "Ola Nowak", first: "Ola", c: "violet" },
+  jan: { name: "Jan Nowak", first: "Jan", c: "blue" },
+  oskar: { name: "Oskar Nowak", first: "Oskar", c: "green" },
+  zosia: { name: "Zosia Nowak", first: "Zosia", c: "pink" },
+  basia: { name: "Babcia Basia", first: "Babcia", c: "orange" },
+};
+const ME = "ola";
+
+const conversation = [
+  { day: "Yesterday" },
+  { id: "m1", by: "jan", t: "18:40", text: "Who's picking up Zosia from swimming tomorrow?" },
+  { id: "m2", by: "ola", t: "18:42", text: "I can, I finish at 4." },
+  { id: "m3", by: "ola", t: "18:43", text: "@jan can you do the big shop on the way back?" },
+  { id: "m4", by: "jan", t: "18:50", quote: { by: "ola", text: "@Jan can you do the big shop on the way back?" }, link: { title: "Weekly shop", sub: "Shopping list · 14 items" }, text: "Sure, I'll take the list." },
+  { day: "Today" },
+  { id: "m5", by: "basia", t: "09:12", photo: true, text: "Good morning. Tomatoes from the allotment 🍅", reacts: [["❤️", 3, true], ["😮", 1]] },
+  { id: "m6", by: "oskar", t: "09:30", text: "can we have pancakes for dinner" },
+  { id: "m7", by: "oskar", t: "09:31", text: "pleeease 🥞", reacts: [["😂", 2]] },
+  { newline: true },
+  { id: "m8", by: "zosia", t: "10:05", text: "@ola are we still going to the dentist at 3?", pinned: true },
+  { id: "m9", by: "zosia", t: "10:06", file: { name: "dentist-appointment.pdf", size: "PDF · 182 KB" } },
+  { id: "m10", by: "ola", t: "10:20", quote: { by: "zosia", text: "@Ola are we still going to the dentist at 3?" }, text: "Yes, I'll pick you up from school at 2:30.", edited: true, seen: ["jan", "zosia"] },
+  { id: "m11", by: "jan", t: "10:24", deleted: true },
+];
+
+const miniConversation = [
+  { id: "n1", by: "jan", t: "18:40", text: "Who's picking up Zosia from swimming tomorrow?" },
+  { id: "n2", by: "ola", t: "18:42", text: "I can, I finish at 4." },
+  { id: "n3", by: "ola", t: "18:43", text: "@jan can you do the big shop on the way back?" },
+  { id: "n4", by: "jan", t: "18:50", text: "Sure, I'll take the list.", reacts: [["👍", 1, true]] },
+];
+
+const icon = (name, cls = "") => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const avatar = (id, cls = "") => `<span class="avatar ${cls} m-${people[id].c}">${people[id].first[0]}</span>`;
+
+function withMentions(text) {
+  return text.replace(/@(ola|jan|oskar|zosia|basia)\b/g, (_, id) =>
+    `<span class="mention${id === ME ? " me" : ""}">@${people[id].first}</span>`);
+}
+
+/** Marks each message as the head of its group, and the last before a break. */
+function grouped(items) {
+  return items.map((item, index) => {
+    if (!item.id) return item;
+    const before = items[index - 1];
+    const after = items[index + 1];
+    return { ...item, head: !before || before.by !== item.by, tail: !after || after.by !== item.by };
+  });
+}
+
+function message(m, o) {
+  const own = m.by === ME;
+  const you = /@ola\b/.test(m.text || "");
+  const classes = ["msg", m.head && "head", m.tail && "tail", own && "own", you && "you", o.hover === m.id && "hover"].filter(Boolean).join(" ");
+  const gutter = m.head ? avatar(m.by, o.phone ? "" : "md") : `<time class="t">${m.t}</time>`;
+  const pin = m.pinned ? `<span class="msg-pin">${icon("pin")}Pinned</span>` : "";
+  const meta = m.head
+    ? `<div class="msg-meta"><span class="msg-name">${people[m.by].name}</span><time class="msg-time">${m.t}</time>${pin}</div>`
+    : pin ? `<div class="msg-meta">${pin}</div>` : "";
+  let body;
+  if (m.deleted) {
+    body = `<p class="msg-deleted">${icon("trash")}Message deleted</p>`;
+  } else {
+    const quote = m.quote ? `<a class="quote"><b>${people[m.quote.by].name}</b><span>${m.quote.text}</span></a>` : "";
+    const link = m.link ? `<a class="mcard"><span class="tile">${icon("cart")}</span><span class="txt"><strong>${m.link.title}</strong><small>${m.link.sub}</small></span>${icon("right", "chev")}</a>` : "";
+    const photo = m.photo ? `<span class="photo" role="img" aria-label="tomatoes.jpg"></span>` : "";
+    const file = m.file ? `<div class="mcard"><span class="tile pdf">${icon("file")}</span><span class="txt"><strong>${m.file.name}</strong><small>${m.file.size}</small></span><span class="btn btn-ghost btn-icon" aria-label="Download">${icon("download")}</span></div>` : "";
+    const text = m.text ? `<p class="msg-text">${withMentions(m.text)}${m.edited ? `<span class="edited">(edited)</span>` : ""}</p>` : "";
+    body = `<div class="msg-body${!m.text && !m.quote ? " bare" : ""}">${quote}${link}${photo}${file}${text}</div>`;
+  }
+  const reacts = m.reacts
+    ? `<div class="reacts">${m.reacts.map(([e, n, mine]) => `<span class="rc${mine ? " mine" : ""}"><span class="e">${e}</span>${n}</span>`).join("")}<span class="rc add" aria-label="Add a reaction">${icon("smile-plus")}</span></div>`
+    : "";
+  const tools = o.hover === m.id && !o.phone
+    ? `<div class="tools" role="toolbar" aria-label="Message actions"><span class="btn btn-ghost btn-icon emoji">👍</span><span class="btn btn-ghost btn-icon emoji">❤️</span><span class="btn btn-ghost btn-icon emoji">😂</span><span class="sep"></span><span class="btn btn-ghost btn-icon" aria-label="More reactions">${icon("smile-plus")}</span><span class="btn btn-ghost btn-icon" aria-label="Reply">${icon("reply")}</span><span class="btn btn-ghost btn-icon" aria-label="Message actions">${icon("more")}</span></div>`
+    : "";
+  const seen = m.seen ? `<div class="seen" role="img" aria-label="Seen by ${m.seen.map((id) => people[id].first).join(", ")}">${m.seen.map((id) => avatar(id)).join("")}</div>` : "";
+  return `<div class="${classes}"><div class="msg-gut">${gutter}</div><div class="msg-main">${meta}${body}${reacts}</div>${tools}</div>${seen}`;
+}
+
+function messages(items, o) {
+  return grouped(items).map((item) => {
+    if (item.day) return `<div class="day"><span>${item.day}</span></div>`;
+    if (item.newline) return `<div class="newline"><span>New messages</span></div>`;
+    return message(item, o);
+  }).join("");
+}
+
+function composer(o) {
+  const replying = o.replying
+    ? `<div class="replying">${icon("reply", "lead")}<span class="q"><b>Replying to Jan Nowak</b><span>Sure, I'll take the list.</span></span><span class="btn btn-ghost btn-icon" aria-label="Cancel the reply">${icon("x")}</span></div>`
+    : "";
+  const text = o.replying ? `<span class="ta">Thanks, the list is on the fridge<span class="caret"></span></span>` : `<span class="ta ph">Message Family</span>`;
+  const send = o.replying ? `<span class="btn btn-primary btn-icon send" aria-label="Send">${icon("send")}</span>` : `<span class="btn btn-icon send off" aria-label="Send" aria-disabled="true">${icon("send")}</span>`;
+  const hint = o.phone ? "" : `<p class="hint"><kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</p>`;
+  return `<div class="composer-wrap"><div class="composer${o.replying ? " focus" : ""}">${replying}<div class="composer-row"><span class="btn btn-ghost btn-icon" aria-label="Attach files">${icon("clip")}</span>${text}${send}</div></div>${hint}</div>`;
+}
+
+function header(o) {
+  const back = o.phone ? `<span class="btn btn-ghost btn-icon back" aria-label="Back to Chat">${icon("back")}</span>` : "";
+  const members = `<span class="members-btn"><span class="a-stack">${avatar("jan")}${avatar("oskar")}${avatar("zosia")}</span>5</span>`;
+  return `<header class="c-head">${back}<span class="tile">${icon("users")}</span><div class="c-title"><h2>Family</h2><p>5 members</p></div>${o.phone ? "" : members}<span class="btn btn-ghost btn-icon" aria-label="Room actions">${icon("more")}</span></header>`;
+}
+
+function pane(items, o) {
+  const typing = o.typing ? `<div class="typing"><span class="dots"><i></i><i></i><i></i></span>Oskar is typing</div>` : `<div class="typing"></div>`;
+  return `<section class="conv">${o.noHeader ? "" : header(o)}<div class="conv-body"><div class="msgs${o.auto ? " auto" : ""}">${messages(items, o)}</div>${o.noComposer ? "" : typing + composer(o)}</div></section>`;
+}
+
+const sidebar = `<aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread">${icon("bell")}<span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item">${icon("home")}Today</span><span class="nav-item">${icon("cart")}Shopping</span><span class="nav-item">${icon("cal")}Calendar</span><span class="nav-item" aria-current="page">${icon("chat")}Chat<span class="count">2</span></span><span class="nav-item">${icon("tasks")}Tasks</span><span class="nav-item">${icon("notes")}Notes</span><div class="nav-sep"></div><span class="nav-item">${icon("users")}Members</span><span class="nav-item">${icon("sliders")}Settings</span></nav><div class="sb-foot"><span class="nav-item">${avatar("ola")}Ola Nowak${icon("down", "chev")}</span></div></aside>`;
+
+const list = `<nav class="clist" aria-label="Chat"><div class="clist-top"><div class="search">${icon("search")}<span>Search rooms and people</span></div></div><div class="clist-body"><section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room">${icon("plus")}</span></div><ul class="rows"><li class="row sel"><span class="tile">${icon("users")}</span><span class="name">Family</span></li><li class="row unread"><span class="tile">${icon("plane")}</span><span class="name">Holiday 2027</span><span class="num">2</span></li><li class="row"><span class="tile">${icon("cart")}</span><span class="name">Weekly shop</span></li></ul></section><section><div class="sec-h"><h3>People</h3></div><ul class="rows"><li class="row">${avatar("jan")}<span class="name">Jan Nowak</span></li><li class="row">${avatar("oskar")}<span class="name">Oskar Nowak</span></li><li class="row">${avatar("zosia")}<span class="name">Zosia Nowak</span></li><li class="row">${avatar("basia")}<span class="name">Babcia Basia</span></li></ul></section></div></nav>`;
+
+const status = `<div class="status"><span>10:26</span><span class="bat"></span></div>`;
+
+const renderers = {
+  mini: (opt, theme) => `<div class="mini opt-${opt} is-phone" data-theme="${theme}">${pane(miniConversation, { phone: true, noHeader: true, noComposer: true, auto: true })}</div>`,
+  desktop: (opt, theme) => `<div class="frame frame-desktop is-desktop opt-${opt}" data-theme="${theme}"><div class="app">${sidebar}<main class="chat-main"><div class="chat-page"><div class="page-title-row"><h1>Chat</h1></div><div class="chat-split">${list}<section class="pane">${pane(conversation, { hover: "m7", typing: true })}</section></div></div></main></div></div>`,
+  phone: (opt, theme) => `<div class="frame frame-phone is-phone opt-${opt}" data-theme="${theme}">${status}${pane(conversation, { phone: true, typing: true })}</div>`,
+  sheet: (opt, theme) => `<div class="frame frame-phone is-phone opt-${opt}" data-theme="${theme}">${status}${pane(conversation, { phone: true })}<div class="overlay"></div><div class="sheet"><span class="handle"></span><div class="sheet-msg">${avatar("ola")}<div class="who"><b>Ola Nowak<time>10:20</time></b><span>Yes, I'll pick you up from school at 2:30.</span></div></div><div class="sheet-quick">${["👍", "❤️", "😂", "😮", "😢", "🙏"].map((e) => `<span class="btn btn-icon">${e}</span>`).join("")}<span class="btn btn-icon" aria-label="More reactions">${icon("smile-plus")}</span></div><ul class="sheet-list"><li>${icon("reply")}Reply</li><li>${icon("pin")}Pin</li><li>${icon("pencil")}Edit</li><li class="danger">${icon("trash")}Delete</li></ul></div></div>`,
+  anatomy: (opt, theme) => `<div class="mini opt-${opt} is-desktop" data-theme="${theme}">${pane(conversation, { auto: true, hover: "m5", replying: true })}</div>`,
+};
+
+let state = { opt: "b", theme: "light" };
+
+function render() {
+  document.querySelectorAll("[data-render]").forEach((slot) => {
+    const live = slot.classList.contains("live") && !slot.dataset.opt;
+    const opt = live ? state.opt : slot.dataset.opt;
+    slot.innerHTML = renderers[slot.dataset.render](opt, state.theme);
+  });
+  document.querySelectorAll(".live-opt").forEach((el) => { el.textContent = state.opt.toUpperCase(); el.classList.toggle("rec", state.opt === "b"); });
+  document.querySelectorAll("[data-opt][aria-pressed]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.opt === state.opt)));
+  document.querySelectorAll("[data-theme-to]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeTo === state.theme)));
+}
+
+document.querySelectorAll(".seg button").forEach((button) => button.addEventListener("click", () => {
+  if (button.dataset.opt) state = { ...state, opt: button.dataset.opt };
+  if (button.dataset.themeTo) state = { ...state, theme: button.dataset.themeTo };
+  render();
+}));
+
+/** A link such as #opt=c&theme=dark opens the page on that option and theme. */
+function readHash() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const opt = params.get("opt");
+  const theme = params.get("theme");
+  if (opt === null && theme === null) return;
+  state = { opt: opt || state.opt, theme: theme || state.theme };
+  render();
+}
+window.addEventListener("hashchange", readHash);
+render();
+readHash();
+</script>
+</body>
+</html>

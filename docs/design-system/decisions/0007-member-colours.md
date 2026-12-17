@@ -1,4 +1,4 @@
-# 0007: Member colours: assigned on joining, changeable, not on chat bubbles
+# 0007: Member colours: assigned on joining, changeable, not on chat messages
 
 A member gets the first free of eight colours when they join. They, or their
 parent, may change it in the profile. It shows on avatars, calendar events,
@@ -33,15 +33,16 @@ each passing AA in both themes.
   - calendar events: the tint, the text tone and a bar in the strong tone;
   - task assignees;
   - the member filter.
-- **Not on chat bubbles:** a sender's bubble and name stay neutral, and the
-  avatar beside it carries the colour.
+- **Not on chat messages:** a sender's message and name stay neutral, and the
+  avatar beside it carries the colour
+  ([0017](0017-chat-messages-in-one-column.md)).
 
 ## Reasons
 
 - Nobody has to choose before they can start, yet a child can still pick
   "their" colour.
 - A colour stored per member stays the same through renames.
-- Plain bubbles keep chat text readable in both themes.
+- Plain messages keep chat text readable in both themes.
 
 ## Alternatives rejected
 

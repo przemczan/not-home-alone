@@ -220,6 +220,8 @@ export function Composer({
             label={t("composer.send")}
             icon={<Icon name="send" size={16} />}
             disabled={!canSend}
+            // Grey, not a faded black, until there is something to send.
+            className="disabled:bg-secondary disabled:text-subtle-foreground disabled:opacity-100"
           />
         </div>
       </div>

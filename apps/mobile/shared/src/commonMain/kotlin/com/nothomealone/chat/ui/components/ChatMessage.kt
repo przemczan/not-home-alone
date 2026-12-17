@@ -3,7 +3,6 @@ package com.nothomealone.chat.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -17,24 +16,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -49,8 +50,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
@@ -69,15 +68,16 @@ import com.nothomealone.resources.chat_files_count
 import com.nothomealone.resources.chat_messages_deleted
 import com.nothomealone.resources.chat_messages_edited
 import com.nothomealone.resources.chat_messages_menu
+import com.nothomealone.resources.chat_messages_pinned
 import com.nothomealone.resources.chat_messages_reply
-import com.nothomealone.resources.chat_messages_seen
 import com.nothomealone.resources.chat_messages_seen_by
-import com.nothomealone.resources.chat_messages_you
 import com.nothomealone.resources.chat_reactions_chip
 import com.nothomealone.resources.chat_reactions_label
 import com.nothomealone.resources.chat_reactions_you
 import com.nothomealone.resources.chat_reply_go_to
+import com.nothomealone.resources.ic_pin
 import com.nothomealone.resources.ic_reply
+import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
@@ -89,7 +89,6 @@ import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaDuration
 import com.nothomealone.ui.theme.NhaEasing
 import com.nothomealone.ui.theme.NhaFontWeight
-import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
@@ -99,23 +98,27 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
- * One message of a conversation (design 7.2). Another member's message sits on the left, their avatar and
- * name on the first of a run ([position]); the viewer's own sits on the right on the accent fill, unnamed.
- * In the bubble, in order: the quote of the message it replies to (a tap calls [onOpenQuote] with its id,
- * to jump to it), the [attachments] the files Task draws, the text with each mention by name ([nameOf];
- * the viewer's own bold), then "edited" and the [time]. A deleted message shows "Message deleted" alone.
+ * One message of a conversation, in one column as the web's ChatMessage (design-system 0017, option A):
+ * the author's avatar in the gutter, their name, the time and "Pinned" on the first of a group
+ * ([position]), then the content as wide as the screen, with no bubble. The viewer's own looks the same,
+ * their name in Ember text; the avatar carries the member's colour, the name and the text never do
+ * (decision 0007). A message mentioning the viewer, not their own, takes the soft Ember tint with a bar
+ * at its edge. The following messages of a group leave the gutter empty; a tap shows their time there.
  *
- * Under it, its reactions as chips with their counts, the viewer's own selected; a tap calls
- * [onToggleReaction], while the message may be reacted to. Then "Seen by" with the avatars of [seenBy],
- * the members whose newest read message this is.
+ * In order: the quote of the message it replies to (a tap calls [onOpenQuote] with its id, to jump to
+ * it), the [attachments] the files Task draws, the text with each mention by name ([nameOf]; the
+ * viewer's own filled) and "edited". A deleted message shows "Message deleted" alone. Under it, its
+ * reactions as chips with their counts, the viewer's own selected; a tap calls [onToggleReaction], while
+ * the message may be reacted to. Then, at the end of the line, the avatars of [seenBy], the members
+ * whose newest read message this is.
  *
  * A long-press calls [onLongPress]: the screen lifts the message, ticks and opens its actions. Given
- * [onReply], swiping the bubble right past a threshold replies, the web's Reply; with reduced motion it
- * snaps back rather than springing. Screen readers hear the message as one node, "Anna, text, 08:10",
+ * [onReply], swiping the row right past a threshold replies, the web's Reply; with reduced motion it
+ * snaps back rather than springing. Screen readers hear the message as one node, "Anna, 08:10, text",
  * with Reply and Message actions as its actions. [highlighted] rings it, as after a jump to it.
  */
 @Composable
-fun MessageBubble(
+fun ChatMessage(
     message: Message,
     author: ChatMember?,
     viewerId: String?,
@@ -132,109 +135,102 @@ fun MessageBubble(
     attachments: (@Composable () -> Unit)? = null,
 ) {
     val own = viewerId != null && message.authorId == viewerId
-    val startsRun = position == GroupPosition.Single || position == GroupPosition.First
+    // From the text, as the web reads it, so a mention shows the moment the message does.
+    val mentionsViewer =
+        !own &&
+            !message.deleted &&
+            viewerId != null &&
+            parseMessageText(message.text).any { it is MessageSegment.Mention && it.memberId == viewerId.lowercase() }
     val canReply = onReply != null && !message.deleted && message.can.reply
-    Column(
-        modifier = modifier.fillMaxWidth().padding(top = if (startsRun) NhaSpacing.space1Point5 else NhaSpacing.space0),
-        horizontalAlignment = if (own) Alignment.End else Alignment.Start,
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
         SwipeToReply(enabled = canReply, onReply = { onReply?.invoke() }) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
-                if (!own) AuthorAvatar(author = author, name = nameOf(message.authorId), shown = startsRun)
-                Bubble(
-                    message = message,
-                    own = own,
-                    authorName = if (!own && startsRun) nameOf(message.authorId) else null,
-                    viewerId = viewerId,
-                    time = time,
-                    nameOf = nameOf,
-                    highlighted = highlighted,
-                    onLongPress = onLongPress,
-                    onReply = if (canReply) onReply else null,
-                    onOpenQuote = onOpenQuote,
-                    attachments = attachments,
-                )
-            }
-        }
-        if (!message.deleted && message.reactions.isNotEmpty()) {
-            ReactionChips(
-                reactions = message.reactions,
+            MessageRow(
+                message = message,
+                author = author,
+                own = own,
+                mentionsViewer = mentionsViewer,
+                position = position,
                 viewerId = viewerId,
+                time = time,
                 nameOf = nameOf,
-                enabled = message.can.react,
-                onToggle = onToggleReaction,
-                modifier = if (own) Modifier else Modifier.padding(start = AvatarSize.Sm.diameter + NhaSpacing.space2),
+                highlighted = highlighted,
+                onLongPress = onLongPress,
+                onReply = if (canReply) onReply else null,
+                onToggleReaction = onToggleReaction,
+                onOpenQuote = onOpenQuote,
+                attachments = attachments,
             )
         }
         if (seenBy.isNotEmpty()) SeenBy(members = seenBy, modifier = Modifier.align(Alignment.End))
     }
 }
 
-/** The widest a bubble grows, as the design's 252 px of a 360 px screen leave room for the other side. */
-private val BubbleMaxWidth = 280.dp
+/** The widest a message's files grow, as the web's 400 px cards and images. */
+private val AttachmentsMaxWidth = 400.dp
 
-/** How far a bubble is swiped right to reply. */
+/** The widest a reply's quote grows, as the web's. */
+private val QuoteMaxWidth = 560.dp
+
+/** The width of a mention's bar and a quote's bar. */
+private val BarWidth = NhaSpacing.space0Point5 + NhaBorderWidth.borderWidth
+
+/** How far a message is swiped right to reply. */
 private val ReplyThreshold = 64.dp
 
 @Composable
-private fun AuthorAvatar(
-    author: ChatMember?,
-    name: String,
-    shown: Boolean,
-) {
-    if (shown) {
-        // The bubble names the author; the avatar adds nothing for a screen reader.
-        Box(modifier = Modifier.clearAndSetSemantics {}) {
-            Avatar(name = name, color = memberColor(author?.colour), size = AvatarSize.Sm, photoUrl = author?.avatarUrl)
-        }
-    } else {
-        Spacer(modifier = Modifier.width(AvatarSize.Sm.diameter))
-    }
-}
-
-@Composable
-private fun Bubble(
+private fun MessageRow(
     message: Message,
+    author: ChatMember?,
     own: Boolean,
-    authorName: String?,
+    mentionsViewer: Boolean,
+    position: GroupPosition,
     viewerId: String?,
     time: String,
     nameOf: (memberId: String) -> String,
     highlighted: Boolean,
     onLongPress: () -> Unit,
     onReply: (() -> Unit)?,
+    onToggleReaction: (emoji: String) -> Unit,
     onOpenQuote: (messageId: String) -> Unit,
     attachments: (@Composable () -> Unit)?,
 ) {
-    val look = bubbleLook(own = own, deleted = message.deleted)
-    val shape =
-        if (own) {
-            RoundedCornerShape(NhaRadius.lg, NhaRadius.lg, NhaRadius.sm, NhaRadius.lg)
-        } else {
-            RoundedCornerShape(NhaRadius.lg, NhaRadius.lg, NhaRadius.lg, NhaRadius.sm)
-        }
-    val speaker = if (own) stringResource(Res.string.chat_messages_you) else nameOf(message.authorId)
+    val colors = NhaTheme.colors
+    val heads = position == GroupPosition.Single || position == GroupPosition.First
+    val ends = position == GroupPosition.Single || position == GroupPosition.Last
+    val name = nameOf(message.authorId)
     val replyLabel = stringResource(Res.string.chat_messages_reply)
     val menuLabel = stringResource(Res.string.chat_messages_menu)
-    val ring = NhaTheme.colors.brand
-    Column(
+    // A tap shows a following message's time in the gutter, as a tap focuses the web's row.
+    var timeShown by remember { mutableStateOf(false) }
+    val ring = colors.ring
+    val bar = colors.indicator
+    Row(
         modifier =
             Modifier
-                .widthIn(max = BubbleMaxWidth)
+                .fillMaxWidth()
+                .padding(top = if (heads) NhaSpacing.space1Point5 else NhaSpacing.space0)
+                .then(if (mentionsViewer) Modifier.background(colors.brandSubtle) else Modifier)
                 .drawBehind {
+                    if (mentionsViewer) drawRect(bar, size = Size(BarWidth.toPx(), size.height))
                     if (highlighted) {
-                        val width = (NhaSpacing.space0Point5 + NhaBorderWidth.borderWidth).toPx()
-                        val radius = NhaRadius.lg.toPx()
-                        drawRoundRect(ring, cornerRadius = CornerRadius(radius), style = Stroke(width * 2))
+                        val width = NhaSpacing.space0Point5.toPx()
+                        drawRect(
+                            ring,
+                            topLeft = Offset(width / 2, width / 2),
+                            size = Size(size.width - width, size.height - width),
+                            style = Stroke(width),
+                        )
                     }
-                }.bubbleSurface(look, shape)
-                .then(
+                }.then(
                     if (message.deleted) {
                         Modifier
                     } else {
-                        Modifier.pointerInput(
-                            onLongPress,
-                        ) { detectTapGestures(onLongPress = { onLongPress() }) }
+                        Modifier.pointerInput(onLongPress, heads) {
+                            detectTapGestures(
+                                onTap = if (heads) null else ({ timeShown = !timeShown }),
+                                onLongPress = { onLongPress() },
+                            )
+                        }
                     },
                 ).semantics(mergeDescendants = true) {
                     if (!message.deleted) {
@@ -246,97 +242,159 @@ private fun Bubble(
                             customActions = listOf(CustomAccessibilityAction(replyLabel) { onReply().let { true } })
                         }
                     }
-                }.padding(start = NhaSpacing.space3, end = NhaSpacing.space3, top = NhaSpacing.space2, bottom = NhaSpacing.space1Point5),
+                }.padding(
+                    start = NhaSpacing.space4,
+                    end = NhaSpacing.space4,
+                    top = if (heads) NhaSpacing.space2 else NhaSpacing.space0Point5,
+                    bottom = if (ends) NhaSpacing.space2 else NhaSpacing.space0Point5,
+                ),
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
     ) {
-        // Own messages carry no visible name; screen readers still hear who wrote each one.
-        if (authorName != null) {
-            Text(text = authorName, style = NhaTheme.typography.label.copy(fontWeight = NhaFontWeight.weightSemibold), color = look.content)
-        } else {
-            Box(modifier = Modifier.semantics { contentDescription = speaker })
+        Gutter(author = author, name = name, heads = heads, time = time, timeShown = timeShown)
+        Column(modifier = Modifier.weight(1f)) {
+            if (heads) {
+                Header(name = name, own = own, time = time, pinned = message.pinned != null)
+            } else {
+                // The name isn't shown on a following message; screen readers still hear who wrote it.
+                Box(modifier = Modifier.semantics { contentDescription = name })
+                if (message.pinned != null) PinMark()
+            }
+            if (message.deleted) {
+                Deleted()
+            } else {
+                message.replyTo?.let { quote ->
+                    Quote(quote = quote, nameOf = nameOf, onOpen = { onOpenQuote(quote.messageId) }, onLongPress = onLongPress)
+                }
+                if (attachments != null) {
+                    Box(modifier = Modifier.widthIn(max = AttachmentsMaxWidth)) { attachments() }
+                }
+                val edited = message.editedAt != null
+                if (message.text.isNotEmpty() || edited) {
+                    Text(
+                        text = messageText(message.text, edited, viewerId, nameOf),
+                        style = NhaTheme.typography.body,
+                        color = colors.foreground,
+                    )
+                }
+            }
+            if (!message.deleted && message.reactions.isNotEmpty()) {
+                ReactionChips(
+                    reactions = message.reactions,
+                    viewerId = viewerId,
+                    nameOf = nameOf,
+                    enabled = message.can.react,
+                    onToggle = onToggleReaction,
+                    modifier = Modifier.padding(top = NhaSpacing.space1Point5),
+                )
+            }
         }
-        if (message.deleted) {
+    }
+}
+
+/** The avatar on the first message of a group; on the others, the time once the message is tapped. */
+@Composable
+private fun Gutter(
+    author: ChatMember?,
+    name: String,
+    heads: Boolean,
+    time: String,
+    timeShown: Boolean,
+) {
+    Box(modifier = Modifier.width(AvatarSize.Sm.diameter), contentAlignment = Alignment.TopEnd) {
+        if (heads) {
+            // The header names the author; the avatar adds nothing for a screen reader.
+            Box(modifier = Modifier.padding(top = NhaSpacing.space0Point5).clearAndSetSemantics {}) {
+                Avatar(name = name, color = memberColor(author?.colour), size = AvatarSize.Sm, photoUrl = author?.avatarUrl)
+            }
+        } else {
+            // Hidden rather than left out, so screen readers hear every message's time.
             Text(
-                text = stringResource(Res.string.chat_messages_deleted),
-                style = NhaTheme.typography.body.copy(fontStyle = FontStyle.Italic),
-                color = look.content,
+                text = time,
+                style = NhaTheme.typography.mono,
+                color = NhaTheme.colors.subtleForeground,
+                maxLines = 1,
+                modifier = Modifier.wrapContentWidth(Alignment.End, unbounded = true).alpha(if (timeShown) 1f else 0f),
             )
-        } else {
-            message.replyTo?.let { quote ->
-                Quote(quote = quote, own = own, nameOf = nameOf, onOpen = { onOpenQuote(quote.messageId) }, onLongPress = onLongPress)
-            }
-            attachments?.invoke()
-            if (message.text.isNotEmpty()) {
-                Text(text = messageText(message.text, own, viewerId, nameOf), style = NhaTheme.typography.body, color = look.content)
-            }
         }
-        TimeLine(
-            time = time,
-            edited = message.editedAt != null && !message.deleted,
-            color = look.meta,
-            modifier = Modifier.align(Alignment.End),
+    }
+}
+
+/** The name, the viewer's own in Ember text, then the time and, on a pinned message, "Pinned". */
+@Composable
+private fun Header(
+    name: String,
+    own: Boolean,
+    time: String,
+    pinned: Boolean,
+) {
+    val colors = NhaTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
+        Text(
+            text = name,
+            style = NhaTheme.typography.body.copy(fontWeight = NhaFontWeight.weightSemibold),
+            color = if (own) colors.brandSubtleForeground else colors.foreground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+        )
+        Text(
+            text = time,
+            style = NhaTheme.typography.mono,
+            color = colors.subtleForeground,
+            maxLines = 1,
+            modifier = Modifier.alignByBaseline(),
+        )
+        if (pinned) PinMark(modifier = Modifier.align(Alignment.CenterVertically))
+    }
+}
+
+/** A pin in the indicator colour and "Pinned". */
+@Composable
+private fun PinMark(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon = Res.drawable.ic_pin, contentDescription = null, size = 14.dp, tint = NhaTheme.colors.indicator)
+        Text(
+            text = stringResource(Res.string.chat_messages_pinned),
+            style = NhaTheme.typography.label,
+            color = NhaTheme.colors.mutedForeground,
+            maxLines = 1,
         )
     }
 }
 
-/** A bubble's colours: the fill, its text, the time's and the border, by whose it is. */
-private data class BubbleLook(
-    val fill: Color,
-    val content: Color,
-    val meta: Color,
-    val border: Color,
-    val dashed: Boolean,
-)
-
+/** "Message deleted" behind a bin, in the place of a deleted message's content. */
 @Composable
-private fun bubbleLook(
-    own: Boolean,
-    deleted: Boolean,
-): BubbleLook {
-    val colors = NhaTheme.colors
-    return when {
-        deleted -> BubbleLook(Color.Transparent, colors.mutedForeground, colors.subtleForeground, colors.input, dashed = true)
-        own -> BubbleLook(colors.brand, colors.brandForeground, colors.brandForeground, Color.Transparent, dashed = false)
-        else -> BubbleLook(colors.card, colors.foreground, colors.subtleForeground, colors.border, dashed = false)
+private fun Deleted() {
+    val color = NhaTheme.colors.subtleForeground
+    Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon = Res.drawable.ic_trash_2, contentDescription = null, size = NhaSpacing.space4, tint = color)
+        Text(text = stringResource(Res.string.chat_messages_deleted), style = NhaTheme.typography.bodySm, color = color)
     }
 }
 
-/** The bubble's fill and border; a deleted message's border is dashed, as the design's placeholder. */
-private fun Modifier.bubbleSurface(
-    look: BubbleLook,
-    shape: RoundedCornerShape,
-): Modifier =
-    if (look.dashed) {
-        drawBehind {
-            val width = NhaBorderWidth.borderWidth.toPx()
-            val dash = NhaSpacing.space1.toPx()
-            drawRoundRect(
-                color = look.border,
-                cornerRadius = CornerRadius(NhaRadius.lg.toPx()),
-                style = Stroke(width = width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
-            )
-        }
-    } else {
-        background(look.fill, shape).border(NhaBorderWidth.borderWidth, look.border, shape)
-    }
-
 /**
- * A stored text with each mention as `@Name`: on the subtle accent in another's bubble, underlined in the
- * viewer's own, and bold where it mentions the viewer (design-system 0014).
+ * A stored text with each mention as `@Name` on the subtle accent, the viewer's own filled with the accent
+ * (design-system 0014), then "edited" when [edited].
  */
 @Composable
 private fun messageText(
     text: String,
-    own: Boolean,
+    edited: Boolean,
     viewerId: String?,
     nameOf: (memberId: String) -> String,
 ): AnnotatedString {
     val colors = NhaTheme.colors
-    val mention =
-        if (own) {
-            SpanStyle(color = colors.brandForeground, textDecoration = TextDecoration.Underline, fontWeight = NhaFontWeight.weightSemibold)
-        } else {
-            SpanStyle(color = colors.brandSubtleForeground, background = colors.brandSubtle, fontWeight = NhaFontWeight.weightMedium)
-        }
+    val mention = SpanStyle(color = colors.brandSubtleForeground, background = colors.brandSubtle, fontWeight = NhaFontWeight.weightMedium)
+    val mentionOfViewer = SpanStyle(color = colors.brandForeground, background = colors.brand, fontWeight = NhaFontWeight.weightSemibold)
+    val editedStyle =
+        NhaTheme.typography.caption
+            .toSpanStyle()
+            .copy(color = colors.subtleForeground)
+    val editedLabel = stringResource(Res.string.chat_messages_edited)
     return buildAnnotatedString {
         parseMessageText(text).forEach { segment ->
             when (segment) {
@@ -345,10 +403,13 @@ private fun messageText(
                 }
 
                 is MessageSegment.Mention -> {
-                    val style = if (segment.memberId == viewerId) mention.copy(fontWeight = FontWeight.Bold) else mention
-                    withStyle(style) { append("@" + nameOf(segment.memberId)) }
+                    withStyle(if (segment.memberId == viewerId) mentionOfViewer else mention) { append("@" + nameOf(segment.memberId)) }
                 }
             }
+        }
+        if (edited) {
+            if (text.isNotEmpty()) append("  ")
+            withStyle(editedStyle) { append(editedLabel) }
         }
     }
 }
@@ -357,32 +418,27 @@ private fun messageText(
 @Composable
 private fun Quote(
     quote: ReplyQuote,
-    own: Boolean,
     nameOf: (memberId: String) -> String,
     onOpen: () -> Unit,
     onLongPress: () -> Unit,
 ) {
     val colors = NhaTheme.colors
     val name = nameOf(quote.authorId)
-    val bar = if (own) colors.brandForeground else colors.brand
-    val content = if (own) colors.brandForeground else colors.mutedForeground
-    val shape = RoundedCornerShape(NhaRadius.md)
+    val bar = colors.borderStrong
+    val shape = RoundedCornerShape(NhaSpacing.space0Point5)
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val fill =
-        when {
-            pressed -> colors.accentPressed
-            own -> colors.brandHover
-            else -> colors.muted
-        }
+    val gone = quote.deleted || quote.text == null
     Column(
         modifier =
             Modifier
                 .padding(top = NhaSpacing.space0Point5, bottom = NhaSpacing.space1Point5)
+                .widthIn(max = QuoteMaxWidth)
+                .fillMaxWidth()
                 .nhaFocusRing(interactionSource, shape)
-                .background(fill, shape)
+                .background(if (pressed) colors.accentPressed else Color.Transparent, shape)
                 // The pressed fill is its indication, as the design system's buttons shade theirs. The quote
-                // takes the bubble's long-press too, which its own click handling would otherwise swallow.
+                // takes the row's long-press too, which its own click handling would otherwise swallow.
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -390,20 +446,25 @@ private fun Quote(
                     role = Role.Button,
                     onLongClick = onLongPress,
                     onClick = onOpen,
-                ).drawBehind {
-                    val width = (NhaSpacing.space0Point5 + NhaBorderWidth.borderWidth).toPx()
-                    drawRect(bar, size = size.copy(width = width))
-                }.padding(horizontal = NhaSpacing.space2Point5, vertical = NhaSpacing.space1Point5),
+                ).drawBehind { drawRect(bar, size = Size(BarWidth.toPx(), size.height)) }
+                .padding(
+                    start = BarWidth + NhaSpacing.space3,
+                    end = NhaSpacing.space2,
+                    top = NhaSpacing.space0Point5,
+                    bottom = NhaSpacing.space0Point5,
+                ),
     ) {
         Text(
             text = name,
             style = NhaTheme.typography.bodySm.copy(fontWeight = NhaFontWeight.weightSemibold),
-            color = if (own) content else colors.foreground,
+            color = colors.foreground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = quotePreview(quote, nameOf),
-            style = NhaTheme.typography.bodySm,
-            color = content,
+            style = if (gone) NhaTheme.typography.bodySm.copy(fontStyle = FontStyle.Italic) else NhaTheme.typography.bodySm,
+            color = if (gone) colors.subtleForeground else colors.mutedForeground,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -424,25 +485,7 @@ private fun quotePreview(
     }
 }
 
-/** "edited" and the time, at the bubble's end. */
-@Composable
-private fun TimeLine(
-    time: String,
-    edited: Boolean,
-    color: Color,
-    modifier: Modifier,
-) {
-    Row(
-        modifier = modifier.padding(top = NhaSpacing.space1),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (edited) Text(text = stringResource(Res.string.chat_messages_edited), style = NhaTheme.typography.caption, color = color)
-        Text(text = time, style = NhaTheme.typography.mono, color = color)
-    }
-}
-
-/** The reactions under a bubble, one chip per emoji with its count, the viewer's own selected. */
+/** The reactions under a message, one chip per emoji with its count, the viewer's own selected. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReactionChips(
@@ -458,6 +501,7 @@ private fun ReactionChips(
     FlowRow(
         modifier = modifier.semantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
+        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
     ) {
         reactions.forEach { reaction ->
             val who = reaction.memberIds.joinToString(", ") { if (it == viewerId) you else nameOf(it) }
@@ -475,27 +519,20 @@ private fun ReactionChips(
     }
 }
 
-/** "Seen by" and the avatars of who read up to this message; one description, "Seen by Anna, Tomek". */
+/** The avatars of who read up to this message, at the end of the line; one description, "Seen by Anna, Tomek". */
 @Composable
 private fun SeenBy(
     members: List<ChatMember>,
     modifier: Modifier,
 ) {
     val description = stringResource(Res.string.chat_messages_seen_by, members.joinToString(", ") { it.displayName })
-    Row(
-        modifier = modifier.padding(top = NhaSpacing.space1).clearAndSetSemantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(Res.string.chat_messages_seen),
-            style = NhaTheme.typography.bodySm,
-            color = NhaTheme.colors.subtleForeground,
-        )
-        AvatarStack(
-            members = members.map { AvatarStackMember(name = it.displayName, color = memberColor(it.colour), photoUrl = it.avatarUrl) },
-        )
-    }
+    AvatarStack(
+        members = members.map { AvatarStackMember(name = it.displayName, color = memberColor(it.colour), photoUrl = it.avatarUrl) },
+        modifier =
+            modifier
+                .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space0Point5, bottom = NhaSpacing.space1)
+                .clearAndSetSemantics { contentDescription = description },
+    )
 }
 
 /**
@@ -522,7 +559,7 @@ private fun SwipeToReply(
             contentDescription = null,
             size = NhaSpacing.space5,
             tint = NhaTheme.colors.mutedForeground,
-            modifier = Modifier.padding(start = NhaSpacing.space2).alpha((offset.value / threshold).coerceIn(0f, 1f)),
+            modifier = Modifier.padding(start = NhaSpacing.space4).alpha((offset.value / threshold).coerceIn(0f, 1f)),
         )
         Box(
             modifier =
