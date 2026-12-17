@@ -1,4 +1,5 @@
 import type {
+  CreatedInvitation as CreatedInvitationBody,
   Invitation as InvitationBody,
   Member as MemberBody,
   Profile,
@@ -7,6 +8,7 @@ import type {
 } from "@nothomealone/contracts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import type { Caller } from "../../../../platform/http/caller.ts";
+import type { CreatedInvitation } from "../../application/invitation-emailing.ts";
 import type { Invitation } from "../../domain/invitation.ts";
 import type { FamilyDetails } from "../../ports/family-profile.ts";
 import { memberState, type Member } from "../../domain/member.ts";
@@ -92,6 +94,18 @@ export function invitationBody(invitation: Invitation): InvitationBody {
     createdBy: invitation.createdBy,
     createdAt: invitation.createdAt.toISOString(),
     expiresAt: invitation.expiresAt.toISOString(),
+    email: invitation.email,
+    language: invitation.language,
+    emailedAt: invitation.emailedAt?.toISOString() ?? null,
+  };
+}
+
+/** A new or renewed invitation, its link, and how sending its email went. */
+export function createdInvitationBody(created: CreatedInvitation): CreatedInvitationBody {
+  return {
+    invitation: invitationBody(created.invitation),
+    url: created.url,
+    email: created.email,
   };
 }
 

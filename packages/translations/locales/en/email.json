@@ -7,5 +7,15 @@
     "subject": "Test email from NotHomeAlone",
     "body": "This is a test email. If you can read it, NotHomeAlone can send email through your mail server.",
     "why": "An admin sent it from Settings › Email."
+  },
+  "invitation": {
+    "subject": "{{inviterName}} invited you to join the family on NotHomeAlone",
+    "body": {
+      "parent": "{{inviterName}} invited you to join the family on NotHomeAlone as a Parent. Open the invitation to choose your username and how you sign in.",
+      "child": "{{inviterName}} invited you to join the family on NotHomeAlone as a Child. Open the invitation to choose your username and how you sign in."
+    },
+    "expires": "The invitation works once, until {{expiresAt}}.",
+    "button": "Join the family",
+    "why": "An admin of the family sent you this invitation. If you didn't expect it, ignore this email."
   }
 }

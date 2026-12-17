@@ -7319,6 +7319,15 @@
                     "description": "How many days the invitation lasts: 1, 7 or 30; 7 when left out.",
                     "type": "number",
                     "enum": [1, 7, 30]
+                  },
+                  "email": {
+                    "description": "The invitee's address, which the invitation is sent to when a mail server is set; it is kept either way.",
+                    "type": "string"
+                  },
+                  "language": {
+                    "description": "The language of its email; the instance's default language when left out.",
+                    "type": "string",
+                    "enum": ["pl", "en"]
                   }
                 },
                 "required": ["role"],
@@ -7330,7 +7339,7 @@
         },
         "responses": {
           "201": {
-            "description": "The invitation made, and its link.",
+            "description": "The invitation made, its link, and how sending its email went.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7373,9 +7382,53 @@
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                           "description": "When the invitation stops working, if not used before."
+                        },
+                        "email": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "An email address, such as `family@example.com`."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The address the invitation is sent to when a mail server is set; null for none."
+                        },
+                        "language": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["pl", "en"],
+                              "description": "A UI language, as an ISO 639-1 code."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The language its email is written in; null means the instance's default language."
+                        },
+                        "emailedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "When its email was last sent; null when it never was."
                         }
                       },
-                      "required": ["id", "role", "createdBy", "createdAt", "expiresAt"],
+                      "required": [
+                        "id",
+                        "role",
+                        "createdBy",
+                        "createdAt",
+                        "expiresAt",
+                        "email",
+                        "language",
+                        "emailedAt"
+                      ],
                       "additionalProperties": false,
                       "description": "An open invitation: unused, unrevoked and unexpired. Its link is shown only once."
                     },
@@ -7383,11 +7436,73 @@
                       "type": "string",
                       "format": "uri",
                       "description": "The invitation's single-use link, to copy and hand over; never shown again."
+                    },
+                    "email": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "const": "none",
+                              "description": "How sending the invitation's email went."
+                            }
+                          },
+                          "required": ["status"],
+                          "additionalProperties": false,
+                          "description": "The invitation has no email."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "const": "sent",
+                              "description": "How sending the invitation's email went."
+                            }
+                          },
+                          "required": ["status"],
+                          "additionalProperties": false,
+                          "description": "The email was sent."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "const": "not-set",
+                              "description": "How sending the invitation's email went."
+                            }
+                          },
+                          "required": ["status"],
+                          "additionalProperties": false,
+                          "description": "No mail server is set, so nothing was sent: the link is to copy."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "const": "failed",
+                              "description": "How sending the invitation's email went."
+                            },
+                            "reason": {
+                              "type": "string",
+                              "enum": ["connection-failed", "authentication-failed", "rejected"],
+                              "description": "Why the mail server didn't take the email."
+                            }
+                          },
+                          "required": ["status", "reason"],
+                          "additionalProperties": false,
+                          "description": "The email wasn't sent; the invitation still works by its link."
+                        }
+                      ],
+                      "description": "How sending the invitation's email went."
                     }
                   },
-                  "required": ["invitation", "url"],
+                  "required": ["invitation", "url", "email"],
                   "additionalProperties": false,
-                  "description": "The invitation made, and its link."
+                  "description": "The invitation made, its link, and how sending its email went."
                 }
               }
             }
@@ -7484,9 +7599,53 @@
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                             "description": "When the invitation stops working, if not used before."
+                          },
+                          "email": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 254,
+                                "format": "email",
+                                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                                "description": "An email address, such as `family@example.com`."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The address the invitation is sent to when a mail server is set; null for none."
+                          },
+                          "language": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": ["pl", "en"],
+                                "description": "A UI language, as an ISO 639-1 code."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The language its email is written in; null means the instance's default language."
+                          },
+                          "emailedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When its email was last sent; null when it never was."
                           }
                         },
-                        "required": ["id", "role", "createdBy", "createdAt", "expiresAt"],
+                        "required": [
+                          "id",
+                          "role",
+                          "createdBy",
+                          "createdAt",
+                          "expiresAt",
+                          "email",
+                          "language",
+                          "emailedAt"
+                        ],
                         "additionalProperties": false,
                         "description": "An open invitation: unused, unrevoked and unexpired. Its link is shown only once."
                       },
@@ -7496,6 +7655,238 @@
                   "required": ["invitations"],
                   "additionalProperties": false,
                   "description": "The open invitations."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/{invitationId}/send-email": {
+      "post": {
+        "operationId": "sendInvitationEmail",
+        "description": "Sends an open invitation's email again with a new link: the old link stops working, and the new one is answered, so it can still be copied if sending fails. `email-not-set` while no mail server is set, `invitation-has-no-email` for one without an email, and `not-found` for one that isn't open. Admins only.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "description": "The invitation's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The invitation's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invitation made, its link, and how sending its email went.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "invitation": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The invitation's id."
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": ["parent", "child"],
+                          "description": "The role the invitee joins with; never as an admin."
+                        },
+                        "createdBy": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member's id."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The admin who made the invitation; null once they are no longer a member."
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When the invitation was made."
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When the invitation stops working, if not used before."
+                        },
+                        "email": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 254,
+                              "format": "email",
+                              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                              "description": "An email address, such as `family@example.com`."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The address the invitation is sent to when a mail server is set; null for none."
+                        },
+                        "language": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["pl", "en"],
+                              "description": "A UI language, as an ISO 639-1 code."
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The language its email is written in; null means the instance's default language."
+                        },
+                        "emailedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "When its email was last sent; null when it never was."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "role",
+                        "createdBy",
+                        "createdAt",
+                        "expiresAt",
+                        "email",
+                        "language",
+                        "emailedAt"
+                      ],
+                      "additionalProperties": false,
+                      "description": "An open invitation: unused, unrevoked and unexpired. Its link is shown only once."
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The invitation's single-use link, to copy and hand over; never shown again."
+                    },
+                    "email": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "const": "none",
+                              "description": "How sending the invitation's email went."
+                            }
+                          },
+                          "required": ["status"],
+                          "additionalProperties": false,
+                          "description": "The invitation has no email."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "const": "sent",
+                              "description": "How sending the invitation's email went."
+                            }
+                          },
+                          "required": ["status"],
+                          "additionalProperties": false,
+                          "description": "The email was sent."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "const": "not-set",
+                              "description": "How sending the invitation's email went."
+                            }
+                          },
+                          "required": ["status"],
+                          "additionalProperties": false,
+                          "description": "No mail server is set, so nothing was sent: the link is to copy."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "const": "failed",
+                              "description": "How sending the invitation's email went."
+                            },
+                            "reason": {
+                              "type": "string",
+                              "enum": ["connection-failed", "authentication-failed", "rejected"],
+                              "description": "Why the mail server didn't take the email."
+                            }
+                          },
+                          "required": ["status", "reason"],
+                          "additionalProperties": false,
+                          "description": "The email wasn't sent; the invitation still works by its link."
+                        }
+                      ],
+                      "description": "How sending the invitation's email went."
+                    }
+                  },
+                  "required": ["invitation", "url", "email"],
+                  "additionalProperties": false,
+                  "description": "The invitation made, its link, and how sending its email went."
                 }
               }
             }
@@ -14156,6 +14547,7 @@
                 "setup-link.used",
                 "invitation.created",
                 "invitation.revoked",
+                "invitation.emailed",
                 "invitation.accepted",
                 "member.added",
                 "member.admin-marked",
@@ -15470,6 +15862,91 @@
                             ],
                             "additionalProperties": false,
                             "description": "A invitation.revoked entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "invitation.emailed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "invitationId": {
+                                    "type": "string",
+                                    "description": "The invitation's id."
+                                  },
+                                  "reason": {
+                                    "description": "Why the mail server didn't take the email, for a failed attempt.",
+                                    "type": "string",
+                                    "enum": [
+                                      "connection-failed",
+                                      "authentication-failed",
+                                      "rejected"
+                                    ]
+                                  }
+                                },
+                                "required": ["invitationId"],
+                                "additionalProperties": false,
+                                "description": "The invitation sent by email, or an attempt that failed; never the address or the link."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A invitation.emailed entry."
                           },
                           {
                             "type": "object",
@@ -19627,6 +20104,91 @@
                             ],
                             "additionalProperties": false,
                             "description": "A invitation.revoked entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "invitation.emailed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "invitationId": {
+                                    "type": "string",
+                                    "description": "The invitation's id."
+                                  },
+                                  "reason": {
+                                    "description": "Why the mail server didn't take the email, for a failed attempt.",
+                                    "type": "string",
+                                    "enum": [
+                                      "connection-failed",
+                                      "authentication-failed",
+                                      "rejected"
+                                    ]
+                                  }
+                                },
+                                "required": ["invitationId"],
+                                "additionalProperties": false,
+                                "description": "The invitation sent by email, or an attempt that failed; never the address or the link."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A invitation.emailed entry."
                           },
                           {
                             "type": "object",

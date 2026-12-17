@@ -1,3 +1,4 @@
+import type { Language } from "@nothomealone/translations";
 import type { Role } from "./member.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -9,7 +10,7 @@ export const DEFAULT_INVITATION_LIFETIME_IN_DAYS: InvitationLifetimeInDays = 7;
 
 /**
  * A single-use invitation to join the family with a preset role; never as an admin. Like a set-up
- * link, only its token's SHA-256 is stored.
+ * link, only its token's SHA-256 is stored, so sending it again issues a new link.
  */
 export interface Invitation {
   readonly id: string;
@@ -23,6 +24,17 @@ export interface Invitation {
   readonly usedAt: Date | null;
   readonly usedByMemberId: string | null;
   readonly revokedAt: Date | null;
+  /** The address its email goes to when a mail server is set; null for a link to copy only. */
+  readonly email: string | null;
+  /** The language of its email; null follows the instance's default language. */
+  readonly language: Language | null;
+  /** When its email was last sent; null when it never was. */
+  readonly emailedAt: Date | null;
+}
+
+/** An invitation's address as it is kept: without surrounding spaces, in lower case. */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
 }
 
 export function invitationExpiresAt(createdAt: Date, lifetime: InvitationLifetimeInDays): Date {
@@ -38,7 +50,12 @@ export function isUsable(invitation: Invitation, now: Date): boolean {
   );
 }
 
-/** The invitation as the invitee opens it; the token rides in the fragment, which no request carries. */
+/** The invitation's path on the instance; the token rides in the fragment, which no request carries. */
+export function invitationPath(token: string): string {
+  return `/join#${token}`;
+}
+
+/** The invitation as the invitee opens it. */
 export function invitationUrl(publicOrigin: string, token: string): string {
-  return `${publicOrigin}/join#${token}`;
+  return `${publicOrigin}${invitationPath(token)}`;
 }

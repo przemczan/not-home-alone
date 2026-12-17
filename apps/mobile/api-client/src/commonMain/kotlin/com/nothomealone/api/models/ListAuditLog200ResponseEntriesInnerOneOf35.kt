@@ -23,7 +23,7 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf35Details
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf33Details
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOfActor
 
 import kotlinx.serialization.*
@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A sso-link.added entry.
+ * A sso-provider.removed entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -70,7 +70,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf35 (
     /* The event's type. */
     @SerialName(value = "type") @Required val type: ListAuditLog200ResponseEntriesInnerOneOf35.Type,
 
-    @SerialName(value = "details") @Required val details: ListAuditLog200ResponseEntriesInnerOneOf35Details
+    @SerialName(value = "details") @Required val details: ListAuditLog200ResponseEntriesInnerOneOf33Details
 
 ) {
 
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf35 (
     /**
      * The event's type.
      *
-     * Values: ssoMinusLinkPeriodAdded
+     * Values: ssoMinusProviderPeriodRemoved
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "sso-link.added") ssoMinusLinkPeriodAdded("sso-link.added");
+        @SerialName(value = "sso-provider.removed") ssoMinusProviderPeriodRemoved("sso-provider.removed");
         override fun toString(): kotlin.String = value
     }
 

@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf28Details
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOfActor
 
 import kotlinx.serialization.*
@@ -30,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A password.removed entry.
+ * A password.changed entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -40,7 +41,7 @@ import kotlinx.serialization.encoding.*
  * @param ip The client's address, when it came through the API.
  * @param userAgent The client's user agent, at most 512 characters, when it sent one.
  * @param type The event's type.
- * @param details This event has no details.
+ * @param details
  */
 @Serializable
 
@@ -69,8 +70,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf28 (
     /* The event's type. */
     @SerialName(value = "type") @Required val type: ListAuditLog200ResponseEntriesInnerOneOf28.Type,
 
-    /* This event has no details. */
-    @SerialName(value = "details") @Required val details: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement?>
+    @SerialName(value = "details") @Required val details: ListAuditLog200ResponseEntriesInnerOneOf28Details
 
 ) {
 
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf28 (
     /**
      * The event's type.
      *
-     * Values: passwordPeriodRemoved
+     * Values: passwordPeriodChanged
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "password.removed") passwordPeriodRemoved("password.removed");
+        @SerialName(value = "password.changed") passwordPeriodChanged("password.changed");
         override fun toString(): kotlin.String = value
     }
 

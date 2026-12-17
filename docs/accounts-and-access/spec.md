@@ -215,6 +215,25 @@ integration sessions. Each fact links its ADR.
   the role preset; a link to copy or an email when SMTP is set; single use,
   7 days by default, revocable. The invitee sets a password or joins with an
   enabled SSO provider ([Sign-in](#sign-in)).
+  - **Email and language:** both optional. The email is trimmed, lowercased
+    and kept on the invitation; the language is English or Polish, and none
+    means the instance's default. It isn't matched against members' emails.
+  - **Sending:** with SMTP set
+    ([email foundation](../architecture/decisions/0020-email.md)) the
+    invitation is also emailed, with the same link, in the shared email
+    layout and the invitation's language. The link is absolute, on the
+    instance's origin.
+  - **Outcome:** the admin sees whether it was sent, no mail server is set up
+    (the link is still to copy; the email is kept), or it failed with its
+    reason (connection failed, sign-in to the mail server refused, email or
+    address rejected). A failure never blocks the invitation: it is created
+    and its link shown to copy.
+  - **Open invitations** show the address and when it was last emailed.
+  - **Send again** (admin, recent sign-in): only the link's hash is stored,
+    so it issues a new link and the old one stops working. The new link is
+    emailed and also shown to copy. Refused when no mail server is set (the
+    old link keeps working), when the invitation has no email, or when it
+    isn't open.
 - **Added directly** ([0004](decisions/0004-joining.md)): an admin, or a
   Parent for a Child, creates the account and hands over a one-time set-up
   link in person.
@@ -351,6 +370,9 @@ private items. Only admins do this to a Parent.
   factors, passwords, invitations and set-up links, members, roles, admin
   marks and permissions, sign-in providers, module switches, settings. Never
   what members do in modules, never a secret.
+- **Invitation emails:** `invitation.emailed`, with the invitation and, when it
+  failed, the reason; outcome succeeded or failed. Never the address or the
+  link. Nothing is recorded when no mail server is set, as nothing was tried.
 - Admins read it with filters; each member sees their own sign-ins and
   sessions.
 - Kept 365 days by default, changeable by admins.

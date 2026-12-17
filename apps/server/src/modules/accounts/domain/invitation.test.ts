@@ -4,6 +4,7 @@ import {
   invitationExpiresAt,
   invitationUrl,
   isUsable,
+  normalizeEmail,
   type Invitation,
 } from "./invitation.ts";
 
@@ -22,6 +23,9 @@ function invitation(overrides: Partial<Invitation> = {}): Invitation {
     usedAt: null,
     usedByMemberId: null,
     revokedAt: null,
+    email: null,
+    language: null,
+    emailedAt: null,
     ...overrides,
   };
 }
@@ -64,5 +68,11 @@ describe("isUsable", () => {
 describe("invitationUrl", () => {
   it("carries the token in the fragment, which no request sends", () => {
     expect(invitationUrl("https://home.example", "abc")).toBe("https://home.example/join#abc");
+  });
+});
+
+describe("normalizeEmail", () => {
+  it("keeps an address without surrounding spaces, in lower case", () => {
+    expect(normalizeEmail("  Ola.Kowalska@Example.COM ")).toBe("ola.kowalska@example.com");
   });
 });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { mailServerSecurities } from "./email-settings.ts";
+import { emailSendingFailures, mailServerSecurities } from "./email-settings.ts";
 import { moduleKeySchema, permissionSchema } from "./modules.ts";
 import { defineRoute } from "./route.ts";
 import { secondFactorKinds, secondFactorMethods } from "./sign-in-methods.ts";
@@ -29,6 +29,7 @@ export const auditEventTypes = [
   "setup-link.used",
   "invitation.created",
   "invitation.revoked",
+  "invitation.emailed",
   "invitation.accepted",
   "member.added",
   "member.admin-marked",
@@ -420,6 +421,17 @@ export const auditEventSchemas = {
   "invitation.revoked": z
     .strictObject({ invitationId: invitationIdSchema })
     .describe("The invitation revoked."),
+  "invitation.emailed": z
+    .strictObject({
+      invitationId: invitationIdSchema,
+      reason: z
+        .enum(emailSendingFailures)
+        .optional()
+        .describe("Why the mail server didn't take the email, for a failed attempt."),
+    })
+    .describe(
+      "The invitation sent by email, or an attempt that failed; never the address or the link.",
+    ),
   "invitation.accepted": z
     .strictObject({
       invitationId: invitationIdSchema,

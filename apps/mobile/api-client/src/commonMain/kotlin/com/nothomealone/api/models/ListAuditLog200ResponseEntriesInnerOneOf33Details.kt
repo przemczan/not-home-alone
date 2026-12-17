@@ -29,12 +29,11 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The SSO provider changed.
+ * The SSO provider, never its client secret.
  *
  * @param providerId The SSO provider's id.
  * @param kind The kind of provider.
- * @param name The provider's name after the change.
- * @param fields The fields that changed; never their values.
+ * @param name The provider's name.
  */
 @Serializable
 
@@ -46,11 +45,8 @@ data class ListAuditLog200ResponseEntriesInnerOneOf33Details (
     /* The kind of provider. */
     @SerialName(value = "kind") @Required val kind: ListAuditLog200ResponseEntriesInnerOneOf33Details.Kind,
 
-    /* The provider's name after the change. */
-    @SerialName(value = "name") @Required val name: kotlin.String,
-
-    /* The fields that changed; never their values. */
-    @SerialName(value = "fields") @Required val fields: kotlin.collections.List<ListAuditLog200ResponseEntriesInnerOneOf33Details.Fields>
+    /* The provider's name. */
+    @SerialName(value = "name") @Required val name: kotlin.String
 
 ) {
 
@@ -65,20 +61,6 @@ data class ListAuditLog200ResponseEntriesInnerOneOf33Details (
         @SerialName(value = "github") github("github"),
         @SerialName(value = "oidc") oidc("oidc");
         override fun toString(): kotlin.String = value
-    }
-    /**
-     * The fields that changed; never their values.
-     *
-     * Values: name_,issuer,clientId,clientSecret,enabled
-     */
-    @Serializable
-    enum class Fields(val value: kotlin.String) {
-        @SerialName(value = "name") name_("name"),
-        @SerialName(value = "issuer") issuer("issuer"),
-        @SerialName(value = "clientId") clientId("clientId"),
-        @SerialName(value = "clientSecret") clientSecret("clientSecret"),
-        @SerialName(value = "enabled") enabled("enabled");
-        override fun toString(): kotlin.String = value.toString()
     }
 
 }

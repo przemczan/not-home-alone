@@ -77,6 +77,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.appSignInCodeInvalid]: "The sign-in code is not valid",
   [problemTypes.secondFactorRequired]: "Sign in in the browser to confirm with a second factor",
   [problemTypes.emailNotSet]: "Email is off: no mail server is set",
+  [problemTypes.invitationHasNoEmail]: "The invitation has no email",
   [problemTypes.emailSendingFailed]: "The mail server didn't take the email",
 };
 

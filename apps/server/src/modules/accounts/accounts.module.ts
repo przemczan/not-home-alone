@@ -1,5 +1,7 @@
+import type { Language } from "@nothomealone/translations";
 import type { Clock } from "../../platform/clock.ts";
 import type { Database } from "../../platform/database/open.ts";
+import type { Email } from "../../platform/email/index.ts";
 import type { CallerResolver } from "../../platform/http/caller.ts";
 import type { RouteHandlers } from "../../platform/http/routes.ts";
 import type { SecuritySettings } from "../../platform/security/security-settings.ts";
@@ -11,6 +13,7 @@ import {
   SecretKeySealer,
 } from "./adapters/crypto/secret-key-crypto.ts";
 import { SvgQrCodeRenderer } from "./adapters/crypto/svg-qr-code-renderer.ts";
+import { PlatformInvitationMailer } from "./adapters/email/platform-invitation-mailer.ts";
 import {
   createAccountsHandlers,
   sessionCallerResolver,
@@ -49,6 +52,7 @@ import { EndMemberSessions } from "./application/end-member-sessions.ts";
 import { EndSession } from "./application/end-session.ts";
 import { InspectInvitation } from "./application/inspect-invitation.ts";
 import { InspectSetupLink } from "./application/inspect-setup-link.ts";
+import { InvitationEmailing } from "./application/invitation-emailing.ts";
 import { IssueFirstAdminSetupLink } from "./application/issue-first-admin-setup-link.ts";
 import { IssueMemberSetupLink } from "./application/issue-member-setup-link.ts";
 import { ListInvitations } from "./application/list-invitations.ts";
@@ -86,6 +90,7 @@ import { ResolveSession } from "./application/resolve-session.ts";
 import { RevokeInvitation } from "./application/revoke-invitation.ts";
 import { SecondFactorKeeper } from "./application/second-factor-keeper.ts";
 import { SignInChallenges, VerifySecondFactor } from "./application/second-factor-sign-in.ts";
+import { SendInvitationEmail } from "./application/send-invitation-email.ts";
 import { SessionStarter } from "./application/session-starter.ts";
 import { SessionStatus } from "./application/session-status.ts";
 import { SetAdmin } from "./application/set-admin.ts";
@@ -119,6 +124,7 @@ import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
 import type { FamilyProfile } from "./ports/family-profile.ts";
 import type { GoogleIdTokenVerifier } from "./ports/google-id-token-verifier.ts";
+import type { InvitationMailer } from "./ports/invitation-mailer.ts";
 import type { MemberDataRemover } from "./ports/member-data-remover.ts";
 import type { MemberProfilesChanged } from "./ports/member-profiles-changed.ts";
 import type { MemberTimeZonesChanged } from "./ports/member-time-zones-changed.ts";
@@ -203,6 +209,12 @@ export interface AccountsModuleDependencies {
    * tests. Empty, or left out, turns phone Google account sign-in off.
    */
   readonly googleServerClientId?: string;
+  /**
+   * The platform's email, which invitations are sent with, and the instance's language, which an
+   * invitation without one is written in. Left out, as by the server commands, which invite no
+   * one, email is off.
+   */
+  readonly email?: { readonly platform: Email; readonly defaultLanguage: Language };
 }
 
 /** The protocol of a composition that signs no one in with SSO. */
@@ -210,6 +222,12 @@ const unavailableSsoProtocol: SsoProtocol = {
   discover: () => Promise.reject(new SsoDiscoveryFailedError("SSO isn't available here")),
   authorizationUrl: () => Promise.reject(new SsoDiscoveryFailedError("SSO isn't available here")),
   exchange: () => Promise.reject(new SsoExchangeFailedError("SSO isn't available here")),
+};
+
+/** The mailer of a composition that sends no email. */
+const unsetInvitationMailer: InvitationMailer = {
+  isSet: () => false,
+  send: () => Promise.resolve({ status: "not-set" }),
 };
 
 /** The verifier of a composition that signs no one in with a phone Google account. */
@@ -252,6 +270,21 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const links = new SqliteSetupLinkRepository(database.db);
   const invitations = new SqliteInvitationRepository(database.db);
   const transactions = new SqliteTransactionRunner(database.sqlite);
+  const invitationEmailing = new InvitationEmailing({
+    invitations,
+    members,
+    mailer:
+      dependencies.email === undefined
+        ? unsetInvitationMailer
+        : new PlatformInvitationMailer({
+            email: dependencies.email.platform,
+            family: familyProfile,
+            defaultLanguage: dependencies.email.defaultLanguage,
+          }),
+    transactions,
+    clock,
+    audit,
+  });
   const hasher = dependencies.passwordHasher ?? new Argon2PasswordHasher();
   const tokens = new RandomTokenGenerator();
   const notifier = dependencies.sessionEnded;
@@ -448,6 +481,14 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       publicOrigin: origin,
       audit,
+      emailing: invitationEmailing,
+    }),
+    sendInvitationEmail: new SendInvitationEmail({
+      invitations,
+      tokens,
+      clock,
+      publicOrigin: origin,
+      emailing: invitationEmailing,
     }),
     listInvitations: new ListInvitations({ invitations, clock }),
     revokeInvitation: new RevokeInvitation({ invitations, transactions, clock, audit }),

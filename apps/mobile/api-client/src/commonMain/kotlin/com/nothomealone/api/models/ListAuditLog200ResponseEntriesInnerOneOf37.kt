@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A recovery-codes.generated entry.
+ * A sso-link.removed entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf37 (
     /**
      * The event's type.
      *
-     * Values: recoveryMinusCodesPeriodGenerated
+     * Values: ssoMinusLinkPeriodRemoved
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "recovery-codes.generated") recoveryMinusCodesPeriodGenerated("recovery-codes.generated");
+        @SerialName(value = "sso-link.removed") ssoMinusLinkPeriodRemoved("sso-link.removed");
         override fun toString(): kotlin.String = value
     }
 

@@ -6,9 +6,11 @@ import {
   AppSignInCodeInvalid,
   AppSignInRedirectInvalid,
   AvatarUnusable,
+  EmailNotSet,
   EmailTaken,
   GoogleAccountSignInNotOffered,
   InvalidMemberDetails,
+  InvitationHasNoEmail,
   InvitationInvalid,
   InvitationNotFound,
   LastAdmin,
@@ -104,6 +106,16 @@ export function problemOf(error: unknown): unknown {
   }
   if (error instanceof UsernameTaken) return new HttpProblem(409, problemTypes.usernameTaken);
   if (error instanceof EmailTaken) return new HttpProblem(409, problemTypes.emailTaken);
+  if (error instanceof EmailNotSet) {
+    return new HttpProblem(409, problemTypes.emailNotSet, {
+      detail: "No mail server is set; an admin sets one in Settings › Email.",
+    });
+  }
+  if (error instanceof InvitationHasNoEmail) {
+    return new HttpProblem(409, problemTypes.invitationHasNoEmail, {
+      detail: "The invitation has no email to send it to; copy its link instead.",
+    });
+  }
   if (error instanceof AvatarUnusable) {
     return new HttpProblem(422, problemTypes.avatarUnusable, { reasons: error.reasons });
   }

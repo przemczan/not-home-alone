@@ -421,6 +421,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     allowedAppRedirectUris: deps.allowedAppRedirectUris ?? appSignInRedirectUris,
     googleIdTokenVerifier: deps.googleIdTokenVerifier,
     googleServerClientId: deps.googleServerClientId ?? publisherGoogleServerClientId,
+    email: { platform: email, defaultLanguage: config.defaultLanguage },
   });
   const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
   const freeSpace = deps.freeSpace ?? new StatfsFreeSpace(config.dataDir);

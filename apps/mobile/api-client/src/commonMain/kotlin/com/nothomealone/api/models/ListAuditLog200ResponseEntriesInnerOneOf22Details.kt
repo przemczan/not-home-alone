@@ -23,44 +23,25 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf22DetailsUsername
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The member's profile changed.
+ * Every session of the member, ended by a Parent or an admin.
  *
- * @param fields The profile fields that changed; never their values, but for the username.
- * @param username
+ * @param count How many sessions ended.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf22Details (
 
-    /* The profile fields that changed; never their values, but for the username. */
-    @SerialName(value = "fields") @Required val fields: kotlin.collections.List<ListAuditLog200ResponseEntriesInnerOneOf22Details.Fields>,
-
-    @SerialName(value = "username") val username: ListAuditLog200ResponseEntriesInnerOneOf22DetailsUsername? = null
+    /* How many sessions ended. */
+    @SerialName(value = "count") @Required val count: kotlin.Int
 
 ) {
 
-    /**
-     * The profile fields that changed; never their values, but for the username.
-     *
-     * Values: displayName,username,language,timeZone,colour,birthday
-     */
-    @Serializable
-    enum class Fields(val value: kotlin.String) {
-        @SerialName(value = "displayName") displayName("displayName"),
-        @SerialName(value = "username") username("username"),
-        @SerialName(value = "language") language("language"),
-        @SerialName(value = "timeZone") timeZone("timeZone"),
-        @SerialName(value = "colour") colour("colour"),
-        @SerialName(value = "birthday") birthday("birthday");
-        override fun toString(): kotlin.String = value.toString()
-    }
 
 }
 

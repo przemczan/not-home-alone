@@ -21,6 +21,18 @@ A young child can't accept one alone.
   SMTP is set, an email. It is single use, expires (7 days by default; 1, 7 or
   30) and can be revoked. The invitee picks a username and display name and
   sets up a sign-in method ([0001](0001-sign-in-methods.md)).
+- **Email.** An admin may give an email (trimmed, lowercased, kept on the
+  invitation) and a language (English or Polish; none means the instance's
+  default). When SMTP is set ([email foundation](../../architecture/decisions/0020-email.md))
+  the invitation is also sent to that address, with the same link, in that
+  language. Without SMTP it stays a link to copy, the email is still kept and
+  the admin is told no mail server is set up. A failed send is shown with its
+  reason and never blocks the invitation. **Send again** issues a new link and
+  the old one stops working, because only the link's hash is stored; it needs
+  SMTP and an open invitation with an email. The address is not matched
+  against members' emails: the invitee picks their own sign-in method. The
+  audit log records each send as `invitation.emailed`, never the address or
+  the link.
 - **Added directly.** For a member without email, an admin creates the
   account, or any Parent does for a Child, and gets a **set-up link**:
   single use, short-lived, handed over in person, where the member sets a

@@ -29,20 +29,16 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The module switched.
+ * A recovery code proved a sign-in, never the code.
  *
- * @param module The module's key, in kebab-case, such as `shopping-list`.
- * @param on Whether the module was switched on or off.
+ * @param remaining How many unused codes the member has left.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf39Details (
 
-    /* The module's key, in kebab-case, such as `shopping-list`. */
-    @SerialName(value = "module") @Required val module: kotlin.String?,
-
-    /* Whether the module was switched on or off. */
-    @SerialName(value = "on") @Required val on: kotlin.Boolean
+    /* How many unused codes the member has left. */
+    @SerialName(value = "remaining") @Required val remaining: kotlin.Int
 
 ) {
 

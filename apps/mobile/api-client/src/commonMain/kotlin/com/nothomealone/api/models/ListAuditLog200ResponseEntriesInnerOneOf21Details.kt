@@ -29,19 +29,38 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * Every session of the member, ended by a Parent or an admin.
+ * The member left or was removed: their private items and files are deleted, and their sessions and sign-in methods ended.
  *
- * @param count How many sessions ended.
+ * @param by `self` when the member deleted their own account, `manager` when a Parent or an admin removed them.
+ * @param sessionsEnded How many sessions of the member ended with it.
+ * @param filesRemoved How many of the member's private files were deleted, their avatar included.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf21Details (
 
-    /* How many sessions ended. */
-    @SerialName(value = "count") @Required val count: kotlin.Int
+    /* `self` when the member deleted their own account, `manager` when a Parent or an admin removed them. */
+    @SerialName(value = "by") @Required val by: ListAuditLog200ResponseEntriesInnerOneOf21Details.By,
+
+    /* How many sessions of the member ended with it. */
+    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Int,
+
+    /* How many of the member's private files were deleted, their avatar included. */
+    @SerialName(value = "filesRemoved") @Required val filesRemoved: kotlin.Int
 
 ) {
 
+    /**
+     * `self` when the member deleted their own account, `manager` when a Parent or an admin removed them.
+     *
+     * Values: self,manager
+     */
+    @Serializable
+    enum class By(val value: kotlin.String) {
+        @SerialName(value = "self") self("self"),
+        @SerialName(value = "manager") manager("manager");
+        override fun toString(): kotlin.String = value
+    }
 
 }
 

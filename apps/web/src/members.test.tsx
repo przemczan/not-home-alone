@@ -84,6 +84,18 @@ const childInvitation: Invitation = {
   createdBy: anna.id,
   createdAt: "2026-12-12T10:00:00.000Z",
   expiresAt: "2026-12-19T10:00:00.000Z",
+  email: null,
+  language: null,
+  emailedAt: null,
+};
+
+/** An invitation emailed to Kasia, in Polish. */
+const emailedInvitation: Invitation = {
+  ...childInvitation,
+  id: "61cf0374-8293-4b12-a354-6f708192a3b4",
+  email: "kasia@example.com",
+  language: "pl",
+  emailedAt: "2026-12-12T10:00:00.000Z",
 };
 
 /** A member just added, with the set-up link they finish their account with. */
@@ -312,7 +324,11 @@ describe("Members", () => {
       "POST /api/v1/invitations": () => {
         invitations = [parentInvitation];
         return Response.json(
-          { invitation: parentInvitation, url: "http://localhost/join#invite-token" },
+          {
+            invitation: parentInvitation,
+            url: "http://localhost/join#invite-token",
+            email: { status: "none" },
+          },
           { status: 201 },
         );
       },
@@ -351,6 +367,176 @@ describe("Members", () => {
     const open = await screen.findByRole("list", { name: "Invitations" });
     expect(within(open).getByText("Joins as a Parent")).toBeVisible();
     expect(screen.queryByText("http://localhost/join#invite-token")).toBeNull();
+  });
+
+  it("emails an invitation in the language chosen, and says it was sent", async () => {
+    const calls = familyApi({
+      "POST /api/v1/invitations": () =>
+        Response.json(
+          {
+            invitation: emailedInvitation,
+            url: "http://localhost/join#kasia-token",
+            email: { status: "sent" },
+          },
+          { status: 201 },
+        ),
+    });
+    const { user } = renderApp("/members?tab=invitations");
+
+    const dialog = await openAddMember(user);
+    const email = within(dialog).getByLabelText(/Their email/);
+    expect(email).toHaveAccessibleDescription("Sent only when a mail server is set up.");
+    const language = within(dialog).getByLabelText("Email language");
+    expect(language).toHaveDisplayValue("The family's language (English)");
+
+    // An address that isn't one is caught before anything is sent.
+    await user.type(email, "kasia");
+    await user.click(within(dialog).getByRole("button", { name: "Create invitation" }));
+    expect(
+      await within(dialog).findByText("Enter an email address, such as name@example.com."),
+    ).toBeVisible();
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+
+    await user.clear(email);
+    await user.type(email, " Kasia@Example.com ");
+    await user.selectOptions(language, "Polski");
+    await user.click(within(dialog).getByRole("button", { name: "Create invitation" }));
+
+    const shown = await screen.findByRole("dialog", { name: "Invitation link" });
+    expect(within(shown).getByText("Sent to kasia@example.com.")).toBeVisible();
+    expect(within(shown).getByRole("textbox", { name: "Invitation link" })).toHaveTextContent(
+      "http://localhost/join#kasia-token",
+    );
+    expect(within(shown).queryByText("The previous link no longer works.")).toBeNull();
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      role: "child",
+      lifetimeInDays: 7,
+      email: "kasia@example.com",
+      language: "pl",
+    });
+  });
+
+  it.each([
+    [{ status: "not-set" }, "No mail server is set up, so copy the link and hand it over."],
+    [
+      { status: "failed", reason: "connection-failed" },
+      "Couldn't reach the mail server, so the email wasn't sent. Copy the link and hand it over.",
+    ],
+    [
+      { status: "failed", reason: "authentication-failed" },
+      "The mail server didn't accept its username or password, so the email wasn't sent. Copy the link and hand it over.",
+    ],
+    [
+      { status: "failed", reason: "rejected" },
+      "The mail server refused the email, so it wasn't sent. Copy the link and hand it over.",
+    ],
+  ])("says when an invitation's email wasn't sent (%o)", async (outcome, message) => {
+    familyApi({
+      "POST /api/v1/invitations": () =>
+        Response.json(
+          {
+            invitation: { ...emailedInvitation, emailedAt: null },
+            url: "http://localhost/join#kasia-token",
+            email: outcome,
+          },
+          { status: 201 },
+        ),
+    });
+    const { user } = renderApp("/members?tab=invitations");
+
+    const dialog = await openAddMember(user);
+    await user.type(within(dialog).getByLabelText(/Their email/), "kasia@example.com");
+    await user.click(within(dialog).getByRole("button", { name: "Create invitation" }));
+
+    const shown = await screen.findByRole("dialog", { name: "Invitation link" });
+    expect(within(shown).getByText(message)).toBeVisible();
+    expect(within(shown).getByRole("textbox", { name: "Invitation link" })).toHaveTextContent(
+      "http://localhost/join#kasia-token",
+    );
+  });
+
+  it("sends an invitation that has no email without one, and says nothing about email", async () => {
+    const calls = familyApi({
+      "POST /api/v1/invitations": () =>
+        Response.json(
+          {
+            invitation: childInvitation,
+            url: "http://localhost/join#invite-token",
+            email: { status: "none" },
+          },
+          { status: 201 },
+        ),
+    });
+    const { user } = renderApp("/members?tab=invitations");
+
+    const dialog = await openAddMember(user);
+    await user.click(within(dialog).getByRole("button", { name: "Create invitation" }));
+
+    const shown = await screen.findByRole("dialog", { name: "Invitation link" });
+    expect(within(shown).queryByText(/Sent to|mail server/)).toBeNull();
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      role: "child",
+      lifetimeInDays: 7,
+    });
+  });
+
+  it("shows whom an invitation was emailed to, and sends it again with a new link", async () => {
+    let invitations = [emailedInvitation, childInvitation];
+    const resent: Invitation = { ...emailedInvitation, emailedAt: "2026-12-14T09:00:00.000Z" };
+    const calls = familyApi({
+      "GET /api/v1/invitations": () => ({ invitations }),
+      [`POST /api/v1/invitations/${emailedInvitation.id}/send-email`]: () => {
+        invitations = [resent, childInvitation];
+        return {
+          invitation: resent,
+          url: "http://localhost/join#new-token",
+          email: { status: "sent" },
+        };
+      },
+    });
+    const { user } = renderApp("/members?tab=invitations");
+
+    const open = await screen.findByRole("list", { name: "Invitations" });
+    const [emailed, linkOnly] = within(open).getAllByRole("listitem");
+    if (emailed === undefined || linkOnly === undefined) throw new Error("two invitations");
+    expect(within(emailed).getByText(/^kasia@example\.com · emailed on /)).toBeVisible();
+    expect(within(linkOnly).queryByRole("button", { name: "Send again" })).toBeNull();
+
+    await user.click(within(emailed).getByRole("button", { name: "Send again" }));
+
+    const shown = await screen.findByRole("dialog", { name: "Invitation link" });
+    expect(within(shown).getByRole("textbox", { name: "Invitation link" })).toHaveTextContent(
+      "http://localhost/join#new-token",
+    );
+    expect(within(shown).getByText("Sent to kasia@example.com.")).toBeVisible();
+    expect(within(shown).getByText("The previous link no longer works.")).toBeVisible();
+    expect(
+      calls.filter(
+        (call) => call.path === `/api/v1/invitations/${emailedInvitation.id}/send-email`,
+      ),
+    ).toHaveLength(1);
+
+    await user.click(within(shown).getByRole("button", { name: "Done" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("says when an invitation can't be sent again", async () => {
+    familyApi({
+      "GET /api/v1/invitations": () => ({ invitations: [emailedInvitation] }),
+      [`POST /api/v1/invitations/${emailedInvitation.id}/send-email`]: () =>
+        problem(problemTypes.emailNotSet, 409),
+    });
+    const { user } = renderApp("/members?tab=invitations");
+
+    const open = await screen.findByRole("list", { name: "Invitations" });
+    await user.click(within(open).getByRole("button", { name: "Send again" }));
+
+    expect(
+      await screen.findByText("No mail server is set up. An admin sets one in Settings › Email."),
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("lets an admin create an account, a Parent or a Child, and shows its set-up link", async () => {

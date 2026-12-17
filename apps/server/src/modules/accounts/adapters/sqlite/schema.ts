@@ -296,6 +296,12 @@ export const invitations = sqliteTable(
       onDelete: "set null",
     }),
     revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+    /** The invitee's address, trimmed and lowercased; null for a link to copy only. */
+    email: text("email"),
+    /** The language of its email; null follows the instance's default language. */
+    language: text("language").$type<Language>(),
+    /** When its email was last sent; null when it never was. */
+    emailedAt: integer("emailed_at", { mode: "timestamp_ms" }),
   },
   (table) => [
     index("invitations_family_created_idx").on(table.familyId, table.createdAt),

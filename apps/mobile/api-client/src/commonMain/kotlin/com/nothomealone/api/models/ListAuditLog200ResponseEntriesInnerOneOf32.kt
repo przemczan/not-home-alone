@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A sso-provider.added entry.
+ * A passkey.renamed entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf32 (
     /**
      * The event's type.
      *
-     * Values: ssoMinusProviderPeriodAdded
+     * Values: passkeyPeriodRenamed
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "sso-provider.added") ssoMinusProviderPeriodAdded("sso-provider.added");
+        @SerialName(value = "passkey.renamed") passkeyPeriodRenamed("passkey.renamed");
         override fun toString(): kotlin.String = value
     }
 

@@ -152,6 +152,7 @@
   <string name="accounts_audit_events_app_sign_in_code_reused">App sign-in code used again</string>
   <string name="accounts_audit_events_invitation_accepted">Invitation accepted</string>
   <string name="accounts_audit_events_invitation_created">Invitation created</string>
+  <string name="accounts_audit_events_invitation_emailed">Invitation emailed</string>
   <string name="accounts_audit_events_invitation_revoked">Invitation revoked</string>
   <string name="accounts_audit_events_member_added">Member added</string>
   <string name="accounts_audit_events_member_admin_marked">Made admin</string>
@@ -336,6 +337,17 @@
     <item quantity="one">%1$d day</item>
     <item quantity="other">%1$d days</item>
   </plurals>
+  <string name="accounts_members_invitations_email">Their email</string>
+  <string name="accounts_members_invitations_email_hint">Sent only when a mail server is set up.</string>
+  <string name="accounts_members_invitations_email_invalid">Enter an email address, such as name@example.com.</string>
+  <string name="accounts_members_invitations_email_optional">(optional)</string>
+  <string name="accounts_members_invitations_emailed">%1$s · emailed on %2$s</string>
+  <string name="accounts_members_invitations_emailing_failed_authentication_failed">The mail server didn't accept its username or password, so the email wasn't sent. Copy the link and hand it over.</string>
+  <string name="accounts_members_invitations_emailing_failed_connection_failed">Couldn't reach the mail server, so the email wasn't sent. Copy the link and hand it over.</string>
+  <string name="accounts_members_invitations_emailing_failed_rejected">The mail server refused the email, so it wasn't sent. Copy the link and hand it over.</string>
+  <string name="accounts_members_invitations_emailing_not_set">No mail server is set up, so copy the link and hand it over.</string>
+  <string name="accounts_members_invitations_emailing_previous_link">The previous link no longer works.</string>
+  <string name="accounts_members_invitations_emailing_sent">Sent to %1$s.</string>
   <string name="accounts_members_invitations_empty">No open invitations</string>
   <string name="accounts_members_invitations_empty_body">An invitation is a link that lets someone join and choose their own username and password.</string>
   <string name="accounts_members_invitations_expires">Expires on %1$s · made by %2$s on %3$s</string>
@@ -343,6 +355,7 @@
   <string name="accounts_members_invitations_forbidden">Only an admin can invite.</string>
   <string name="accounts_members_invitations_intro">Links that let someone join and choose their own username and password. Each works once.</string>
   <string name="accounts_members_invitations_joins_as">Joins as a %1$s</string>
+  <string name="accounts_members_invitations_language">Email language</string>
   <string name="accounts_members_invitations_lifetime">Link works for</string>
   <string name="accounts_members_invitations_link_body">Hand this link to whoever joins as a %1$s. It works once and expires on %2$s.</string>
   <string name="accounts_members_invitations_link_title">Invitation link</string>
@@ -357,6 +370,11 @@
   <string name="accounts_members_invitations_revoke_title">Revoke this invitation?</string>
   <string name="accounts_members_invitations_role">Joins as</string>
   <string name="accounts_members_invitations_role_hint">Never as an admin. An admin can make a Parent one later.</string>
+  <string name="accounts_members_invitations_send_again_action">Send again</string>
+  <string name="accounts_members_invitations_send_again_confirm_needed">Confirm your password to send an invitation again.</string>
+  <string name="accounts_members_invitations_send_again_email_not_set">No mail server is set up. An admin sets one in Settings › Email.</string>
+  <string name="accounts_members_invitations_send_again_gone">That invitation was already used, revoked or expired.</string>
+  <string name="accounts_members_invitations_send_again_no_email">This invitation has no email to send it to.</string>
   <string name="accounts_members_invitations_submit">Create invitation</string>
   <string name="accounts_members_invitations_title">Invitations</string>
   <string name="accounts_members_link_body">Hand this link to %1$s in person. It works once and expires on %2$s.</string>
@@ -1921,6 +1939,12 @@
   <string name="common_theme_dark">Dark</string>
   <string name="common_theme_label">Theme</string>
   <string name="common_theme_light">Light</string>
+  <string name="email_invitation_body_child">%1$s invited you to join the family on NotHomeAlone as a Child. Open the invitation to choose your username and how you sign in.</string>
+  <string name="email_invitation_body_parent">%1$s invited you to join the family on NotHomeAlone as a Parent. Open the invitation to choose your username and how you sign in.</string>
+  <string name="email_invitation_button">Join the family</string>
+  <string name="email_invitation_expires">The invitation works once, until %1$s.</string>
+  <string name="email_invitation_subject">%1$s invited you to join the family on NotHomeAlone</string>
+  <string name="email_invitation_why">An admin of the family sent you this invitation. If you didn't expect it, ignore this email.</string>
   <string name="email_layout_link_fallback">If the button doesn't work, copy this link into your browser:</string>
   <string name="email_layout_sent_from">Sent by NotHomeAlone at %1$s.</string>
   <string name="email_test_body">This is a test email. If you can read it, NotHomeAlone can send email through your mail server.</string>

@@ -14,13 +14,20 @@ import type { ListInvitations } from "../../application/list-invitations.ts";
 import type { LeaveFamily, RemoveMember } from "../../application/remove-member.ts";
 import type { ReplaceOneTimePassword } from "../../application/replace-one-time-password.ts";
 import type { RevokeInvitation } from "../../application/revoke-invitation.ts";
+import type { SendInvitationEmail } from "../../application/send-invitation-email.ts";
 import type { SignedIn } from "../../application/session-starter.ts";
 import type { SignInMethodCounter } from "../../application/sign-in-method-count.ts";
 import type { Member } from "../../domain/member.ts";
 import type { SetAdmin } from "../../application/set-admin.ts";
 import type { SetMemberDisabled } from "../../application/set-member-disabled.ts";
 import type { SetOneTimePassword } from "../../application/set-one-time-password.ts";
-import { invitationBody, memberBody, signedInCaller, type SessionAnswer } from "./bodies.ts";
+import {
+  createdInvitationBody,
+  invitationBody,
+  memberBody,
+  signedInCaller,
+  type SessionAnswer,
+} from "./bodies.ts";
 import { takeWebauthnChallenge } from "./passkeys-handlers.ts";
 import { answeringProblems } from "./problems.ts";
 
@@ -29,6 +36,7 @@ export interface MembersServices {
   readonly createInvitation: CreateInvitation;
   readonly listInvitations: ListInvitations;
   readonly revokeInvitation: RevokeInvitation;
+  readonly sendInvitationEmail: SendInvitationEmail;
   readonly inspectInvitation: InspectInvitation;
   readonly acceptInvitation: AcceptInvitation;
   readonly issueMemberSetupLink: IssueMemberSetupLink;
@@ -63,16 +71,24 @@ export function createMembersHandlers(
 
   return {
     ...handle(invitationsRoutes.createInvitation, ({ body }, context) =>
-      answeringProblems(() => {
-        const created = services.createInvitation.execute(
+      answeringProblems(async () => {
+        const created = await services.createInvitation.execute(
           signedInCaller(context),
           body,
           auditOriginOf(context),
         );
-        return {
-          status: 201,
-          body: { invitation: invitationBody(created.invitation), url: created.url },
-        };
+        return { status: 201, body: createdInvitationBody(created) };
+      }),
+    ),
+
+    ...handle(invitationsRoutes.sendInvitationEmail, ({ params }, context) =>
+      answeringProblems(async () => {
+        const sent = await services.sendInvitationEmail.execute(
+          signedInCaller(context),
+          params.invitationId,
+          auditOriginOf(context),
+        );
+        return { status: 200, body: createdInvitationBody(sent) };
       }),
     ),
 

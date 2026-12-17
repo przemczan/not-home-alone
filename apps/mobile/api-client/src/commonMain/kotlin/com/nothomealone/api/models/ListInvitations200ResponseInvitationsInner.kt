@@ -36,6 +36,9 @@ import kotlinx.serialization.encoding.*
  * @param createdBy The member's id.
  * @param createdAt When the invitation was made.
  * @param expiresAt When the invitation stops working, if not used before.
+ * @param email An email address, such as `family@example.com`.
+ * @param language A UI language, as an ISO 639-1 code.
+ * @param emailedAt When it last signed in; null if never.
  */
 @Serializable
 
@@ -54,7 +57,16 @@ data class ListInvitations200ResponseInvitationsInner (
     @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant,
 
     /* When the invitation stops working, if not used before. */
-    @SerialName(value = "expiresAt") @Required val expiresAt: kotlin.time.Instant
+    @SerialName(value = "expiresAt") @Required val expiresAt: kotlin.time.Instant,
+
+    /* An email address, such as `family@example.com`. */
+    @SerialName(value = "email") @Required val email: kotlin.String?,
+
+    /* A UI language, as an ISO 639-1 code. */
+    @SerialName(value = "language") @Required val language: ListInvitations200ResponseInvitationsInner.Language?,
+
+    /* When it last signed in; null if never. */
+    @SerialName(value = "emailedAt") @Required val emailedAt: kotlin.time.Instant?
 
 ) {
 
@@ -67,6 +79,17 @@ data class ListInvitations200ResponseInvitationsInner (
     enum class Role(val value: kotlin.String) {
         @SerialName(value = "parent") parent("parent"),
         @SerialName(value = "child") child("child");
+        override fun toString(): kotlin.String = value
+    }
+    /**
+     * A UI language, as an ISO 639-1 code.
+     *
+     * Values: pl,en
+     */
+    @Serializable
+    enum class Language(val value: kotlin.String) {
+        @SerialName(value = "pl") pl("pl"),
+        @SerialName(value = "en") en("en");
         override fun toString(): kotlin.String = value
     }
 

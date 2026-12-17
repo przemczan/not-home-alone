@@ -23,7 +23,6 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf17Details
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOfActor
 
 import kotlinx.serialization.*
@@ -31,7 +30,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A member.admin-unmarked entry.
+ * A member.admin-marked entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -41,7 +40,7 @@ import kotlinx.serialization.encoding.*
  * @param ip The client's address, when it came through the API.
  * @param userAgent The client's user agent, at most 512 characters, when it sent one.
  * @param type The event's type.
- * @param details
+ * @param details This event has no details.
  */
 @Serializable
 
@@ -70,7 +69,8 @@ data class ListAuditLog200ResponseEntriesInnerOneOf17 (
     /* The event's type. */
     @SerialName(value = "type") @Required val type: ListAuditLog200ResponseEntriesInnerOneOf17.Type,
 
-    @SerialName(value = "details") @Required val details: ListAuditLog200ResponseEntriesInnerOneOf17Details
+    /* This event has no details. */
+    @SerialName(value = "details") @Required val details: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement?>
 
 ) {
 
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf17 (
     /**
      * The event's type.
      *
-     * Values: memberPeriodAdminMinusUnmarked
+     * Values: memberPeriodAdminMinusMarked
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "member.admin-unmarked") memberPeriodAdminMinusUnmarked("member.admin-unmarked");
+        @SerialName(value = "member.admin-marked") memberPeriodAdminMinusMarked("member.admin-marked");
         override fun toString(): kotlin.String = value
     }
 

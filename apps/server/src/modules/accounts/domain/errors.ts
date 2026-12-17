@@ -61,6 +61,16 @@ export class InvitationNotFound extends AccountsError {
   override readonly name = "InvitationNotFound";
 }
 
+/** The invitation has no email to send it to. */
+export class InvitationHasNoEmail extends AccountsError {
+  override readonly name = "InvitationHasNoEmail";
+}
+
+/** No mail server is set, so nothing can be sent by email. */
+export class EmailNotSet extends AccountsError {
+  override readonly name = "EmailNotSet";
+}
+
 export class UsernameTaken extends AccountsError {
   override readonly name = "UsernameTaken";
 }

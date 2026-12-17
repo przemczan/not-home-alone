@@ -80,6 +80,31 @@ export class SqliteInvitationRepository implements InvitationRepository {
       .run();
     return result.changes === 1;
   }
+
+  renewToken(
+    familyId: string,
+    invitationId: string,
+    tokenHash: Uint8Array,
+    now: Date,
+  ): Invitation | undefined {
+    return this.#db
+      .update(invitations)
+      .set({ tokenHash: Buffer.from(tokenHash) })
+      .where(
+        and(eq(invitations.familyId, familyId), eq(invitations.id, invitationId), ...openAt(now)),
+      )
+      .returning()
+      .get();
+  }
+
+  markEmailed(familyId: string, invitationId: string, now: Date): Invitation | undefined {
+    return this.#db
+      .update(invitations)
+      .set({ emailedAt: now })
+      .where(and(eq(invitations.familyId, familyId), eq(invitations.id, invitationId)))
+      .returning()
+      .get();
+  }
 }
 
 /** The conditions of an invitation still open at `now`, as `isUsable` has them. */

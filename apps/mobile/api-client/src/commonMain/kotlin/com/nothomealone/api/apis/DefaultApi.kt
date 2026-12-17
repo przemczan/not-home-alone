@@ -4438,6 +4438,9 @@ open class DefaultApi : ApiClient {
         @SerialName(value = "invitation.revoked")
         invitationPeriodRevoked("invitation.revoked"),
         
+        @SerialName(value = "invitation.emailed")
+        invitationPeriodEmailed("invitation.emailed"),
+        
         @SerialName(value = "invitation.accepted")
         invitationPeriodAccepted("invitation.accepted"),
         
@@ -6804,6 +6807,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
             "/api/v1/chat/conversations/{conversationId}/typing".replace("{" + "conversationId" + "}", "$conversationId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Sends an open invitation&#39;s email again with a new link: the old link stops working, and the new one is answered, so it can still be copied if sending fails. &#x60;email-not-set&#x60; while no mail server is set, &#x60;invitation-has-no-email&#x60; for one without an email, and &#x60;not-found&#x60; for one that isn&#39;t open. Admins only.
+     * @param invitationId The invitation&#39;s id.
+     * @return CreateInvitation201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun sendInvitationEmail(invitationId: kotlin.String): HttpResponse<CreateInvitation201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/invitations/{invitationId}/send-email".replace("{" + "invitationId" + "}", "$invitationId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

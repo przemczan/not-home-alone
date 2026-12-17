@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A settings.changed entry.
+ * A module.switched entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf40 (
     /**
      * The event's type.
      *
-     * Values: settingsPeriodChanged
+     * Values: modulePeriodSwitched
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "settings.changed") settingsPeriodChanged("settings.changed");
+        @SerialName(value = "module.switched") modulePeriodSwitched("module.switched");
         override fun toString(): kotlin.String = value
     }
 

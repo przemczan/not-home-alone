@@ -23,22 +23,23 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf26DetailsChangesInner
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A one-time password set for the member, never the password.
+ * The member's permissions on modules changed.
  *
- * @param sessionsEnded How many sessions of the member ended with it.
+ * @param changes Each module whose permission changed.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf26Details (
 
-    /* How many sessions of the member ended with it. */
-    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Int
+    /* Each module whose permission changed. */
+    @SerialName(value = "changes") @Required val changes: kotlin.collections.List<ListAuditLog200ResponseEntriesInnerOneOf26DetailsChangesInner>
 
 ) {
 

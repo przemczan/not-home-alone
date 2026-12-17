@@ -16,4 +16,16 @@ export interface InvitationRepository {
    * as when another request used it first.
    */
   markUsed(familyId: string, invitationId: string, memberId: string, now: Date): boolean;
+  /**
+   * Gives the invitation a new token if it is still open at `now`, so its old link stops working;
+   * answers it renewed, or undefined when it isn't open.
+   */
+  renewToken(
+    familyId: string,
+    invitationId: string,
+    tokenHash: Uint8Array,
+    now: Date,
+  ): Invitation | undefined;
+  /** Records that its email was sent at `now`; answers it, or undefined when it is gone. */
+  markEmailed(familyId: string, invitationId: string, now: Date): Invitation | undefined;
 }

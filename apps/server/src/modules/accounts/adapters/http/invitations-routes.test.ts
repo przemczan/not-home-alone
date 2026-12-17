@@ -117,7 +117,11 @@ describe("POST /api/v1/invitations", () => {
       createdBy: admin.member.id,
       createdAt: family.clock.now().toISOString(),
       expiresAt: new Date(family.clock.now().getTime() + 7 * DAY_MS).toISOString(),
+      email: null,
+      language: null,
+      emailedAt: null,
     });
+    expect(created.email).toEqual({ status: "none" });
     expect(lastAuditEntry(family, "invitation.created")).toEqual({
       id: expect.any(String),
       type: "invitation.created",

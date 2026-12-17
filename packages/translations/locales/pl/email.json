@@ -7,5 +7,15 @@
     "subject": "Testowy e-mail z NotHomeAlone",
     "body": "To jest testowy e-mail. Jeśli go czytasz, NotHomeAlone może wysyłać e-maile przez Twój serwer poczty.",
     "why": "Administrator wysłał go z Ustawień › E-mail."
+  },
+  "invitation": {
+    "subject": "{{inviterName}} zaprasza Cię do rodziny w NotHomeAlone",
+    "body": {
+      "parent": "{{inviterName}} zaprasza Cię do rodziny w NotHomeAlone jako Rodzica. Otwórz zaproszenie, aby wybrać nazwę użytkownika i sposób logowania.",
+      "child": "{{inviterName}} zaprasza Cię do rodziny w NotHomeAlone jako Dziecko. Otwórz zaproszenie, aby wybrać nazwę użytkownika i sposób logowania."
+    },
+    "expires": "Zaproszenie działa jeden raz, do {{expiresAt}}.",
+    "button": "Dołącz do rodziny",
+    "why": "To zaproszenie wysłał Ci administrator rodziny. Jeśli się go nie spodziewasz, zignoruj tego e-maila."
   }
 }

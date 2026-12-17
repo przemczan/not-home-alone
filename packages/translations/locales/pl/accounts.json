@@ -200,7 +200,30 @@
       "roleHint": "Nigdy jako administrator. Administrator może później nadać te uprawnienia Rodzicowi.",
       "loading": "Wczytywanie zaproszeń…",
       "expiresNoMaker": "Wygasa {{expiresAt}} · utworzone {{createdAt}}",
-      "emptyBody": "Zaproszenie to link, przez który ktoś dołączy i sam wybierze nazwę użytkownika i hasło."
+      "emptyBody": "Zaproszenie to link, przez który ktoś dołączy i sam wybierze nazwę użytkownika i hasło.",
+      "email": "Adres e-mail osoby",
+      "emailOptional": "(opcjonalnie)",
+      "emailHint": "Zaproszenie zostanie wysłane tylko wtedy, gdy skonfigurowano serwer poczty.",
+      "emailInvalid": "Wpisz adres e-mail, np. imie@example.com.",
+      "language": "Język e-maila",
+      "emailed": "{{email}} · wysłano e-mailem {{emailedAt}}",
+      "emailing": {
+        "sent": "Wysłano na adres {{email}}.",
+        "notSet": "Nie skonfigurowano serwera poczty, więc skopiuj link i przekaż go samodzielnie.",
+        "failed": {
+          "connection-failed": "Nie udało się połączyć z serwerem poczty, więc e-mail nie został wysłany. Skopiuj link i przekaż go samodzielnie.",
+          "authentication-failed": "Serwer poczty nie przyjął nazwy użytkownika lub hasła, więc e-mail nie został wysłany. Skopiuj link i przekaż go samodzielnie.",
+          "rejected": "Serwer poczty odrzucił e-mail, więc nie został wysłany. Skopiuj link i przekaż go samodzielnie."
+        },
+        "previousLink": "Poprzedni link już nie działa."
+      },
+      "sendAgain": {
+        "action": "Wyślij ponownie",
+        "emailNotSet": "Nie skonfigurowano serwera poczty. Administrator może go ustawić w Ustawienia › E-mail.",
+        "noEmail": "To zaproszenie nie ma adresu e-mail, na który można je wysłać.",
+        "gone": "To zaproszenie zostało już użyte, unieważnione albo wygasło.",
+        "confirmNeeded": "Potwierdź hasło, aby ponownie wysłać zaproszenie."
+      }
     },
     "tabs": {
       "members": "Osoby",
@@ -414,6 +437,7 @@
       "invitation": {
         "created": "Utworzono zaproszenie",
         "revoked": "Cofnięto zaproszenie",
+        "emailed": "Wysłano zaproszenie e-mailem",
         "accepted": "Przyjęto zaproszenie"
       },
       "member": {

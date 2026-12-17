@@ -23,40 +23,93 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf1
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf2
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf3
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf4
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf5
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf5After
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf5Before
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
+import kotlinx.serialization.json.*
 
 /**
- * A locked-out admin reset from the server: what was reset, and how many sessions ended. Never the link.
+ * Which settings changed, and their values before and after.
  *
- * @param reset What was reset: the password, and the second factor once the admin has one.
- * @param sessionsEnded How many sessions of the member ended with it.
  */
-@Serializable
+@Serializable(with = ListAuditLog200ResponseEntriesInnerOneOf41Details.ListAuditLog200ResponseEntriesInnerOneOf41DetailsSerializer::class)
+data class ListAuditLog200ResponseEntriesInnerOneOf41Details(var actualInstance: Any? = null) {
 
-data class ListAuditLog200ResponseEntriesInnerOneOf41Details (
+    object ListAuditLog200ResponseEntriesInnerOneOf41DetailsSerializer : KSerializer<ListAuditLog200ResponseEntriesInnerOneOf41Details> {
+        override val descriptor: SerialDescriptor = buildClassSerialDescriptor("ListAuditLog200ResponseEntriesInnerOneOf41Details") {
+            element("type", JsonPrimitive.serializer().descriptor)
+            element("actualInstance", JsonElement.serializer().descriptor)
+        }
 
-    /* What was reset: the password, and the second factor once the admin has one. */
-    @SerialName(value = "reset") @Required val reset: kotlin.collections.List<ListAuditLog200ResponseEntriesInnerOneOf41Details.Reset>,
+        override fun serialize(encoder: Encoder, value: ListAuditLog200ResponseEntriesInnerOneOf41Details) {
+            val jsonEncoder = encoder as? JsonEncoder ?: throw SerializationException("ListAuditLog200ResponseEntriesInnerOneOf41Details can only be serialized with Json")
 
-    /* How many sessions of the member ended with it. */
-    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Int
+            when (val instance = value.actualInstance) {
+                is ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf.serializer(), instance)
+                is ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf1 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf1.serializer(), instance)
+                is ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf2 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf2.serializer(), instance)
+                is ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf3 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf3.serializer(), instance)
+                is ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf4 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf4.serializer(), instance)
+                is ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf5 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf5.serializer(), instance)
+                null -> jsonEncoder.encodeJsonElement(JsonNull)
+                else -> throw SerializationException("Unknown type in actualInstance: ${instance::class}")
+            }
+        }
 
-) {
+        override fun deserialize(decoder: Decoder): ListAuditLog200ResponseEntriesInnerOneOf41Details {
+            val jsonDecoder = decoder as? JsonDecoder ?: throw SerializationException("ListAuditLog200ResponseEntriesInnerOneOf41Details can only be deserialized with Json")
+            val jsonElement = jsonDecoder.decodeJsonElement()
 
-    /**
-     * What was reset: the password, and the second factor once the admin has one.
-     *
-     * Values: password,secondMinusFactor
-     */
-    @Serializable
-    enum class Reset(val value: kotlin.String) {
-        @SerialName(value = "password") password("password"),
-        @SerialName(value = "second-factor") secondMinusFactor("second-factor");
-        override fun toString(): kotlin.String = value.toString()
+            val errorMessages = mutableListOf<String>()
+
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf>(jsonElement)
+                return ListAuditLog200ResponseEntriesInnerOneOf41Details(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf1>(jsonElement)
+                return ListAuditLog200ResponseEntriesInnerOneOf41Details(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf1: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf2>(jsonElement)
+                return ListAuditLog200ResponseEntriesInnerOneOf41Details(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf2: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf3>(jsonElement)
+                return ListAuditLog200ResponseEntriesInnerOneOf41Details(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf3: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf4>(jsonElement)
+                return ListAuditLog200ResponseEntriesInnerOneOf41Details(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf4: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf5>(jsonElement)
+                return ListAuditLog200ResponseEntriesInnerOneOf41Details(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf41DetailsOneOf5: ${e.message}")
+            }
+
+            throw SerializationException("Cannot deserialize ListAuditLog200ResponseEntriesInnerOneOf41Details. Tried: ${errorMessages.joinToString(", ")}")
+        }
     }
-
 }
 

@@ -173,10 +173,12 @@ export {
   createdInvitationSchema,
   DEFAULT_INVITATION_LIFETIME_IN_DAYS,
   invitationLifetimesInDays,
+  invitationEmailSchema,
   invitationSchema,
   invitationsRoutes,
   type CreatedInvitation,
   type Invitation,
+  type InvitationEmail,
   type InvitationLifetimeInDays,
 } from "./invitations.ts";
 export { memberManagementRoutes } from "./member-management.ts";

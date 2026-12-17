@@ -29,16 +29,28 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The member added directly.
+ * The invitation used, and the role the new member joined with.
  *
+ * @param invitationId The invitation's id.
  * @param role A member's role: a Parent or a Child.
+ * @param method How the new member joined; with a password if left out.
+ * @param providerId The SSO provider they joined with.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf15Details (
 
+    /* The invitation's id. */
+    @SerialName(value = "invitationId") @Required val invitationId: kotlin.String,
+
     /* A member's role: a Parent or a Child. */
-    @SerialName(value = "role") @Required val role: ListAuditLog200ResponseEntriesInnerOneOf15Details.Role
+    @SerialName(value = "role") @Required val role: ListAuditLog200ResponseEntriesInnerOneOf15Details.Role,
+
+    /* How the new member joined; with a password if left out. */
+    @SerialName(value = "method") val method: ListAuditLog200ResponseEntriesInnerOneOf15Details.Method? = null,
+
+    /* The SSO provider they joined with. */
+    @SerialName(value = "providerId") val providerId: kotlin.String? = null
 
 ) {
 
@@ -51,6 +63,18 @@ data class ListAuditLog200ResponseEntriesInnerOneOf15Details (
     enum class Role(val value: kotlin.String) {
         @SerialName(value = "parent") parent("parent"),
         @SerialName(value = "child") child("child");
+        override fun toString(): kotlin.String = value
+    }
+    /**
+     * How the new member joined; with a password if left out.
+     *
+     * Values: password,sso,passkey
+     */
+    @Serializable
+    enum class Method(val value: kotlin.String) {
+        @SerialName(value = "password") password("password"),
+        @SerialName(value = "sso") sso("sso"),
+        @SerialName(value = "passkey") passkey("passkey");
         override fun toString(): kotlin.String = value
     }
 

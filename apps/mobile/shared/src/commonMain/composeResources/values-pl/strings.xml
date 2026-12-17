@@ -164,6 +164,7 @@
   <string name="accounts_audit_events_app_sign_in_code_reused">Ponowne użycie kodu logowania do aplikacji</string>
   <string name="accounts_audit_events_invitation_accepted">Przyjęto zaproszenie</string>
   <string name="accounts_audit_events_invitation_created">Utworzono zaproszenie</string>
+  <string name="accounts_audit_events_invitation_emailed">Wysłano zaproszenie e-mailem</string>
   <string name="accounts_audit_events_invitation_revoked">Cofnięto zaproszenie</string>
   <string name="accounts_audit_events_member_added">Dodano członka</string>
   <string name="accounts_audit_events_member_admin_marked">Nadano uprawnienia administratora</string>
@@ -354,6 +355,17 @@
     <item quantity="many">%1$d dni</item>
     <item quantity="other">%1$d dnia</item>
   </plurals>
+  <string name="accounts_members_invitations_email">Adres e-mail osoby</string>
+  <string name="accounts_members_invitations_email_hint">Zaproszenie zostanie wysłane tylko wtedy, gdy skonfigurowano serwer poczty.</string>
+  <string name="accounts_members_invitations_email_invalid">Wpisz adres e-mail, np. imie@example.com.</string>
+  <string name="accounts_members_invitations_email_optional">(opcjonalnie)</string>
+  <string name="accounts_members_invitations_emailed">%1$s · wysłano e-mailem %2$s</string>
+  <string name="accounts_members_invitations_emailing_failed_authentication_failed">Serwer poczty nie przyjął nazwy użytkownika lub hasła, więc e-mail nie został wysłany. Skopiuj link i przekaż go samodzielnie.</string>
+  <string name="accounts_members_invitations_emailing_failed_connection_failed">Nie udało się połączyć z serwerem poczty, więc e-mail nie został wysłany. Skopiuj link i przekaż go samodzielnie.</string>
+  <string name="accounts_members_invitations_emailing_failed_rejected">Serwer poczty odrzucił e-mail, więc nie został wysłany. Skopiuj link i przekaż go samodzielnie.</string>
+  <string name="accounts_members_invitations_emailing_not_set">Nie skonfigurowano serwera poczty, więc skopiuj link i przekaż go samodzielnie.</string>
+  <string name="accounts_members_invitations_emailing_previous_link">Poprzedni link już nie działa.</string>
+  <string name="accounts_members_invitations_emailing_sent">Wysłano na adres %1$s.</string>
   <string name="accounts_members_invitations_empty">Brak otwartych zaproszeń</string>
   <string name="accounts_members_invitations_empty_body">Zaproszenie to link, przez który ktoś dołączy i sam wybierze nazwę użytkownika i hasło.</string>
   <string name="accounts_members_invitations_expires">Wygasa %1$s · utworzone przez: %2$s, %3$s</string>
@@ -361,6 +373,7 @@
   <string name="accounts_members_invitations_forbidden">Tylko administrator może zapraszać.</string>
   <string name="accounts_members_invitations_intro">Linki, przez które ktoś dołączy i sam wybierze nazwę użytkownika i hasło. Każdy działa raz.</string>
   <string name="accounts_members_invitations_joins_as">Dołącza jako %1$s</string>
+  <string name="accounts_members_invitations_language">Język e-maila</string>
   <string name="accounts_members_invitations_lifetime">Link działa przez</string>
   <string name="accounts_members_invitations_link_body">Przekaż ten link osobie, która dołączy jako %1$s. Działa raz i wygasa %2$s.</string>
   <string name="accounts_members_invitations_link_title">Link z zaproszeniem</string>
@@ -375,6 +388,11 @@
   <string name="accounts_members_invitations_revoke_title">Unieważnić to zaproszenie?</string>
   <string name="accounts_members_invitations_role">Dołącza jako</string>
   <string name="accounts_members_invitations_role_hint">Nigdy jako administrator. Administrator może później nadać te uprawnienia Rodzicowi.</string>
+  <string name="accounts_members_invitations_send_again_action">Wyślij ponownie</string>
+  <string name="accounts_members_invitations_send_again_confirm_needed">Potwierdź hasło, aby ponownie wysłać zaproszenie.</string>
+  <string name="accounts_members_invitations_send_again_email_not_set">Nie skonfigurowano serwera poczty. Administrator może go ustawić w Ustawienia › E-mail.</string>
+  <string name="accounts_members_invitations_send_again_gone">To zaproszenie zostało już użyte, unieważnione albo wygasło.</string>
+  <string name="accounts_members_invitations_send_again_no_email">To zaproszenie nie ma adresu e-mail, na który można je wysłać.</string>
   <string name="accounts_members_invitations_submit">Utwórz zaproszenie</string>
   <string name="accounts_members_invitations_title">Zaproszenia</string>
   <string name="accounts_members_link_body">Przekaż ten link osobiście (%1$s). Działa raz i wygasa %2$s.</string>
@@ -2005,6 +2023,12 @@
   <string name="common_theme_dark">Ciemny</string>
   <string name="common_theme_label">Motyw</string>
   <string name="common_theme_light">Jasny</string>
+  <string name="email_invitation_body_child">%1$s zaprasza Cię do rodziny w NotHomeAlone jako Dziecko. Otwórz zaproszenie, aby wybrać nazwę użytkownika i sposób logowania.</string>
+  <string name="email_invitation_body_parent">%1$s zaprasza Cię do rodziny w NotHomeAlone jako Rodzica. Otwórz zaproszenie, aby wybrać nazwę użytkownika i sposób logowania.</string>
+  <string name="email_invitation_button">Dołącz do rodziny</string>
+  <string name="email_invitation_expires">Zaproszenie działa jeden raz, do %1$s.</string>
+  <string name="email_invitation_subject">%1$s zaprasza Cię do rodziny w NotHomeAlone</string>
+  <string name="email_invitation_why">To zaproszenie wysłał Ci administrator rodziny. Jeśli się go nie spodziewasz, zignoruj tego e-maila.</string>
   <string name="email_layout_link_fallback">Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:</string>
   <string name="email_layout_sent_from">Wysłane przez NotHomeAlone z %1$s.</string>
   <string name="email_test_body">To jest testowy e-mail. Jeśli go czytasz, NotHomeAlone może wysyłać e-maile przez Twój serwer poczty.</string>

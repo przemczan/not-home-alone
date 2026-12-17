@@ -29,12 +29,10 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The invitation used, and the role the new member joined with.
+ * The invitation sent by email, or an attempt that failed; never the address or the link.
  *
  * @param invitationId The invitation's id.
- * @param role A member's role: a Parent or a Child.
- * @param method How the new member joined; with a password if left out.
- * @param providerId The SSO provider they joined with.
+ * @param reason Why the mail server didn't take the email, for a failed attempt.
  */
 @Serializable
 
@@ -43,38 +41,21 @@ data class ListAuditLog200ResponseEntriesInnerOneOf14Details (
     /* The invitation's id. */
     @SerialName(value = "invitationId") @Required val invitationId: kotlin.String,
 
-    /* A member's role: a Parent or a Child. */
-    @SerialName(value = "role") @Required val role: ListAuditLog200ResponseEntriesInnerOneOf14Details.Role,
-
-    /* How the new member joined; with a password if left out. */
-    @SerialName(value = "method") val method: ListAuditLog200ResponseEntriesInnerOneOf14Details.Method? = null,
-
-    /* The SSO provider they joined with. */
-    @SerialName(value = "providerId") val providerId: kotlin.String? = null
+    /* Why the mail server didn't take the email, for a failed attempt. */
+    @SerialName(value = "reason") val reason: ListAuditLog200ResponseEntriesInnerOneOf14Details.Reason? = null
 
 ) {
 
     /**
-     * A member's role: a Parent or a Child.
+     * Why the mail server didn't take the email, for a failed attempt.
      *
-     * Values: parent,child
+     * Values: connectionMinusFailed,authenticationMinusFailed,rejected
      */
     @Serializable
-    enum class Role(val value: kotlin.String) {
-        @SerialName(value = "parent") parent("parent"),
-        @SerialName(value = "child") child("child");
-        override fun toString(): kotlin.String = value
-    }
-    /**
-     * How the new member joined; with a password if left out.
-     *
-     * Values: password,sso,passkey
-     */
-    @Serializable
-    enum class Method(val value: kotlin.String) {
-        @SerialName(value = "password") password("password"),
-        @SerialName(value = "sso") sso("sso"),
-        @SerialName(value = "passkey") passkey("passkey");
+    enum class Reason(val value: kotlin.String) {
+        @SerialName(value = "connection-failed") connectionMinusFailed("connection-failed"),
+        @SerialName(value = "authentication-failed") authenticationMinusFailed("authentication-failed"),
+        @SerialName(value = "rejected") rejected("rejected");
         override fun toString(): kotlin.String = value
     }
 

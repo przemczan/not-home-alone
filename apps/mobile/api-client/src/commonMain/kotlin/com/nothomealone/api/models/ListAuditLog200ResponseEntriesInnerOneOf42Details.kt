@@ -29,23 +29,34 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * An admin asked to install a newer release from Settings.
+ * A locked-out admin reset from the server: what was reset, and how many sessions ended. Never the link.
  *
- * @param fromVersion The version running when the update was asked for.
- * @param toVersion The version asked for.
+ * @param reset What was reset: the password, and the second factor once the admin has one.
+ * @param sessionsEnded How many sessions of the member ended with it.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf42Details (
 
-    /* The version running when the update was asked for. */
-    @SerialName(value = "fromVersion") @Required val fromVersion: kotlin.String,
+    /* What was reset: the password, and the second factor once the admin has one. */
+    @SerialName(value = "reset") @Required val reset: kotlin.collections.List<ListAuditLog200ResponseEntriesInnerOneOf42Details.Reset>,
 
-    /* The version asked for. */
-    @SerialName(value = "toVersion") @Required val toVersion: kotlin.String
+    /* How many sessions of the member ended with it. */
+    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Int
 
 ) {
 
+    /**
+     * What was reset: the password, and the second factor once the admin has one.
+     *
+     * Values: password,secondMinusFactor
+     */
+    @Serializable
+    enum class Reset(val value: kotlin.String) {
+        @SerialName(value = "password") password("password"),
+        @SerialName(value = "second-factor") secondMinusFactor("second-factor");
+        override fun toString(): kotlin.String = value.toString()
+    }
 
 }
 

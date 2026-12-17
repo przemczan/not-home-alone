@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A member.profile-changed entry.
+ * A member.sessions-ended entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf22 (
     /**
      * The event's type.
      *
-     * Values: memberPeriodProfileMinusChanged
+     * Values: memberPeriodSessionsMinusEnded
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "member.profile-changed") memberPeriodProfileMinusChanged("member.profile-changed");
+        @SerialName(value = "member.sessions-ended") memberPeriodSessionsMinusEnded("member.sessions-ended");
         override fun toString(): kotlin.String = value
     }
 

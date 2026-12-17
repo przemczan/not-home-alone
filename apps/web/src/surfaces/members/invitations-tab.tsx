@@ -1,4 +1,9 @@
-import { problemTypes, type Invitation, type Member } from "@nothomealone/contracts";
+import {
+  problemTypes,
+  type CreatedInvitation,
+  type Invitation,
+  type Member,
+} from "@nothomealone/contracts";
 import {
   Alert,
   Button,
@@ -13,13 +18,14 @@ import {
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useRevokeInvitation } from "../../api/invitations.ts";
+import { useRevokeInvitation, useSendInvitationEmail } from "../../api/invitations.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useFormatMoment } from "../../shell/format-moment.ts";
+import { InvitationLinkDialog } from "./link-dialog.tsx";
 
 /**
- * Members › Invitations, for an admin: the open invitations, each to revoke, and the way to make
- * one (Add member's "Invite with a link").
+ * Members › Invitations, for an admin: the open invitations, each to revoke or, with an email, to
+ * send again with a new link, and the way to make one (Add member's "Invite with a link").
  */
 export function InvitationsTab({
   invitations,
@@ -85,7 +91,10 @@ function OpenInvitations({
   const { t } = useTranslation("accounts");
   const toast = useToast();
   const revoke = useRevokeInvitation();
+  const sendAgain = useSendInvitationEmail();
   const [revoking, setRevoking] = useState<Invitation | undefined>(undefined);
+  // The new link of an invitation sent again, shown once.
+  const [resent, setResent] = useState<CreatedInvitation | undefined>(undefined);
 
   function close() {
     setRevoking(undefined);
@@ -100,9 +109,24 @@ function OpenInvitations({
           ? t("members.invitations.revoke.gone")
           : t(commonErrorKey(revoke.error), { ns: "common" });
 
+  const sendErrorType = problemTypeOf(sendAgain.error);
+  const sendError =
+    sendAgain.error === null
+      ? undefined
+      : sendErrorType === problemTypes.emailNotSet
+        ? t("members.invitations.sendAgain.emailNotSet")
+        : sendErrorType === problemTypes.invitationHasNoEmail
+          ? t("members.invitations.sendAgain.noEmail")
+          : sendErrorType === problemTypes.recentSignInRequired
+            ? t("members.invitations.sendAgain.confirmNeeded")
+            : sendErrorType === problemTypes.notFound
+              ? t("members.invitations.sendAgain.gone")
+              : t(commonErrorKey(sendAgain.error), { ns: "common" });
+
   return (
     <>
       {revokeError === undefined ? null : <Alert tone="danger">{revokeError}</Alert>}
+      {sendError === undefined ? null : <Alert tone="danger">{sendError}</Alert>}
       <Card padding="none">
         <ul aria-label={t("members.tabs.invitations")} className="m-0 flex list-none flex-col p-0">
           {list.map((invitation) => (
@@ -110,8 +134,14 @@ function OpenInvitations({
               key={invitation.id}
               invitation={invitation}
               maker={members.find((member) => member.id === invitation.createdBy)}
+              sending={sendAgain.isPending && sendAgain.variables === invitation.id}
+              onSendAgain={() => {
+                revoke.reset();
+                sendAgain.mutate(invitation.id, { onSuccess: setResent });
+              }}
               onRevoke={() => {
                 revoke.reset();
+                sendAgain.reset();
                 setRevoking(invitation);
               }}
             />
@@ -148,6 +178,15 @@ function OpenInvitations({
           </>
         }
       />
+      {resent === undefined ? null : (
+        <InvitationLinkDialog
+          created={resent}
+          resent
+          onDone={() => {
+            setResent(undefined);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -155,11 +194,16 @@ function OpenInvitations({
 function InvitationRow({
   invitation,
   maker,
+  sending,
+  onSendAgain,
   onRevoke,
 }: {
   readonly invitation: Invitation;
   /** Who made it, while they are still a member. */
   readonly maker: Member | undefined;
+  /** Whether its email is being sent again now. */
+  readonly sending: boolean;
+  readonly onSendAgain: () => void;
   readonly onRevoke: () => void;
 }) {
   const { t } = useTranslation("accounts");
@@ -185,9 +229,24 @@ function InvitationRow({
             ? t("members.invitations.expiresNoMaker", when)
             : t("members.invitations.expires", { ...when, name: maker.displayName })}
         </span>
+        {invitation.email === null ? null : (
+          <span className="type-body-sm break-words text-subtle-foreground">
+            {invitation.emailedAt === null
+              ? invitation.email
+              : t("members.invitations.emailed", {
+                  email: invitation.email,
+                  emailedAt: formatMoment(invitation.emailedAt),
+                })}
+          </span>
+        )}
       </span>
       {/* On phones under the text, its label lined up with it; from 768px at the row's end. */}
-      <div className="flex flex-none basis-full pl-10 md:basis-auto md:pl-0">
+      <div className="flex flex-none basis-full gap-2 pl-10 md:basis-auto md:pl-0">
+        {invitation.email === null ? null : (
+          <Button variant="ghost" loading={sending} onClick={onSendAgain}>
+            {t("members.invitations.sendAgain.action")}
+          </Button>
+        )}
         <Button variant="danger-ghost" onClick={onRevoke}>
           {t("members.invitations.revoke.action")}
         </Button>

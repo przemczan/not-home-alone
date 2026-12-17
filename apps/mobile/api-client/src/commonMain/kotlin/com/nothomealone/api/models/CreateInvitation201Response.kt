@@ -23,26 +23,30 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListInvitations200ResponseInvitationsInner
+import com.nothomealone.api.models.CreateInvitation201ResponseEmail
+import com.nothomealone.api.models.CreateInvitation201ResponseInvitation
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The invitation made, and its link.
+ * The invitation made, its link, and how sending its email went.
  *
  * @param invitation
  * @param url The invitation's single-use link, to copy and hand over; never shown again.
+ * @param email
  */
 @Serializable
 
 data class CreateInvitation201Response (
 
-    @SerialName(value = "invitation") @Required val invitation: ListInvitations200ResponseInvitationsInner,
+    @SerialName(value = "invitation") @Required val invitation: CreateInvitation201ResponseInvitation,
 
     /* The invitation's single-use link, to copy and hand over; never shown again. */
-    @SerialName(value = "url") @Required val url: kotlin.String
+    @SerialName(value = "url") @Required val url: kotlin.String,
+
+    @SerialName(value = "email") @Required val email: CreateInvitation201ResponseEmail
 
 ) {
 

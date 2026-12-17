@@ -1,6 +1,7 @@
 import {
   DEFAULT_INVITATION_LIFETIME_IN_DAYS,
   displayNameSchema,
+  emailAddressSchema,
   invitationLifetimesInDays,
   problemTypes,
   roles,
@@ -19,10 +20,13 @@ import {
   Input,
   RadioGroup,
   SegmentedControl,
+  Select,
 } from "@nothomealone/design-system";
+import { isLanguage, languages } from "@nothomealone/translations";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useCreateInvitation } from "../../api/invitations.ts";
+import { useInstance } from "../../api/instance.ts";
+import { useCreateInvitation, type NewInvitation } from "../../api/invitations.ts";
 import { useAddMember } from "../../api/members.ts";
 import { actsAsAdmin } from "../../shell/acts-as-admin.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
@@ -143,21 +147,36 @@ interface WayForm<Answer> {
   readonly submit: (onMade: (answer: Answer) => void) => void;
 }
 
+/** The email language select's value for "the family's default", which sends none. */
+const FAMILY_LANGUAGE = "";
+
 function useInviteForm(): WayForm<CreatedInvitation> {
   const { t } = useTranslation("accounts");
   const createInvitation = useCreateInvitation();
+  const instance = useInstance();
   const [role, setRole] = useState<Role>("child");
   const [lifetime, setLifetime] = useState<InvitationLifetimeInDays>(
     DEFAULT_INVITATION_LIFETIME_IN_DAYS,
   );
+  const [email, setEmail] = useState("");
+  const [language, setLanguage] = useState<string>(FAMILY_LANGUAGE);
+  const [checked, setChecked] = useState(false);
+
+  const trimmedEmail = email.trim().toLowerCase();
+  const emailValid = trimmedEmail === "" || emailAddressSchema.safeParse(trimmedEmail).success;
+  const familyLanguage = instance.data?.defaultLanguage;
 
   const error = createInvitation.error;
   const errorType = problemTypeOf(error);
+  const emailError =
+    (checked && !emailValid) || errorType === problemTypes.validationFailed
+      ? t("members.invitations.emailInvalid")
+      : undefined;
   return {
     submitLabel: t("members.invitations.submit"),
     pending: createInvitation.isPending,
     error:
-      error === null
+      error === null || errorType === problemTypes.validationFailed
         ? undefined
         : errorType === problemTypes.forbidden
           ? t("members.invitations.forbidden")
@@ -165,7 +184,15 @@ function useInviteForm(): WayForm<CreatedInvitation> {
             ? t("members.invitations.confirmNeeded")
             : t(commonErrorKey(error), { ns: "common" }),
     submit: (onMade) => {
-      createInvitation.mutate({ role, lifetimeInDays: lifetime }, { onSuccess: onMade });
+      setChecked(true);
+      if (!emailValid) return;
+      const invitation: NewInvitation = {
+        role,
+        lifetimeInDays: lifetime,
+        ...(trimmedEmail === "" ? {} : { email: trimmedEmail }),
+        ...(isLanguage(language) ? { language } : {}),
+      };
+      createInvitation.mutate(invitation, { onSuccess: onMade });
     },
     fields: (
       <FieldGroup legend={t("members.add.groups.invitation")}>
@@ -191,6 +218,47 @@ function useInviteForm(): WayForm<CreatedInvitation> {
             if (choice !== undefined) setLifetime(choice);
           }}
         />
+        <Field
+          label={t("members.invitations.email")}
+          optional={t("members.invitations.emailOptional")}
+          hint={t("members.invitations.emailHint")}
+          width="lg"
+          error={emailError}
+        >
+          <Input
+            type="email"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              // The server's verdict was on the address as it was.
+              if (createInvitation.isError) createInvitation.reset();
+            }}
+          />
+        </Field>
+        <Field label={t("members.invitations.language")} width="md">
+          <Select
+            value={language}
+            onChange={setLanguage}
+            options={[
+              {
+                value: FAMILY_LANGUAGE,
+                label:
+                  familyLanguage === undefined
+                    ? t("profile.language.familyDefault")
+                    : t("profile.language.familyDefaultNamed", {
+                        language: t(`languages.${familyLanguage}`, { ns: "common" }),
+                      }),
+              },
+              ...languages.map((choice) => ({
+                value: choice,
+                label: t(`languages.${choice}`, { ns: "common" }),
+              })),
+            ]}
+          />
+        </Field>
       </FieldGroup>
     ),
   };

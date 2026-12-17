@@ -29,16 +29,16 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The member disabled, which ends every session of theirs.
+ * The member is no longer an admin.
  *
- * @param sessionsEnded How many sessions of the member ended with it.
+ * @param recoveryCodesDeleted The member's sign-in no longer asks for a second step, so their recovery codes were deleted, as for an admin whose only second factor was a passkey.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf18Details (
 
-    /* How many sessions of the member ended with it. */
-    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Int
+    /* The member's sign-in no longer asks for a second step, so their recovery codes were deleted, as for an admin whose only second factor was a passkey. */
+    @SerialName(value = "recoveryCodesDeleted") val recoveryCodesDeleted: kotlin.Boolean? = null
 
 ) {
 

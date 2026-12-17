@@ -201,6 +201,8 @@ export const problemTypes = {
   conversationClosed: "/problems/conversation-closed",
   /** No mail server is set, so email is off; an admin sets one in Settings › Email. Answered with 409. */
   emailNotSet: "/problems/email-not-set",
+  /** The invitation has no email to send it to; its link is copied instead. Answered with 409. */
+  invitationHasNoEmail: "/problems/invitation-has-no-email",
   /**
    * The mail server didn't take the email; `reasons` holds why, one of `emailSendingFailures`.
    * Answered with 502.

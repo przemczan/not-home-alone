@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A update.finished entry.
+ * A update.requested entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf43 (
     /**
      * The event's type.
      *
-     * Values: updatePeriodFinished
+     * Values: updatePeriodRequested
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "update.finished") updatePeriodFinished("update.finished");
+        @SerialName(value = "update.requested") updatePeriodRequested("update.requested");
         override fun toString(): kotlin.String = value
     }
 

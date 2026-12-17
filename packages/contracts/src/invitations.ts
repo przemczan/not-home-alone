@@ -8,7 +8,9 @@ import {
   signedInSessionSchema,
   usernameSchema,
 } from "./accounts.ts";
+import { emailAddressSchema, emailSendingFailures } from "./email-settings.ts";
 import { familyNameValueSchema } from "./family-settings.ts";
+import { languageSchema } from "./platform.ts";
 import { defineRoute, noContent } from "./route.ts";
 
 /** docs/accounts-and-access/decisions/0004-joining.md: how long an invitation lasts, in days. */
@@ -34,10 +36,48 @@ export const invitationSchema = z
       .describe("The admin who made the invitation; null once they are no longer a member."),
     createdAt: z.iso.datetime().describe("When the invitation was made."),
     expiresAt: z.iso.datetime().describe("When the invitation stops working, if not used before."),
+    email: emailAddressSchema
+      .nullable()
+      .describe("The address the invitation is sent to when a mail server is set; null for none."),
+    language: languageSchema
+      .nullable()
+      .describe(
+        "The language its email is written in; null means the instance's default language.",
+      ),
+    emailedAt: z.iso
+      .datetime()
+      .nullable()
+      .describe("When its email was last sent; null when it never was."),
   })
   .describe("An open invitation: unused, unrevoked and unexpired. Its link is shown only once.");
 
 export type Invitation = z.infer<typeof invitationSchema>;
+
+function emailStatus<Status extends string>(status: Status) {
+  return z.literal(status).describe("How sending the invitation's email went.");
+}
+
+/**
+ * How sending an invitation's email went (docs/accounts-and-access/decisions/0004-joining.md): it
+ * has no email, it was sent, no mail server is set, or the mail server didn't take it.
+ */
+export const invitationEmailSchema = z
+  .discriminatedUnion("status", [
+    z.strictObject({ status: emailStatus("none") }).describe("The invitation has no email."),
+    z.strictObject({ status: emailStatus("sent") }).describe("The email was sent."),
+    z
+      .strictObject({ status: emailStatus("not-set") })
+      .describe("No mail server is set, so nothing was sent: the link is to copy."),
+    z
+      .strictObject({
+        status: emailStatus("failed"),
+        reason: z.enum(emailSendingFailures).describe("Why the mail server didn't take the email."),
+      })
+      .describe("The email wasn't sent; the invitation still works by its link."),
+  ])
+  .describe("How sending the invitation's email went.");
+
+export type InvitationEmail = z.infer<typeof invitationEmailSchema>;
 
 export const createdInvitationSchema = z
   .strictObject({
@@ -45,8 +85,9 @@ export const createdInvitationSchema = z
     url: z
       .url()
       .describe("The invitation's single-use link, to copy and hand over; never shown again."),
+    email: invitationEmailSchema,
   })
-  .describe("The invitation made, and its link.");
+  .describe("The invitation made, its link, and how sending its email went.");
 
 export type CreatedInvitation = z.infer<typeof createdInvitationSchema>;
 
@@ -68,10 +109,33 @@ export const invitationsRoutes = {
             .literal(invitationLifetimesInDays)
             .default(DEFAULT_INVITATION_LIFETIME_IN_DAYS)
             .describe("How many days the invitation lasts: 1, 7 or 30; 7 when left out."),
+          email: z
+            .string()
+            .trim()
+            .toLowerCase()
+            .pipe(emailAddressSchema)
+            .optional()
+            .describe(
+              "The invitee's address, which the invitation is sent to when a mail server is set; it is kept either way.",
+            ),
+          language: languageSchema
+            .optional()
+            .describe("The language of its email; the instance's default language when left out."),
         })
         .describe("The invitation to make."),
     },
     responses: { 201: createdInvitationSchema },
+  }),
+  sendInvitationEmail: defineRoute({
+    method: "post",
+    path: "/api/v1/invitations/:invitationId/send-email",
+    operationId: "sendInvitationEmail",
+    description:
+      "Sends an open invitation's email again with a new link: the old link stops working, and the new one is answered, so it can still be copied if sending fails. `email-not-set` while no mail server is set, `invitation-has-no-email` for one without an email, and `not-found` for one that isn't open. Admins only.",
+    access: "admin",
+    recentSignIn: true,
+    request: { params: z.strictObject({ invitationId: invitationIdSchema }) },
+    responses: { 200: createdInvitationSchema },
   }),
   listInvitations: defineRoute({
     method: "get",

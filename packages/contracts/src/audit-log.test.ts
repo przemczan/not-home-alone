@@ -32,6 +32,7 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
     expiresAt: "2026-03-08T09:00:00.000Z",
   },
   "invitation.revoked": { invitationId: "invitation-1" },
+  "invitation.emailed": { invitationId: "invitation-1", reason: "rejected" },
   "invitation.accepted": { invitationId: "invitation-1", role: "child" },
   "member.added": { role: "child" },
   "member.admin-marked": {},

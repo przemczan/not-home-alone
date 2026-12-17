@@ -23,26 +23,36 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf25DetailsChangesInner
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The member's permissions on modules changed.
+ * The member's avatar photo changed.
  *
- * @param changes Each module whose permission changed.
+ * @param change Whether a photo was set or removed.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf25Details (
 
-    /* Each module whose permission changed. */
-    @SerialName(value = "changes") @Required val changes: kotlin.collections.List<ListAuditLog200ResponseEntriesInnerOneOf25DetailsChangesInner>
+    /* Whether a photo was set or removed. */
+    @SerialName(value = "change") @Required val change: ListAuditLog200ResponseEntriesInnerOneOf25Details.Change
 
 ) {
 
+    /**
+     * Whether a photo was set or removed.
+     *
+     * Values: set,removed
+     */
+    @Serializable
+    enum class Change(val value: kotlin.String) {
+        @SerialName(value = "set") set("set"),
+        @SerialName(value = "removed") removed("removed");
+        override fun toString(): kotlin.String = value
+    }
 
 }
 

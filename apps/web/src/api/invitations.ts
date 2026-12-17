@@ -5,6 +5,7 @@ import {
   type Role,
   type SignedInSession,
 } from "@nothomealone/contracts";
+import type { Language } from "@nothomealone/translations";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { callRoute } from "./client.ts";
 import { makePasskey } from "./passkey-ceremony.ts";
@@ -24,6 +25,10 @@ export function useInvitations(enabled = true) {
 export interface NewInvitation {
   readonly role: Role;
   readonly lifetimeInDays: InvitationLifetimeInDays;
+  /** Where its link is emailed, when a mail server is set. */
+  readonly email?: string;
+  /** The language of its email; the instance's default when left out. */
+  readonly language?: Language;
 }
 
 /** Makes an invitation; answers its link, shown only this once. Needs a recent sign-in. */
@@ -43,6 +48,20 @@ export function useRevokeInvitation() {
     mutationFn: (invitationId: string) =>
       callRoute(invitationsRoutes.revokeInvitation, { params: { invitationId } }),
     // Gone either way: revoked now, or used, revoked or expired meanwhile (not-found).
+    onSettled: () => queryClient.invalidateQueries({ queryKey: invitationsQueryKey }),
+  });
+}
+
+/**
+ * Emails an open invitation again with a new link, which the answer holds: the old link stops
+ * working. Needs a recent sign-in.
+ */
+export function useSendInvitationEmail() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: string) =>
+      callRoute(invitationsRoutes.sendInvitationEmail, { params: { invitationId } }),
+    // A new link either way it went, or gone meanwhile (not-found).
     onSettled: () => queryClient.invalidateQueries({ queryKey: invitationsQueryKey }),
   });
 }

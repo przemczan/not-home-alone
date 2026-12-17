@@ -29,12 +29,10 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * An update from Settings ended.
+ * An admin asked to install a newer release from Settings.
  *
  * @param fromVersion The version running when the update was asked for.
  * @param toVersion The version asked for.
- * @param result How the run ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted` and never finished.
- * @param reason Why it didn't succeed, as a reason code; null once it succeeded.
  */
 @Serializable
 
@@ -44,56 +42,10 @@ data class ListAuditLog200ResponseEntriesInnerOneOf43Details (
     @SerialName(value = "fromVersion") @Required val fromVersion: kotlin.String,
 
     /* The version asked for. */
-    @SerialName(value = "toVersion") @Required val toVersion: kotlin.String,
-
-    /* How the run ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted` and never finished. */
-    @SerialName(value = "result") @Required val result: ListAuditLog200ResponseEntriesInnerOneOf43Details.Result,
-
-    /* Why it didn't succeed, as a reason code; null once it succeeded. */
-    @SerialName(value = "reason") @Required val reason: ListAuditLog200ResponseEntriesInnerOneOf43Details.Reason?
+    @SerialName(value = "toVersion") @Required val toVersion: kotlin.String
 
 ) {
 
-    /**
-     * How the run ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted` and never finished.
-     *
-     * Values: succeeded,rolledMinusBack,failed,interrupted
-     */
-    @Serializable
-    enum class Result(val value: kotlin.String) {
-        @SerialName(value = "succeeded") succeeded("succeeded"),
-        @SerialName(value = "rolled-back") rolledMinusBack("rolled-back"),
-        @SerialName(value = "failed") failed("failed"),
-        @SerialName(value = "interrupted") interrupted("interrupted");
-        override fun toString(): kotlin.String = value
-    }
-    /**
-     * Why it didn't succeed, as a reason code; null once it succeeded.
-     *
-     * Values: switchedMinusOff,busy,interrupted,badMinusRequest,downloadMinusMissing,tooMinusLarge,noMinusSpace,noMinusPinnedMinusKeys,badMinusSignature,checksumMinusMismatch,notMinusNewer,wrongMinusArchitecture,unsafeMinusArchive,backupMinusFailed,installMinusFailed,startMinusFailed,unhealthy,rollbackMinusFailed
-     */
-    @Serializable
-    enum class Reason(val value: kotlin.String) {
-        @SerialName(value = "switched-off") switchedMinusOff("switched-off"),
-        @SerialName(value = "busy") busy("busy"),
-        @SerialName(value = "interrupted") interrupted("interrupted"),
-        @SerialName(value = "bad-request") badMinusRequest("bad-request"),
-        @SerialName(value = "download-missing") downloadMinusMissing("download-missing"),
-        @SerialName(value = "too-large") tooMinusLarge("too-large"),
-        @SerialName(value = "no-space") noMinusSpace("no-space"),
-        @SerialName(value = "no-pinned-keys") noMinusPinnedMinusKeys("no-pinned-keys"),
-        @SerialName(value = "bad-signature") badMinusSignature("bad-signature"),
-        @SerialName(value = "checksum-mismatch") checksumMinusMismatch("checksum-mismatch"),
-        @SerialName(value = "not-newer") notMinusNewer("not-newer"),
-        @SerialName(value = "wrong-architecture") wrongMinusArchitecture("wrong-architecture"),
-        @SerialName(value = "unsafe-archive") unsafeMinusArchive("unsafe-archive"),
-        @SerialName(value = "backup-failed") backupMinusFailed("backup-failed"),
-        @SerialName(value = "install-failed") installMinusFailed("install-failed"),
-        @SerialName(value = "start-failed") startMinusFailed("start-failed"),
-        @SerialName(value = "unhealthy") unhealthy("unhealthy"),
-        @SerialName(value = "rollback-failed") rollbackMinusFailed("rollback-failed");
-        override fun toString(): kotlin.String = value
-    }
 
 }
 

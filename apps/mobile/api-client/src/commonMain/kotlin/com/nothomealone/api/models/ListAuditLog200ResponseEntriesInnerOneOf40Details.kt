@@ -23,93 +23,29 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf1
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf2
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf3
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf4
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf5
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf5After
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf5Before
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
-import kotlinx.serialization.json.*
 
 /**
- * Which settings changed, and their values before and after.
+ * The module switched.
  *
+ * @param module The module's key, in kebab-case, such as `shopping-list`.
+ * @param on Whether the module was switched on or off.
  */
-@Serializable(with = ListAuditLog200ResponseEntriesInnerOneOf40Details.ListAuditLog200ResponseEntriesInnerOneOf40DetailsSerializer::class)
-data class ListAuditLog200ResponseEntriesInnerOneOf40Details(var actualInstance: Any? = null) {
+@Serializable
 
-    object ListAuditLog200ResponseEntriesInnerOneOf40DetailsSerializer : KSerializer<ListAuditLog200ResponseEntriesInnerOneOf40Details> {
-        override val descriptor: SerialDescriptor = buildClassSerialDescriptor("ListAuditLog200ResponseEntriesInnerOneOf40Details") {
-            element("type", JsonPrimitive.serializer().descriptor)
-            element("actualInstance", JsonElement.serializer().descriptor)
-        }
+data class ListAuditLog200ResponseEntriesInnerOneOf40Details (
 
-        override fun serialize(encoder: Encoder, value: ListAuditLog200ResponseEntriesInnerOneOf40Details) {
-            val jsonEncoder = encoder as? JsonEncoder ?: throw SerializationException("ListAuditLog200ResponseEntriesInnerOneOf40Details can only be serialized with Json")
+    /* The module's key, in kebab-case, such as `shopping-list`. */
+    @SerialName(value = "module") @Required val module: kotlin.String?,
 
-            when (val instance = value.actualInstance) {
-                is ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf.serializer(), instance)
-                is ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf1 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf1.serializer(), instance)
-                is ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf2 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf2.serializer(), instance)
-                is ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf3 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf3.serializer(), instance)
-                is ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf4 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf4.serializer(), instance)
-                is ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf5 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf5.serializer(), instance)
-                null -> jsonEncoder.encodeJsonElement(JsonNull)
-                else -> throw SerializationException("Unknown type in actualInstance: ${instance::class}")
-            }
-        }
+    /* Whether the module was switched on or off. */
+    @SerialName(value = "on") @Required val on: kotlin.Boolean
 
-        override fun deserialize(decoder: Decoder): ListAuditLog200ResponseEntriesInnerOneOf40Details {
-            val jsonDecoder = decoder as? JsonDecoder ?: throw SerializationException("ListAuditLog200ResponseEntriesInnerOneOf40Details can only be deserialized with Json")
-            val jsonElement = jsonDecoder.decodeJsonElement()
+) {
 
-            val errorMessages = mutableListOf<String>()
 
-            try {
-                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf>(jsonElement)
-                return ListAuditLog200ResponseEntriesInnerOneOf40Details(actualInstance = instance)
-            } catch (e: Exception) {
-                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf: ${e.message}")
-            }
-            try {
-                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf1>(jsonElement)
-                return ListAuditLog200ResponseEntriesInnerOneOf40Details(actualInstance = instance)
-            } catch (e: Exception) {
-                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf1: ${e.message}")
-            }
-            try {
-                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf2>(jsonElement)
-                return ListAuditLog200ResponseEntriesInnerOneOf40Details(actualInstance = instance)
-            } catch (e: Exception) {
-                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf2: ${e.message}")
-            }
-            try {
-                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf3>(jsonElement)
-                return ListAuditLog200ResponseEntriesInnerOneOf40Details(actualInstance = instance)
-            } catch (e: Exception) {
-                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf3: ${e.message}")
-            }
-            try {
-                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf4>(jsonElement)
-                return ListAuditLog200ResponseEntriesInnerOneOf40Details(actualInstance = instance)
-            } catch (e: Exception) {
-                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf4: ${e.message}")
-            }
-            try {
-                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf5>(jsonElement)
-                return ListAuditLog200ResponseEntriesInnerOneOf40Details(actualInstance = instance)
-            } catch (e: Exception) {
-                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf40DetailsOneOf5: ${e.message}")
-            }
-
-            throw SerializationException("Cannot deserialize ListAuditLog200ResponseEntriesInnerOneOf40Details. Tried: ${errorMessages.joinToString(", ")}")
-        }
-    }
 }
 

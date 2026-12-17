@@ -23,7 +23,7 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf29Details
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf30Details
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOfActor
 
 import kotlinx.serialization.*
@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A second-factor.removed entry.
+ * A second-factor.added entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -70,7 +70,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf30 (
     /* The event's type. */
     @SerialName(value = "type") @Required val type: ListAuditLog200ResponseEntriesInnerOneOf30.Type,
 
-    @SerialName(value = "details") @Required val details: ListAuditLog200ResponseEntriesInnerOneOf29Details
+    @SerialName(value = "details") @Required val details: ListAuditLog200ResponseEntriesInnerOneOf30Details
 
 ) {
 
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf30 (
     /**
      * The event's type.
      *
-     * Values: secondMinusFactorPeriodRemoved
+     * Values: secondMinusFactorPeriodAdded
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "second-factor.removed") secondMinusFactorPeriodRemoved("second-factor.removed");
+        @SerialName(value = "second-factor.added") secondMinusFactorPeriodAdded("second-factor.added");
         override fun toString(): kotlin.String = value
     }
 

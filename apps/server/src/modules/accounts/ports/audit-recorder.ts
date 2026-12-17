@@ -1,3 +1,5 @@
+import type { EmailSendingFailure } from "./invitation-mailer.ts";
+
 /** Where a request came from, as the audit log records it. */
 export interface AuditOrigin {
   readonly ip: string | null;
@@ -119,6 +121,14 @@ export type AccountsAuditEvent =
       };
     }
   | { readonly type: "invitation.revoked"; readonly details: { readonly invitationId: string } }
+  | {
+      readonly type: "invitation.emailed";
+      /** The reason only for a failed attempt; never the address or the link. */
+      readonly details: {
+        readonly invitationId: string;
+        readonly reason?: EmailSendingFailure;
+      };
+    }
   | {
       readonly type: "invitation.accepted";
       readonly details: SignInMethodDetails & {

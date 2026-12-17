@@ -29,30 +29,27 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The member's 10 recovery codes were made, never the codes.
+ * An SSO sign-in unlinked from the member.
  *
- * @param reason They came with the member's first second factor, or replaced the old ones.
+ * @param linkId The linked sign-in's id.
+ * @param providerId The SSO provider's id.
+ * @param byManager A Parent or an admin unlinked it, rather than the member themselves.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf37Details (
 
-    /* They came with the member's first second factor, or replaced the old ones. */
-    @SerialName(value = "reason") @Required val reason: ListAuditLog200ResponseEntriesInnerOneOf37Details.Reason
+    /* The linked sign-in's id. */
+    @SerialName(value = "linkId") @Required val linkId: kotlin.String,
+
+    /* The SSO provider's id. */
+    @SerialName(value = "providerId") @Required val providerId: kotlin.String,
+
+    /* A Parent or an admin unlinked it, rather than the member themselves. */
+    @SerialName(value = "byManager") @Required val byManager: kotlin.Boolean
 
 ) {
 
-    /**
-     * They came with the member's first second factor, or replaced the old ones.
-     *
-     * Values: firstMinusSecondMinusFactor,regenerated
-     */
-    @Serializable
-    enum class Reason(val value: kotlin.String) {
-        @SerialName(value = "first-second-factor") firstMinusSecondMinusFactor("first-second-factor"),
-        @SerialName(value = "regenerated") regenerated("regenerated");
-        override fun toString(): kotlin.String = value
-    }
 
 }
 

@@ -29,27 +29,28 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The member's avatar photo changed.
+ * The member's email changed.
  *
- * @param change Whether a photo was set or removed.
+ * @param change Whether the member added, changed or removed their email; never the address.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf24Details (
 
-    /* Whether a photo was set or removed. */
+    /* Whether the member added, changed or removed their email; never the address. */
     @SerialName(value = "change") @Required val change: ListAuditLog200ResponseEntriesInnerOneOf24Details.Change
 
 ) {
 
     /**
-     * Whether a photo was set or removed.
+     * Whether the member added, changed or removed their email; never the address.
      *
-     * Values: set,removed
+     * Values: added,changed,removed
      */
     @Serializable
     enum class Change(val value: kotlin.String) {
-        @SerialName(value = "set") set("set"),
+        @SerialName(value = "added") added("added"),
+        @SerialName(value = "changed") changed("changed"),
         @SerialName(value = "removed") removed("removed");
         override fun toString(): kotlin.String = value
     }

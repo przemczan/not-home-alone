@@ -29,19 +29,30 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A recovery code proved a sign-in, never the code.
+ * The member's 10 recovery codes were made, never the codes.
  *
- * @param remaining How many unused codes the member has left.
+ * @param reason They came with the member's first second factor, or replaced the old ones.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf38Details (
 
-    /* How many unused codes the member has left. */
-    @SerialName(value = "remaining") @Required val remaining: kotlin.Int
+    /* They came with the member's first second factor, or replaced the old ones. */
+    @SerialName(value = "reason") @Required val reason: ListAuditLog200ResponseEntriesInnerOneOf38Details.Reason
 
 ) {
 
+    /**
+     * They came with the member's first second factor, or replaced the old ones.
+     *
+     * Values: firstMinusSecondMinusFactor,regenerated
+     */
+    @Serializable
+    enum class Reason(val value: kotlin.String) {
+        @SerialName(value = "first-second-factor") firstMinusSecondMinusFactor("first-second-factor"),
+        @SerialName(value = "regenerated") regenerated("regenerated");
+        override fun toString(): kotlin.String = value
+    }
 
 }
 

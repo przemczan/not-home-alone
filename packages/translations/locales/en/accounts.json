@@ -198,7 +198,30 @@
       "roleHint": "Never as an admin. An admin can make a Parent one later.",
       "loading": "Loading the invitations…",
       "expiresNoMaker": "Expires on {{expiresAt}} · made on {{createdAt}} (the maker is no longer a member)",
-      "emptyBody": "An invitation is a link that lets someone join and choose their own username and password."
+      "emptyBody": "An invitation is a link that lets someone join and choose their own username and password.",
+      "email": "Their email",
+      "emailOptional": "(optional)",
+      "emailHint": "Sent only when a mail server is set up.",
+      "emailInvalid": "Enter an email address, such as name@example.com.",
+      "language": "Email language",
+      "emailed": "{{email}} · emailed on {{emailedAt}}",
+      "emailing": {
+        "sent": "Sent to {{email}}.",
+        "notSet": "No mail server is set up, so copy the link and hand it over.",
+        "failed": {
+          "connection-failed": "Couldn't reach the mail server, so the email wasn't sent. Copy the link and hand it over.",
+          "authentication-failed": "The mail server didn't accept its username or password, so the email wasn't sent. Copy the link and hand it over.",
+          "rejected": "The mail server refused the email, so it wasn't sent. Copy the link and hand it over."
+        },
+        "previousLink": "The previous link no longer works."
+      },
+      "sendAgain": {
+        "action": "Send again",
+        "emailNotSet": "No mail server is set up. An admin sets one in Settings › Email.",
+        "noEmail": "This invitation has no email to send it to.",
+        "gone": "That invitation was already used, revoked or expired.",
+        "confirmNeeded": "Confirm your password to send an invitation again."
+      }
     },
     "tabs": {
       "members": "Members",
@@ -408,6 +431,7 @@
       "invitation": {
         "created": "Invitation created",
         "revoked": "Invitation revoked",
+        "emailed": "Invitation emailed",
         "accepted": "Invitation accepted"
       },
       "member": {

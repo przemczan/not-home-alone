@@ -33,6 +33,8 @@ import kotlinx.serialization.encoding.*
  *
  * @param role A member's role: a Parent or a Child.
  * @param lifetimeInDays How many days the invitation lasts: 1, 7 or 30; 7 when left out.
+ * @param email The invitee's address, which the invitation is sent to when a mail server is set; it is kept either way.
+ * @param language The language of its email; the instance's default language when left out.
  */
 @Serializable
 
@@ -42,7 +44,13 @@ data class CreateInvitationRequest (
     @SerialName(value = "role") @Required val role: CreateInvitationRequest.Role,
 
     /* How many days the invitation lasts: 1, 7 or 30; 7 when left out. */
-    @SerialName(value = "lifetimeInDays") val lifetimeInDays: kotlin.Int? = null
+    @SerialName(value = "lifetimeInDays") val lifetimeInDays: kotlin.Int? = null,
+
+    /* The invitee's address, which the invitation is sent to when a mail server is set; it is kept either way. */
+    @SerialName(value = "email") val email: kotlin.String? = null,
+
+    /* The language of its email; the instance's default language when left out. */
+    @SerialName(value = "language") val language: CreateInvitationRequest.Language? = null
 
 ) {
 
@@ -55,6 +63,17 @@ data class CreateInvitationRequest (
     enum class Role(val value: kotlin.String) {
         @SerialName(value = "parent") parent("parent"),
         @SerialName(value = "child") child("child");
+        override fun toString(): kotlin.String = value
+    }
+    /**
+     * The language of its email; the instance's default language when left out.
+     *
+     * Values: pl,en
+     */
+    @Serializable
+    enum class Language(val value: kotlin.String) {
+        @SerialName(value = "pl") pl("pl"),
+        @SerialName(value = "en") en("en");
         override fun toString(): kotlin.String = value
     }
 

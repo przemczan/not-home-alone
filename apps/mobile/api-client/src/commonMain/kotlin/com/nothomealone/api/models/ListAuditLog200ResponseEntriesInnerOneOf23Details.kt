@@ -23,36 +23,43 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf23DetailsUsername
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The member's email changed.
+ * The member's profile changed.
  *
- * @param change Whether the member added, changed or removed their email; never the address.
+ * @param fields The profile fields that changed; never their values, but for the username.
+ * @param username
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf23Details (
 
-    /* Whether the member added, changed or removed their email; never the address. */
-    @SerialName(value = "change") @Required val change: ListAuditLog200ResponseEntriesInnerOneOf23Details.Change
+    /* The profile fields that changed; never their values, but for the username. */
+    @SerialName(value = "fields") @Required val fields: kotlin.collections.List<ListAuditLog200ResponseEntriesInnerOneOf23Details.Fields>,
+
+    @SerialName(value = "username") val username: ListAuditLog200ResponseEntriesInnerOneOf23DetailsUsername? = null
 
 ) {
 
     /**
-     * Whether the member added, changed or removed their email; never the address.
+     * The profile fields that changed; never their values, but for the username.
      *
-     * Values: added,changed,removed
+     * Values: displayName,username,language,timeZone,colour,birthday
      */
     @Serializable
-    enum class Change(val value: kotlin.String) {
-        @SerialName(value = "added") added("added"),
-        @SerialName(value = "changed") changed("changed"),
-        @SerialName(value = "removed") removed("removed");
-        override fun toString(): kotlin.String = value
+    enum class Fields(val value: kotlin.String) {
+        @SerialName(value = "displayName") displayName("displayName"),
+        @SerialName(value = "username") username("username"),
+        @SerialName(value = "language") language("language"),
+        @SerialName(value = "timeZone") timeZone("timeZone"),
+        @SerialName(value = "colour") colour("colour"),
+        @SerialName(value = "birthday") birthday("birthday");
+        override fun toString(): kotlin.String = value.toString()
     }
 
 }
