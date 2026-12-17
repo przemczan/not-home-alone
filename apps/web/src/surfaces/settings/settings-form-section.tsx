@@ -53,7 +53,11 @@ export function SettingsFormSection({
         }
       >
         <form id={formId} noValidate onSubmit={submit}>
-          <fieldset disabled={saving} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+          {/* Free text is full width up to form-max (spec.md › Forms), however wide the page. */}
+          <fieldset
+            disabled={saving}
+            className="m-0 flex max-w-form min-w-0 flex-col gap-4 border-0 p-0"
+          >
             {children}
             {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
           </fieldset>

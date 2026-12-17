@@ -23,6 +23,7 @@ light variants.
 - [0013-not-alone-logo.md](decisions/0013-not-alone-logo.md): the "Not alone" logo, a roof over two dots, in light and dark.
 - [0014-comments-and-mentions.md](decisions/0014-comments-and-mentions.md): comments as plain text, @mentions stored as `<@memberId>` tokens, neutral segments in the design system.
 - [0015-redesign-direction.md](decisions/0015-redesign-direction.md): the redesign on shadcn/ui and Radix, tokens renamed to shadcn/ui's names, a solid focus ring, one radius scale, one page layout, one form pattern and Sonner feedback.
+- [0016-one-page-width.md](decisions/0016-one-page-width.md): every web page wide, the narrow column only for a short message page.
 
 ## Logo
 

@@ -17,7 +17,8 @@ export interface PageLayoutProps {
   /** The content: Cards and Sections, 16px apart. */
   children?: React.ReactNode;
   /**
-   * `narrow` (720px) for forms and settings, `wide` (up to `content-max`) for lists and calendars.
+   * `wide` (up to `content-max`) for every page; `narrow` (720px) only for a short message page,
+   * such as an error or "not allowed".
    * @defaultValue "wide"
    */
   width?: "narrow" | "wide";
@@ -36,7 +37,7 @@ export interface PageLayoutProps {
  * and its box is what the PageHeader's title row and tab bar stick within.
  *
  * @example
- * <PageLayout width="narrow" header={<PageHeader title="Profile" />}>
+ * <PageLayout header={<PageHeader title="Profile" />}>
  *   <Card title="Your details">…</Card>
  * </PageLayout>
  */

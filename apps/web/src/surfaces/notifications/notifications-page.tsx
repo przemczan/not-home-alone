@@ -57,7 +57,7 @@ export function NotificationsPage() {
   }
 
   return (
-    <PageLayout width="narrow">
+    <PageLayout>
       <PageHeader
         title={<span id={headingId}>{t("page.title")}</span>}
         actions={

@@ -156,8 +156,10 @@ Every screen uses one layout, and its header never moves
   - Error: an `Alert` saying what failed and what to do, and "Try again".
 - **Components:**
   - `PageLayout` frames every page: its `header` and the content groups,
-    16px apart. `width="narrow"` (`content-narrow`, 720px) for forms and
-    settings, `wide` (`content-max`) for the rest, and `fill` for split views
+    16px apart. `wide` (`content-max`), the default, for every page and
+    its forms ([0016](decisions/0016-one-page-width.md)), `width="narrow"`
+    (`content-narrow`, 720px) only for a short message page such as an
+    error or "not allowed", and `fill` for split views
     such as Chat, full height with no page padding. A page about one thing,
     such as a task, may put its facts in a side column from 1024px:
     `lg:grid-cols-with-aside`, the content beside a `--nha-aside-width`

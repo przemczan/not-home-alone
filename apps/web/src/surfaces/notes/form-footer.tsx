@@ -12,8 +12,6 @@ export interface FormFooterProps {
   readonly form: string;
   /** While saving: the primary shows a spinner. */
   readonly saving: boolean;
-  /** The page's width, as its PageLayout's, so the buttons line up with its column. */
-  readonly width: "narrow" | "wide";
   /**
    * Under 768px the footer takes the bottom bar's place, the route hiding it
    * (`ownFooterOnPhone`), as a new note does; otherwise it sits above the bar.
@@ -33,7 +31,6 @@ export function FormFooter({
   primaryLabel,
   form,
   saving,
-  width,
   replacesBottomBar,
 }: FormFooterProps) {
   return (
@@ -44,13 +41,9 @@ export function FormFooter({
         replacesBottomBar ? "bottom-0 pb-safe md:pb-0" : "bottom-safe-bottom-bar md:bottom-0",
       )}
     >
-      {/* Under 768px the primary takes three fifths of the width, Cancel the rest. */}
-      <div
-        className={cn(
-          "mx-auto grid grid-cols-5 gap-2 py-3 md:flex md:items-center",
-          width === "narrow" ? "max-w-content-narrow" : "max-w-content",
-        )}
-      >
+      {/* Under 768px the primary takes three fifths of the width, Cancel the rest. The page's
+          width, so the buttons line up with its column. */}
+      <div className="mx-auto grid max-w-content grid-cols-5 gap-2 py-3 md:flex md:items-center">
         {status === undefined ? null : (
           <span className="hidden min-w-0 flex-1 items-center gap-2 type-body-sm text-muted-foreground md:flex">
             <span aria-hidden="true" className="size-2 flex-none rounded-full bg-warning" />

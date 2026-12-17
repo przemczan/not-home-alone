@@ -46,7 +46,8 @@ items outside the folded Bought group and has no archived notice.
   changes keep their dismiss button. The archived notice carries Restore for
   a member who may restore it. The texts get shorter under the same keys.
 - **Desktop width:** the list page uses `PageLayout width="narrow"`, so the
-  list reads as one column.
+  list reads as one column. Since replaced: every page is wide
+  ([design system 0016](../../design-system/decisions/0016-one-page-width.md)).
 - **Unchanged:** every action and its permission, the offline rules, the
   web's dialog before clearing and the phone's Undo, the phone's shopping
   mode screen, item rows and item details. No server, contract or API change.

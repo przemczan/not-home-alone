@@ -59,14 +59,11 @@ export function ListPage({ listId }: { readonly listId: string }) {
     );
   }, [gone, listId, navigate, queryClient]);
 
-  if (gone)
-    return (
-      <PageLayout width="narrow" header={<PageHeader back={backLink} title={t("list.title")} />} />
-    );
+  if (gone) return <PageLayout header={<PageHeader back={backLink} title={t("list.title")} />} />;
   // A list kept in the offline copy shows even when reading it again failed.
   if (details.data === undefined) {
     return (
-      <PageLayout width="narrow" header={<PageHeader back={backLink} title={t("list.title")} />}>
+      <PageLayout header={<PageHeader back={backLink} title={t("list.title")} />}>
         <OfflineBanner />
         <ContentCard>
           {!details.isError ? (
@@ -117,7 +114,6 @@ function ListView({
 
   return (
     <PageLayout
-      width="narrow"
       header={
         <ListHeading
           list={list}

@@ -38,7 +38,7 @@ interface AccountLayoutProps {
 export function AccountLayout({ current, intro, children }: AccountLayoutProps) {
   const { t } = useTranslation();
   return (
-    <PageLayout width="narrow">
+    <PageLayout>
       <PageHeader title={t("account.title")} description={intro}>
         <Tabs
           aria-label={t("account.sectionsLabel")}
