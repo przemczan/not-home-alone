@@ -1,46 +1,21 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
+import {
+  actionLines,
+  job as jobOf,
+  nodeScripts,
+  packageImports,
+  PINNED_ACTION,
+  readWorkflow,
+} from "./workflow-text.ts";
 
-const repository = new URL("../../", import.meta.url);
-
-const workflow = await readFile(
-  new URL("../../.github/workflows/release.yml", import.meta.url),
-  "utf8",
-);
+const workflow = await readWorkflow("release.yml");
 
 const releaseConfig: unknown = JSON.parse(
   await readFile(new URL("../../.releaserc.json", import.meta.url), "utf8"),
 );
 
-/** One job's text, from its key to the next job's. */
-function job(name: string): string {
-  const start = workflow.indexOf(`\n  ${name}:\n`);
-  if (start === -1) throw new Error(`The workflow has no job ${name}`);
-  const next = workflow.slice(start + 1).search(/\n {2}[\w-]+:\n/);
-  return next === -1 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
-}
-
-/** The modules a script imports that aren't Node's own, following its relative imports. */
-async function packageImports(script: string, seen = new Set<string>()): Promise<string[]> {
-  const url = new URL(script, repository);
-  if (seen.has(url.href)) return [];
-  seen.add(url.href);
-  const text = await readFile(url, "utf8");
-  const found: string[] = [];
-  // Type-only imports are erased, so they need nothing installed.
-  const statements =
-    /^\s*(?:import|export)\s(?!type\s)[^;]*?\bfrom\s*["']([^"']+)["']|^\s*import\s*["']([^"']+)["']/gm;
-  for (const [, from, bare] of text.matchAll(statements)) {
-    const specifier = from ?? bare ?? "";
-    if (specifier.startsWith("node:")) continue;
-    if (specifier.startsWith(".")) {
-      found.push(...(await packageImports(new URL(specifier, url).href, seen)));
-    } else {
-      found.push(specifier);
-    }
-  }
-  return found;
-}
+const job = (name: string): string => jobOf(workflow, name);
 
 describe("the release workflow", () => {
   it("runs on pushes to main and rc, and by hand", () => {
@@ -84,12 +59,10 @@ describe("the release workflow", () => {
   });
 
   it("pins every action to a commit", () => {
-    const uses = workflow.split("\n").filter((line) => /^\s*-?\s*uses:/.test(line));
+    const uses = actionLines(workflow);
 
     expect(uses.length).toBeGreaterThan(0);
-    for (const line of uses) {
-      expect(line).toMatch(/uses: [\w.-]+\/[\w.-]+(?:\/[\w.-]+)*@[0-9a-f]{40} # v\d/);
-    }
+    for (const line of uses) expect(line).toMatch(PINNED_ACTION);
   });
 
   it("builds, smoke-tests and pushes the image before signing", () => {
@@ -121,6 +94,17 @@ describe("the release workflow", () => {
     expect(upload).toBeGreaterThan(-1);
     expect(tag).toBeGreaterThan(upload);
     expect(isPublic).toBeGreaterThan(tag);
+  });
+
+  it("links the newest app release in the notes before making the release public, and ships no APK", () => {
+    const publish = job("publish");
+    const link = publish.indexOf(
+      'node scripts/release/app-release-link.ts --tag "$TAG" --repository "$GITHUB_REPOSITORY"',
+    );
+
+    expect(link).toBeGreaterThan(-1);
+    expect(publish.indexOf("--draft=false")).toBeGreaterThan(link);
+    expect(workflow).not.toMatch(/\.(apk|aab)\b/);
   });
 
   it("builds the tarballs for semantic-release's version and names the repository in them", () => {
@@ -175,9 +159,7 @@ describe("the release workflow", () => {
     for (const name of ["sign", "publish"]) {
       const text = job(name);
       expect(text).not.toContain("pnpm");
-      const scripts = [...text.matchAll(/node (scripts\/release\/[\w-]+\.ts)/g)].map(
-        ([, script = ""]) => script,
-      );
+      const scripts = nodeScripts(text);
       expect(scripts.length).toBeGreaterThan(0);
       for (const script of scripts) expect(await packageImports(script), script).toEqual([]);
     }

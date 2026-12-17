@@ -21,6 +21,7 @@
     "mobile:build": "node apps/mobile/scripts/gradle.ts assemblePlayDebug assembleFdroidDebug",
     "mobile:screenshots": "node apps/mobile/scripts/gradle.ts recordScreenshots",
     "mobile:api": "node apps/mobile/scripts/gradle.ts generateApiClient",
+    "mobile:bump": "node tools/mobile-release/src/bump.ts",
     "translations:mobile": "pnpm --filter @nothomealone/translations mobile",
     "setup-link": "node apps/server/dist/cli.js setup-link",
     "reset-admin": "node apps/server/dist/cli.js reset-admin",

@@ -43,6 +43,11 @@ Run them from the repository's root.
 
 Inside `apps/mobile`, `./gradlew <task>` works too, with a JDK 21 on hand.
 
+A release starts with `pnpm mobile:bump <version>`, which writes the version
+into `androidApp/build.gradle.kts` and drafts the store changelogs, in a pull
+request into `main`. The rest is in
+[docs/mobile-app/releasing.md](../../docs/mobile-app/releasing.md).
+
 ## Generated files
 
 Three kinds of committed files are generated, and a check fails when one is

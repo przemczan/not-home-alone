@@ -1,0 +1,126 @@
+# 0024: App releases on their own tags, one key, reproducible for F-Droid
+
+The Android app is released by hand as `mobile-v<version>`, apart from the
+server's `v<version>` releases. One release key signs the app for Google
+Play, F-Droid and the APK on GitHub, and F-Droid publishes our signed APK
+once its own build of the same commit matches it byte for byte.
+
+- **Status:** accepted, 2026-12-17, by the user.
+
+## Context
+
+The server is released by semantic-release on every push to `main`, tagged
+`v<version>` and signed with ed25519
+([installation 0013](../../installation/decisions/0013-release-signing.md)).
+Servers find updates through GitHub's `releases/latest`. F-Droid reads
+`versionCode` and `versionName` as literals and finds app releases by the tag
+`mobile-v` ([0011](0011-play-and-fdroid-flavors.md)). F-Droid can publish the
+developer's own signed APK when its build from source matches it apart from
+the signature ([research](../research/f-droid.md)). `main` is protected, and
+changes reach it through pull requests. [0023](0023-sign-in-link-on-the-apps-own-scheme.md)
+removed `apps/mobile/app-links/`, so no `assetlinks.json` names the release
+key any more.
+
+## Decision
+
+- **Two release streams:** the server's `v<version>` and the app's
+  `mobile-v<version>`, with their own versions, workflows and notes. A server
+  release carries no APK; `scripts/release/app-release-link.ts` adds a line to
+  its notes linking to the newest `mobile-v` release. The app's release is
+  made with `--latest=false`, so `releases/latest` stays the newest server
+  release.
+- **The version:** `versionName` and `versionCode` are literals in
+  `apps/mobile/androidApp/build.gradle.kts`, with
+  `versionCode = major × 10000 + minor × 100 + patch` (minor and patch 0–99).
+  `pnpm mobile:bump <version>` writes both, refuses a version that isn't
+  higher, and drafts both languages' store changelogs from the Conventional
+  Commits that touched `apps/mobile`, `packages/contracts` or
+  `packages/translations` since the last `mobile-v` tag.
+- **The bump through a pull request:** the bump lands on `main` as an
+  ordinary reviewed pull request. The release workflow
+  (`.github/workflows/mobile-release.yml`, run by hand) only reads `main`: it
+  checks that `main`'s HEAD holds the version and its changelogs, and tags that
+  commit. It never pushes to `main`, and needs no deploy key or ruleset bypass.
+- **API versions:** the release stops when the app speaks an API version the
+  OpenAPI file at that commit doesn't offer or marks retired, and its notes
+  name the API versions the app speaks.
+- **One key everywhere:** the app is enrolled in Play App Signing with "Use my
+  own key", exporting our release key with Play's PEPK tool. Play, F-Droid and
+  the GitHub APK carry the same certificate, and Play's upload key and its
+  app-signing key are the same key.
+- **The fingerprint in the repository:** the certificate's SHA-256 is pinned
+  in `apps/mobile/signing/release-certificate.txt` and in the F-Droid recipe's
+  `AllowedAPKSigningKeys`; a test keeps them equal. The `sign` job refuses an
+  APK or bundle signed by any other key, or the placeholder of 64 zeros.
+- **Reproducible F-Droid builds with our signature:** the recipe
+  (`apps/mobile/fdroid/`) names our APK in `Binaries` and pins our certificate.
+  Before signing, the workflow builds the F-Droid APK twice, on two runners
+  with no cache and `SOURCE_DATE_EPOCH` from the commit, and stops unless both
+  are identical; `apksigcopier compare` checks that F-Droid can copy our
+  signature onto its own build.
+- **No fallback:** if the builds differ, the release stops, and F-Droid gets
+  nothing until it is fixed. We don't switch to F-Droid signing the app with
+  its own key, or to our own F-Droid repository, on our own.
+- **Signing:** Gradle builds unsigned in CI. The `sign` job, in the
+  `release-signing` environment (`main` only, the maintainer's approval),
+  signs the APK with `apksigner` and the bundle with `jarsigner`, then writes
+  `SHA256SUMS` and signs it with the server releases' ed25519 scheme and keys.
+  The keystore is decoded into the runner's temporary folder and deleted when
+  the step ends.
+- **Play:** the workflow puts the bundle on the internal track.
+  `.github/workflows/mobile-publish-play.yml` moves a release to another track
+  by hand; production only ever gets a draft, published in Play Console.
+- **The offline backup:** the keystore and its passwords are kept offline in
+  two places the user holds, as the ed25519 backup key is. The user publishes
+  under their own Play developer account and F-Droid inclusion request, and
+  holds the key.
+
+## Reasons
+
+- The app and the server change at different paces, and a family updates
+  them apart: a server fix shouldn't make a store release, and an app release
+  shouldn't move what servers install.
+- A version from a pull request keeps `main` protected with no bypass, the
+  changelogs are reviewed before they reach a store, and a release can't race
+  a merge: it builds the commit it checked.
+- One key lets a member move between Play, F-Droid and the GitHub APK without
+  reinstalling, and lets F-Droid publish exactly what we built.
+- F-Droid's reproducible builds with the developer's signature are the only
+  way to keep one key across stores, and checking reproducibility ourselves
+  finds a difference before F-Droid's build server does.
+- The ed25519-signed `SHA256SUMS` gives the APK the same check as a server
+  release, with keys that are already pinned and backed up.
+
+## Alternatives rejected
+
+- **The APK on every server release:** ties the app's version to the server's
+  commits, and a server release would make an app release.
+- **The workflow bumping the version and pushing to `main`:** needs a deploy
+  key or a ruleset bypass, skips review of the changelogs, and races merges.
+- **A versionCode from the run number or the commit count:** F-Droid reads
+  literals, and a code worked out from the version needs no state.
+- **Play's own app-signing key:** F-Droid and the GitHub APK would then carry
+  another certificate, and members couldn't switch store without
+  reinstalling.
+- **F-Droid signing with its own key, or our own F-Droid repository:** two
+  keys again, or a repository to host and keep up; neither is chosen by
+  default when a build isn't reproducible.
+- **An `assetlinks.json` listing the fingerprint:** no longer needed since
+  [0023](0023-sign-in-link-on-the-apps-own-scheme.md).
+
+## Consequences
+
+- Before the first release, the user commits the real certificate SHA-256 to
+  `release-certificate.txt` and the recipe through a pull request; until then
+  the `sign` job refuses every release.
+- Losing the key strands every install outside Play: F-Droid and APK users
+  can't update and would have to uninstall and reinstall an app signed with a
+  new key. Play can upgrade its app-signing key for Play installs only. Hence
+  the offline backup.
+- A rotation needs APK Signature Scheme v3's key lineage, Play's key upgrade,
+  and changes to `release-certificate.txt`, the recipe in fdroiddata, the
+  workflow's one-signer check and the Google Sign-In registration
+  ([releasing.md](../releasing.md#key-rotation)).
+- Anything that makes the F-Droid build depend on the machine, the time or the
+  build cache stops the next release.
+- The runbook is [releasing.md](../releasing.md).

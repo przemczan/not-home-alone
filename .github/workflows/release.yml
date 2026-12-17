@@ -292,6 +292,12 @@ jobs:
       # Tags the digest the verified image-digest.txt names, and fails unless each tag resolves to it.
       - name: Tag the signed image
         run: node scripts/release/container.ts tag --digest-file dist/release/image-digest.txt --version "$VERSION"
+      # The app ships in its own mobile-v releases, never in this one: its notes only link to the newest
+      # (docs/mobile-app/decisions/0024-app-releases.md).
+      - name: Link the newest app release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/app-release-link.ts --tag "$TAG" --repository "$GITHUB_REPOSITORY"
       # semantic-release already marked a release from rc as a prerelease, which never becomes the latest.
       - name: Make the release public
         env:

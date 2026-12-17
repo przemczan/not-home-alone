@@ -1,0 +1,30 @@
+Categories:
+  - Internet
+  - Messaging
+License: AGPL-3.0-only
+AuthorName: NotNullSoft sp. z o.o.
+WebSite: https://notnullsoft.pl
+SourceCode: https://github.com/OWNER/nothomealone
+IssueTracker: https://github.com/OWNER/nothomealone/issues
+Changelog: https://github.com/OWNER/nothomealone/releases
+
+AutoName: NotHomeAlone
+
+RepoType: git
+Repo: https://github.com/OWNER/nothomealone.git
+Binaries: https://github.com/OWNER/nothomealone/releases/download/mobile-v%v/nothomealone-%v.apk
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 100
+    commit: mobile-v0.1.0
+    subdir: apps/mobile/androidApp
+    gradle:
+      - fdroid
+
+AllowedAPKSigningKeys: 0000000000000000000000000000000000000000000000000000000000000000
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^mobile-v
+CurrentVersion: 0.1.0
+CurrentVersionCode: 100

@@ -1,0 +1,17 @@
+NotHomeAlone to aplikacja na Androida do własnego serwera NotHomeAlone Waszej rodziny. Wszystko, co rodzina robi razem, jest w jednym miejscu, na serwerze, który sami prowadzicie.
+
+Ważne: aplikacja potrzebuje serwera NotHomeAlone. Prowadzi go Twoja rodzina albo osoba, która go dla Was skonfigurowała. Przy pierwszym uruchomieniu aplikacja zapyta o adres serwera, potem się zalogujesz. Bez serwera aplikacja nie ma co pokazać.
+
+Co możesz robić
+- Dziś: jeden ekran z tym, co wymaga Twojej uwagi, ze wszystkich części aplikacji.
+- Lista zakupów: listy, które uzupełnia cała rodzina, z trybem zakupów na czas w sklepie. Działa także bez internetu, a zmiany wysyła, gdy znów masz połączenie.
+- Czat: pokoje dla całej rodziny i rozmowy w cztery oczy, ze zdjęciami i plikami oraz przeglądarką do powiększania obrazów.
+- Zadania, Kalendarz, Notatki i Nagrody: obowiązki i kto je robi, wydarzenia i przypomnienia, wspólne notatki i listy kontrolne oraz punkty do wymiany na nagrody. Serwer rodziny pokazuje te części, które włączył.
+- Powiadomienia: powiadomienie push, gdy ktoś do Ciebie napisze lub coś wymaga Twojej uwagi, a po włączeniu także e-mail. Godziny ciszy pozwalają ustalić, kiedy nie przeszkadzać.
+- Profil i ustawienia: zdjęcie, adres e-mail, motyw (jasny lub ciemny), język (polski lub angielski) i lista sesji, w których jesteś zalogowany.
+
+Dane zostają w rodzinie
+- Dane są na serwerze Waszej rodziny, nie u nas.
+- Bez reklam i bez śledzenia. Aplikacja nie ma żadnej analityki.
+- Otwarte oprogramowanie na licencji AGPL.
+- Wersja z F-Droid nie zawiera bibliotek Google. Powiadomienia push dostaje przez UnifiedPush (na przykład z ntfy). Wersja ze Sklepu Google Play może też używać do tego usług Google Play.
