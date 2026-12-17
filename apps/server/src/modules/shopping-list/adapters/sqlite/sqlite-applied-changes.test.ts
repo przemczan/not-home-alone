@@ -4,6 +4,7 @@ import type { Database } from "../../../../platform/database/open.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
+import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import { shoppingListModule } from "../../index.ts";
 import { SqliteAppliedChanges } from "./sqlite-applied-changes.ts";
@@ -113,6 +114,7 @@ describe("the applied changes", () => {
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       instanceOrigin: "http://localhost:3000",
       modules: { isOn: () => true },
+      links: unusedLinks,
       members: {
         find: () => undefined,
         list: () => [],

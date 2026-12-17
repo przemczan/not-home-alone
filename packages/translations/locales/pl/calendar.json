@@ -110,7 +110,8 @@
     "nobody": "Nikogo nie wybrano",
     "removedParticipant": "{{name}} (usunięty)",
     "repeats": "Powtarzanie",
-    "birthYear": "Rok urodzenia"
+    "birthYear": "Rok urodzenia",
+    "moreActions": "Więcej działań"
   },
   "scopes": {
     "this": "To wydarzenie",
@@ -298,5 +299,11 @@
     "loading": "Wczytywanie wydarzeń",
     "slow": "To trwa dłużej niż zwykle.",
     "tryAgain": "Spróbuj ponownie"
+  },
+  "today": {
+    "title": "Dzisiejsze wydarzenia",
+    "none": "Na dziś nic nie zaplanowano",
+    "birthdays": "Urodziny w najbliższych 7 dniach",
+    "showAll": "Pokaż wszystkie urodziny"
   }
 }

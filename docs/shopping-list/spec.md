@@ -37,6 +37,14 @@ ticks off and clears. Open questions are in the [README](README.md#open-question
 - Lists aren't shared with chosen members.
 - A private list shows only for its owner everywhere: Today, search and
   notifications.
+- **Links from other modules** reach a list the member sees, archived ones
+  too, show its name and open `/shopping-list/<id>`
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)).
+- **Send to chat:** a list's ⋯ menu holds "Send to chat", after Pin. It
+  posts a link to the list in a conversation the member picks
+  ([chat](../chat/spec.md#send-to-chat)). It is hidden on a private list,
+  while chat is switched off, and for a member without edit on chat. It needs
+  a connection.
 - When a member is removed, their private lists go and their shared lists
   stay, under their name marked removed
   ([modules 0012](../modules/decisions/0012-removed-member-handler.md)).
@@ -77,6 +85,7 @@ one departure ([0004](decisions/0004-ticking-off-and-clearing.md)):
 |---|---|
 | See shared lists and their items | view |
 | Pin or unpin a list (per member) | view |
+| Send a list to chat (also needs edit on chat) | view |
 | Make, rename, archive or restore a list | edit |
 | Add, edit, tick off or untick an item | edit |
 | Star or unstar a favourite; remove a history entry | edit |
@@ -108,6 +117,19 @@ permissions ([mobile-app design 6](../mobile-app/design/mobile-app.html)).
 - **Shopping mode** shows one list for a phone held in one hand: larger rows,
   no quick add, the screen kept on. Items others add while it is open show
   "New" until opened or ticked, as on the web.
+
+## Today card
+
+The card `to-buy` on the Today screen ([modules](../modules/spec.md#today-cards)):
+
+- Lists that are not archived and have open items, pinned lists first, at most
+  3, then "N more lists".
+- Each row says "N items on <list>" with the names of the first items. The
+  names come from the list's own query, outbox included, so they match the
+  list.
+- **Reads:** only `listShoppingLists` and `getShoppingList`.
+- Kept current by the shopping list's `liveQueries`. It has loading, empty and
+  error states, in English and Polish.
 
 ## Later
 

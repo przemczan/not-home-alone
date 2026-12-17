@@ -68,6 +68,17 @@ export class FileNotUsable extends ChatError {
   }
 }
 
+/**
+ * A link the sender doesn't see as available: an unknown module, one with no link target, one
+ * switched off or that they have none on, or an item gone or private to someone else. The message
+ * isn't posted, and the sender learns no more than they could already see.
+ */
+export class LinkNotAvailable extends ChatError {
+  constructor() {
+    super("The linked item isn't available to you.");
+  }
+}
+
 /** A reaction with an emoji outside the fixed set the app ships with, which the contracts hold. */
 export class UnknownReaction extends ChatError {
   constructor() {

@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.PostChatMessageRequestLink
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -31,22 +32,25 @@ import kotlinx.serialization.encoding.*
 /**
  * The new message.
  *
- * @param text The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files.
+ * @param text The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files or a link.
  * @param fileIds Up to 10 distinct files, by the `Upload-File-Id` of the caller's finished uploads, in the order they show.
  * @param replyToId The message it replies to, in the same conversation and not deleted.
+ * @param link
  */
 @Serializable
 
 data class PostChatMessageRequest (
 
-    /* The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files. */
+    /* The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files or a link. */
     @SerialName(value = "text") val text: kotlin.String? = null,
 
     /* Up to 10 distinct files, by the `Upload-File-Id` of the caller's finished uploads, in the order they show. */
     @SerialName(value = "fileIds") val fileIds: kotlin.collections.List<kotlin.String>? = null,
 
     /* The message it replies to, in the same conversation and not deleted. */
-    @SerialName(value = "replyToId") val replyToId: kotlin.String? = null
+    @SerialName(value = "replyToId") val replyToId: kotlin.String? = null,
+
+    @SerialName(value = "link") val link: PostChatMessageRequestLink? = null
 
 ) {
 

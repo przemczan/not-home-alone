@@ -89,8 +89,10 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
 
 - @mentions, replies, reactions, pins, a typing line, and "Send to chat" from
   other modules ([product 0008](../product/decisions/0008-chat-scope.md)).
-  "Send to chat" comes in a later Task.
-- **Text:** plain text, 1 to 4,000 characters, trimmed.
+  "Send to chat" posts a message with a link to another module's item
+  ([Links](#links)).
+- **Text:** plain text, 1 to 4,000 characters, trimmed. It may be empty when
+  the message has files or a link; a message needs text, files or a link.
 - **Pages:** 50 messages a page, newest first, deleted ones included.
 - **Replies:** a message may answer one other message in the same
   conversation. It shows a quote of it: the author and the first 200
@@ -124,7 +126,9 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
   after the last sign, or until that member's message arrives. It is never
   stored.
 - **Editing:** only by its author, at any time; marked "edited"
-  ([0007](decisions/0007-edit-and-delete.md)).
+  ([0007](decisions/0007-edit-and-delete.md)). It changes the text only, never
+  the files, the link or the message replied to. The text may be cleared only
+  on a message that has files or a link.
 - **Deleting:** shows "Message deleted" and removes its files from the disk at
   once, or once a running snapshot ends
   ([architecture 0017](../architecture/decisions/0017-write-once-storage-port.md)).
@@ -196,7 +200,7 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
   only, with no text.
 - **Edit:** an edit changes the text only, never the files; to remove a file,
   delete the message. The text may be cleared only on a message that has
-  files.
+  files or a link.
 - **Shown inline:** an image's thumbnail and display copy, which the server
   made ([Images](#images)), and a video's poster frame, shown in its player
   until it plays.
@@ -224,9 +228,9 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
   Up to 10 files per message
   ([0003](decisions/0003-file-size-and-free-space-reserve.md)).
 - **Refused when posting** (422 `validation-failed`): `message-empty` (no text
-  and no files), `too-many-files`, `duplicate-file`, and `file-not-usable` (a
-  file that isn't the member's own finished, unexpired, unattached upload).
-  Nothing is posted.
+  and no files or link), `too-many-files`, `duplicate-file`, and
+  `file-not-usable` (a file that isn't the member's own finished, unexpired,
+  unattached upload). Nothing is posted.
 - **No quota** per member or instance. Every upload through the storage port
   is refused (507) while the data volume's free space is under a reserve, 2 GB by
   default. Admins see chat's storage use per member in Settings › Files: the
@@ -286,6 +290,102 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
   image that sharp can't decode or that is over the pixel limit, is shared as
   a plain file with its metadata ([0002](decisions/0002-any-file-type.md)).
 
+## Links
+
+A message may hold one link to an item of another module: a shopping list, a
+note, a task or a calendar event
+([modules 0017](../modules/decisions/0017-links-as-built.md)).
+
+- **Stored** as the module's key and the item's id, never a title or an
+  address, with optional text. A message needs text, files or a link.
+- **Checked when sent:** the link is resolved for the sender, and anything but
+  `available` is refused with 422 `validation-failed` and the reason
+  `link-not-available`. Nothing is posted. That covers an unknown module, a
+  module with no link target (chat included), a module that is switched off,
+  permission none, and an item that is gone or private to someone else. The
+  sender learns nothing they couldn't already see.
+- **Never edited:** only the text can be edited, as with files and the message
+  replied to. Deleting a message clears its link; it answers `link: null`.
+- **Resolved for each reader:** the API never returns the stored link. It
+  returns the caller's `ResolvedLink`: `available` with the title and path,
+  `switched-off`, or `not-available`. It does so on the message, on the quote
+  of the message replied to, on a conversation's `lastMessage` and on pins.
+  Each answer resolves each item once. Chat reaches the platform's
+  `ModulePlatform.links` through its own port and adapter and imports no other
+  module
+  ([modules 0008](../modules/decisions/0008-links-between-modules.md)).
+- **Kept while the module is off:** the link stays stored and shows as
+  switched off. Switched back on, it works again.
+- **Shown:** in a message bubble the link sits above the files and text, as
+  the shared link component. The reply quote, the pin bar, the phone's action
+  sheet and the "Replying to" bar are buttons, so they show one plain line
+  with no link: the title, or the state's label. The pins drawer shows the full
+  link under the pin, outside its button. A link-only message's `lastMessage`
+  has `text: ""`, `fileCount: 0` and the resolved `link`.
+- **Notifications don't change:** a message notification never carries message
+  text, so it never carries the item's title.
+- **Live:** there is no event for links, as they are resolved on read. The web
+  also fetches its messages, pins and conversations again on `module-switched`
+  and `permissions-changed`.
+- **Known limit:** a linked item that is renamed, deleted or made private
+  shows its new state only on chat's next fetch: any chat event, opening the
+  conversation, or reconnecting
+  ([0015](decisions/0015-links-in-messages-as-built.md)).
+- **Posted** by [Send to chat](#send-to-chat) in the other modules.
+
+## Send to chat
+
+A shopping list, a shared note, a task and a calendar event have a "Send to
+chat" action in their ⋯ menu. It posts a message that holds a link to the
+item, in a conversation the member picks.
+
+- **Where it shows:** only while chat is switched on and the member has edit
+  on chat, as posting needs edit. Never on a private item (a private list,
+  note, task or event). Sending also needs view on the item's own module.
+  Each module's spec says where its menu item sits.
+- **The dialog** is shared by the four modules: a dialog from 768px, a bottom
+  sheet on a phone. It previews the item as a link chip and lists only
+  existing conversations where the member can post (`can.post`): the rooms,
+  General first and preselected, then the people (direct messages), named as
+  the chat list names them. It never makes a new direct message.
+- **Text:** optional, trimmed, up to the text limit of a message, with no
+  mention picker. A repeating event's text starts with the opened
+  occurrence's date and time, which the member may change or clear.
+- **Send** posts a message with the link `{ module, itemId }` and the text,
+  or no text when it is empty, as in [Links](#links). The dialog closes and a
+  toast, "Sent to *conversation*", offers "Open chat", which leads to that
+  conversation. The member stays on the item.
+- **Refusals** show in the dialog and post nothing: the link isn't available,
+  the conversation is closed, chat is switched off, or the permission is too
+  low. Any other error shows the common message.
+- **Live:** if chat is switched off, or the member's chat permission drops
+  below edit, while the dialog is open, it says so and Send is disabled, with
+  only Close left. The menu item appears or goes on an open page with no
+  reload.
+- **Offline:** the menu item and Send are disabled, with "Needs a connection".
+  Nothing waits in an outbox.
+- **How it is built:** chat offers the dialog through the web surface's
+  `itemAction` slot. The shell only routes it, and never names chat. It hides
+  the action while chat isn't open to the member, on private items and on
+  chat's own items. The item modules import only the shell's hook, never
+  chat ([modules 0018](../modules/decisions/0018-item-actions-through-the-shell.md),
+  [modules 0008](../modules/decisions/0008-links-between-modules.md),
+  [modules 0016](../modules/decisions/0016-required-modules.md),
+  [architecture 0004](../architecture/decisions/0004-module-layers.md)).
+
+## Today card
+
+The card `unread` on the Today screen ([modules](../modules/spec.md#today-cards)):
+
+- Conversations with unread messages, newest first, at most 5, then "N more",
+  which opens Chat.
+- Each row has the conversation's name, an unread badge and a summary of the
+  last message.
+- **Reads:** only `listConversations`, so the member sees only conversations
+  they are in.
+- Kept current by chat's `liveQueries`. It has loading, empty and error
+  states, in English and Polish.
+
 ## Who may do what
 
 **Role defaults** ([accounts 0017](../accounts-and-access/decisions/0017-role-defaults-per-module.md)): a Parent and a Child both start with edit; an admin changes them per member, and a Parent a Child's.
@@ -314,8 +414,11 @@ Chat's departures from the default edit and delete
 - A member who can't see a conversation gets 404 for its messages' replies,
   reactions and pins too, a Parent or an admin included.
 
-Chat needs no other module: "Send to chat" lives in the other modules and
-hides while chat is off ([modules 0007](../modules/decisions/0007-no-module-dependencies.md)).
+Chat needs no other module: "Send to chat" shows in the other modules only
+while chat is on and the member has edit on chat, and chat imports no other
+module, resolving a link through the platform
+([modules 0007](../modules/decisions/0007-no-module-dependencies.md),
+[Links](#links), [Send to chat](#send-to-chat)).
 
 ## On the phone
 

@@ -53,12 +53,16 @@ platform's ports, and its web surface; it never imports a module's internals.
   - `itemVisibleTo` when the module has private items;
   - a `withdraw` call when an item is deleted or made private
     ([notifications 0004](../notifications/decisions/0004-delivery-as-built.md)).
-- [ ] **Today cards** ([product 0011](../product/decisions/0011-across-modules.md)).
+- [x] **Today cards:** `todayCards`, each `{ key, reads }`
+  ([product 0011](../product/decisions/0011-across-modules.md),
+  [Today cards](#today-cards)).
 - [ ] **Search:** its results in the search across modules
   ([product 0014](../product/decisions/0014-module-contract-needs.md)).
-- [ ] **Link targets:** given a member and an item id, the item's title and
-  address, or nothing if the member can't see it
-  ([0008](decisions/0008-links-between-modules.md)).
+- [ ] **Link target,** when other modules link to its items: one
+  `linkTarget`, which given a member and an item id answers the item's title
+  and path, or nothing if the member can't see it
+  ([0008](decisions/0008-links-between-modules.md),
+  [0017](decisions/0017-links-as-built.md)).
 - [ ] **Settings:** family settings (set by admins) and member settings.
 - [ ] **Part switches**, declared when the module has parts; switching them
   comes later ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)).
@@ -72,6 +76,11 @@ platform's ports, and its web surface; it never imports a module's internals.
 **Web surface (registered under the same key)**
 
 - [ ] Navigation entry, screens, Today card and settings screen.
+- [ ] **Item action,** when it offers an action on other modules' items, such
+  as chat's "Send to chat": one `itemAction` with a label, an icon, the
+  permission it `needs` and the dialog it opens. The shell routes it and never
+  names the module
+  ([0018](decisions/0018-item-actions-through-the-shell.md)).
 
 **Shared packages and data**
 
@@ -123,6 +132,55 @@ platform's ports, and its web surface; it never imports a module's internals.
   transaction, so a secret link it handed out stops at once
   ([0014](decisions/0014-member-change-hooks.md),
   [0015](decisions/0015-secret-link-access.md)).
+
+## Links between modules
+
+From [0008](decisions/0008-links-between-modules.md), as built in
+[0017](decisions/0017-links-as-built.md):
+
+- A stored link holds only the target module's key and the item's id. A
+  module that stores links resolves them through `ModulePlatform.links`,
+  never by importing the other module.
+- A link is resolved for the member on every read, never stored: `available`
+  with the item's title and path, `switched-off`, or `not-available`. The
+  last two carry no title. Switched back on, every link to a module works
+  again.
+- The platform checks, in order: the module has a link target, the module is
+  on, the member's permission isn't none; then it asks the module's
+  `linkTarget`. A path is only ever a path of this app.
+- Shopping list, notes (shared notes only), tasks and calendar (an event or a
+  whole series) are link targets; chat and rewards aren't.
+- The web shows a link with the design system's `ItemLink`: a chip that opens
+  the item, or muted text, "*Module* is switched off" or "Not available".
+
+## Today cards
+
+A module shows a summary of its own on the Today screen
+([product 0011](../product/decisions/0011-across-modules.md)).
+
+- **Server:** the definition's `todayCards` lists `{ key, reads }`. The `key`
+  is kebab-case and unique within the module. `reads` names the module's own
+  routes the card calls. The registry refuses to start when a key is not
+  kebab-case or repeats, or when a `reads` entry is not one of the module's
+  own registered routes, or is not a GET with view access (a `secret-link`
+  GET is refused). A card adds no route.
+- **Web:** the surface's `todayCard` is the card's component. Today shows the
+  cards of the modules that are on and where the member's permission is not
+  none, in navigation order. A module without a card keeps its link card
+  below them. Today imports no module.
+- **Access:** a card reads only its module's own routes, which the route gate
+  already checks. It has no access rule of its own.
+- **Live:** a card stays current through the module's `liveQueries`, with no
+  events of its own
+  ([live updates](../live-updates/spec.md)).
+- **States:** each card has loading, empty and error states, the error with
+  "Try again". It has English and Polish texts.
+
+Each module's card is in its own spec: [calendar](../calendar/spec.md#today-card),
+[tasks](../tasks/spec.md#today-card),
+[shopping list](../shopping-list/spec.md#today-card),
+[chat](../chat/spec.md#today-card). The screen is in the
+[design system](../design-system/spec.md#family-name-screens).
 
 ## Switching a module on or off
 

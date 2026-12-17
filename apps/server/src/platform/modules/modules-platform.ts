@@ -14,6 +14,7 @@ import { auditOriginOf, type RequestContext } from "../http/request-context.ts";
 import { handle, type RouteHandlers } from "../http/routes.ts";
 import type { ModuleDefinition } from "./module-definition.ts";
 import { ModuleRouteGuard } from "./module-guard.ts";
+import { ModuleLinkResolver } from "./module-links.ts";
 import { ModulePermissions } from "./module-permissions.ts";
 import { ModuleRegistry } from "./module-registry.ts";
 import { ModuleRequiresModule, ModuleSwitches } from "./module-switches.ts";
@@ -36,6 +37,8 @@ export interface ModulesPlatform {
   readonly switches: ModuleSwitches;
   readonly permissions: ModulePermissions;
   readonly guard: ModuleRouteGuard;
+  /** Resolves links to the modules' items, as `ModulePlatform.links`. */
+  readonly links: ModuleLinkResolver;
   /** Every module's routes, to register with {@link ModulesPlatform.guard}. */
   readonly routes: readonly RouteDefinition[];
   /** The handlers of every module's routes and of the platform's modules routes. */
@@ -115,6 +118,12 @@ export function createModulesPlatform(dependencies: ModulesPlatformDependencies)
     switches,
     permissions,
     guard: new ModuleRouteGuard(switches, permissions),
+    links: new ModuleLinkResolver({
+      registry,
+      switches,
+      permissions,
+      familyId: dependencies.familyId,
+    }),
     routes: moduleRoutes.map(({ route }) => route),
     handlers,
   };

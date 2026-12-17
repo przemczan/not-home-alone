@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "311675a5-d3d8-4bc1-b7b7-3fdb575ce406",
-  "prevId": "0e47aed6-44db-4aca-83f4-c654559dbed4",
+  "id": "0e47aed6-44db-4aca-83f4-c654559dbed4",
+  "prevId": "8ec48a9e-2fae-48df-8434-236671d74fa7",
   "tables": {
     "audit_log": {
       "name": "audit_log",
@@ -2043,27 +2043,6 @@
         },
         "revoked_at": {
           "name": "revoked_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "language": {
-          "name": "language",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "emailed_at": {
-          "name": "emailed_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -5336,6 +5315,20 @@
         },
         "reply_to_id": {
           "name": "reply_to_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "link_module": {
+          "name": "link_module",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "link_item_id": {
+          "name": "link_item_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

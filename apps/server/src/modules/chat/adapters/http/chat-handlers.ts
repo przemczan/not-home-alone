@@ -8,6 +8,7 @@ import {
   type ChatMessageFile,
   type ChatPin,
   type ChatReadPosition,
+  type ResolvedLink,
 } from "@nothomealone/contracts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
@@ -45,7 +46,8 @@ import type { SendTyping } from "../../application/typing.ts";
 import { conversationCan, messageCan } from "../../domain/conversation-rules.ts";
 import { UnknownReaction } from "../../domain/errors.ts";
 import { fileKindOf } from "../../domain/file-kind.ts";
-import type { FileCopy, MessageFile } from "../../domain/message.ts";
+import type { FileCopy, MessageFile, MessageLink } from "../../domain/message.ts";
+import type { PlatformLinkedItems } from "../links/platform-linked-items.ts";
 import type { ReadPosition } from "../../domain/read-position.ts";
 import type { Members } from "../../ports/members.ts";
 import type { FileStorage } from "../../../../platform/storage/file-storage.ts";
@@ -80,46 +82,59 @@ export type ChatFileBytes = Pick<FileStorage, "getFile" | "openRead">;
 
 /**
  * The module's routes, each answered by its application service; every answer carries the caller's
- * `can` flags, worked out from the same rules the services enforce, and each conversation how far
- * the caller read it.
+ * `can` flags, worked out from the same rules the services enforce, each conversation how far the
+ * caller read it, and each link as the caller sees it now (docs/chat/spec.md#links).
  */
 export function chatRouteHandlers(
   services: ChatServices,
   members: Members,
   readings: ConversationReadings,
+  linkedItems: LinkResolver,
   fileBytes: ChatFileBytes,
 ): ModuleRoute[] {
   const actor = (context: RequestContext): Actor => actorOf(callerOf(context), members);
-  const bodyOf: ConversationBodyOf = (caller, seen) =>
-    conversationBodyWith(caller, seen, readings.of(caller.memberId, seen.conversation));
+  const linksOf: LinksOf = (caller) => resolvedLinksFor(linkedItems, caller);
+  const bodyOf: ConversationBodyOf = (caller, seen, links = linksOf(caller)) =>
+    conversationBodyWith(caller, seen, readings.of(caller.memberId, seen.conversation), links);
   return [
-    ...conversationRoutes(services, actor, bodyOf),
+    ...conversationRoutes(services, actor, bodyOf, linksOf),
     ...membershipRoutes(services, actor, bodyOf),
-    ...messageRoutes(services, actor),
-    ...reactionAndPinRoutes(services, actor),
+    ...messageRoutes(services, actor, linksOf),
+    ...reactionAndPinRoutes(services, actor, linksOf),
     ...readingRoutes(services, actor),
     ...fileRoutes(services, actor, fileBytes),
   ];
 }
 
 type ActorOf = (context: RequestContext) => Actor;
-type ConversationBodyOf = (actor: Actor, seen: SeenConversation) => ChatConversation;
+/** A stored link as the caller sees it now; null for none. */
+type LinkOf = (link: MessageLink | null) => ResolvedLink | null;
+type LinkResolver = Pick<PlatformLinkedItems, "resolve">;
+/** The links one answer shows the caller, each item resolved once however often it shows. */
+type LinksOf = (caller: Actor) => LinkOf;
+type ConversationBodyOf = (
+  actor: Actor,
+  seen: SeenConversation,
+  links?: LinkOf,
+) => ChatConversation;
 
 function conversationRoutes(
   services: ChatServices,
   actor: ActorOf,
   bodyOf: ConversationBodyOf,
+  linksOf: LinksOf,
 ): ModuleRoute[] {
   return [
     moduleRoute(chatRoutes.listConversations, async (_input, context) =>
       answeringProblems(() => {
         const caller = actor(context);
+        const links = linksOf(caller);
         return {
           status: 200,
           body: {
             conversations: services.listConversations
               .execute(caller)
-              .map((seen) => bodyOf(caller, seen)),
+              .map((seen) => bodyOf(caller, seen, links)),
           },
         };
       }),
@@ -209,16 +224,19 @@ function membershipRoutes(
   ];
 }
 
-function messageRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
+function messageRoutes(services: ChatServices, actor: ActorOf, linksOf: LinksOf): ModuleRoute[] {
   return [
     moduleRoute(chatRoutes.listMessages, async ({ params, query }, context) =>
       answeringProblems(() => {
         const caller = actor(context);
         const page = services.listMessages.execute(caller, params.conversationId, query.cursor);
+        const links = linksOf(caller);
         return {
           status: 200,
           body: {
-            messages: page.messages.map((message) => messageBody(caller, page.seen, message)),
+            messages: page.messages.map((message) =>
+              messageBody(caller, page.seen, message, links),
+            ),
             nextCursor: page.nextCursor,
           },
         };
@@ -231,11 +249,11 @@ function messageRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
         const posted = await services.postMessage.execute(
           caller,
           params.conversationId,
-          { text, fileIds: body.fileIds ?? [] },
+          { text, fileIds: body.fileIds ?? [], link: body.link },
           mentionedMemberIds(text),
           body.replyToId,
         );
-        return { status: 201, body: seenMessageBody(caller, posted) };
+        return { status: 201, body: seenMessageBody(caller, posted, linksOf(caller)) };
       }),
     ),
     moduleRoute(chatRoutes.editMessage, async ({ params, body }, context) =>
@@ -251,6 +269,7 @@ function messageRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
               body.text,
               mentionedMemberIds(body.text),
             ),
+            linksOf(caller),
           ),
         };
       }),
@@ -264,7 +283,11 @@ function messageRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
   ];
 }
 
-function reactionAndPinRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
+function reactionAndPinRoutes(
+  services: ChatServices,
+  actor: ActorOf,
+  linksOf: LinksOf,
+): ModuleRoute[] {
   return [
     // The router hands the emoji over decoded from the path, as the contract asks it encoded.
     moduleRoute(chatRoutes.addReaction, async ({ params }, context) =>
@@ -299,9 +322,10 @@ function reactionAndPinRoutes(services: ChatServices, actor: ActorOf): ModuleRou
       answeringProblems(() => {
         const caller = actor(context);
         const { seen, messages } = services.listPins.execute(caller, params.conversationId);
+        const links = linksOf(caller);
         return {
           status: 200,
-          body: { pins: messages.map((message) => pinBody(caller, seen, message)) },
+          body: { pins: messages.map((message) => pinBody(caller, seen, message, links)) },
         };
       }),
     ),
@@ -427,6 +451,7 @@ function conversationBodyWith(
   actor: Actor,
   seen: SeenConversation,
   reading: ConversationReading,
+  links: LinkOf,
 ): ChatConversation {
   const { conversation, closed } = seen;
   return {
@@ -441,6 +466,7 @@ function conversationBodyWith(
         ? null
         : {
             ...conversation.lastMessage,
+            link: links(conversation.lastMessage.link),
             createdAt: conversation.lastMessage.createdAt.toISOString(),
           },
     memberIds: [...conversation.memberIds],
@@ -461,17 +487,24 @@ function readPositionBody(position: ReadPosition): ChatReadPosition {
   };
 }
 
-function messageBody(actor: Actor, seen: SeenConversation, message: ShownMessage): ChatMessage {
+function messageBody(
+  actor: Actor,
+  seen: SeenConversation,
+  message: ShownMessage,
+  links: LinkOf,
+): ChatMessage {
   return {
     id: message.id,
     conversationId: message.conversationId,
     authorId: message.authorId,
     text: message.text,
     files: message.files.map(fileBody),
+    link: links(message.link),
     createdAt: message.createdAt.toISOString(),
     editedAt: message.editedAt?.toISOString() ?? null,
     deletedAt: message.deletedAt?.toISOString() ?? null,
-    replyTo: message.replyTo === null ? null : { ...message.replyTo },
+    replyTo:
+      message.replyTo === null ? null : { ...message.replyTo, link: links(message.replyTo.link) },
     mentionIds: [...message.mentionIds],
     reactions: message.reactions.map(({ emoji, memberIds }) => ({
       emoji,
@@ -500,15 +533,42 @@ function fileBody(file: MessageFile): ChatMessageFile {
   };
 }
 
-function seenMessageBody(actor: Actor, { seen, message }: ShownSeenMessage): ChatMessage {
-  return messageBody(actor, seen, message);
+function seenMessageBody(
+  actor: Actor,
+  { seen, message }: ShownSeenMessage,
+  links: LinkOf,
+): ChatMessage {
+  return messageBody(actor, seen, message, links);
 }
 
-function pinBody(actor: Actor, seen: SeenConversation, message: ShownMessage): ChatPin {
+function pinBody(
+  actor: Actor,
+  seen: SeenConversation,
+  message: ShownMessage,
+  links: LinkOf,
+): ChatPin {
   if (message.pinned === null) throw new Error("A pinned message has its pin");
   return {
-    message: messageBody(actor, seen, message),
+    message: messageBody(actor, seen, message, links),
     pinnedBy: message.pinned.by,
     pinnedAt: message.pinned.at.toISOString(),
+  };
+}
+
+/**
+ * The caller's resolutions of the links one answer shows, each item resolved once: never the
+ * stored module key and item id, which another reader may see differently.
+ */
+function resolvedLinksFor(linkedItems: LinkResolver, caller: Actor): LinkOf {
+  const resolved = new Map<string, ResolvedLink>();
+  return (link) => {
+    if (link === null) return null;
+    const key = `${link.module}:${link.itemId}`;
+    let answer = resolved.get(key);
+    if (answer === undefined) {
+      answer = linkedItems.resolve(caller, link);
+      resolved.set(key, answer);
+    }
+    return answer;
   };
 }

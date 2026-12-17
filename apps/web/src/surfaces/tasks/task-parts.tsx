@@ -2,6 +2,7 @@ import { problemTypes, type Task, type TaskRepeat } from "@nothomealone/contract
 import { Avatar, Badge, Icon } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
@@ -206,17 +207,30 @@ export function BackLink() {
   return <ShellBackLink to={tasksPath} label={t("task.backToTasks")} />;
 }
 
+const MINUTE_MS = 60_000;
+
 /**
- * Today in the family's time zone, which the list groups the tasks by and the rows read their due
- * dates against; the device's until the session loads.
+ * Today in the family's time zone, which the list groups the tasks by, the rows read their due
+ * dates against and Today's card picks its tasks by; the device's until the session loads. It is
+ * read again every minute, so a screen left open moves on to the next day at the family's
+ * midnight, and the pages and the card never disagree about which day it is.
  */
 export function useFamilyToday(): string {
   const session = useSession();
-  return todayIn(session.data?.signedIn === true ? session.data.family.timeZone : undefined);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(new Date());
+    }, MINUTE_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, []);
+  return todayIn(session.data?.signedIn === true ? session.data.family.timeZone : undefined, now);
 }
 
 /** A day short, "Thu, Dec 17", with its year only when it isn't this year's. */
-function shortDay(day: string, today: string, language: string): string {
+export function shortDay(day: string, today: string, language: string): string {
   const sameYear = day.slice(0, 4) === today.slice(0, 4);
   return new Intl.DateTimeFormat(language, {
     weekday: "short",
@@ -227,7 +241,7 @@ function shortDay(day: string, today: string, language: string): string {
 }
 
 /** A `HH:MM` wall-clock time as the language writes it. */
-function shortTime(day: string, time: string, language: string): string {
+export function shortTime(day: string, time: string, language: string): string {
   const [hours = 0, minutes = 0] = time.split(":").map(Number);
   const at = localDate(day);
   at.setHours(hours, minutes);

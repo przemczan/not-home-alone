@@ -31,13 +31,13 @@ import kotlinx.serialization.encoding.*
 /**
  * The message's new text.
  *
- * @param text The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files.
+ * @param text The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files or a link.
  */
 @Serializable
 
 data class EditChatMessageRequest (
 
-    /* The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files. */
+    /* The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files or a link. */
     @SerialName(value = "text") @Required val text: kotlin.String
 
 ) {

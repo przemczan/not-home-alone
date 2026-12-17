@@ -15,6 +15,7 @@ import { NewTaskPage } from "./new-task-page.tsx";
 import { ReminderSettingSection } from "./reminder-setting-section.tsx";
 import { TaskPage } from "./task-page.tsx";
 import { TasksPage } from "./tasks-page.tsx";
+import { TasksTodayCard } from "./today-card.tsx";
 
 /** The events of comments, which change no view nor the task itself. */
 const otherEvents = [commentAddedEvent, commentDeletedEvent] as const;
@@ -105,6 +106,7 @@ export const tasksSurface: WebSurface = {
     }
     return [tasksRoute, newTaskRoute, pointsRoute, rewardsRoute, taskRoute];
   },
+  todayCard: TasksTodayCard,
   notificationSettings: ReminderSettingSection,
   liveQueries: {
     ...Object.fromEntries(

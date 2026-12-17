@@ -1,6 +1,7 @@
 import { TASKS_MODULE_KEY } from "@nothomealone/contracts";
 import type { ModuleMembers, ModulePlatform } from "../../../../platform/modules/index.ts";
 import type { TaskComment } from "../../domain/comment.ts";
+import { taskPath } from "../../domain/task-path.ts";
 import type { TaskNotifications } from "../../ports/task-notifications.ts";
 
 // The notification types' names, `tasks.<name>` in full, as tasks.module.ts declares them.
@@ -9,11 +10,6 @@ export const TASK_WAITING_FOR_APPROVAL = "task-waiting-for-approval";
 export const TASK_APPROVED = "task-approved";
 export const TASK_SENT_BACK = "task-sent-back";
 export const MENTIONED = "mentioned";
-
-/** The app's path of a task, which a notification of it opens. */
-export function taskPath(taskId: string): string {
-  return `/tasks/${taskId}`;
-}
 
 /**
  * Sends tasks' notifications through the platform's notifications port, each opening its task:

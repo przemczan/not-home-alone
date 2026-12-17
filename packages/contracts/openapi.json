@@ -49564,13 +49564,99 @@
                                   },
                                   "text": {
                                     "type": "string",
-                                    "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                                    "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone."
                                   },
                                   "fileCount": {
                                     "type": "integer",
                                     "minimum": 0,
                                     "maximum": 9007199254740991,
                                     "description": "How many files the message carries."
+                                  },
+                                  "link": {
+                                    "anyOf": [
+                                      {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "state": {
+                                                "type": "string",
+                                                "const": "available",
+                                                "description": "The member may open the item."
+                                              },
+                                              "module": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                                "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                              },
+                                              "itemId": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 64,
+                                                "description": "The linked item's id, in its own module."
+                                              },
+                                              "title": {
+                                                "type": "string",
+                                                "maxLength": 200,
+                                                "description": "The item's title as it is now; empty when the item has none."
+                                              },
+                                              "path": {
+                                                "type": "string",
+                                                "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                              }
+                                            },
+                                            "required": [
+                                              "state",
+                                              "module",
+                                              "itemId",
+                                              "title",
+                                              "path"
+                                            ],
+                                            "additionalProperties": false,
+                                            "description": "A link the member may open, with the item's title and address."
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "state": {
+                                                "type": "string",
+                                                "const": "switched-off",
+                                                "description": "The item's module is switched off."
+                                              },
+                                              "module": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                                "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                              }
+                                            },
+                                            "required": ["state", "module"],
+                                            "additionalProperties": false,
+                                            "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "state": {
+                                                "type": "string",
+                                                "const": "not-available",
+                                                "description": "The item is gone, private to someone else, or the member has none on its module."
+                                              },
+                                              "module": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                                "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                              }
+                                            },
+                                            "required": ["state", "module"],
+                                            "additionalProperties": false,
+                                            "description": "A link the member can't open: shown as plain text, with no title."
+                                          }
+                                        ],
+                                        "description": "A stored link as one member sees it now."
+                                      },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "Its link to another module's item, resolved for the caller; null when it has none."
                                   },
                                   "createdAt": {
                                     "type": "string",
@@ -49579,7 +49665,14 @@
                                     "description": "When it was posted."
                                   }
                                 },
-                                "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                                "required": [
+                                  "id",
+                                  "authorId",
+                                  "text",
+                                  "fileCount",
+                                  "link",
+                                  "createdAt"
+                                ],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -49825,13 +49918,93 @@
                             },
                             "text": {
                               "type": "string",
-                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone."
                             },
                             "fileCount": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991,
                               "description": "How many files the message carries."
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "available",
+                                          "description": "The member may open the item."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "itemId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64,
+                                          "description": "The linked item's id, in its own module."
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 200,
+                                          "description": "The item's title as it is now; empty when the item has none."
+                                        },
+                                        "path": {
+                                          "type": "string",
+                                          "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                        }
+                                      },
+                                      "required": ["state", "module", "itemId", "title", "path"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member may open, with the item's title and address."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "switched-off",
+                                          "description": "The item's module is switched off."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "not-available",
+                                          "description": "The item is gone, private to someone else, or the member has none on its module."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member can't open: shown as plain text, with no title."
+                                    }
+                                  ],
+                                  "description": "A stored link as one member sees it now."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its link to another module's item, resolved for the caller; null when it has none."
                             },
                             "createdAt": {
                               "type": "string",
@@ -49840,7 +50013,7 @@
                               "description": "When it was posted."
                             }
                           },
-                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "required": ["id", "authorId", "text", "fileCount", "link", "createdAt"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -50099,13 +50272,93 @@
                             },
                             "text": {
                               "type": "string",
-                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone."
                             },
                             "fileCount": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991,
                               "description": "How many files the message carries."
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "available",
+                                          "description": "The member may open the item."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "itemId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64,
+                                          "description": "The linked item's id, in its own module."
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 200,
+                                          "description": "The item's title as it is now; empty when the item has none."
+                                        },
+                                        "path": {
+                                          "type": "string",
+                                          "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                        }
+                                      },
+                                      "required": ["state", "module", "itemId", "title", "path"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member may open, with the item's title and address."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "switched-off",
+                                          "description": "The item's module is switched off."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "not-available",
+                                          "description": "The item is gone, private to someone else, or the member has none on its module."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member can't open: shown as plain text, with no title."
+                                    }
+                                  ],
+                                  "description": "A stored link as one member sees it now."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its link to another module's item, resolved for the caller; null when it has none."
                             },
                             "createdAt": {
                               "type": "string",
@@ -50114,7 +50367,7 @@
                               "description": "When it was posted."
                             }
                           },
-                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "required": ["id", "authorId", "text", "fileCount", "link", "createdAt"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -50423,13 +50676,93 @@
                             },
                             "text": {
                               "type": "string",
-                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone."
                             },
                             "fileCount": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991,
                               "description": "How many files the message carries."
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "available",
+                                          "description": "The member may open the item."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "itemId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64,
+                                          "description": "The linked item's id, in its own module."
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 200,
+                                          "description": "The item's title as it is now; empty when the item has none."
+                                        },
+                                        "path": {
+                                          "type": "string",
+                                          "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                        }
+                                      },
+                                      "required": ["state", "module", "itemId", "title", "path"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member may open, with the item's title and address."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "switched-off",
+                                          "description": "The item's module is switched off."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "not-available",
+                                          "description": "The item is gone, private to someone else, or the member has none on its module."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member can't open: shown as plain text, with no title."
+                                    }
+                                  ],
+                                  "description": "A stored link as one member sees it now."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its link to another module's item, resolved for the caller; null when it has none."
                             },
                             "createdAt": {
                               "type": "string",
@@ -50438,7 +50771,7 @@
                               "description": "When it was posted."
                             }
                           },
-                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "required": ["id", "authorId", "text", "fileCount", "link", "createdAt"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -50696,13 +51029,93 @@
                             },
                             "text": {
                               "type": "string",
-                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone."
                             },
                             "fileCount": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991,
                               "description": "How many files the message carries."
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "available",
+                                          "description": "The member may open the item."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "itemId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64,
+                                          "description": "The linked item's id, in its own module."
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 200,
+                                          "description": "The item's title as it is now; empty when the item has none."
+                                        },
+                                        "path": {
+                                          "type": "string",
+                                          "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                        }
+                                      },
+                                      "required": ["state", "module", "itemId", "title", "path"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member may open, with the item's title and address."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "switched-off",
+                                          "description": "The item's module is switched off."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "not-available",
+                                          "description": "The item is gone, private to someone else, or the member has none on its module."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member can't open: shown as plain text, with no title."
+                                    }
+                                  ],
+                                  "description": "A stored link as one member sees it now."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its link to another module's item, resolved for the caller; null when it has none."
                             },
                             "createdAt": {
                               "type": "string",
@@ -50711,7 +51124,7 @@
                               "description": "When it was posted."
                             }
                           },
-                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "required": ["id", "authorId", "text", "fileCount", "link", "createdAt"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -50958,13 +51371,93 @@
                             },
                             "text": {
                               "type": "string",
-                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone."
                             },
                             "fileCount": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991,
                               "description": "How many files the message carries."
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "available",
+                                          "description": "The member may open the item."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "itemId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64,
+                                          "description": "The linked item's id, in its own module."
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 200,
+                                          "description": "The item's title as it is now; empty when the item has none."
+                                        },
+                                        "path": {
+                                          "type": "string",
+                                          "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                        }
+                                      },
+                                      "required": ["state", "module", "itemId", "title", "path"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member may open, with the item's title and address."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "switched-off",
+                                          "description": "The item's module is switched off."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "not-available",
+                                          "description": "The item is gone, private to someone else, or the member has none on its module."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member can't open: shown as plain text, with no title."
+                                    }
+                                  ],
+                                  "description": "A stored link as one member sees it now."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its link to another module's item, resolved for the caller; null when it has none."
                             },
                             "createdAt": {
                               "type": "string",
@@ -50973,7 +51466,7 @@
                               "description": "When it was posted."
                             }
                           },
-                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "required": ["id", "authorId", "text", "fileCount", "link", "createdAt"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -51149,13 +51642,93 @@
                             },
                             "text": {
                               "type": "string",
-                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone."
                             },
                             "fileCount": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991,
                               "description": "How many files the message carries."
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "available",
+                                          "description": "The member may open the item."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "itemId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64,
+                                          "description": "The linked item's id, in its own module."
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 200,
+                                          "description": "The item's title as it is now; empty when the item has none."
+                                        },
+                                        "path": {
+                                          "type": "string",
+                                          "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                        }
+                                      },
+                                      "required": ["state", "module", "itemId", "title", "path"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member may open, with the item's title and address."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "switched-off",
+                                          "description": "The item's module is switched off."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "not-available",
+                                          "description": "The item is gone, private to someone else, or the member has none on its module."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member can't open: shown as plain text, with no title."
+                                    }
+                                  ],
+                                  "description": "A stored link as one member sees it now."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its link to another module's item, resolved for the caller; null when it has none."
                             },
                             "createdAt": {
                               "type": "string",
@@ -51164,7 +51737,7 @@
                               "description": "When it was posted."
                             }
                           },
-                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "required": ["id", "authorId", "text", "fileCount", "link", "createdAt"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -51430,13 +52003,93 @@
                             },
                             "text": {
                               "type": "string",
-                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files only."
+                              "description": "The message's first line, cut to 140 characters, a `<@memberId>` mention the cut falls in kept whole; empty for a message with files or a link alone."
                             },
                             "fileCount": {
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991,
                               "description": "How many files the message carries."
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "available",
+                                          "description": "The member may open the item."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "itemId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64,
+                                          "description": "The linked item's id, in its own module."
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 200,
+                                          "description": "The item's title as it is now; empty when the item has none."
+                                        },
+                                        "path": {
+                                          "type": "string",
+                                          "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                        }
+                                      },
+                                      "required": ["state", "module", "itemId", "title", "path"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member may open, with the item's title and address."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "switched-off",
+                                          "description": "The item's module is switched off."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "not-available",
+                                          "description": "The item is gone, private to someone else, or the member has none on its module."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member can't open: shown as plain text, with no title."
+                                    }
+                                  ],
+                                  "description": "A stored link as one member sees it now."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its link to another module's item, resolved for the caller; null when it has none."
                             },
                             "createdAt": {
                               "type": "string",
@@ -51445,7 +52098,7 @@
                               "description": "When it was posted."
                             }
                           },
-                          "required": ["id", "authorId", "text", "fileCount", "createdAt"],
+                          "required": ["id", "authorId", "text", "fileCount", "link", "createdAt"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -51722,7 +52375,7 @@
                           },
                           "text": {
                             "type": "string",
-                            "description": "The message's plain text; empty once it is deleted, or when it is files alone."
+                            "description": "The message's plain text; empty once it is deleted, or when it is files or a link alone."
                           },
                           "files": {
                             "maxItems": 10,
@@ -51807,6 +52460,86 @@
                             },
                             "description": "Its files, in the order they were attached; empty once it is deleted."
                           },
+                          "link": {
+                            "anyOf": [
+                              {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "const": "available",
+                                        "description": "The member may open the item."
+                                      },
+                                      "module": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                        "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                      },
+                                      "itemId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 64,
+                                        "description": "The linked item's id, in its own module."
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "maxLength": 200,
+                                        "description": "The item's title as it is now; empty when the item has none."
+                                      },
+                                      "path": {
+                                        "type": "string",
+                                        "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                      }
+                                    },
+                                    "required": ["state", "module", "itemId", "title", "path"],
+                                    "additionalProperties": false,
+                                    "description": "A link the member may open, with the item's title and address."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "const": "switched-off",
+                                        "description": "The item's module is switched off."
+                                      },
+                                      "module": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                        "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                      }
+                                    },
+                                    "required": ["state", "module"],
+                                    "additionalProperties": false,
+                                    "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "const": "not-available",
+                                        "description": "The item is gone, private to someone else, or the member has none on its module."
+                                      },
+                                      "module": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                        "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                      }
+                                    },
+                                    "required": ["state", "module"],
+                                    "additionalProperties": false,
+                                    "description": "A link the member can't open: shown as plain text, with no title."
+                                  }
+                                ],
+                                "description": "A stored link as one member sees it now."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Its link to another module's item, resolved for the caller; null when it has none, or once it is deleted."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -51866,6 +52599,92 @@
                                     "description": "Its first file's name; null when it has none, or once it is deleted.",
                                     "type": ["string", "null"]
                                   },
+                                  "link": {
+                                    "anyOf": [
+                                      {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "state": {
+                                                "type": "string",
+                                                "const": "available",
+                                                "description": "The member may open the item."
+                                              },
+                                              "module": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                                "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                              },
+                                              "itemId": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 64,
+                                                "description": "The linked item's id, in its own module."
+                                              },
+                                              "title": {
+                                                "type": "string",
+                                                "maxLength": 200,
+                                                "description": "The item's title as it is now; empty when the item has none."
+                                              },
+                                              "path": {
+                                                "type": "string",
+                                                "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                              }
+                                            },
+                                            "required": [
+                                              "state",
+                                              "module",
+                                              "itemId",
+                                              "title",
+                                              "path"
+                                            ],
+                                            "additionalProperties": false,
+                                            "description": "A link the member may open, with the item's title and address."
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "state": {
+                                                "type": "string",
+                                                "const": "switched-off",
+                                                "description": "The item's module is switched off."
+                                              },
+                                              "module": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                                "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                              }
+                                            },
+                                            "required": ["state", "module"],
+                                            "additionalProperties": false,
+                                            "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "state": {
+                                                "type": "string",
+                                                "const": "not-available",
+                                                "description": "The item is gone, private to someone else, or the member has none on its module."
+                                              },
+                                              "module": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                                "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                              }
+                                            },
+                                            "required": ["state", "module"],
+                                            "additionalProperties": false,
+                                            "description": "A link the member can't open: shown as plain text, with no title."
+                                          }
+                                        ],
+                                        "description": "A stored link as one member sees it now."
+                                      },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "Its link, resolved for the caller; null when it has none, or once it is deleted."
+                                  },
                                   "deleted": {
                                     "type": "boolean",
                                     "description": "Whether the message replied to is deleted, or gone with its data."
@@ -51877,6 +52696,7 @@
                                   "text",
                                   "fileCount",
                                   "firstFileName",
+                                  "link",
                                   "deleted"
                                 ],
                                 "additionalProperties": false,
@@ -51983,6 +52803,7 @@
                           "authorId",
                           "text",
                           "files",
+                          "link",
                           "createdAt",
                           "editedAt",
                           "deletedAt",
@@ -52051,7 +52872,7 @@
       },
       "post": {
         "operationId": "postChatMessage",
-        "description": "Posts a message as the caller, with text, files or both, perhaps as a reply. Each file is the caller's own finished upload, attached once. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`. `validation-failed` carries the reason `message-empty`, `too-many-files`, `duplicate-file` or `file-not-usable`, and nothing is posted.",
+        "description": "Posts a message as the caller, with text, files, a link or any of them together, perhaps as a reply; a message needs at least one. Each file is the caller's own finished upload, attached once. The link must resolve as `available` for the caller: an unknown module, one with no link target, a switched-off module, no permission on it, or an item gone or private to someone else is refused. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`. `validation-failed` carries the reason `message-empty`, `too-many-files`, `duplicate-file`, `file-not-usable` or `link-not-available`, and nothing is posted.",
         "x-module": "chat",
         "x-access": "edit",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -52080,7 +52901,7 @@
                   "text": {
                     "type": "string",
                     "maxLength": 4000,
-                    "description": "The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files."
+                    "description": "The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files or a link."
                   },
                   "fileIds": {
                     "description": "Up to 10 distinct files, by the `Upload-File-Id` of the caller's finished uploads, in the order they show.",
@@ -52097,6 +52918,25 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "link": {
+                    "description": "One link to another module's item, by the module's key and the item's id; it never changes once posted.",
+                    "type": "object",
+                    "properties": {
+                      "module": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                        "description": "The key of the module the linked item is in."
+                      },
+                      "itemId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "The linked item's id, in its own module."
+                      }
+                    },
+                    "required": ["module", "itemId"],
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false,
@@ -52133,7 +52973,7 @@
                     },
                     "text": {
                       "type": "string",
-                      "description": "The message's plain text; empty once it is deleted, or when it is files alone."
+                      "description": "The message's plain text; empty once it is deleted, or when it is files or a link alone."
                     },
                     "files": {
                       "maxItems": 10,
@@ -52210,6 +53050,86 @@
                       },
                       "description": "Its files, in the order they were attached; empty once it is deleted."
                     },
+                    "link": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "available",
+                                  "description": "The member may open the item."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                },
+                                "itemId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "description": "The linked item's id, in its own module."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 200,
+                                  "description": "The item's title as it is now; empty when the item has none."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                }
+                              },
+                              "required": ["state", "module", "itemId", "title", "path"],
+                              "additionalProperties": false,
+                              "description": "A link the member may open, with the item's title and address."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "switched-off",
+                                  "description": "The item's module is switched off."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "not-available",
+                                  "description": "The item is gone, private to someone else, or the member has none on its module."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link the member can't open: shown as plain text, with no title."
+                            }
+                          ],
+                          "description": "A stored link as one member sees it now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its link to another module's item, resolved for the caller; null when it has none, or once it is deleted."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -52269,6 +53189,86 @@
                               "description": "Its first file's name; null when it has none, or once it is deleted.",
                               "type": ["string", "null"]
                             },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "available",
+                                          "description": "The member may open the item."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "itemId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64,
+                                          "description": "The linked item's id, in its own module."
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 200,
+                                          "description": "The item's title as it is now; empty when the item has none."
+                                        },
+                                        "path": {
+                                          "type": "string",
+                                          "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                        }
+                                      },
+                                      "required": ["state", "module", "itemId", "title", "path"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member may open, with the item's title and address."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "switched-off",
+                                          "description": "The item's module is switched off."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "not-available",
+                                          "description": "The item is gone, private to someone else, or the member has none on its module."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member can't open: shown as plain text, with no title."
+                                    }
+                                  ],
+                                  "description": "A stored link as one member sees it now."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its link, resolved for the caller; null when it has none, or once it is deleted."
+                            },
                             "deleted": {
                               "type": "boolean",
                               "description": "Whether the message replied to is deleted, or gone with its data."
@@ -52280,6 +53280,7 @@
                             "text",
                             "fileCount",
                             "firstFileName",
+                            "link",
                             "deleted"
                           ],
                           "additionalProperties": false,
@@ -52386,6 +53387,7 @@
                     "authorId",
                     "text",
                     "files",
+                    "link",
                     "createdAt",
                     "editedAt",
                     "deletedAt",
@@ -52445,7 +53447,7 @@
     "/api/v1/chat/messages/{messageId}": {
       "patch": {
         "operationId": "editChatMessage",
-        "description": "Changes a message's text, which marks it edited; only its author may. Its files never change. The text may be cleared only on a message with files, otherwise `validation-failed` with the reason `message-empty`. A deleted message is `not-found`.",
+        "description": "Changes a message's text, which marks it edited; only its author may. Its files and its link never change. The text may be cleared only on a message with files or a link, otherwise `validation-failed` with the reason `message-empty`. A deleted message is `not-found`.",
         "x-module": "chat",
         "x-access": "edit",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -52474,7 +53476,7 @@
                   "text": {
                     "type": "string",
                     "maxLength": 4000,
-                    "description": "The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files."
+                    "description": "The message's plain text, up to 4,000 characters once trimmed; empty only when the message has files or a link."
                   }
                 },
                 "required": ["text"],
@@ -52512,7 +53514,7 @@
                     },
                     "text": {
                       "type": "string",
-                      "description": "The message's plain text; empty once it is deleted, or when it is files alone."
+                      "description": "The message's plain text; empty once it is deleted, or when it is files or a link alone."
                     },
                     "files": {
                       "maxItems": 10,
@@ -52589,6 +53591,86 @@
                       },
                       "description": "Its files, in the order they were attached; empty once it is deleted."
                     },
+                    "link": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "available",
+                                  "description": "The member may open the item."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                },
+                                "itemId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "description": "The linked item's id, in its own module."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 200,
+                                  "description": "The item's title as it is now; empty when the item has none."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                }
+                              },
+                              "required": ["state", "module", "itemId", "title", "path"],
+                              "additionalProperties": false,
+                              "description": "A link the member may open, with the item's title and address."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "switched-off",
+                                  "description": "The item's module is switched off."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "not-available",
+                                  "description": "The item is gone, private to someone else, or the member has none on its module."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link the member can't open: shown as plain text, with no title."
+                            }
+                          ],
+                          "description": "A stored link as one member sees it now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its link to another module's item, resolved for the caller; null when it has none, or once it is deleted."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -52648,6 +53730,86 @@
                               "description": "Its first file's name; null when it has none, or once it is deleted.",
                               "type": ["string", "null"]
                             },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "available",
+                                          "description": "The member may open the item."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        },
+                                        "itemId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64,
+                                          "description": "The linked item's id, in its own module."
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 200,
+                                          "description": "The item's title as it is now; empty when the item has none."
+                                        },
+                                        "path": {
+                                          "type": "string",
+                                          "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                        }
+                                      },
+                                      "required": ["state", "module", "itemId", "title", "path"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member may open, with the item's title and address."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "switched-off",
+                                          "description": "The item's module is switched off."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "not-available",
+                                          "description": "The item is gone, private to someone else, or the member has none on its module."
+                                        },
+                                        "module": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                        }
+                                      },
+                                      "required": ["state", "module"],
+                                      "additionalProperties": false,
+                                      "description": "A link the member can't open: shown as plain text, with no title."
+                                    }
+                                  ],
+                                  "description": "A stored link as one member sees it now."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its link, resolved for the caller; null when it has none, or once it is deleted."
+                            },
                             "deleted": {
                               "type": "boolean",
                               "description": "Whether the message replied to is deleted, or gone with its data."
@@ -52659,6 +53821,7 @@
                             "text",
                             "fileCount",
                             "firstFileName",
+                            "link",
                             "deleted"
                           ],
                           "additionalProperties": false,
@@ -52765,6 +53928,7 @@
                     "authorId",
                     "text",
                     "files",
+                    "link",
                     "createdAt",
                     "editedAt",
                     "deletedAt",
@@ -53216,7 +54380,7 @@
                               },
                               "text": {
                                 "type": "string",
-                                "description": "The message's plain text; empty once it is deleted, or when it is files alone."
+                                "description": "The message's plain text; empty once it is deleted, or when it is files or a link alone."
                               },
                               "files": {
                                 "maxItems": 10,
@@ -53301,6 +54465,86 @@
                                 },
                                 "description": "Its files, in the order they were attached; empty once it is deleted."
                               },
+                              "link": {
+                                "anyOf": [
+                                  {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "state": {
+                                            "type": "string",
+                                            "const": "available",
+                                            "description": "The member may open the item."
+                                          },
+                                          "module": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                            "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                          },
+                                          "itemId": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 64,
+                                            "description": "The linked item's id, in its own module."
+                                          },
+                                          "title": {
+                                            "type": "string",
+                                            "maxLength": 200,
+                                            "description": "The item's title as it is now; empty when the item has none."
+                                          },
+                                          "path": {
+                                            "type": "string",
+                                            "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                          }
+                                        },
+                                        "required": ["state", "module", "itemId", "title", "path"],
+                                        "additionalProperties": false,
+                                        "description": "A link the member may open, with the item's title and address."
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "state": {
+                                            "type": "string",
+                                            "const": "switched-off",
+                                            "description": "The item's module is switched off."
+                                          },
+                                          "module": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                            "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                          }
+                                        },
+                                        "required": ["state", "module"],
+                                        "additionalProperties": false,
+                                        "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "state": {
+                                            "type": "string",
+                                            "const": "not-available",
+                                            "description": "The item is gone, private to someone else, or the member has none on its module."
+                                          },
+                                          "module": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                            "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                          }
+                                        },
+                                        "required": ["state", "module"],
+                                        "additionalProperties": false,
+                                        "description": "A link the member can't open: shown as plain text, with no title."
+                                      }
+                                    ],
+                                    "description": "A stored link as one member sees it now."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "Its link to another module's item, resolved for the caller; null when it has none, or once it is deleted."
+                              },
                               "createdAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -53360,6 +54604,92 @@
                                         "description": "Its first file's name; null when it has none, or once it is deleted.",
                                         "type": ["string", "null"]
                                       },
+                                      "link": {
+                                        "anyOf": [
+                                          {
+                                            "oneOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "state": {
+                                                    "type": "string",
+                                                    "const": "available",
+                                                    "description": "The member may open the item."
+                                                  },
+                                                  "module": {
+                                                    "type": "string",
+                                                    "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                                    "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                                  },
+                                                  "itemId": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "The linked item's id, in its own module."
+                                                  },
+                                                  "title": {
+                                                    "type": "string",
+                                                    "maxLength": 200,
+                                                    "description": "The item's title as it is now; empty when the item has none."
+                                                  },
+                                                  "path": {
+                                                    "type": "string",
+                                                    "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                                  }
+                                                },
+                                                "required": [
+                                                  "state",
+                                                  "module",
+                                                  "itemId",
+                                                  "title",
+                                                  "path"
+                                                ],
+                                                "additionalProperties": false,
+                                                "description": "A link the member may open, with the item's title and address."
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "state": {
+                                                    "type": "string",
+                                                    "const": "switched-off",
+                                                    "description": "The item's module is switched off."
+                                                  },
+                                                  "module": {
+                                                    "type": "string",
+                                                    "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                                    "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                                  }
+                                                },
+                                                "required": ["state", "module"],
+                                                "additionalProperties": false,
+                                                "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "state": {
+                                                    "type": "string",
+                                                    "const": "not-available",
+                                                    "description": "The item is gone, private to someone else, or the member has none on its module."
+                                                  },
+                                                  "module": {
+                                                    "type": "string",
+                                                    "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                                    "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                                  }
+                                                },
+                                                "required": ["state", "module"],
+                                                "additionalProperties": false,
+                                                "description": "A link the member can't open: shown as plain text, with no title."
+                                              }
+                                            ],
+                                            "description": "A stored link as one member sees it now."
+                                          },
+                                          { "type": "null" }
+                                        ],
+                                        "description": "Its link, resolved for the caller; null when it has none, or once it is deleted."
+                                      },
                                       "deleted": {
                                         "type": "boolean",
                                         "description": "Whether the message replied to is deleted, or gone with its data."
@@ -53371,6 +54701,7 @@
                                       "text",
                                       "fileCount",
                                       "firstFileName",
+                                      "link",
                                       "deleted"
                                     ],
                                     "additionalProperties": false,
@@ -53477,6 +54808,7 @@
                               "authorId",
                               "text",
                               "files",
+                              "link",
                               "createdAt",
                               "editedAt",
                               "deletedAt",

@@ -31,6 +31,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useDeleteTask, useSendBackTask, useTask, useTickChecklistStep } from "../../api/tasks.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
+import { useItemActions } from "../../shell/item-actions/use-item-actions.tsx";
 import { SIDE_BAR_QUERY } from "../../shell/side-bar-query.ts";
 import { useModuleOn } from "../../shell/use-module-on.ts";
 import { tasksPath } from "./paths.ts";
@@ -256,7 +257,8 @@ function TaskHeader({
 
 /**
  * The ⋯ menu, shown while it holds something: Share with the family for the owner of a private
- * task, Undo done where the Approval card doesn't offer Undo itself, and Delete.
+ * task, Undo done where the Approval card doesn't offer Undo itself, other modules' actions on a
+ * shared task, such as Send to chat, and Delete.
  */
 function TaskMenu({
   task,
@@ -271,6 +273,11 @@ function TaskMenu({
 }) {
   const { t } = useTranslation("tasks");
   const canUndo = mayUndoDone(viewer, task) && !approvalOffersUndo(viewer, task);
+  const itemActions = useItemActions({
+    link: { module: "tasks", itemId: task.id },
+    title: task.title,
+    private: task.private,
+  });
   const items: MenuItem[] = [
     ...(mayShare(viewer, task)
       ? [
@@ -292,9 +299,12 @@ function TaskMenu({
           },
         ]
       : []),
+    ...itemActions.menuItems,
     ...(mayDelete(viewer, task)
       ? [
-          ...(canUndo || mayShare(viewer, task) ? [{ divider: true }] : []),
+          ...(canUndo || mayShare(viewer, task) || itemActions.menuItems.length > 0
+            ? [{ divider: true }]
+            : []),
           {
             label: t("task.delete"),
             icon: <Icon name="trash-2" size={14} />,
@@ -304,20 +314,25 @@ function TaskMenu({
         ]
       : []),
   ];
-  if (items.length === 0) return null;
+  // The open dialog stays though the menu goes, as chat switched off meanwhile empties it.
   return (
-    <Menu
-      align="end"
-      width={232}
-      items={items}
-      trigger={
-        <IconButton
-          variant="ghost"
-          label={t("task.more")}
-          icon={<Icon name="more-horizontal" size={16} />}
+    <>
+      {items.length === 0 ? null : (
+        <Menu
+          align="end"
+          width={232}
+          items={items}
+          trigger={
+            <IconButton
+              variant="ghost"
+              label={t("task.more")}
+              icon={<Icon name="more-horizontal" size={16} />}
+            />
+          }
         />
-      }
-    />
+      )}
+      {itemActions.dialog}
+    </>
   );
 }
 

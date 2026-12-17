@@ -48,6 +48,7 @@ import {
   IconButtonLink,
   ImageViewer,
   Input,
+  ItemLink,
   LoadingState,
   Logo,
   MarkdownEditor,
@@ -380,6 +381,15 @@ const cases: Readonly<Record<string, Case>> = {
   IconButtonLink: {
     element: (
       <IconButtonLink href="/download" download icon={<Icon name="download" />} label="Download" />
+    ),
+  },
+  ItemLink: {
+    element: (
+      <>
+        <ItemLink state="available" title="Pasta night" moduleName="Notes" href="/notes/1" />
+        <ItemLink state="switched-off" moduleName="Notes" />
+        <ItemLink state="not-available" moduleName="Notes" />
+      </>
     ),
   },
   Input: {

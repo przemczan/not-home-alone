@@ -876,6 +876,7 @@
   <string name="calendar_event_edit">Edit</string>
   <string name="calendar_event_forbidden">You can't do this to the event.</string>
   <string name="calendar_event_load_failed">The event couldn't be loaded. Try again.</string>
+  <string name="calendar_event_more_actions">More actions</string>
   <string name="calendar_event_nobody">Nobody chosen</string>
   <string name="calendar_event_not_found">This event no longer exists, or isn't yours to see.</string>
   <string name="calendar_event_participants">Taking part</string>
@@ -1074,6 +1075,10 @@
   <string name="calendar_states_slow">This is taking longer than usual.</string>
   <string name="calendar_states_try_again">Try again</string>
   <string name="calendar_summary">Events, birthdays and reminders.</string>
+  <string name="calendar_today_birthdays">Birthdays in the next 7 days</string>
+  <string name="calendar_today_none">Nothing on today</string>
+  <string name="calendar_today_show_all">Show all birthdays</string>
+  <string name="calendar_today_title">Today's events</string>
   <string name="calendar_toolbar_new_event">New event</string>
   <string name="calendar_toolbar_next">Next</string>
   <string name="calendar_toolbar_previous">Previous</string>
@@ -1330,6 +1335,24 @@
   <string name="chat_reply_replying_to">Replying to %1$s</string>
   <string name="chat_room_empty_family">Everyone in the family who uses chat sees this room.</string>
   <string name="chat_room_empty_private">Only its members see this room.</string>
+  <string name="chat_send_to_chat_action">Send to chat</string>
+  <string name="chat_send_to_chat_cancel">Cancel</string>
+  <string name="chat_send_to_chat_cant_post">You can no longer post in chat, so this can't be sent.</string>
+  <string name="chat_send_to_chat_close">Close</string>
+  <string name="chat_send_to_chat_closed">This conversation takes no new messages now. Pick another.</string>
+  <string name="chat_send_to_chat_conversation">Conversation</string>
+  <string name="chat_send_to_chat_link_not_available">This can't be sent: it is no longer available to link to.</string>
+  <string name="chat_send_to_chat_load_failed">The conversations couldn't be loaded. Try again.</string>
+  <string name="chat_send_to_chat_message">Message (optional)</string>
+  <string name="chat_send_to_chat_needs_connection">Needs a connection</string>
+  <string name="chat_send_to_chat_no_conversations">There's no conversation you can post in.</string>
+  <string name="chat_send_to_chat_open_chat">Open chat</string>
+  <string name="chat_send_to_chat_people">People</string>
+  <string name="chat_send_to_chat_rooms">Rooms</string>
+  <string name="chat_send_to_chat_send">Send</string>
+  <string name="chat_send_to_chat_sent">Sent to %1$s</string>
+  <string name="chat_send_to_chat_switched_off">Chat was switched off, so this can't be sent.</string>
+  <string name="chat_send_to_chat_title">Send to chat</string>
   <string name="chat_share_add_message">Add a message</string>
   <string name="chat_share_close">Close</string>
   <string name="chat_share_file">File</string>
@@ -1342,6 +1365,12 @@
   <string name="chat_share_unavailable">Chat isn't available to you, so there's nowhere to send this.</string>
   <string name="chat_share_video">Video</string>
   <string name="chat_summary">Talk together, or one to one.</string>
+  <plurals name="chat_today_more">
+    <item quantity="one">%1$d more</item>
+    <item quantity="other">%1$d more</item>
+  </plurals>
+  <string name="chat_today_none">You're all caught up</string>
+  <string name="chat_today_title">Unread messages</string>
   <string name="chat_typing_one">%1$s is typing…</string>
   <string name="chat_typing_several">Several people are typing…</string>
   <string name="chat_typing_two">%1$s and %2$s are typing…</string>
@@ -1437,10 +1466,15 @@
   <string name="common_errors_second_factor_enrolment_required">Add a passkey or an authenticator app, or save your recovery codes, in Account › Sign-in methods to act as an admin.</string>
   <string name="common_home_all_off_body">An admin can switch them on in Settings › Modules.</string>
   <string name="common_home_all_off_title">Every module is switched off</string>
+  <string name="common_home_card_load_failed">%1$s couldn't be loaded.</string>
+  <string name="common_home_card_loading">Loading %1$s</string>
+  <string name="common_home_cards_label">Today in your modules</string>
   <string name="common_home_greeting">Hello, %1$s. It's %2$s.</string>
   <string name="common_home_modules_label">Your modules</string>
+  <string name="common_item_actions_needs_connection">Needs a connection</string>
   <string name="common_languages_en">English</string>
   <string name="common_languages_pl">Polski</string>
+  <string name="common_links_untitled">Untitled</string>
   <string name="common_markdown_editor_bold">Bold</string>
   <string name="common_markdown_editor_bulleted_list">Bulleted list</string>
   <string name="common_markdown_editor_cancel">Cancel</string>
@@ -2960,6 +2994,16 @@
   <string name="shopping_list_states_try_again">Try again</string>
   <string name="shopping_list_suggestions_favourite">Favourite</string>
   <string name="shopping_list_summary">What the family needs from the shop.</string>
+  <plurals name="shopping_list_today_items_on">
+    <item quantity="one">%1$d item on %2$s</item>
+    <item quantity="other">%1$d items on %2$s</item>
+  </plurals>
+  <plurals name="shopping_list_today_more">
+    <item quantity="one">%1$d more list</item>
+    <item quantity="other">%1$d more lists</item>
+  </plurals>
+  <string name="shopping_list_today_none">Nothing to buy</string>
+  <string name="shopping_list_today_title">To buy</string>
   <string name="shopping_list_units_bag">bag</string>
   <string name="shopping_list_units_bottle">bottle</string>
   <string name="shopping_list_units_can">can</string>
@@ -3170,6 +3214,18 @@
   <string name="tasks_toast_saved">Changes saved.</string>
   <string name="tasks_toast_sent_back">%1$s sent back.</string>
   <string name="tasks_toast_undo">Undo</string>
+  <string name="tasks_today_anyone">Anyone</string>
+  <string name="tasks_today_due_today">Today</string>
+  <string name="tasks_today_due_today_at">Today · %1$s</string>
+  <string name="tasks_today_list_label">Tasks due today or overdue</string>
+  <plurals name="tasks_today_more">
+    <item quantity="one">%1$d more</item>
+    <item quantity="other">%1$d more</item>
+  </plurals>
+  <string name="tasks_today_none">Nothing due today</string>
+  <string name="tasks_today_overdue">Overdue · %1$s</string>
+  <string name="tasks_today_title">Your tasks today</string>
+  <string name="tasks_today_you">You</string>
   <string name="tasks_views_all">All</string>
   <string name="tasks_views_completed">Completed</string>
   <string name="tasks_views_label">Which tasks</string>

@@ -13,6 +13,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePinNote, useRecolourNote } from "../../api/notes.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
+import { useItemActions } from "../../shell/item-actions/use-item-actions.tsx";
 import { NoteColourField } from "./colour-field.tsx";
 import { DeleteNoteDialog, useCanDelete } from "./delete-note-dialog.tsx";
 import { MoveToFolderDialog } from "./move-to-folder-dialog.tsx";
@@ -28,7 +29,8 @@ export type NoteForActions = Pick<
  * A note's actions for the member (docs/notes/spec.md › Folders, pins and archive): pinning,
  * archiving and filing it in a folder are theirs alone and need only view; its colour is the same
  * for everyone, so it is offered only to a member who may change the note; deleting it only to
- * whoever may (useCanDelete), once confirmed. Archiving says so in a toast with Undo.
+ * whoever may (useCanDelete), once confirmed. Archiving says so in a toast with Undo. Other
+ * modules' actions on it, such as Send to chat, come before Delete, on a shared note only.
  */
 export function NoteActionsMenu({
   note,
@@ -52,6 +54,11 @@ export function NoteActionsMenu({
   const archive = useArchiveWithUndo(note);
   const canDelete = useCanDelete(note);
   const [open, setOpen] = useState<"move" | "colour" | "delete" | undefined>(undefined);
+  const itemActions = useItemActions({
+    link: { module: "notes", itemId: note.id },
+    title: note.title,
+    private: !note.shared,
+  });
 
   function close() {
     setOpen(undefined);
@@ -100,6 +107,7 @@ export function NoteActionsMenu({
           },
         ]
       : []),
+    ...itemActions.menuItems,
     ...(canDelete
       ? [
           { divider: true },
@@ -136,6 +144,7 @@ export function NoteActionsMenu({
       {open === "colour" ? (
         <NoteColourDialog noteId={note.id} colour={note.colour} onClose={close} />
       ) : null}
+      {itemActions.dialog}
       {open === "delete" ? (
         <DeleteNoteDialog
           note={note}

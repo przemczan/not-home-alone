@@ -4,6 +4,11 @@
   "home": {
     "greeting": "Hello, {{name}}. It's {{date}}.",
     "modulesLabel": "Your modules",
+    "cardsLabel": "Today in your modules",
+    "card": {
+      "loading": "Loading {{name}}",
+      "loadFailed": "{{name}} couldn't be loaded."
+    },
     "allOff": {
       "title": "Every module is switched off",
       "body": "An admin can switch them on in Settings › Modules."
@@ -69,6 +74,12 @@
       "heading": "This isn't open to you",
       "body": "Ask a parent or an admin if you need it."
     }
+  },
+  "links": {
+    "untitled": "Untitled"
+  },
+  "itemActions": {
+    "needsConnection": "Needs a connection"
   },
   "settings": {
     "title": "Settings",

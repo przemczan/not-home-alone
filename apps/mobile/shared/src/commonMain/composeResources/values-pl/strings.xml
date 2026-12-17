@@ -900,6 +900,7 @@
   <string name="calendar_event_edit">Edytuj</string>
   <string name="calendar_event_forbidden">Nie możesz tego zrobić z tym wydarzeniem.</string>
   <string name="calendar_event_load_failed">Nie udało się wczytać wydarzenia. Spróbuj ponownie.</string>
+  <string name="calendar_event_more_actions">Więcej działań</string>
   <string name="calendar_event_nobody">Nikogo nie wybrano</string>
   <string name="calendar_event_not_found">To wydarzenie już nie istnieje albo nie możesz go zobaczyć.</string>
   <string name="calendar_event_participants">Uczestnicy</string>
@@ -1108,6 +1109,10 @@
   <string name="calendar_states_slow">To trwa dłużej niż zwykle.</string>
   <string name="calendar_states_try_again">Spróbuj ponownie</string>
   <string name="calendar_summary">Wydarzenia, urodziny i przypomnienia.</string>
+  <string name="calendar_today_birthdays">Urodziny w najbliższych 7 dniach</string>
+  <string name="calendar_today_none">Na dziś nic nie zaplanowano</string>
+  <string name="calendar_today_show_all">Pokaż wszystkie urodziny</string>
+  <string name="calendar_today_title">Dzisiejsze wydarzenia</string>
   <string name="calendar_toolbar_new_event">Nowe wydarzenie</string>
   <string name="calendar_toolbar_next">Dalej</string>
   <string name="calendar_toolbar_previous">Wstecz</string>
@@ -1382,6 +1387,24 @@
   <string name="chat_reply_replying_to">Odpowiedź do: %1$s</string>
   <string name="chat_room_empty_family">Ten pokój widzą wszyscy w rodzinie, którzy korzystają z czatu.</string>
   <string name="chat_room_empty_private">Ten pokój widzą tylko jego członkowie.</string>
+  <string name="chat_send_to_chat_action">Wyślij na czat</string>
+  <string name="chat_send_to_chat_cancel">Anuluj</string>
+  <string name="chat_send_to_chat_cant_post">Nie możesz już pisać na czacie, więc nie można tego wysłać.</string>
+  <string name="chat_send_to_chat_close">Zamknij</string>
+  <string name="chat_send_to_chat_closed">Ta rozmowa nie przyjmuje już nowych wiadomości. Wybierz inną.</string>
+  <string name="chat_send_to_chat_conversation">Rozmowa</string>
+  <string name="chat_send_to_chat_link_not_available">Nie można tego wysłać: nie da się już do tego odesłać.</string>
+  <string name="chat_send_to_chat_load_failed">Nie udało się wczytać rozmów. Spróbuj ponownie.</string>
+  <string name="chat_send_to_chat_message">Wiadomość (opcjonalnie)</string>
+  <string name="chat_send_to_chat_needs_connection">Wymaga połączenia z internetem</string>
+  <string name="chat_send_to_chat_no_conversations">Nie ma rozmowy, w której możesz pisać.</string>
+  <string name="chat_send_to_chat_open_chat">Otwórz czat</string>
+  <string name="chat_send_to_chat_people">Osoby</string>
+  <string name="chat_send_to_chat_rooms">Pokoje</string>
+  <string name="chat_send_to_chat_send">Wyślij</string>
+  <string name="chat_send_to_chat_sent">Wysłano: %1$s</string>
+  <string name="chat_send_to_chat_switched_off">Czat został wyłączony, więc nie można tego wysłać.</string>
+  <string name="chat_send_to_chat_title">Wyślij na czat</string>
   <string name="chat_share_add_message">Dodaj wiadomość</string>
   <string name="chat_share_close">Zamknij</string>
   <string name="chat_share_file">Plik</string>
@@ -1394,6 +1417,14 @@
   <string name="chat_share_unavailable">Czat nie jest dla Ciebie dostępny, więc nie ma dokąd tego wysłać.</string>
   <string name="chat_share_video">Film</string>
   <string name="chat_summary">Rozmowy całej rodziny albo w cztery oczy.</string>
+  <plurals name="chat_today_more">
+    <item quantity="one">Jeszcze %1$d rozmowa</item>
+    <item quantity="few">Jeszcze %1$d rozmowy</item>
+    <item quantity="many">Jeszcze %1$d rozmów</item>
+    <item quantity="other">Jeszcze %1$d rozmowy</item>
+  </plurals>
+  <string name="chat_today_none">Jesteś na bieżąco</string>
+  <string name="chat_today_title">Nieprzeczytane wiadomości</string>
   <string name="chat_typing_one">%1$s pisze…</string>
   <string name="chat_typing_several">Kilka osób pisze…</string>
   <string name="chat_typing_two">%1$s i %2$s piszą…</string>
@@ -1491,10 +1522,15 @@
   <string name="common_errors_second_factor_enrolment_required">Aby działać jako administrator, dodaj klucz dostępu lub aplikację uwierzytelniającą albo zapisz kody odzyskiwania w Koncie › Metody logowania.</string>
   <string name="common_home_all_off_body">Administrator może je włączyć w Ustawieniach › Moduły.</string>
   <string name="common_home_all_off_title">Wszystkie moduły są wyłączone</string>
+  <string name="common_home_card_load_failed">Nie udało się wczytać: %1$s.</string>
+  <string name="common_home_card_loading">Wczytywanie: %1$s</string>
+  <string name="common_home_cards_label">Dziś w Twoich modułach</string>
   <string name="common_home_greeting">Cześć, %1$s. Dziś %2$s.</string>
   <string name="common_home_modules_label">Twoje moduły</string>
+  <string name="common_item_actions_needs_connection">Wymaga połączenia z internetem</string>
   <string name="common_languages_en">English</string>
   <string name="common_languages_pl">Polski</string>
+  <string name="common_links_untitled">Bez tytułu</string>
   <string name="common_markdown_editor_bold">Pogrubienie</string>
   <string name="common_markdown_editor_bulleted_list">Lista punktowana</string>
   <string name="common_markdown_editor_cancel">Anuluj</string>
@@ -3123,6 +3159,20 @@
   <string name="shopping_list_states_try_again">Spróbuj ponownie</string>
   <string name="shopping_list_suggestions_favourite">Ulubione</string>
   <string name="shopping_list_summary">Czego rodzina potrzebuje ze sklepu.</string>
+  <plurals name="shopping_list_today_items_on">
+    <item quantity="one">%1$d pozycja na liście %2$s</item>
+    <item quantity="few">%1$d pozycje na liście %2$s</item>
+    <item quantity="many">%1$d pozycji na liście %2$s</item>
+    <item quantity="other">%1$d pozycji na liście %2$s</item>
+  </plurals>
+  <plurals name="shopping_list_today_more">
+    <item quantity="one">Jeszcze %1$d lista</item>
+    <item quantity="few">Jeszcze %1$d listy</item>
+    <item quantity="many">Jeszcze %1$d list</item>
+    <item quantity="other">Jeszcze %1$d list</item>
+  </plurals>
+  <string name="shopping_list_today_none">Nie ma nic do kupienia</string>
+  <string name="shopping_list_today_title">Do kupienia</string>
   <string name="shopping_list_units_bag">torebka</string>
   <string name="shopping_list_units_bottle">butelka</string>
   <string name="shopping_list_units_can">puszka</string>
@@ -3345,6 +3395,20 @@
   <string name="tasks_toast_saved">Zapisano zmiany.</string>
   <string name="tasks_toast_sent_back">%1$s: odesłane do poprawy.</string>
   <string name="tasks_toast_undo">Cofnij</string>
+  <string name="tasks_today_anyone">Ktokolwiek</string>
+  <string name="tasks_today_due_today">Dziś</string>
+  <string name="tasks_today_due_today_at">Dziś · %1$s</string>
+  <string name="tasks_today_list_label">Zadania na dziś i po terminie</string>
+  <plurals name="tasks_today_more">
+    <item quantity="one">Jeszcze %1$d zadanie</item>
+    <item quantity="few">Jeszcze %1$d zadania</item>
+    <item quantity="many">Jeszcze %1$d zadań</item>
+    <item quantity="other">Jeszcze %1$d zadania</item>
+  </plurals>
+  <string name="tasks_today_none">Nic na dziś</string>
+  <string name="tasks_today_overdue">Po terminie · %1$s</string>
+  <string name="tasks_today_title">Twoje zadania na dziś</string>
+  <string name="tasks_today_you">Ty</string>
   <string name="tasks_views_all">Wszystkie</string>
   <string name="tasks_views_completed">Zrobione</string>
   <string name="tasks_views_label">Które zadania</string>

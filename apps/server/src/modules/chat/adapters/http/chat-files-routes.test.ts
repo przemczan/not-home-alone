@@ -364,6 +364,7 @@ describe("posting files", () => {
       text: "Bills",
       fileCount: 2,
       firstFileName: PDF.name,
+      link: null,
       deleted: false,
     });
 

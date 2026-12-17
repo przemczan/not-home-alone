@@ -49,6 +49,7 @@ import {
   IconButtonLink,
   ImageViewer,
   Input,
+  ItemLink,
   LoadingState,
   MarkdownEditor,
   MarkdownView,
@@ -674,6 +675,17 @@ const cases: Readonly<Record<string, Case>> = {
       </>
     ),
     targets: 2,
+  },
+  ItemLink: {
+    element: (
+      <>
+        <ItemLink state="available" title="Pasta night" moduleName="Notes" href="/notes/1" />
+        <ItemLink state="switched-off" moduleName="Notes" />
+        <ItemLink state="not-available" moduleName="Notes" />
+      </>
+    ),
+    // Only the available chip is a target.
+    targets: 1,
   },
   Input: {
     element: (

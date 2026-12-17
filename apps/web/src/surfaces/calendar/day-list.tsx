@@ -27,6 +27,63 @@ const rowClasses =
   "flex min-h-row items-center gap-3 rounded-sm px-2 py-2 text-foreground no-underline hover:bg-accent focus-ring-inset";
 
 /**
+ * Events as a list, each opening its occurrence: its members' colour dot, its title, its times or
+ * "All day", and the private mark on a private one. The phone month's chosen day and the calendar's
+ * card on Today show the same rows, so an event reads alike in both.
+ */
+export function DayEventRows({
+  events,
+  label,
+}: {
+  /** The events in the order shown, as the views draw them; each one's id is where it opens. */
+  readonly events: readonly CalendarViewEvent[];
+  /** The list's name for screen readers, such as the day it is of. */
+  readonly label: string;
+}) {
+  const { t, i18n } = useTranslation("calendar");
+  return (
+    <ul aria-label={label} className="m-0 flex list-none flex-col gap-1 p-0">
+      {events.map((event) => (
+        <li key={event.id}>
+          <Link
+            // The id is the occurrence's address; the href, which keeps its `?at=`, wins over `to`.
+            to={event.id}
+            href={event.id}
+            className={rowClasses}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-2.5 flex-none rounded-full",
+                event.colour === null ? "bg-subtle-foreground" : memberColourSwatches[event.colour],
+              )}
+            />
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="type-body font-semibold wrap-anywhere">{event.title}</span>{" "}
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-subtle-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <Icon name="clock" size={14} />
+                  {event.allDay
+                    ? t("allDay")
+                    : `${formatWallTime(event.start, i18n.language)} – ${formatWallTime(event.end, i18n.language)}`}
+                </span>
+                {event.private ? (
+                  <>
+                    {" "}
+                    <PrivateMark />
+                  </>
+                ) : null}
+              </span>
+            </span>
+            <Icon name="chevron-right" size={16} className="flex-none text-subtle-foreground" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
  * The phone month's chosen day, under the grid in the calendar's card: its events, each opening
  * its occurrence, then "New event on this day" for a member who may make events, as a tap on a
  * day of the phone's month only picks it.
@@ -56,46 +113,7 @@ export function DayList({
       {onDay.length === 0 ? (
         <EmptyState icon="calendar" title={t("noEvents")} compact />
       ) : (
-        <ul aria-label={heading} className="m-0 flex list-none flex-col gap-1 p-0">
-          {onDay.map((event) => (
-            <li key={event.id}>
-              <Link
-                // The id is the occurrence's address; the href, which keeps its `?at=`, wins over `to`.
-                to={event.id}
-                href={event.id}
-                className={rowClasses}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "size-2.5 flex-none rounded-full",
-                    event.colour === null
-                      ? "bg-subtle-foreground"
-                      : memberColourSwatches[event.colour],
-                  )}
-                />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="type-body font-semibold wrap-anywhere">{event.title}</span>{" "}
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-subtle-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Icon name="clock" size={14} />
-                      {event.allDay
-                        ? t("allDay")
-                        : `${formatWallTime(event.start, i18n.language)} – ${formatWallTime(event.end, i18n.language)}`}
-                    </span>
-                    {event.private ? (
-                      <>
-                        {" "}
-                        <PrivateMark />
-                      </>
-                    ) : null}
-                  </span>
-                </span>
-                <Icon name="chevron-right" size={16} className="flex-none text-subtle-foreground" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <DayEventRows events={onDay} label={heading} />
       )}
       {newEventHref === undefined ? null : (
         <Link

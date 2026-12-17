@@ -1,6 +1,7 @@
 import {
   CALENDAR_MODULE_KEY,
   calendarEvents,
+  calendarRoutes,
   OCCURRENCE_RANGE_MAX_DAYS,
 } from "@nothomealone/contracts";
 import {
@@ -45,6 +46,7 @@ import {
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { AddComment } from "./application/add-comment.ts";
 import { ListUpcomingBirthdays } from "./application/birthdays.ts";
+import { CalendarLinkTarget } from "./application/calendar-link-target.ts";
 import { CalendarReminders } from "./application/calendar-reminders.ts";
 import { ChangeEvent } from "./application/change-event.ts";
 import { CreateEvent } from "./application/create-event.ts";
@@ -229,6 +231,14 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
       reminderType(BIRTHDAY_REMINDER, "birthdayReminder"),
       mentionedType,
     ],
+    // Today's events and the coming week's birthdays (docs/calendar/spec.md#today-card).
+    todayCards: [
+      {
+        key: "today",
+        reads: [calendarRoutes.listCalendarOccurrences, calendarRoutes.listUpcomingBirthdays],
+      },
+    ],
+    linkTarget: new CalendarLinkTarget(events),
     // A removed member's private events go; their shared events stay, still theirs, and so does
     // their taking part in any event, shown as removed
     // (docs/modules/decisions/0012-removed-member-handler.md). Their reminder settings and own

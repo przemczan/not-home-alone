@@ -126,6 +126,8 @@ export function useOccurrences(range: OccurrenceRange | undefined) {
 export function useUpcomingBirthdays(range: BirthdayRange) {
   return useQuery({
     queryKey: [...birthdaysQueryKey, range.from, range.to],
+    // At midnight the range moves on: the birthdays stay shown until the new day's load.
+    placeholderData: keepPreviousData,
     queryFn: () =>
       callRoute(calendarRoutes.listUpcomingBirthdays, {
         query: { from: range.from, to: range.to },

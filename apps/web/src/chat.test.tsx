@@ -6,6 +6,8 @@ import {
   messageDeletedEvent,
   messageEditedEvent,
   messagePostedEvent,
+  moduleSwitchedEvent,
+  permissionsChangedEvent,
   pinsChangedEvent,
   reactionsChangedEvent,
   problemTypes,
@@ -15,6 +17,7 @@ import {
   type LiveEvent,
   type Member,
   type Permission,
+  type ResolvedLink,
 } from "@nothomealone/contracts";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -23,7 +26,9 @@ import {
   conversationQueryKey,
   conversationsQueryKey,
   messagesQueryKey,
+  messagesQueryPrefix,
   pinsQueryKey,
+  pinsQueryPrefix,
   readPositionsQueryKey,
   unreadCountQueryKey,
 } from "./api/chat.ts";
@@ -168,6 +173,7 @@ const message = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({
   authorId: BEN,
   text: "Dinner at seven",
   files: [],
+  link: null,
   createdAt: AT,
   editedAt: null,
   deletedAt: null,
@@ -939,6 +945,7 @@ describe("replies", () => {
             text: null,
             fileCount: 0,
             firstFileName: null,
+            link: null,
             deleted: true,
           },
         }),
@@ -952,6 +959,7 @@ describe("replies", () => {
             text: `Dinner at seven, <@${ANNA}>?`,
             fileCount: 0,
             firstFileName: null,
+            link: null,
             deleted: false,
           },
         }),
@@ -1530,15 +1538,35 @@ describe("the surface's live queries", () => {
     },
   );
 
-  it("covers every event of chat, typing by its handler rather than a query", () => {
+  it("covers every event of chat, typing by its handler rather than a query, and the platform's that change links", () => {
     expect(
       [
         ...Object.keys(chatSurface.liveQueries ?? {}),
         ...Object.keys(chatSurface.liveHandlers ?? {}),
       ].toSorted(),
-    ).toEqual(chatEvents.map((definition) => definition.type).toSorted());
+    ).toEqual(
+      [
+        ...chatEvents.map((definition) => definition.type),
+        moduleSwitchedEvent.type,
+        permissionsChangedEvent.type,
+      ].toSorted(),
+    );
     expect(chatSurface.liveQueries?.[typingEvent.type]).toBeUndefined();
   });
+
+  it.each([moduleSwitchedEvent.type, permissionsChangedEvent.type])(
+    "%s makes every conversation's messages and pins, and the conversations, out of date",
+    (type) => {
+      const queriesOf = chatSurface.liveQueries?.[type];
+      expect(queriesOf?.({ type, occurredAt: AT, sequence: 4, moduleKey: "notes" })).toEqual([
+        messagesQueryPrefix,
+        pinsQueryPrefix,
+        conversationsQueryKey,
+      ]);
+      expect(messagesQueryPrefix).toEqual(["chat", "messages"]);
+      expect(pinsQueryPrefix).toEqual(["chat", "pins"]);
+    },
+  );
 
   it("chat.reactions-changed makes that conversation's messages out of date", () => {
     const queriesOf = chatSurface.liveQueries?.[reactionsChangedEvent.type];
@@ -1984,6 +2012,7 @@ describe("files in messages", () => {
             text: "",
             fileCount: 3,
             firstFileName: "a.pdf",
+            link: null,
             deleted: false,
           },
         }),
@@ -1996,6 +2025,7 @@ describe("files in messages", () => {
             text: "",
             fileCount: 1,
             firstFileName: "menu.pdf",
+            link: null,
             deleted: false,
           },
         }),
@@ -2011,5 +2041,157 @@ describe("files in messages", () => {
     expect(
       within(three).getByRole("button", { name: "Go to the message from Anna" }),
     ).toHaveTextContent("Anna3 files");
+  });
+});
+
+describe("links in messages", () => {
+  const pastaNight: ResolvedLink = {
+    state: "available",
+    module: "notes",
+    itemId: "n1",
+    title: "Pasta night",
+    path: "/notes/n1",
+  };
+  const switchedOff: ResolvedLink = { state: "switched-off", module: "notes" };
+  const notAvailable: ResolvedLink = { state: "not-available", module: "notes" };
+
+  it("shows a message's link in its bubble: an available one links to its item, the others say why not", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({ id: MESSAGE_IDS[2], text: "", link: notAvailable }),
+        message({ id: MESSAGE_IDS[1], text: "Old one", link: switchedOff }),
+        message({ authorId: ANNA, text: "", link: pastaNight }),
+      ]),
+    });
+    renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const [own, off, gone] = await threeMessageItems();
+    const link = within(own).getByRole("link", { name: /Pasta night/ });
+    expect(link).toHaveAttribute("href", "/notes/n1");
+    expect(link).toHaveTextContent("Notes");
+    // Above the text, on a card the accent of the member's own bubble can't make unreadable.
+    expect(link.parentElement).toHaveClass("bg-card");
+    expect(bubbleText(off)).toBe("Notes is switched offOld one");
+    expect(within(off).queryByRole("link")).toBeNull();
+    expect(within(gone).getByText("Not available")).toBeVisible();
+    expect(within(gone).queryByRole("link")).toBeNull();
+  });
+
+  it("quotes a message of a link alone by the link's title, never as a link", async () => {
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({
+          id: MESSAGE_IDS[1],
+          text: "Yum",
+          replyTo: {
+            messageId: MESSAGE_IDS[0],
+            authorId: ANNA,
+            text: "",
+            fileCount: 0,
+            firstFileName: null,
+            link: pastaNight,
+            deleted: false,
+          },
+        }),
+      ]),
+    });
+    renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const quote = await screen.findByRole("button", { name: "Go to the message from Anna" });
+    expect(quote).toHaveTextContent("AnnaPasta night");
+    expect(within(quote).queryByRole("link")).toBeNull();
+  });
+
+  it("names a pinned link by its label in the pinned bar, and shows the link under its pin in the drawer", async () => {
+    const pinned = message({ text: "", link: switchedOff, pinned: { by: BEN, at: AT } });
+    const linked = message({
+      id: MESSAGE_IDS[1],
+      text: "",
+      link: pastaNight,
+      pinned: { by: BEN, at: AT },
+    });
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [linked, pinned]),
+      [`GET ${CONVERSATIONS}/${GENERAL_ID}`]: () => conversation({ pinnedCount: 2 }),
+      [`GET ${CONVERSATIONS}/${GENERAL_ID}/pins`]: () => ({
+        pins: [pinned, linked].map((pinnedMessage) => ({
+          message: pinnedMessage,
+          pinnedBy: BEN,
+          pinnedAt: AT,
+        })),
+      }),
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const bar = await screen.findByText("Notes is switched off", { selector: "p span" });
+    expect(bar.closest("p")).toHaveTextContent("Ben Notes is switched off");
+
+    await user.click(screen.getByRole("button", { name: "2 pinned" }));
+    const drawer = screen.getByRole("dialog", { name: "Pinned messages" });
+    const [offItem, linkedItem] = await within(drawer).findAllByRole("listitem");
+    const goTo = within(linkedItem!).getByRole("button", { name: "BenPasta night" });
+    expect(within(goTo).queryByRole("link")).toBeNull();
+    expect(within(linkedItem!).getByRole("link", { name: /Pasta night/ })).toHaveAttribute(
+      "href",
+      "/notes/n1",
+    );
+    expect(
+      within(offItem!).getByRole("button", { name: "BenNotes is switched off" }),
+    ).toBeVisible();
+    expect(within(offItem!).queryByRole("link")).toBeNull();
+  });
+
+  it("lets the member clear the text of their own message with a link", async () => {
+    wideScreen();
+    let current = message({
+      authorId: ANNA,
+      text: "For Friday",
+      link: pastaNight,
+      can: allowed({ edit: true }),
+    });
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general(), () => [current]),
+      [`PATCH ${CHAT}/messages/${MESSAGE_IDS[0]}`]: (call) => {
+        current = { ...current, text: textBody.parse(call.body).text, editedAt: AT };
+        return current;
+      },
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Message actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    await user.clear(screen.getByRole("combobox", { name: "Edit the message" }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("For Friday")).toBeNull();
+    });
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ text: "" });
+    expect(screen.getByRole("link", { name: /Pasta night/ })).toBeVisible();
+  });
+
+  it("shows a link's new state once its module is switched off", async () => {
+    let link: ResolvedLink = pastaNight;
+    stubApi({ ...platform(), ...opened(general(), () => [message({ text: "", link })]) });
+    const live = liveServer();
+    renderApp(`/chat/${GENERAL_ID}`, surfaces, live.createClient);
+    expect(await screen.findByRole("link", { name: /Pasta night/ })).toBeVisible();
+
+    link = switchedOff;
+    live.send({
+      type: moduleSwitchedEvent.type,
+      occurredAt: AT,
+      sequence: 4,
+      moduleKey: "notes",
+      on: false,
+    });
+
+    expect(await screen.findByText("Notes is switched off")).toBeVisible();
+    expect(screen.queryByRole("link", { name: /Pasta night/ })).toBeNull();
   });
 });

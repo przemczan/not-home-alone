@@ -6,6 +6,7 @@ import { UploadClaims } from "../../../../../platform/storage/uploads/module-upl
 import { FakeClock } from "../../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../../test-support/test-app.ts";
 import { unusedEmail } from "../../../../../test-support/unused-email.ts";
+import { unusedLinks } from "../../../../../test-support/unused-links.ts";
 import { unusedMedia } from "../../../../../test-support/unused-media.ts";
 import { SqliteTaskPoints } from "../../../adapters/sqlite/sqlite-task-points.ts";
 import { SqliteTaskRepository } from "../../../adapters/sqlite/sqlite-task-repository.ts";
@@ -173,6 +174,7 @@ function definitionOn(
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       instanceOrigin: "http://localhost:3000",
       modules: { isOn: () => true },
+      links: unusedLinks,
       members: {
         find: () => undefined,
         list: () => parents,

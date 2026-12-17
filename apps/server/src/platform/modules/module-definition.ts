@@ -2,6 +2,8 @@ import type {
   LiveEventDefinition,
   ModuleRouteDefinition,
   Permission,
+  ResolvedLink,
+  StoredLink,
 } from "@nothomealone/contracts";
 import type { Clock } from "../clock.ts";
 import type { Database, Db } from "../database/open.ts";
@@ -122,9 +124,17 @@ export interface NextRemindersContext extends ModuleDataContext {
   readonly after: Date;
 }
 
-/** A card on the Today screen; filled by part 11, Today screen and links between modules. */
+/**
+ * A card the module shows on the Today screen (docs/modules/spec.md#today-cards). The web renders
+ * it from the surface's `todayCard`; the server declares what it reads, so a client such as the
+ * Android Today knows each card's routes. A card reads only its module's own view GET routes, the
+ * module's pages' own route gate, so it adds no access rule of its own.
+ */
 export interface ModuleTodayCard {
+  /** Kebab-case, unique within the module. */
   readonly key: string;
+  /** The module's own routes the card reads: each a GET with view access. */
+  readonly reads: readonly ModuleRouteDefinition[];
 }
 
 /** The module's results in the search across modules (product 0014); filled by the part that builds that search. */
@@ -132,12 +142,32 @@ export interface ModuleSearch {
   readonly key: string;
 }
 
+/** What a module's link target is asked with: the member who reads the link, and the item's id. */
+export interface LinkTargetContext {
+  readonly familyId: string;
+  readonly member: ModuleMemberHolder;
+  readonly itemId: string;
+}
+
+/** A linked item as the member sees it now. */
+export interface LinkedItem {
+  /** The item's title, at most 200 characters; empty when it has none. */
+  readonly title: string;
+  /** The item's address in the web app, such as `/notes/<id>`: a path of this app only. */
+  readonly path: string;
+}
+
 /**
- * Given a member and an item id, the item's title and address, or nothing if the member can't see
- * it (docs/modules/decisions/0008-links-between-modules.md); filled by part 11.
+ * How a module answers links to its items (docs/modules/decisions/0017-links-as-built.md): one per
+ * module, as a stored link holds only the module's key and the item's id.
  */
 export interface ModuleLinkTarget {
-  readonly kind: string;
+  /**
+   * The item's title and address, or nothing when it is gone or the member may not see it, by the
+   * module's own visibility rule. Asked only while the module is on and the member's permission
+   * isn't none.
+   */
+  resolve(context: LinkTargetContext): LinkedItem | undefined;
 }
 
 /** One member's files in a module, removed members included. */
@@ -237,9 +267,11 @@ export interface ModuleDefinition {
    */
   accessLost?(context: AccessLostContext): void;
   readonly notificationTypes?: readonly ModuleNotificationType[];
+  /** The module's cards on the Today screen, checked at start against its routes. */
   readonly todayCards?: readonly ModuleTodayCard[];
   readonly search?: ModuleSearch;
-  readonly linkTargets?: readonly ModuleLinkTarget[];
+  /** How links to the module's items resolve, for a module whose items other modules link to. */
+  readonly linkTarget?: ModuleLinkTarget;
   readonly settings?: ModuleSettings;
   readonly partSwitches?: readonly ModulePartSwitch[];
   /** The files the module keeps, for a module that stores files. */
@@ -314,6 +346,22 @@ export interface ModuleSwitchStates {
   isOn(moduleKey: string): boolean;
 }
 
+/**
+ * Resolves a link to another module's item: how a module that stores links, such as chat, reaches
+ * that item without importing the other module (docs/modules/decisions/0008-links-between-modules.md),
+ * as the import rules forbid (docs/architecture/decisions/0004-module-layers.md: `module-boundaries`,
+ * and `web-layers` on the web).
+ */
+export interface ModuleLinks {
+  /**
+   * The link as the member sees it now: the item's title and address, its module switched off, or
+   * not available. It takes no `tx` and is synchronous on purpose: it reads through the single
+   * shared SQLite connection, so it sees the caller's open transaction. An async adapter would
+   * break this.
+   */
+  resolve(member: ModuleMemberHolder, link: StoredLink): ResolvedLink;
+}
+
 /** The platform's ports, which it gives each module's composition root. */
 export interface ModulePlatform {
   /** The instance's database, which the module's SQLite adapters keep its own tables in. */
@@ -345,6 +393,8 @@ export interface ModulePlatform {
   readonly members: ModuleMembers;
   /** Whether each module is switched on for the family, read at the moment it is asked. */
   readonly modules: ModuleSwitchStates;
+  /** Resolves links to other modules' items, for a module that stores links. */
+  readonly links: ModuleLinks;
   /**
    * Where members reach the instance, such as `https://family.example`, for a link a module gives
    * out to be opened elsewhere, such as the calendar's feed link.

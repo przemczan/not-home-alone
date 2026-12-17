@@ -21,6 +21,12 @@ export interface FormDialogPrimary {
    * @defaultValue "primary"
    */
   variant?: "primary" | "danger";
+  /**
+   * True while the form can't be sent at all, such as offline: the button is disabled and Enter
+   * submits nothing. Say why in the form, so the member isn't left guessing.
+   * @defaultValue false
+   */
+  disabled?: boolean;
 }
 
 export interface FormDialogProps {
@@ -107,7 +113,7 @@ export function FormDialog({
 
   function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
+    if (saving || (primary.disabled ?? false)) return;
     onSubmit(event);
     setSubmits((count) => count + 1);
   }
@@ -132,7 +138,13 @@ export function FormDialog({
         </Button>
       }
       primary={
-        <Button type="submit" form={formId} variant={primary.variant ?? "primary"} loading={saving}>
+        <Button
+          type="submit"
+          form={formId}
+          variant={primary.variant ?? "primary"}
+          loading={saving}
+          disabled={primary.disabled ?? false}
+        >
           {primary.label}
         </Button>
       }

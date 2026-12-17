@@ -5,6 +5,7 @@ import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
+import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import { newChecklistItem, tick, type ChecklistItem } from "../../domain/checklist-item.ts";
 import { archived, filedIn, pinned, unfiled } from "../../domain/filing.ts";
@@ -163,6 +164,7 @@ async function definitionOn(opened: Database): Promise<ModuleDefinition> {
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     instanceOrigin: "http://localhost:3000",
     modules: { isOn: () => true },
+    links: unusedLinks,
     members: {
       find: () => undefined,
       list: () => [],

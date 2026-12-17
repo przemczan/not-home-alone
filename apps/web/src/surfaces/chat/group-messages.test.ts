@@ -16,6 +16,7 @@ function message(id: string, authorId: string, offsetMs: number): ChatMessage {
     authorId,
     text: `Message ${id}`,
     files: [],
+    link: null,
     createdAt: new Date(START + offsetMs).toISOString(),
     editedAt: null,
     deletedAt: null,

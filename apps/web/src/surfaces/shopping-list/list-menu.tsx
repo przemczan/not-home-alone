@@ -16,6 +16,7 @@ import {
   usePinShoppingList,
   useShareShoppingList,
 } from "../../api/shopping-list.ts";
+import { useItemActions } from "../../shell/item-actions/use-item-actions.tsx";
 import { useOnline } from "../../shell/use-online.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { listErrorText } from "./list-errors.ts";
@@ -26,7 +27,8 @@ import { useMayDelete } from "./use-may-delete.ts";
  * may do what): pinning it for themselves needs only view; sharing a private list is its owner's;
  * archiving and restoring need edit; deleting needs edit and to be its owner, a Parent or an
  * admin. Sharing and deleting can't be undone, so each asks first. Every one needs a connection:
- * offline each is disabled, saying so under its name.
+ * offline each is disabled, saying so under its name. Other modules' actions on it, such as Send to
+ * chat, follow Pin; none is offered on a private list.
  */
 export function ListMenu({
   list,
@@ -47,6 +49,11 @@ export function ListMenu({
   const isOwner = session.data?.signedIn === true && session.data.member.id === list.ownerId;
   const archived = list.archivedAt !== null;
   const online = useOnline();
+  const itemActions = useItemActions({
+    link: { module: "shopping-list", itemId: list.id },
+    title: list.name,
+    private: list.private,
+  });
   // A menu item has no description of its own, so the hint goes in its name.
   const label = (text: string): ReactNode =>
     online ? (
@@ -96,6 +103,7 @@ export function ListMenu({
         pin.mutate(!list.pinned, { onError: showError });
       },
     },
+    ...itemActions.menuItems,
     ...(canEdit && list.private && isOwner
       ? [
           {
@@ -153,6 +161,7 @@ export function ListMenu({
           />
         }
       />
+      {itemActions.dialog}
       <ConfirmDialog
         open={confirming === "share"}
         destructive={false}

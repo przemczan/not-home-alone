@@ -42,6 +42,18 @@
     "overdue": "{{date}}",
     "noDate": "No due date"
   },
+  "today": {
+    "title": "Your tasks today",
+    "none": "Nothing due today",
+    "listLabel": "Tasks due today or overdue",
+    "overdue": "Overdue · {{date}}",
+    "dueToday": "Today",
+    "dueTodayAt": "Today · {{time}}",
+    "you": "You",
+    "anyone": "Anyone",
+    "more_one": "{{count}} more",
+    "more_other": "{{count}} more"
+  },
   "task": {
     "anyone": "Anyone",
     "unknownMember": "someone no longer in the family",

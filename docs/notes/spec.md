@@ -44,7 +44,12 @@ the same time, version history, and who may do what.
   ([design-system spec](../design-system/spec.md), Forms). An open note shows
   the footer only while its title or text has changes not saved, and leaving
   it then asks first.
-- A private note shows only for its owner everywhere: search and links.
+- A private note shows only for its owner in search.
+- **Links from other modules** reach shared notes only: a link to a private
+  note shows "Not available" to everyone, its owner included. A link shows
+  the note's title; without one, the first line of its text that isn't
+  empty, with leading Markdown marks trimmed. It opens `/notes/<id>`
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)).
 - When a member is removed, their private notes and their folders go; their
   shared notes stay under their name marked removed, and their filing of
   other members' notes goes
@@ -154,6 +159,18 @@ the same time, version history, and who may do what.
 - Removing a member deletes the versions of their private notes; their
   versions on shared notes stay under their name, marked removed.
 
+## Send to chat
+
+- A shared note's ⋯ menu, on its page and on its card, holds "Send to chat",
+  before Delete. It posts a link to the note in a conversation the member
+  picks ([chat](../chat/spec.md#send-to-chat)).
+- It is shown only for a shared note, while chat is switched on, and for a
+  member with edit on chat. A private note, one that isn't shared, never shows
+  it, as nobody else could open the link
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)).
+- Sending needs view on notes. It needs a connection, and nothing waits in
+  an outbox.
+
 ## Who may do what
 
 **Role defaults** ([accounts 0017](../accounts-and-access/decisions/0017-role-defaults-per-module.md)): a Parent and a Child both start with edit; an admin changes them per member, and a Parent a Child's.
@@ -167,6 +184,7 @@ the departures in bold ([0005](decisions/0005-edit-and-delete.md)):
 | See shared notes and their history | view |
 | **File, pin, archive or unarchive a shared note for oneself** (departure) | view |
 | **Make, rename, recolour or delete one's own folders** (departure) | view |
+| Send a shared note to chat (also needs edit on chat) | view |
 | Make a note | edit |
 | Change a shared note's title, text, colour or checklist items | edit |
 | Tick or untick a checklist item | edit |

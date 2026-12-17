@@ -23,6 +23,7 @@ import { EventPage } from "./event-page.tsx";
 import { NewEventPage } from "./new-event-page.tsx";
 import { validateEventSearch, validateNewEventSearch } from "./paths.ts";
 import { ReminderSettingsSection } from "./reminder-settings-section.tsx";
+import { CalendarTodayCard } from "./today-card.tsx";
 
 /**
  * The queries an event of the module makes out of date, each naming the calendar event it touched:
@@ -114,6 +115,7 @@ export const calendarSurface: WebSurface = {
     }
     return [calendarRoute, newEventRoute, birthdaysRoute, settingsRoute, eventRoute];
   },
+  todayCard: CalendarTodayCard,
   settingsScreen: CalendarSettingsPage,
   notificationSettings: ReminderSettingsSection,
   liveQueries: {

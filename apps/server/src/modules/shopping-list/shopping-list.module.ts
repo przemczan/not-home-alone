@@ -1,4 +1,8 @@
-import { SHOPPING_LIST_MODULE_KEY, shoppingListEvents } from "@nothomealone/contracts";
+import {
+  SHOPPING_LIST_MODULE_KEY,
+  shoppingListEvents,
+  shoppingListRoutes,
+} from "@nothomealone/contracts";
 import {
   noFilesToRemove,
   type ModuleDefinition,
@@ -32,6 +36,7 @@ import { RemoveHistoryEntry } from "./application/remove-history-entry.ts";
 import { RenameList } from "./application/rename-list.ts";
 import { RestoreList } from "./application/restore-list.ts";
 import { ShareList } from "./application/share-list.ts";
+import { ShoppingListLinkTarget } from "./application/shopping-list-link-target.ts";
 import { StarFavourite } from "./application/star-favourite.ts";
 import { TickItem } from "./application/tick-item.ts";
 import { UnpinList } from "./application/unpin-list.ts";
@@ -86,6 +91,14 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
       unstarFavourite: new UnstarFavourite(remembering),
     }),
     eventTypes: shoppingListEvents,
+    // The lists with items still to buy (docs/shopping-list/spec.md#today-card).
+    todayCards: [
+      {
+        key: "to-buy",
+        reads: [shoppingListRoutes.listShoppingLists, shoppingListRoutes.getShoppingList],
+      },
+    ],
+    linkTarget: new ShoppingListLinkTarget(lists),
     // A removed member's private lists go, with their items and pins, and so do their own pins.
     // Their shared lists and items stay under their name marked removed
     // (docs/modules/decisions/0012-removed-member-handler.md); those rows keep pointing at the

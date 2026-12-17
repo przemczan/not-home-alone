@@ -42,8 +42,8 @@ export class EditMessage {
   /**
    * Throws `MessageNotFound` for one the member doesn't see or that is deleted, `ChatActionRefused`
    * for another member's, `InvalidChatInput` for text the rules refuse, `InvalidMessageContent` for
-   * text cleared on a message without files. `mentionedIds` are the ids
-   * the new text's tokens name, as for a post.
+   * text cleared on a message without files or a link. Its files and link never change.
+   * `mentionedIds` are the ids the new text's tokens name, as for a post.
    */
   execute(
     actor: Actor,
@@ -61,7 +61,7 @@ export class EditMessage {
       const fileIds = this.#chats.fileIdsOfMessages(actor.familyId, {
         messageIds: [messageId],
       });
-      const trimmed = editedText(text, fileIds.length > 0);
+      const trimmed = editedText(text, fileIds.length > 0 || message.link !== null);
       this.#chats.editMessage(actor.familyId, messageId, trimmed, at);
       const mentionIds = mentionIdsOf(mentionedIds, {
         authorId: message.authorId,

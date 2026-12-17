@@ -81,6 +81,8 @@ export default defineConfig({
       testIgnore: [
         "accounts-journey.spec.ts",
         "shopping-list-switch.spec.ts",
+        "chat-links.spec.ts",
+        "send-to-chat.spec.ts",
         "audit-log.spec.ts",
         "family-settings.spec.ts",
         "sso.spec.ts",
@@ -95,6 +97,8 @@ export default defineConfig({
       testIgnore: [
         "accounts-journey.spec.ts",
         "shopping-list-switch.spec.ts",
+        "chat-links.spec.ts",
+        "send-to-chat.spec.ts",
         "audit-log.spec.ts",
         "family-settings.spec.ts",
         "sso.spec.ts",
@@ -110,12 +114,28 @@ export default defineConfig({
       dependencies: ["phone", "desktop"],
       use: { ...devices["Desktop Chrome"] },
     },
+    // Switches notes off to see a chat link to a note say so, so it runs once the switching
+    // project is done, alone as that one does.
+    {
+      name: "chat-links",
+      testMatch: "chat-links.spec.ts",
+      dependencies: ["switching"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    // Switches chat off to see Send to chat leave an item's menu, so it runs once the chat-links
+    // project is done, alone as that one does.
+    {
+      name: "send-to-chat",
+      testMatch: "send-to-chat.spec.ts",
+      dependencies: ["chat-links"],
+      use: { ...devices["Desktop Chrome"] },
+    },
     // Switches a module off and on again to see it in the audit log, so it runs once the
-    // switching project is done, alone as that one does.
+    // projects switching modules before it are done, alone as they do.
     {
       name: "audit-log",
       testMatch: "audit-log.spec.ts",
-      dependencies: ["switching"],
+      dependencies: ["send-to-chat"],
       use: { ...devices["Desktop Chrome"] },
     },
     // Renames the family, which every page's header and every set-up and join page shows, so it

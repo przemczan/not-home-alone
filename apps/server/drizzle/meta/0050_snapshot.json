@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0e47aed6-44db-4aca-83f4-c654559dbed4",
+  "id": "8ec48a9e-2fae-48df-8434-236671d74fa7",
   "prevId": "03255013-576c-475a-ad87-41b43f614bae",
   "tables": {
     "audit_log": {
@@ -309,105 +309,6 @@
         "backup_target_single_row_check": {
           "name": "backup_target_single_row_check",
           "value": "\"backup_target\".\"id\" = 1"
-        }
-      }
-    },
-    "email_settings": {
-      "name": "email_settings",
-      "columns": {
-        "family_id": {
-          "name": "family_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "host": {
-          "name": "host",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "port": {
-          "name": "port",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "security": {
-          "name": "security",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "username": {
-          "name": "username",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "sealed_password": {
-          "name": "sealed_password",
-          "type": "blob",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "sender_address": {
-          "name": "sender_address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "sender_name": {
-          "name": "sender_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "changed_at": {
-          "name": "changed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "changed_by_member_id": {
-          "name": "changed_by_member_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "email_settings_family_id_families_id_fk": {
-          "name": "email_settings_family_id_families_id_fk",
-          "tableFrom": "email_settings",
-          "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "email_settings_security_check": {
-          "name": "email_settings_security_check",
-          "value": "\"email_settings\".\"security\" IN ('tls', 'starttls', 'none')"
         }
       }
     },
@@ -5315,6 +5216,20 @@
         },
         "reply_to_id": {
           "name": "reply_to_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "link_module": {
+          "name": "link_module",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "link_item_id": {
+          "name": "link_item_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

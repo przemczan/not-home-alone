@@ -4,6 +4,8 @@ import { InvalidChatInput, InvalidMessageContent } from "./errors.ts";
 import { editedText, MESSAGE_FILES_MAX, messageContent } from "./message-content.ts";
 import { MESSAGE_TEXT_MAX_LENGTH } from "./message-text.ts";
 
+const link = { module: "notes", itemId: "note-1" };
+
 const fileIds = (count: number): string[] =>
   Array.from({ length: count }, (_, index) => `file-${String(index)}`);
 
@@ -25,36 +27,58 @@ describe("the limit", () => {
 
 describe("a new message's content", () => {
   it("trims the text, keeping the lines and spaces inside it", () => {
-    expect(messageContent("  one\n\n  two\n ", [])).toEqual({ text: "one\n\n  two", fileIds: [] });
+    expect(messageContent("  one\n\n  two\n ", [], null)).toEqual({
+      text: "one\n\n  two",
+      fileIds: [],
+      link: null,
+    });
   });
 
   it("is up to 4,000 characters once trimmed", () => {
     const longest = "a".repeat(MESSAGE_TEXT_MAX_LENGTH);
-    expect(messageContent(` ${longest} `, []).text).toBe(longest);
-    expect(() => messageContent(`${longest}a`, [])).toThrow(InvalidChatInput);
+    expect(messageContent(` ${longest} `, [], null).text).toBe(longest);
+    expect(() => messageContent(`${longest}a`, [], null)).toThrow(InvalidChatInput);
   });
 
   it("may be files alone, kept in the order given", () => {
-    expect(messageContent("  ", ["b", "a"])).toEqual({ text: "", fileIds: ["b", "a"] });
+    expect(messageContent("  ", ["b", "a"], null)).toEqual({
+      text: "",
+      fileIds: ["b", "a"],
+      link: null,
+    });
   });
 
   it("may be text with files", () => {
-    expect(messageContent("Look", ["a"])).toEqual({ text: "Look", fileIds: ["a"] });
+    expect(messageContent("Look", ["a"], null)).toEqual({
+      text: "Look",
+      fileIds: ["a"],
+      link: null,
+    });
   });
 
-  it.each(["", "   ", "\n\t"])("is refused with neither text nor files: %j", (text) => {
-    expect(refusal(() => messageContent(text, []))).toBe("message-empty");
+  it("may be a link alone", () => {
+    expect(messageContent("  ", [], link)).toEqual({ text: "", fileIds: [], link });
+  });
+
+  it("may be text with a link", () => {
+    expect(messageContent("See this", [], link)).toEqual({ text: "See this", fileIds: [], link });
+  });
+
+  it.each(["", "   ", "\n\t"])("is refused with no text, no files and no link: %j", (text) => {
+    expect(refusal(() => messageContent(text, [], null))).toBe("message-empty");
   });
 
   it("carries up to 10 files", () => {
-    expect(messageContent("", fileIds(MESSAGE_FILES_MAX)).fileIds).toHaveLength(MESSAGE_FILES_MAX);
-    expect(refusal(() => messageContent("Hi", fileIds(MESSAGE_FILES_MAX + 1)))).toBe(
+    expect(messageContent("", fileIds(MESSAGE_FILES_MAX), null).fileIds).toHaveLength(
+      MESSAGE_FILES_MAX,
+    );
+    expect(refusal(() => messageContent("Hi", fileIds(MESSAGE_FILES_MAX + 1), null))).toBe(
       "too-many-files",
     );
   });
 
   it("carries each file once", () => {
-    expect(refusal(() => messageContent("Hi", ["a", "b", "a"]))).toBe("duplicate-file");
+    expect(refusal(() => messageContent("Hi", ["a", "b", "a"], null))).toBe("duplicate-file");
   });
 });
 
@@ -63,7 +87,7 @@ describe("an edited message's text", () => {
     expect(editedText(" Later ", false)).toBe("Later");
   });
 
-  it("may be cleared only on a message with files", () => {
+  it("may be cleared only on a message with files or a link", () => {
     expect(editedText("  ", true)).toBe("");
     expect(refusal(() => editedText("  ", false))).toBe("message-empty");
   });

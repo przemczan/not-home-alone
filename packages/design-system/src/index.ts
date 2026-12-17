@@ -28,6 +28,7 @@ export * from "./components/FormDialog/index.ts";
 export * from "./components/Icon/index.ts";
 export * from "./components/IconButton/index.ts";
 export * from "./components/ImageViewer/index.ts";
+export * from "./components/ItemLink/index.ts";
 export * from "./components/Input/index.ts";
 export * from "./components/LoadingState/index.ts";
 export * from "./components/MarkdownEditor/index.ts";

@@ -110,7 +110,8 @@
     "nobody": "Nobody chosen",
     "removedParticipant": "{{name}} (removed)",
     "repeats": "Repeats",
-    "birthYear": "Year of birth"
+    "birthYear": "Year of birth",
+    "moreActions": "More actions"
   },
   "scopes": {
     "this": "This event",
@@ -286,5 +287,11 @@
     "loading": "Loading events",
     "slow": "This is taking longer than usual.",
     "tryAgain": "Try again"
+  },
+  "today": {
+    "title": "Today's events",
+    "none": "Nothing on today",
+    "birthdays": "Birthdays in the next 7 days",
+    "showAll": "Show all birthdays"
   }
 }

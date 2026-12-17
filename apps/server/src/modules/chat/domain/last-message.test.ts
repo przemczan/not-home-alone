@@ -43,11 +43,27 @@ describe("a conversation's last message", () => {
 
   it("carries empty text and the file count for a message of files alone", () => {
     const createdAt = new Date(5);
-    expect(lastMessageOf({ id: "m", authorId: "ann", text: "", createdAt }, 2)).toEqual({
+    expect(lastMessageOf({ id: "m", authorId: "ann", text: "", createdAt, link: null }, 2)).toEqual(
+      {
+        id: "m",
+        authorId: "ann",
+        text: "",
+        fileCount: 2,
+        link: null,
+        createdAt,
+      },
+    );
+  });
+
+  it("carries empty text and the link for a message that is a link alone", () => {
+    const createdAt = new Date(5);
+    const link = { module: "notes", itemId: "note-1" };
+    expect(lastMessageOf({ id: "m", authorId: "ann", text: "", createdAt, link }, 0)).toEqual({
       id: "m",
       authorId: "ann",
       text: "",
-      fileCount: 2,
+      fileCount: 0,
+      link,
       createdAt,
     });
   });

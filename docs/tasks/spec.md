@@ -25,6 +25,11 @@ what. Points and rewards are the [rewards](../rewards/spec.md) module's. Open qu
   its steps ([0001](decisions/0001-checklist.md)).
 - Views: "My tasks", "All" and "Completed"; comments with @mentions; send a
   task to chat ([product 0009](../product/decisions/0009-tasks-scope.md)).
+- **Send to chat:** a task's ⋯ menu holds "Send to chat", before Delete. It
+  posts a link to the task in a conversation the member picks
+  ([chat](../chat/spec.md#send-to-chat)). It is hidden on a private task,
+  while chat is switched off, and for a member without edit on chat. It needs
+  a connection.
 - **Fields as built** ([0009](decisions/0009-tasks-core-as-built.md)):
   - category: homework, cleaning, cooking, outdoor, pet-care, self-care,
     shopping or other, by default other;
@@ -57,6 +62,9 @@ what. Points and rewards are the [rewards](../rewards/spec.md) module's. Open qu
   A private task is never given to anyone else and has no points.
 - The owner may share a private task later; a shared task stays shared.
 - Tasks aren't shared with chosen members.
+- **Links from other modules** reach a task the member sees, done ones too,
+  show its title and open `/tasks/<id>`
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)).
 
 ## Giving a task
 
@@ -236,6 +244,19 @@ As built ([0012](decisions/0012-reminders-as-built.md)):
   shared task never turns private, so no event hides one.
 - A repeated done, tick or share changes nothing and sends nothing.
 
+## Today card
+
+The card `due` on the Today screen ([modules](../modules/spec.md#today-cards)):
+
+- **What it lists:** open tasks due today or overdue that are the member's own
+  or for "Anyone", overdue first. At most 5, then "N more", which opens Tasks.
+- **Which day is today:** the day in the family's time zone, counted exactly
+  as the Tasks pages count it, not the device's. The card moves to the next
+  day at midnight in that zone.
+- **Reads:** only `listTasks`, so what the member may see is the Tasks list's.
+- Kept current by the tasks' `liveQueries`. It has loading, empty and error
+  states, in English and Polish.
+
 ## Who may do what
 
 **Role defaults** ([accounts 0017](../accounts-and-access/decisions/0017-role-defaults-per-module.md)): a Parent starts with edit, a Child with view; an admin changes them per member, and a Parent a Child's.
@@ -250,6 +271,7 @@ Tasks departs from the default meaning of edit and delete
 | Mark one's own task done, undo it, tick its checklist | view |
 | Mark an "anyone" task done | view |
 | Comment | view |
+| Send a task to chat (also needs edit on chat) | view |
 | Delete a comment | its author, a Parent or an admin |
 | Delete a task | its owner, a Parent or an admin |
 | Set a task's points; approve or send back; undo an approval | a Parent |

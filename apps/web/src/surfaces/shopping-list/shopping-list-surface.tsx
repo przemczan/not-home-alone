@@ -19,6 +19,7 @@ import { CategoryOrderPage } from "./category-order-page.tsx";
 import { HistoryPage } from "./history-page.tsx";
 import { ListPage } from "./list-page.tsx";
 import { ListsPage } from "./lists-page.tsx";
+import { ShoppingListTodayCard } from "./today-card.tsx";
 
 type ShoppingListEventDefinition = (typeof shoppingListEvents)[number];
 
@@ -58,6 +59,7 @@ export const shoppingListSurface: WebSurface = {
   navLabelKey: `${SHOPPING_LIST_MODULE_KEY}:name`,
   summaryKey: `${SHOPPING_LIST_MODULE_KEY}:summary`,
   navIcon: "shopping-cart",
+  todayCard: ShoppingListTodayCard,
   routes: (parent) => {
     const listsRoute = createRoute({
       getParentRoute: () => parent,

@@ -4,6 +4,8 @@ import {
   conversationChangedEvent,
   conversationHiddenEvent,
   conversationShownEvent,
+  moduleSwitchedEvent,
+  permissionsChangedEvent,
   pinsChangedEvent,
   reactionsChangedEvent,
   readPositionChangedEvent,
@@ -18,13 +20,17 @@ import {
   conversationsQueryKey,
   fetchUnreadCount,
   messagesQueryKey,
+  messagesQueryPrefix,
   pinsQueryKey,
+  pinsQueryPrefix,
   readPositionsQueryKey,
   unreadCountQueryKey,
 } from "../../api/chat.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { ChatLayout, PickConversation } from "./chat-layout.tsx";
 import { ConversationPage } from "./conversation-page.tsx";
+import { SendToChatDialog } from "./send-to-chat-dialog.tsx";
+import { ChatTodayCard } from "./today-card.tsx";
 import { clearDrafts } from "./draft-store.ts";
 import { clearTyping, handleTypingEvent } from "./typing-store.ts";
 
@@ -111,8 +117,19 @@ function hiddenConversationQueries(event: LiveEvent): readonly QueryKey[] {
 }
 
 /**
+ * The queries a module switch or a permission change makes out of date: messages' links are
+ * resolved on read, so every conversation's messages, its pins and the conversations' last
+ * messages refetch to show a link's state as it is now.
+ */
+function linkedQueries(): readonly QueryKey[] {
+  return [messagesQueryPrefix, pinsQueryPrefix, conversationsQueryKey];
+}
+
+/**
  * Chat: the rooms and people at `/chat`, and each conversation at `/chat/<id>`, beside them from
- * 768px.
+ * 768px. Its messages' links to other modules' items are resolved on read, so a module switched
+ * on or off, or a change to the member's permission on one, refetches them. It offers Send to chat
+ * on other modules' items to a member who may post (edit), through the shell's item-action slot.
  */
 export const chatSurface: WebSurface = {
   key: CHAT_MODULE_KEY,
@@ -120,6 +137,7 @@ export const chatSurface: WebSurface = {
   summaryKey: `${CHAT_MODULE_KEY}:summary`,
   navIcon: "message-circle",
   unreadCount: { queryKey: unreadCountQueryKey, queryFn: fetchUnreadCount },
+  todayCard: ChatTodayCard,
   routes: (parent) => {
     // The list beside the conversation stays mounted while the member moves between them.
     const layoutRoute = createRoute({
@@ -146,9 +164,19 @@ export const chatSurface: WebSurface = {
     }
     return [layoutRoute.addChildren([pickRoute, conversationRoute])];
   },
-  liveQueries: Object.fromEntries(
-    queriedEvents.map((definition) => [definition.type, queriesOf(definition)]),
-  ),
+  liveQueries: {
+    ...Object.fromEntries(
+      queriedEvents.map((definition) => [definition.type, queriesOf(definition)]),
+    ),
+    [moduleSwitchedEvent.type]: linkedQueries,
+    [permissionsChangedEvent.type]: linkedQueries,
+  },
+  itemAction: {
+    labelKey: `${CHAT_MODULE_KEY}:sendToChat.action`,
+    icon: "send",
+    needs: "edit",
+    Dialog: SendToChatDialog,
+  },
   liveRemovedQueries: { [conversationHiddenEvent.type]: hiddenConversationQueries },
   liveHandlers: { [typingEvent.type]: handleTypingEvent },
   // Who was typing, and what they had typed, is the signed-out member's to know, not the next one's.

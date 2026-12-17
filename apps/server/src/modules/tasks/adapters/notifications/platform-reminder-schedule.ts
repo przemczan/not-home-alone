@@ -1,7 +1,7 @@
 import { TASKS_MODULE_KEY } from "@nothomealone/contracts";
 import type { ModulePlatform } from "../../../../platform/modules/index.ts";
+import { taskPath } from "../../domain/task-path.ts";
 import type { ReminderSchedule, TaskReminder } from "../../ports/reminder-schedule.ts";
-import { taskPath } from "./task-notifications.ts";
 
 /** The notification type's name, `tasks.task-reminder` in full, as tasks.module.ts declares it. */
 export const TASK_REMINDER = "task-reminder";

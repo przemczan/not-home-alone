@@ -59,6 +59,16 @@ The layout follows the [redesign mockup](redesign-mockup.html).
   birth, place, description) and **Who** (private, for a new event, and who
   takes part). Its buttons are Cancel, then "Make the event" or "Save
   changes".
+- **Send to chat:** the event page's ⋯ menu ("More actions"), after Edit,
+  Share and Delete, holds "Send to chat". The menu shows only while it holds
+  an item. The action posts a link to the event in a conversation the member
+  picks ([chat](../chat/spec.md#send-to-chat)). The link names the series
+  (the event's id), never one occurrence
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)). For a repeating
+  event the message text starts with the opened occurrence's date and time, as
+  the page's When shows it, such as "Fri 19 Dec, 18:00"; the member may change
+  or clear it. A private event never shows it, nor does a page while chat is
+  switched off or for a member without edit on chat. It needs a connection.
 - Closing or saving the new event form goes back to where it was opened, or,
   opened by its address alone, to the calendar at the event's day. Saving an
   edit shows the saved event's page in place of the old one, as "This and
@@ -74,6 +84,13 @@ The layout follows the [redesign mockup](redesign-mockup.html).
   ([accounts 0011](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md)).
 - The owner may share a private event later; a shared event stays shared.
 - Events aren't shared with chosen members; surprise events are Later.
+- **Links from other modules** reach an event or a repeating series the
+  member sees, by its event id: the whole series, never one occurrence, so a
+  link still works after an occurrence is moved, changed or deleted, or the
+  series is split by "This and following". It shows the title and opens
+  `/calendar/events/<id>` at its first occurrence. A profile birthday is no
+  link target
+  ([modules 0017](../modules/decisions/0017-links-as-built.md)).
 
 ## Birthdays
 
@@ -117,6 +134,21 @@ From [0004](decisions/0004-time-zones.md):
   family's, a note such as "Times in New York time" shows, with a switch to
   family time.
 - All-day events and birthdays are dates, the same everywhere.
+
+## Today card
+
+The card `today` on the Today screen ([modules](../modules/spec.md#today-cards)):
+
+- **Events:** today's events, in the calendar's shown time zone, which is the
+  device's. Birthday-category events are left out here, as they show under
+  birthdays. When the device's zone differs from the family's, a "Times in …
+  time" note shows, as on the calendar.
+- **Birthdays:** those of the next 7 days, today included, at most 3, then
+  "Show all birthdays", which opens the birthdays page.
+- **Reads:** only `listCalendarOccurrences` and `listUpcomingBirthdays`, so a
+  private event shows only to its owner, as on the calendar.
+- Kept current by the calendar's `liveQueries`; it moves to the next day at
+  midnight. It has loading, empty and error states, in English and Polish.
 
 ## Reminders
 
@@ -274,7 +306,7 @@ The calendar departs from the default meaning of edit and delete
 | Make, edit or move an event (one occurrence, this and the following ones, or the series); choose who takes part | edit |
 | Comment (list, add) | view, and the event visible to the member |
 | Set one's own reminders | view |
-| Send an event to chat | view |
+| Send an event to chat (also needs edit on chat) | view |
 | Delete a comment | its author, a Parent or an admin |
 | Delete an event | its owner, a Parent or an admin |
 

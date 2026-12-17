@@ -289,6 +289,17 @@ describe("the side bar", () => {
   });
 });
 
+/** A surface whose Today card is a region naming it, linking to the module it is given. */
+function withCard(key: string, name: string): WebSurface {
+  return surfaceOf(key, name, {
+    todayCard: ({ module }) => (
+      <section aria-label={`${name} card`}>
+        <a href={module.path}>{`${name} today`}</a>
+      </section>
+    ),
+  });
+}
+
 describe("Today", () => {
   it("greets the member with the date and links each module on, in the navigation's order", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-15T09:00:00Z"), toFake: ["Date"] });
@@ -314,6 +325,56 @@ describe("Today", () => {
     const link = await within(cards).findByRole("link", { name: /^Counting\s*2 unread$/ });
     expect(link).toHaveAccessibleDescription("What it counts.");
     vi.useRealTimers();
+  });
+
+  it("shows the modules' cards in the navigation's order, then the link cards of those without one", async () => {
+    const surfaces = [
+      withCard("shelf-alpha", "Alpha"),
+      surfaceOf("shelf-plain", "Plain"),
+      withCard("shelf-beta", "Beta"),
+    ];
+    signedInWith(surfaces);
+    renderApp("/", surfaces);
+
+    const cards = await screen.findByRole("list", { name: "Today in your modules" });
+    expect(
+      within(cards)
+        .getAllByRole("region")
+        .map((card) => card.getAttribute("aria-label")),
+    ).toEqual(["Alpha card", "Beta card"]);
+    expect(within(cards).getByRole("link", { name: "Alpha today" })).toHaveAttribute(
+      "href",
+      "/shelf-alpha",
+    );
+    const links = screen.getByRole("list", { name: "Your modules" });
+    expect(linkNames(links)).toEqual(["Plain"]);
+  });
+
+  it("leaves out the card of a module switched off or set to none", async () => {
+    const surfaces = [
+      withCard("shelf-alpha", "Alpha"),
+      withCard("shelf-beta", "Beta"),
+      withCard("shelf-gamma", "Gamma"),
+    ];
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      "GET /api/v1/modules": () => ({
+        modules: [
+          { key: "shelf-alpha", on: false, requires: [], permission: "edit" },
+          { key: "shelf-beta", on: true, requires: [], permission: "none" },
+          { key: "shelf-gamma", on: true, requires: [], permission: "view" },
+        ],
+      }),
+    });
+    renderApp("/", surfaces);
+
+    const cards = await screen.findByRole("list", { name: "Today in your modules" });
+    expect(
+      within(cards)
+        .getAllByRole("region")
+        .map((card) => card.getAttribute("aria-label")),
+    ).toEqual(["Gamma card"]);
+    expect(screen.queryByRole("list", { name: "Your modules" })).not.toBeInTheDocument();
   });
 
   it("says every module is switched off, with the way to Modules for an admin", async () => {

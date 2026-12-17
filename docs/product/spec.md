@@ -67,7 +67,8 @@ The ADR holds the full list and the reasons.
 **Notes** ([0007](decisions/0007-notes-scope.md))
 
 - Now: Markdown text notes (Nextcloud); checklists; folders, pins, archive
-  and colours; each note private or shared with the family *(adapted)*.
+  and colours; each note private or shared with the family *(adapted)*; send
+  to chat (shared notes).
 - Later: photo, voice and drawing notes. Out: voice transcription.
 
 **Chat** ([0008](decisions/0008-chat-scope.md))

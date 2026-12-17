@@ -126,4 +126,36 @@ function assertValid(definition: ModuleDefinition): void {
     }
     eventTypes.add(type);
   }
+  assertTodayCardsValid(definition);
+}
+
+/**
+ * Each Today card has its own kebab-case key and reads only the module's own view GET routes, so
+ * it goes through the same route gate as the module's pages (docs/modules/spec.md#today-cards).
+ */
+function assertTodayCardsValid(definition: ModuleDefinition): void {
+  const { key } = definition;
+  const cardKeys = new Set<string>();
+  for (const card of definition.todayCards ?? []) {
+    // Read as unknown: the check is for definitions the types would refuse.
+    const cardKey: unknown = card.key;
+    if (typeof cardKey !== "string" || !MODULE_KEY_PATTERN.test(cardKey)) {
+      throw new ModuleRegistrationError(
+        `The Today card key ${JSON.stringify(cardKey)} of module ${key} is not kebab-case, such as to-buy`,
+      );
+    }
+    if (cardKeys.has(cardKey)) {
+      throw new ModuleRegistrationError(`Module ${key} declares the Today card ${cardKey} twice`);
+    }
+    cardKeys.add(cardKey);
+    for (const read of card.reads) {
+      const name = `The Today card ${cardKey} of module ${key} reads ${read.operationId}`;
+      if (!definition.routes.some(({ route }) => route === read)) {
+        throw new ModuleRegistrationError(`${name}, which isn't one of the module's routes`);
+      }
+      if (read.method !== "get" || read.access !== "view") {
+        throw new ModuleRegistrationError(`${name}, which isn't a GET with view access`);
+      }
+    }
+  }
 }

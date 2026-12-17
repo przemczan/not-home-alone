@@ -1,4 +1,9 @@
-import { chatRoutes, type ChatConversation, type ChatMessage } from "@nothomealone/contracts";
+import {
+  chatRoutes,
+  type ChatConversation,
+  type ChatMessage,
+  type StoredLink,
+} from "@nothomealone/contracts";
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -24,14 +29,20 @@ export function conversationQueryKey(conversationId: string) {
   return ["chat", "conversation", conversationId] as const;
 }
 
+/** Every conversation's messages, whose links a module switch or a permission change can change. */
+export const messagesQueryPrefix = ["chat", "messages"] as const;
+
 /** A conversation's messages, page by page from the newest. */
 export function messagesQueryKey(conversationId: string) {
-  return ["chat", "messages", conversationId] as const;
+  return [...messagesQueryPrefix, conversationId] as const;
 }
+
+/** Every conversation's pinned messages. */
+export const pinsQueryPrefix = ["chat", "pins"] as const;
 
 /** A conversation's pinned messages, the latest pinned first. */
 export function pinsQueryKey(conversationId: string) {
-  return ["chat", "pins", conversationId] as const;
+  return [...pinsQueryPrefix, conversationId] as const;
 }
 
 /** The member's unread messages over every conversation, which the Chat navigation entry shows. */
@@ -263,13 +274,15 @@ export function useLeaveConversation(conversationId: string) {
 }
 
 /**
- * A message to post: its stored text, mention tokens and all (empty when it has files), the ids of
- * its finished uploads in the order they show, and the message it replies to.
+ * A message to post: its stored text, mention tokens and all (empty when it has files or a link),
+ * the ids of its finished uploads in the order they show, the message it replies to, and its link
+ * to another module's item.
  */
 export interface NewMessage {
   readonly text: string;
   readonly fileIds?: readonly string[];
   readonly replyToId?: string;
+  readonly link?: StoredLink;
 }
 
 /**
@@ -279,13 +292,14 @@ export interface NewMessage {
 export function usePostMessage(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ text, fileIds = [], replyToId }: NewMessage) =>
+    mutationFn: ({ text, fileIds = [], replyToId, link }: NewMessage) =>
       callRoute(chatRoutes.postMessage, {
         params: { conversationId },
         body: {
           ...(text === "" ? {} : { text }),
           ...(fileIds.length === 0 ? {} : { fileIds: [...fileIds] }),
           ...(replyToId === undefined ? {} : { replyToId }),
+          ...(link === undefined ? {} : { link }),
         },
       }),
     onSuccess: (posted) => {

@@ -10,6 +10,7 @@ import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
+import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import type { Conversation } from "../../domain/conversation.ts";
 import type { Message, MessageFile } from "../../domain/message.ts";
@@ -93,6 +94,8 @@ function direct(rows: FamilyRows, from: string, to: string): Conversation {
   };
 }
 
+const noteLink = { module: "notes", itemId: "note-1" };
+
 function message(conversation: Conversation, authorId: string, at: number, text = "Hi"): Message {
   return {
     id: randomUUID(),
@@ -105,6 +108,7 @@ function message(conversation: Conversation, authorId: string, at: number, text 
     deletedAt: null,
     deletedBy: null,
     replyToId: null,
+    link: null,
   };
 }
 
@@ -233,6 +237,7 @@ async function definitionOn(
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     instanceOrigin: "http://localhost:3000",
     modules: { isOn: () => true },
+    links: unusedLinks,
     members: {
       find: () => undefined,
       list: () => [],
@@ -439,6 +444,48 @@ describe("messages", () => {
     ).toEqual({ text: "" });
   });
 
+  it("keep their link as posted, which a delete clears", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const posted = { ...message(family, rows.ann, 1000, ""), link: noteLink };
+    chats.addMessage(posted);
+    chats.pin(rows.familyId, family.id, posted.id, rows.ann, new Date(1500));
+
+    expect(chats.findMessage(rows.familyId, posted.id)?.link).toEqual(noteLink);
+    expect(chats.listMessages(rows.familyId, family.id, null, 50)[0]?.link).toEqual(noteLink);
+    expect(chats.listPinned(rows.familyId, family.id)[0]?.link).toEqual(noteLink);
+
+    chats.deleteMessage(rows.familyId, posted.id, rows.ann, new Date(2000));
+    expect(chats.findMessage(rows.familyId, posted.id)?.link).toBeNull();
+    expect(
+      opened.sqlite
+        .prepare("SELECT link_module, link_item_id FROM chat_messages WHERE id = ?")
+        .get(posted.id),
+    ).toEqual({ link_module: null, link_item_id: null });
+  });
+
+  it("read back with no link when posted before links, as the migration leaves them", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const id = randomUUID();
+    opened.sqlite
+      .prepare(
+        "INSERT INTO chat_messages (id, family_id, conversation_id, author_id, text, created_at) VALUES (?, ?, ?, ?, 'Before links', 1000)",
+      )
+      .run(id, rows.familyId, family.id, rows.ann);
+
+    expect(chats.findMessage(rows.familyId, id)).toMatchObject({
+      text: "Before links",
+      link: null,
+    });
+  });
+
   it("can't keep text once deleted, past the repository too", () => {
     const opened = openDatabase();
     const rows = familyWithMembers(opened, "ours");
@@ -495,6 +542,7 @@ describe("a conversation's last message", () => {
       authorId: newest.authorId,
       text: newest.text,
       fileCount: 0,
+      link: null,
       createdAt: new Date(2000),
     });
     expect(listed.get(other.id)).toMatchObject({ authorId: rows.cat, text: "Other" });
@@ -554,6 +602,26 @@ describe("a conversation's last message", () => {
       authorId: rows.ann,
       text: "",
       fileCount: 2,
+      link: null,
+      createdAt: new Date(1000),
+    });
+  });
+
+  it("carries the link of a message that is a link alone", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const family = room(rows, "family-room");
+    chats.addRoom(family);
+    const posted = { ...message(family, rows.ann, 1000, ""), link: noteLink };
+    chats.addMessage(posted);
+
+    expect(chats.find(rows.familyId, family.id)?.lastMessage).toEqual({
+      id: posted.id,
+      authorId: rows.ann,
+      text: "",
+      fileCount: 0,
+      link: noteLink,
       createdAt: new Date(1000),
     });
   });
@@ -1328,6 +1396,7 @@ describe("another family's chat", () => {
         authorId: theirs.ann,
         text: "Hi",
         fileCount: 1,
+        link: null,
         createdAt: theirMessage.createdAt,
       },
       pinnedCount: 1,

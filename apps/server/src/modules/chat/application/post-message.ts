@@ -1,10 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { audienceOf } from "../domain/audience.ts";
 import { mayPost } from "../domain/conversation-rules.ts";
-import { ChatActionRefused, ConversationClosed, MessageNotFound } from "../domain/errors.ts";
+import {
+  ChatActionRefused,
+  ConversationClosed,
+  LinkNotAvailable,
+  MessageNotFound,
+} from "../domain/errors.ts";
 import { lastMessageOf } from "../domain/last-message.ts";
 import { mentionIdsOf } from "../domain/mentions.ts";
-import { isDeleted, type Message, type MessageFile } from "../domain/message.ts";
+import { isDeleted, type Message, type MessageFile, type MessageLink } from "../domain/message.ts";
 import { messageContent } from "../domain/message-content.ts";
 import { planMessageNotifications } from "../domain/notification-plan.ts";
 import { movesForward } from "../domain/read-position.ts";
@@ -13,6 +18,7 @@ import type { FilePreparer, PreparedFile } from "../ports/chat-files.ts";
 import type { ChatNotifications, PostedMessageNotice } from "../ports/chat-notifications.ts";
 import type { ChatRepository } from "../ports/chat-repository.ts";
 import type { Clock } from "../ports/clock.ts";
+import type { LinkedItems } from "../ports/linked-items.ts";
 import type { Members } from "../ports/members.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
@@ -21,8 +27,9 @@ import { ruled, seenBy, type SeenConversation } from "./seen-conversation.ts";
 import { showMessage, type ShownSeenMessage } from "./shown-message.ts";
 
 /**
- * Posts a message as the member, with text, files or both, perhaps as a reply, which reads it for
- * them, and notifies the conversation's audience, the members it mentions by a mention instead.
+ * Posts a message as the member, with text, files, a link or any of them together, perhaps as a
+ * reply, which reads it for them, and notifies the conversation's audience, the members it
+ * mentions by a mention instead.
  */
 export class PostMessage {
   readonly #chats: ChatRepository;
@@ -32,6 +39,7 @@ export class PostMessage {
   readonly #notifications: ChatNotifications;
   readonly #readings: ConversationReadings;
   readonly #files: FilePreparer;
+  readonly #linkedItems: LinkedItems;
   readonly #clock: Clock;
 
   constructor(dependencies: {
@@ -42,6 +50,7 @@ export class PostMessage {
     readonly notifications: ChatNotifications;
     readonly readings: ConversationReadings;
     readonly files: FilePreparer;
+    readonly linkedItems: LinkedItems;
     readonly clock: Clock;
   }) {
     this.#chats = dependencies.chats;
@@ -51,16 +60,18 @@ export class PostMessage {
     this.#notifications = dependencies.notifications;
     this.#readings = dependencies.readings;
     this.#files = dependencies.files;
+    this.#linkedItems = dependencies.linkedItems;
     this.#clock = dependencies.clock;
   }
 
   /**
    * Throws `ConversationNotFound` for one the member doesn't see, `ConversationClosed` for a direct
    * message whose other member was removed, `InvalidChatInput` for text the rules refuse,
-   * `InvalidMessageContent` for neither text nor files, too many files or one given twice,
-   * `FileNotUsable` for a file that isn't the member's own unclaimed upload, `MessageNotFound`
-   * for a reply to a message deleted or of another conversation, and `MediaProcessingBusy` when the
-   * server is busy with other images and videos; none posts anything. The files are prepared
+   * `InvalidMessageContent` for no text, no files and no link, too many files or one given twice,
+   * `FileNotUsable` for a file that isn't the member's own unclaimed upload, `LinkNotAvailable` for
+   * a link the member doesn't see as available, `MessageNotFound` for a reply to a message deleted
+   * or of another conversation, and `MediaProcessingBusy` when the server is busy with other
+   * images and videos; none posts anything. The files are prepared
    * before the post's transaction and claimed in it, so a refusal leaves every upload as it was
    * and none of the files made. `mentionedIds` are the ids the text's tokens name, each once, as
    * the contracts' parser reads them; only those the rules keep are stored. Its notifications go
@@ -69,19 +80,23 @@ export class PostMessage {
   async execute(
     actor: Actor,
     conversationId: string,
-    given: { readonly text: string; readonly fileIds: readonly string[] },
+    given: {
+      readonly text: string;
+      readonly fileIds: readonly string[];
+      readonly link?: MessageLink | undefined;
+    },
     mentionedIds: readonly string[],
     replyToId?: string,
   ): Promise<ShownSeenMessage> {
-    const content = messageContent(given.text, given.fileIds);
+    const content = messageContent(given.text, given.fileIds, given.link ?? null);
     // Checked first too, so no image or video is prepared for a post the rules refuse.
-    if (content.fileIds.length > 0) this.#postable(actor, conversationId, replyToId);
+    if (content.fileIds.length > 0) this.#postable(actor, conversationId, replyToId, content.link);
     const files = await this.#files.prepare(actor.familyId, actor.memberId, content.fileIds);
     const at = this.#clock.now();
     let done: { readonly posted: ShownSeenMessage; readonly notice: PostedMessageNotice };
     try {
       done = this.#transactions.run(() => {
-        const seen = this.#postable(actor, conversationId, replyToId);
+        const seen = this.#postable(actor, conversationId, replyToId, content.link);
         const message: Message = {
           id: randomUUID(),
           familyId: actor.familyId,
@@ -93,6 +108,7 @@ export class PostMessage {
           deletedAt: null,
           deletedBy: null,
           replyToId: replyToId ?? null,
+          link: content.link,
         };
         this.#chats.addMessage(message);
         files.claim();
@@ -141,10 +157,15 @@ export class PostMessage {
   }
 
   /**
-   * The conversation, if the member may post in it now, and the message replied to is in it and
-   * not deleted; throws otherwise.
+   * The conversation, if the member may post in it now, the message replied to is in it and not
+   * deleted, and the link is available to them; throws otherwise.
    */
-  #postable(actor: Actor, conversationId: string, replyToId: string | undefined): SeenConversation {
+  #postable(
+    actor: Actor,
+    conversationId: string,
+    replyToId: string | undefined,
+    link: MessageLink | null,
+  ): SeenConversation {
     const seen = seenBy(this.#chats.find(actor.familyId, conversationId), actor, this.#members);
     if (seen.closed) throw new ConversationClosed();
     if (!mayPost(actor, ruled(seen))) {
@@ -159,6 +180,9 @@ export class PostMessage {
       ) {
         throw new MessageNotFound();
       }
+    }
+    if (link !== null && !this.#linkedItems.isAvailableTo(actor, link)) {
+      throw new LinkNotAvailable();
     }
     return seen;
   }

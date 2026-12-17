@@ -217,6 +217,17 @@ export {
   serializeCommentBody,
   type CommentSegment,
 } from "./mentions.ts";
+export {
+  isAppPath,
+  LINK_ITEM_ID_MAX_LENGTH,
+  LINK_PATH_MAX_LENGTH,
+  LINK_TITLE_MAX_LENGTH,
+  linkPathSchema,
+  resolvedLinkSchema,
+  storedLinkSchema,
+  type ResolvedLink,
+  type StoredLink,
+} from "./links.ts";
 export * from "./live-updates/index.ts";
 export {
   MODULE_KEY_PATTERN,

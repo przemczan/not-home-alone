@@ -8,6 +8,7 @@ import {
   type TestFileStorage,
 } from "../../test-support/test-app.ts";
 import { unusedEmail } from "../../test-support/unused-email.ts";
+import { unusedLinks } from "../../test-support/unused-links.ts";
 import { unusedMedia } from "../../test-support/unused-media.ts";
 import type { ModuleNotificationType, ModulePlatform } from "../modules/module-definition.ts";
 import {
@@ -53,6 +54,7 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     instanceOrigin: "http://localhost:3000",
     modules: { isOn: () => true },
+    links: unusedLinks,
     members: {
       find: () => undefined,
       list: () => [],
