@@ -12,6 +12,8 @@ import {
   type SignedInTestMember,
 } from "../test/support/members.ts";
 import { NotAnAdmin } from "./modules/accounts/index.ts";
+import { loadConfig } from "./platform/config.ts";
+import type { EmailMessage, MailSender, MailSendingResult } from "./platform/email/index.ts";
 import { apiHeaders } from "./test-support/test-app.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -481,5 +483,98 @@ describe("reset-admin's alert", () => {
     expect(link.url).toMatch(new RegExp(`^${family.origin}/setup#`));
     expect(auditEntries(family, "admin.reset")).toHaveLength(1);
     expect(storedAlerts()).toEqual([]);
+  });
+});
+
+/** Holds every email until the test lets it go, recording those let go. */
+class HeldMailSender implements MailSender {
+  readonly sent: EmailMessage[] = [];
+  readonly #held: (() => void)[] = [];
+  #waiting: (() => void) | undefined;
+
+  isSet(): boolean {
+    return true;
+  }
+
+  send(message: EmailMessage): Promise<MailSendingResult> {
+    const { promise, resolve } = Promise.withResolvers<MailSendingResult>();
+    this.#held.push(() => {
+      this.sent.push(message);
+      resolve({ sent: true });
+    });
+    this.#waiting?.();
+    return promise;
+  }
+
+  /** Settles once an email is held. */
+  async held(): Promise<void> {
+    if (this.#held.length > 0) return;
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    this.#waiting = () => {
+      resolve(undefined);
+    };
+    await promise;
+  }
+
+  release(): void {
+    for (const send of this.#held.splice(0)) send();
+  }
+}
+
+function confirmEmail(memberId: string, email: string): void {
+  family.database.sqlite.prepare("UPDATE members SET email = ? WHERE id = ?").run(email, memberId);
+}
+
+function switchEmailOn(memberId: string): void {
+  // As the running server's settings page stores it, in the database the command reads.
+  family.database.sqlite
+    .prepare(
+      "INSERT INTO notification_type_settings (family_id, member_id, type, in_app, push, email, changed_at) VALUES (?, ?, 'admin-reset', 1, 1, 1, 0)",
+    )
+    .run(family.familyId, memberId);
+}
+
+describe("reset-admin's alert by email", () => {
+  let mailSender: HeldMailSender;
+
+  beforeEach(async () => {
+    await family.close();
+    mailSender = new HeldMailSender();
+    family = await makeFamily({ mailSender, config: loadConfig({ DEFAULT_LANGUAGE: "en" }) });
+  });
+
+  it("emails the alert to an admin who switched email on, settling only once it is sent", async () => {
+    const ids = await makeAdmins();
+    confirmEmail(ids.bea, "bea@example.com");
+    confirmEmail(ids.cyd, "cyd@example.com");
+    switchEmailOn(ids.bea);
+
+    let settled = false;
+    const reset = family.resetAdmin("ola").then((link) => {
+      settled = true;
+      return link;
+    });
+    await mailSender.held();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(settled).toBe(false);
+
+    mailSender.release();
+    const link = await reset;
+
+    expect(link.url).toMatch(new RegExp(`^${family.origin}/setup#`));
+    expect(mailSender.sent.map((email) => email.to)).toEqual(["bea@example.com"]);
+    const [email] = mailSender.sent;
+    expect(email?.subject).toBe("An admin was reset");
+    expect(email?.text).toContain("Ola Nowak's password and second factor were reset");
+    expect(email?.text).toContain(`${family.origin}/settings/audit-log`);
+  });
+
+  it("emails nobody when no admin switched email on", async () => {
+    const ids = await makeAdmins();
+    confirmEmail(ids.bea, "bea@example.com");
+
+    await family.resetAdmin("ola");
+
+    expect(mailSender.sent).toEqual([]);
   });
 });

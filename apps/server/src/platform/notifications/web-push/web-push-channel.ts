@@ -6,10 +6,10 @@ import {
   type DeliveredNotification,
   type NotificationChannel,
 } from "../notification-channel.ts";
-import type { PushQueue } from "./push-queue.ts";
+import type { SendQueue } from "../send-queue.ts";
+import type { NotificationTextLimits, NotificationTextRenderer } from "../notification-text.ts";
 import type { PushDelivery, PushSender } from "./push-sender.ts";
 import type { PushSubscriptionRecord, PushSubscriptions } from "./push-subscriptions.ts";
-import type { PushTextRenderer } from "./push-text.ts";
 import { topicOf } from "./push-topic.ts";
 
 /**
@@ -18,14 +18,23 @@ import { topicOf } from "./push-topic.ts";
  */
 export const PUSH_TTL_SECONDS = 6 * 60 * 60;
 
+/** The longest title a push shows; lock screens cut longer ones anyway. */
+export const PUSH_TITLE_MAX_LENGTH = 120;
+export const PUSH_BODY_MAX_LENGTH = 240;
+
+const PUSH_TEXT_LIMITS: NotificationTextLimits = {
+  titleMaxLength: PUSH_TITLE_MAX_LENGTH,
+  bodyMaxLength: PUSH_BODY_MAX_LENGTH,
+};
+
 /** Where a push with no link of its own leads. */
 const NOTIFICATIONS_PATH = "/notifications";
 
 export interface WebPushChannelDependencies {
   readonly subscriptions: Pick<PushSubscriptions, "forMembers" | "removeById" | "markSent">;
   readonly sender: PushSender;
-  readonly texts: Pick<PushTextRenderer, "render">;
-  readonly queue: PushQueue;
+  readonly texts: Pick<NotificationTextRenderer, "render">;
+  readonly queue: SendQueue;
   readonly clock: Clock;
   readonly logger: Logger;
 }
@@ -107,6 +116,7 @@ export class WebPushChannel implements NotificationChannel {
         params: notification.params,
       },
       notification.recipient.language,
+      PUSH_TEXT_LIMITS,
     );
     return {
       v: 1,

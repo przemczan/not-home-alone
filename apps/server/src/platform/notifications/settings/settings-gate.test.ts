@@ -15,6 +15,7 @@ import { NotificationSettingsStore } from "./settings-store.ts";
 
 const CHORES = "chores";
 const CHORE_ADDED = `${CHORES}.chore-added`;
+const CHORE_CHAT = `${CHORES}.chore-chat`;
 /** 21:30 UTC: 23:30 in Warsaw in June, 17:30 in New York, inside 22:00–07:00 only in Warsaw. */
 const EVENING = new Date("2026-06-10T21:30:00.000Z");
 /** 12:00 UTC: outside 22:00–07:00 in UTC and Warsaw alike. */
@@ -25,7 +26,10 @@ const types = new NotificationTypeRegistry(
   [
     {
       key: CHORES,
-      notificationTypes: [{ name: "chore-added", titleKey: "t", audience: "members" }],
+      notificationTypes: [
+        { name: "chore-added", titleKey: "t", audience: "members" },
+        { name: "chore-chat", titleKey: "t", audience: "members", offersEmail: false },
+      ],
     },
   ],
   platformNotificationTypes,
@@ -44,6 +48,7 @@ const member: NotificationRecipient = {
   language: "en",
   disabled: false,
   timeZone: "Europe/Warsaw",
+  email: "member-1@example.com",
 };
 
 const databases: Database[] = [];
@@ -87,30 +92,45 @@ function setup() {
 }
 
 describe("SettingsGate", () => {
-  it("allows every channel while the member changed nothing", () => {
+  it("allows in-app and push and holds back email while the member changed nothing", () => {
     const { allows } = setup();
     for (const channel of CHANNELS) expect(allows(channel)).toBe(true);
+    expect(allows("email")).toBe(false);
   });
 
   it.each([
-    { inApp: true, push: true },
-    { inApp: true, push: false },
-    { inApp: false, push: true },
-    { inApp: false, push: false },
-  ])("follows in-app $inApp and push $push on each channel", (channels) => {
+    { inApp: true, push: true, email: false },
+    { inApp: true, push: false, email: true },
+    { inApp: false, push: true, email: true },
+    { inApp: false, push: false, email: false },
+    { inApp: false, push: false, email: true },
+  ])("follows in-app $inApp, push $push and email $email on each channel", (channels) => {
     const { store, allows } = setup();
     store.setTypeChannels(member.memberId, CHORE_ADDED, channels);
 
     expect(allows("in-app")).toBe(channels.inApp);
     expect(allows("web-push")).toBe(channels.push);
-    // Every channel but the in-app list is a push.
+    expect(allows("email")).toBe(channels.email);
+    // Every channel but the in-app list and email is a push.
     expect(allows("native-push")).toBe(channels.push);
+  });
+
+  it("holds back email for a type that offers none, even when stored on, leaving push as it is", () => {
+    const { store, allows } = setup();
+    store.setTypeChannels(member.memberId, CHORE_CHAT, { inApp: true, push: true, email: true });
+
+    expect(allows("email", { type: CHORE_CHAT })).toBe(false);
+    expect(allows("in-app", { type: CHORE_CHAT })).toBe(true);
+    expect(allows("web-push", { type: CHORE_CHAT })).toBe(true);
   });
 
   it("reads only the type's own setting, and only the member's", () => {
     const { store, allows } = setup();
-    store.setTypeChannels(member.memberId, CHORE_ADDED, { inApp: false, push: false });
+    store.setTypeChannels(member.memberId, CHORE_ADDED, { inApp: false, push: false, email: true });
 
+    expect(allows("email")).toBe(true);
+    expect(allows("email", { type: ADMIN_RESET })).toBe(false);
+    expect(allows("email", { recipient: { ...member, memberId: "member-2" } })).toBe(false);
     for (const channel of CHANNELS) {
       expect(allows(channel, { type: ADMIN_RESET })).toBe(true);
       expect(allows(channel, { recipient: { ...member, memberId: "member-2" } })).toBe(true);
@@ -119,15 +139,21 @@ describe("SettingsGate", () => {
 
   it("follows the member's settings for an admin alert as for any type", () => {
     const { store, allows } = setup();
-    store.setTypeChannels(member.memberId, ADMIN_RESET, { inApp: false, push: true });
+    store.setTypeChannels(member.memberId, ADMIN_RESET, {
+      inApp: false,
+      push: true,
+      email: true,
+    });
 
     expect(allows("in-app", { type: ADMIN_RESET })).toBe(false);
     expect(allows("web-push", { type: ADMIN_RESET })).toBe(true);
+    expect(allows("email", { type: ADMIN_RESET })).toBe(true);
 
-    store.setTypeChannels(member.memberId, ADMIN_RESET, { inApp: true, push: false });
+    store.setTypeChannels(member.memberId, ADMIN_RESET, { inApp: true, push: false, email: false });
 
     expect(allows("in-app", { type: ADMIN_RESET })).toBe(true);
     expect(allows("web-push", { type: ADMIN_RESET })).toBe(false);
+    expect(allows("email", { type: ADMIN_RESET })).toBe(false);
   });
 
   it("holds back push during quiet hours, in the member's zone, and never the in-app list", () => {
@@ -144,19 +170,38 @@ describe("SettingsGate", () => {
     ).toBe(true);
   });
 
+  it("holds back email during quiet hours, in the member's zone, as push", () => {
+    const { store, allows, quietHours } = setup();
+    store.setTypeChannels(member.memberId, CHORE_ADDED, { inApp: true, push: true, email: true });
+    quietHours(member.memberId, "22:00", "07:00");
+
+    expect(allows("email", { at: EVENING })).toBe(false);
+    expect(allows("email", { at: NOON })).toBe(true);
+    expect(
+      allows("email", { at: EVENING, recipient: { ...member, timeZone: "America/New_York" } }),
+    ).toBe(true);
+  });
+
   it("ignores quiet hours that are switched off", () => {
-    const { allows, quietHours } = setup();
+    const { store, allows, quietHours } = setup();
+    store.setTypeChannels(member.memberId, CHORE_ADDED, { inApp: true, push: true, email: true });
     quietHours(member.memberId, "22:00", "07:00", false);
 
     expect(allows("web-push", { at: EVENING })).toBe(true);
+    expect(allows("email", { at: EVENING })).toBe(true);
   });
 
   it("holds back push switched off for the type outside quiet hours too, and in-app off inside them", () => {
     const { store, allows, quietHours } = setup();
     quietHours(member.memberId, "22:00", "07:00");
-    store.setTypeChannels(member.memberId, CHORE_ADDED, { inApp: false, push: false });
+    store.setTypeChannels(member.memberId, CHORE_ADDED, {
+      inApp: false,
+      push: false,
+      email: false,
+    });
 
     expect(allows("web-push", { at: NOON })).toBe(false);
+    expect(allows("email", { at: NOON })).toBe(false);
     expect(allows("in-app", { at: EVENING })).toBe(false);
   });
 });
@@ -178,6 +223,7 @@ describe("SettingsGate with the members' time zones from accounts", () => {
       language: null,
       disabledAt: null,
       removedAt: null,
+      email: null,
     }));
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake of the one method used.
     const listMembers = { execute: () => members } as unknown as ListMembers;

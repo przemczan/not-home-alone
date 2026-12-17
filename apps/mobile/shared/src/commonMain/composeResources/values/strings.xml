@@ -2482,6 +2482,11 @@
     <item quantity="one">Notifications, %1$d unread</item>
     <item quantity="other">Notifications, %1$d unread</item>
   </plurals>
+  <string name="notifications_email_body">%1$s</string>
+  <string name="notifications_email_button">Open in NotHomeAlone</string>
+  <string name="notifications_email_manage">Turn these emails off in Account › Notifications</string>
+  <string name="notifications_email_subject">%1$s</string>
+  <string name="notifications_email_why">You get this email because email is on for %1$s.</string>
   <string name="notifications_free_space_low_body_reserve">%1$s GB left on the data volume, under the free-space reserve of %2$s GB. Uploads are refused until more space is free.</string>
   <string name="notifications_free_space_low_body_twice_reserve">%1$s GB left on the data volume, under twice the free-space reserve of %2$s GB. Free up space before uploads stop.</string>
   <string name="notifications_free_space_low_title_reserve">Free space is below the reserve</string>
@@ -2526,9 +2531,14 @@
   <string name="notifications_settings_quiet_hours_title">Quiet hours</string>
   <string name="notifications_settings_quiet_hours_to">To</string>
   <string name="notifications_settings_types_admin_alerts">Admin alerts</string>
+  <string name="notifications_settings_types_email">Email</string>
+  <string name="notifications_settings_types_email_confirm_link">Go to your profile</string>
+  <string name="notifications_settings_types_email_no_confirmed">Confirm your email address to get notifications by email.</string>
+  <string name="notifications_settings_types_email_not_offered">Email isn't offered for this notification</string>
+  <string name="notifications_settings_types_email_not_set">Email isn't set up on this server. An admin can set it up in Settings › Email.</string>
   <string name="notifications_settings_types_empty">There are no notifications to set up yet.</string>
   <string name="notifications_settings_types_in_app">In the app</string>
-  <string name="notifications_settings_types_intro">Choose what shows in the app and what's pushed to your devices.</string>
+  <string name="notifications_settings_types_intro">Choose what shows in the app, what's pushed to your devices and what's emailed to you.</string>
   <string name="notifications_settings_types_not_found">This notification type is no longer available. Reload the page.</string>
   <string name="notifications_settings_types_push">Push</string>
   <string name="notifications_settings_types_title">Notification types</string>

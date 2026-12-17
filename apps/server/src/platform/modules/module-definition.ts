@@ -96,6 +96,11 @@ export interface ModuleNotificationType {
   /** `admins` only for a platform type: a module's notifications go to members. */
   readonly audience: "members" | "admins";
   /**
+   * Whether a member may have the type emailed to them; true when left out. Chat's types offer
+   * none (docs/chat/decisions/0006-no-email.md, docs/notifications/decisions/0009-email-channel.md).
+   */
+  readonly offersEmail?: boolean;
+  /**
    * Whether the member may see the item now, such as a private item only its owner sees. Asked at
    * every delivery, and again when a reminder fires; left out, every member who may see the module
    * may see the item.

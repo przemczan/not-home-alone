@@ -232,6 +232,7 @@ export async function buildTestApp(
     secretKey,
     defaultLanguage: config.defaultLanguage,
     pushSender,
+    ...(options.mailSender === undefined ? {} : { mailSender: options.mailSender }),
     logger: silentLogger,
     ...(options.passwordHasher === undefined ? {} : { passwordHasher: options.passwordHasher }),
   });

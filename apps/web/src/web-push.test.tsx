@@ -129,6 +129,7 @@ function pushApi(initial: Partial<WebPush> = {}, routes: ApiRoutes = {}) {
     "GET /api/v1/account/notification-settings": () => ({
       timeZone: "Europe/Warsaw",
       quietHours: { enabled: false, from: "22:00", to: "07:00" },
+      emailAvailability: "available",
       types: [],
     }),
     [`PUT ${subscriptionUrl}`]: (call) => {

@@ -26,6 +26,7 @@ function recipient(memberId: string): NotificationRecipient {
     language: "en",
     disabled: false,
     timeZone: "UTC",
+    email: null,
   };
 }
 
@@ -34,6 +35,7 @@ function moduleType(moduleKey: string): RegisteredNotificationType {
     type: `${moduleKey}.item-added`,
     moduleKey,
     namespace: moduleKey,
+    offersEmail: true,
     declaration: {
       name: "item-added",
       titleKey: "notifications.itemAdded.title",
@@ -47,6 +49,7 @@ const platformType: RegisteredNotificationType = {
   type: "backup-failed",
   moduleKey: null,
   namespace: "notifications",
+  offersEmail: true,
   declaration: { name: "backup-failed", titleKey: "backupFailed.title", audience: "admins" },
 };
 

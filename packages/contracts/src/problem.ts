@@ -131,6 +131,12 @@ export const problemTypes = {
   /** No notification type has this name, or the caller may not receive it now. */
   notificationTypeNotFound: "/problems/notification-type-not-found",
   /**
+   * Email can't be turned on for a notification type: no mail server is set, or the caller has no
+   * confirmed email; `reasons` holds which, one of `NotificationEmailUnavailability`. Answered
+   * with 409.
+   */
+  notificationEmailUnavailable: "/problems/notification-email-unavailable",
+  /**
    * A task can't be given to this member: they have none on tasks, were removed or are unknown, or
    * the task is private, so stays given to its owner. Answered with 422.
    */

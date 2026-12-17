@@ -3,13 +3,25 @@ import type { Clock } from "../../clock.ts";
 import type { Db } from "../../database/open.ts";
 import { notificationQuietHours, notificationTypeSettings } from "../../database/schema.ts";
 
-/** In-app and push for one type; both on is the default, which no row stores. */
+/**
+ * In-app, push and email for one type; in-app and push on with email off is the default, which no
+ * row stores.
+ */
 export interface TypeChannels {
   readonly inApp: boolean;
   readonly push: boolean;
+  readonly email: boolean;
 }
 
-export const DEFAULT_TYPE_CHANNELS: TypeChannels = { inApp: true, push: true };
+export const DEFAULT_TYPE_CHANNELS: TypeChannels = { inApp: true, push: true, email: false };
+
+function isDefault(channels: TypeChannels): boolean {
+  return (
+    channels.inApp === DEFAULT_TYPE_CHANNELS.inApp &&
+    channels.push === DEFAULT_TYPE_CHANNELS.push &&
+    channels.email === DEFAULT_TYPE_CHANNELS.email
+  );
+}
 
 /** A member's quiet hours, in minutes after midnight on their own wall clock. */
 export interface StoredQuietHours {
@@ -42,7 +54,11 @@ export class NotificationSettingsStore {
   /** The member's channels for the type; the default while they never changed it. */
   typeChannels(memberId: string, type: string): TypeChannels {
     const row = this.#db
-      .select({ inApp: notificationTypeSettings.inApp, push: notificationTypeSettings.push })
+      .select({
+        inApp: notificationTypeSettings.inApp,
+        push: notificationTypeSettings.push,
+        email: notificationTypeSettings.email,
+      })
       .from(notificationTypeSettings)
       .where(
         and(
@@ -62,6 +78,7 @@ export class NotificationSettingsStore {
         type: notificationTypeSettings.type,
         inApp: notificationTypeSettings.inApp,
         push: notificationTypeSettings.push,
+        email: notificationTypeSettings.email,
       })
       .from(notificationTypeSettings)
       .where(
@@ -81,21 +98,29 @@ export class NotificationSettingsStore {
       eq(notificationTypeSettings.memberId, memberId),
       eq(notificationTypeSettings.type, type),
     );
-    if (channels.inApp && channels.push) {
+    if (isDefault(channels)) {
       this.#db.delete(notificationTypeSettings).where(key).run();
       return;
     }
     const changedAt = this.#clock.now();
     this.#db
       .insert(notificationTypeSettings)
-      .values({ familyId: this.#familyId, memberId, type, ...channels, changedAt })
+      .values({
+        familyId: this.#familyId,
+        memberId,
+        type,
+        inApp: channels.inApp,
+        push: channels.push,
+        email: channels.email,
+        changedAt,
+      })
       .onConflictDoUpdate({
         target: [
           notificationTypeSettings.familyId,
           notificationTypeSettings.memberId,
           notificationTypeSettings.type,
         ],
-        set: { inApp: channels.inApp, push: channels.push, changedAt },
+        set: { inApp: channels.inApp, push: channels.push, email: channels.email, changedAt },
       })
       .run();
   }

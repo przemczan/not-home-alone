@@ -2,7 +2,7 @@ import type { RegisteredNotificationType } from "./notification-types.ts";
 import type { NotificationParams, NotificationRecipient } from "./notification-recipients.ts";
 
 /** The channels the platform knows by name; another, such as the native app's push, adds its own. */
-export type NotificationChannelKey = "in-app" | "web-push" | (string & {});
+export type NotificationChannelKey = "in-app" | "web-push" | "email" | (string & {});
 
 /** One recipient's notification, as every channel gets it. */
 export interface DeliveredNotification {

@@ -22,6 +22,7 @@ import {
   type SignedInTestMember,
 } from "../../../../test/support/members.ts";
 import { modules as instanceModules } from "../../../modules.ts";
+import type { EmailMessage, MailSender, MailSendingResult } from "../../email/index.ts";
 import { apiHeaders } from "../../../test-support/test-app.ts";
 import { ADMIN_RESET, platformNotificationTypes } from "../platform-notification-types.ts";
 
@@ -41,8 +42,25 @@ function typeUrl(type: string): string {
   );
 }
 
+/** Records every email instead of sending it; `set` is whether a mail server is set. */
+class FakeMailSender implements MailSender {
+  readonly sent: EmailMessage[] = [];
+  set = true;
+
+  isSet(): boolean {
+    return this.set;
+  }
+
+  send(message: EmailMessage): Promise<MailSendingResult> {
+    if (!this.set) return Promise.resolve({ sent: false, reason: "not-set" });
+    this.sent.push(message);
+    return Promise.resolve({ sent: true });
+  }
+}
+
 interface Setup {
   readonly family: Family;
+  readonly mailSender: FakeMailSender;
   readonly admin: SignedInTestMember;
   readonly parent: SignedInTestMember;
   readonly child: SignedInTestMember;
@@ -57,12 +75,24 @@ afterEach(async () => {
 /** A family on the instance's modules and the fixture, which declares a notification type. */
 async function setup(): Promise<Setup> {
   const fixture = composedFixtureModule(undefined, { notificationTypes: [noteAddedNotification] });
-  const family = await makeFamily({ modules: [...instanceModules, fixture.create] });
+  const mailSender = new FakeMailSender();
+  const family = await makeFamily({ modules: [...instanceModules, fixture.create], mailSender });
   families.push(family);
   const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
   const parent = await family.makeSignedInMember({ role: "parent" });
   const child = await family.makeSignedInMember({ role: "child" });
-  return { family, admin, parent, child };
+  return { family, mailSender, admin, parent, child };
+}
+
+/** Gives the member a confirmed email, as opening their confirmation link does. */
+function confirmEmail(family: Family, member: SignedInTestMember, email: string): void {
+  family.database.sqlite
+    .prepare("UPDATE members SET email = ? WHERE id = ?")
+    .run(email, member.member.id);
+}
+
+function noteAddedOf(settings: NotificationSettings) {
+  return settings.types.find((type) => type.type === NOTE_ADDED_NOTIFICATION);
 }
 
 async function get(family: Family, member?: SignedInTestMember): Promise<InjectResponse> {
@@ -124,8 +154,26 @@ describe("GET the notification settings", () => {
       labelKey: noteAddedNotification.titleKey,
       inApp: true,
       push: true,
+      email: false,
+      emailOffered: true,
     });
     expect(typeNames(settings)).not.toContain(ADMIN_RESET);
+  });
+
+  it("answers whether email can reach the caller, and chat's types as offering none", async () => {
+    const { family, mailSender, parent } = await setup();
+
+    const settings = settingsOf(await get(family, parent));
+    expect(settings.emailAvailability).toBe("no-confirmed-email");
+    const chatTypes = settings.types.filter((type) => type.moduleKey === "chat");
+    expect(chatTypes).toHaveLength(3);
+    for (const type of chatTypes) expect(type).toMatchObject({ email: false, emailOffered: false });
+
+    confirmEmail(family, parent, "parent@example.com");
+    expect(settingsOf(await get(family, parent)).emailAvailability).toBe("available");
+
+    mailSender.set = false;
+    expect(settingsOf(await get(family, parent)).emailAvailability).toBe("email-not-set");
   });
 
   it("lists the admin alerts to an admin alone", async () => {
@@ -239,6 +287,92 @@ describe("PUT a notification type's setting", () => {
     expect(settings.types.every((type) => type.inApp && type.push)).toBe(true);
   });
 
+  it("switches email on for a caller with a confirmed email, and keeps it when a change leaves it out", async () => {
+    const { family, parent, child } = await setup();
+    confirmEmail(family, parent, "parent@example.com");
+
+    const on = settingsOf(
+      await put(family, typeUrl(NOTE_ADDED_NOTIFICATION), parent, {
+        inApp: true,
+        push: true,
+        email: true,
+      }),
+    );
+    expect(noteAddedOf(on)).toMatchObject({ inApp: true, push: true, email: true });
+
+    const kept = settingsOf(
+      await put(family, typeUrl(NOTE_ADDED_NOTIFICATION), parent, { inApp: false, push: false }),
+    );
+    expect(noteAddedOf(kept)).toMatchObject({ inApp: false, push: false, email: true });
+    expect(settingsOf(await get(family, parent))).toEqual(kept);
+    expect(noteAddedOf(settingsOf(await get(family, child)))).toMatchObject({ email: false });
+
+    const off = settingsOf(
+      await put(family, typeUrl(NOTE_ADDED_NOTIFICATION), parent, {
+        inApp: true,
+        push: true,
+        email: false,
+      }),
+    );
+    expect(noteAddedOf(off)).toMatchObject({ inApp: true, push: true, email: false });
+  });
+
+  it("refuses email on for one of chat's types with 400, storing nothing", async () => {
+    const { family, parent } = await setup();
+    confirmEmail(family, parent, "parent@example.com");
+    const [chatType] = settingsOf(await get(family, parent)).types.filter(
+      (type) => type.moduleKey === "chat",
+    );
+    if (chatType === undefined) throw new Error("Chat declares no notification type");
+
+    expectProblem(
+      await put(family, typeUrl(chatType.type), parent, { inApp: false, push: true, email: true }),
+      400,
+      problemTypes.validationFailed,
+    );
+    const after = settingsOf(await get(family, parent)).types.find(
+      (type) => type.type === chatType.type,
+    );
+    expect(after).toMatchObject({ inApp: true, push: true, email: false });
+    // Its other channels still change, with email off.
+    settingsOf(
+      await put(family, typeUrl(chatType.type), parent, { inApp: false, push: true, email: false }),
+    );
+  });
+
+  it.each([
+    ["no mail server is set", true, false, "email-not-set"],
+    ["the caller has no confirmed email", false, true, "no-confirmed-email"],
+  ] as const)(
+    "refuses email on with 409 while %s, naming why",
+    async (_case, hasEmail, mailServerSet, reason) => {
+      const { family, mailSender, parent } = await setup();
+      if (hasEmail) confirmEmail(family, parent, "parent@example.com");
+      mailSender.set = mailServerSet;
+
+      const response = await put(family, typeUrl(NOTE_ADDED_NOTIFICATION), parent, {
+        inApp: false,
+        push: true,
+        email: true,
+      });
+
+      expectProblem(response, 409, problemTypes.notificationEmailUnavailable);
+      expect(problemTypes.notificationEmailUnavailable).toBe(
+        "/problems/notification-email-unavailable",
+      );
+      expect(response.json()).toMatchObject({
+        status: 409,
+        reasons: [reason],
+        detail: expect.any(String),
+      });
+      expect(noteAddedOf(settingsOf(await get(family, parent)))).toMatchObject({
+        inApp: true,
+        push: true,
+        email: false,
+      });
+    },
+  );
+
   it("refuses a body that isn't both channels with 400", async () => {
     const { family, parent } = await setup();
 
@@ -246,6 +380,7 @@ describe("PUT a notification type's setting", () => {
       { inApp: false },
       { inApp: "no", push: true },
       { inApp: true, push: true, extra: 1 },
+      { inApp: true, push: true, email: "yes" },
     ]) {
       expectProblem(
         await put(family, typeUrl(NOTE_ADDED_NOTIFICATION), parent, payload),

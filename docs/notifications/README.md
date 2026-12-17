@@ -8,14 +8,14 @@ reminders.
 
 ## Decisions
 
-- [0001-notifications-domain.md](decisions/0001-notifications-domain.md): a platform domain of its own; in-app and web push; its "no email" is superseded by architecture 0020.
+- [0001-notifications-domain.md](decisions/0001-notifications-domain.md): a platform domain of its own; in-app and web push; its "no email" is superseded by architecture 0020 and 0009.
 - [0002-reminder-scheduling.md](decisions/0002-reminder-scheduling.md): reminders stored with their UTC moment and sent by one timer.
-- [0003-quiet-hours-and-settings.md](decisions/0003-quiet-hours-and-settings.md): quiet hours hold back push only; in-app and push switched per type.
+- [0003-quiet-hours-and-settings.md](decisions/0003-quiet-hours-and-settings.md): quiet hours hold back push only; in-app and push switched per type. Amended by 0009 (email too).
 - [0004-delivery-as-built.md](decisions/0004-delivery-as-built.md): in-app list and delivery service; keys stored, not text; 90 days kept.
 - [0005-web-push.md](decisions/0005-web-push.md): VAPID keys derived from `secret.key`; one subscription per session; queued sending; service worker.
 - [0006-reminders-as-built.md](decisions/0006-reminders-as-built.md): reminders port and `nextReminders` hook; one timer; at most once, never over 15 minutes late.
-- [0007-settings-as-built.md](decisions/0007-settings-as-built.md): settings per type and quiet hours in the member's own time zone, one gate.
-- [0008-mobile-app-push.md](decisions/0008-mobile-app-push.md): the mobile app's push is web push to UnifiedPush, FCM's embedded distributor in the Play build, an APNs relay for iOS later.
+- [0007-settings-as-built.md](decisions/0007-settings-as-built.md): settings per type and quiet hours in the member's own time zone, one gate. Amended by 0009.
+- [0008-mobile-app-push.md](decisions/0008-mobile-app-push.md): the mobile app's push is web push to UnifiedPush, FCM's embedded distributor in the Play build, an APNs relay for iOS later.- [0009-email-channel.md](decisions/0009-email-channel.md): email is the third channel, off by default per type, to a confirmed address while a mail server is set; quiet hours drop it; a bounded queue, never retried; never chat.
 
 ## Research
 

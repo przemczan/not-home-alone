@@ -29,7 +29,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The caller's quiet hours, during which nothing is pushed to them.
+ * The caller's quiet hours, during which nothing is pushed or emailed to them.
  *
  * @param enabled Whether quiet hours are on; off by default.
  * @param from When quiet hours start, as `HH:MM` in the member's time zone.

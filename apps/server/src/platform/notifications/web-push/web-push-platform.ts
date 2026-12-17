@@ -5,15 +5,18 @@ import type { HourlyChore } from "../../hourly-chores.ts";
 import type { SessionEndedHook } from "../../http/caller.ts";
 import type { RouteHandlers } from "../../http/routes.ts";
 import type { Logger } from "../../logger.ts";
+import { NotificationTextRenderer } from "../notification-text.ts";
+import { SendQueue } from "../send-queue.ts";
 import { systemHostResolver, type HostResolver } from "./public-address.ts";
-import { PushQueue } from "./push-queue.ts";
 import type { PushSender } from "./push-sender.ts";
 import { PushSubscriptions } from "./push-subscriptions.ts";
-import { PushTextRenderer } from "./push-text.ts";
 import { deriveVapidKeys } from "./vapid-keys.ts";
 import { WebPushChannel } from "./web-push-channel.ts";
 import { createWebPushHandlers } from "./web-push-routes.ts";
 import { WebPushSender } from "./web-push-sender.ts";
+
+export const PUSH_QUEUE_CONCURRENCY = 4;
+export const PUSH_QUEUE_LIMIT = 1000;
 
 /**
  * Every session's id, a port the composition root fills in from accounts, as the platform never
@@ -66,7 +69,12 @@ export function createWebPushPlatform(dependencies: WebPushPlatformDependencies)
   const { db, familyId, clock, logger } = dependencies;
   const vapidKeys = deriveVapidKeys(dependencies.secretKey, dependencies.origin);
   const subscriptions = new PushSubscriptions({ db, familyId, clock });
-  const queue = new PushQueue({ logger });
+  const queue = new SendQueue({
+    name: "push",
+    logger,
+    concurrency: PUSH_QUEUE_CONCURRENCY,
+    limit: PUSH_QUEUE_LIMIT,
+  });
   const resolver = dependencies.resolver ?? systemHostResolver;
   dependencies.sessionEnded.onSessionEnded((sessionId) => {
     subscriptions.removeForSession(sessionId);
@@ -75,7 +83,7 @@ export function createWebPushPlatform(dependencies: WebPushPlatformDependencies)
     channel: new WebPushChannel({
       subscriptions,
       sender: dependencies.sender ?? new WebPushSender(vapidKeys, { resolver }),
-      texts: new PushTextRenderer(dependencies.defaultLanguage),
+      texts: new NotificationTextRenderer(dependencies.defaultLanguage),
       queue,
       clock,
       logger,

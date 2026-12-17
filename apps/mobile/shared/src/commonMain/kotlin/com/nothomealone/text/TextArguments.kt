@@ -391,6 +391,9 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "notifications_backup_failed_body_snapshot_failed" to listOf(TextArgument("day")),
         "notifications_backup_failed_body_target_missing" to listOf(TextArgument("day")),
         "notifications_bell_label_with_unread" to listOf(TextArgument("count")),
+        "notifications_email_body" to listOf(TextArgument("body")),
+        "notifications_email_subject" to listOf(TextArgument("title")),
+        "notifications_email_why" to listOf(TextArgument("type")),
         "notifications_free_space_low_body_reserve" to
             listOf(
                 TextArgument("free", ArgumentFormat.Number),

@@ -100,6 +100,7 @@ describe("migrate", () => {
         "0050_email_settings",
         "0051_invitation_email",
         "0052_confirmed_email",
+        "0053_notification_email",
       ],
       snapshot: undefined,
     });
@@ -219,6 +220,7 @@ describe("migrate", () => {
       "0050_email_settings",
       "0051_invitation_email",
       "0052_confirmed_email",
+      "0053_notification_email",
     ]);
     database.sqlite.close();
   });
@@ -1571,6 +1573,44 @@ describe("migrate", () => {
           "UPDATE members SET pending_email = 'mum@example.com' WHERE id = 'kid'",
         ),
       ).not.toThrow();
+      database.sqlite.close();
+    });
+
+    it("keeps each stored notification type setting with email off once email comes", async () => {
+      const before = "0053_notification_email";
+      const previousRelease = join(root, "before-notification-email");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO notification_type_settings (family_id, member_id, type, in_app, push, changed_at)
+          VALUES ('family', 'mum', 'admin-reset', 0, 1, 1),
+                 ('family', 'kid', 'chat.room-message', 1, 0, 2);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite
+          .prepare(
+            "SELECT member_id, type, in_app, push, email FROM notification_type_settings ORDER BY member_id",
+          )
+          .all(),
+      ).toEqual([
+        { member_id: "kid", type: "chat.room-message", in_app: 1, push: 0, email: 0 },
+        { member_id: "mum", type: "admin-reset", in_app: 0, push: 1, email: 0 },
+      ]);
       database.sqlite.close();
     });
 

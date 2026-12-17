@@ -37,6 +37,8 @@ import kotlinx.serialization.encoding.*
  * @param labelKey The translation key of the type's name on the settings page, in `namespace`.
  * @param inApp Whether it lands in the caller's in-app list.
  * @param push Whether it is pushed to the caller's devices.
+ * @param email Whether it is emailed to the caller's confirmed email; off by default, and sent only while `emailAvailability` is `available`.
+ * @param emailOffered Whether the type can be emailed at all; false for chat's types, whose `email` stays off.
  */
 @Serializable
 
@@ -58,7 +60,13 @@ data class GetNotificationSettings200ResponseTypesInner (
     @SerialName(value = "inApp") @Required val inApp: kotlin.Boolean,
 
     /* Whether it is pushed to the caller's devices. */
-    @SerialName(value = "push") @Required val push: kotlin.Boolean
+    @SerialName(value = "push") @Required val push: kotlin.Boolean,
+
+    /* Whether it is emailed to the caller's confirmed email; off by default, and sent only while `emailAvailability` is `available`. */
+    @SerialName(value = "email") @Required val email: kotlin.Boolean,
+
+    /* Whether the type can be emailed at all; false for chat's types, whose `email` stays off. */
+    @SerialName(value = "emailOffered") @Required val emailOffered: kotlin.Boolean
 
 ) {
 

@@ -151,6 +151,11 @@ tasks.withType<org.jmailen.gradle.kotlinter.tasks.ConfigurableKtLintTask>().conf
 // NotificationTypeLabelsTest reads the server's notification type declarations and the translations, and
 // PushPayloadContractTest the push payload's contract, so a change to any of them runs the tests again.
 tasks.named<Test>("jvmTest") {
+    // The screenshot tests draw emoji with the font fontconfig falls back to: only the pinned fonts of
+    // src/jvmTest/fonts are found, never the machine's, so every machine draws the same pixels.
+    val fonts = file("src/jvmTest/fonts")
+    inputs.dir(fonts).withPropertyName("fonts").withPathSensitivity(PathSensitivity.RELATIVE)
+    environment("FONTCONFIG_FILE", fonts.resolve("fonts.conf").absolutePath)
     val repository = file("../../..")
     inputs
         .file(repository.resolve("packages/contracts/src/notifications/push-payload.ts"))

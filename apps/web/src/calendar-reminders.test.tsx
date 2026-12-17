@@ -121,6 +121,7 @@ describe("Account › Notifications › calendar reminders", () => {
   const notificationSettings: NotificationSettings = {
     timeZone: WARSAW,
     quietHours: { enabled: false, from: "22:00", to: "07:00" },
+    emailAvailability: "available",
     types: [
       {
         type: "calendar.event-reminder",
@@ -129,6 +130,8 @@ describe("Account › Notifications › calendar reminders", () => {
         labelKey: "notifications.eventReminder.settingsLabel",
         inApp: true,
         push: true,
+        email: false,
+        emailOffered: true,
       },
     ],
   };

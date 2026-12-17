@@ -34,6 +34,16 @@ export const notificationTypeSettingSchema = z
       .describe("The translation key of the type's name on the settings page, in `namespace`."),
     inApp: z.boolean().describe("Whether it lands in the caller's in-app list."),
     push: z.boolean().describe("Whether it is pushed to the caller's devices."),
+    email: z
+      .boolean()
+      .describe(
+        "Whether it is emailed to the caller's confirmed email; off by default, and sent only while `emailAvailability` is `available`.",
+      ),
+    emailOffered: z
+      .boolean()
+      .describe(
+        "Whether the type can be emailed at all; false for chat's types, whose `email` stays off.",
+      ),
   })
   .describe("The caller's settings for one notification type.");
 
@@ -47,9 +57,24 @@ export const quietHoursSchema = z
       "When quiet hours end, as `HH:MM` in the member's time zone; before `from`, they cross midnight.",
     ),
   })
-  .describe("The caller's quiet hours, during which nothing is pushed to them.");
+  .describe("The caller's quiet hours, during which nothing is pushed or emailed to them.");
 
 export type QuietHours = z.infer<typeof quietHoursSchema>;
+
+/**
+ * Whether notifications can be emailed to the caller: `email-not-set` while no mail server is
+ * set, which comes first; `no-confirmed-email` while the caller has no confirmed email.
+ */
+export const notificationEmailAvailabilities = [
+  "available",
+  "email-not-set",
+  "no-confirmed-email",
+] as const;
+
+export type NotificationEmailAvailability = (typeof notificationEmailAvailabilities)[number];
+
+/** Why notifications can't be emailed now, as a `notification-email-unavailable` problem's `reasons`. */
+export type NotificationEmailUnavailability = Exclude<NotificationEmailAvailability, "available">;
 
 export const notificationSettingsSchema = z
   .strictObject({
@@ -59,6 +84,11 @@ export const notificationSettingsSchema = z
         "The caller's time zone, which quiet hours follow: their own, or the family's while they picked none.",
       ),
     quietHours: quietHoursSchema,
+    emailAvailability: z
+      .enum(notificationEmailAvailabilities)
+      .describe(
+        "Whether notifications can be emailed to the caller: `email-not-set` while no mail server is set, `no-confirmed-email` while the caller has no confirmed email. Until `available`, no email is sent and turning one on is refused.",
+      ),
     types: z
       .array(notificationTypeSettingSchema)
       .describe(
@@ -73,6 +103,12 @@ export const notificationTypeSettingChangeSchema = z
   .strictObject({
     inApp: z.boolean().describe("Whether it lands in the caller's in-app list."),
     push: z.boolean().describe("Whether it is pushed to the caller's devices."),
+    email: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether it is emailed to the caller's confirmed email; left out, it stays as it is.",
+      ),
   })
   .describe("The caller's settings for the type.");
 
@@ -80,7 +116,7 @@ export type NotificationTypeSettingChange = z.infer<typeof notificationTypeSetti
 
 /**
  * The caller's own notification settings (docs/notifications/spec.md#settings-and-quiet-hours):
- * in-app and push per type, and quiet hours.
+ * in-app, push and email per type, and quiet hours.
  */
 export const notificationSettingsRoutes = {
   getNotificationSettings: defineRoute({
@@ -88,7 +124,7 @@ export const notificationSettingsRoutes = {
     path: "/api/v1/account/notification-settings",
     operationId: "getNotificationSettings",
     description:
-      "Answers the caller's notification settings: their time zone, their quiet hours, and in-app and push for each type they may receive.",
+      "Answers the caller's notification settings: their time zone, their quiet hours, whether email is available to them, and in-app, push and email for each type they may receive.",
     access: "member",
     responses: { 200: notificationSettingsSchema },
   }),
@@ -97,7 +133,7 @@ export const notificationSettingsRoutes = {
     path: "/api/v1/account/notification-settings/types/:type",
     operationId: "setNotificationTypeSetting",
     description:
-      "Switches in-app and push on or off for one notification type; answers the caller's settings now. A type that doesn't exist, or one the caller may not receive, is `notification-type-not-found`.",
+      "Switches in-app, push and email on or off for one notification type; answers the caller's settings now. `email` left out keeps it as it is. A type that doesn't exist, or one the caller may not receive, is `notification-type-not-found`; `email` true on a type that offers none is `validation-failed`; `email` true while email isn't available to the caller is `notification-email-unavailable`.",
     access: "member",
     request: {
       params: z.strictObject({ type: notificationTypeNameSchema }),

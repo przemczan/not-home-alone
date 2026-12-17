@@ -33,10 +33,10 @@ class ApiNotificationSettingsRepositoryTest {
         quietHours: String = """{"enabled":true,"from":"22:00","to":"07:00"}""",
         roomMessagePush: Boolean = false,
     ) = """
-        {"timeZone":"Europe/Warsaw","quietHours":$quietHours,"types":[
-          {"type":"backup-failed","moduleKey":null,"namespace":"notifications","labelKey":"types.backup-failed","inApp":true,"push":true},
+        {"timeZone":"Europe/Warsaw","quietHours":$quietHours,"emailAvailability":"available","types":[
+          {"type":"backup-failed","moduleKey":null,"namespace":"notifications","labelKey":"types.backup-failed","inApp":true,"push":true,"email":false,"emailOffered":true},
           {"type":"chat.room-message","moduleKey":"chat","namespace":"chat",
-           "labelKey":"notifications.roomMessage.settingsLabel","inApp":true,"push":$roomMessagePush}
+           "labelKey":"notifications.roomMessage.settingsLabel","inApp":true,"push":$roomMessagePush,"email":false,"emailOffered":false}
         ]}
         """.trimIndent()
 

@@ -4,7 +4,9 @@ import type { RequestContext } from "../../http/request-context.ts";
 import { handle, type RouteHandlers } from "../../http/routes.ts";
 import type { NotificationRecipient, NotificationRecipients } from "../notification-recipients.ts";
 import {
+  EmailNotOfferedError,
   EqualQuietHoursError,
+  NotificationEmailUnavailableError,
   NotificationTypeNotFoundError,
   type NotificationSettings,
 } from "./notification-settings.ts";
@@ -39,10 +41,7 @@ export function createNotificationSettingsHandlers(
         try {
           settings.setType(member, params.type, body);
         } catch (error) {
-          if (!(error instanceof NotificationTypeNotFoundError)) throw error;
-          throw new HttpProblem(404, problemTypes.notificationTypeNotFound, {
-            detail: error.message,
-          });
+          throw typeSettingProblem(error);
         }
         return { status: 200, body: settings.forMember(member) };
       },
@@ -58,4 +57,21 @@ export function createNotificationSettingsHandlers(
       return { status: 200, body: settings.forMember(member) };
     }),
   };
+}
+
+/** The problem a refused type setting answers; any other error is rethrown as it is. */
+function typeSettingProblem(error: unknown): unknown {
+  if (error instanceof NotificationTypeNotFoundError) {
+    return new HttpProblem(404, problemTypes.notificationTypeNotFound, { detail: error.message });
+  }
+  if (error instanceof EmailNotOfferedError) {
+    return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  if (error instanceof NotificationEmailUnavailableError) {
+    return new HttpProblem(409, problemTypes.notificationEmailUnavailable, {
+      detail: error.message,
+      reasons: [error.reason],
+    });
+  }
+  return error;
 }

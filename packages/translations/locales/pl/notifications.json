@@ -76,10 +76,15 @@
     },
     "types": {
       "title": "Rodzaje powiadomień",
-      "intro": "Wybierz, co ma się pojawiać w aplikacji, a co trafiać na Twoje urządzenia jako push.",
+      "intro": "Wybierz, co ma się pojawiać w aplikacji, co trafiać na Twoje urządzenia jako push, a co przychodzić e-mailem.",
       "adminAlerts": "Alerty administratora",
       "inApp": "W aplikacji",
       "push": "Push",
+      "email": "E-mail",
+      "emailNotOffered": "Dla tego powiadomienia e-mail nie jest dostępny",
+      "emailNoConfirmed": "Potwierdź swój adres e-mail, aby dostawać powiadomienia e-mailem.",
+      "emailConfirmLink": "Przejdź do profilu",
+      "emailNotSet": "Poczta e-mail nie jest skonfigurowana na tym serwerze. Administrator może ją skonfigurować w Ustawienia › E-mail.",
       "empty": "Nie ma jeszcze powiadomień do ustawienia.",
       "notFound": "Ten rodzaj powiadomień nie jest już dostępny. Odśwież stronę."
     }
@@ -89,5 +94,12 @@
     "free-space-low": "Kończy się wolne miejsce",
     "backup-failed": "Nieudana kopia zapasowa",
     "backups-work-again": "Kopie zapasowe znów działają"
+  },
+  "email": {
+    "subject": "{{title}}",
+    "body": "{{body}}",
+    "button": "Otwórz w NotHomeAlone",
+    "why": "Dostajesz ten e-mail, bo masz włączone e-maile dla: {{type}}.",
+    "manage": "Wyłącz te e-maile w Konto › Powiadomienia"
   }
 }

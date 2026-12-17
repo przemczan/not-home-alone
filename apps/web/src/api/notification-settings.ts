@@ -29,16 +29,17 @@ export interface TypeSettingChange {
   readonly type: string;
   readonly inApp: boolean;
   readonly push: boolean;
+  readonly email: boolean;
 }
 
-/** Switches in-app and push on or off for one notification type. */
+/** Switches in-app, push and email on or off for one notification type. */
 export function useSetNotificationTypeSetting() {
   const remember = useRememberSettings();
   return useMutation({
-    mutationFn: ({ type, inApp, push }: TypeSettingChange) =>
+    mutationFn: ({ type, inApp, push, email }: TypeSettingChange) =>
       callRoute(notificationSettingsRoutes.setNotificationTypeSetting, {
         params: { type },
-        body: { inApp, push },
+        body: { inApp, push, email },
       }),
     onSuccess: remember,
   });

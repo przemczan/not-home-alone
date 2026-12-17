@@ -33,6 +33,7 @@ import kotlinx.serialization.encoding.*
  *
  * @param inApp Whether it lands in the caller's in-app list.
  * @param push Whether it is pushed to the caller's devices.
+ * @param email Whether it is emailed to the caller's confirmed email; left out, it stays as it is.
  */
 @Serializable
 
@@ -42,7 +43,10 @@ data class SetNotificationTypeSettingRequest (
     @SerialName(value = "inApp") @Required val inApp: kotlin.Boolean,
 
     /* Whether it is pushed to the caller's devices. */
-    @SerialName(value = "push") @Required val push: kotlin.Boolean
+    @SerialName(value = "push") @Required val push: kotlin.Boolean,
+
+    /* Whether it is emailed to the caller's confirmed email; left out, it stays as it is. */
+    @SerialName(value = "email") val email: kotlin.Boolean? = null
 
 ) {
 

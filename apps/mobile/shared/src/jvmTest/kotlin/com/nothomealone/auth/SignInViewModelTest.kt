@@ -125,7 +125,14 @@ class SignInViewModelTest {
             browser,
             inbox,
             VersionGate(MetaCheck(client)),
-        ).also { it.uiState.first { state -> state != null } }
+        ).also { model ->
+            // Whether to offer "Continue with Google" is asked of the server in the background, and its
+            // answer comes back on the HTTP client's thread. Until it has, uiState is updated from that
+            // thread too, so a step set meanwhile could be read before uiState had it: wait for the answer,
+            // after which everything the view model does runs on the test's thread.
+            val offersGoogle = phone.isAvailable && """"googleAccountSignIn":true""" in providers
+            model.uiState.first { state -> state != null && state.googleAccountSignIn == offersGoogle }
+        }
     }
 
     private fun Url.state() = checkNotNull(parameters["state"])

@@ -2576,6 +2576,11 @@
     <item quantity="many">Powiadomienia, %1$d nieprzeczytanych</item>
     <item quantity="other">Powiadomienia, %1$d nieprzeczytanego</item>
   </plurals>
+  <string name="notifications_email_body">%1$s</string>
+  <string name="notifications_email_button">Otwórz w NotHomeAlone</string>
+  <string name="notifications_email_manage">Wyłącz te e-maile w Konto › Powiadomienia</string>
+  <string name="notifications_email_subject">%1$s</string>
+  <string name="notifications_email_why">Dostajesz ten e-mail, bo masz włączone e-maile dla: %1$s.</string>
   <string name="notifications_free_space_low_body_reserve">Na dysku z danymi zostało %1$s GB, mniej niż rezerwa wolnego miejsca (%2$s GB). Przesyłanie będzie odrzucane, dopóki nie zwolni się więcej miejsca.</string>
   <string name="notifications_free_space_low_body_twice_reserve">Na dysku z danymi zostało %1$s GB, mniej niż dwukrotność rezerwy wolnego miejsca (%2$s GB). Zwolnij miejsce, zanim przesyłanie zostanie wstrzymane.</string>
   <string name="notifications_free_space_low_title_reserve">Wolnego miejsca jest mniej niż rezerwa</string>
@@ -2620,9 +2625,14 @@
   <string name="notifications_settings_quiet_hours_title">Godziny ciszy</string>
   <string name="notifications_settings_quiet_hours_to">Do</string>
   <string name="notifications_settings_types_admin_alerts">Alerty administratora</string>
+  <string name="notifications_settings_types_email">E-mail</string>
+  <string name="notifications_settings_types_email_confirm_link">Przejdź do profilu</string>
+  <string name="notifications_settings_types_email_no_confirmed">Potwierdź swój adres e-mail, aby dostawać powiadomienia e-mailem.</string>
+  <string name="notifications_settings_types_email_not_offered">Dla tego powiadomienia e-mail nie jest dostępny</string>
+  <string name="notifications_settings_types_email_not_set">Poczta e-mail nie jest skonfigurowana na tym serwerze. Administrator może ją skonfigurować w Ustawienia › E-mail.</string>
   <string name="notifications_settings_types_empty">Nie ma jeszcze powiadomień do ustawienia.</string>
   <string name="notifications_settings_types_in_app">W aplikacji</string>
-  <string name="notifications_settings_types_intro">Wybierz, co ma się pojawiać w aplikacji, a co trafiać na Twoje urządzenia jako push.</string>
+  <string name="notifications_settings_types_intro">Wybierz, co ma się pojawiać w aplikacji, co trafiać na Twoje urządzenia jako push, a co przychodzić e-mailem.</string>
   <string name="notifications_settings_types_not_found">Ten rodzaj powiadomień nie jest już dostępny. Odśwież stronę.</string>
   <string name="notifications_settings_types_push">Push</string>
   <string name="notifications_settings_types_title">Rodzaje powiadomień</string>

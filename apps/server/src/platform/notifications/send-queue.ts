@@ -1,40 +1,47 @@
-import type { Logger } from "../../logger.ts";
+import type { Logger } from "../logger.ts";
 
-export const PUSH_QUEUE_CONCURRENCY = 4;
-export const PUSH_QUEUE_LIMIT = 1000;
+export type SendJob = () => Promise<void>;
 
-export type PushJob = () => Promise<void>;
-
-export interface PushQueueOptions {
+export interface SendQueueOptions {
+  /** What it sends, in its logs, such as `push` or `email`. */
+  readonly name: string;
   readonly logger: Logger;
-  readonly concurrency?: number;
-  readonly limit?: number;
+  /** How many jobs run at once. */
+  readonly concurrency: number;
+  /** How many jobs may wait; once full, the oldest waiting one is dropped. */
+  readonly limit: number;
 }
 
 /**
- * The pushes waiting to be sent, in this process: a few at a time, so a slow push service never
- * holds an API answer nor floods the network. Bounded: once full, the oldest waiting push is
- * dropped and logged, as the in-app list still holds its notification.
+ * What a channel waits to send, in this process, such as pushes or emails: a few at a time, so a
+ * slow service never holds an API answer nor floods the network. Bounded: once full, the oldest
+ * waiting job is dropped and logged, as the in-app list still holds its notification. A job is
+ * never retried.
  */
-export class PushQueue {
+export class SendQueue {
+  readonly #name: string;
   readonly #logger: Logger;
   readonly #concurrency: number;
   readonly #limit: number;
-  readonly #waiting: PushJob[] = [];
+  readonly #waiting: SendJob[] = [];
   #running = 0;
   #idleWaiters: (() => void)[] = [];
 
-  constructor(options: PushQueueOptions) {
+  constructor(options: SendQueueOptions) {
+    this.#name = options.name;
     this.#logger = options.logger;
-    this.#concurrency = options.concurrency ?? PUSH_QUEUE_CONCURRENCY;
-    this.#limit = options.limit ?? PUSH_QUEUE_LIMIT;
+    this.#concurrency = options.concurrency;
+    this.#limit = options.limit;
   }
 
   /** Queues a job; it runs once a slot is free. A job that throws is logged. */
-  add(job: PushJob): void {
+  add(job: SendJob): void {
     if (this.#waiting.length >= this.#limit) {
       this.#waiting.shift();
-      this.#logger.warn({ limit: this.#limit }, "The push queue is full; dropped its oldest push");
+      this.#logger.warn(
+        { queue: this.#name, limit: this.#limit },
+        `The ${this.#name} queue is full; dropped its oldest ${this.#name}`,
+      );
     }
     this.#waiting.push(job);
     this.#next();
@@ -67,11 +74,11 @@ export class PushQueue {
     }
   }
 
-  async #run(job: PushJob): Promise<void> {
+  async #run(job: SendJob): Promise<void> {
     try {
       await job();
     } catch (error) {
-      this.#logger.error({ err: error }, "A push failed");
+      this.#logger.error({ err: error, queue: this.#name }, `A queued ${this.#name} failed`);
     } finally {
       this.#running -= 1;
       this.#next();

@@ -74,10 +74,15 @@
     },
     "types": {
       "title": "Notification types",
-      "intro": "Choose what shows in the app and what's pushed to your devices.",
+      "intro": "Choose what shows in the app, what's pushed to your devices and what's emailed to you.",
       "adminAlerts": "Admin alerts",
       "inApp": "In the app",
       "push": "Push",
+      "email": "Email",
+      "emailNotOffered": "Email isn't offered for this notification",
+      "emailNoConfirmed": "Confirm your email address to get notifications by email.",
+      "emailConfirmLink": "Go to your profile",
+      "emailNotSet": "Email isn't set up on this server. An admin can set it up in Settings › Email.",
       "empty": "There are no notifications to set up yet.",
       "notFound": "This notification type is no longer available. Reload the page."
     }
@@ -87,5 +92,12 @@
     "free-space-low": "Free space running low",
     "backup-failed": "Backup failed",
     "backups-work-again": "Backups work again"
+  },
+  "email": {
+    "subject": "{{title}}",
+    "body": "{{body}}",
+    "button": "Open in NotHomeAlone",
+    "why": "You get this email because email is on for {{type}}.",
+    "manage": "Turn these emails off in Account › Notifications"
   }
 }

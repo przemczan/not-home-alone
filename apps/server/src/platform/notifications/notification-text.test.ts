@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { PUSH_BODY_MAX_LENGTH, PUSH_TITLE_MAX_LENGTH, PushTextRenderer } from "./push-text.ts";
+import { NotificationTextRenderer } from "./notification-text.ts";
+import { PUSH_BODY_MAX_LENGTH, PUSH_TITLE_MAX_LENGTH } from "./web-push/web-push-channel.ts";
+
+const pushLimits = { titleMaxLength: PUSH_TITLE_MAX_LENGTH, bodyMaxLength: PUSH_BODY_MAX_LENGTH };
 
 const adminReset = {
   namespace: "notifications",
@@ -8,8 +11,8 @@ const adminReset = {
   params: { adminName: "Ola <Nowak> & co" },
 };
 
-describe("PushTextRenderer", () => {
-  const renderer = new PushTextRenderer("en");
+describe("NotificationTextRenderer", () => {
+  const renderer = new NotificationTextRenderer("en");
 
   it("renders the title and body in English with the params, never escaping them", () => {
     expect(renderer.render(adminReset, "en")).toEqual({
@@ -62,7 +65,7 @@ describe("PushTextRenderer", () => {
     });
   });
 
-  it("cuts a long title to 120 and a long body to 240 characters, an ellipsis last", () => {
+  it("cuts a long title and body to the limits given, an ellipsis last", () => {
     const longName = "x".repeat(400);
     const text = renderer.render(
       {
@@ -72,6 +75,7 @@ describe("PushTextRenderer", () => {
         params: { displayName: longName, expiresAt: "1 May" },
       },
       "en",
+      pushLimits,
     );
 
     expect(Array.from(text.title)).toHaveLength(PUSH_TITLE_MAX_LENGTH);
@@ -92,6 +96,7 @@ describe("PushTextRenderer", () => {
         params: { displayName: "y".repeat(111) },
       },
       "en",
+      pushLimits,
     ).title;
     expect(title).toBe(`Welcome, ${"y".repeat(111)}`);
   });
@@ -105,7 +110,46 @@ describe("PushTextRenderer", () => {
         params: { displayName: "🏠".repeat(200) },
       },
       "en",
+      pushLimits,
     ).title;
     expect(title).toBe(`Welcome, ${"🏠".repeat(110)}…`);
+  });
+
+  it("cuts only the title when only a title limit is given", () => {
+    const text = renderer.render(
+      {
+        namespace: "accounts",
+        titleKey: "setup.member.title",
+        bodyKey: "members.link.body",
+        params: { displayName: "z".repeat(300), expiresAt: "1 May" },
+      },
+      "en",
+      { titleMaxLength: 20 },
+    );
+    expect(text.title).toBe(`Welcome, ${"z".repeat(10)}…`);
+    expect(text.body).toContain("z".repeat(300));
+  });
+
+  it("never cuts a text when no limit is given", () => {
+    const longName = "w".repeat(400);
+    const text = renderer.render(
+      {
+        namespace: "accounts",
+        titleKey: "setup.member.title",
+        bodyKey: "members.link.body",
+        params: { displayName: longName, expiresAt: "1 May" },
+      },
+      "en",
+    );
+    expect(text.title).toBe(`Welcome, ${longName}`);
+    expect(text.body).toContain(longName);
+    expect(text.body).not.toContain("…");
+  });
+
+  it("renders one text of a namespace with its params, such as a type's name", () => {
+    expect(renderer.text("accounts", "setup.member.title", "pl", { displayName: "Ola" })).toBe(
+      "Witaj, Ola",
+    );
+    expect(renderer.text("notifications", "admin-reset.title", "en")).toBe("An admin was reset");
   });
 });

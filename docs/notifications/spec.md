@@ -1,7 +1,7 @@
 # Notifications spec
 
 How a member is told of something when it happens or when a reminder is due:
-the in-app list, web push, settings per type, quiet hours and reminders. Open
+the in-app list, web push, email, settings per type, quiet hours and reminders. Open
 questions are in the [README](README.md#open-questions).
 
 ## The domain
@@ -25,6 +25,9 @@ From [0004](decisions/0004-delivery-as-built.md):
 
 - A type is declared with a `name` in kebab-case, a `titleKey`, an optional
   `bodyKey` and an `audience`: `members` or `admins`.
+- A type may set `offersEmail`, true when left out. With `false`, as chat's
+  types do, it has no email switch and email can't be turned on for it
+  ([0009](decisions/0009-email-channel.md)).
 - The full type is `<moduleKey>.<name>`. A platform type is its name alone.
 - The keys are in the module's own namespace. The platform's are in the
   `notifications` namespace.
@@ -71,7 +74,8 @@ A channel or gate that fails is logged. It never breaks the other channels or
 the caller.
 
 - **Channels:** the platform has a list of `NotificationChannel`s. The in-app
-  list is the first; web push comes after it (see [Web push](#web-push)).
+  list is the first; web push comes after it (see [Web push](#web-push)),
+  then email (see [Email](#email)).
 - **Gate:** a `NotificationGate` is asked for each recipient and channel; it
   applies the member's settings and quiet hours
   ([Settings and quiet hours](#settings-and-quiet-hours)).
@@ -93,9 +97,9 @@ From [0001](decisions/0001-notifications-domain.md):
   relay are not yet.
 - **Email** only when an admin has set a mail server, and then only for types a
   member opted into, never chat
-  ([architecture 0020](../architecture/decisions/0020-email.md),
-  [chat 0006](../chat/decisions/0006-no-email.md)). The notifications by
-  email are built later.
+  ([0009](decisions/0009-email-channel.md),
+  [architecture 0020](../architecture/decisions/0020-email.md),
+  [chat 0006](../chat/decisions/0006-no-email.md)); see [Email](#email).
 
 ### In the app
 
@@ -155,6 +159,30 @@ From [0005](decisions/0005-web-push.md):
 - **Routes:** `GET /api/v1/notifications/push`, and `PUT` and `DELETE` on
   `/api/v1/notifications/push/subscription`.
 - **The page:** Account › Notifications, section "Push on this device".
+
+### Email
+
+From [0009](decisions/0009-email-channel.md):
+
+- **Who gets one.** Only the member's confirmed email
+  ([accounts 0027](../accounts-and-access/decisions/0027-confirmed-email.md)),
+  only while a mail server is set
+  ([architecture 0020](../architecture/decisions/0020-email.md)), never a
+  disabled member, and only for a type whose email switch is on (off by
+  default) and that offers email.
+- **Quiet hours drop it,** as they drop push. It is never sent later.
+- **One email per notification,** on a bounded in-process queue: 2 at a time,
+  at most 500 waiting, the oldest dropped when full. It is sent after delivery,
+  so it never delays the in-app list, push or the caller, and is never retried.
+  A failure is logged at warn with the notification id, type and reason, never
+  the address. The push queue and this one are the same `SendQueue`.
+- **The message** is rendered on the server in the member's language with the
+  shared email layout, through the push's `NotificationTextRenderer`. The
+  title is the subject, cut to 200 characters; the body is the paragraph. The
+  button "Open in NotHomeAlone" is the item's absolute link on the instance's
+  origin, `/notifications` when it has none. The footer says the member gets
+  the email because email is on for that type, and links to
+  `/account/notifications`.
 
 ### The mobile app's push
 
@@ -268,11 +296,16 @@ mobile app: `pushPayloadSchema` in
 ## Settings and quiet hours
 
 From [0003](decisions/0003-quiet-hours-and-settings.md), as built in
-[0007](decisions/0007-settings-as-built.md).
+[0007](decisions/0007-settings-as-built.md) and amended by
+[0009](decisions/0009-email-channel.md).
 
-- **Per type.** For each notification type, each member switches in-app and
-  push on or off. Both are on by default, and only a row that differs from the
-  default is stored.
+- **Per type.** For each notification type, each member switches in-app,
+  push and email on or off. In-app and push are on by default, email is off,
+  and only a row that differs from the defaults is stored (deleted only when
+  all three are at their defaults).
+- **Email** has a switch only for a type that offers it. A stored "on" stays
+  while email is unavailable (no mail server, or no confirmed email) and
+  applies again once it is available.
 - **The four combinations:**
   - both on: the notification is in the in-app list and is pushed;
   - in-app on, push off: in the list only;
@@ -291,22 +324,28 @@ From [0003](decisions/0003-quiet-hours-and-settings.md), as built in
   worked out at each delivery. The check compares the wall-clock time in that
   zone, so daylight saving needs no special case. A start before the end is
   quiet from the start up to the end; otherwise the hours cross midnight.
-- **During quiet hours** nothing is pushed. The notification still lands in
-  the in-app list, unread, when in-app is on for its type, and isn't pushed
-  later.
+- **During quiet hours** nothing is pushed or emailed. The notification still
+  lands in the in-app list, unread, when in-app is on for its type, and isn't
+  pushed or emailed later.
 - **When in-app is off for a type and quiet hours are on,** a notification of
   that type that arrives in quiet hours is lost for the member: nothing is
-  stored and nothing is pushed.
+  stored, pushed or emailed.
 - **One gate** answers for every notification, so a change applies at the next
   delivery. It is the same in the server and in a server command's process.
 - **Admin alerts** follow the admin's settings and quiet hours like any other
   type, including those of `reset-admin`.
 - **Routes**, each on the caller's own settings and not audited:
   - `GET /api/v1/account/notification-settings`: the member's time zone, quiet
-    hours and the types listed, each with its in-app and push switches;
+    hours and the types listed, each with its in-app, push and `email`
+    switches and `emailOffered`, plus `emailAvailability`: `email-not-set`
+    (checked first), `no-confirmed-email` or `available`;
   - `PUT /api/v1/account/notification-settings/types/:type` with
-    `{ inApp, push }`: 404 for an unknown type or one the member can't
-    receive;
+    `{ inApp, push, email? }`: 404 for an unknown type or one the member can't
+    receive. `email` left out keeps the stored value, so an older mobile app
+    that sends only `{ inApp, push }` keeps the member's choice. Email on for a
+    type that offers none is 400 `validation-failed`; email on while
+    unavailable is 409 `notification-email-unavailable`, with the reason in
+    `reasons`;
   - `PUT /api/v1/account/notification-settings/quiet-hours` with
     `{ enabled, from, to }`.
 
@@ -413,9 +452,10 @@ its own way (`3,5` in Polish).
 - **From the command's process.** The command runs as its own process on the
   server's database. It builds its own notifications on that database, with the
   same channels and gate as the server: both build them with
-  `createNotificationChannels`. Web push and members' settings per type apply
-  to its alerts as they do to the server's. The command waits until the alert
-  is sent before it exits.
+  `createNotificationChannels`. Web push, email and members' settings per type
+  apply to its alerts as they do to the server's. The command waits until the
+  alert's pushes and emails are sent before it exits
+  ([0009](decisions/0009-email-channel.md)).
 - **Open screens catch up on their next fetch.** No signal goes between the
   processes, so no `notifications-changed` reaches open screens. They show the
   alert on their next fetch: a page load, a reconnect, or the next

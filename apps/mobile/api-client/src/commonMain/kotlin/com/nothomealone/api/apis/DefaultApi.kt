@@ -3534,7 +3534,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Answers the caller&#39;s notification settings: their time zone, their quiet hours, and in-app and push for each type they may receive.
+     * Answers the caller&#39;s notification settings: their time zone, their quiet hours, whether email is available to them, and in-app, push and email for each type they may receive.
      * @return GetNotificationSettings200Response
      */
     @Suppress("UNCHECKED_CAST")
@@ -7195,7 +7195,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Switches in-app and push on or off for one notification type; answers the caller&#39;s settings now. A type that doesn&#39;t exist, or one the caller may not receive, is &#x60;notification-type-not-found&#x60;.
+     * Switches in-app, push and email on or off for one notification type; answers the caller&#39;s settings now. &#x60;email&#x60; left out keeps it as it is. A type that doesn&#39;t exist, or one the caller may not receive, is &#x60;notification-type-not-found&#x60;; &#x60;email&#x60; true on a type that offers none is &#x60;validation-failed&#x60;; &#x60;email&#x60; true while email isn&#39;t available to the caller is &#x60;notification-email-unavailable&#x60;.
      * @param type The notification type: &#x60;&lt;moduleKey&gt;.&lt;name&gt;&#x60; for a module&#39;s, a name with no prefix for the platform&#39;s.
      * @param setNotificationTypeSettingRequest The caller&#39;s settings for the type.
      * @return GetNotificationSettings200Response
@@ -7296,7 +7296,7 @@ open class DefaultApi : ApiClient {
     /**
      * 
      * Sets the caller&#39;s quiet hours; answers the caller&#39;s settings now. &#x60;from&#x60; and &#x60;to&#x60; the same time is &#x60;validation-failed&#x60;.
-     * @param getNotificationSettings200ResponseQuietHours The caller&#39;s quiet hours, during which nothing is pushed to them.
+     * @param getNotificationSettings200ResponseQuietHours The caller&#39;s quiet hours, during which nothing is pushed or emailed to them.
      * @return GetNotificationSettings200Response
      */
     @Suppress("UNCHECKED_CAST")

@@ -52,6 +52,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.pushNotOnSharedDevice]: "Push isn't offered on a shared device",
   [problemTypes.pushServiceNotAllowed]: "The push service is not allowed",
   [problemTypes.notificationTypeNotFound]: "No such notification type",
+  [problemTypes.notificationEmailUnavailable]: "Notifications can't be emailed to you now",
   [problemTypes.assigneeNotAllowed]: "The task can't be given to this member",
   [problemTypes.taskStateChanged]: "The task changed",
   [problemTypes.pointsNeedRewards]: "Points need the rewards module",

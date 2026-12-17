@@ -1,6 +1,7 @@
 import {
   problemTypes,
   TIME_OF_DAY_PATTERN,
+  type NotificationEmailAvailability,
   type NotificationSettings,
   type NotificationTypeSetting,
   type QuietHours,
@@ -28,6 +29,7 @@ import {
   useSetNotificationTypeSetting,
   useSetQuietHours,
 } from "../../api/notification-settings.ts";
+import { ApiProblem } from "../../api/client.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 
@@ -65,7 +67,11 @@ export function NotificationSettingsSections({
   return (
     <>
       <QuietHoursSection settings={settings.data} />
-      <TypesSection types={settings.data.types} surfaces={surfaces} />
+      <TypesSection
+        types={settings.data.types}
+        emailAvailability={settings.data.emailAvailability}
+        surfaces={surfaces}
+      />
     </>
   );
 }
@@ -286,27 +292,49 @@ function groupTypes(
   return groups;
 }
 
-/** In-app and push for each type, a card per module, the columns named once at its top. */
+/** Why email can't be switched on, in words; the profile link follows when a confirmation helps. */
+function emailUnavailableText(
+  reason: Exclude<NotificationEmailAvailability, "available">,
+  t: TFunction<"notifications">,
+): string {
+  return reason === "email-not-set"
+    ? t("settings.types.emailNotSet")
+    : t("settings.types.emailNoConfirmed");
+}
+
+/** In-app, push and email for each type, a card per module, the columns named once at its top. */
 function TypesSection({
   types,
+  emailAvailability,
   surfaces,
 }: {
   readonly types: readonly NotificationTypeSetting[];
+  readonly emailAvailability: NotificationEmailAvailability;
   readonly surfaces: readonly WebSurface[];
 }) {
   const { t } = useTranslation("notifications");
   const setType = useSetNotificationTypeSetting();
   const groups = groupTypes(types, surfaces, t);
-  const error =
-    setType.error === null
-      ? undefined
-      : problemTypeOf(setType.error) === problemTypes.notificationTypeNotFound
-        ? t("settings.types.notFound")
-        : t(commonErrorKey(setType.error), { ns: "common" });
+  const emailUnavailable = emailAvailability !== "available";
+  let error: string | undefined;
+  if (setType.error !== null) {
+    const problemType = problemTypeOf(setType.error);
+    if (problemType === problemTypes.notificationTypeNotFound) {
+      error = t("settings.types.notFound");
+    } else if (problemType === problemTypes.notificationEmailUnavailable) {
+      const reasons = setType.error instanceof ApiProblem ? setType.error.problem.reasons : [];
+      error = emailUnavailableText(
+        reasons?.includes("email-not-set") === true ? "email-not-set" : "no-confirmed-email",
+        t,
+      );
+    } else {
+      error = t(commonErrorKey(setType.error), { ns: "common" });
+    }
+  }
 
   function change(
     type: NotificationTypeSetting,
-    next: Pick<NotificationTypeSetting, "inApp" | "push">,
+    next: Pick<NotificationTypeSetting, "inApp" | "push" | "email">,
   ) {
     setType.reset();
     setType.mutate({ type: type.type, ...next });
@@ -314,6 +342,22 @@ function TypesSection({
 
   return (
     <Section title={t("settings.types.title")} description={t("settings.types.intro")}>
+      {emailUnavailable ? (
+        <Alert tone="info">
+          {emailUnavailableText(emailAvailability, t)}
+          {emailAvailability === "no-confirmed-email" ? (
+            <>
+              {" "}
+              <Link
+                to="/account/profile"
+                className="relative cursor-pointer text-indicator underline hit-area hover:text-foreground"
+              >
+                {t("settings.types.emailConfirmLink")}
+              </Link>
+            </>
+          ) : null}
+        </Alert>
+      ) : null}
       {groups.length === 0 ? (
         <p className="m-0 type-body text-muted-foreground">{t("settings.types.empty")}</p>
       ) : null}
@@ -327,11 +371,14 @@ function TypesSection({
           {/* The column names, once per card, so a row stays one line on a phone. */}
           <div aria-hidden="true" className="flex min-w-0 items-end px-4 pt-3 pb-1 md:px-5">
             <span className="min-w-0 flex-1" />
-            <span className="w-22 flex-none text-center type-caption text-subtle-foreground">
+            <span className="w-13 flex-none text-center md:w-22 type-caption text-subtle-foreground">
               {t("settings.types.inApp")}
             </span>
-            <span className="w-22 flex-none text-center type-caption text-subtle-foreground">
+            <span className="w-13 flex-none text-center md:w-22 type-caption text-subtle-foreground">
               {t("settings.types.push")}
+            </span>
+            <span className="w-13 flex-none text-center md:w-22 type-caption text-subtle-foreground">
+              {t("settings.types.email")}
             </span>
           </div>
           <ul aria-label={group.title} className="m-0 flex list-none flex-col p-0">
@@ -340,6 +387,7 @@ function TypesSection({
                 key={type.type}
                 type={type}
                 disabled={setType.isPending}
+                emailDisabled={emailUnavailable}
                 onChange={(next) => {
                   change(type, next);
                 }}
@@ -353,20 +401,23 @@ function TypesSection({
   );
 }
 
-/** One type: its name, and its two switches, grouped under the name for a screen reader. */
+/** One type: its name, and its three switches, grouped under the name for a screen reader. */
 function TypeRow({
   type,
   disabled,
+  emailDisabled,
   onChange,
 }: {
   readonly type: NotificationTypeSetting;
   readonly disabled: boolean;
-  readonly onChange: (next: Pick<NotificationTypeSetting, "inApp" | "push">) => void;
+  /** Email can't be switched on for this member now, so its switches are off limits. */
+  readonly emailDisabled: boolean;
+  readonly onChange: (next: Pick<NotificationTypeSetting, "inApp" | "push" | "email">) => void;
 }) {
   const { t } = useTranslation("notifications");
   const nameId = useId();
   // Each switch's cell is its 44px target, with the row's hover fill.
-  const cell = "w-22 flex-none justify-center rounded-md hover:not-has-disabled:bg-accent";
+  const cell = "w-13 flex-none md:w-22 justify-center rounded-md hover:not-has-disabled:bg-accent";
   return (
     <li className="border-t border-solid border-border first:border-t-0">
       <div
@@ -382,7 +433,7 @@ function TypeRow({
           checked={type.inApp}
           disabled={disabled}
           onChange={(inApp) => {
-            onChange({ inApp, push: type.push });
+            onChange({ inApp, push: type.push, email: type.email });
           }}
           className={cell}
         />
@@ -391,10 +442,25 @@ function TypeRow({
           checked={type.push}
           disabled={disabled}
           onChange={(push) => {
-            onChange({ inApp: type.inApp, push });
+            onChange({ inApp: type.inApp, push, email: type.email });
           }}
           className={cell}
         />
+        {type.emailOffered ? (
+          <Switch
+            aria-label={t("settings.types.email")}
+            checked={type.email}
+            disabled={disabled || emailDisabled}
+            onChange={(email) => {
+              onChange({ inApp: type.inApp, push: type.push, email });
+            }}
+            className={cell}
+          />
+        ) : (
+          <span className="flex w-13 flex-none justify-center md:w-22">
+            <span className="sr-only">{t("settings.types.emailNotOffered")}</span>
+          </span>
+        )}
       </div>
     </li>
   );

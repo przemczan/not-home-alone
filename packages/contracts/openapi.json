@@ -24565,7 +24565,7 @@
     "/api/v1/account/notification-settings": {
       "get": {
         "operationId": "getNotificationSettings",
-        "description": "Answers the caller's notification settings: their time zone, their quiet hours, and in-app and push for each type they may receive.",
+        "description": "Answers the caller's notification settings: their time zone, their quiet hours, whether email is available to them, and in-app, push and email for each type they may receive.",
         "x-access": "member",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
@@ -24600,7 +24600,12 @@
                       },
                       "required": ["enabled", "from", "to"],
                       "additionalProperties": false,
-                      "description": "The caller's quiet hours, during which nothing is pushed to them."
+                      "description": "The caller's quiet hours, during which nothing is pushed or emailed to them."
+                    },
+                    "emailAvailability": {
+                      "type": "string",
+                      "enum": ["available", "email-not-set", "no-confirmed-email"],
+                      "description": "Whether notifications can be emailed to the caller: `email-not-set` while no mail server is set, `no-confirmed-email` while the caller has no confirmed email. Until `available`, no email is sent and turning one on is refused."
                     },
                     "types": {
                       "type": "array",
@@ -24641,16 +24646,33 @@
                           "push": {
                             "type": "boolean",
                             "description": "Whether it is pushed to the caller's devices."
+                          },
+                          "email": {
+                            "type": "boolean",
+                            "description": "Whether it is emailed to the caller's confirmed email; off by default, and sent only while `emailAvailability` is `available`."
+                          },
+                          "emailOffered": {
+                            "type": "boolean",
+                            "description": "Whether the type can be emailed at all; false for chat's types, whose `email` stays off."
                           }
                         },
-                        "required": ["type", "moduleKey", "namespace", "labelKey", "inApp", "push"],
+                        "required": [
+                          "type",
+                          "moduleKey",
+                          "namespace",
+                          "labelKey",
+                          "inApp",
+                          "push",
+                          "email",
+                          "emailOffered"
+                        ],
                         "additionalProperties": false,
                         "description": "The caller's settings for one notification type."
                       },
                       "description": "Every notification type the caller may receive now: the platform's, admin alerts only for admins, and those of switched-on modules the caller's permission isn't none on."
                     }
                   },
-                  "required": ["timeZone", "quietHours", "types"],
+                  "required": ["timeZone", "quietHours", "emailAvailability", "types"],
                   "additionalProperties": false,
                   "description": "The caller's notification settings."
                 }
@@ -24701,7 +24723,7 @@
     "/api/v1/account/notification-settings/types/{type}": {
       "put": {
         "operationId": "setNotificationTypeSetting",
-        "description": "Switches in-app and push on or off for one notification type; answers the caller's settings now. A type that doesn't exist, or one the caller may not receive, is `notification-type-not-found`.",
+        "description": "Switches in-app, push and email on or off for one notification type; answers the caller's settings now. `email` left out keeps it as it is. A type that doesn't exist, or one the caller may not receive, is `notification-type-not-found`; `email` true on a type that offers none is `validation-failed`; `email` true while email isn't available to the caller is `notification-email-unavailable`.",
         "x-access": "member",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "parameters": [
@@ -24733,6 +24755,10 @@
                   "push": {
                     "type": "boolean",
                     "description": "Whether it is pushed to the caller's devices."
+                  },
+                  "email": {
+                    "description": "Whether it is emailed to the caller's confirmed email; left out, it stays as it is.",
+                    "type": "boolean"
                   }
                 },
                 "required": ["inApp", "push"],
@@ -24774,7 +24800,12 @@
                       },
                       "required": ["enabled", "from", "to"],
                       "additionalProperties": false,
-                      "description": "The caller's quiet hours, during which nothing is pushed to them."
+                      "description": "The caller's quiet hours, during which nothing is pushed or emailed to them."
+                    },
+                    "emailAvailability": {
+                      "type": "string",
+                      "enum": ["available", "email-not-set", "no-confirmed-email"],
+                      "description": "Whether notifications can be emailed to the caller: `email-not-set` while no mail server is set, `no-confirmed-email` while the caller has no confirmed email. Until `available`, no email is sent and turning one on is refused."
                     },
                     "types": {
                       "type": "array",
@@ -24815,16 +24846,33 @@
                           "push": {
                             "type": "boolean",
                             "description": "Whether it is pushed to the caller's devices."
+                          },
+                          "email": {
+                            "type": "boolean",
+                            "description": "Whether it is emailed to the caller's confirmed email; off by default, and sent only while `emailAvailability` is `available`."
+                          },
+                          "emailOffered": {
+                            "type": "boolean",
+                            "description": "Whether the type can be emailed at all; false for chat's types, whose `email` stays off."
                           }
                         },
-                        "required": ["type", "moduleKey", "namespace", "labelKey", "inApp", "push"],
+                        "required": [
+                          "type",
+                          "moduleKey",
+                          "namespace",
+                          "labelKey",
+                          "inApp",
+                          "push",
+                          "email",
+                          "emailOffered"
+                        ],
                         "additionalProperties": false,
                         "description": "The caller's settings for one notification type."
                       },
                       "description": "Every notification type the caller may receive now: the platform's, admin alerts only for admins, and those of switched-on modules the caller's permission isn't none on."
                     }
                   },
-                  "required": ["timeZone", "quietHours", "types"],
+                  "required": ["timeZone", "quietHours", "emailAvailability", "types"],
                   "additionalProperties": false,
                   "description": "The caller's notification settings."
                 }
@@ -24880,7 +24928,7 @@
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
-          "description": "The caller's quiet hours, during which nothing is pushed to them.",
+          "description": "The caller's quiet hours, during which nothing is pushed or emailed to them.",
           "content": {
             "application/json": {
               "schema": {
@@ -24903,7 +24951,7 @@
                 },
                 "required": ["enabled", "from", "to"],
                 "additionalProperties": false,
-                "description": "The caller's quiet hours, during which nothing is pushed to them."
+                "description": "The caller's quiet hours, during which nothing is pushed or emailed to them."
               }
             }
           }
@@ -24940,7 +24988,12 @@
                       },
                       "required": ["enabled", "from", "to"],
                       "additionalProperties": false,
-                      "description": "The caller's quiet hours, during which nothing is pushed to them."
+                      "description": "The caller's quiet hours, during which nothing is pushed or emailed to them."
+                    },
+                    "emailAvailability": {
+                      "type": "string",
+                      "enum": ["available", "email-not-set", "no-confirmed-email"],
+                      "description": "Whether notifications can be emailed to the caller: `email-not-set` while no mail server is set, `no-confirmed-email` while the caller has no confirmed email. Until `available`, no email is sent and turning one on is refused."
                     },
                     "types": {
                       "type": "array",
@@ -24981,16 +25034,33 @@
                           "push": {
                             "type": "boolean",
                             "description": "Whether it is pushed to the caller's devices."
+                          },
+                          "email": {
+                            "type": "boolean",
+                            "description": "Whether it is emailed to the caller's confirmed email; off by default, and sent only while `emailAvailability` is `available`."
+                          },
+                          "emailOffered": {
+                            "type": "boolean",
+                            "description": "Whether the type can be emailed at all; false for chat's types, whose `email` stays off."
                           }
                         },
-                        "required": ["type", "moduleKey", "namespace", "labelKey", "inApp", "push"],
+                        "required": [
+                          "type",
+                          "moduleKey",
+                          "namespace",
+                          "labelKey",
+                          "inApp",
+                          "push",
+                          "email",
+                          "emailOffered"
+                        ],
                         "additionalProperties": false,
                         "description": "The caller's settings for one notification type."
                       },
                       "description": "Every notification type the caller may receive now: the platform's, admin alerts only for admins, and those of switched-on modules the caller's permission isn't none on."
                     }
                   },
-                  "required": ["timeZone", "quietHours", "types"],
+                  "required": ["timeZone", "quietHours", "emailAvailability", "types"],
                   "additionalProperties": false,
                   "description": "The caller's notification settings."
                 }

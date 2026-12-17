@@ -27,6 +27,7 @@ export function accountRecipients(
         language: member.language ?? defaultLanguage,
         disabled: member.disabledAt !== null,
         timeZone: memberTimeZone(member, familyZone),
+        email: member.email,
       }));
   };
   return {

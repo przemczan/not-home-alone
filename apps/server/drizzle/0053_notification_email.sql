@@ -1,0 +1,1 @@
+ALTER TABLE `notification_type_settings` ADD `email` integer DEFAULT false NOT NULL;

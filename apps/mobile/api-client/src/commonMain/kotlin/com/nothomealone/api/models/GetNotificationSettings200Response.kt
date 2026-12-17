@@ -35,6 +35,7 @@ import kotlinx.serialization.encoding.*
  *
  * @param timeZone The caller's time zone, which quiet hours follow: their own, or the family's while they picked none.
  * @param quietHours
+ * @param emailAvailability Whether notifications can be emailed to the caller: `email-not-set` while no mail server is set, `no-confirmed-email` while the caller has no confirmed email. Until `available`, no email is sent and turning one on is refused.
  * @param types Every notification type the caller may receive now: the platform's, admin alerts only for admins, and those of switched-on modules the caller's permission isn't none on.
  */
 @Serializable
@@ -46,11 +47,26 @@ data class GetNotificationSettings200Response (
 
     @SerialName(value = "quietHours") @Required val quietHours: GetNotificationSettings200ResponseQuietHours,
 
+    /* Whether notifications can be emailed to the caller: `email-not-set` while no mail server is set, `no-confirmed-email` while the caller has no confirmed email. Until `available`, no email is sent and turning one on is refused. */
+    @SerialName(value = "emailAvailability") @Required val emailAvailability: GetNotificationSettings200Response.EmailAvailability,
+
     /* Every notification type the caller may receive now: the platform's, admin alerts only for admins, and those of switched-on modules the caller's permission isn't none on. */
     @SerialName(value = "types") @Required val types: kotlin.collections.List<GetNotificationSettings200ResponseTypesInner>
 
 ) {
 
+    /**
+     * Whether notifications can be emailed to the caller: `email-not-set` while no mail server is set, `no-confirmed-email` while the caller has no confirmed email. Until `available`, no email is sent and turning one on is refused.
+     *
+     * Values: available,emailMinusNotMinusSet,noMinusConfirmedMinusEmail
+     */
+    @Serializable
+    enum class EmailAvailability(val value: kotlin.String) {
+        @SerialName(value = "available") available("available"),
+        @SerialName(value = "email-not-set") emailMinusNotMinusSet("email-not-set"),
+        @SerialName(value = "no-confirmed-email") noMinusConfirmedMinusEmail("no-confirmed-email");
+        override fun toString(): kotlin.String = value
+    }
 
 }
 

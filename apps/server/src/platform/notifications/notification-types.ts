@@ -15,6 +15,8 @@ export interface RegisteredNotificationType {
   readonly moduleKey: string | null;
   /** The translation namespace its keys are in: the module's key, or `notifications`. */
   readonly namespace: string;
+  /** Whether a member may have it emailed to them: the declaration's `offersEmail`, true when left out. */
+  readonly offersEmail: boolean;
   readonly declaration: ModuleNotificationType;
 }
 
@@ -80,6 +82,7 @@ function registeredOf(
     type: moduleKey === null ? name : `${moduleKey}.${name}`,
     moduleKey,
     namespace: moduleKey ?? PLATFORM_NOTIFICATION_NAMESPACE,
+    offersEmail: declaration.offersEmail ?? true,
     declaration,
   };
 }

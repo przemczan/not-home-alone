@@ -380,6 +380,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       familyId: deps.familyId,
       clock,
       webPush,
+      email: { sender: email.sender, layout: email.layout },
+      defaultLanguage: config.defaultLanguage,
+      logger: deps.logger,
     }),
   });
   const memberTimeZonesChange = new MemberTimeZonesChange({

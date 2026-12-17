@@ -3,7 +3,7 @@ import { SMTPServer, type SMTPServerOptions } from "smtp-server";
 import { afterEach, describe, expect, it } from "vitest";
 import type { MailServerConnection } from "./email-settings.ts";
 import type { EmailMessage } from "./mail-sender.ts";
-import { failureOf, SmtpMailSender } from "./smtp-mail-sender.ts";
+import { failureOf, mailServerAnswerOf, SmtpMailSender } from "./smtp-mail-sender.ts";
 
 const USERNAME = "family@example.com";
 const PASSWORD = "s3cret smtp password";
@@ -194,10 +194,14 @@ describe("SmtpMailSender", () => {
         callback(new Error("No such user here"));
       },
     });
-    const { sender: smtp } = sender(connectionTo(server.port));
+    const { sender: smtp, warnings } = sender(connectionTo(server.port));
 
     expect(await smtp.send(message)).toEqual({ sent: false, reason: "rejected" });
     expect(server.deliveries).toEqual([]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('"reason":"rejected"');
+    expect(warnings[0]).toContain("No such user here");
+    expect(warnings[0]).not.toContain(message.to);
   });
 
   it("answers connection-failed when nothing listens on the port", async () => {
@@ -233,5 +237,32 @@ describe("failureOf", () => {
   it("answers connection-failed for an error with no code, or no error at all", () => {
     expect(failureOf(new Error("failed"))).toBe("connection-failed");
     expect(failureOf(undefined)).toBe("connection-failed");
+  });
+});
+
+describe("mailServerAnswerOf", () => {
+  it("keeps the mail server's answer and leaves out the recipient wherever it is named", () => {
+    const error = Object.assign(
+      new Error("550 5.1.1 <member@example.org>: Recipient address rejected"),
+      {
+        code: "EENVELOPE",
+        command: "RCPT TO",
+        responseCode: 550,
+        rejected: ["member@example.org"],
+      },
+    );
+
+    expect(mailServerAnswerOf(error, "member@example.org")).toEqual({
+      message: "550 5.1.1 <<recipient>>: Recipient address rejected",
+      code: "EENVELOPE",
+      command: "RCPT TO",
+      responseCode: 550,
+    });
+  });
+
+  it("answers the text of anything thrown that isn't an error", () => {
+    expect(mailServerAnswerOf("refused member@example.org", "member@example.org")).toEqual({
+      message: "refused <recipient>",
+    });
   });
 });

@@ -15,7 +15,7 @@ import {
 } from "../../../../../test/support/members.ts";
 import { notifications, reminders } from "../../../../platform/database/schema.ts";
 import type { NotificationParams } from "../../../../platform/notifications/notification-recipients.ts";
-import { PushTextRenderer } from "../../../../platform/notifications/web-push/push-text.ts";
+import { NotificationTextRenderer } from "../../../../platform/notifications/notification-text.ts";
 import { apiHeaders } from "../../../../test-support/test-app.ts";
 
 /** The fake clock's now: Sunday 2027-01-10, 11:00 in Warsaw, the family's time zone (UTC+1). */
@@ -174,7 +174,7 @@ describe("delivering a task's reminder", () => {
 });
 
 describe("a task reminder's text", () => {
-  const renderer = new PushTextRenderer("en");
+  const renderer = new NotificationTextRenderer("en");
   const reminderText = (params: NotificationParams, language: Language) =>
     renderer.render(
       {

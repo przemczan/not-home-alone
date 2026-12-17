@@ -8,19 +8,26 @@ import { migratedDatabase } from "../../../test-support/test-app.ts";
 import { ensureInstanceFamily } from "../../family.ts";
 import type { DeliveredNotification } from "../notification-channel.ts";
 import type { NotificationRecipient } from "../notification-recipients.ts";
+import { NotificationTextRenderer } from "../notification-text.ts";
 import type { RegisteredNotificationType } from "../notification-types.ts";
+import { SendQueue } from "../send-queue.ts";
 import type { PushSubscriptionKind } from "./push-endpoint.ts";
-import { PushQueue } from "./push-queue.ts";
 import type { PushResult } from "./push-sender.ts";
 import { PushSubscriptions } from "./push-subscriptions.ts";
-import { PUSH_BODY_MAX_LENGTH, PUSH_TITLE_MAX_LENGTH, PushTextRenderer } from "./push-text.ts";
 import { topicOf } from "./push-topic.ts";
-import { PUSH_TTL_SECONDS, WebPushChannel } from "./web-push-channel.ts";
+import {
+  PUSH_BODY_MAX_LENGTH,
+  PUSH_TITLE_MAX_LENGTH,
+  PUSH_TTL_SECONDS,
+  WebPushChannel,
+} from "./web-push-channel.ts";
+import { PUSH_QUEUE_CONCURRENCY, PUSH_QUEUE_LIMIT } from "./web-push-platform.ts";
 
 const adminReset: RegisteredNotificationType = {
   type: "admin-reset",
   moduleKey: null,
   namespace: "notifications",
+  offersEmail: true,
   declaration: {
     name: "admin-reset",
     titleKey: "admin-reset.title",
@@ -33,6 +40,7 @@ const titleOnly: RegisteredNotificationType = {
   type: "chores.chore-done",
   moduleKey: "chores",
   namespace: "notifications",
+  offersEmail: true,
   declaration: { name: "chore-done", titleKey: "admin-reset.title", audience: "members" },
 };
 
@@ -47,6 +55,7 @@ function recipient(
     language: options.language ?? "en",
     disabled: options.disabled ?? false,
     timeZone: "UTC",
+    email: null,
   };
 }
 
@@ -59,7 +68,9 @@ function longestText(length: number): string {
   return "\u0001".repeat(length);
 }
 
-function setup(texts: Pick<PushTextRenderer, "render"> = new PushTextRenderer("en")) {
+function setup(
+  texts: Pick<NotificationTextRenderer, "render"> = new NotificationTextRenderer("en"),
+) {
   const database = migratedDatabase();
   const familyId = ensureInstanceFamily(database.db);
   const clock = new FakeClock();
@@ -75,7 +86,12 @@ function setup(texts: Pick<PushTextRenderer, "render"> = new PushTextRenderer("e
   );
   const subscriptions = new PushSubscriptions({ db: database.db, familyId, clock });
   const sender = new FakePushSender();
-  const queue = new PushQueue({ logger });
+  const queue = new SendQueue({
+    name: "push",
+    logger,
+    concurrency: PUSH_QUEUE_CONCURRENCY,
+    limit: PUSH_QUEUE_LIMIT,
+  });
   const channel = new WebPushChannel({
     subscriptions,
     sender,
@@ -304,6 +320,19 @@ describe("WebPushChannel", () => {
     });
     expect(app?.delivery.topic).toBe(topicOf("notifications:chore-1"));
     expect(app?.delivery.topic).toHaveLength(32);
+  });
+
+  it("cuts a long title to 120 and a long body to 240 characters", async () => {
+    const { notification, send, sender, subscribe } = setup();
+    subscribe("ola", "phone");
+
+    await send([notification(recipient("ola"), { params: { adminName: "x".repeat(400) } })]);
+
+    const payload = pushPayloadSchema.parse(sender.sent[0]?.payload);
+    expect(PUSH_TITLE_MAX_LENGTH).toBe(120);
+    expect(PUSH_BODY_MAX_LENGTH).toBe(240);
+    expect(Array.from(payload.body)).toHaveLength(PUSH_BODY_MAX_LENGTH);
+    expect(payload.body.endsWith("…")).toBe(true);
   });
 
   it("keeps the encoded payload under its limit with the longest title and body", async () => {

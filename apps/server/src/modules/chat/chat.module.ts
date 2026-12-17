@@ -98,6 +98,7 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
     bodyKey: `notifications.${keyName}.body`,
     settingsLabelKey: `notifications.${keyName}.settingsLabel`,
     audience: "members",
+    offersEmail: false,
     itemVisibleTo: (conversationId, member) =>
       notifiedItems.conversationVisibleTo(conversationId, member.memberId),
   });

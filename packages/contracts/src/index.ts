@@ -229,12 +229,15 @@ export {
   type Permission,
 } from "./modules.ts";
 export {
+  notificationEmailAvailabilities,
   notificationSettingsRoutes,
   notificationSettingsSchema,
   notificationTypeSettingChangeSchema,
   notificationTypeSettingSchema,
   quietHoursSchema,
   TIME_OF_DAY_PATTERN,
+  type NotificationEmailAvailability,
+  type NotificationEmailUnavailability,
   type NotificationSettings,
   type NotificationTypeSetting,
   type NotificationTypeSettingChange,

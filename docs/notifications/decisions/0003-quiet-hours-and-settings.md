@@ -3,7 +3,7 @@
 During a member's quiet hours nothing is pushed; the notification still lands
 in the in-app list. Each member switches in-app and push per notification type.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: live updates per module, offline sync, push notifications and permissions](/tasks/58b88a5a-0d87-4d04-833f-4a1517304b6c).
+- **Status:** Amended by [0009](0009-email-channel.md) (a third switch, email, held back by quiet hours too), 2026-12-17. Agreed 2026-12-12, in [Grilling: live updates per module, offline sync, push notifications and permissions](/tasks/58b88a5a-0d87-4d04-833f-4a1517304b6c).
 
 ## Context
 

@@ -19,6 +19,7 @@ const reminderSettingUrl = "/api/v1/tasks/reminder-setting";
 const notificationSettings: NotificationSettings = {
   timeZone: "Europe/Warsaw",
   quietHours: { enabled: false, from: "22:00", to: "07:00" },
+  emailAvailability: "available",
   types: [
     {
       type: "tasks.task-reminder",
@@ -27,6 +28,8 @@ const notificationSettings: NotificationSettings = {
       labelKey: "notifications.taskReminder.settingsLabel",
       inApp: true,
       push: true,
+      email: false,
+      emailOffered: true,
     },
   ],
 };

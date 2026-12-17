@@ -20,6 +20,7 @@ import {
 } from "./platform/backups/restore.ts";
 import type { Clock } from "./platform/clock.ts";
 import type { Database } from "./platform/database/open.ts";
+import { createEmailPlatform, type MailSender } from "./platform/email/index.ts";
 import { FamilySettings } from "./platform/family-settings.ts";
 import { SessionEndedHook } from "./platform/http/caller.ts";
 import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
@@ -104,6 +105,8 @@ export interface ServerCommandsDependencies {
   readonly defaultLanguage: Language;
   /** web-push's by default; tests pass a fake, which reaches no push service. */
   readonly pushSender?: PushSender;
+  /** SMTP by default; tests pass a fake, which reaches no mail server. */
+  readonly mailSender?: MailSender;
   readonly logger: Logger;
 }
 
@@ -117,7 +120,7 @@ export interface ServerCommands {
   setupLink(): IssuedSetupLink;
   /**
    * A locked-out admin's one-time, 1-hour link to set a new password; settles once every other
-   * enabled admin's alert is sent, its pushes included.
+   * enabled admin's alert is sent, its pushes and emails included.
    */
   resetAdmin(username: string): Promise<IssuedSetupLink>;
   /**
@@ -166,6 +169,27 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     ...(dependencies.pushSender === undefined ? {} : { sender: dependencies.pushSender }),
     logger,
   });
+  // The same mail server as the server's, read from the database at each send.
+  const email = createEmailPlatform({
+    db: database.db,
+    familyId,
+    clock,
+    secretKey: dependencies.secretKey,
+    origin: dependencies.origin,
+    familyName: () => familySettings.current().name,
+    defaultLanguage: dependencies.defaultLanguage,
+    logger,
+    ...(dependencies.mailSender === undefined ? {} : { sender: dependencies.mailSender }),
+  });
+  const channels = createNotificationChannels({
+    db: database.db,
+    familyId,
+    clock,
+    webPush,
+    email: { sender: email.sender, layout: email.layout },
+    defaultLanguage: dependencies.defaultLanguage,
+    logger,
+  });
   // Its own notifications on the same database, through the same channels and gate as the server's.
   // No signal reaches the server's open screens: they show an alert on their next fetch
   // (docs/notifications/spec.md#admin-alerts).
@@ -184,7 +208,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     ),
     publishChanged: () => undefined,
     logger,
-    channels: createNotificationChannels({ db: database.db, familyId, clock, webPush }),
+    channels,
   });
   const accounts = createAccountsModule({
     database,
@@ -235,16 +259,16 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     setupLink: () => accounts.issueFirstAdminSetupLink.execute(familyId, SERVER_COMMAND_ORIGIN),
     resetAdmin: async (username) => {
       const link = await accounts.resetAdmin.execute(familyId, username, SERVER_COMMAND_ORIGIN);
-      // The alerts' pushes are queued; the process exits once the command answers.
-      await webPush.idle();
+      // The alerts' pushes and emails are queued; the process exits once the command answers.
+      await channels.idle();
       return link;
     },
     backup: async (kind) => {
       try {
         return await backups.takeSnapshot(kind);
       } finally {
-        // The free space check after it, failed or not, may alert; its pushes are queued.
-        await webPush.idle();
+        // The free space check after it, failed or not, may alert; its pushes and emails are queued.
+        await channels.idle();
       }
     },
     setBackupTarget: (folder) => backups.setTarget(folder),
@@ -262,8 +286,8 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
         clock,
         logger,
         releaseData: async () => {
-          // The pre-restore snapshot's free space check may have queued alert pushes.
-          await webPush.idle();
+          // The pre-restore snapshot's free space check may have queued alert pushes and emails.
+          await channels.idle();
           await request.releaseData();
         },
       }),

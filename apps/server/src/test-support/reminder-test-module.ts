@@ -42,7 +42,15 @@ export const parent = recipient("parent-1", "parent");
 export const child = recipient("child-1", "child");
 
 function recipient(memberId: string, role: NotificationRecipient["role"]): NotificationRecipient {
-  return { memberId, role, isAdmin: false, language: "en", disabled: false, timeZone: "UTC" };
+  return {
+    memberId,
+    role,
+    isAdmin: false,
+    language: "en",
+    disabled: false,
+    timeZone: "UTC",
+    email: null,
+  };
 }
 
 /**
@@ -167,7 +175,9 @@ export function reminderSetup(options: { readonly logger?: Logger } = {}): Remin
       gate: allowEveryChannel,
       settings: new NotificationSettingsStore({ db: database.db, familyId, clock }),
       channels: () => [channel],
+      emailAvailable: () => false,
       deleteMemberData: () => undefined,
+      idle: async () => Promise.resolve(),
     },
   });
   return {

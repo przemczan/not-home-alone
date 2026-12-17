@@ -427,6 +427,8 @@ export const notificationTypeSettings = sqliteTable(
     type: text("type").notNull(),
     inApp: integer("in_app", { mode: "boolean" }).notNull(),
     push: integer("push", { mode: "boolean" }).notNull(),
+    /** Off by default (docs/notifications/decisions/0009-email-channel.md). */
+    email: integer("email", { mode: "boolean" }).notNull().default(false),
     /** Milliseconds since the epoch, read as a `Date`. */
     changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
   },

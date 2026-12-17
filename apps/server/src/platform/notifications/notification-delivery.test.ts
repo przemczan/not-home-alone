@@ -31,7 +31,7 @@ function recipient(
   role: NotificationRecipient["role"],
   isAdmin = false,
 ): NotificationRecipient {
-  return { memberId, role, isAdmin, language: "en", disabled: false, timeZone: "UTC" };
+  return { memberId, role, isAdmin, language: "en", disabled: false, timeZone: "UTC", email: null };
 }
 
 /** Only the owner of an item whose id starts with `private-<memberId>` sees it. */
@@ -156,6 +156,7 @@ describe("NotificationDelivery", () => {
           type: "chores.chore-assigned",
           moduleKey: MODULE_KEY,
           namespace: MODULE_KEY,
+          offersEmail: true,
           declaration: choreAssigned,
         },
         itemId: "chore-1",

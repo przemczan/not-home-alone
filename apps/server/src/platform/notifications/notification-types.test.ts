@@ -119,17 +119,37 @@ describe("NotificationTypeRegistry", () => {
     expect(registry.get("chores.chore-done")).toEqual({
       type: "chores.chore-done",
       moduleKey: "chores",
+      offersEmail: true,
       namespace: "chores",
       declaration: choreDone,
     });
     expect(registry.get("backup-failed")).toEqual({
       type: "backup-failed",
       moduleKey: null,
+      offersEmail: true,
       namespace: "notifications",
       declaration: backupFailed,
     });
     expect(registry.get("chore-done")).toBeUndefined();
     expect(registry.all().map((each) => each.type)).toEqual(["backup-failed", "chores.chore-done"]);
+  });
+
+  it("offers email for a type unless its declaration says it offers none", () => {
+    const registry = new NotificationTypeRegistry(
+      [
+        {
+          key: "chat",
+          notificationTypes: [
+            { ...declared("room-message"), offersEmail: false },
+            { ...declared("mention"), offersEmail: true },
+          ],
+        },
+      ],
+      [],
+    );
+
+    expect(registry.get("chat.room-message")?.offersEmail).toBe(false);
+    expect(registry.get("chat.mention")?.offersEmail).toBe(true);
   });
 
   it("lets two modules declare the same name, as their full types differ", () => {

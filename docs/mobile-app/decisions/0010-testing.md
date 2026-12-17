@@ -34,7 +34,10 @@ and, experimentally, iOS, and the other two are alpha. Robolectric 4.16 supports
   wide ([design-system 0003](../../design-system/decisions/0003-mobile-first.md))
   and at the largest system font scale. Reference images are committed in
   `apps/mobile/shared/screenshots/`; a difference fails, and `pnpm
-  mobile:screenshots` records new ones.
+  mobile:screenshots` records new ones. The JVM tests find only the fonts
+  of `apps/mobile/shared/src/jvmTest/fonts/` (a pinned Noto Color Emoji)
+  and the app's own, never the machine's, so every machine draws the same
+  pixels.
 - **Generated code checks:** the API client's stale check
   ([0004](0004-generated-api-client.md)), Koin's `verify()`
   ([0009](0009-di-and-navigation.md)) and the F-Droid classpath check

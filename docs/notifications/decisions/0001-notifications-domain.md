@@ -2,10 +2,11 @@
 
 A notifications domain, beside live-updates, holds the in-app notification
 list, web push, each member's settings, quiet hours, scheduled reminders, and
-later the mobile app's push. ~~There is no email channel now.~~ Email is possible
-now ([architecture 0020](../../architecture/decisions/0020-email.md)).
+later the mobile app's push. ~~There is no email channel now.~~ Email is a channel
+now ([0009](0009-email-channel.md),
+[architecture 0020](../../architecture/decisions/0020-email.md)).
 
-- **Status:** agreed, 2026-12-12, in [Grilling: live updates per module, offline sync, push notifications and permissions](/tasks/58b88a5a-0d87-4d04-833f-4a1517304b6c). The "no email" part is superseded by [architecture 0020](../../architecture/decisions/0020-email.md), 2026-12-16.
+- **Status:** agreed, 2026-12-12, in [Grilling: live updates per module, offline sync, push notifications and permissions](/tasks/58b88a5a-0d87-4d04-833f-4a1517304b6c). The "no email" part is superseded by [architecture 0020](../../architecture/decisions/0020-email.md), 2026-12-16, and built as [0009](0009-email-channel.md), 2026-12-17.
 
 ## Context
 
@@ -32,9 +33,9 @@ how an admin hears of a failed backup or low free space
     ([0003](0003-quiet-hours-and-settings.md));
   - scheduled reminders ([0002](0002-reminder-scheduling.md));
   - later, the mobile app's push, as another channel.
-- ~~**No email channel** now.~~ Superseded by [architecture 0020](../../architecture/decisions/0020-email.md):
-  email is possible once an admin sets a mail server, and notifications by
-  email are opt-in, per type.
+- ~~**No email channel** now.~~ Superseded by [architecture 0020](../../architecture/decisions/0020-email.md)
+  and built as [0009](0009-email-channel.md): email is possible once an admin
+  sets a mail server, and notifications by email are opt-in, per type.
 - **Admin alerts** (a failed backup, low free space) go through it to admins
   as notification types of the platform. Installation decides when they fire.
 

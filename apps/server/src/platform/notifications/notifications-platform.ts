@@ -84,6 +84,7 @@ export function createNotificationsPlatform(
     store: dependencies.channels.settings,
     types,
     moduleAccess,
+    emailAvailable: () => dependencies.channels.emailAvailable(),
   });
   const reminderStore = new ReminderStore({ db, familyId, clock });
   const reminderTimer = new ReminderTimer({

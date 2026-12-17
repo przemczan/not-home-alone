@@ -3,7 +3,7 @@
 Per-type settings and quiet hours are built, with one gate that every
 delivery passes through, in the server and in server commands alike.
 
-- **Status:** agreed, 2026-12-13, in [Notification settings and quiet hours](/tasks/337c3635-4c8e-46e7-82e4-86912e875e3f).
+- **Status:** Amended by [0009](0009-email-channel.md) (an email switch, its column and answers, and its gate), 2026-12-17. Agreed 2026-12-13, in [Notification settings and quiet hours](/tasks/337c3635-4c8e-46e7-82e4-86912e875e3f).
 
 ## Context
 

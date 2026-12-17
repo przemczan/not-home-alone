@@ -1,7 +1,9 @@
 import { pino } from "pino";
 import { describe, expect, it } from "vitest";
-import { silentLogger } from "../../../test-support/test-app.ts";
-import { PUSH_QUEUE_CONCURRENCY, PUSH_QUEUE_LIMIT, PushQueue } from "./push-queue.ts";
+import { silentLogger } from "../../test-support/test-app.ts";
+import { SendQueue } from "./send-queue.ts";
+import { PUSH_QUEUE_CONCURRENCY, PUSH_QUEUE_LIMIT } from "./web-push/web-push-platform.ts";
+import { EMAIL_QUEUE_CONCURRENCY, EMAIL_QUEUE_LIMIT } from "./notification-channels.ts";
 
 /** A job that runs until the test finishes it, noting that it started. */
 interface HeldJob {
@@ -53,10 +55,16 @@ function loggedLines(): { readonly lines: unknown[]; readonly logger: pino.Logge
   return { lines, logger };
 }
 
-describe("PushQueue", () => {
-  it("runs 4 jobs at a time by default, the next once one finishes", async () => {
+describe("SendQueue", () => {
+  it("pushes 4 and emails 2 at a time, keeping 1000 pushes and 500 emails waiting", () => {
     expect(PUSH_QUEUE_CONCURRENCY).toBe(4);
-    const queue = new PushQueue({ logger: silentLogger });
+    expect(PUSH_QUEUE_LIMIT).toBe(1000);
+    expect(EMAIL_QUEUE_CONCURRENCY).toBe(2);
+    expect(EMAIL_QUEUE_LIMIT).toBe(500);
+  });
+
+  it("runs its concurrency of jobs at a time, the next once one finishes", async () => {
+    const queue = new SendQueue({ name: "push", logger: silentLogger, concurrency: 4, limit: 10 });
     const jobs = Array.from({ length: 6 }, heldJob);
     for (const held of jobs) queue.add(held.job);
 
@@ -70,9 +78,8 @@ describe("PushQueue", () => {
   });
 
   it("keeps at most its limit waiting, dropping the oldest and logging it at warn", async () => {
-    expect(PUSH_QUEUE_LIMIT).toBe(1000);
     const { lines, logger } = loggedLines();
-    const queue = new PushQueue({ logger, concurrency: 1, limit: 2 });
+    const queue = new SendQueue({ name: "email", logger, concurrency: 1, limit: 2 });
     const running = heldJob();
     const oldest = heldJob();
     const middle = heldJob();
@@ -86,7 +93,12 @@ describe("PushQueue", () => {
 
     expect(queue.waiting).toBe(2);
     expect(lines).toEqual([
-      expect.objectContaining({ level: 40, limit: 2, msg: expect.stringContaining("dropped") }),
+      expect.objectContaining({
+        level: 40,
+        queue: "email",
+        limit: 2,
+        msg: expect.stringContaining("dropped its oldest email"),
+      }),
     ]);
     running.finish();
     await settle();
@@ -97,7 +109,7 @@ describe("PushQueue", () => {
 
   it("logs a job that throws or rejects, and goes on with the others", async () => {
     const { lines, logger } = loggedLines();
-    const queue = new PushQueue({ logger, concurrency: 1 });
+    const queue = new SendQueue({ name: "push", logger, concurrency: 1, limit: 10 });
     const ran: string[] = [];
     queue.add(() => {
       ran.push("throws");
@@ -118,6 +130,7 @@ describe("PushQueue", () => {
     expect(lines).toEqual([
       expect.objectContaining({
         level: 50,
+        queue: "push",
         err: expect.objectContaining({ message: "The push broke" }),
       }),
       expect.objectContaining({
@@ -128,7 +141,7 @@ describe("PushQueue", () => {
   });
 
   it("settles idle() at once when empty, else once nothing waits or runs", async () => {
-    const queue = new PushQueue({ logger: silentLogger, concurrency: 1 });
+    const queue = new SendQueue({ name: "push", logger: silentLogger, concurrency: 1, limit: 10 });
     await expect(queue.idle()).resolves.toBeUndefined();
 
     const first = heldJob();

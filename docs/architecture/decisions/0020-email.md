@@ -45,7 +45,8 @@ of its own that other servers would accept.
   ([0004](0004-module-layers.md)).
 - **A send never throws.** It returns the failure, and the caller decides
   whether it matters: a test email shows it, an invitation says the email
-  didn't go, a reminder just logs.
+  didn't go, a reminder just logs. The adapter logs the mail server's answer
+  with the recipient's address left out.
 - **Still no self-service password reset.** An admin resets a password
   ([accounts 0006](../../accounts-and-access/decisions/0006-members-without-email.md)).
   A reset by email would make anyone who can read a member's mailbox able to

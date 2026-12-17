@@ -56,8 +56,10 @@ export class SmtpMailSender implements MailSender {
       return { sent: true };
     } catch (error) {
       const reason = failureOf(error);
-      // The error names the mail server and its answer, never the password: the log keeps it.
-      this.#logger.warn({ err: error, reason }, "The mail server didn't take an email");
+      this.#logger.warn(
+        { mailServer: mailServerAnswerOf(error, message.to), reason },
+        "The mail server didn't take an email",
+      );
       return { sent: false, reason };
     } finally {
       transport.close();
@@ -82,6 +84,32 @@ function transportOptions(server: MailServerConnection): SMTPTransportOptions {
     // Our emails are text and HTML alone: nothing may make nodemailer read a file or fetch a URL.
     disableFileAccess: true,
     disableUrlAccess: true,
+  };
+}
+
+/** What the log keeps of a failed send: the mail server's answer, never the password. */
+export interface MailServerAnswer {
+  readonly message: string;
+  readonly code?: string;
+  readonly command?: string;
+  readonly responseCode?: number;
+}
+
+/**
+ * The mail server's answer in nodemailer's error, with the recipient's address left out: a log is
+ * read by admins, who need not know members' emails. nodemailer also lists the refused recipients,
+ * which are never kept.
+ */
+export function mailServerAnswerOf(error: unknown, recipient: string): MailServerAnswer {
+  const withoutRecipient = (text: string) => text.replaceAll(recipient, "<recipient>");
+  if (!(error instanceof Error)) return { message: withoutRecipient(String(error)) };
+  return {
+    message: withoutRecipient(error.message),
+    ...("code" in error && typeof error.code === "string" ? { code: error.code } : {}),
+    ...("command" in error && typeof error.command === "string" ? { command: error.command } : {}),
+    ...("responseCode" in error && typeof error.responseCode === "number"
+      ? { responseCode: error.responseCode }
+      : {}),
   };
 }
 

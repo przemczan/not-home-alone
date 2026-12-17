@@ -15,6 +15,11 @@ export interface NotificationRecipient {
    * (docs/accounts-and-access/decisions/0025-member-time-zone.md). Quiet hours follow it.
    */
   readonly timeZone: string;
+  /**
+   * The member's confirmed email, the only one a notification is emailed to; null while they have
+   * none (docs/accounts-and-access/decisions/0027-confirmed-email.md).
+   */
+  readonly email: string | null;
 }
 
 /**
