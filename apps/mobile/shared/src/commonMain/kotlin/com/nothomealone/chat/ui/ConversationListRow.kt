@@ -1,25 +1,20 @@
 package com.nothomealone.chat.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -54,10 +49,8 @@ import com.nothomealone.today.monthName
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.Count
-import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.theme.NhaBorderWidth
+import com.nothomealone.ui.components.IconTile
 import com.nothomealone.ui.theme.NhaFontWeight
-import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
@@ -209,31 +202,6 @@ internal fun kindIcon(kind: ConversationKind): DrawableResource =
         ConversationKind.PrivateRoom -> Res.drawable.ic_lock
         ConversationKind.Direct -> Res.drawable.ic_user
     }
-
-/** The design's `.ico-tile`: 40 dp, the neutral tint with its border, or the accent's tint without one. */
-@Composable
-internal fun IconTile(
-    icon: DrawableResource,
-    accent: Boolean,
-) {
-    val colors = NhaTheme.colors
-    val shape = RoundedCornerShape(NhaRadius.md)
-    Box(
-        modifier =
-            Modifier
-                .size(NhaSpacing.space10)
-                .background(if (accent) colors.brandSubtle else colors.neutralSubtle, shape)
-                .border(NhaBorderWidth.borderWidth, if (accent) Color.Transparent else colors.neutralBorder, shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            icon = icon,
-            contentDescription = null,
-            size = NhaSpacing.space5,
-            tint = if (accent) colors.brandSubtleForeground else colors.mutedForeground,
-        )
-    }
-}
 
 /**
  * When the latest message came, as the list shows it: "09:15" today, "Yesterday", "Sun" within the week,

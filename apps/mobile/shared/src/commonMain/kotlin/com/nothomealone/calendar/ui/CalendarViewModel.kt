@@ -150,11 +150,7 @@ class CalendarViewModel(
         }
 
     /** "Show all": nobody ticked, and every event, not only those the member takes part in. */
-    fun onShowAll() =
-        save {
-            preferences.setCalendarMembers(emptyList())
-            preferences.setCalendarTakingPart(false)
-        }
+    fun onShowAll() = save { preferences.clearCalendarFilters() }
 
     fun onTakingPartChange(takingPart: Boolean) = save { preferences.setCalendarTakingPart(takingPart) }
 

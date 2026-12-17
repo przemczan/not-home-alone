@@ -45,12 +45,50 @@ const val OCCURRENCES_JSON: String =
         """"allDay":true,"start":"2026-12-21","end":"2026-12-21","turns":12}""" +
         "]}"
 
+/** One comment on e1's 2026-12-21 18:00 occurrence, as the comments route lists it. */
+const val COMMENTS_JSON: String =
+    """{"comments":[{"id":"c1","eventId":"e1","occurrence":"2026-12-21T18:00","authorId":"m1",""" +
+        """"body":"Towels <@m2>","createdAt":"2026-12-21T10:00:00Z"}]}"""
+
+/** A phone calendar link just made, the one answer that holds its address. */
+const val MADE_FEED_LINK_JSON: String =
+    """{"url":"https://home.example/api/v1/calendar/feed/abcdefghijkl_secret.ics",""" +
+        """"webcalUrl":"webcal://home.example/api/v1/calendar/feed/abcdefghijkl_secret.ics",""" +
+        """"onlyTakingPart":true,"createdAt":"2026-12-21T12:00:00Z"}"""
+
+/** Two upcoming birthdays: a profile's and a Birthday event's. */
+const val BIRTHDAYS_JSON: String =
+    """{"birthdays":[""" +
+        """{"source":"profile","id":"birthday-m2","memberId":"m2","displayName":"Ola","date":"2026-12-24","turns":12},""" +
+        """{"source":"event","eventId":"e7","occurrence":"2026-12-26T00:00","title":"Grandma","date":"2026-12-26","turns":null}""" +
+        "]}"
+
+/** The member's default reminders: timed and all-day set, birthdays none. */
+const val REMINDER_SETTINGS_JSON: String =
+    """{"timed":{"minutesBefore":30},"allDay":{"daysBefore":1,"time":"09:00"},"birthdays":null}"""
+
+/** An all-day event's reminders: one of their own, which is also what they get. */
+const val MY_REMINDERS_JSON: String =
+    """{"own":[{"daysBefore":2,"time":"08:30"}],"kind":"allDay",""" +
+        """"effective":{"source":"own","choices":[{"daysBefore":2,"time":"08:30"}]}}"""
+
+/** A comment just added. */
+const val ADDED_COMMENT_JSON: String =
+    """{"id":"c2","eventId":"e1","occurrence":"2026-12-21T18:00","authorId":"m1",""" +
+        """"body":"Thanks","createdAt":"2026-12-21T11:00:00Z"}"""
+
+/** The feed link as setting who it shows answers it. */
+const val SET_FEED_LINK_JSON: String = """{"onlyTakingPart":true,"createdAt":"2026-12-21T12:00:00Z","lastFetchedAt":null}"""
+
 /** A calendar server on a MockEngine: every request in [requests] with its body; [problem] answers the writes. */
 class CalendarServer {
     val requests = mutableListOf<Pair<HttpRequestData, String>>()
 
     /** A problem+json body answered 400 to every write instead of the event, when set. */
     var problem: String? = null
+
+    /** What the member's reminders route answers, [MY_REMINDERS_JSON] unless a test changes it. */
+    var myReminders: String = MY_REMINDERS_JSON
 
     // Each load a second after the last, so loading again shows as a new state.
     val queryCache =
@@ -86,11 +124,21 @@ class CalendarServer {
         return when {
             problem != null && request.method != HttpMethod.Get -> respond(problem, HttpStatusCode.BadRequest, problemJsonHeaders)
             path == "/api/v1/calendar/occurrences" -> json(OCCURRENCES_JSON)
+            path == "/api/v1/calendar/feed-link" && request.method == HttpMethod.Post -> json(MADE_FEED_LINK_JSON)
+            path == "/api/v1/calendar/birthdays" -> json(BIRTHDAYS_JSON)
+            path == "/api/v1/calendar/reminder-settings" -> json(REMINDER_SETTINGS_JSON)
+            path.endsWith("/my-reminders") -> json(myReminders)
+            path == "/api/v1/calendar/feed-link" && request.method == HttpMethod.Get -> json("""{"link":null}""")
+            path == "/api/v1/calendar/feed-link" && request.method == HttpMethod.Patch -> json(SET_FEED_LINK_JSON)
+            path.endsWith("/comments") && request.method == HttpMethod.Post -> json(ADDED_COMMENT_JSON, HttpStatusCode.Created)
+            path.endsWith("/comments") && request.method == HttpMethod.Get -> json(COMMENTS_JSON)
             request.method == HttpMethod.Delete -> respond("", HttpStatusCode.NoContent)
             else -> json(EVENT_JSON)
         }
     }
 
-    private fun MockRequestHandleScope.json(body: String): HttpResponseData =
-        respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+    private fun MockRequestHandleScope.json(
+        body: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ): HttpResponseData = respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
 }

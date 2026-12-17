@@ -158,6 +158,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "accounts_sign_in_methods_passkeys_rename_named" to listOf(TextArgument("name")),
         "accounts_sign_in_methods_recovery_codes_left" to listOf(TextArgument("count"), TextArgument("total")),
         "accounts_sign_in_with_provider" to listOf(TextArgument("name")),
+        "calendar_birthdays_mobile_in_days" to listOf(TextArgument("count")),
         "calendar_birthdays_mobile_profile" to listOf(TextArgument("name")),
         "calendar_birthdays_next" to listOf(TextArgument("name"), TextArgument("when")),
         "calendar_birthdays_turns" to listOf(TextArgument("count")),

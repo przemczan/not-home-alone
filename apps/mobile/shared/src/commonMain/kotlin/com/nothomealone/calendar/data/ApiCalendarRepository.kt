@@ -1,11 +1,17 @@
 package com.nothomealone.calendar.data
 
 import com.nothomealone.api.apis.DefaultApi
+import com.nothomealone.api.models.AddCalendarEventCommentRequest
+import com.nothomealone.api.models.MakeCalendarFeedLinkRequest
+import com.nothomealone.api.models.SetMyCalendarFeedLinkRequest
+import com.nothomealone.api.models.SetMyEventRemindersRequest
+import com.nothomealone.comments.Comment
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
 class ApiCalendarRepository(
@@ -21,6 +27,20 @@ class ApiCalendarRepository(
                 .participants
                 .mapNotNull { it.toCalendarParticipant() }
         }
+
+    override val reminderSettings: Flow<LoadState<CalendarReminderSettings>> =
+        queryCache.observe(CalendarQueries.REMINDER_SETTINGS) { api().getCalendarReminderSettings().body().toReminderSettings() }
+
+    override val feedLink: Flow<LoadState<CalendarFeedLink?>> =
+        queryCache.observe(CalendarQueries.FEED_LINK) {
+            api()
+                .getMyCalendarFeedLink()
+                .body()
+                .link
+                ?.toFeedLink()
+        }
+
+    override suspend fun refreshFeedLink() = queryCache.refresh(CalendarQueries.FEED_LINK)
 
     override fun occurrences(range: OccurrenceRange): Flow<LoadState<List<CalendarItem>>> {
         require(range.from <= range.to) { "The range ends before it starts" }
@@ -87,6 +107,124 @@ class ApiCalendarRepository(
 
     override suspend fun shareEvent(eventId: String): CalendarEvent = changed(api().shareCalendarEvent(eventId).body().toCalendarEvent())
 
+    override fun upcomingBirthdays(
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<LoadState<List<UpcomingBirthday>>> {
+        require(from <= to) { "The range ends before it starts" }
+        require(from.daysUntil(to) < OCCURRENCE_RANGE_MAX_DAYS) { "A range covers at most $OCCURRENCE_RANGE_MAX_DAYS days" }
+        return queryCache.observe(CalendarQueries.birthdays(from, to)) {
+            api()
+                .listUpcomingBirthdays(from, to)
+                .body()
+                .birthdays
+                .map { it.toUpcomingBirthday() }
+        }
+    }
+
+    override suspend fun refreshUpcomingBirthdays(
+        from: LocalDate,
+        to: LocalDate,
+    ) = queryCache.refresh(CalendarQueries.birthdays(from, to))
+
+    override suspend fun setReminderSettings(settings: CalendarReminderSettings): CalendarReminderSettings {
+        val saved = api().setCalendarReminderSettings(settings.toApi()).body().toReminderSettings()
+        queryCache.put(CalendarQueries.REMINDER_SETTINGS, saved)
+        // Every event's reminders that follow a default change with it.
+        queryCache.invalidate(CalendarQueries.MY_REMINDERS)
+        return saved
+    }
+
+    override fun myReminders(
+        eventId: String,
+        occurrence: String?,
+    ): Flow<LoadState<MyEventReminders>> =
+        queryCache.observe(CalendarQueries.myReminders(eventId, occurrence)) {
+            api()
+                .getMyEventReminders(eventId, occurrence)
+                .body()
+                .toMyEventReminders()
+        }
+
+    override suspend fun setMyReminders(
+        eventId: String,
+        occurrence: String?,
+        choices: List<ReminderChoice>,
+    ): MyEventReminders {
+        val request = SetMyEventRemindersRequest(choices.map { it.toApiChoice() })
+        return remindersChanged(eventId, occurrence, api().setMyEventReminders(eventId, request, occurrence).body().toMyEventReminders())
+    }
+
+    override suspend fun resetMyReminders(
+        eventId: String,
+        occurrence: String?,
+    ): MyEventReminders =
+        remindersChanged(eventId, occurrence, api().resetMyEventReminders(eventId, occurrence).body().toMyEventReminders())
+
+    override fun comments(
+        eventId: String,
+        occurrence: String?,
+    ): Flow<LoadState<List<Comment>>> =
+        queryCache.observe(CalendarQueries.comments(eventId, occurrence)) {
+            api()
+                .listCalendarEventComments(eventId, occurrence)
+                .body()
+                .comments
+                .map { it.toComment() }
+        }
+
+    override suspend fun refreshComments(
+        eventId: String,
+        occurrence: String?,
+    ) = queryCache.refresh(CalendarQueries.comments(eventId, occurrence))
+
+    override suspend fun addComment(
+        eventId: String,
+        occurrence: String?,
+        body: String,
+    ) {
+        api().addCalendarEventComment(eventId, AddCalendarEventCommentRequest(body), occurrence)
+        queryCache.invalidate(CalendarQueries.comments(eventId, occurrence))
+    }
+
+    override suspend fun deleteComment(
+        eventId: String,
+        occurrence: String?,
+        commentId: String,
+    ) {
+        api().deleteCalendarEventComment(eventId, commentId)
+        queryCache.invalidate(CalendarQueries.comments(eventId, occurrence))
+    }
+
+    override suspend fun makeFeedLink(onlyTakingPart: Boolean): MadeCalendarFeedLink {
+        val made = api().makeCalendarFeedLink(MakeCalendarFeedLinkRequest(onlyTakingPart)).body().toMadeFeedLink()
+        // The cache keeps the link without its secret; the address stays with the caller alone.
+        queryCache.put(CalendarQueries.FEED_LINK, CalendarFeedLink(made.onlyTakingPart, made.createdAt, lastFetchedAt = null))
+        return made
+    }
+
+    override suspend fun setFeedLink(onlyTakingPart: Boolean): CalendarFeedLink {
+        val link = api().setMyCalendarFeedLink(SetMyCalendarFeedLinkRequest(onlyTakingPart)).body().toFeedLink()
+        queryCache.put(CalendarQueries.FEED_LINK, link)
+        return link
+    }
+
+    override suspend fun turnOffFeed() {
+        api().turnOffCalendarFeed()
+        queryCache.put(CalendarQueries.FEED_LINK, null)
+    }
+
+    /** Keeps the server's answer as the occurrence's own; another occurrence of the event loads again. */
+    private suspend fun remindersChanged(
+        eventId: String,
+        occurrence: String?,
+        reminders: MyEventReminders,
+    ): MyEventReminders {
+        queryCache.invalidate(CalendarQueries.myReminders(eventId))
+        queryCache.put(CalendarQueries.myReminders(eventId, occurrence), reminders)
+        return reminders
+    }
+
     /**
      * Loads the lists and every event again, which a change to a series can move, then keeps the server's answer
      * as its event's own, which the invalidation would otherwise load again.
@@ -101,6 +239,7 @@ class ApiCalendarRepository(
         queryCache.invalidate(CalendarQueries.OCCURRENCES)
         queryCache.invalidate(CalendarQueries.BIRTHDAYS)
         queryCache.invalidate(CalendarQueries.EVENT)
+        queryCache.invalidate(CalendarQueries.MY_REMINDERS)
     }
 
     private fun api(): DefaultApi = signedInApi.api()

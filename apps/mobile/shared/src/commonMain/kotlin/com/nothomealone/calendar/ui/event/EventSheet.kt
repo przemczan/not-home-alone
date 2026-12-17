@@ -25,6 +25,7 @@ import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.EventParticipant
 import com.nothomealone.calendar.data.EventScope
+import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.calendar.ui.components.ScopeAction
 import com.nothomealone.calendar.ui.components.ScopeDialog
 import com.nothomealone.calendar.ui.components.categoryName
@@ -55,6 +56,8 @@ import com.nothomealone.resources.calendar_event_participants
 import com.nothomealone.resources.calendar_event_private
 import com.nothomealone.resources.calendar_event_removed_participant
 import com.nothomealone.resources.calendar_event_share
+import com.nothomealone.resources.calendar_reminders_mine_save_failed
+import com.nothomealone.resources.common_comments_title
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_clock
@@ -63,6 +66,7 @@ import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.ic_file_text
 import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_map_pin
+import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_pencil
 import com.nothomealone.resources.ic_repeat
 import com.nothomealone.resources.ic_rotate_cw
@@ -86,6 +90,7 @@ import com.nothomealone.ui.components.DialogAction
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.ListRow
+import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.MenuItem
 import com.nothomealone.ui.components.OverflowMenu
 import com.nothomealone.ui.components.Skeleton
@@ -104,8 +109,8 @@ import org.koin.core.parameter.parametersOf
 /**
  * Design 10.6: one event at [occurrence], in a sheet over the calendar: [EventSheetContent] wired to
  * [viewModel]. It opens as it is composed, and [onDismiss] follows once it closed however it was, a delete
- * included. Edit answers the event through [onEdit], for the host to open the form. [remindersSlot] and
- * [commentsSlot] are the next Task's.
+ * included. Edit answers the event through [onEdit], for the host to open the form; Comments asks the host
+ * through [onOpenComments] to push the occurrence's thread.
  */
 @Composable
 fun EventSheet(
@@ -114,8 +119,7 @@ fun EventSheet(
     shownZone: TimeZone,
     onDismiss: () -> Unit,
     onEdit: (CalendarEvent) -> Unit,
-    remindersSlot: @Composable () -> Unit = {},
-    commentsSlot: @Composable () -> Unit = {},
+    onOpenComments: () -> Unit,
     viewModel: EventViewModel = koinViewModel(key = "event-$eventId-${occurrence ?: "-"}") { parametersOf(eventId, occurrence) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -134,9 +138,10 @@ fun EventSheet(
                 onShare = viewModel::onShare,
                 onOpenPlace = viewModel::onOpenPlace,
                 onRefresh = viewModel::refresh,
+                onSetReminders = viewModel::onSetReminders,
+                onResetReminders = viewModel::onResetReminders,
+                onOpenComments = onOpenComments,
             ),
-        remindersSlot = remindersSlot,
-        commentsSlot = commentsSlot,
     )
 }
 
@@ -149,13 +154,20 @@ class EventSheetActions(
     val onShare: (CalendarEvent) -> Unit = {},
     val onOpenPlace: (String) -> Unit = {},
     val onRefresh: suspend () -> Unit = {},
+    /** Sets the member's own reminders, for every repeat; none turns them off. */
+    val onSetReminders: (List<ReminderChoice>) -> Unit = {},
+    /** Goes back to the member's default reminders. */
+    val onResetReminders: () -> Unit = {},
+    /** Pushes the occurrence's comments. */
+    val onOpenComments: () -> Unit = {},
 )
 
 /**
  * The event as drawn from [uiState], in the sheet [state] moves: its title, category and Private, then When on
  * the wall clock of [shownZone], the repeat in words, the place, which opens the maps app, who takes part, a
- * Birthday's year of birth, [remindersSlot], the description and [commentsSlot]. Delete and Edit sit at the
- * foot, each as [CalendarPermissions] allow it; the overflow holds Share, for the member's own private event.
+ * Birthday's year of birth, the member's own reminders ([MyRemindersRow]), the description and Comments with how
+ * many there are. Delete and Edit sit at the foot, each as [CalendarPermissions] allow it; the overflow holds Share,
+ * for the member's own private event.
  * Delete asks first: of a repeating event, which occurrences ([ScopeDialog]).
  */
 @Composable
@@ -164,8 +176,6 @@ internal fun EventSheetContent(
     uiState: EventUiState,
     shownZone: TimeZone,
     actions: EventSheetActions,
-    remindersSlot: @Composable () -> Unit = {},
-    commentsSlot: @Composable () -> Unit = {},
 ) {
     val event = (uiState.event as? LoadState.Content)?.data
     val permissions = uiState.permissions
@@ -180,7 +190,7 @@ internal fun EventSheetContent(
         when (val loaded = uiState.event) {
             LoadState.Loading -> EventSkeleton()
             is LoadState.Error -> EventLoadError(cause = loaded.cause, state = state, onRetry = actions.onRefresh)
-            is LoadState.Content -> EventDetails(loaded.data, uiState, shownZone, actions, remindersSlot, commentsSlot)
+            is LoadState.Content -> EventDetails(loaded.data, uiState, shownZone, actions)
         }
     }
     if (event != null) {
@@ -203,8 +213,6 @@ private fun EventDetails(
     uiState: EventUiState,
     shownZone: TimeZone,
     actions: EventSheetActions,
-    remindersSlot: @Composable () -> Unit,
-    commentsSlot: @Composable () -> Unit,
 ) {
     EventBadges(event = event, uiState = uiState, onShare = { actions.onShare(event) })
     uiState.notice?.let { notice ->
@@ -234,11 +242,24 @@ private fun EventDetails(
             leading = { RowIcon(Res.drawable.ic_cake) },
         )
     }
-    remindersSlot()
+    MyRemindersRow(
+        reminders = uiState.reminders,
+        repeats = event.repeat != null,
+        busy = uiState.pending == EventAction.Reminders,
+        onSave = actions.onSetReminders,
+        onUseDefault = actions.onResetReminders,
+    )
     if (event.description.isNotBlank()) {
         ListRow(title = event.description, leading = { RowIcon(Res.drawable.ic_file_text) })
     }
-    commentsSlot()
+    ListRow(
+        title = stringResource(Res.string.common_comments_title),
+        leading = { RowIcon(Res.drawable.ic_message_circle) },
+        meta = uiState.commentCount?.toString(),
+        trailing = { ListRowChevron() },
+        onClick = actions.onOpenComments,
+        modifier = Modifier.testTag("event-comments"),
+    )
 }
 
 /** The category, in the colour of who the event belongs to, Private for its owner, and the overflow with Share. */
@@ -441,6 +462,7 @@ private fun noticeText(notice: EventNotice): StringResource =
         EventNotice.NotFound -> Res.string.calendar_event_not_found
         EventNotice.AlreadyShared -> Res.string.calendar_event_already_shared
         EventNotice.NoMapsApp -> Res.string.calendar_event_mobile_no_maps_app
+        EventNotice.RemindersFailed -> Res.string.calendar_reminders_mine_save_failed
     }
 
 private const val SKELETON_ROWS = 4

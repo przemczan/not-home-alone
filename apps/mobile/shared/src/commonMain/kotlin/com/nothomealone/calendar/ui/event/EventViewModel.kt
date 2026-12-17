@@ -6,6 +6,8 @@ import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.CalendarRepository
 import com.nothomealone.calendar.data.EventScope
+import com.nothomealone.calendar.data.MyEventReminders
+import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
@@ -40,15 +42,20 @@ enum class EventNotice {
 
     /** No maps app on the phone opens the place. */
     NoMapsApp,
+
+    /** The member's own reminders couldn't be saved. */
+    RemindersFailed,
 }
 
 /** The actions the event sheet sends, one at a time. */
-enum class EventAction { Delete, Share }
+enum class EventAction { Delete, Share, Reminders }
 
 /**
  * One event at [occurrence] (design 10.6): the event, the members who take part as the family draws them, the
- * member's permissions, and Delete, Share and opening the place. A delete answers [deleted], which closes the
- * sheet; a share loads the event again, made shared, through the repository.
+ * member's permissions, their own reminders on it and how many comments it has, and Delete, Share, opening the
+ * place and changing those reminders. A delete answers [deleted], which closes the sheet; a share loads the event
+ * again, made shared, through the repository; a change of reminders answers them for the occurrence shown, and
+ * applies to every repeat.
  */
 class EventViewModel(
     val eventId: String,
@@ -67,13 +74,26 @@ class EventViewModel(
 
     val uiState: StateFlow<EventUiState> =
         combine(
-            repository.event(eventId, occurrence),
+            combine(
+                repository.event(eventId, occurrence),
+                repository.myReminders(eventId, occurrence),
+                repository.comments(eventId, occurrence).map { (it as? LoadState.Content)?.data?.size },
+                ::Triple,
+            ),
             membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty() },
             permissions,
             pending,
             notice,
-        ) { event, members, calendarPermissions, action, shownNotice ->
-            EventUiState(event = event, members = members, permissions = calendarPermissions, pending = action, notice = shownNotice)
+        ) { (event, reminders, comments), members, calendarPermissions, action, shownNotice ->
+            EventUiState(
+                event = event,
+                members = members,
+                permissions = calendarPermissions,
+                reminders = reminders,
+                commentCount = comments,
+                pending = action,
+                notice = shownNotice,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), EventUiState())
 
     /** "Try again" on the event. */
@@ -94,6 +114,16 @@ class EventViewModel(
     /** Shares the member's own private event with the family. */
     fun onShare(event: CalendarEvent) = run(EventAction.Share) { repository.shareEvent(event.id) }
 
+    /**
+     * Sets the member's own reminders on the event, for every repeat of it; none turns them off. The occurrence
+     * shown goes with them, so the answer is for its kind.
+     */
+    fun onSetReminders(choices: List<ReminderChoice>) =
+        run(EventAction.Reminders, EventNotice.RemindersFailed) { repository.setMyReminders(eventId, occurrence, choices) }
+
+    /** Goes back to the member's default reminders on the event. */
+    fun onResetReminders() = run(EventAction.Reminders, EventNotice.RemindersFailed) { repository.resetMyReminders(eventId, occurrence) }
+
     /** Opens [place] in the maps app, or says none is there. */
     fun onOpenPlace(place: String) {
         notice.value = if (mapsLauncher.openPlace(place)) null else EventNotice.NoMapsApp
@@ -101,6 +131,7 @@ class EventViewModel(
 
     private fun run(
         action: EventAction,
+        failed: EventNotice = EventNotice.ActionFailed,
         send: suspend () -> Unit,
     ) {
         if (pending.value != null) return
@@ -112,7 +143,7 @@ class EventViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                notice.value = noticeOf(error)
+                notice.value = noticeOf(error, failed)
             } finally {
                 pending.value = null
             }
@@ -128,18 +159,28 @@ data class EventUiState(
     val event: LoadState<CalendarEvent> = LoadState.Loading,
     val members: List<Member> = emptyList(),
     val permissions: CalendarPermissions = CalendarPermissions.None,
+    /** The member's own reminders on the event, at the occurrence shown. */
+    val reminders: LoadState<MyEventReminders> = LoadState.Loading,
+    /** How many comments the occurrence has; null until they load. */
+    val commentCount: Int? = null,
     val pending: EventAction? = null,
     val notice: EventNotice? = null,
 )
 
-/** The notice for an action the server refused, as the web's eventErrorText reads its problem. */
-private fun noticeOf(error: Exception): EventNotice {
-    val problem = (error as? ApiProblemException)?.problem ?: return EventNotice.ActionFailed
+/**
+ * The notice for an action the server refused, as the web's eventErrorText reads its problem; [failed] for any
+ * other failure.
+ */
+private fun noticeOf(
+    error: Exception,
+    failed: EventNotice,
+): EventNotice {
+    val problem = (error as? ApiProblemException)?.problem ?: return failed
     return when {
         problem.type == ALREADY_SHARED_PROBLEM -> EventNotice.AlreadyShared
         problem.status == HttpStatusCode.Forbidden.value -> EventNotice.Forbidden
         problem.status == HttpStatusCode.NotFound.value -> EventNotice.NotFound
-        else -> EventNotice.ActionFailed
+        else -> failed
     }
 }
 

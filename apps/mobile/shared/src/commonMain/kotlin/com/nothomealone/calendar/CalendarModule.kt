@@ -9,8 +9,13 @@ import com.nothomealone.calendar.data.CalendarQueries
 import com.nothomealone.calendar.data.CalendarRepository
 import com.nothomealone.calendar.data.calendarPermissionsOf
 import com.nothomealone.calendar.ui.CalendarViewModel
+import com.nothomealone.calendar.ui.birthdays.UpcomingBirthdaysViewModel
+import com.nothomealone.calendar.ui.comments.EventCommentsViewModel
 import com.nothomealone.calendar.ui.event.EventFormViewModel
 import com.nothomealone.calendar.ui.event.EventViewModel
+import com.nothomealone.calendar.ui.feed.CalendarFeedViewModel
+import com.nothomealone.calendar.ui.reminders.CalendarNotificationSettings
+import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsViewModel
 import com.nothomealone.calendar.ui.today.CalendarTodayCard
 import com.nothomealone.calendar.ui.today.CalendarTodayViewModel
 import com.nothomealone.calendar.view.ViewTarget
@@ -21,6 +26,7 @@ import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayCard
 import com.nothomealone.resources.Res
@@ -29,8 +35,10 @@ import com.nothomealone.resources.ic_calendar
 import com.nothomealone.shell.ShellNavigator
 import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.flow.Flow
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.scope.Scope
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -41,12 +49,16 @@ object CalendarEvents {
     const val EVENT_CHANGED = "calendar.event-changed"
     const val EVENT_DELETED = "calendar.event-deleted"
     const val EVENT_SHOWN = "calendar.event-shown"
+    const val COMMENT_ADDED = "calendar.comment-added"
+    const val COMMENT_DELETED = "calendar.comment-deleted"
 }
 
 /**
- * The calendar in the shell (design 10): its tab, its screens, its Today card, and what each live event loads
- * again, as the web's calendar surface maps them. An event's change can move any occurrence and any birthday, so
- * each one loads again every range, birthday list and event shown; one nobody shows loads when next shown.
+ * The calendar in the shell (design 10): its tab, its screens, its Today card, its default reminders in Settings ›
+ * Notifications, and what each live event loads again, as the web's calendar surface maps them. An event's change
+ * can move any occurrence and any birthday, and change whether it is timed, so each one loads again every range,
+ * birthday list, event and reminders shown; one nobody shows loads when next shown. A comment added or deleted
+ * loads the comments shown again.
  */
 object CalendarModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.CALENDAR
@@ -59,13 +71,18 @@ object CalendarModuleEntry : ModuleEntry {
 
     override val todayCard: TodayCard = CalendarTodayCard
 
+    override val notificationSettings: NotificationSettingsSection = CalendarNotificationSettings { koinViewModel() }
+
     override val invalidations: Map<String, Set<String>> =
         listOf(
             CalendarEvents.EVENT_CREATED,
             CalendarEvents.EVENT_CHANGED,
             CalendarEvents.EVENT_DELETED,
             CalendarEvents.EVENT_SHOWN,
-        ).associateWith { setOf(CalendarQueries.OCCURRENCES, CalendarQueries.BIRTHDAYS, CalendarQueries.EVENT) } +
+        ).associateWith {
+            setOf(CalendarQueries.OCCURRENCES, CalendarQueries.BIRTHDAYS, CalendarQueries.EVENT, CalendarQueries.MY_REMINDERS)
+        } +
+            listOf(CalendarEvents.COMMENT_ADDED, CalendarEvents.COMMENT_DELETED).associateWith { setOf(CalendarQueries.COMMENTS) } +
             mapOf(
                 LiveProtocol.MODULE_SWITCHED to setOf(CalendarQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(CalendarQueries.ROOT),
@@ -93,9 +110,14 @@ val calendarModule: Module =
         single { CalendarModuleEntry } bind ModuleEntry::class
         single<CalendarRepository> { ApiCalendarRepository(get(), get()) }
         viewModel { CalendarViewModel(get(), get(), get<AuthRepository>().session, calendarPermissions(), get(), get(), deviceTimeZone()) }
-        viewModel { CalendarTodayViewModel(get(), get(), get(), deviceTimeZone()) }
+        viewModel { CalendarTodayViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone()) }
+        viewModelOf(::CalendarReminderSettingsViewModel)
+        viewModel { UpcomingBirthdaysViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone()) }
+        viewModelOf(::CalendarFeedViewModel)
         // One event at one occurrence, by the sheet's id and occurrence key (null when it doesn't repeat).
         viewModel { params -> EventViewModel(params[0], params[1], get(), get(), calendarPermissions(), get()) }
+        // Its comments, by the same id and occurrence key.
+        viewModel { params -> EventCommentsViewModel(params[0], params[1], get(), get(), calendarPermissions()) }
         // The form, by its request; a new event starts in the family's zone, the phone's while the family has none.
         viewModel { params -> EventFormViewModel(params.get(), get(), get(), calendarPermissions(), familyZone(), get()) }
     }

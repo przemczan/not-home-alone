@@ -76,11 +76,7 @@ fun rangeTitle(
 ): String =
     when (view) {
         CalendarView.Month, CalendarView.List -> {
-            stringResource(
-                Res.string.calendar_views_mobile_month_title,
-                stringResource(standaloneMonthName(date.month)),
-                date.year.toString(),
-            )
+            monthTitle(date.year, date.month)
         }
 
         CalendarView.Day -> {
@@ -96,6 +92,18 @@ fun rangeTitle(
             weekTitle(range)
         }
     }
+
+/** A month with its year, as a title: "December 2026". */
+@Composable
+fun monthTitle(
+    year: Int,
+    month: Month,
+): String =
+    stringResource(
+        Res.string.calendar_views_mobile_month_title,
+        stringResource(standaloneMonthName(month)),
+        year.toString(),
+    )
 
 @Composable
 private fun weekTitle(range: ViewRange): String {

@@ -169,7 +169,12 @@
     "turns_other": "Kończy {{count}} roku",
     "next": "{{name}}, {{when}}",
     "mobile": {
-      "profile": "Urodziny: {{name}}"
+      "profile": "Urodziny: {{name}}",
+      "inDays_one": "Za {{count}} dzień",
+      "inDays_few": "Za {{count}} dni",
+      "inDays_many": "Za {{count}} dni",
+      "inDays_other": "Za {{count}} dnia",
+      "noneHint": "Tu widać urodziny z profili i wydarzenia z kategorii Urodziny."
     }
   },
   "reminders": {
@@ -322,7 +327,12 @@
       "iphone": "Stuknij „Dodaj do kalendarza” na iPhonie albo otwórz Ustawienia › Kalendarz › Konta › Dodaj konto › Inne › Dodaj subskrybowany kalendarz i wklej link.",
       "android": "W Kalendarzu Google na komputerze otwórz Inne kalendarze › + › Z adresu URL i wklej link. Pojawi się w telefonie po następnej synchronizacji."
     },
-    "active": "Aktywny"
+    "active": "Aktywny",
+    "mobile": {
+      "notActive": "Nieaktywny",
+      "noLink": "Żaden kalendarz nie dostaje Twoich wydarzeń, dopóki nie utworzysz linku.",
+      "noCalendarApp": "Żadna aplikacja na tym telefonie nie może go dodać. Skopiuj link i wykonaj kroki poniżej."
+    }
   },
   "loadFailedHint": "Sprawdź połączenie i spróbuj ponownie.",
   "empty": {

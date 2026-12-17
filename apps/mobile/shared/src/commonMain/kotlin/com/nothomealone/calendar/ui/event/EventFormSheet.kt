@@ -34,6 +34,8 @@ import com.composeunstyled.Text
 import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.EventScope
+import com.nothomealone.calendar.data.ReminderChoice
+import com.nothomealone.calendar.ui.components.ReminderChips
 import com.nothomealone.calendar.ui.components.ScopeAction
 import com.nothomealone.calendar.ui.components.ScopeDialog
 import com.nothomealone.calendar.ui.components.categoryName
@@ -79,6 +81,7 @@ import com.nothomealone.resources.calendar_form_save_failed
 import com.nothomealone.resources.calendar_form_start_time
 import com.nothomealone.resources.calendar_form_time_zone
 import com.nothomealone.resources.calendar_form_title
+import com.nothomealone.resources.calendar_reminders_mine_title
 import com.nothomealone.resources.common_repeat_doesnt_repeat
 import com.nothomealone.resources.common_repeat_label
 import com.nothomealone.resources.ic_globe
@@ -112,15 +115,14 @@ import org.koin.core.parameter.parametersOf
 /**
  * Design 10.7: the event form for [request] in a full-height sheet, [EventFormContent] wired to [viewModel]. It
  * opens as it is composed; a save answers the event the server returned through [onSaved] and closes it, and
- * [onDismiss] follows once the sheet closed, saved or not. [myRemindersSlot] is the next Task's. The host gives
- * each opening its own [com.nothomealone.shell.OwnViewModelStore], so a form opened again starts afresh.
+ * [onDismiss] follows once the sheet closed, saved or not. The host gives each opening its own
+ * [com.nothomealone.shell.OwnViewModelStore], so a form opened again starts afresh.
  */
 @Composable
 fun EventFormSheet(
     request: EventFormRequest,
     onDismiss: () -> Unit,
     onSaved: (CalendarEvent) -> Unit,
-    myRemindersSlot: @Composable () -> Unit = {},
     viewModel: EventFormViewModel = koinViewModel(key = "event-form-$request") { parametersOf(request) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -145,8 +147,8 @@ fun EventFormSheet(
                 onSave = viewModel::onSave,
                 onScopeChosen = viewModel::onScopeChosen,
                 onScopeDismissed = viewModel::onScopeDismissed,
+                onRemindersChange = viewModel::onRemindersChange,
             ),
-        myRemindersSlot = myRemindersSlot,
     )
 }
 
@@ -158,14 +160,16 @@ class EventFormActions(
     val onSave: () -> Unit = {},
     val onScopeChosen: (EventScope) -> Unit = {},
     val onScopeDismissed: () -> Unit = {},
+    /** The member's own reminders on a new event, as chosen. */
+    val onRemindersChange: (List<ReminderChoice>) -> Unit = {},
 )
 
 /**
  * The form as drawn from [uiState], in the sheet [state] moves: the title, then When (All day, Starts and Ends,
- * Repeat), who takes part, the place, the category with a Birthday's year of birth, a timed event's time zone,
- * Private on a new event, the description and [myRemindersSlot]; "Make the event", or "Save changes", at the
- * foot. Each field shows its error from [EventFormUiState.errors]. Closing with changes asks first; a save of the
- * repeating event [eventTitle] asks its scope ([ScopeDialog]).
+ * Repeat), who takes part, a new event's own reminders of the member, the place, the category with a Birthday's
+ * year of birth, a timed event's time zone, Private on a new event and the description; "Make the event", or
+ * "Save changes", at the foot. Each field shows its error from [EventFormUiState.errors]. Closing with changes
+ * asks first; a save of the repeating event [eventTitle] asks its scope ([ScopeDialog]).
  */
 @Composable
 internal fun EventFormContent(
@@ -173,7 +177,6 @@ internal fun EventFormContent(
     uiState: EventFormUiState,
     eventTitle: String,
     actions: EventFormActions,
-    myRemindersSlot: @Composable () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var discarding by remember { mutableStateOf(false) }
@@ -214,6 +217,12 @@ internal fun EventFormContent(
                 onOpenRepeat = { scope.launch { repeatSheet.show() } },
             )
             ParticipantsField(uiState = uiState, onDraftChange = actions.onDraftChange)
+            if (uiState.isNew) {
+                // Only the member's own: everyone else taking part gets their own default.
+                Field(label = stringResource(Res.string.calendar_reminders_mine_title)) {
+                    ReminderChips(kind = uiState.reminderKind, chosen = uiState.reminders, onChosenChange = actions.onRemindersChange)
+                }
+            }
             PlaceField(initial = draft.place, onDraftChange = actions.onDraftChange)
             CategoryField(draft = draft, isNew = uiState.isNew, onDraftChange = actions.onDraftChange)
             if (draft.category == EventCategory.Birthday) {
@@ -236,7 +245,6 @@ internal fun EventFormContent(
             }
             DescriptionField(initial = draft.description, onDraftChange = actions.onDraftChange)
         }
-        myRemindersSlot()
     }
     RepeatSheet(
         state = repeatSheet,

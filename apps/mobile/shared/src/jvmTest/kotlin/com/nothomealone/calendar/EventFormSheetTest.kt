@@ -9,6 +9,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.data.EventFormError
 import com.nothomealone.calendar.data.EventScope
+import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.calendar.ui.event.EventFormRequest
 import com.nothomealone.calendar.ui.event.EventFormSheet
 import com.nothomealone.ui.components.hasRole
@@ -186,5 +189,41 @@ class EventFormSheetTest {
             // The next whole hour in Warsaw after 12:00.
             assertEquals("2026-12-21T13:00", created.start)
             assertEquals(listOf("Ice skating"), saved.map { it.title })
+        }
+
+    private fun chip(text: String): SemanticsMatcher = hasText(text) and hasRole(Role.Checkbox)
+
+    @Test
+    fun theRemindersChosenOnANewEventAreSetAsTheMembersOwnOnIt() =
+        test(EventFormRequest.New()) { repository ->
+            onNode(title).performTextInput("Ice skating")
+            onNode(chip("1 hour before")).assertIsOff()
+            // Taking part, Anna gets her default for a timed event, which the chips start from.
+            onNode(chip("Anna")).performClick()
+            waitForIdle()
+            onNode(chip("1 hour before")).assertIsOn()
+            onNode(chip("10 minutes before")).performClick()
+            onNode(hasTestTag("event-form-save")).performClick()
+
+            waitUntil(timeoutMillis = 5_000) { dismissed == 1 }
+            assertEquals(1, repository.created.size)
+            val write = repository.reminderWrites.single()
+            assertEquals("new-event", write.eventId)
+            assertEquals(listOf(ReminderChoice.Timed(60), ReminderChoice.Timed(10)), write.choices)
+        }
+
+    @Test
+    fun remindersLeftAsTheDefaultAreNotSet() =
+        test(EventFormRequest.New()) { repository ->
+            onNode(title).performTextInput("Ice skating")
+            onNode(chip("Anna")).performClick()
+            // Chosen, then taken out again: back to the default.
+            onNode(chip("10 minutes before")).performClick()
+            onNode(chip("10 minutes before")).performClick()
+            onNode(hasTestTag("event-form-save")).performClick()
+
+            waitUntil(timeoutMillis = 5_000) { dismissed == 1 }
+            assertEquals(1, repository.created.size)
+            assertTrue(repository.reminderWrites.isEmpty())
         }
 }

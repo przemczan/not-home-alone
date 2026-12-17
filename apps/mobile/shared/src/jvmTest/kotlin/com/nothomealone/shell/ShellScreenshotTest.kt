@@ -129,6 +129,7 @@ class ShellScreenshotTest {
                             "/api/v1/notifications/unread-count" -> respond("""{"count":3}""", HttpStatusCode.OK, json)
                             "/api/v1/members" -> respond(MEMBERS_JSON, HttpStatusCode.OK, json)
                             "/api/v1/calendar/occurrences" -> respond(TODAYS_OCCURRENCES_JSON, HttpStatusCode.OK, json)
+                            "/api/v1/calendar/birthdays" -> respond(WEEKS_BIRTHDAYS_JSON, HttpStatusCode.OK, json)
                             "/api/v1/tasks" -> respond(TODAYS_TASKS_JSON, HttpStatusCode.OK, json)
                             else -> respond("", HttpStatusCode.NoContent)
                         }
@@ -176,6 +177,11 @@ class ShellScreenshotTest {
                 todaysEvent("e1", "Swimming", "Aquapark", listOf("m4"), "16:30", "17:30"),
                 todaysEvent("e2", "Parents' evening", "School", listOf("m1", "m2"), "19:00", "20:00"),
             ).joinToString(separator = ",", prefix = """{"occurrences":[""", postfix = "]}")
+
+        /** The week's birthdays on the Calendar card of 3.1, as the design has them: Jan turns 12 on Saturday. */
+        const val WEEKS_BIRTHDAYS_JSON: String =
+            """{"birthdays":[{"source":"event","eventId":"e3","occurrence":"2026-12-19","title":"Jan's birthday",""" +
+                """"date":"2026-12-19","turns":12}]}"""
 
         /** Anna's two tasks due today, on the Tasks card of 3.1 and counted on More's Tasks row (2.1). */
         val TODAYS_TASKS_JSON: String =

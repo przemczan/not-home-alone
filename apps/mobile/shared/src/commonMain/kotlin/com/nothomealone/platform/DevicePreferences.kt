@@ -77,6 +77,14 @@ class DevicePreferences(
 
     suspend fun setCalendarTakingPart(takingPart: Boolean) = set(CALENDAR_TAKING_PART, ON.takeIf { takingPart })
 
+    /** The calendar's "Show all": both filters cleared in one write, so no state with only one of them is seen. */
+    suspend fun clearCalendarFilters() {
+        dataStore.edit { preferences ->
+            preferences.remove(CALENDAR_MEMBERS)
+            preferences.remove(CALENDAR_TAKING_PART)
+        }
+    }
+
     private fun read(key: Preferences.Key<String>): Flow<String?> = dataStore.data.map { it[key] }.distinctUntilChanged()
 
     private suspend fun set(

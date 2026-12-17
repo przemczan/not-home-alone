@@ -167,7 +167,10 @@
     "turns_other": "Turns {{count}}",
     "next": "{{name}}, {{when}}",
     "mobile": {
-      "profile": "{{name}}'s birthday"
+      "profile": "{{name}}'s birthday",
+      "inDays_one": "In {{count}} day",
+      "inDays_other": "In {{count}} days",
+      "noneHint": "Birthdays from profiles and Birthday events show here."
     }
   },
   "reminders": {
@@ -310,7 +313,12 @@
       "iphone": "Tap Add to calendar on the iPhone, or open Settings › Calendar › Accounts › Add Account › Other › Add Subscribed Calendar and paste the link.",
       "android": "In Google Calendar on a computer, open Other calendars › + › From URL and paste the link. It reaches your phone with the next sync."
     },
-    "active": "Active"
+    "active": "Active",
+    "mobile": {
+      "notActive": "Not active",
+      "noLink": "No calendar gets your events until you make a link.",
+      "noCalendarApp": "No app on this phone can add it. Copy the link and follow the steps below."
+    }
   },
   "loadFailedHint": "Check the connection and try again.",
   "empty": {

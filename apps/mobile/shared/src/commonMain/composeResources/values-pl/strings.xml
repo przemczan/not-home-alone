@@ -862,6 +862,13 @@
   <string name="calendar_all_day">Cały dzień</string>
   <string name="calendar_birthdays_add">Dodaj urodziny</string>
   <string name="calendar_birthdays_load_failed">Nie udało się wczytać urodzin. Spróbuj ponownie.</string>
+  <plurals name="calendar_birthdays_mobile_in_days">
+    <item quantity="one">Za %1$d dzień</item>
+    <item quantity="few">Za %1$d dni</item>
+    <item quantity="many">Za %1$d dni</item>
+    <item quantity="other">Za %1$d dnia</item>
+  </plurals>
+  <string name="calendar_birthdays_mobile_none_hint">Tu widać urodziny z profili i wydarzenia z kategorii Urodziny.</string>
   <string name="calendar_birthdays_mobile_profile">Urodziny: %1$s</string>
   <string name="calendar_birthdays_next">%1$s, %2$s</string>
   <string name="calendar_birthdays_none">Brak urodzin w najbliższych 12 miesiącach</string>
@@ -944,6 +951,9 @@
   <string name="calendar_feed_members_member">Członek</string>
   <string name="calendar_feed_members_never_fetched">Nigdy</string>
   <string name="calendar_feed_members_title">Linki kanałów członków</string>
+  <string name="calendar_feed_mobile_no_calendar_app">Żadna aplikacja na tym telefonie nie może go dodać. Skopiuj link i wykonaj kroki poniżej.</string>
+  <string name="calendar_feed_mobile_no_link">Żaden kalendarz nie dostaje Twoich wydarzeń, dopóki nie utworzysz linku.</string>
+  <string name="calendar_feed_mobile_not_active">Nieaktywny</string>
   <string name="calendar_feed_only_taking_part">Tylko wydarzenia, w których biorę udział</string>
   <string name="calendar_feed_only_taking_part_hint">Urodziny są zawsze uwzględnione.</string>
   <string name="calendar_feed_open">Kalendarz w telefonie</string>

@@ -100,6 +100,7 @@ class ShellTest {
                             "/api/v1/modules" -> respondJson(modulesJson())
                             "/api/v1/notifications/unread-count" -> respondJson("""{"count":$unreadNotifications}""")
                             "/api/v1/calendar/occurrences" -> respondJson("""{"occurrences":[]}""")
+                            "/api/v1/calendar/birthdays" -> respondJson("""{"birthdays":[]}""")
                             else -> respond("", HttpStatusCode.NoContent)
                         }
                     }

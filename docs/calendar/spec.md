@@ -340,7 +340,20 @@ permissions ([mobile-app design 10](../mobile-app/design/mobile-app.html#a-calen
   as on the web.
 - **Online only:** the occurrences stay in memory while the app runs, and
   changes others make arrive live.
-- **Today** shows today's events in the phone's zone, without birthdays, and
-  moves on at midnight.
-- Reminders, comments, upcoming birthdays and the feed link come to the phone
-  later.
+- **Today** shows today's events in the phone's zone and moves on at midnight.
+  Below them, a Birthdays section lists the next 7 days' birthdays, at most 3,
+  with "Show all birthdays".
+- **Upcoming birthdays** is its own screen, from Today and from the calendar's
+  menu: the next 12 months, by month. "Add birthday", for those who may edit,
+  opens the form as a yearly all-day Birthday.
+- **My reminders** on an event's sheet says what the member gets; Change picks
+  up to 3 of the choices for the event's kind, Turn off or Use my default, for
+  every repeat. The new event form sets only its creator's own reminders. The
+  defaults are a Calendar section in Settings › Notifications.
+- **Comments** open from the event's sheet on the comments thread the phone
+  shares with Tasks, with the same @mentions and delete rules; a profile
+  birthday has none.
+- **Phone calendar**, from the calendar's menu, shows whether a feed link is
+  active, never the link. A link just made shows once, in a sheet only Done
+  closes, with Copy and "Add to calendar" (`webcal:`); the phone forgets it
+  after Done ([0003](decisions/0003-feed-secret-link.md)).

@@ -4,15 +4,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SignedInMember
+import com.nothomealone.calendar.data.CalendarFeedLink
 import com.nothomealone.calendar.data.CalendarItem
 import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.EventCategory
+import com.nothomealone.calendar.data.MadeCalendarFeedLink
+import com.nothomealone.calendar.data.UpcomingBirthday
 import com.nothomealone.calendar.ui.CalendarUiState
+import com.nothomealone.calendar.ui.birthdays.UpcomingBirthdaysUiState
+import com.nothomealone.calendar.ui.feed.CalendarFeedUiState
+import com.nothomealone.calendar.ui.today.CalendarTodayUiState
 import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.MemberFilter
 import com.nothomealone.calendar.view.ShownTimeZone
+import com.nothomealone.calendar.view.birthdayWeekFrom
+import com.nothomealone.calendar.view.birthdaysByMonth
 import com.nothomealone.calendar.view.instantAt
 import com.nothomealone.calendar.view.memberColoursOf
+import com.nothomealone.calendar.view.nearestBirthdays
+import com.nothomealone.calendar.view.todayEventsOf
 import com.nothomealone.calendar.view.viewEventsOf
 import com.nothomealone.calendar.view.visibleRange
 import com.nothomealone.data.cache.LoadState
@@ -23,6 +33,7 @@ import com.nothomealone.ui.theme.ThemeMode
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 
 /**
  * The calendar's root as its tests and screenshots draw it: December 2026 of [CalendarFixture]'s family, seen
@@ -147,6 +158,71 @@ object CalendarStates {
             filter = filter,
             takingPart = takingPart,
             permissions = permissions,
+        )
+
+    /**
+     * The birthdays of the 12 months from [today]: Babcia's, a Birthday event, tomorrow; Ola's profile birthday on
+     * Saturday; Jan's Birthday event on the 28th; then Anna's and Tomek's next spring.
+     */
+    val birthdays: List<UpcomingBirthday> =
+        listOf(
+            UpcomingBirthday.Event("babcia-birthday", "2026-12-22", "Babcia's birthday", LocalDate(2026, 12, 22), turns = null),
+            UpcomingBirthday.Profile("m4", "Ola", saturday, turns = 9),
+            UpcomingBirthday.Event("jan-birthday", "2026-12-28", "Jan's birthday", LocalDate(2026, 12, 28), turns = 10),
+            UpcomingBirthday.Profile("m1", "Anna", LocalDate(2027, 3, 14), turns = 41),
+            UpcomingBirthday.Profile("m2", "Tomek", LocalDate(2027, 5, 3), turns = 43),
+        )
+
+    /** Today's card on Monday 21 December: Gym and Piano, then the week's birthdays, Babcia's and Ola's. */
+    fun todayCard(): CalendarTodayUiState {
+        val colours = memberColoursOf(CalendarFixture.members)
+        return CalendarTodayUiState(
+            today = today,
+            events = LoadState.Content(todayEventsOf(items, today, zone, colours), FakeCalendarRepository.LOADED_AT),
+            birthdays =
+                LoadState.Content(
+                    nearestBirthdays(birthdays.filter { it.date <= birthdayWeekFrom(today).to }),
+                    FakeCalendarRepository.LOADED_AT,
+                ),
+            members = CalendarFixture.members.associateBy { it.id },
+            memberId = CalendarFixture.editor.memberId,
+        )
+    }
+
+    /** Upcoming birthdays on Monday 21 December, as a member with [permissions]. */
+    fun upcomingBirthdays(
+        permissions: CalendarPermissions = CalendarFixture.editor,
+        shown: List<UpcomingBirthday> = birthdays,
+    ): UpcomingBirthdaysUiState =
+        UpcomingBirthdaysUiState(
+            today = today,
+            months = LoadState.Content(birthdaysByMonth(shown), FakeCalendarRepository.LOADED_AT),
+            members = CalendarFixture.members.associateBy { it.id },
+            permissions = permissions,
+        )
+
+    /** Anna's phone calendar link: made on 1 December, last fetched this morning. */
+    val feedLink: CalendarFeedLink =
+        CalendarFeedLink(
+            onlyTakingPart = false,
+            createdAt = Instant.parse("2026-12-01T17:30:00Z"),
+            lastFetchedAt = Instant.parse("2026-12-21T07:15:00Z"),
+        )
+
+    /** The phone calendar screen with [link], null with none, and the sheet of a link just made when [made]. */
+    fun feed(
+        link: CalendarFeedLink? = feedLink,
+        made: Boolean = false,
+    ): CalendarFeedUiState =
+        CalendarFeedUiState(
+            link = LoadState.Content(link, FakeCalendarRepository.LOADED_AT),
+            made =
+                if (made) {
+                    val url = FakeCalendarRepository.MADE_LINK_URL
+                    MadeCalendarFeedLink(url, url.replace("https://", "webcal://"), onlyTakingPart = false, createdAt = CalendarFixture.NOW)
+                } else {
+                    null
+                },
         )
 
     /** What the shell gives a tab root's top bar: Anna, a Parent. */

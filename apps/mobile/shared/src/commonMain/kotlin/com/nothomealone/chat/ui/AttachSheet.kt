@@ -45,6 +45,7 @@ import com.nothomealone.resources.ic_camera
 import com.nothomealone.resources.ic_folder_open
 import com.nothomealone.resources.ic_image
 import com.nothomealone.ui.components.BottomSheetSurface
+import com.nothomealone.ui.components.IconTile
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing

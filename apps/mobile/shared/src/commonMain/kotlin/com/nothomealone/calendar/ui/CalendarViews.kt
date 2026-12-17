@@ -153,26 +153,32 @@ private fun DayHeader(
     date: LocalDate,
     today: Boolean,
 ) {
+    SectionHeader(title = dayHeading(date), note = if (today) stringResource(Res.string.calendar_toolbar_today) else null)
+}
+
+/** A section's heading in a calendar list (the design's `.sh`), with a [note] in the accent at its end. */
+@Composable
+internal fun SectionHeader(
+    title: String,
+    note: String? = null,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space5, bottom = NhaSpacing.space2)
                 .semantics(mergeDescendants = true) { heading() },
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
     ) {
         Text(
-            text = dayHeading(date).uppercase(),
+            text = title.uppercase(),
             style = NhaTheme.typography.overline,
             color = NhaTheme.colors.subtleForeground,
             modifier = Modifier.weight(1f),
         )
-        if (today) {
-            Text(
-                text = stringResource(Res.string.calendar_toolbar_today),
-                style = NhaTheme.typography.label,
-                color = NhaTheme.colors.brandSubtleForeground,
-            )
+        if (note != null) {
+            Text(text = note, style = NhaTheme.typography.label, color = NhaTheme.colors.brandSubtleForeground)
         }
     }
 }

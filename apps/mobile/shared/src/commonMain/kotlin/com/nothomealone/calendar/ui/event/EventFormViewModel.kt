@@ -6,10 +6,14 @@ import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.data.CalendarEventChanges
 import com.nothomealone.calendar.data.CalendarParticipant
 import com.nothomealone.calendar.data.CalendarPermissions
+import com.nothomealone.calendar.data.CalendarReminderSettings
 import com.nothomealone.calendar.data.CalendarRepository
+import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.EventFormError
 import com.nothomealone.calendar.data.EventFormException
 import com.nothomealone.calendar.data.EventScope
+import com.nothomealone.calendar.data.ReminderChoice
+import com.nothomealone.calendar.data.ReminderKind
 import com.nothomealone.calendar.view.EventDraft
 import com.nothomealone.calendar.view.EventDraftProblem
 import com.nothomealone.calendar.view.NewEventStart
@@ -17,6 +21,7 @@ import com.nothomealone.calendar.view.asksScope
 import com.nothomealone.calendar.view.changeScopes
 import com.nothomealone.calendar.view.changesFor
 import com.nothomealone.calendar.view.changesOf
+import com.nothomealone.calendar.view.defaultRemindersFor
 import com.nothomealone.calendar.view.eventDraftOf
 import com.nothomealone.calendar.view.hasChangesFrom
 import com.nothomealone.calendar.view.isEmpty
@@ -45,10 +50,12 @@ import kotlin.time.Clock
 sealed interface EventFormRequest {
     /**
      * A new event: from New event, with no [start], or from a day tapped on the Month view or an empty hour on
-     * the Week and Day views, which [start] holds on the family's wall clock.
+     * the Week and Day views, which [start] holds on the family's wall clock. A [category] given starts it in
+     * that category, as "Add birthday" starts a Birthday, all day and every year.
      */
     data class New(
         val start: NewEventStart? = null,
+        val category: EventCategory? = null,
     ) : EventFormRequest
 
     /** [event], at the occurrence it was opened at, to edit. */
@@ -71,6 +78,10 @@ enum class EventFieldError { NeedsTitle, EndsBeforeStart, RepeatNotOnStart, Birt
  * sending, the save, and the scope a change of a repeating event asks for. A new event starts in [familyZone],
  * at the next whole hour of [clock] unless picked. Saving answers the event the server returns through
  * [saved]; a form the server refuses shows on its field, any other failure as "couldn't be saved".
+ *
+ * A new event also offers the member's own reminders on it, which start as the default their settings give
+ * them; once made, the event gets the ones they chose, only when they differ from that default. They are the
+ * member's alone: everyone else taking part gets their own default.
  */
 class EventFormViewModel(
     val request: EventFormRequest,
@@ -82,11 +93,12 @@ class EventFormViewModel(
 ) : ViewModel() {
     private val initial: EventDraft =
         when (request) {
-            is EventFormRequest.New -> newEventDraft(clock.now(), familyZone, request.start)
+            is EventFormRequest.New -> newEventDraft(clock.now(), familyZone, request.start, request.category)
             is EventFormRequest.Edit -> eventDraftOf(request.event, familyZone)
         }
     private val form = MutableStateFlow(FormState(draft = initial))
     private val memberId = MutableStateFlow<String?>(null)
+    private val reminderSettings = MutableStateFlow<CalendarReminderSettings?>(null)
     private val savedChannel = Channel<CalendarEvent>(Channel.CONFLATED)
 
     /** The event as saved, or as it was when nothing changed: the form closes and the host shows it. */
@@ -98,8 +110,10 @@ class EventFormViewModel(
             repository.participants.map { (it as? LoadState.Content)?.data.orEmpty() },
             membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty() },
             permissions,
-        ) { state, participants, members, calendarPermissions ->
+            repository.reminderSettings.map { (it as? LoadState.Content)?.data },
+        ) { state, participants, members, calendarPermissions, settings ->
             memberId.value = calendarPermissions.memberId
+            reminderSettings.value = settings
             uiStateOf(state, participantOptions(participants, state.draft), members, calendarPermissions.memberId)
         }.stateIn(
             viewModelScope,
@@ -111,8 +125,20 @@ class EventFormViewModel(
     fun onDraftChange(change: EventDraft.() -> EventDraft) {
         form.update { state ->
             val next = state.draft.change()
-            if (next == state.draft) state else state.copy(draft = next, serverError = null, saveFailed = false)
+            when {
+                next == state.draft -> state
+
+                // All day changes the reminders offered, so the chosen ones go back to the default of the new kind.
+                next.allDay != state.draft.allDay -> state.copy(draft = next, reminders = null, serverError = null, saveFailed = false)
+
+                else -> state.copy(draft = next, serverError = null, saveFailed = false)
+            }
         }
+    }
+
+    /** The member's own reminders on a new event, as chosen. */
+    fun onRemindersChange(reminders: List<ReminderChoice>) {
+        form.update { it.copy(reminders = reminders) }
     }
 
     /** Private, on a new event: nobody but the member takes part in it. */
@@ -131,8 +157,15 @@ class EventFormViewModel(
         form.update { it.copy(submitted = true) }
         if (state.draft.problems().isNotEmpty()) return
         when (request) {
-            is EventFormRequest.New -> send { repository.createEvent(newEventOf(state.draft)) }
-            is EventFormRequest.Edit -> saveChanges(request.event, state.draft)
+            is EventFormRequest.New -> {
+                send {
+                    repository.createEvent(newEventOf(state.draft)).also { created -> saveReminders(created, state) }
+                }
+            }
+
+            is EventFormRequest.Edit -> {
+                saveChanges(request.event, state.draft)
+            }
         }
     }
 
@@ -160,6 +193,38 @@ class EventFormViewModel(
         }
     }
 
+    /**
+     * The reminders the member chose on the event they made, when they differ from their default. The event is
+     * made by then, so a failure here closes the form all the same; the event's sheet then shows what they get.
+     */
+    private suspend fun saveReminders(
+        created: CalendarEvent,
+        state: FormState,
+    ) {
+        if (!state.remindersChanged()) return
+        try {
+            repository.setMyReminders(created.id, created.occurrence, state.reminders.orEmpty())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // The event stands; its sheet shows the reminders it gives.
+        }
+    }
+
+    /** Whether the member chose reminders other than the ones their default gives them on the draft. */
+    private fun FormState.remindersChanged(): Boolean = reminders != null && reminders != defaultReminders(draft)
+
+    /** The reminders the member's settings give them on [draft] made as it is. */
+    private fun defaultReminders(draft: EventDraft): List<ReminderChoice> {
+        val settings = reminderSettings.value ?: return emptyList()
+        return defaultRemindersFor(
+            settings = settings,
+            kind = draft.reminderKind,
+            birthday = draft.category == EventCategory.Birthday,
+            takingPart = memberId.value in draft.participantIds,
+        )
+    }
+
     private fun send(save: suspend () -> CalendarEvent) {
         form.update { it.copy(saving = true, serverError = null, saveFailed = false) }
         viewModelScope.launch {
@@ -185,7 +250,7 @@ class EventFormViewModel(
         EventFormUiState(
             draft = state.draft,
             isNew = request is EventFormRequest.New,
-            hasChanges = state.draft.hasChangesFrom(initial),
+            hasChanges = state.draft.hasChangesFrom(initial) || state.remindersChanged(),
             errors = errorsOf(state),
             saveFailed = state.saveFailed,
             saving = state.saving,
@@ -194,6 +259,7 @@ class EventFormViewModel(
             members = members,
             memberId = memberId,
             familyZone = familyZone,
+            reminders = state.reminders ?: defaultReminders(state.draft),
         )
 
     /**
@@ -226,7 +292,12 @@ private data class FormState(
     val saveFailed: Boolean = false,
     val saving: Boolean = false,
     val asking: ScopeQuestion? = null,
+    /** The member's own reminders on a new event, as chosen. */
+    val reminders: List<ReminderChoice>? = null,
 )
+
+/** The kind of reminders [this] offers. */
+private val EventDraft.reminderKind: ReminderKind get() = if (allDay) ReminderKind.AllDay else ReminderKind.Timed
 
 /**
  * The fields' errors: the end and the year of birth as soon as they are wrong, the title once Save was
@@ -264,4 +335,9 @@ data class EventFormUiState(
     val memberId: String? = null,
     /** The family's zone, which the time zone sheet offers first. */
     val familyZone: String = "",
-)
+    /** The member's own reminders on a new event: as chosen, else the ones their default gives them. */
+    val reminders: List<ReminderChoice> = emptyList(),
+) {
+    /** The kind of reminders the event offers. */
+    val reminderKind: ReminderKind get() = draft.reminderKind
+}

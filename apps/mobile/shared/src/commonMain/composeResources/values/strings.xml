@@ -840,6 +840,11 @@
   <string name="calendar_all_day">All day</string>
   <string name="calendar_birthdays_add">Add birthday</string>
   <string name="calendar_birthdays_load_failed">The birthdays couldn't be loaded. Try again.</string>
+  <plurals name="calendar_birthdays_mobile_in_days">
+    <item quantity="one">In %1$d day</item>
+    <item quantity="other">In %1$d days</item>
+  </plurals>
+  <string name="calendar_birthdays_mobile_none_hint">Birthdays from profiles and Birthday events show here.</string>
   <string name="calendar_birthdays_mobile_profile">%1$s's birthday</string>
   <string name="calendar_birthdays_next">%1$s, %2$s</string>
   <string name="calendar_birthdays_none">No birthdays in the next 12 months</string>
@@ -920,6 +925,9 @@
   <string name="calendar_feed_members_member">Member</string>
   <string name="calendar_feed_members_never_fetched">Never</string>
   <string name="calendar_feed_members_title">Members' feed links</string>
+  <string name="calendar_feed_mobile_no_calendar_app">No app on this phone can add it. Copy the link and follow the steps below.</string>
+  <string name="calendar_feed_mobile_no_link">No calendar gets your events until you make a link.</string>
+  <string name="calendar_feed_mobile_not_active">Not active</string>
   <string name="calendar_feed_only_taking_part">Only events I take part in</string>
   <string name="calendar_feed_only_taking_part_hint">Birthdays are always included.</string>
   <string name="calendar_feed_open">Phone calendar</string>

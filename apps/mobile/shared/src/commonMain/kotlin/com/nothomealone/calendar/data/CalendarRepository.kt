@@ -1,5 +1,6 @@
 package com.nothomealone.calendar.data
 
+import com.nothomealone.comments.Comment
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.ModuleKeys
 import kotlinx.coroutines.flow.Flow
@@ -57,6 +58,86 @@ interface CalendarRepository {
 
     /** Shares the owner's private event with the family. */
     suspend fun shareEvent(eventId: String): CalendarEvent
+
+    /**
+     * The birthdays on the days [from] to [to], at most [OCCURRENCE_RANGE_MAX_DAYS] days, by date then name:
+     * every profile birthday and each Birthday event's occurrences the member sees.
+     */
+    fun upcomingBirthdays(
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<LoadState<List<UpcomingBirthday>>>
+
+    suspend fun refreshUpcomingBirthdays(
+        from: LocalDate,
+        to: LocalDate,
+    )
+
+    /** The member's default calendar reminders. */
+    val reminderSettings: Flow<LoadState<CalendarReminderSettings>>
+
+    suspend fun setReminderSettings(settings: CalendarReminderSettings): CalendarReminderSettings
+
+    /** The member's own reminders on an event, at [occurrence] when it repeats. */
+    fun myReminders(
+        eventId: String,
+        occurrence: String?,
+    ): Flow<LoadState<MyEventReminders>>
+
+    /**
+     * Sets the member's own reminders on the event, for every repeat of it: up to [OWN_REMINDERS_MAX], each
+     * different; none turns them off. [occurrence] is the one shown, whose kind the answer is for.
+     */
+    suspend fun setMyReminders(
+        eventId: String,
+        occurrence: String?,
+        choices: List<ReminderChoice>,
+    ): MyEventReminders
+
+    /** Goes back to the member's default on the event. */
+    suspend fun resetMyReminders(
+        eventId: String,
+        occurrence: String?,
+    ): MyEventReminders
+
+    /** An event's comments, at [occurrence] when it repeats, oldest first. */
+    fun comments(
+        eventId: String,
+        occurrence: String?,
+    ): Flow<LoadState<List<Comment>>>
+
+    suspend fun refreshComments(
+        eventId: String,
+        occurrence: String?,
+    )
+
+    /** Adds a comment, its mentions as `<@memberId>`; an unknown mention throws its problem. */
+    suspend fun addComment(
+        eventId: String,
+        occurrence: String?,
+        body: String,
+    )
+
+    /** Deletes a comment; [occurrence] is the one its list was loaded for. */
+    suspend fun deleteComment(
+        eventId: String,
+        occurrence: String?,
+        commentId: String,
+    )
+
+    /** The member's phone calendar link, without its secret; null with none. */
+    val feedLink: Flow<LoadState<CalendarFeedLink?>>
+
+    suspend fun refreshFeedLink()
+
+    /** Makes a new link, ending the member's old one; the answer is the only time its address is given. */
+    suspend fun makeFeedLink(onlyTakingPart: Boolean): MadeCalendarFeedLink
+
+    /** Narrows the member's link to their own events, or widens it again. */
+    suspend fun setFeedLink(onlyTakingPart: Boolean): CalendarFeedLink
+
+    /** Ends the member's link. */
+    suspend fun turnOffFeed()
 }
 
 /** The days one list of occurrences covers, cut in [timeZone]. */
@@ -83,12 +164,20 @@ object CalendarQueries {
     /** Every range's occurrences; [occurrences] names one. */
     const val OCCURRENCES = "$ROOT/occurrences"
 
-    /** Profile birthdays and Birthday events' lists, which the next Task adds; invalidated already by the events. */
+    /** Every range's upcoming birthdays; [birthdays] names one. */
     const val BIRTHDAYS = "$ROOT/birthdays"
 
     /** Every event's own key; [event] names one. */
     const val EVENT = "$ROOT/event"
     const val PARTICIPANTS = "$ROOT/participants"
+
+    /** Every event's own reminders; [myReminders] names one. An event's change can change its kind. */
+    const val MY_REMINDERS = "$ROOT/my-reminders"
+    const val REMINDER_SETTINGS = "$ROOT/reminder-settings"
+
+    /** Every event's comments; [comments] names one. */
+    const val COMMENTS = "$ROOT/comments"
+    const val FEED_LINK = "$ROOT/feed-link"
 
     fun occurrences(range: OccurrenceRange): String =
         "$OCCURRENCES/${range.from}/${range.to}/${range.timeZone}/${if (range.takingPart) "taking-part" else "all"}"
@@ -96,5 +185,25 @@ object CalendarQueries {
     fun event(
         eventId: String,
         occurrence: String?,
-    ): String = "$EVENT/$eventId/${occurrence ?: "-"}"
+    ): String = "$EVENT/$eventId/${occurrenceKey(occurrence)}"
+
+    fun birthdays(
+        from: LocalDate,
+        to: LocalDate,
+    ): String = "$BIRTHDAYS/$from/$to"
+
+    /** Every occurrence's of one event, as they share the event's own reminders. */
+    fun myReminders(eventId: String): String = "$MY_REMINDERS/$eventId"
+
+    fun myReminders(
+        eventId: String,
+        occurrence: String?,
+    ): String = "${myReminders(eventId)}/${occurrenceKey(occurrence)}"
+
+    fun comments(
+        eventId: String,
+        occurrence: String?,
+    ): String = "$COMMENTS/$eventId/${occurrenceKey(occurrence)}"
+
+    private fun occurrenceKey(occurrence: String?): String = occurrence ?: "-"
 }

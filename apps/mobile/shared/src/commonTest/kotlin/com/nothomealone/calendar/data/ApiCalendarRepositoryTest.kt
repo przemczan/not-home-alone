@@ -1,6 +1,7 @@
 package com.nothomealone.calendar.data
 
 import app.cash.turbine.test
+import com.nothomealone.comments.Comment
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.FieldChange
 import com.nothomealone.data.cache.LoadState
@@ -11,11 +12,14 @@ import io.ktor.http.HttpMethod
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class ApiCalendarRepositoryTest {
@@ -237,6 +241,182 @@ class ApiCalendarRepositoryTest {
                     request.method == HttpMethod.Get && request.url.encodedPath.endsWith("/e1")
                 },
             )
+        }
+
+    @Test
+    fun aMadeLinkIsCachedWithoutItsAddress() =
+        runTest {
+            val made = repository.makeFeedLink(onlyTakingPart = true)
+
+            assertEquals("https://home.example/api/v1/calendar/feed/abcdefghijkl_secret.ics", made.url)
+            assertEquals("webcal://home.example/api/v1/calendar/feed/abcdefghijkl_secret.ics", made.webcalUrl)
+            repository.feedLink.test {
+                val cached = assertIs<LoadState.Content<CalendarFeedLink?>>(awaitItem()).data
+                assertEquals(CalendarFeedLink(true, Instant.parse("2026-12-21T12:00:00Z"), lastFetchedAt = null), cached)
+                assertFalse("secret" in cached.toString())
+            }
+            // The link was put from the answer, not loaded again.
+            assertEquals(1, server.requests.size)
+        }
+
+    @Test
+    fun upcomingBirthdaysMapBothKinds() =
+        runTest {
+            repository.upcomingBirthdays(LocalDate(2026, 12, 21), LocalDate(2027, 1, 20)).test {
+                assertIs<LoadState.Loading>(awaitItem())
+                val birthdays = assertIs<LoadState.Content<List<UpcomingBirthday>>>(awaitItem()).data
+
+                assertEquals(
+                    listOf(
+                        UpcomingBirthday.Profile("m2", "Ola", LocalDate(2026, 12, 24), 12),
+                        UpcomingBirthday.Event("e7", "2026-12-26T00:00", "Grandma", LocalDate(2026, 12, 26), null),
+                    ),
+                    birthdays,
+                )
+            }
+            assertEquals("/api/v1/calendar/birthdays", server.lastRequest.url.encodedPath)
+            assertEquals("2026-12-21", server.lastRequest.url.parameters["from"])
+            assertEquals("2027-01-20", server.lastRequest.url.parameters["to"])
+        }
+
+    @Test
+    fun theReminderSettingsAreLoadedAndMapped() =
+        runTest {
+            repository.reminderSettings.test {
+                assertIs<LoadState.Loading>(awaitItem())
+                assertEquals(
+                    CalendarReminderSettings(ReminderChoice.Timed(30), ReminderChoice.Day(1, LocalTime(9, 0)), birthdays = null),
+                    assertIs<LoadState.Content<CalendarReminderSettings>>(awaitItem()).data,
+                )
+            }
+            assertEquals("/api/v1/calendar/reminder-settings", server.lastRequest.url.encodedPath)
+        }
+
+    @Test
+    fun savingTheReminderSettingsSendsThemAsTheyAre() =
+        runTest {
+            val settings = CalendarReminderSettings(ReminderChoice.Timed(15), ReminderChoice.Day(0, LocalTime(8, 5)), birthdays = null)
+
+            val saved = repository.setReminderSettings(settings)
+
+            assertEquals(HttpMethod.Put, server.lastRequest.method)
+            assertEquals("/api/v1/calendar/reminder-settings", server.lastRequest.url.encodedPath)
+            assertJson(
+                """{"timed":{"minutesBefore":15},"allDay":{"daysBefore":0,"time":"08:05"},"birthdays":null}""",
+                server.lastBody,
+            )
+            // The answer, not the request, is what comes back.
+            assertEquals(
+                CalendarReminderSettings(ReminderChoice.Timed(30), ReminderChoice.Day(1, LocalTime(9, 0)), birthdays = null),
+                saved,
+            )
+        }
+
+    @Test
+    fun myRemindersMapTheirKindSourceAndChoices() =
+        runTest {
+            repository.myReminders("e1", "2026-12-21T00:00").test {
+                assertIs<LoadState.Loading>(awaitItem())
+                val reminders = assertIs<LoadState.Content<MyEventReminders>>(awaitItem()).data
+
+                assertEquals(
+                    MyEventReminders(
+                        own = listOf(ReminderChoice.Day(2, LocalTime(8, 30))),
+                        kind = ReminderKind.AllDay,
+                        source = ReminderSource.Own,
+                        effective = listOf(ReminderChoice.Day(2, LocalTime(8, 30))),
+                    ),
+                    reminders,
+                )
+            }
+            assertEquals("/api/v1/calendar/events/e1/my-reminders", server.lastRequest.url.encodedPath)
+            assertEquals("2026-12-21T00:00", server.lastRequest.url.parameters["occurrence"])
+        }
+
+    @Test
+    fun settingMyRemindersSendsTheChoicesWithTheirTimes() =
+        runTest {
+            val choices = listOf(ReminderChoice.Day(7, LocalTime(9, 0)), ReminderChoice.Timed(10))
+
+            val saved = repository.setMyReminders("e1", "2026-12-21T00:00", choices)
+
+            assertEquals(HttpMethod.Put, server.lastRequest.method)
+            assertEquals("/api/v1/calendar/events/e1/my-reminders", server.lastRequest.url.encodedPath)
+            assertEquals("2026-12-21T00:00", server.lastRequest.url.parameters["occurrence"])
+            assertJson("""{"choices":[{"daysBefore":7,"time":"09:00"},{"minutesBefore":10}]}""", server.lastBody)
+            assertEquals(ReminderSource.Own, saved.source)
+        }
+
+    @Test
+    fun resettingMyRemindersMapsTheDefaultTheyFallBackTo() =
+        runTest {
+            server.myReminders =
+                """{"own":null,"kind":"timed","effective":{"source":"default","choices":[{"minutesBefore":30}]}}"""
+
+            val reset = repository.resetMyReminders("e1", "2026-12-21T18:00")
+
+            assertEquals(HttpMethod.Delete, server.lastRequest.method)
+            assertEquals("/api/v1/calendar/events/e1/my-reminders", server.lastRequest.url.encodedPath)
+            assertEquals("2026-12-21T18:00", server.lastRequest.url.parameters["occurrence"])
+            assertEquals(
+                MyEventReminders(null, ReminderKind.Timed, ReminderSource.Default, listOf(ReminderChoice.Timed(30))),
+                reset,
+            )
+        }
+
+    @Test
+    fun commentsAreListedAddedAndDeletedAtTheirOccurrence() =
+        runTest {
+            repository.comments("e1", "2026-12-21T18:00").test {
+                assertIs<LoadState.Loading>(awaitItem())
+                assertEquals("c1", assertIs<LoadState.Content<List<Comment>>>(awaitItem()).data.single().id)
+            }
+            assertEquals("/api/v1/calendar/events/e1/comments", server.lastRequest.url.encodedPath)
+            assertEquals("2026-12-21T18:00", server.lastRequest.url.parameters["occurrence"])
+
+            repository.addComment("e1", "2026-12-21T18:00", "Thanks")
+
+            assertEquals(HttpMethod.Post, server.lastRequest.method)
+            assertEquals("/api/v1/calendar/events/e1/comments", server.lastRequest.url.encodedPath)
+            assertEquals("2026-12-21T18:00", server.lastRequest.url.parameters["occurrence"])
+            assertJson("""{"body":"Thanks"}""", server.lastBody)
+
+            repository.deleteComment("e1", "2026-12-21T18:00", "c1")
+
+            assertEquals(HttpMethod.Delete, server.lastRequest.method)
+            assertEquals("/api/v1/calendar/events/e1/comments/c1", server.lastRequest.url.encodedPath)
+            assertEquals(
+                emptySet(),
+                server.lastRequest.url.parameters
+                    .names(),
+            )
+        }
+
+    @Test
+    fun anUnknownMentionStaysTheProblemTheCommentsScreenReads() =
+        runTest {
+            server.problem = problem("/problems/unknown-mention")
+
+            val refused = assertFailsWith<ApiProblemException> { repository.addComment("e1", null, "Hi <@gone>") }
+
+            assertEquals("/problems/unknown-mention", refused.problem.type)
+        }
+
+    @Test
+    fun turningTheFeedOffAndSettingItWhoItShowsSendTheirRoutes() =
+        runTest {
+            repository.turnOffFeed()
+
+            assertEquals(HttpMethod.Delete, server.lastRequest.method)
+            assertEquals("/api/v1/calendar/feed-link", server.lastRequest.url.encodedPath)
+            repository.feedLink.test { assertNull(assertIs<LoadState.Content<CalendarFeedLink?>>(awaitItem()).data) }
+
+            val link = repository.setFeedLink(onlyTakingPart = true)
+
+            assertEquals(HttpMethod.Patch, server.lastRequest.method)
+            assertEquals("/api/v1/calendar/feed-link", server.lastRequest.url.encodedPath)
+            assertJson("""{"onlyTakingPart":true}""", server.lastBody)
+            assertEquals(CalendarFeedLink(true, Instant.parse("2026-12-21T12:00:00Z"), lastFetchedAt = null), link)
         }
 
     private fun assertJson(

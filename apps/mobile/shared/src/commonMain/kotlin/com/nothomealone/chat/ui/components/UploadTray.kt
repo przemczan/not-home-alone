@@ -34,7 +34,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import com.composeunstyled.Text
-import com.nothomealone.chat.ui.IconTile
 import com.nothomealone.chat.upload.Upload
 import com.nothomealone.chat.upload.UploadFailure
 import com.nothomealone.chat.upload.UploadState
@@ -75,6 +74,7 @@ import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.IconButton
+import com.nothomealone.ui.components.IconTile
 import com.nothomealone.ui.components.ProgressBar
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaRadius

@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,13 +24,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nothomealone.calendar.data.CalendarEvent
+import com.nothomealone.calendar.CalendarEventCommentsRoute
+import com.nothomealone.calendar.CalendarFeedRoute
+import com.nothomealone.calendar.UpcomingBirthdaysRoute
 import com.nothomealone.calendar.ui.components.RangeBar
 import com.nothomealone.calendar.ui.components.TimeZoneBar
 import com.nothomealone.calendar.ui.components.rangeTitle
 import com.nothomealone.calendar.ui.event.EventFormRequest
-import com.nothomealone.calendar.ui.event.EventFormSheet
-import com.nothomealone.calendar.ui.event.EventSheet
+import com.nothomealone.calendar.ui.event.EventSheets
+import com.nothomealone.calendar.ui.event.rememberEventSheetsState
 import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.NewEventStart
 import com.nothomealone.calendar.view.ViewEvent
@@ -41,6 +43,8 @@ import com.nothomealone.calendar.view.wallClockIn
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.profile.ProfileRoute
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.calendar_birthdays_upcoming
+import com.nothomealone.resources.calendar_feed_open
 import com.nothomealone.resources.calendar_filter_members
 import com.nothomealone.resources.calendar_filter_mobile_filter_on
 import com.nothomealone.resources.calendar_load_failed
@@ -52,9 +56,10 @@ import com.nothomealone.resources.calendar_views_day
 import com.nothomealone.resources.calendar_views_list
 import com.nothomealone.resources.calendar_views_month
 import com.nothomealone.resources.calendar_views_week
+import com.nothomealone.resources.ic_cake
+import com.nothomealone.resources.ic_link
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_users
-import com.nothomealone.shell.OwnViewModelStore
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.TabRootTopBar
 import com.nothomealone.shoppinglist.ui.RefreshableLists
@@ -66,6 +71,8 @@ import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Dot
 import com.nothomealone.ui.components.ExtendedFab
 import com.nothomealone.ui.components.IconButton
+import com.nothomealone.ui.components.MenuItem
+import com.nothomealone.ui.components.OverflowMenu
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.theme.NhaSpacing
@@ -84,9 +91,10 @@ import kotlin.time.Instant
 /**
  * Designs 10.1 to 10.5, the calendar's tab root: [CalendarContent] wired to [viewModel], with the sheets it
  * opens. An event opens its sheet (10.6), whose Edit opens the form (10.7); a save opens the sheet again on
- * the event saved. A profile birthday opens the member's profile: the member's own, or their page. Given a
- * [linkedEvent], its sheet is open at first, and [onLinkedEventClosed] follows once it, or the form opened
- * from it, closed.
+ * the event saved, and its Comments push the occurrence's thread. A profile birthday opens the member's
+ * profile: the member's own, or their page. The top bar's overflow opens Upcoming birthdays and the phone
+ * calendar link. Given a [linkedEvent], its sheet is open at first, and [onLinkedEventClosed] follows once it,
+ * or the form opened from it, closed.
  */
 @Composable
 fun CalendarScreen(
@@ -97,13 +105,8 @@ fun CalendarScreen(
     clock: Clock = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var sheets by remember { mutableStateOf(CalendarSheets(opened = linkedEvent, fromLink = linkedEvent != null)) }
-    val closeLinked = {
-        if (sheets.fromLink) {
-            sheets = sheets.copy(fromLink = false)
-            onLinkedEventClosed()
-        }
-    }
+    val sheets = rememberEventSheetsState(opened = linkedEvent)
+    var fromLink by rememberSaveable { mutableStateOf(linkedEvent != null) }
     CalendarContent(
         uiState = uiState,
         now = clock.now(),
@@ -121,61 +124,36 @@ fun CalendarScreen(
                 onFamilyTimeChange = viewModel::onFamilyTimeChange,
                 onOpenItem = { event ->
                     when (val target = event.target) {
-                        is ViewTarget.Event -> {
-                            sheets = sheets.copy(opened = target)
-                        }
-
-                        is ViewTarget.Profile -> {
-                            if (target.memberId == uiState.permissions.memberId) {
-                                navigator.push(ProfileRoute)
-                            } else {
-                                navigator.openLink("/members/${target.memberId}")
-                            }
-                        }
+                        is ViewTarget.Event -> sheets.open(target)
+                        is ViewTarget.Profile -> openMemberProfile(navigator, target.memberId, uiState.permissions.memberId)
                     }
                 },
-                onNewEvent = { start -> sheets = sheets.copy(form = EventFormRequest.New(start)) },
+                onNewEvent = { start -> sheets.startForm(EventFormRequest.New(start)) },
+                onUpcomingBirthdays = { navigator.push(UpcomingBirthdaysRoute) },
+                onPhoneCalendar = { navigator.push(CalendarFeedRoute) },
             ),
     )
-    // Each sheet's view models go with it, so opening one again starts afresh.
-    sheets.opened?.let { opened ->
-        key(opened) {
-            OwnViewModelStore {
-                EventSheet(
-                    eventId = opened.eventId,
-                    occurrence = opened.occurrence,
-                    shownZone = uiState.zone.shown,
-                    onDismiss = {
-                        sheets = sheets.copy(opened = null)
-                        closeLinked()
-                    },
-                    onEdit = { event -> sheets = sheets.copy(opened = null, form = EventFormRequest.Edit(event)) },
-                )
+    EventSheets(
+        state = sheets,
+        shownZone = uiState.zone.shown,
+        onOpenComments = { navigator.push(CalendarEventCommentsRoute(it.eventId, it.occurrence)) },
+        onAllClosed = {
+            if (fromLink) {
+                fromLink = false
+                onLinkedEventClosed()
             }
-        }
-    }
-    sheets.form?.let { request ->
-        key(request) {
-            OwnViewModelStore {
-                EventFormSheet(
-                    request = request,
-                    onDismiss = {
-                        sheets = sheets.copy(form = null)
-                        if (sheets.opened == null) closeLinked()
-                    },
-                    onSaved = { event: CalendarEvent -> sheets = sheets.copy(opened = ViewTarget.Event(event.id, event.occurrence)) },
-                )
-            }
-        }
-    }
+        },
+    )
 }
 
-/** The sheets open over the calendar: an event's, the form's, and whether they began at a link. */
-private data class CalendarSheets(
-    val opened: ViewTarget.Event? = null,
-    val form: EventFormRequest? = null,
-    val fromLink: Boolean = false,
-)
+/** A profile birthday's member: the signed-in member's own profile, or another member's page. */
+internal fun openMemberProfile(
+    navigator: ShellNavigator,
+    memberId: String,
+    signedInId: String?,
+) {
+    if (memberId == signedInId) navigator.push(ProfileRoute) else navigator.openLink("/members/$memberId")
+}
 
 /** What the calendar's controls do: the screen wires them to the view model; tests pass those they follow. */
 internal class CalendarActions(
@@ -194,6 +172,10 @@ internal class CalendarActions(
     val onOpenItem: (ViewEvent) -> Unit = {},
     /** New event, from the button or an empty hour, with where it starts; null at the next whole hour. */
     val onNewEvent: (NewEventStart?) -> Unit = {},
+    /** "Upcoming birthdays", from the top bar's overflow. */
+    val onUpcomingBirthdays: () -> Unit = {},
+    /** "Phone calendar", from the top bar's overflow. */
+    val onPhoneCalendar: () -> Unit = {},
 )
 
 /**
@@ -219,7 +201,10 @@ internal fun CalendarContent(
         Column(modifier = Modifier.fillMaxSize()) {
             TabRootTopBar(
                 title = stringResource(Res.string.calendar_name),
-                actions = { PeopleAction(filterOn = uiState.filterOn, onClick = { scope.launch { filterSheet.show() } }) },
+                actions = {
+                    PeopleAction(filterOn = uiState.filterOn, onClick = { scope.launch { filterSheet.show() } })
+                    CalendarOverflow(onUpcomingBirthdays = actions.onUpcomingBirthdays, onPhoneCalendar = actions.onPhoneCalendar)
+                },
             )
             ViewSwitch(view = uiState.view, onViewChange = actions.onViewChange)
             TimeZoneBar(zone = uiState.zone, onFamilyTimeChange = actions.onFamilyTimeChange)
@@ -301,6 +286,29 @@ private fun PeopleAction(
                         .testTag("calendar-filter-dot"),
             )
         }
+    }
+}
+
+/** The top bar's overflow: "Upcoming birthdays" and "Phone calendar". */
+@Composable
+private fun CalendarOverflow(
+    onUpcomingBirthdays: () -> Unit,
+    onPhoneCalendar: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    OverflowMenu(expanded = expanded, onExpandedChange = { expanded = it }, modifier = Modifier.testTag("calendar-overflow")) {
+        MenuItem(
+            text = stringResource(Res.string.calendar_birthdays_upcoming),
+            icon = Res.drawable.ic_cake,
+            onClick = onUpcomingBirthdays,
+            modifier = Modifier.testTag("calendar-upcoming-birthdays"),
+        )
+        MenuItem(
+            text = stringResource(Res.string.calendar_feed_open),
+            icon = Res.drawable.ic_link,
+            onClick = onPhoneCalendar,
+            modifier = Modifier.testTag("calendar-phone-calendar"),
+        )
     }
 }
 

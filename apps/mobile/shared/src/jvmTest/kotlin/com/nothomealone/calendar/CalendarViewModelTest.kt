@@ -1,6 +1,7 @@
 package com.nothomealone.calendar
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
 import com.nothomealone.auth.Family
 import com.nothomealone.auth.ServerAddress
 import com.nothomealone.auth.SessionState
@@ -15,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -40,12 +42,11 @@ import kotlin.test.assertTrue
 class CalendarViewModelTest {
     private val directory = Files.createTempDirectory("calendar-view-model-test")
     private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val preferences =
-        DevicePreferences(
-            PreferenceDataStoreFactory.createWithPath(scope = storeScope) {
-                directory.resolve("device_preferences.preferences_pb").toOkioPath()
-            },
-        )
+    private val store =
+        PreferenceDataStoreFactory.createWithPath(scope = storeScope) {
+            directory.resolve("device_preferences.preferences_pb").toOkioPath()
+        }
+    private val preferences = DevicePreferences(store)
     private val repository = FakeCalendarRepository(CalendarStates.items)
 
     @BeforeTest
@@ -55,6 +56,9 @@ class CalendarViewModelTest {
 
     @AfterTest
     fun reset() {
+        // DataStore runs its writes in order, so this empty one returns once every write a test queued is on disk;
+        // deleting the folder under one still running fails it on the Main dispatcher, inside the next test.
+        runBlocking { store.edit { } }
         Dispatchers.resetMain()
         storeScope.cancel()
         directory.toFile().deleteRecursively()
@@ -75,6 +79,13 @@ class CalendarViewModelTest {
 
     private fun CalendarViewModel.awaitState(test: (CalendarUiState) -> Boolean): CalendarUiState =
         runBlocking { withTimeout(5_000) { uiState.first(test) } }
+
+    private fun awaitRangeAskedFrom(from: LocalDate) =
+        runBlocking {
+            withTimeout(5_000) {
+                while (repository.ranges.lastOrNull()?.from != from) delay(10)
+            }
+        }
 
     @Test
     fun theViewTheDayAndTheFilterAreKeptOnThePhone() {
@@ -140,7 +151,8 @@ class CalendarViewModelTest {
         val next = viewModel.awaitState { it.date == LocalDate(2027, 1, 21) }
 
         assertIs<LoadState.Content<*>>(next.events)
-        assertEquals(LocalDate(2026, 12, 28), repository.ranges.last().from)
+        // The state shows the new day just before the next range is asked for.
+        awaitRangeAskedFrom(LocalDate(2026, 12, 28))
     }
 
     @Test
