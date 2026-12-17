@@ -32,7 +32,6 @@ val placeholderModules: Module =
     module {
         single { CalendarComingSoon } bind ModuleEntry::class
         single { TasksComingSoon } bind ModuleEntry::class
-        single { NotesComingSoon } bind ModuleEntry::class
     }
 
 /**

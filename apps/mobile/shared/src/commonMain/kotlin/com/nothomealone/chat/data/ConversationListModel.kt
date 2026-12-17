@@ -1,5 +1,8 @@
 package com.nothomealone.chat.data
 
+import com.nothomealone.members.Member
+import com.nothomealone.members.MemberState
+
 // The conversation list on the phone (design 7.1), after the web's conversation-list-model.ts: one list,
 // not the web's Rooms and People, as the phone has no room beside the conversation for two.
 
@@ -25,7 +28,7 @@ data class RowPreview(
 data class ConversationRow(
     val conversation: Conversation,
     /** The other member of a direct message; null for a room, or for someone no longer known. */
-    val partner: ChatMember?,
+    val partner: Member?,
     /** Null while nobody has written yet. */
     val preview: RowPreview?,
 )
@@ -36,7 +39,7 @@ data class ConversationRow(
  */
 fun conversationRowsOf(
     conversations: List<Conversation>,
-    members: List<ChatMember>,
+    members: List<Member>,
     viewerId: String?,
     unknownName: String,
 ): List<ConversationRow> {
@@ -79,9 +82,9 @@ fun findDirectMessage(
 
 /** The members the viewer may add to a conversation or write to: every active one but them, by name. */
 fun otherMembers(
-    members: List<ChatMember>,
+    members: List<Member>,
     viewerId: String?,
-): List<ChatMember> = members.filter { it.state == ChatMemberState.Active && it.id != viewerId }.sortedBy { it.displayName.lowercase() }
+): List<Member> = members.filter { it.state == MemberState.Active && it.id != viewerId }.sortedBy { it.displayName.lowercase() }
 
 /**
  * Whom the viewer may mention in [conversation]: those who see it, active and not the viewer. Everyone in
@@ -89,9 +92,9 @@ fun otherMembers(
  */
 fun mentionCandidates(
     conversation: Conversation,
-    members: List<ChatMember>,
+    members: List<Member>,
     viewerId: String?,
-): List<ChatMember> {
+): List<Member> {
     val others = otherMembers(members, viewerId)
     return when (conversation.kind) {
         ConversationKind.General, ConversationKind.FamilyRoom -> others

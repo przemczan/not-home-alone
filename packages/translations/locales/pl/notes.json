@@ -17,7 +17,21 @@
     "retry": "Spróbuj ponownie",
     "edited": {
       "yesterday": "Wczoraj"
-    }
+    },
+    "otherNotes": "Pozostałe notatki",
+    "search": "Szukaj notatek",
+    "closeSearch": "Zamknij wyszukiwanie",
+    "noMatches": "Żadna notatka nie pasuje do wyszukiwania.",
+    "savedAt": "{{name}}, {{time}}",
+    "emptyViewOnly": "Nie ma jeszcze notatek do przejrzenia.",
+    "offline": "Jesteś offline. Notatki można edytować po powrocie do sieci."
+  },
+  "actions": {
+    "copyLink": "Kopiuj link",
+    "linkCopied": "Skopiowano link",
+    "pinned": "Przypięto: {{title}}.",
+    "unpinned": "Odpięto: {{title}}.",
+    "moved": "Przeniesiono {{title}} do: {{folder}}."
   },
   "newNote": {
     "title": "Nowa notatka",

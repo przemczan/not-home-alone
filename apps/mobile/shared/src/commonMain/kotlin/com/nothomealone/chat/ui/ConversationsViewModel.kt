@@ -2,10 +2,10 @@ package com.nothomealone.chat.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -118,7 +118,7 @@ class ConversationsViewModel(
 data class ConversationsUiState(
     val conversations: LoadState<List<Conversation>> = LoadState.Loading,
     /** Every member of the family, removed ones too; empty until loaded. */
-    val members: List<ChatMember> = emptyList(),
+    val members: List<Member> = emptyList(),
     val viewerId: String? = null,
     /** The member may start conversations: New conversation shows. */
     val mayStart: Boolean = false,

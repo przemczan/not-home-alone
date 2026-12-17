@@ -17,7 +17,21 @@
     "retry": "Try again",
     "edited": {
       "yesterday": "Yesterday"
-    }
+    },
+    "otherNotes": "Other notes",
+    "search": "Search notes",
+    "closeSearch": "Close search",
+    "noMatches": "No notes match your search.",
+    "savedAt": "{{name}}, {{time}}",
+    "emptyViewOnly": "There are no notes to see yet.",
+    "offline": "You're offline. Notes can be edited when you're back online."
+  },
+  "actions": {
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "pinned": "{{title}} pinned.",
+    "unpinned": "{{title}} unpinned.",
+    "moved": "{{title}} moved to {{folder}}."
   },
   "newNote": {
     "title": "New note",

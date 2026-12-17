@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.Text
-import com.nothomealone.chat.data.ChatMember
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_members_none_to_add
 import com.nothomealone.shell.memberColor
@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun MemberPicker(
     label: String,
-    members: List<ChatMember>,
+    members: List<Member>,
     picked: List<String>,
     onChange: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
@@ -58,9 +58,9 @@ internal fun MemberPicker(
 /** A row per member with their avatar, for picking one: a tap calls [onPick]; with nobody to pick, [noneText]. */
 @Composable
 internal fun MemberChoiceList(
-    members: List<ChatMember>,
+    members: List<Member>,
     noneText: String,
-    onPick: (ChatMember) -> Unit,
+    onPick: (Member) -> Unit,
 ) {
     if (members.isEmpty()) {
         Text(

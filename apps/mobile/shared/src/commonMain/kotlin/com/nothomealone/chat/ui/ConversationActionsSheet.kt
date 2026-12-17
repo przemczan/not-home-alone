@@ -23,10 +23,10 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationCan
 import com.nothomealone.chat.data.ConversationRow
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_actions_delete
 import com.nothomealone.resources.chat_actions_leave
@@ -135,7 +135,7 @@ internal fun hasConversationActions(can: ConversationCan): Boolean = can.rename 
 @Composable
 internal fun ConversationActionsLayer(
     state: ConversationActionsState,
-    others: List<ChatMember>,
+    others: List<Member>,
     actions: ConversationActions,
 ) {
     val row = state.row

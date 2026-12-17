@@ -1,6 +1,5 @@
 package com.nothomealone.chat
 
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationKind
@@ -14,6 +13,7 @@ import com.nothomealone.chat.data.Reaction
 import com.nothomealone.chat.data.ReadPosition
 import com.nothomealone.chat.data.ReplyQuote
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -29,12 +29,12 @@ import kotlin.time.Instant
  */
 class FakeChatRepository(
     conversations: List<Conversation> = ChatStates.conversations,
-    members: List<ChatMember> = ChatStates.members,
+    members: List<Member> = ChatStates.members,
     viewerId: String? = ChatStates.ANNA,
     var now: Instant = ChatStates.NOW,
 ) : ChatRepository {
     val conversationsState = MutableStateFlow<LoadState<List<Conversation>>>(LoadState.Content(conversations, LOADED_AT))
-    val membersState = MutableStateFlow<LoadState<List<ChatMember>>>(LoadState.Content(members, LOADED_AT))
+    val membersState = MutableStateFlow<LoadState<List<Member>>>(LoadState.Content(members, LOADED_AT))
     val viewerIdState = MutableStateFlow(viewerId)
     val unreadCountState = MutableStateFlow(conversations.sumOf { it.unreadCount })
     val calls = mutableListOf<String>()
@@ -71,7 +71,7 @@ class FakeChatRepository(
         }
 
     override val conversations: Flow<LoadState<List<Conversation>>> = conversationsState
-    override val members: Flow<LoadState<List<ChatMember>>> = membersState
+    override val members: Flow<LoadState<List<Member>>> = membersState
     override val viewerId: Flow<String?> = viewerIdState
     override val unreadCount: Flow<Int> = unreadCountState
 

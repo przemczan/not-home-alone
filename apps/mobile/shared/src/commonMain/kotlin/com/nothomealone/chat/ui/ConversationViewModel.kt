@@ -3,7 +3,6 @@ package com.nothomealone.chat.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.chat.data.ChatDrafts
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.Conversation
@@ -26,6 +25,7 @@ import com.nothomealone.chat.upload.Upload
 import com.nothomealone.chat.upload.UploadQueue
 import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -450,7 +450,7 @@ class ConversationViewModel(
     }
 
     private data class People(
-        val members: List<ChatMember>,
+        val members: List<Member>,
         val viewerId: String?,
         val typing: List<String>,
     )
@@ -481,7 +481,7 @@ data class ConversationUiState(
     val pins: List<Pin> = emptyList(),
     val readPositions: List<ReadPosition> = emptyList(),
     /** Every member of the family, removed ones too; empty until loaded. */
-    val members: List<ChatMember> = emptyList(),
+    val members: List<Member> = emptyList(),
     val viewerId: String? = null,
     /** Who is typing, in the order they started, never the viewer. */
     val typing: List<String> = emptyList(),

@@ -160,16 +160,3 @@ data class MarkedRead(
     val lastReadMessageId: String,
     val unreadCount: Int,
 )
-
-/** A member of the family as chat names and draws them. */
-data class ChatMember(
-    val id: String,
-    val displayName: String,
-    /** Their colour's name, such as `teal`, on their avatar. */
-    val colour: String,
-    /** Where their photo loads from, a whole URL; null shows their initials. */
-    val avatarUrl: String?,
-    val state: ChatMemberState,
-)
-
-enum class ChatMemberState { Active, SetupPending, Disabled, Removed }

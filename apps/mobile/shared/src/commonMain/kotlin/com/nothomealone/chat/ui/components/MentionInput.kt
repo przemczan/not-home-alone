@@ -68,10 +68,10 @@ import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.MentionQuery
 import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.data.mentionMatches
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_mentions_list_label
 import com.nothomealone.shell.memberColor
@@ -112,7 +112,7 @@ private const val MAX_LINES = 6
 fun MentionInput(
     value: MentionValue,
     onValueChange: (MentionValue) -> Unit,
-    candidates: List<ChatMember>,
+    candidates: List<Member>,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     contentDescription: String? = null,
@@ -140,7 +140,7 @@ fun MentionInput(
         if (edited != value) onValueChange(edited)
     }
 
-    fun pick(member: ChatMember) {
+    fun pick(member: Member) {
         val typed = query ?: return
         val (next, cursor) = value.withMention(typed, member.id, member.displayName)
         field = TextFieldValue(next.text, TextRange(cursor))
@@ -247,11 +247,11 @@ private fun mentionStyles(
 /** The members that match, in a raised panel just above the field and as wide as it, keeping its focus. */
 @Composable
 private fun MentionList(
-    matches: List<ChatMember>,
+    matches: List<Member>,
     query: MentionQuery,
     highlighted: Int,
     widthPx: Int,
-    onPick: (ChatMember) -> Unit,
+    onPick: (Member) -> Unit,
 ) {
     val label = stringResource(Res.string.chat_mentions_list_label)
     val shape = RoundedCornerShape(NhaRadius.lg)
@@ -296,7 +296,7 @@ private object AboveAnchor : PopupPositionProvider {
 /** A member's row: their avatar and name, the letters typed in bold; the highlighted one shaded. */
 @Composable
 private fun MentionRow(
-    member: ChatMember,
+    member: Member,
     typed: String,
     highlighted: Boolean,
     onClick: () -> Unit,

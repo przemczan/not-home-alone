@@ -26,11 +26,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.ConversationKind
 import com.nothomealone.chat.data.ConversationRow
 import com.nothomealone.chat.data.RowPreview
 import com.nothomealone.chat.data.UNREAD_SHOWN_MAX
+import com.nothomealone.members.Member
 import com.nothomealone.notifications.shortWeekday
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_actions_menu
@@ -188,7 +188,7 @@ private fun previewText(preview: RowPreview?): String {
 @Composable
 internal fun ConversationIcon(
     kind: ConversationKind,
-    partner: ChatMember?,
+    partner: Member?,
 ) {
     when {
         kind == ConversationKind.Direct && partner != null -> {

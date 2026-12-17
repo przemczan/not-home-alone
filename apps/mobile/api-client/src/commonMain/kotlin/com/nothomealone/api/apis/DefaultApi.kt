@@ -169,7 +169,6 @@ import com.nothomealone.api.models.ListModules200Response
 import com.nothomealone.api.models.ListNoteFolders200Response
 import com.nothomealone.api.models.ListNoteVersions200Response
 import com.nothomealone.api.models.ListNotes200Response
-import com.nothomealone.api.models.ListNotesFolderParameter
 import com.nothomealone.api.models.ListNotifications200Response
 import com.nothomealone.api.models.ListOwnSessions200Response
 import com.nothomealone.api.models.ListOwnSignIns200Response
@@ -5272,7 +5271,7 @@ open class DefaultApi : ApiClient {
      * @return ListNotes200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun listNotes(folder: ListNotesFolderParameter? = null, archived: ArchivedListNotes? = ArchivedListNotes.`false`): HttpResponse<ListNotes200Response> {
+    open suspend fun listNotes(folder: kotlin.String? = null, archived: ArchivedListNotes? = ArchivedListNotes.`false`): HttpResponse<ListNotes200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 

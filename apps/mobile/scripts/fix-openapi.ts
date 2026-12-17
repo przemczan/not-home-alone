@@ -1,8 +1,9 @@
 /**
  * Fixes a copy of the server's OpenAPI document so the Kotlin client generator's output compiles
  * and decodes (docs/mobile-app/decisions/0004-generated-api-client.md): it drops
- * `additionalProperties: {}` from schemas that have `properties`, and turns number enums into
- * plain integers, dropping their `default`.
+ * `additionalProperties: {}` from schemas that have `properties`, turns number enums into
+ * plain integers, dropping their `default`, and turns a parameter's union of strings into one
+ * string, as the generator wraps the union in a class that a query string can't hold.
  *
  * Usage: node apps/mobile/scripts/fix-openapi.ts <input> <output>
  */
@@ -18,6 +19,7 @@ export interface FixCounts {
   readonly additionalProperties: number;
   readonly defaults: number;
   readonly integerEnums: number;
+  readonly stringUnions: number;
 }
 
 function isObject(value: JsonValue): value is JsonObject {
@@ -36,8 +38,35 @@ function numberEnum(schema: JsonObject): number[] | null {
   return numbers.length === values.length ? numbers : null;
 }
 
+/** Whether the schema is a union (`anyOf` or `oneOf`) whose every option is a string. */
+function isStringUnion(schema: JsonObject): boolean {
+  const options = schema["anyOf"] ?? schema["oneOf"];
+  return (
+    Array.isArray(options) &&
+    options.length > 0 &&
+    options.every((option) => isObject(option) && option["type"] === "string")
+  );
+}
+
+/**
+ * Turns a parameter's union of strings, such as a folder's id or `none`, into one string: the
+ * generator sends a union's wrapper class by its `toString()`, never by the string it holds.
+ */
+function fixParameter(node: JsonObject, counts: { -readonly [K in keyof FixCounts]: number }) {
+  const schema = node["schema"];
+  if (typeof node["in"] !== "string" || schema === undefined || !isObject(schema)) return;
+  if (!isStringUnion(schema)) return;
+  const description = schema["description"];
+  node["schema"] = {
+    type: "string",
+    ...(typeof description === "string" ? { description } : {}),
+  };
+  counts.stringUnions++;
+}
+
 /** Fixes one schema-like object in place, without looking at its children. */
 function fixNode(node: JsonObject, counts: { -readonly [K in keyof FixCounts]: number }): void {
+  fixParameter(node, counts);
   if (isObject(node["properties"] ?? null) && isEmptyObject(node["additionalProperties"])) {
     delete node["additionalProperties"];
     counts.additionalProperties++;
@@ -66,7 +95,7 @@ function fixValue(value: JsonValue, counts: Parameters<typeof fixNode>[1]): Json
 
 /** A fixed deep copy of the document, with how many of each fix it took. */
 export function fixOpenApiCounted(document: unknown): { document: unknown; counts: FixCounts } {
-  const counts = { additionalProperties: 0, defaults: 0, integerEnums: 0 };
+  const counts = { additionalProperties: 0, defaults: 0, integerEnums: 0, stringUnions: 0 };
   // A JSON round trip is the deep copy, and what the walk may assume: nothing but JSON values.
   const copy: JsonValue = JSON.parse(JSON.stringify(document));
   return { document: fixValue(copy, counts), counts };
@@ -87,7 +116,7 @@ function main(): void {
   mkdirSync(path.dirname(path.resolve(output)), { recursive: true });
   writeFileSync(output, `${JSON.stringify(document, null, 2)}\n`);
   console.log(
-    `Fixed ${counts.additionalProperties} additionalProperties, ${counts.defaults} defaults, ${counts.integerEnums} integer enums.`,
+    `Fixed ${counts.additionalProperties} additionalProperties, ${counts.defaults} defaults, ${counts.integerEnums} integer enums, ${counts.stringUnions} string unions.`,
   );
 }
 

@@ -15,7 +15,6 @@ import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerReply
 import com.nothomealone.api.models.ListChatPins200ResponsePinsInner
 import com.nothomealone.api.models.ListChatPins200ResponsePinsInnerMessage
 import com.nothomealone.api.models.ListChatReadPositions200ResponseReadPositionsInner
-import com.nothomealone.api.models.ListMembers200ResponseMembersInner
 import com.nothomealone.api.models.OpenChatDirectMessage200Response
 import com.nothomealone.api.models.PostChatMessage201Response
 import com.nothomealone.api.models.PostChatMessage201ResponseFilesInner
@@ -236,24 +235,6 @@ private fun ListChatPins200ResponsePinsInnerMessage.toMessage(origin: String): M
     )
 
 internal fun ListChatReadPositions200ResponseReadPositionsInner.toReadPosition(): ReadPosition = ReadPosition(memberId, messageId, readAt)
-
-/** A member as chat draws them; [origin] makes their photo's path a whole URL. */
-internal fun ListMembers200ResponseMembersInner.toChatMember(origin: String): ChatMember? =
-    id?.let { memberId ->
-        ChatMember(
-            id = memberId,
-            displayName = displayName,
-            colour = colour.value,
-            avatarUrl = avatarUrl?.let { origin + it },
-            state =
-                when (state) {
-                    ListMembers200ResponseMembersInner.State.active -> ChatMemberState.Active
-                    ListMembers200ResponseMembersInner.State.setupMinusPending -> ChatMemberState.SetupPending
-                    ListMembers200ResponseMembersInner.State.disabled -> ChatMemberState.Disabled
-                    ListMembers200ResponseMembersInner.State.removed -> ChatMemberState.Removed
-                },
-        )
-    }
 
 private fun ListChatMessages200ResponseMessagesInnerReplyTo.toReplyQuote(): ReplyQuote =
     ReplyQuote(messageId, authorId, text, fileCount, firstFileName, deleted)

@@ -132,6 +132,7 @@ val chatModule: Module =
                 signedInApi = get(),
                 session = get<AuthRepository>().session,
                 typingThrottle = get(),
+                membersRepository = get(),
             )
         }
         viewModel {

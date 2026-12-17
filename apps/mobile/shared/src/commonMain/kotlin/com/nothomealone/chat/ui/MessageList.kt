@@ -31,11 +31,11 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.Text
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageFile
 import com.nothomealone.chat.ui.components.MessageAttachments
 import com.nothomealone.chat.ui.components.MessageBubble
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_messages_load_older
 import com.nothomealone.resources.chat_messages_new_messages
@@ -52,7 +52,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Who the list names and draws: the members by id, the viewer, and [nameOf] for any id. */
 internal class MessagePeople(
-    val byId: Map<String, ChatMember>,
+    val byId: Map<String, Member>,
     val viewerId: String?,
     val nameOf: (memberId: String) -> String,
 )

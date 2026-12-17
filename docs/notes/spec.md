@@ -199,6 +199,24 @@ the departures in bold ([0005](decisions/0005-edit-and-delete.md)):
   folders, pins and archive.)
 - Deleting a note is final; there is no bin.
 
+## On the phone
+
+The mobile app's notes behave as the web's, with the same rules and
+permissions ([mobile-app design 8](../mobile-app/design/mobile-app.html)).
+
+- **Notes** opens from More. A strip of the member's folders with their counts,
+  then No folder and Archive, sits above the pinned notes and the other notes.
+  Each folder, No folder and Archive opens on its own screen.
+- **A note's actions** open from a long-press on its card or the open note's
+  menu, as one sheet: pin, move to a folder, archive, colour, share, copy link
+  and delete, each shown as the member's permissions allow. Pin, move and
+  archive offer Undo on a snackbar.
+- **Search** filters the notes already loaded, on the phone; the server has no
+  notes search.
+- **Online only:** there is no copy on the phone. Offline, the notes shown stay
+  readable and every change is off with a snackbar saying why.
+- Until the editor lands, an open note shows its title and plain text.
+
 ## Later
 
 - Photo notes, voice notes and drawings

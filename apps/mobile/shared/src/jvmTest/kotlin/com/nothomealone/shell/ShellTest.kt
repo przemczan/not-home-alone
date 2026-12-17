@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -327,6 +328,22 @@ class ShellTest {
             waitFor(heading("Test tasks"))
             onNode(tab("More")).assertIsSelected()
             onNode(tab("Today")).assertIsNotSelected()
+        }
+
+    @Test
+    fun notesInMoreOpensTheNotesModuleNotAPlaceholder() =
+        runComposeUiTest {
+            openTheShell()
+            waitFor(tab("More"))
+            clickOnUiThread(tab("More"))
+            waitFor(button("Notes"))
+
+            clickOnUiThread(button("Notes"))
+
+            waitFor(hasTestTag("notes-search"))
+            onNode(heading("Notes")).assertIsDisplayed()
+            onNode(tab("More")).assertIsSelected()
+            waitUntil(timeoutMillis = 5_000) { requested.any { it.startsWith("/api/v1/notes/") } }
         }
 
     @Test

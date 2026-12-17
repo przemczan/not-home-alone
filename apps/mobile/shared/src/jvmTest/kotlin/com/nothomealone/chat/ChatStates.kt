@@ -2,8 +2,6 @@ package com.nothomealone.chat
 
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SignedInMember
-import com.nothomealone.chat.data.ChatMember
-import com.nothomealone.chat.data.ChatMemberState
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationCan
 import com.nothomealone.chat.data.ConversationKind
@@ -21,6 +19,8 @@ import com.nothomealone.chat.data.ReplyQuote
 import com.nothomealone.chat.data.mentionToken
 import com.nothomealone.chat.ui.ConversationsUiState
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
+import com.nothomealone.members.MemberState
 import com.nothomealone.shell.ShellChrome
 import kotlin.time.Instant
 
@@ -53,8 +53,8 @@ object ChatStates {
         id: String,
         name: String,
         colour: String,
-        state: ChatMemberState = ChatMemberState.Active,
-    ) = ChatMember(id = id, displayName = name, colour = colour, avatarUrl = null, state = state)
+        state: MemberState = MemberState.Active,
+    ) = Member(id = id, displayName = name, colour = colour, avatarUrl = null, state = state)
 
     val members =
         listOf(
@@ -62,7 +62,7 @@ object ChatStates {
             member(TOMEK, "Tomek", "orange"),
             member(OLA, "Ola", "pink"),
             member(JAN, "Jan", "green"),
-            member(GRANDMA, "Grandma", "violet", ChatMemberState.Removed),
+            member(GRANDMA, "Grandma", "violet", MemberState.Removed),
         )
 
     /** What a member may do: [all] for the room's maker, [postOnly] for General and a direct message. */
@@ -268,7 +268,7 @@ object ChatStates {
 
     fun listState(
         conversations: List<Conversation> = this.conversations,
-        members: List<ChatMember> = this.members,
+        members: List<Member> = this.members,
         mayStart: Boolean = true,
     ) = ConversationsUiState(
         conversations = LoadState.Content(conversations, LOADED_AT),

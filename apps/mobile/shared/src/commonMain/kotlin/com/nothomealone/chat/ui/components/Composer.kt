@@ -15,12 +15,12 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.plainMessageText
 import com.nothomealone.chat.upload.Upload
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_composer_attach
 import com.nothomealone.resources.chat_composer_cancel_edit
@@ -59,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 fun Composer(
     draft: ComposerDraft,
     conversationName: String,
-    candidates: List<ChatMember>,
+    candidates: List<Member>,
     nameOf: (memberId: String) -> String,
     onValueChange: (MentionValue) -> Unit,
     onSend: () -> Unit,
@@ -130,7 +130,7 @@ fun Composer(
 private fun ComposerRow(
     value: MentionValue,
     conversationName: String,
-    candidates: List<ChatMember>,
+    candidates: List<Member>,
     onValueChange: (MentionValue) -> Unit,
     onSend: () -> Unit,
     sendEnabled: Boolean,

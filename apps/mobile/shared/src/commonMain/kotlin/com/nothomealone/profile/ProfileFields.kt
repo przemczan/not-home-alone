@@ -245,7 +245,7 @@ internal fun ColourField(
 
 /** `.acct-sw`: a 36 dp circle in the colour in a 48 dp target; chosen, a ring around it and a tick. */
 @Composable
-private fun ColourSwatch(
+internal fun ColourSwatch(
     name: String,
     label: String,
     selected: Boolean,

@@ -13,7 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.composeunstyled.Text
-import com.nothomealone.chat.data.ChatMember
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_kind_direct
 import com.nothomealone.resources.chat_list_new_conversation
@@ -91,7 +91,7 @@ internal fun rememberNewConversationState(): NewConversationState {
 @Composable
 internal fun NewConversationLayer(
     state: NewConversationState,
-    others: List<ChatMember>,
+    others: List<Member>,
     actions: NewConversationActions,
 ) {
     BottomSheet(state = state.choiceSheet, onDismiss = {}, title = stringResource(Res.string.chat_list_new_conversation)) {
@@ -152,7 +152,7 @@ private fun NewRoomSheet(
 @Composable
 private fun NewPrivateRoomSheet(
     state: BottomSheetState,
-    others: List<ChatMember>,
+    others: List<Member>,
     onCreate: (String, List<String>) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -201,7 +201,7 @@ private fun NewPrivateRoomSheet(
 @Composable
 private fun DirectMessageSheet(
     state: BottomSheetState,
-    others: List<ChatMember>,
+    others: List<Member>,
     onPick: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()

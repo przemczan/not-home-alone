@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -46,7 +47,8 @@ import org.jetbrains.compose.resources.stringResource
  * content that needs it. [raised] adds a shadow. With [onClick] the whole card is one button that
  * shades while pressed, on Unstyled Button, and at least the 48 × 48 dp touch target. With [onLongClick]
  * too, a long-press does that instead, on Foundation's combined clickable, which screen readers offer as
- * the card's long-press action named [onLongClickLabel].
+ * the card's long-press action named [onLongClickLabel]. A [tint], such as a note's colour, replaces the
+ * card colour and drops the border.
  */
 @Composable
 fun Card(
@@ -55,11 +57,14 @@ fun Card(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
+    tint: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = NhaTheme.colors
     val shape = RoundedCornerShape(NhaRadius.lg)
     val shadows = if (raised) NhaTheme.shadows.sm else emptyList()
+    val background = tint ?: colors.card
+    val border = if (tint == null) colors.border else Color.Transparent
     val surface =
         modifier
             .then(shadows.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(shape, shadow) })
@@ -69,8 +74,8 @@ fun Card(
             modifier =
                 surface
                     .clip(shape)
-                    .background(colors.card)
-                    .border(NhaBorderWidth.borderWidth, colors.border, shape),
+                    .background(background)
+                    .border(NhaBorderWidth.borderWidth, border, shape),
             content = content,
         )
         return
@@ -83,8 +88,8 @@ fun Card(
             .minimumTouchTarget()
             .nhaFocusRing(interactionSource, shape)
             .clip(shape)
-            .background(if (pressed) colors.accentPressed else colors.card)
-            .border(NhaBorderWidth.borderWidth, colors.border, shape)
+            .background(if (pressed) colors.accentPressed else background)
+            .border(NhaBorderWidth.borderWidth, border, shape)
     if (onLongClick == null) {
         UnstyledButton(
             onClick = onClick,

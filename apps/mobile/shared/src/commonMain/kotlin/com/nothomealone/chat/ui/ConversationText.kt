@@ -2,11 +2,11 @@ package com.nothomealone.chat.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationKind
 import com.nothomealone.chat.data.ConversationRow
 import com.nothomealone.chat.data.directMessagePartner
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_kind_direct
 import com.nothomealone.resources.chat_kind_family_room
@@ -31,7 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Names a member by id: their display name, or "someone no longer in the family" for one nobody knows. */
 @Composable
-internal fun rememberNameOf(members: List<ChatMember>): (String) -> String {
+internal fun rememberNameOf(members: List<Member>): (String) -> String {
     val unknown = stringResource(Res.string.chat_unknown_member)
     return remember(members, unknown) {
         val byId = members.associate { it.id to it.displayName }
@@ -44,7 +44,7 @@ internal fun rememberNameOf(members: List<ChatMember>): (String) -> String {
 @Composable
 internal fun conversationName(
     conversation: Conversation,
-    members: List<ChatMember>,
+    members: List<Member>,
     viewerId: String?,
 ): String {
     val partner = directMessagePartner(conversation, viewerId)?.let { id -> members.firstOrNull { it.id == id } }

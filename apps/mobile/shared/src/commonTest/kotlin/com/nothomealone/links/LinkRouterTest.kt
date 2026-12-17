@@ -7,6 +7,8 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.NotesComingSoon
 import com.nothomealone.modules.TabPlace
+import com.nothomealone.notes.NoteRoute
+import com.nothomealone.notes.NotesModuleEntry
 import com.nothomealone.notifications.NotificationsRoute
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_list_checks
@@ -73,6 +75,22 @@ class LinkRouterTest {
 
         table.forEach { (link, target) -> assertEquals(target, router.route(link, on), link) }
         assertEquals(LinkTarget.SwitchedOff(ModuleKeys.SHOPPING_LIST), router.route("/shopping-list/l1", on - ModuleKeys.SHOPPING_LIST))
+    }
+
+    @Test
+    fun notesOpensANoteOnItsScreenAndAnyOtherNotesPathAtItsRoot() {
+        val router = LinkRouter(listOf(NotesModuleEntry))
+        val on = setOf(ModuleKeys.NOTES)
+        val table =
+            mapOf(
+                "/notes/n1" to LinkTarget.Screen(NoteRoute("n1"), ModuleKeys.NOTES),
+                "/notes" to LinkTarget.ModuleRoot(ModuleKeys.NOTES),
+                "/notes/new" to LinkTarget.ModuleRoot(ModuleKeys.NOTES),
+                "/notes/n1/history" to LinkTarget.ModuleRoot(ModuleKeys.NOTES),
+            )
+
+        table.forEach { (link, target) -> assertEquals(target, router.route(link, on), link) }
+        assertEquals(LinkTarget.SwitchedOff(ModuleKeys.NOTES), router.route("/notes/n1", emptySet()))
     }
 
     @Test

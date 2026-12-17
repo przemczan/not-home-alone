@@ -3,7 +3,6 @@ package com.nothomealone.chat.ui.share
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.chat.data.ChatDrafts
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.Conversation
@@ -18,6 +17,7 @@ import com.nothomealone.chat.upload.PickedFile
 import com.nothomealone.chat.upload.UploadFileStore
 import com.nothomealone.chat.upload.UploadQueue
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
 import kotlinx.coroutines.CancellationException
@@ -236,7 +236,7 @@ class SendToViewModel(
 
     private data class Audience(
         val conversations: LoadState<List<Conversation>>,
-        val members: List<ChatMember>,
+        val members: List<Member>,
         val viewerId: String?,
     )
 
@@ -264,7 +264,7 @@ data class SendToUiState(
     /** The conversations the member may post in, General first, then by latest message. */
     val conversations: LoadState<List<Conversation>> = LoadState.Loading,
     /** Every member of the family, removed ones too; empty until loaded. */
-    val members: List<ChatMember> = emptyList(),
+    val members: List<Member> = emptyList(),
     val viewerId: String? = null,
     /** The conversation chosen, null until one is. */
     val selected: String? = null,

@@ -43,6 +43,34 @@ describe("fixOpenApi", () => {
     expect(fixOpenApi(document)).toEqual(document);
   });
 
+  it("turns a parameter's union of strings into one string, keeping its description", () => {
+    expect(
+      fixOpenApi({
+        name: "folder",
+        in: "query",
+        schema: {
+          description: "A folder or none.",
+          anyOf: [
+            { type: "string", format: "uuid" },
+            { type: "string", enum: ["none"] },
+          ],
+        },
+      }),
+    ).toEqual({
+      name: "folder",
+      in: "query",
+      schema: { type: "string", description: "A folder or none." },
+    });
+  });
+
+  it("leaves a mixed union and a union outside a parameter alone", () => {
+    const document = {
+      parameter: { in: "query", schema: { oneOf: [{ type: "string" }, { type: "integer" }] } },
+      property: { anyOf: [{ type: "string" }, { type: "string" }] },
+    };
+    expect(fixOpenApi(document)).toEqual(document);
+  });
+
   it("returns a copy and leaves the input unchanged", () => {
     const document = { enum: [1, 2], type: "number" };
     const fixed = fixOpenApi(document);

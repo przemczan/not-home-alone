@@ -25,8 +25,11 @@ import com.nothomealone.live.KtorLiveTransport
 import com.nothomealone.live.LiveEventStream
 import com.nothomealone.live.LiveTransport
 import com.nothomealone.live.LiveUpdatesClient
+import com.nothomealone.members.ApiMembersRepository
+import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModulesOnBackStack
+import com.nothomealone.notes.notesModule
 import com.nothomealone.notifications.push.pushModule
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.CoilCacheCleaner
@@ -56,7 +59,7 @@ import kotlin.time.Clock
  */
 val appModule: Module =
     module {
-        includes(shellModule, profileModule, settingsModule, shoppingListModule, chatModule, pushModule)
+        includes(shellModule, profileModule, settingsModule, shoppingListModule, chatModule, notesModule, pushModule)
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)
         single { CoilCacheCleaner(get()) } bind SignOutCleaner::class
         // The phone's database, which the platform module builds, belongs to the member.
@@ -106,6 +109,7 @@ val appModule: Module =
             )
         } bind SessionEnded::class
         single { SignedInApi(get(), get<AuthRepository>().session) }
+        single<MembersRepository> { ApiMembersRepository(get(), get(), get<AuthRepository>().session) }
         single<LiveTransport> { KtorLiveTransport(get()) }
         single { LiveEventStream() }
         single {

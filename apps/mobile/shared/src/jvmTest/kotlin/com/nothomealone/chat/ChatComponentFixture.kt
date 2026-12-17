@@ -1,9 +1,9 @@
 package com.nothomealone.chat
 
-import com.nothomealone.chat.data.ChatMember
-import com.nothomealone.chat.data.ChatMemberState
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageCan
+import com.nothomealone.members.Member
+import com.nothomealone.members.MemberState
 import kotlin.time.Instant
 
 /** Members and messages for the chat components' tests. */
@@ -17,7 +17,7 @@ object ChatComponentFixture {
         id: String,
         name: String,
         colour: String,
-    ) = ChatMember(id = id, displayName = name, colour = colour, avatarUrl = null, state = ChatMemberState.Active)
+    ) = Member(id = id, displayName = name, colour = colour, avatarUrl = null, state = MemberState.Active)
 
     val anna = member(ANNA, "Anna Kowalska", "blue")
     val tomek = member(TOMEK, "Tomek", "orange")

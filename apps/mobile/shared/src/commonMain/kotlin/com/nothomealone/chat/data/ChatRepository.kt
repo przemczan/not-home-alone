@@ -13,6 +13,8 @@ import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
+import com.nothomealone.members.Member
+import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.notifications.NotificationQueries
 import kotlinx.coroutines.flow.Flow
@@ -50,7 +52,7 @@ interface ChatRepository {
     fun readPositions(conversationId: String): Flow<LoadState<List<ReadPosition>>>
 
     /** Every member of the family, removed ones too, which messages and conversations name. */
-    val members: Flow<LoadState<List<ChatMember>>>
+    val members: Flow<LoadState<List<Member>>>
 
     /** The signed-in member's id; null while signed out. */
     val viewerId: Flow<String?>
@@ -146,7 +148,6 @@ const val MESSAGES_PAGE_SIZE: Int = 50
 object ChatQueries {
     const val ROOT = ModuleKeys.CHAT
     const val CONVERSATIONS = "$ROOT/conversations"
-    const val MEMBERS = "$ROOT/members"
     const val UNREAD_COUNT = "$ROOT/unread-count"
 
     /** Every conversation's own key, whatever its id; the ones below likewise. */
@@ -169,6 +170,7 @@ class ApiChatRepository(
     private val signedInApi: SignedInApi,
     private val session: StateFlow<SessionState>,
     private val typingThrottle: TypingThrottle,
+    membersRepository: MembersRepository,
 ) : ChatRepository {
     // Made once, as the bar collects them again on recomposition (ModuleEntry.unreadCount).
     override val conversations: Flow<LoadState<List<Conversation>>> =
@@ -181,16 +183,7 @@ class ApiChatRepository(
                 .map { it.toConversation() }
         }
 
-    override val members: Flow<LoadState<List<ChatMember>>> =
-        queryCache.observe(ChatQueries.MEMBERS) {
-            val origin = origin()
-            signedInApi
-                .api()
-                .listMembers()
-                .body()
-                .members
-                .mapNotNull { it.toChatMember(origin) }
-        }
+    override val members: Flow<LoadState<List<Member>>> = membersRepository.members
 
     override val viewerId: Flow<String?> = session.map { (it as? SessionState.SignedIn)?.member?.id }.distinctUntilChanged()
 

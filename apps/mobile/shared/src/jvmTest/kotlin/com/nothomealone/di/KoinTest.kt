@@ -2,6 +2,7 @@ package com.nothomealone.di
 
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
+import com.nothomealone.notes.data.NotesPlace
 import com.nothomealone.platform.AppInfo
 import io.ktor.client.HttpClientConfig
 import kotlinx.coroutines.CoroutineScope
@@ -39,8 +40,11 @@ class KoinTest {
                     // modules' permissions.
                     CoroutineScope::class,
                     Flow::class,
-                    // ConversationViewModel's conversation id, a parameter from its route.
+                    // ConversationViewModel's conversation id and NoteViewModel's note id, parameters from
+                    // their routes.
                     String::class,
+                    // NotesListViewModel's place, a parameter from its route.
+                    NotesPlace::class,
                 ),
         )
     }

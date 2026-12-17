@@ -56,7 +56,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.GroupPosition
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageSegment
@@ -64,6 +63,7 @@ import com.nothomealone.chat.data.Reaction
 import com.nothomealone.chat.data.ReplyQuote
 import com.nothomealone.chat.data.parseMessageText
 import com.nothomealone.chat.data.plainMessageText
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_files_count
 import com.nothomealone.resources.chat_messages_deleted
@@ -117,7 +117,7 @@ import kotlin.math.roundToInt
 @Composable
 fun MessageBubble(
     message: Message,
-    author: ChatMember?,
+    author: Member?,
     viewerId: String?,
     position: GroupPosition,
     time: String,
@@ -127,7 +127,7 @@ fun MessageBubble(
     onOpenQuote: (messageId: String) -> Unit,
     modifier: Modifier = Modifier,
     onReply: (() -> Unit)? = null,
-    seenBy: List<ChatMember> = emptyList(),
+    seenBy: List<Member> = emptyList(),
     highlighted: Boolean = false,
     attachments: (@Composable () -> Unit)? = null,
 ) {
@@ -178,7 +178,7 @@ private val ReplyThreshold = 64.dp
 
 @Composable
 private fun AuthorAvatar(
-    author: ChatMember?,
+    author: Member?,
     name: String,
     shown: Boolean,
 ) {
@@ -478,7 +478,7 @@ private fun ReactionChips(
 /** "Seen by" and the avatars of who read up to this message; one description, "Seen by Anna, Tomek". */
 @Composable
 private fun SeenBy(
-    members: List<ChatMember>,
+    members: List<Member>,
     modifier: Modifier,
 ) {
     val description = stringResource(Res.string.chat_messages_seen_by, members.joinToString(", ") { it.displayName })

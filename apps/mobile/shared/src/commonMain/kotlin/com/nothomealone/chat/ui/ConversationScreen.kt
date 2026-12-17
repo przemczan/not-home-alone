@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nothomealone.chat.data.ChatMemberState
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationMessages
@@ -35,6 +34,7 @@ import com.nothomealone.chat.ui.components.viewerImages
 import com.nothomealone.chat.upload.PickedFile
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.MemberState
 import com.nothomealone.platform.plainTextClipEntry
 import com.nothomealone.platform.systemConfirmsCopy
 import com.nothomealone.resources.Res
@@ -369,7 +369,7 @@ private fun rememberItems(
     remember(loaded.messages, uiState.newMessagesFrom, uiState.readPositions, uiState.members, uiState.viewerId, timeZone) {
         val active =
             uiState.members
-                .filter { it.state == ChatMemberState.Active }
+                .filter { it.state == MemberState.Active }
                 .map { it.id }
                 .toSet()
         val seenBy = seenByOf(loaded.messages, uiState.readPositions, uiState.viewerId, active)

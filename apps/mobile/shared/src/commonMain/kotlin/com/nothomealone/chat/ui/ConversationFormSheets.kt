@@ -21,8 +21,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import com.nothomealone.chat.data.ChatMember
 import com.nothomealone.chat.data.Conversation
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_members_add
 import com.nothomealone.resources.chat_members_add_title
@@ -85,7 +85,7 @@ internal fun RenameConversationSheet(
 internal fun AddMembersSheet(
     state: BottomSheetState,
     conversation: Conversation?,
-    candidates: List<ChatMember>,
+    candidates: List<Member>,
     onAdd: (Conversation, List<String>) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
