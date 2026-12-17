@@ -59,6 +59,8 @@ export function ShoppingListTodayCard({ module }: TodayCardProps) {
 function ListRow({ list }: { readonly list: ShoppingList }) {
   const { t } = useTranslation("shopping-list");
   const details = useShoppingList(list.id);
+  // The list's own count, outbox included, so it agrees with the names below it.
+  const openItemCount = details.data?.list.openItemCount ?? list.openItemCount;
   const names = (details.data?.items ?? [])
     .filter((item) => item.boughtBy === null)
     .slice(0, SHOWN_ITEMS)
@@ -66,7 +68,7 @@ function ListRow({ list }: { readonly list: ShoppingList }) {
   return (
     <TodayCardRow
       href={listPath(list.id)}
-      title={t("today.itemsOn", { count: list.openItemCount, list: list.name })}
+      title={t("today.itemsOn", { count: openItemCount, list: list.name })}
       subLine={names.length === 0 ? undefined : names.join(", ")}
     />
   );
