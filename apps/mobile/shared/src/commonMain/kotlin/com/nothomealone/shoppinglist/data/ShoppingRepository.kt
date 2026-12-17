@@ -12,6 +12,7 @@ import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
+import com.nothomealone.data.cache.mapContent
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.shoppinglist.offline.OfflineCopyDao
@@ -427,13 +428,6 @@ object ShoppingQueries {
 
     fun list(listId: String): String = "$LISTS_OF_ITEMS/$listId"
 }
-
-private fun <T, R> LoadState<T>.mapContent(transform: (T) -> R): LoadState<R> =
-    when (this) {
-        is LoadState.Content -> LoadState.Content(transform(data), loadedAt, staleError)
-        is LoadState.Error -> this
-        LoadState.Loading -> LoadState.Loading
-    }
 
 private fun Category.toRequestCategory(): ChangeShoppingCategoryOrderRequest.Categories =
     ChangeShoppingCategoryOrderRequest.Categories.entries.first { it.value == key }

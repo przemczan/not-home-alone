@@ -314,3 +314,33 @@ A private event is seen and changed only by its owner. A profile birthday is
 changed only in the profile ([0001](decisions/0001-birthdays.md)). Only an
 admin may end another member's feed link
 ([0003](decisions/0003-feed-secret-link.md)).
+
+## On the phone
+
+The mobile app's calendar behaves as the web's, with the same rules and
+permissions ([mobile-app design 10](../mobile-app/design/mobile-app.html#a-calendar)).
+
+- **The Calendar tab** offers Month, Week, Day and List in a segmented control,
+  with the range's title, Today and the arrows; a sideways swipe moves too, and
+  pulling down loads the range again. The view, the day and the member filter
+  are kept on the phone.
+- **Times** show in the phone's zone. When it differs from the family's, a bar
+  says so and offers "Show family time", which shows and loads the views in the
+  family's zone ([Time zones](#time-zones)).
+- **Repeats** arrive worked out by the server
+  ([0007](decisions/0007-recurrence-library.md)), so the phone holds no
+  repeat rules of its own; the repeat sheet it shares with Tasks only writes
+  one.
+- **An event** opens as a sheet; its place opens the phone's maps app. A
+  profile birthday opens the member's profile instead. A link to
+  `/calendar/events/<id>?at=<occurrence>` opens the event's sheet over the
+  calendar.
+- **New event and Edit** open a full-height form; a tapped empty hour starts it
+  there. Editing or deleting a repeating event asks which events it applies to,
+  as on the web.
+- **Online only:** the occurrences stay in memory while the app runs, and
+  changes others make arrive live.
+- **Today** shows today's events in the phone's zone, without birthdays, and
+  moves on at midnight.
+- Reminders, comments, upcoming birthdays and the feed link come to the phone
+  later.

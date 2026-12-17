@@ -840,6 +840,7 @@
   <string name="calendar_all_day">All day</string>
   <string name="calendar_birthdays_add">Add birthday</string>
   <string name="calendar_birthdays_load_failed">The birthdays couldn't be loaded. Try again.</string>
+  <string name="calendar_birthdays_mobile_profile">%1$s's birthday</string>
   <string name="calendar_birthdays_next">%1$s, %2$s</string>
   <string name="calendar_birthdays_none">No birthdays in the next 12 months</string>
   <string name="calendar_birthdays_show_all">Show all</string>
@@ -876,6 +877,8 @@
   <string name="calendar_event_edit">Edit</string>
   <string name="calendar_event_forbidden">You can't do this to the event.</string>
   <string name="calendar_event_load_failed">The event couldn't be loaded. Try again.</string>
+  <string name="calendar_event_mobile_ends">Ends %1$s</string>
+  <string name="calendar_event_mobile_no_maps_app">No app on this phone opens maps.</string>
   <string name="calendar_event_more_actions">More actions</string>
   <string name="calendar_event_nobody">Nobody chosen</string>
   <string name="calendar_event_not_found">This event no longer exists, or isn't yours to see.</string>
@@ -945,6 +948,8 @@
   <string name="calendar_filter_everyone">Everyone</string>
   <string name="calendar_filter_members">Whose events</string>
   <string name="calendar_filter_mine">Only events I take part in</string>
+  <string name="calendar_filter_mobile_filter_on">Filter on</string>
+  <string name="calendar_filter_mobile_show_all">Show all</string>
   <string name="calendar_filter_title">Filters</string>
   <string name="calendar_form_all_day">All day</string>
   <string name="calendar_form_birth_year">Year of birth</string>
@@ -962,6 +967,12 @@
   <string name="calendar_form_groups_details">Details</string>
   <string name="calendar_form_groups_when">When</string>
   <string name="calendar_form_groups_who">Who</string>
+  <string name="calendar_form_mobile_discard">Discard</string>
+  <string name="calendar_form_mobile_discard_body">What you changed in this event isn't saved yet.</string>
+  <string name="calendar_form_mobile_discard_title">Discard your changes?</string>
+  <string name="calendar_form_mobile_ends">Ends</string>
+  <string name="calendar_form_mobile_keep_editing">Keep editing</string>
+  <string name="calendar_form_mobile_starts">Starts</string>
   <string name="calendar_form_needs_end">Choose when the event ends.</string>
   <string name="calendar_form_needs_start">Choose when the event starts.</string>
   <string name="calendar_form_needs_title">Give the event a title.</string>
@@ -1086,6 +1097,19 @@
   <string name="calendar_toolbar_view">View</string>
   <string name="calendar_views_day">Day</string>
   <string name="calendar_views_list">List</string>
+  <string name="calendar_views_mobile_month_title">%1$s %2$s</string>
+  <string name="calendar_views_mobile_months_april">April</string>
+  <string name="calendar_views_mobile_months_august">August</string>
+  <string name="calendar_views_mobile_months_december">December</string>
+  <string name="calendar_views_mobile_months_february">February</string>
+  <string name="calendar_views_mobile_months_january">January</string>
+  <string name="calendar_views_mobile_months_july">July</string>
+  <string name="calendar_views_mobile_months_june">June</string>
+  <string name="calendar_views_mobile_months_march">March</string>
+  <string name="calendar_views_mobile_months_may">May</string>
+  <string name="calendar_views_mobile_months_november">November</string>
+  <string name="calendar_views_mobile_months_october">October</string>
+  <string name="calendar_views_mobile_months_september">September</string>
   <string name="calendar_views_month">Month</string>
   <string name="calendar_views_week">Week</string>
   <string name="calendar_zone_show_family_time">Show family time</string>
@@ -1533,6 +1557,7 @@
   <string name="common_repeat_day_of_month_hint">In a shorter month, its last day.</string>
   <string name="common_repeat_day_of_month_on_start">The day of the month the event starts on.</string>
   <string name="common_repeat_doesnt_repeat">Doesn't repeat</string>
+  <string name="common_repeat_done">Done</string>
   <string name="common_repeat_end_date">Last day</string>
   <string name="common_repeat_end_kinds_after">After a number of times</string>
   <string name="common_repeat_end_kinds_never">Never</string>
@@ -1555,6 +1580,7 @@
     <item quantity="one">Every year</item>
     <item quantity="other">Every %1$d years</item>
   </plurals>
+  <string name="common_repeat_fewer">Fewer</string>
   <string name="common_repeat_interval">Every</string>
   <plurals name="common_repeat_interval_units_day">
     <item quantity="one">day</item>
@@ -1573,6 +1599,7 @@
     <item quantity="other">years</item>
   </plurals>
   <string name="common_repeat_label">Repeat</string>
+  <string name="common_repeat_more">More</string>
   <plurals name="common_repeat_times">
     <item quantity="one">%1$s, once</item>
     <item quantity="other">%1$s, %2$d times</item>
@@ -2208,6 +2235,20 @@
   <string name="mobile_components_time_wheel_labelled_minute">%1$s, minute</string>
   <string name="mobile_components_time_wheel_minute">Minute</string>
   <string name="mobile_components_top_bar_back">Back</string>
+  <string name="mobile_dates_date">%1$s %2$s %3$s</string>
+  <string name="mobile_dates_date_with_weekday">%1$s %2$s %3$s %4$s</string>
+  <string name="mobile_dates_months_short_april">Apr</string>
+  <string name="mobile_dates_months_short_august">Aug</string>
+  <string name="mobile_dates_months_short_december">Dec</string>
+  <string name="mobile_dates_months_short_february">Feb</string>
+  <string name="mobile_dates_months_short_january">Jan</string>
+  <string name="mobile_dates_months_short_july">Jul</string>
+  <string name="mobile_dates_months_short_june">Jun</string>
+  <string name="mobile_dates_months_short_march">Mar</string>
+  <string name="mobile_dates_months_short_may">May</string>
+  <string name="mobile_dates_months_short_november">Nov</string>
+  <string name="mobile_dates_months_short_october">Oct</string>
+  <string name="mobile_dates_months_short_september">Sep</string>
   <string name="mobile_newer_app_date">%1$s %2$s %3$s</string>
   <string name="mobile_newer_app_dismiss">Dismiss</string>
   <string name="mobile_newer_app_text">A new version of the app is available.</string>

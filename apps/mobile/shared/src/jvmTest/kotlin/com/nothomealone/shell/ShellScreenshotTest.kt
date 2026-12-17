@@ -93,6 +93,8 @@ class ShellScreenshotTest {
                             waitFor(hasText("Nowakowie") and isHeading())
                             waitFor(hasContentDescription("Notifications, 3 unread") and hasRole(Role.Button))
                             waitFor(hasText(if (ModuleKeys.CALENDAR in scene.modulesOn) "More" else "Tasks") and hasRole(Role.Tab))
+                            // The Calendar card on Today loads its events after the shell shows.
+                            if (ModuleKeys.CALENDAR in scene.modulesOn) waitFor(hasText("Parents' evening"))
                             scene.act(this, koin)
                             waitForIdle()
                             // A sheet is a popup, a root of its own over the shell's: the last root shows both.
@@ -127,6 +129,8 @@ class ShellScreenshotTest {
                             "/api/meta" -> respond("""{"apiVersions":[{"version":"v1"}],"release":"1.4.2"}""", HttpStatusCode.OK, json)
                             "/api/v1/modules" -> respond("""{"modules":[$modules]}""", HttpStatusCode.OK, json)
                             "/api/v1/notifications/unread-count" -> respond("""{"count":3}""", HttpStatusCode.OK, json)
+                            "/api/v1/members" -> respond(MEMBERS_JSON, HttpStatusCode.OK, json)
+                            "/api/v1/calendar/occurrences" -> respond(TODAYS_OCCURRENCES_JSON, HttpStatusCode.OK, json)
                             else -> respond("", HttpStatusCode.NoContent)
                         }
                     }
@@ -156,5 +160,37 @@ class ShellScreenshotTest {
         const val WIDTH = 360
         const val HEIGHT = 780
         val ALL_MODULES = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CALENDAR, ModuleKeys.CHAT, ModuleKeys.TASKS, ModuleKeys.NOTES)
+
+        val MEMBERS_JSON: String =
+            listOf("m1" to "Anna" to "teal", "m2" to "Tomek" to "orange", "m4" to "Ola" to "blue").joinToString(
+                separator = ",",
+                prefix = """{"members":[""",
+                postfix = "]}",
+            ) { (member, colour) ->
+                val (id, name) = member
+                """{"id":"$id","username":"${name.lowercase()}","displayName":"$name","role":"parent","isAdmin":false,""" +
+                    """"state":"active","colour":"$colour","avatarUrl":null,"birthday":null}"""
+            }
+
+        /** Today's events on the Calendar card of 3.1, as the design has them. */
+        val TODAYS_OCCURRENCES_JSON: String =
+            listOf(
+                todaysEvent("e1", "Swimming", "Aquapark", listOf("m4"), "16:30", "17:30"),
+                todaysEvent("e2", "Parents' evening", "School", listOf("m1", "m2"), "19:00", "20:00"),
+            ).joinToString(separator = ",", prefix = """{"occurrences":[""", postfix = "]}")
+
+        private fun todaysEvent(
+            id: String,
+            title: String,
+            place: String,
+            participantIds: List<String>,
+            start: String,
+            end: String,
+        ): String =
+            """{"kind":"event","eventId":"$id","occurrence":null,"title":"$title","place":"$place",""" +
+                """"category":"event","private":false,"ownerId":"m1",""" +
+                """"participantIds":[${participantIds.joinToString(",") { "\"$it\"" }}],"repeats":false,""" +
+                """"allDay":false,"start":"2026-12-15T$start","end":"2026-12-15T$end","timeZone":"UTC",""" +
+                """"startsAt":"2026-12-15T$start:00Z","endsAt":"2026-12-15T$end:00Z","turns":null}"""
     }
 }

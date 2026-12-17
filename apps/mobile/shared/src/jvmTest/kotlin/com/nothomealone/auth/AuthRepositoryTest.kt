@@ -155,7 +155,7 @@ class AuthRepositoryTest {
                 SignedInMember("m1", "Anna", true, role = MemberRole.Parent, language = "pl", colour = "blue"),
                 signedIn.member,
             )
-            assertEquals(Family("Nowak"), signedIn.family)
+            assertEquals(Family("Nowak", timeZone = "Europe/Warsaw"), signedIn.family)
             assertEquals("home.nowak.family", settings.serverHost())
         }
 

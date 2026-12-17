@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * This phone's own choices (docs/mobile-app/decisions/0019), in a plain DataStore of their own: the theme,
- * the language chosen for this phone, and the app version the newer-app banner was hidden for. Signing out
- * keeps them all: they are the phone's, not the account's.
+ * the language chosen for this phone, the app version the newer-app banner was hidden for, and how the
+ * calendar was left. Signing out keeps them all: they are the phone's, not the account's.
  */
 class DevicePreferences(
     private val dataStore: DataStore<Preferences>,
@@ -53,6 +53,30 @@ class DevicePreferences(
 
     suspend fun setNotificationAskShown() = set(NOTIFICATION_ASK_SHOWN, SHOWN)
 
+    /**
+     * The calendar's view, day and filters as the member left them (design 10.1 and 10.5), as the web keeps them
+     * on its device: each as its own text, read by the calendar, which falls back to its defaults for one
+     * missing or no longer valid.
+     */
+    val calendarView: Flow<String?> = read(CALENDAR_VIEW)
+
+    suspend fun setCalendarView(view: String) = set(CALENDAR_VIEW, view)
+
+    /** The calendar's picked day, `YYYY-MM-DD`. */
+    val calendarDate: Flow<String?> = read(CALENDAR_DATE)
+
+    suspend fun setCalendarDate(date: String) = set(CALENDAR_DATE, date)
+
+    /** The members ticked in the calendar's filter, by id; none ticked shows everyone. */
+    val calendarMembers: Flow<List<String>> = read(CALENDAR_MEMBERS).map { it?.split(LIST_SEPARATOR)?.filter(String::isNotEmpty).orEmpty() }
+
+    suspend fun setCalendarMembers(memberIds: List<String>) = set(CALENDAR_MEMBERS, memberIds.joinToString(LIST_SEPARATOR).ifEmpty { null })
+
+    /** "Only events I take part in". */
+    val calendarTakingPart: Flow<Boolean> = read(CALENDAR_TAKING_PART).map { it == ON }
+
+    suspend fun setCalendarTakingPart(takingPart: Boolean) = set(CALENDAR_TAKING_PART, ON.takeIf { takingPart })
+
     private fun read(key: Preferences.Key<String>): Flow<String?> = dataStore.data.map { it[key] }.distinctUntilChanged()
 
     private suspend fun set(
@@ -68,6 +92,12 @@ class DevicePreferences(
         val NEWER_APP_BANNER_HIDDEN_FOR = stringPreferencesKey("newer_app_banner_hidden_for")
         val SHOPPING_BOUGHT_OPEN = stringPreferencesKey("shopping_bought_open")
         val NOTIFICATION_ASK_SHOWN = stringPreferencesKey("notification_ask_shown")
+        val CALENDAR_VIEW = stringPreferencesKey("calendar_view")
+        val CALENDAR_DATE = stringPreferencesKey("calendar_date")
+        val CALENDAR_MEMBERS = stringPreferencesKey("calendar_members")
+        val CALENDAR_TAKING_PART = stringPreferencesKey("calendar_taking_part")
+        const val LIST_SEPARATOR = ","
+        const val ON = "on"
         const val CLOSED = "closed"
         const val SHOWN = "shown"
     }

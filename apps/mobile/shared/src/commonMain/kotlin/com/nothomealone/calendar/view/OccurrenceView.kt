@@ -1,0 +1,252 @@
+package com.nothomealone.calendar.view
+
+import com.nothomealone.calendar.data.CalendarItem
+import com.nothomealone.calendar.data.EventCategory
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+
+/*
+ * The calendar's items as the views draw them, as the web's occurrence-view.ts: on the wall clock of the zone
+ * shown, never as moments, so the times of the device's or the family's clock show whatever the device's own
+ * zone.
+ */
+
+/** What tapping an item opens. */
+sealed interface ViewTarget {
+    /** Unique among the items shown, for the lists' keys. */
+    val key: String
+
+    /** An event's screen, at [occurrence] when it repeats. */
+    data class Event(
+        val eventId: String,
+        val occurrence: String?,
+    ) : ViewTarget {
+        override val key: String get() = "event/$eventId/${occurrence ?: "-"}"
+    }
+
+    /** A member's profile, where their profile birthday is changed. */
+    data class Profile(
+        val memberId: String,
+    ) : ViewTarget {
+        override val key: String get() = "member/$memberId"
+    }
+}
+
+/**
+ * One item as the views draw it. Its times are wall-clock times of the zone shown; an all-day item's are the
+ * midnights of its first day and of the day after its last, as its [end] is exclusive.
+ */
+data class ViewEvent(
+    val target: ViewTarget,
+    /** The event's title, or the member's name on a profile birthday; the screens add the cake and the age. */
+    val title: String,
+    /** Where it is; empty when not given, and on a profile birthday. */
+    val place: String,
+    val allDay: Boolean,
+    val start: LocalDateTime,
+    val end: LocalDateTime,
+    /** The colour name it is drawn in; null for the neutral tone. */
+    val colour: String?,
+    /** A dot per member it belongs to, for the compact month. */
+    val dots: List<String>,
+    val private: Boolean,
+    /** A Birthday event or a profile birthday. */
+    val birthday: Boolean,
+    /** On a birthday, the age turned that day when the year of birth is known. */
+    val turns: Int?,
+    /** The members taking part, in the order chosen; a profile birthday's member. */
+    val participantIds: List<String>,
+) {
+    val key: String get() = target.key
+
+    /** Whether it falls on [day]: it starts before the day ends and ends after it starts. */
+    fun fallsOn(day: LocalDate): Boolean = start < startOf(dayAfter(day)) && end > startOf(day)
+
+    /** The days it covers; one that ends as it starts still covers its day. */
+    fun days(): List<LocalDate> {
+        val last = if (end > start) end else wallClockPlus(start, 1)
+        return generateSequence(start.date, ::dayAfter).takeWhile { startOf(it) < last }.toList()
+    }
+}
+
+/** An all-day item's times: its dates, the same everywhere, the end the day after the last. */
+private fun allDayTimes(
+    first: LocalDate,
+    last: LocalDate,
+): Pair<LocalDateTime, LocalDateTime> = startOf(first) to startOf(dayAfter(last))
+
+private fun occurrenceTimes(
+    occurrence: CalendarItem.Occurrence,
+    shownZone: TimeZone,
+): Pair<LocalDateTime, LocalDateTime> {
+    val startsAt = occurrence.startsAt
+    val endsAt = occurrence.endsAt
+    if (occurrence.allDay || startsAt == null || endsAt == null) {
+        return allDayTimes(eventLocalTimeOf(occurrence.start).date, eventLocalTimeOf(occurrence.end).date)
+    }
+    return wallClockIn(startsAt, shownZone) to wallClockIn(endsAt, shownZone)
+}
+
+private fun viewEventOf(
+    occurrence: CalendarItem.Occurrence,
+    shownZone: TimeZone,
+    colours: MemberColours,
+): ViewEvent {
+    val (start, end) = occurrenceTimes(occurrence, shownZone)
+    val itemColours = coloursOf(occurrence, colours)
+    return ViewEvent(
+        target = ViewTarget.Event(occurrence.eventId, occurrence.occurrence),
+        title = occurrence.title,
+        place = occurrence.place,
+        allDay = occurrence.allDay,
+        start = start,
+        end = end,
+        colour = itemColours.colour,
+        dots = itemColours.dots,
+        private = occurrence.private,
+        birthday = occurrence.category == EventCategory.Birthday,
+        turns = occurrence.turns,
+        participantIds = occurrence.participantIds,
+    )
+}
+
+/** A member's profile birthday: their day, in their colour, opening their profile, where it is changed. */
+private fun viewEventOf(
+    birthday: CalendarItem.ProfileBirthday,
+    colours: MemberColours,
+): ViewEvent {
+    val (start, end) = allDayTimes(birthday.date, birthday.date)
+    val itemColours = coloursOf(birthday, colours)
+    return ViewEvent(
+        target = ViewTarget.Profile(birthday.memberId),
+        title = birthday.displayName,
+        place = "",
+        allDay = true,
+        start = start,
+        end = end,
+        colour = itemColours.colour,
+        dots = itemColours.dots,
+        private = false,
+        birthday = true,
+        turns = birthday.turns,
+        participantIds = listOf(birthday.memberId),
+    )
+}
+
+/**
+ * The occurrences and profile birthdays as the views draw them, on the wall clock of [shownZone], each in the
+ * colour of the members it belongs to.
+ */
+fun viewEventsOf(
+    items: List<CalendarItem>,
+    shownZone: TimeZone,
+    colours: MemberColours,
+): List<ViewEvent> =
+    items.map { item ->
+        when (item) {
+            is CalendarItem.Occurrence -> viewEventOf(item, shownZone, colours)
+            is CalendarItem.ProfileBirthday -> viewEventOf(item, colours)
+        }
+    }
+
+/** The views' order: all-day first, then by start, the longer first, then by title. */
+private val viewOrder: Comparator<ViewEvent> =
+    compareBy<ViewEvent> { !it.allDay }
+        .thenBy { it.start }
+        .thenByDescending { it.end }
+        .thenBy { it.title }
+
+/**
+ * The items on [day], in the views' order: all-day first, then by start. With [birthdaysFirst], as the month's
+ * picked-day list shows them, the birthdays come before the rest.
+ */
+fun eventsOn(
+    events: List<ViewEvent>,
+    day: LocalDate,
+    birthdaysFirst: Boolean = false,
+): List<ViewEvent> {
+    val order = if (birthdaysFirst) compareBy<ViewEvent> { !it.birthday }.then(viewOrder) else viewOrder
+    return events.filter { it.fallsOn(day) }.sortedWith(order)
+}
+
+/** One day of the list view, with its items in the views' order. */
+data class ListDay(
+    val date: LocalDate,
+    val events: List<ViewEvent>,
+)
+
+/** The days of [range] that have something on, each with its items, for the list view (design 10.4). */
+fun listDaysOf(
+    events: List<ViewEvent>,
+    range: ViewRange,
+): List<ListDay> =
+    generateSequence(range.from, ::dayAfter)
+        .takeWhile { it <= range.to }
+        .map { ListDay(it, eventsOn(events, it)) }
+        .filter { it.events.isNotEmpty() }
+        .toList()
+
+private const val MINUTES_IN_DAY = 24 * 60
+
+/**
+ * A timed item's block in a day's column of the Week and Day views: the minutes of the day it spans, and the
+ * [column] of [columns] it takes beside the blocks it overlaps.
+ */
+data class TimedBlock(
+    val event: ViewEvent,
+    /** From the day's midnight; 0 when it began the day before. */
+    val startMinute: Int,
+    /** Up to [MINUTES_IN_DAY] when it goes on into the next day. */
+    val endMinute: Int,
+    val column: Int,
+    val columns: Int,
+)
+
+/** A timed item's minutes on one day. */
+private data class DaySpan(
+    val event: ViewEvent,
+    val start: Int,
+    val end: Int,
+)
+
+private fun minuteOfDay(
+    clock: LocalDateTime,
+    day: LocalDate,
+): Int = wallMinutesBetween(startOf(day), clock).coerceIn(0L, MINUTES_IN_DAY.toLong()).toInt()
+
+/**
+ * The timed items on [day] as blocks side by side: each overlapping group shares the column's width, a block
+ * taking the first column free when it starts, the earlier and the longer first.
+ */
+fun timedBlocksOn(
+    events: List<ViewEvent>,
+    day: LocalDate,
+): List<TimedBlock> {
+    val groups = mutableListOf<MutableList<DaySpan>>()
+    var groupEnd = -1
+    for (event in eventsOn(events.filterNot { it.allDay }, day)) {
+        val span = DaySpan(event, minuteOfDay(event.start, day), minuteOfDay(event.end, day))
+        if (span.start >= groupEnd) groups.add(mutableListOf())
+        groups.last().add(span)
+        groupEnd = maxOf(groupEnd, span.end)
+    }
+    return groups.flatMap(::blocksOf)
+}
+
+/** One overlapping group's blocks: each in the first column whose last block has ended. */
+private fun blocksOf(group: List<DaySpan>): List<TimedBlock> {
+    val columnEnds = mutableListOf<Int>()
+    val columns =
+        group.map { span ->
+            val free = columnEnds.indexOfFirst { it <= span.start }
+            if (free == -1) {
+                columnEnds.add(span.end)
+                columnEnds.lastIndex
+            } else {
+                columnEnds[free] = span.end
+                free
+            }
+        }
+    return group.zip(columns) { span, column -> TimedBlock(span.event, span.start, span.end, column, columnEnds.size) }
+}

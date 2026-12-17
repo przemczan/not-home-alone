@@ -763,7 +763,10 @@
     },
     "until": "{{rule}} until {{date}}",
     "times_one": "{{rule}}, once",
-    "times_other": "{{rule}}, {{count}} times"
+    "times_other": "{{rule}}, {{count}} times",
+    "fewer": "Fewer",
+    "more": "More",
+    "done": "Done"
   },
   "comments": {
     "title": "Comments",

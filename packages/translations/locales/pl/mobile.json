@@ -317,6 +317,24 @@
       "openOnWeb": "Otwórz w przeglądarce"
     }
   },
+  "dates": {
+    "date": "{{day}} {{month}} {{year}}",
+    "dateWithWeekday": "{{weekday}} {{day}} {{month}} {{year}}",
+    "monthsShort": {
+      "january": "sty",
+      "february": "lut",
+      "march": "mar",
+      "april": "kwi",
+      "may": "maj",
+      "june": "cze",
+      "july": "lip",
+      "august": "sie",
+      "september": "wrz",
+      "october": "paź",
+      "november": "lis",
+      "december": "gru"
+    }
+  },
   "today": {
     "greeting": {
       "morning": "Dzień dobry, {{name}}",

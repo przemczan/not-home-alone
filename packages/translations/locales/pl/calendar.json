@@ -6,7 +6,24 @@
     "month": "Miesiąc",
     "week": "Tydzień",
     "day": "Dzień",
-    "list": "Lista"
+    "list": "Lista",
+    "mobile": {
+      "monthTitle": "{{month}} {{year}}",
+      "months": {
+        "january": "Styczeń",
+        "february": "Luty",
+        "march": "Marzec",
+        "april": "Kwiecień",
+        "may": "Maj",
+        "june": "Czerwiec",
+        "july": "Lipiec",
+        "august": "Sierpień",
+        "september": "Wrzesień",
+        "october": "Październik",
+        "november": "Listopad",
+        "december": "Grudzień"
+      }
+    }
   },
   "toolbar": {
     "previous": "Wstecz",
@@ -19,7 +36,11 @@
     "members": "Czyje wydarzenia",
     "mine": "Tylko wydarzenia, w których biorę udział",
     "title": "Filtry",
-    "everyone": "Wszyscy"
+    "everyone": "Wszyscy",
+    "mobile": {
+      "showAll": "Pokaż wszystkich",
+      "filterOn": "Filtr włączony"
+    }
   },
   "allDay": "Cały dzień",
   "more": "+{{count}} więcej",
@@ -82,6 +103,14 @@
       "when": "Kiedy",
       "details": "Szczegóły",
       "who": "Kto"
+    },
+    "mobile": {
+      "discardTitle": "Odrzucić zmiany?",
+      "discardBody": "Zmiany w tym wydarzeniu nie są jeszcze zapisane.",
+      "discard": "Odrzuć",
+      "keepEditing": "Edytuj dalej",
+      "starts": "Początek",
+      "ends": "Koniec"
     }
   },
   "event": {
@@ -111,7 +140,11 @@
     "removedParticipant": "{{name}} (usunięty)",
     "repeats": "Powtarzanie",
     "birthYear": "Rok urodzenia",
-    "moreActions": "Więcej działań"
+    "moreActions": "Więcej działań",
+    "mobile": {
+      "ends": "Koniec: {{when}}",
+      "noMapsApp": "Na tym telefonie nie ma aplikacji z mapami."
+    }
   },
   "scopes": {
     "this": "To wydarzenie",
@@ -134,7 +167,10 @@
     "turns_few": "Kończy {{count}} lata",
     "turns_many": "Kończy {{count}} lat",
     "turns_other": "Kończy {{count}} roku",
-    "next": "{{name}}, {{when}}"
+    "next": "{{name}}, {{when}}",
+    "mobile": {
+      "profile": "Urodziny: {{name}}"
+    }
   },
   "reminders": {
     "none": "Brak",

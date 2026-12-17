@@ -22,3 +22,11 @@ sealed interface LoadState<out T> {
         val cause: Exception,
     ) : LoadState<Nothing>
 }
+
+/** The same state with its content made by [transform]: what a screen draws from what was loaded. */
+fun <T, R> LoadState<T>.mapContent(transform: (T) -> R): LoadState<R> =
+    when (this) {
+        is LoadState.Content -> LoadState.Content(transform(data), loadedAt, staleError)
+        is LoadState.Error -> this
+        LoadState.Loading -> LoadState.Loading
+    }

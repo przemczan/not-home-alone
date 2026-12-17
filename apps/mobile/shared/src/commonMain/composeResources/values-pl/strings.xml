@@ -862,6 +862,7 @@
   <string name="calendar_all_day">Cały dzień</string>
   <string name="calendar_birthdays_add">Dodaj urodziny</string>
   <string name="calendar_birthdays_load_failed">Nie udało się wczytać urodzin. Spróbuj ponownie.</string>
+  <string name="calendar_birthdays_mobile_profile">Urodziny: %1$s</string>
   <string name="calendar_birthdays_next">%1$s, %2$s</string>
   <string name="calendar_birthdays_none">Brak urodzin w najbliższych 12 miesiącach</string>
   <string name="calendar_birthdays_show_all">Pokaż wszystkie</string>
@@ -900,6 +901,8 @@
   <string name="calendar_event_edit">Edytuj</string>
   <string name="calendar_event_forbidden">Nie możesz tego zrobić z tym wydarzeniem.</string>
   <string name="calendar_event_load_failed">Nie udało się wczytać wydarzenia. Spróbuj ponownie.</string>
+  <string name="calendar_event_mobile_ends">Koniec: %1$s</string>
+  <string name="calendar_event_mobile_no_maps_app">Na tym telefonie nie ma aplikacji z mapami.</string>
   <string name="calendar_event_more_actions">Więcej działań</string>
   <string name="calendar_event_nobody">Nikogo nie wybrano</string>
   <string name="calendar_event_not_found">To wydarzenie już nie istnieje albo nie możesz go zobaczyć.</string>
@@ -969,6 +972,8 @@
   <string name="calendar_filter_everyone">Wszyscy</string>
   <string name="calendar_filter_members">Czyje wydarzenia</string>
   <string name="calendar_filter_mine">Tylko wydarzenia, w których biorę udział</string>
+  <string name="calendar_filter_mobile_filter_on">Filtr włączony</string>
+  <string name="calendar_filter_mobile_show_all">Pokaż wszystkich</string>
   <string name="calendar_filter_title">Filtry</string>
   <string name="calendar_form_all_day">Cały dzień</string>
   <string name="calendar_form_birth_year">Rok urodzenia</string>
@@ -986,6 +991,12 @@
   <string name="calendar_form_groups_details">Szczegóły</string>
   <string name="calendar_form_groups_when">Kiedy</string>
   <string name="calendar_form_groups_who">Kto</string>
+  <string name="calendar_form_mobile_discard">Odrzuć</string>
+  <string name="calendar_form_mobile_discard_body">Zmiany w tym wydarzeniu nie są jeszcze zapisane.</string>
+  <string name="calendar_form_mobile_discard_title">Odrzucić zmiany?</string>
+  <string name="calendar_form_mobile_ends">Koniec</string>
+  <string name="calendar_form_mobile_keep_editing">Edytuj dalej</string>
+  <string name="calendar_form_mobile_starts">Początek</string>
   <string name="calendar_form_needs_end">Wybierz, kiedy wydarzenie się kończy.</string>
   <string name="calendar_form_needs_start">Wybierz, kiedy wydarzenie się zaczyna.</string>
   <string name="calendar_form_needs_title">Podaj tytuł wydarzenia.</string>
@@ -1120,6 +1131,19 @@
   <string name="calendar_toolbar_view">Widok</string>
   <string name="calendar_views_day">Dzień</string>
   <string name="calendar_views_list">Lista</string>
+  <string name="calendar_views_mobile_month_title">%1$s %2$s</string>
+  <string name="calendar_views_mobile_months_april">Kwiecień</string>
+  <string name="calendar_views_mobile_months_august">Sierpień</string>
+  <string name="calendar_views_mobile_months_december">Grudzień</string>
+  <string name="calendar_views_mobile_months_february">Luty</string>
+  <string name="calendar_views_mobile_months_january">Styczeń</string>
+  <string name="calendar_views_mobile_months_july">Lipiec</string>
+  <string name="calendar_views_mobile_months_june">Czerwiec</string>
+  <string name="calendar_views_mobile_months_march">Marzec</string>
+  <string name="calendar_views_mobile_months_may">Maj</string>
+  <string name="calendar_views_mobile_months_november">Listopad</string>
+  <string name="calendar_views_mobile_months_october">Październik</string>
+  <string name="calendar_views_mobile_months_september">Wrzesień</string>
   <string name="calendar_views_month">Miesiąc</string>
   <string name="calendar_views_week">Tydzień</string>
   <string name="calendar_zone_show_family_time">Pokaż czas rodziny</string>
@@ -1589,6 +1613,7 @@
   <string name="common_repeat_day_of_month_hint">W krótszym miesiącu jego ostatni dzień.</string>
   <string name="common_repeat_day_of_month_on_start">Dzień miesiąca, w którym zaczyna się wydarzenie.</string>
   <string name="common_repeat_doesnt_repeat">Nie powtarza się</string>
+  <string name="common_repeat_done">Gotowe</string>
   <string name="common_repeat_end_date">Ostatni dzień</string>
   <string name="common_repeat_end_kinds_after">Po kilku razach</string>
   <string name="common_repeat_end_kinds_never">Nigdy</string>
@@ -1619,6 +1644,7 @@
     <item quantity="many">Co %1$d lat</item>
     <item quantity="other">Co %1$d roku</item>
   </plurals>
+  <string name="common_repeat_fewer">Mniej</string>
   <string name="common_repeat_interval">Co</string>
   <plurals name="common_repeat_interval_units_day">
     <item quantity="one">dzień</item>
@@ -1645,6 +1671,7 @@
     <item quantity="other">roku</item>
   </plurals>
   <string name="common_repeat_label">Powtarzanie</string>
+  <string name="common_repeat_more">Więcej</string>
   <plurals name="common_repeat_times">
     <item quantity="one">%1$s, %2$d raz</item>
     <item quantity="few">%1$s, %2$d razy</item>
@@ -2296,6 +2323,20 @@
   <string name="mobile_components_time_wheel_labelled_minute">%1$s, minuta</string>
   <string name="mobile_components_time_wheel_minute">Minuta</string>
   <string name="mobile_components_top_bar_back">Wstecz</string>
+  <string name="mobile_dates_date">%1$s %2$s %3$s</string>
+  <string name="mobile_dates_date_with_weekday">%1$s %2$s %3$s %4$s</string>
+  <string name="mobile_dates_months_short_april">kwi</string>
+  <string name="mobile_dates_months_short_august">sie</string>
+  <string name="mobile_dates_months_short_december">gru</string>
+  <string name="mobile_dates_months_short_february">lut</string>
+  <string name="mobile_dates_months_short_january">sty</string>
+  <string name="mobile_dates_months_short_july">lip</string>
+  <string name="mobile_dates_months_short_june">cze</string>
+  <string name="mobile_dates_months_short_march">mar</string>
+  <string name="mobile_dates_months_short_may">maj</string>
+  <string name="mobile_dates_months_short_november">lis</string>
+  <string name="mobile_dates_months_short_october">paź</string>
+  <string name="mobile_dates_months_short_september">wrz</string>
   <string name="mobile_newer_app_date">%1$s %2$s %3$s</string>
   <string name="mobile_newer_app_dismiss">Ukryj</string>
   <string name="mobile_newer_app_text">Jest nowa wersja aplikacji.</string>

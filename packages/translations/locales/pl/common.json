@@ -793,7 +793,10 @@
     "times_one": "{{rule}}, {{count}} raz",
     "times_few": "{{rule}}, {{count}} razy",
     "times_many": "{{rule}}, {{count}} razy",
-    "times_other": "{{rule}}, {{count}} razu"
+    "times_other": "{{rule}}, {{count}} razu",
+    "fewer": "Mniej",
+    "more": "Więcej",
+    "done": "Gotowe"
   },
   "comments": {
     "title": "Komentarze",

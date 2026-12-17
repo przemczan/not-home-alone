@@ -95,6 +95,7 @@ class ShellTest {
                             "/api/meta" -> respondJson("""{"apiVersions":[{"version":"v1"}],"release":"1.4.2"}""")
                             "/api/v1/modules" -> respondJson(modulesJson())
                             "/api/v1/notifications/unread-count" -> respondJson("""{"count":$unreadNotifications}""")
+                            "/api/v1/calendar/occurrences" -> respondJson("""{"occurrences":[]}""")
                             else -> respond("", HttpStatusCode.NoContent)
                         }
                     }
@@ -379,15 +380,15 @@ class ShellTest {
         }
 
     @Test
-    fun todayWithNoCardsSaysNothingForTodayAndOpensTheCalendar() =
+    fun todayShowsTheCalendarCardWhoseHeaderOpensTheCalendar() =
         runComposeUiTest {
             openTheShell()
-            waitFor(heading("Nothing for today"))
-            onNode(hasText("No events, no tasks due and nothing on the shopping lists.")).assertIsDisplayed()
+            waitFor(heading("Today's events"))
+            waitFor(hasText("Nothing on today"))
             onNode(hasText("Anna", substring = true) and isHeading()).assertIsDisplayed()
-            waitFor(button("Open the calendar"))
+            onNode(heading("Nothing for today")).assertDoesNotExist()
 
-            clickOnUiThread(button("Open the calendar"))
+            clickOnUiThread(heading("Today's events"))
 
             waitFor(heading("Calendar"))
             onNode(tab("Calendar")).assertIsSelected()

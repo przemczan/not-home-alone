@@ -1,0 +1,67 @@
+package com.nothomealone.calendar.view
+
+import com.nothomealone.auth.Family
+import com.nothomealone.auth.ServerAddress
+import com.nothomealone.auth.SessionState
+import com.nothomealone.auth.SignedInMember
+import com.nothomealone.calendar.view.CalendarViewFixtures.NEW_YORK
+import com.nothomealone.calendar.view.CalendarViewFixtures.WARSAW
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ShownTimeZoneTest {
+    @Test
+    fun timesShowInTheDevicesZoneWhenItIsTheFamilys() {
+        val zone = ShownTimeZone(device = WARSAW, family = TimeZone.of("Europe/Warsaw"))
+
+        assertFalse(zone.differs)
+        assertEquals(WARSAW, zone.shown)
+        // Nothing to switch to: the bar doesn't show.
+        assertFalse(zone.withFamilyTime(true).familyTime)
+    }
+
+    @Test
+    fun aDeviceElsewhereShowsItsOwnZoneAndOffersFamilyTime() {
+        val zone = ShownTimeZone(device = NEW_YORK, family = WARSAW)
+
+        assertTrue(zone.differs)
+        assertFalse(zone.familyTime)
+        assertEquals(NEW_YORK, zone.shown)
+        assertEquals("New York", zone.shownName)
+    }
+
+    @Test
+    fun familyTimeSwitchesToTheFamilysZoneAndBack() {
+        val family = ShownTimeZone(device = NEW_YORK, family = WARSAW).withFamilyTime(true)
+
+        assertTrue(family.familyTime)
+        assertEquals(WARSAW, family.shown)
+        assertEquals("Warsaw", family.shownName)
+        assertEquals(NEW_YORK, family.withFamilyTime(false).shown)
+    }
+
+    @Test
+    fun beforeTheFamilysZoneIsKnownTimesAreTheDevices() {
+        val zone = ShownTimeZone(device = NEW_YORK, family = null, familyTimeChosen = true)
+
+        assertFalse(zone.differs)
+        assertEquals(NEW_YORK, zone.shown)
+    }
+
+    @Test
+    fun theFamilysZoneIsReadFromTheSession() {
+        val signedIn =
+            SessionState.SignedIn(
+                server = checkNotNull(ServerAddress.fromSaved("home.example")),
+                member = SignedInMember(id = "ann", displayName = "Ann", isAdmin = false),
+                family = Family(name = "Home", timeZone = "Europe/Warsaw"),
+            )
+
+        assertEquals(WARSAW, shownTimeZoneOf(signedIn, NEW_YORK, familyTimeChosen = true).shown)
+        assertNull(shownTimeZoneOf(SessionState.NoServer(), NEW_YORK, familyTimeChosen = true).family)
+    }
+}

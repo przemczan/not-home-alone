@@ -6,7 +6,24 @@
     "month": "Month",
     "week": "Week",
     "day": "Day",
-    "list": "List"
+    "list": "List",
+    "mobile": {
+      "monthTitle": "{{month}} {{year}}",
+      "months": {
+        "january": "January",
+        "february": "February",
+        "march": "March",
+        "april": "April",
+        "may": "May",
+        "june": "June",
+        "july": "July",
+        "august": "August",
+        "september": "September",
+        "october": "October",
+        "november": "November",
+        "december": "December"
+      }
+    }
   },
   "toolbar": {
     "previous": "Previous",
@@ -19,7 +36,11 @@
     "members": "Whose events",
     "mine": "Only events I take part in",
     "title": "Filters",
-    "everyone": "Everyone"
+    "everyone": "Everyone",
+    "mobile": {
+      "showAll": "Show all",
+      "filterOn": "Filter on"
+    }
   },
   "allDay": "All day",
   "more": "+{{count}} more",
@@ -82,6 +103,14 @@
       "when": "When",
       "details": "Details",
       "who": "Who"
+    },
+    "mobile": {
+      "discardTitle": "Discard your changes?",
+      "discardBody": "What you changed in this event isn't saved yet.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing",
+      "starts": "Starts",
+      "ends": "Ends"
     }
   },
   "event": {
@@ -111,7 +140,11 @@
     "removedParticipant": "{{name}} (removed)",
     "repeats": "Repeats",
     "birthYear": "Year of birth",
-    "moreActions": "More actions"
+    "moreActions": "More actions",
+    "mobile": {
+      "ends": "Ends {{when}}",
+      "noMapsApp": "No app on this phone opens maps."
+    }
   },
   "scopes": {
     "this": "This event",
@@ -132,7 +165,10 @@
     "tomorrow": "Tomorrow",
     "turns_one": "Turns {{count}}",
     "turns_other": "Turns {{count}}",
-    "next": "{{name}}, {{when}}"
+    "next": "{{name}}, {{when}}",
+    "mobile": {
+      "profile": "{{name}}'s birthday"
+    }
   },
   "reminders": {
     "none": "None",

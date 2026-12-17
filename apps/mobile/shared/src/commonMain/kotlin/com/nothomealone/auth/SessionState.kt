@@ -56,4 +56,9 @@ enum class MemberRole {
 data class Family(
     /** The family's name, null until an admin sets one. */
     val name: String?,
+    /**
+     * The family's IANA time zone, such as `Europe/Warsaw`, which the calendar offers as "Show family time";
+     * null in a profile kept before it was added, until the session is read again.
+     */
+    val timeZone: String? = null,
 )

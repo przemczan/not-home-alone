@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,6 +50,9 @@ import org.jetbrains.compose.resources.stringResource
  * neither, a selected chip shows a check, as on the design's board. Screen readers hear one node with
  * the Checkbox role, its state, disabled and the text. The pill grows with the font scale. While not
  * [enabled] it fades to the design's disabled opacity.
+ *
+ * A [compact] chip, as a weekday of design 9.8's repeat, shows no check and no side padding: the pill fills
+ * the width its [modifier] gives it, such as a share of a row, with the text centred.
  */
 @Composable
 fun Chip(
@@ -59,11 +63,13 @@ fun Chip(
     enabled: Boolean = true,
     leadingIcon: DrawableResource? = null,
     leading: (@Composable () -> Unit)? = null,
+    compact: Boolean = false,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val content = if (selected) colors.brandSubtleForeground else colors.foreground
-    val icon = leadingIcon ?: if (selected) Res.drawable.ic_check else null
+    val icon = leadingIcon ?: if (selected && !compact) Res.drawable.ic_check else null
+    val fill = if (compact) Modifier.fillMaxWidth() else Modifier
 
     UnstyledCheckbox(
         checked = selected,
@@ -72,16 +78,16 @@ fun Chip(
         interactionSource = interactionSource,
         modifier = if (enabled) modifier else modifier.alpha(DisabledAlpha),
     ) {
-        Box(modifier = Modifier.minimumTouchTarget(), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.minimumTouchTarget().then(fill), contentAlignment = Alignment.Center) {
             Row(
                 modifier =
-                    Modifier
+                    fill
                         .heightIn(min = NhaSpacing.space10)
                         .nhaFocusRing(interactionSource, CircleShape)
                         .background(if (selected) colors.brandSubtle else colors.card, CircleShape)
                         .border(NhaBorderWidth.borderWidth, if (selected) Color.Transparent else colors.borderStrong, CircleShape)
-                        .padding(horizontal = NhaSpacing.space3Point5, vertical = NhaSpacing.space1),
-                horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+                        .padding(horizontal = if (compact) NhaSpacing.space0 else NhaSpacing.space3Point5, vertical = NhaSpacing.space1),
+                horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ProvideContentColor(content) {

@@ -22,8 +22,10 @@ import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.platform.InMemorySecureStore
 import com.nothomealone.platform.JvmAppForeground
+import com.nothomealone.platform.JvmMapsLauncher
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.platform.JvmSystemAppLocales
+import com.nothomealone.platform.MapsLauncher
 import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
 import com.nothomealone.settings.OpenSourceLibraries
@@ -37,7 +39,7 @@ import java.nio.file.Files
 /**
  * The desktop JVM runs the tests only (docs/mobile-app/decisions/0010): settings go to a fresh temporary
  * file, secrets and the database stay in memory, upload copies and saved files go to fresh temporary folders,
- * no browser, account picker or share sheet opens, the app is online and in the foreground, and it ships no
+ * no browser, account picker or share sheet opens, places "open" in a [JvmMapsLauncher], the app is online and in the foreground, and it ships no
  * libraries to list, and push has no distributor.
  */
 actual val platformModule: Module =
@@ -55,6 +57,7 @@ actual val platformModule: Module =
         single<SystemAppLocales> { JvmSystemAppLocales() }
         single<SecureStore> { InMemorySecureStore() }
         single<BrowserLauncher> { NoBrowser }
+        single<MapsLauncher> { JvmMapsLauncher() }
         single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
         single<NetworkMonitor> { JvmNetworkMonitor() }
         single<AppForeground> { JvmAppForeground() }

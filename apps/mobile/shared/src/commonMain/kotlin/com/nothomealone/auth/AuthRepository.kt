@@ -242,7 +242,7 @@ class AuthRepository(
                     colour = session.member.colour.value,
                     avatarUrl = session.member.avatarUrl,
                 ),
-            family = Family(name = session.family.name),
+            family = Family(name = session.family.name, timeZone = session.family.timeZone),
         )
 
     private fun decodeProfile(text: String): SignedInProfile? =

@@ -1,0 +1,172 @@
+package com.nothomealone.calendar
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.nothomealone.auth.MemberRole
+import com.nothomealone.auth.SignedInMember
+import com.nothomealone.calendar.data.CalendarItem
+import com.nothomealone.calendar.data.CalendarPermissions
+import com.nothomealone.calendar.data.EventCategory
+import com.nothomealone.calendar.ui.CalendarUiState
+import com.nothomealone.calendar.view.CalendarView
+import com.nothomealone.calendar.view.MemberFilter
+import com.nothomealone.calendar.view.ShownTimeZone
+import com.nothomealone.calendar.view.instantAt
+import com.nothomealone.calendar.view.memberColoursOf
+import com.nothomealone.calendar.view.viewEventsOf
+import com.nothomealone.calendar.view.visibleRange
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.shell.LocalShellChrome
+import com.nothomealone.shell.ShellChrome
+import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.ThemeMode
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+
+/**
+ * The calendar's root as its tests and screenshots draw it: December 2026 of [CalendarFixture]'s family, seen
+ * in Warsaw on Monday 21 December at 12:00, with Ola's birthday party on Saturday 26.
+ */
+object CalendarStates {
+    val zone: TimeZone = TimeZone.of(CalendarFixture.FAMILY_ZONE)
+
+    val today: LocalDate = LocalDate(2026, 12, 21)
+
+    /** Saturday 26 December, the day the views pick. */
+    val saturday: LocalDate = LocalDate(2026, 12, 26)
+
+    private fun timed(
+        id: String,
+        title: String,
+        start: String,
+        end: String,
+        people: List<String>,
+        place: String = "",
+    ): CalendarItem.Occurrence =
+        CalendarItem.Occurrence(
+            eventId = id,
+            occurrence = null,
+            title = title,
+            place = place,
+            category = EventCategory.Event,
+            private = false,
+            ownerId = "m1",
+            participantIds = people,
+            repeats = false,
+            allDay = false,
+            start = start,
+            end = end,
+            timeZone = CalendarFixture.FAMILY_ZONE,
+            startsAt = instantAt(LocalDateTime.parse(start), zone),
+            endsAt = instantAt(LocalDateTime.parse(end), zone),
+            turns = null,
+        )
+
+    private fun allDay(
+        id: String,
+        title: String,
+        date: String,
+        people: List<String>,
+        category: EventCategory = EventCategory.Event,
+        turns: Int? = null,
+    ): CalendarItem.Occurrence =
+        CalendarItem.Occurrence(
+            eventId = id,
+            occurrence = date,
+            title = title,
+            place = "",
+            category = category,
+            private = false,
+            ownerId = "m1",
+            participantIds = people,
+            repeats = category == EventCategory.Birthday,
+            allDay = true,
+            start = date,
+            end = date,
+            timeZone = null,
+            startsAt = null,
+            endsAt = null,
+            turns = turns,
+        )
+
+    val items: List<CalendarItem> =
+        listOf(
+            timed("football", "Football", "2026-12-01T17:00", "2026-12-01T18:00", listOf("m2"), "Orlik"),
+            timed("book-club", "Book club", "2026-12-04T19:00", "2026-12-04T21:00", listOf("m1")),
+            timed("nativity", "Nativity rehearsal", "2026-12-07T15:00", "2026-12-07T16:00", listOf("m2", "m4"), "School"),
+            timed("haircut", "Haircut", "2026-12-11T10:00", "2026-12-11T10:30", listOf("m1")),
+            timed("chess", "Chess club", "2026-12-14T16:00", "2026-12-14T17:00", listOf("m3")),
+            timed("carols", "Carol concert", "2026-12-18T09:00", "2026-12-18T11:00", listOf("m1", "m4"), "School hall"),
+            timed("gym", "Gym", "2026-12-21T07:00", "2026-12-21T08:00", listOf("m2")),
+            timed("piano", "Piano", "2026-12-21T16:00", "2026-12-21T17:00", listOf("m4")),
+            timed("swimming", "Swimming", "2026-12-22T16:30", "2026-12-22T17:30", listOf("m2", "m4"), "Aquapark"),
+            timed("dentist", "Dentist", "2026-12-23T10:30", "2026-12-23T11:30", listOf("m1"), "Kwiatowa clinic"),
+            timed("parents", "Parents' evening", "2026-12-23T19:00", "2026-12-23T20:00", listOf("m1", "m2"), "School"),
+            timed("shopping", "Last shopping", "2026-12-24T10:00", "2026-12-24T11:00", listOf("m2")),
+            timed("presents", "Wrap presents", "2026-12-24T10:30", "2026-12-24T12:00", listOf("m4")),
+            timed("wigilia", "Christmas Eve dinner", "2026-12-24T17:00", "2026-12-24T21:00", listOf("m1", "m2", "m3", "m4"), "Babcia's"),
+            allDay("christmas", "Christmas Day", "2026-12-25", emptyList()),
+            CalendarItem.ProfileBirthday("ola-birthday", "m4", "Ola", saturday, turns = 9),
+            timed("ballet", "Ballet", "2026-12-26T09:30", "2026-12-26T10:30", listOf("m4"), "Dance studio"),
+            timed("cake", "Pick up the cake", "2026-12-26T11:00", "2026-12-26T12:00", listOf("m2"), "Cukiernia Sowa"),
+            timed("party", "Ola's birthday party", "2026-12-26T15:00", "2026-12-26T18:00", listOf("m1", "m4"), "Home"),
+            timed("lunch", "Lunch at Babcia's", "2026-12-27T13:00", "2026-12-27T16:00", listOf("m1")),
+            allDay("jan-birthday", "Jan's birthday", "2026-12-28", listOf("m3"), EventCategory.Birthday, turns = 10),
+            timed(
+                "new-year",
+                "New Year's Eve party",
+                "2026-12-31T20:00",
+                "2026-12-31T23:30",
+                listOf("m1", "m2", "m3", "m4"),
+                "The Kowalskis'",
+            ),
+        )
+
+    /** The calendar on [view] at [date], with [filter] applied to [items] as the view model applies it. */
+    fun state(
+        view: CalendarView,
+        date: LocalDate = saturday,
+        permissions: CalendarPermissions = CalendarFixture.editor,
+        filter: MemberFilter = MemberFilter.ShowAll,
+        takingPart: Boolean = false,
+        shownZone: ShownTimeZone = ShownTimeZone(device = zone, family = zone),
+    ): CalendarUiState =
+        CalendarUiState(
+            view = view,
+            date = date,
+            today = today,
+            range = visibleRange(view, date),
+            zone = shownZone,
+            events =
+                LoadState.Content(
+                    viewEventsOf(filter.applyTo(items), shownZone.shown, memberColoursOf(CalendarFixture.members)),
+                    FakeCalendarRepository.LOADED_AT,
+                ),
+            members = CalendarFixture.members,
+            filter = filter,
+            takingPart = takingPart,
+            permissions = permissions,
+        )
+
+    /** What the shell gives a tab root's top bar: Anna, a Parent. */
+    private val chrome =
+        ShellChrome(
+            member = SignedInMember("m1", "Anna", isAdmin = false, role = MemberRole.Parent, colour = "teal"),
+            avatarPhotoUrl = null,
+            unreadNotifications = 3,
+            onOpenNotifications = {},
+            onOpenAccount = {},
+        )
+
+    /** Draws [content] in [mode]'s theme with the shell's chrome around a tab root. */
+    @Composable
+    fun Host(
+        mode: ThemeMode = ThemeMode.Light,
+        content: @Composable () -> Unit,
+    ) {
+        NhaTheme(mode) {
+            CompositionLocalProvider(LocalShellChrome provides chrome, content = content)
+        }
+    }
+}

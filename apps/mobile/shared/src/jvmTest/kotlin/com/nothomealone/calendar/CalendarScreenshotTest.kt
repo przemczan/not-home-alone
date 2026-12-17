@@ -1,0 +1,77 @@
+package com.nothomealone.calendar
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.calendar.ui.CalendarActions
+import com.nothomealone.calendar.ui.CalendarContent
+import com.nothomealone.calendar.ui.CalendarUiState
+import com.nothomealone.calendar.view.CalendarView
+import com.nothomealone.calendar.view.MemberFilter
+import com.nothomealone.ui.components.BottomSheetValue
+import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.theme.ThemeMode
+import io.github.takahirom.roborazzi.captureRoboImage
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+/**
+ * The calendar's root (designs 10.1 to 10.5) in light and dark, on a 360 × 780 dp phone, as
+ * `screenshots/screens/<design number>-<name>-<light|dark>.png`, with [CalendarStates]' December at a fixed now.
+ */
+@OptIn(ExperimentalTestApi::class)
+class CalendarScreenshotTest {
+    private fun scene(
+        uiState: CalendarUiState,
+        filterOpen: Boolean = false,
+    ): @Composable () -> Unit =
+        {
+            CalendarContent(
+                uiState = uiState,
+                now = CalendarFixture.NOW,
+                actions = CalendarActions(),
+                filterSheet = rememberBottomSheetState(if (filterOpen) BottomSheetValue.Expanded else BottomSheetValue.Hidden),
+            )
+        }
+
+    private val scenes: Map<String, @Composable () -> Unit> =
+        mapOf(
+            "10.1-month" to scene(CalendarStates.state(CalendarView.Month)),
+            "10.2-week" to scene(CalendarStates.state(CalendarView.Week, date = CalendarStates.today)),
+            "10.3-day" to scene(CalendarStates.state(CalendarView.Day)),
+            "10.4-list" to scene(CalendarStates.state(CalendarView.List)),
+            "10.5-filter" to
+                scene(CalendarStates.state(CalendarView.Month, filter = MemberFilter(listOf("m1", "m2", "m4"))), filterOpen = true),
+        )
+
+    @Test
+    fun everyScreenLooksAsRecorded() {
+        val failures = mutableListOf<String>()
+        scenes.forEach { (key, scene) ->
+            listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+                val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
+                try {
+                    runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+                        setContent { CalendarStates.Host(mode) { scene() } }
+                        waitForIdle()
+                        // A sheet is a popup, a root of its own over the screen's: the last root shows both.
+                        onAllNodes(isRoot()).onLast().captureRoboImage(path)
+                    }
+                } catch (error: AssertionError) {
+                    failures += "$path: ${error.message}"
+                } catch (error: Exception) {
+                    fail("$path couldn't be rendered", error)
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), "These screenshots differ from the recorded ones:\n${failures.joinToString("\n")}")
+    }
+
+    private companion object {
+        const val WIDTH = 360
+        const val HEIGHT = 780
+    }
+}

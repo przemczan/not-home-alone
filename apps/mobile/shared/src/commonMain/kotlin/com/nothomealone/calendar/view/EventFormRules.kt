@@ -1,0 +1,351 @@
+package com.nothomealone.calendar.view
+
+import com.nothomealone.calendar.data.CalendarEvent
+import com.nothomealone.calendar.data.CalendarEventChanges
+import com.nothomealone.calendar.data.EventCategory
+import com.nothomealone.calendar.data.EventScope
+import com.nothomealone.calendar.data.FieldChange
+import com.nothomealone.calendar.data.NewCalendarEvent
+import com.nothomealone.repeat.Repeat
+import com.nothomealone.repeat.RepeatEnd
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
+
+/*
+ * The event form's rules (design 10.7), as the web's event-form.tsx: a new event's defaults, an event as the form
+ * holds it, the end following the start, the checks made before sending, and what is sent to make or change it.
+ */
+
+/** packages/contracts calendar routes: the longest title, place and description. */
+const val EVENT_TITLE_MAX_LENGTH = 120
+const val EVENT_PLACE_MAX_LENGTH = 200
+const val EVENT_DESCRIPTION_MAX_LENGTH = 2000
+
+/** docs/calendar/decisions/0010-birthdays-as-built.md: the earliest year of birth a Birthday takes. */
+const val EARLIEST_BIRTH_YEAR = 1900
+
+/** How long a new event lasts at first, in minutes. */
+private const val NEW_EVENT_MINUTES = 60L
+
+/** The times an event read from the server shows when it is all day, for when the member makes it timed. */
+private val ALL_DAY_START_TIME = LocalTime(9, 0)
+private val ALL_DAY_END_TIME = LocalTime(10, 0)
+
+/** An event as the form holds it. */
+data class EventDraft(
+    val title: String,
+    val description: String,
+    val place: String,
+    val category: EventCategory,
+    val allDay: Boolean,
+    val startDate: LocalDate,
+    /** Kept while all day, for when the member switches it off again. */
+    val startTime: LocalTime,
+    /** An all-day event's last day. */
+    val endDate: LocalDate,
+    val endTime: LocalTime,
+    /** A timed event's IANA zone; the family's by default. */
+    val timeZone: String,
+    val participantIds: List<String>,
+    val private: Boolean,
+    /** How it repeats; null when it doesn't. */
+    val repeat: Repeat?,
+    /** A Birthday's year of birth; null for none. */
+    val birthYear: Int?,
+) {
+    /** The start as it is compared: an all-day event's starts at its first day's midnight. */
+    val start: LocalDateTime get() = startDate.atClock(if (allDay) LocalTime(0, 0) else startTime)
+
+    /** The end as it is compared: an all-day event's is its last day's midnight, so it may end on its first. */
+    val end: LocalDateTime get() = endDate.atClock(if (allDay) LocalTime(0, 0) else endTime)
+
+    /** The years of birth a Birthday takes, 1900 to the year it starts; null for any other category, which has none. */
+    val birthYearRange: IntRange? get() = (EARLIEST_BIRTH_YEAR..startDate.year).takeIf { category == EventCategory.Birthday }
+}
+
+private fun LocalDate.atClock(time: LocalTime): LocalDateTime = LocalDateTime(this, time)
+
+/** Where a new event starts when it was picked on the calendar, on the family's wall clock. */
+sealed interface NewEventStart {
+    /** A day, for an all-day event of that day alone. */
+    data class Day(
+        val date: LocalDate,
+    ) : NewEventStart
+
+    /** A time, picked on the Week or Day grid. */
+    data class At(
+        val clock: LocalDateTime,
+    ) : NewEventStart
+}
+
+/** A time picked on the grids of [shownZone], moved to the family's wall clock, where the form starts it. */
+fun newEventStartAt(
+    picked: LocalDateTime,
+    shownZone: TimeZone,
+    familyZone: TimeZone,
+): NewEventStart.At = NewEventStart.At(wallClockIn(instantAt(picked, shownZone), familyZone))
+
+/** The next whole hour in [zone] after [now]. */
+fun nextWholeHour(
+    now: Instant,
+    zone: TimeZone,
+): LocalDateTime {
+    val clock = wallClockIn(now, zone)
+    return wallClockPlus(clock.date.atClock(LocalTime(clock.hour, 0)), NEW_EVENT_MINUTES)
+}
+
+/**
+ * A new event starts where it was picked, or at the next whole hour in the family's zone, for an hour, with
+ * nobody taking part, as the server's default; an all-day one picked on a day takes that day alone. In a
+ * [category] given, a Birthday takes a birthday's presets.
+ */
+fun newEventDraft(
+    now: Instant,
+    familyZone: String,
+    picked: NewEventStart? = null,
+    category: EventCategory? = null,
+): EventDraft {
+    val hour = nextWholeHour(now, TimeZone.of(familyZone))
+    val start =
+        when (picked) {
+            null -> hour
+            is NewEventStart.Day -> picked.date.atClock(hour.time)
+            is NewEventStart.At -> picked.clock
+        }
+    val end = wallClockPlus(start, NEW_EVENT_MINUTES)
+    val draft =
+        EventDraft(
+            title = "",
+            description = "",
+            place = "",
+            category = EventCategory.Event,
+            allDay = picked is NewEventStart.Day,
+            startDate = start.date,
+            startTime = start.time,
+            endDate = if (picked is NewEventStart.Day) start.date else end.date,
+            endTime = end.time,
+            timeZone = familyZone,
+            participantIds = emptyList(),
+            private = false,
+            repeat = null,
+            birthYear = null,
+        )
+    return if (category == null) draft else draft.withCategory(category, isNew = true)
+}
+
+/** A Birthday takes its whole day and comes back every year, with no end, until the member changes that. */
+private fun EventDraft.asBirthday(): EventDraft =
+    copy(
+        category = EventCategory.Birthday,
+        allDay = true,
+        endDate = startDate,
+        repeat = Repeat.Yearly(interval = 1, ends = RepeatEnd.Never),
+    )
+
+/** The category chosen; a new event made a Birthday takes a birthday's day and repeat. */
+fun EventDraft.withCategory(
+    category: EventCategory,
+    isNew: Boolean,
+): EventDraft = if (category == EventCategory.Birthday && isNew) asBirthday() else copy(category = category)
+
+/** The members taking part whom the form may send: removed members can't take part any more. */
+private fun keptParticipants(event: CalendarEvent): List<String> = event.participants.filterNot { it.removed }.map { it.memberId }
+
+/** [event] as the form holds it to edit it; an all-day one keeps times for when it is made timed. */
+fun eventDraftOf(
+    event: CalendarEvent,
+    familyZone: String,
+): EventDraft {
+    val start = eventLocalTimeOf(event.start)
+    val end = eventLocalTimeOf(event.end)
+    return EventDraft(
+        title = event.title,
+        description = event.description,
+        place = event.place,
+        category = event.category,
+        allDay = event.allDay,
+        startDate = start.date,
+        startTime = if (event.allDay) ALL_DAY_START_TIME else start.time,
+        endDate = end.date,
+        endTime = if (event.allDay) ALL_DAY_END_TIME else end.time,
+        timeZone = event.timeZone ?: familyZone,
+        participantIds = keptParticipants(event),
+        private = event.private,
+        repeat = event.repeat,
+        birthYear = event.birthYear,
+    )
+}
+
+/**
+ * Keeps a repeat on its first date when that moves, as an event's must be (the iCal feed needs it): a weekly
+ * repeat swaps the old date's weekday for the new one's, a monthly one takes the new day.
+ */
+fun Repeat.withFirstDate(
+    before: LocalDate,
+    after: LocalDate,
+): Repeat =
+    when {
+        after == before -> this
+        this is Repeat.Weekly -> copy(weekdays = weekdays - before.dayOfWeek + after.dayOfWeek)
+        this is Repeat.Monthly -> copy(dayOfMonth = after.day)
+        else -> this
+    }
+
+/**
+ * Moves the start to [date] at [time], and the end with it, so the event keeps its length; a repeat stays on the
+ * start's weekday or day.
+ */
+fun EventDraft.withStart(
+    date: LocalDate = startDate,
+    time: LocalTime = startTime,
+): EventDraft {
+    val before = startDate.atClock(startTime)
+    val after = date.atClock(time)
+    val end = wallClockPlus(endDate.atClock(endTime), wallMinutesBetween(before, after))
+    return copy(
+        startDate = date,
+        startTime = time,
+        endDate = end.date,
+        endTime = end.time,
+        repeat = repeat?.withFirstDate(before.date, after.date),
+    )
+}
+
+/** Makes the event private, or shared: nobody but [memberId], its owner, takes part in a private event. */
+fun EventDraft.withPrivate(
+    private: Boolean,
+    memberId: String,
+): EventDraft = copy(private = private, participantIds = if (private) participantIds.filter { it == memberId } else participantIds)
+
+/** Ticks [memberId] as taking part, after those chosen, or leaves them out. */
+fun EventDraft.withParticipant(
+    memberId: String,
+    chosen: Boolean,
+): EventDraft =
+    copy(
+        participantIds =
+            when {
+                !chosen -> participantIds - memberId
+                memberId in participantIds -> participantIds
+                else -> participantIds + memberId
+            },
+    )
+
+/** What the form shows on a field before it sends anything. */
+enum class EventDraftProblem {
+    NeedsTitle,
+
+    /** The end is before the start; an all-day event may end on the day it starts. */
+    EndsBeforeStart,
+
+    /** A Birthday's year of birth is outside [EventDraft.birthYearRange]. */
+    BirthYearNotAllowed,
+}
+
+/** What keeps [EventDraft] from being sent; none when it may be. */
+fun EventDraft.problems(): Set<EventDraftProblem> =
+    buildSet {
+        if (title.isBlank()) add(EventDraftProblem.NeedsTitle)
+        if (end < start) add(EventDraftProblem.EndsBeforeStart)
+        val range = birthYearRange
+        if (range != null && birthYear != null && birthYear !in range) add(EventDraftProblem.BirthYearNotAllowed)
+    }
+
+/** Whether the member changed anything since the form opened at [initial], so closing asks to discard it. */
+fun EventDraft.hasChangesFrom(initial: EventDraft): Boolean = this != initial
+
+private fun EventDraft.startText(): String = if (allDay) eventLocalDate(startDate) else eventLocalTime(start)
+
+private fun EventDraft.endText(): String = if (allDay) eventLocalDate(endDate) else eventLocalTime(end)
+
+/** A year of birth for a Birthday alone. */
+private fun EventDraft.sentBirthYear(): Int? = birthYear.takeIf { category == EventCategory.Birthday }
+
+/** The new event, every field given, so the server's defaults never surprise the member. */
+fun newEventOf(draft: EventDraft): NewCalendarEvent =
+    NewCalendarEvent(
+        title = draft.title.trim(),
+        allDay = draft.allDay,
+        start = draft.startText(),
+        end = draft.endText(),
+        description = draft.description.trim(),
+        place = draft.place.trim(),
+        category = draft.category,
+        timeZone = draft.timeZone.takeUnless { draft.allDay },
+        participantIds = draft.participantIds,
+        private = draft.private,
+        repeat = draft.repeat,
+        birthYear = draft.sentBirthYear(),
+    )
+
+private fun timesChanged(
+    event: CalendarEvent,
+    draft: EventDraft,
+): Boolean =
+    draft.allDay != event.allDay ||
+        draft.start != eventLocalTimeOf(event.start) ||
+        draft.end != eventLocalTimeOf(event.end) ||
+        (!draft.allDay && draft.timeZone != event.timeZone)
+
+/**
+ * What the member changed in [event], alone: a field left as it was isn't sent; the times go together, and an
+ * all-day event sends no zone, which the server can't clear. A repeat stopped and a year of birth emptied are
+ * sent as [FieldChange] of null; an event that stops being a Birthday drops its year of birth on the server.
+ */
+fun changesOf(
+    event: CalendarEvent,
+    draft: EventDraft,
+): CalendarEventChanges {
+    val next = newEventOf(draft)
+    val times = timesChanged(event, draft)
+    return CalendarEventChanges(
+        title = next.title.takeIf { it != event.title },
+        description = next.description.takeIf { it != event.description },
+        place = next.place.takeIf { it != event.place },
+        category = next.category.takeIf { it != event.category },
+        allDay = next.allDay.takeIf { times },
+        start = next.start.takeIf { times },
+        end = next.end.takeIf { times },
+        timeZone = next.timeZone?.takeIf { times },
+        participantIds = next.participantIds.takeIf { it.toSet() != keptParticipants(event).toSet() },
+        repeat = FieldChange(next.repeat).takeIf { next.repeat != event.repeat },
+        birthYear = FieldChange(next.birthYear).takeIf { draft.category == EventCategory.Birthday && next.birthYear != event.birthYear },
+    )
+}
+
+/** Whether nothing changed, so saving sends nothing and closes the form. */
+val CalendarEventChanges.isEmpty: Boolean get() = this == CalendarEventChanges()
+
+/** Whether a change or a delete of [event] asks which occurrences it is for: only a repeating one's. */
+fun asksScope(event: CalendarEvent): Boolean = event.repeat != null
+
+/** The scopes a delete offers: every one. */
+val deleteScopes: List<EventScope> = EventScope.entries
+
+/**
+ * The scopes saving [changes] offers. A repeat or a year of birth changes for the series, never one occurrence
+ * alone, unless the repeat moved only as moving the start moved it.
+ */
+fun changeScopes(
+    event: CalendarEvent,
+    draft: EventDraft,
+    changes: CalendarEventChanges,
+): List<EventScope> {
+    val offersThis = changes.birthYear == null && (changes.repeat == null || repeatFollowsStart(event, draft))
+    return if (offersThis) EventScope.entries else EventScope.entries - EventScope.This
+}
+
+/** Whether the repeat changed only as moving the start moved it, onto the new weekday or day of the month. */
+private fun repeatFollowsStart(
+    event: CalendarEvent,
+    draft: EventDraft,
+): Boolean = draft.repeat == event.repeat?.withFirstDate(eventLocalTimeOf(event.start).date, draft.startDate)
+
+/** The changes [scope] sends: one occurrence alone keeps the series' repeat. */
+fun changesFor(
+    scope: EventScope,
+    changes: CalendarEventChanges,
+): CalendarEventChanges = if (scope == EventScope.This) changes.copy(repeat = null) else changes
