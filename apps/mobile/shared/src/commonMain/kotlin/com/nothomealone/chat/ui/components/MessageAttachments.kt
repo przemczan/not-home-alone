@@ -57,7 +57,7 @@ import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A message's files, in its bubble's attachment slot (design 7.2): its pictures, then a row for each other
+ * A message's files, in its row's attachment slot (design 7.2): its pictures, then a row for each other
  * file, each in the order sent. An image or a video with a thumbnail is a picture from the server's copy
  * (docs/chat/decisions/0014): one alone keeps its shape within limits, several sit two to a row as squares,
  * an odd last one across its row; a video carries a play badge. Any other file, an image or a video the
@@ -66,7 +66,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * Tapping an image calls [onOpenImage] with its place among the message's [viewerImages]; tapping a video,
  * a row, or an image with no display copy calls [onDownload] with it. A long-press anywhere is the
- * bubble's own, [onLongPress].
+ * row's own, [onLongPress].
  */
 @Composable
 fun MessageAttachments(

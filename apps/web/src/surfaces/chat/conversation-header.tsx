@@ -9,11 +9,12 @@ import type { ChatMembers } from "./use-chat-members.ts";
 
 /**
  * The header's frame: 64px, 56px on a phone. The way back to the list on a phone is in Chat's
- * PageHeader (chat-layout.tsx).
+ * PageHeader (chat-layout.tsx). From 1024px it rounds the top right corner of Chat's framed split
+ * view.
  */
 export function ConversationHeaderFrame({ children }: { readonly children?: ReactNode }) {
   return (
-    <header className="flex h-14 flex-none items-center gap-3 border-0 border-b border-solid border-border bg-card px-4 md:h-16 md:pr-3 md:pl-6">
+    <header className="flex h-14 flex-none items-center gap-3 border-0 border-b border-solid border-border bg-card px-4 md:h-16 md:pr-3 md:pl-6 lg:rounded-tr-lg">
       {children}
     </header>
   );

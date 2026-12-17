@@ -38,8 +38,8 @@ import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.chat.data.GroupPosition
 import com.nothomealone.chat.data.Message
+import com.nothomealone.chat.ui.components.ChatMessage
 import com.nothomealone.chat.ui.components.MessageAttachments
-import com.nothomealone.chat.ui.components.MessageBubble
 import com.nothomealone.chat.ui.components.QuickReactions
 import com.nothomealone.chat.ui.components.ReactionPicker
 import com.nothomealone.resources.Res
@@ -199,7 +199,6 @@ private fun LiftOverlay(
         Column(modifier = Modifier.fillMaxSize()) {
             LiftedPlacement(
                 top = lifted.top - originY,
-                own = message.authorId == people.viewerId,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 if (message.can.react && !message.deleted) {
@@ -210,10 +209,10 @@ private fun LiftOverlay(
                             actions.onToggleReaction(message, emoji)
                         },
                         onMore = state::openPicker,
-                        modifier = Modifier.padding(horizontal = NhaSpacing.space2),
+                        modifier = Modifier.padding(horizontal = NhaSpacing.space4),
                     )
                 }
-                LiftedBubble(message, people, timeZone)
+                LiftedMessage(message, people, timeZone)
             }
             BottomSheetSurface(
                 title = null,
@@ -227,9 +226,12 @@ private fun LiftOverlay(
     }
 }
 
-/** The message's copy, a touch larger as it lifts, or as it is under reduced motion; screen readers have the original. */
+/**
+ * The message's copy on the card's colour over the dim, a touch larger as it lifts, or as it is under
+ * reduced motion; screen readers have the original.
+ */
 @Composable
-private fun LiftedBubble(
+private fun LiftedMessage(
     message: Message,
     people: MessagePeople,
     timeZone: TimeZone,
@@ -239,8 +241,7 @@ private fun LiftedBubble(
     LaunchedEffect(reducedMotion) {
         if (!reducedMotion) scale.animateTo(LIFTED_SCALE, tween(NhaDuration.durationBase, easing = NhaEasing.easeOut))
     }
-    val own = message.authorId == people.viewerId
-    MessageBubble(
+    ChatMessage(
         message = message,
         author = people.byId[message.authorId],
         viewerId = people.viewerId,
@@ -263,33 +264,33 @@ private fun LiftedBubble(
                 .graphicsLayer {
                     scaleX = scale.value
                     scaleY = scale.value
-                    transformOrigin = TransformOrigin(if (own) 1f else 0f, 0.5f)
-                }.padding(horizontal = NhaSpacing.space3),
+                    transformOrigin = TransformOrigin(0.5f, 0.5f)
+                }.background(NhaTheme.colors.card),
     )
 }
 
 /**
- * Places the lifted bubble (the last child) where its row was, [top] pixels down, and the quick
- * reactions (the first, when there are two) just above it, on the bubble's side; both move to stay on screen.
+ * Places the lifted message (the last child) where its row was, [top] pixels down, and the quick
+ * reactions (the first, when there are two) just above it, at the start as the message's content; both
+ * move to stay on screen.
  */
 @Composable
 private fun LiftedPlacement(
     top: Float,
-    own: Boolean,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val placeables = measurables.map { it.measure(loose.copy(maxHeight = Constraints.Infinity)) }
-        val bubble = placeables.last()
+        val lifted = placeables.last()
         val reactions = placeables.takeIf { it.size > 1 }?.first()
         val gap = NhaSpacing.space2.roundToPx()
         val above = reactions?.let { it.height + gap } ?: 0
-        val bubbleY = top.toInt().coerceAtMost(constraints.maxHeight - bubble.height - gap).coerceAtLeast(above + gap)
+        val liftedY = top.toInt().coerceAtMost(constraints.maxHeight - lifted.height - gap).coerceAtLeast(above + gap)
         layout(constraints.maxWidth, constraints.maxHeight) {
-            reactions?.place(if (own) constraints.maxWidth - reactions.width else 0, bubbleY - above)
-            bubble.place(0, bubbleY)
+            reactions?.place(0, liftedY - above)
+            lifted.place(0, liftedY)
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.nothomealone.calendar.data
 
+import com.nothomealone.data.api.FieldChange
 import com.nothomealone.repeat.Repeat
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
@@ -158,11 +159,6 @@ data class CalendarEventChanges(
     val participantIds: List<String>? = null,
     val repeat: FieldChange<Repeat>? = null,
     val birthYear: FieldChange<Int>? = null,
-)
-
-/** A change to a field the server can also clear: to [value], or to none when it is null. */
-data class FieldChange<out T : Any>(
-    val value: T?,
 )
 
 /** The form errors the server answers by code, each shown on its field (design 10.7). */

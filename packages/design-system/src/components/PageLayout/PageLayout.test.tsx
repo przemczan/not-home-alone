@@ -20,11 +20,26 @@ describe("PageLayout", () => {
     expect(layout(container).classList).toContain("max-w-content-narrow");
   });
 
-  it("fills the room left, with no max width", () => {
+  it("fills the height left, edge to edge under 1024px", () => {
     const { container } = render(<PageLayout fill>Body</PageLayout>);
     const { classList } = layout(container);
     expect(classList).toContain("flex-1");
+    expect(classList).toContain("md:-m-page");
     expect([...classList].some((name) => name.startsWith("max-w-"))).toBe(false);
+  });
+
+  it("keeps the page's width from 1024px when it fills", () => {
+    const { container } = render(<PageLayout fill>Body</PageLayout>);
+    expect(layout(container).classList).toContain("lg:max-w-content");
+  });
+
+  it("keeps a narrow width from 1024px when it fills", () => {
+    const { container } = render(
+      <PageLayout fill width="narrow">
+        Body
+      </PageLayout>,
+    );
+    expect(layout(container).classList).toContain("lg:max-w-content-narrow");
   });
 
   it("renders the header before the children", () => {

@@ -4,8 +4,8 @@ import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.data.CalendarEventChanges
 import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.EventScope
-import com.nothomealone.calendar.data.FieldChange
 import com.nothomealone.calendar.data.NewCalendarEvent
+import com.nothomealone.data.api.FieldChange
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
 import kotlinx.datetime.LocalDate

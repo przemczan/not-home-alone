@@ -37,7 +37,7 @@ export * from "./components/MentionText/index.ts";
 export * from "./components/MentionTextarea/index.ts";
 export * from "./components/Menu/index.ts";
 export * from "./components/MessageAttachment/index.ts";
-export * from "./components/MessageBubble/index.ts";
+export * from "./components/ChatMessage/index.ts";
 export * from "./components/PageHeader/index.ts";
 export * from "./components/PageLayout/index.ts";
 export * from "./components/Pagination/index.ts";

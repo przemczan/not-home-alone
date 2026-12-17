@@ -31,13 +31,17 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.ModulesOnBackStack
 import com.nothomealone.modules.ShoppingListComingSoon
-import com.nothomealone.modules.TasksComingSoon
+import com.nothomealone.modules.TabPlace
 import com.nothomealone.notifications.push.NotificationTap
 import com.nothomealone.notifications.push.NotificationTaps
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.platform.NetworkMonitor
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_list_checks
+import com.nothomealone.resources.tasks_name
 import com.nothomealone.shoppinglist.ShoppingListModuleEntry
+import com.nothomealone.tasks.TasksModuleEntry
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.TopBar
 import com.nothomealone.ui.components.hasRole
@@ -105,13 +109,13 @@ class ShellTest {
             module {
                 single { TestShopping } bind ModuleEntry::class
                 single { TestTasks } bind ModuleEntry::class
-                // The real shopping list registers its entry too, under the same key, and Koin gives the entries
-                // in no set order: the shell's modules leave it out, so TestShopping is the one shown.
+                // The real shopping list and tasks register their entries too, under the same keys, and Koin gives
+                // the entries in no set order: the shell's modules leave them out, so TestShopping and TestTasks show.
                 single {
                     val scope = this
                     EnabledModules(
                         queryCache = get(),
-                        registered = { scope.getAll<ModuleEntry>().filterNot { it is ShoppingListModuleEntry } },
+                        registered = { scope.getAll<ModuleEntry>().filterNot { it is ShoppingListModuleEntry || it is TasksModuleEntry } },
                         fetchModules = {
                             scope
                                 .get<SignedInApi>()
@@ -480,7 +484,14 @@ internal data object TestTasksRoute
 /** Tasks with two due today, its count on More. */
 internal object TestTasks : ModuleEntry {
     override val key = ModuleKeys.TASKS
-    override val tab: ModuleTab = TasksComingSoon.tab.copy(moreSupporting = { count -> "$count due today" })
+    override val tab: ModuleTab =
+        ModuleTab(
+            Res.string.tasks_name,
+            Res.drawable.ic_list_checks,
+            TabPlace.More,
+            order = 1,
+            moreSupporting = { count -> "$count due today" },
+        )
     override val rootRoute: Any = TestTasksRoute
     override val unreadCount: Flow<Int> = flowOf(2)
 

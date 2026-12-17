@@ -7,16 +7,13 @@ import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationMessages
-import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageFile
 import com.nothomealone.chat.data.Pin
 import com.nothomealone.chat.data.ReadPosition
 import com.nothomealone.chat.data.StopTypingOnPost
 import com.nothomealone.chat.data.TypingStore
-import com.nothomealone.chat.data.composerValue
 import com.nothomealone.chat.data.readsFurther
-import com.nothomealone.chat.data.storedText
 import com.nothomealone.chat.files.FileTransfers
 import com.nothomealone.chat.files.SaveOutcome
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
@@ -26,6 +23,9 @@ import com.nothomealone.chat.upload.UploadQueue
 import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
+import com.nothomealone.ui.mentions.MentionValue
+import com.nothomealone.ui.mentions.composerValue
+import com.nothomealone.ui.mentions.storedText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable

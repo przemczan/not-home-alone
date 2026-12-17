@@ -15,7 +15,6 @@ import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.di.appModule
 import com.nothomealone.di.platformModule
-import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.DeviceSettings
@@ -36,7 +35,6 @@ import kotlinx.coroutines.runBlocking
 import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
-import org.koin.dsl.bind
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -131,12 +129,12 @@ class ShellScreenshotTest {
                             "/api/v1/notifications/unread-count" -> respond("""{"count":3}""", HttpStatusCode.OK, json)
                             "/api/v1/members" -> respond(MEMBERS_JSON, HttpStatusCode.OK, json)
                             "/api/v1/calendar/occurrences" -> respond(TODAYS_OCCURRENCES_JSON, HttpStatusCode.OK, json)
+                            "/api/v1/tasks" -> respond(TODAYS_TASKS_JSON, HttpStatusCode.OK, json)
                             else -> respond("", HttpStatusCode.NoContent)
                         }
                     }
                 }
                 single<Clock> { FixedClock }
-                single { TestTasks } bind ModuleEntry::class
             }
         val koin = startKoin { modules(module { single { testAppInfo } }, platformModule, appModule, server) }.koin
         runBlocking {
@@ -178,6 +176,25 @@ class ShellScreenshotTest {
                 todaysEvent("e1", "Swimming", "Aquapark", listOf("m4"), "16:30", "17:30"),
                 todaysEvent("e2", "Parents' evening", "School", listOf("m1", "m2"), "19:00", "20:00"),
             ).joinToString(separator = ",", prefix = """{"occurrences":[""", postfix = "]}")
+
+        /** Anna's two tasks due today, on the Tasks card of 3.1 and counted on More's Tasks row (2.1). */
+        val TODAYS_TASKS_JSON: String =
+            listOf(
+                todaysTask("t1", "Take the bins out", "\"m1\"", "\"18:00\""),
+                todaysTask("t2", "Water the plants", "null", "null"),
+            ).joinToString(separator = ",", prefix = """{"tasks":[""", postfix = """],"nextCursor":null}""")
+
+        private fun todaysTask(
+            id: String,
+            title: String,
+            assigneeId: String,
+            dueTime: String,
+        ): String =
+            """{"id":"$id","title":"$title","description":"","category":"cleaning","priority":"medium",""" +
+                """"assigneeId":$assigneeId,"private":false,"ownerId":"m2","dueDate":"2026-12-15","dueTime":$dueTime,""" +
+                """"points":0,"status":"open","doneBy":null,"doneAt":null,"pointsMemberId":null,"pointsAdded":0,""" +
+                """"approvedBy":null,"approvedAt":null,"sentBack":null,"createdAt":"2026-12-01T10:00:00Z",""" +
+                """"checklist":[],"repeat":null,"seriesId":null}"""
 
         private fun todaysEvent(
             id: String,

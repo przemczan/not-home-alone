@@ -23,13 +23,40 @@ fun TimeField(
     enabled: Boolean = true,
     error: String? = null,
 ) {
+    TimeField(
+        label = label,
+        time = time,
+        placeholder = "",
+        pickFrom = time,
+        onTimeChange = onTimeChange,
+        modifier = modifier,
+        enabled = enabled,
+        error = error,
+    )
+}
+
+/**
+ * A time a form may leave empty, as a task's due time (design 9.3): without a [time] it shows [placeholder],
+ * and its picker opens on [pickFrom]. Clearing the time is the form's own action, as the system's picker has none.
+ */
+@Composable
+fun TimeField(
+    label: String,
+    time: LocalTime?,
+    placeholder: String,
+    pickFrom: LocalTime,
+    onTimeChange: (LocalTime) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    error: String? = null,
+) {
     val picker = rememberDateTimePicker()
     val currentOnTimeChange by rememberUpdatedState(onTimeChange)
     PickerField(
         label = label,
-        value = clockText(time),
+        value = time?.let(::clockText) ?: placeholder,
         icon = Res.drawable.ic_clock,
-        onClick = { picker.pickTime(time) { currentOnTimeChange(it) } },
+        onClick = { picker.pickTime(time ?: pickFrom) { currentOnTimeChange(it) } },
         modifier = modifier,
         enabled = enabled,
         error = error,

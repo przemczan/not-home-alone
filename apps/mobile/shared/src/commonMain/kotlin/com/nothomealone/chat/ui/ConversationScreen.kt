@@ -25,10 +25,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationMessages
-import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageFile
-import com.nothomealone.chat.data.plainMessageText
 import com.nothomealone.chat.data.seenByOf
 import com.nothomealone.chat.ui.components.viewerImages
 import com.nothomealone.chat.upload.PickedFile
@@ -50,6 +48,8 @@ import com.nothomealone.ui.components.TopBar
 import com.nothomealone.ui.components.TopBarBackButton
 import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.mentions.MentionValue
+import com.nothomealone.ui.mentions.plainMessageText
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone

@@ -2,9 +2,15 @@ package com.nothomealone.shell
 
 import com.nothomealone.modules.CalendarComingSoon
 import com.nothomealone.modules.ChatComingSoon
+import com.nothomealone.modules.ComingSoonModule
+import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.NotesComingSoon
 import com.nothomealone.modules.ShoppingListComingSoon
-import com.nothomealone.modules.TasksComingSoon
+import com.nothomealone.modules.TabPlace
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_list_checks
+import com.nothomealone.resources.tasks_name
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -44,3 +50,13 @@ class ShellTabsTest {
         assertFalse(tabs.hasMore)
     }
 }
+
+private data object TasksComingSoonRoute
+
+/** Tasks with its real tab, a row of More, as the tabs' tests need it without its Koin-built entry. */
+private data object TasksComingSoon : ComingSoonModule(
+    key = ModuleKeys.TASKS,
+    tab = ModuleTab(Res.string.tasks_name, Res.drawable.ic_list_checks, TabPlace.More, order = 1),
+    rootRoute = TasksComingSoonRoute,
+    title = Res.string.tasks_name,
+)

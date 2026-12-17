@@ -2325,6 +2325,7 @@
   <string name="mobile_components_top_bar_back">Wstecz</string>
   <string name="mobile_dates_date">%1$s %2$s %3$s</string>
   <string name="mobile_dates_date_with_weekday">%1$s %2$s %3$s %4$s</string>
+  <string name="mobile_dates_day_month">%1$s %2$s</string>
   <string name="mobile_dates_months_short_april">kwi</string>
   <string name="mobile_dates_months_short_august">sie</string>
   <string name="mobile_dates_months_short_december">gru</string>
@@ -2337,6 +2338,7 @@
   <string name="mobile_dates_months_short_november">lis</string>
   <string name="mobile_dates_months_short_october">paź</string>
   <string name="mobile_dates_months_short_september">wrz</string>
+  <string name="mobile_dates_with_time">%1$s, %2$s</string>
   <string name="mobile_newer_app_date">%1$s %2$s %3$s</string>
   <string name="mobile_newer_app_dismiss">Ukryj</string>
   <string name="mobile_newer_app_text">Jest nowa wersja aplikacji.</string>
@@ -3255,6 +3257,16 @@
   <string name="tasks_form_due_time">Godzina</string>
   <string name="tasks_form_due_time_needs_date">Najpierw wybierz termin.</string>
   <string name="tasks_form_edit_title">Edytuj zadanie</string>
+  <string name="tasks_form_mobile_discard">Odrzuć</string>
+  <string name="tasks_form_mobile_discard_body">Zmiany w tym zadaniu nie są jeszcze zapisane.</string>
+  <string name="tasks_form_mobile_discard_title">Odrzucić zmiany?</string>
+  <string name="tasks_form_mobile_keep_editing">Edytuj dalej</string>
+  <string name="tasks_form_mobile_no_due_date">Bez terminu</string>
+  <string name="tasks_form_mobile_no_due_time">Bez godziny</string>
+  <string name="tasks_form_mobile_reminders_follow">Przypomnienia działają według ustawienia, które ma %1$s.</string>
+  <string name="tasks_form_mobile_reminders_follow_yours">Przypomnienia działają według twojego ustawienia.</string>
+  <string name="tasks_form_mobile_remove_due_date">Usuń termin</string>
+  <string name="tasks_form_mobile_remove_due_time">Usuń godzinę</string>
   <string name="tasks_form_new_title">Nowe zadanie</string>
   <string name="tasks_form_optional">(opcjonalnie)</string>
   <string name="tasks_form_points">Punkty</string>
@@ -3297,10 +3309,19 @@
   <string name="tasks_list_load_failed_title">Nie udało się wczytać zadań.</string>
   <string name="tasks_list_load_more">Pokaż starsze</string>
   <string name="tasks_list_loading">Wczytywanie zadań</string>
+  <string name="tasks_list_mobile_all_done">Wszystko zrobione</string>
+  <string name="tasks_list_mobile_later">Później</string>
+  <string name="tasks_list_mobile_this_week">W tym tygodniu</string>
   <string name="tasks_list_new_task">Nowe zadanie</string>
   <string name="tasks_list_retry">Spróbuj ponownie</string>
   <string name="tasks_list_slow">To trwa dłużej niż zwykle.</string>
   <string name="tasks_list_title">Zadania</string>
+  <plurals name="tasks_mobile_due_today">
+    <item quantity="one">%1$d zadanie na dziś</item>
+    <item quantity="few">%1$d zadania na dziś</item>
+    <item quantity="many">%1$d zadań na dziś</item>
+    <item quantity="other">%1$d zadania na dziś</item>
+  </plurals>
   <string name="tasks_name">Zadania</string>
   <string name="tasks_notifications_mentioned_body">W zadaniu „%1$s”</string>
   <string name="tasks_notifications_mentioned_settings_label">Ktoś wspomina o tobie w komentarzu</string>
@@ -3360,6 +3381,7 @@
   </plurals>
   <string name="tasks_reminder_setting_minutes_before">Zadania z godziną: przypomnij mi</string>
   <string name="tasks_reminder_setting_save">Zapisz przypomnienia</string>
+  <string name="tasks_reminder_setting_save_failed">Nie udało się zapisać ustawień przypomnień.</string>
   <string name="tasks_reminder_setting_saved">Zapisano przypomnienia</string>
   <string name="tasks_reminder_setting_time_zone">Godzina jest liczona w twojej strefie czasowej.</string>
   <string name="tasks_reminder_setting_time_zone_named">Godzina jest liczona w twojej strefie czasowej, %1$s.</string>
@@ -3404,6 +3426,10 @@
   <string name="tasks_task_load_failed">Nie udało się wczytać zadania. Spróbuj ponownie.</string>
   <string name="tasks_task_made_by">Dodane przez: %1$s, %2$s</string>
   <string name="tasks_task_mark_done">Oznacz jako zrobione</string>
+  <string name="tasks_task_mobile_done">Zadanie „%1$s” jest zrobione.</string>
+  <string name="tasks_task_mobile_priorities_high">Wysoki priorytet</string>
+  <string name="tasks_task_mobile_priorities_low">Niski priorytet</string>
+  <string name="tasks_task_mobile_priorities_medium">Średni priorytet</string>
   <string name="tasks_task_more">Więcej opcji zadania</string>
   <string name="tasks_task_next_copy_kept">Następne zostało</string>
   <string name="tasks_task_next_copy_kept_body">Ktoś je zmienił, więc zostaje na liście.</string>
@@ -3451,6 +3477,7 @@
   <string name="tasks_today_due_today">Dziś</string>
   <string name="tasks_today_due_today_at">Dziś · %1$s</string>
   <string name="tasks_today_list_label">Zadania na dziś i po terminie</string>
+  <string name="tasks_today_mobile_title">Na dziś</string>
   <plurals name="tasks_today_more">
     <item quantity="one">Jeszcze %1$d zadanie</item>
     <item quantity="few">Jeszcze %1$d zadania</item>

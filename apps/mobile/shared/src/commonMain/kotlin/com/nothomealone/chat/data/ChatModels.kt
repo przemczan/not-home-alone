@@ -119,7 +119,7 @@ data class Message(
     val id: String,
     val conversationId: String,
     val authorId: String,
-    /** The stored text, mentions as `<@memberId>` tokens ([parseMessageText]). */
+    /** The stored text, mentions as `<@memberId>` tokens ([com.nothomealone.ui.mentions.parseMessageText]). */
     val text: String,
     val files: List<MessageFile>,
     val createdAt: Instant,

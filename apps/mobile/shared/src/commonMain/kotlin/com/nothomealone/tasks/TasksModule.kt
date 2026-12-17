@@ -1,0 +1,149 @@
+package com.nothomealone.tasks
+
+import androidx.navigation.NavGraphBuilder
+import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.SessionState
+import com.nothomealone.calendar.view.deviceTimeZone
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.mapContent
+import com.nothomealone.links.AppLink
+import com.nothomealone.live.LiveProtocol
+import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.NotificationSettingsSection
+import com.nothomealone.modules.TabPlace
+import com.nothomealone.modules.TodayCard
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_list_checks
+import com.nothomealone.resources.tasks_mobile_due_today
+import com.nothomealone.resources.tasks_name
+import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.tasks.data.ApiTasksRepository
+import com.nothomealone.tasks.data.TaskView
+import com.nothomealone.tasks.data.TaskViewer
+import com.nothomealone.tasks.data.TasksQueries
+import com.nothomealone.tasks.data.TasksRepository
+import com.nothomealone.tasks.data.familyTimeZoneOf
+import com.nothomealone.tasks.data.taskViewerOf
+import com.nothomealone.tasks.ui.TasksViewModel
+import com.nothomealone.tasks.ui.comments.TaskCommentsViewModel
+import com.nothomealone.tasks.ui.familyToday
+import com.nothomealone.tasks.ui.form.TaskFormViewModel
+import com.nothomealone.tasks.ui.reminders.TaskReminderSettingViewModel
+import com.nothomealone.tasks.ui.reminders.TasksNotificationSettings
+import com.nothomealone.tasks.ui.sheet.TaskViewModel
+import com.nothomealone.tasks.ui.today.TasksTodayCard
+import com.nothomealone.tasks.ui.today.TasksTodayViewModel
+import com.nothomealone.tasks.ui.today.dueTodayOf
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.pluralStringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.scope.Scope
+import org.koin.dsl.bind
+import org.koin.dsl.module
+import kotlin.time.Clock
+
+/** Tasks' live event types (packages/contracts/src/tasks/events.ts). */
+object TasksEvents {
+    const val TASK_CREATED = "tasks.task-created"
+    const val TASK_CHANGED = "tasks.task-changed"
+    const val TASK_DONE = "tasks.task-done"
+    const val TASK_UNDONE = "tasks.task-undone"
+    const val TASK_DELETED = "tasks.task-deleted"
+    const val TASK_SHOWN = "tasks.task-shown"
+    const val TASK_STATUS_CHANGED = "tasks.task-status-changed"
+    const val COMMENT_ADDED = "tasks.comment-added"
+    const val COMMENT_DELETED = "tasks.comment-deleted"
+}
+
+/**
+ * Tasks in the shell (design 9): a row of More with how many of the member's tasks are due today or overdue,
+ * "2 due today", which also puts the dot on More (2.1); its screens; its Today card (3.1); its reminder setting in
+ * Settings › Notifications; and what each live event loads again. A task's change can move it between every view,
+ * so each one loads again every view and every task shown; the count and the card read the All view, so they move
+ * with it.
+ */
+class TasksModuleEntry(
+    repository: TasksRepository,
+    viewer: Flow<TaskViewer>,
+    familyZone: Flow<TimeZone>,
+    clock: Clock,
+) : ModuleEntry {
+    override val key: String = ModuleKeys.TASKS
+
+    override val tab: ModuleTab =
+        ModuleTab(
+            Res.string.tasks_name,
+            Res.drawable.ic_list_checks,
+            TabPlace.More,
+            order = 1,
+            moreSupporting = { count -> pluralStringResource(Res.plurals.tasks_mobile_due_today, count, count) },
+        )
+
+    override val rootRoute: Any = TasksRoute
+
+    override fun NavGraphBuilder.graph(navigator: ShellNavigator) = tasksGraph(navigator)
+
+    // Made once, as the bar collects it again whenever it gets a new flow.
+    override val unreadCount: Flow<Int> =
+        dueTodayOf(repository.tasks(TaskView.All).map { loaded -> loaded.mapContent { it.tasks } }, viewer, familyToday(familyZone, clock))
+            .map { (it as? LoadState.Content)?.data?.size ?: 0 }
+            .distinctUntilChanged()
+
+    override val todayCard: TodayCard = TasksTodayCard
+
+    override val notificationSettings: NotificationSettingsSection = TasksNotificationSettings { koinViewModel() }
+
+    override val invalidations: Map<String, Set<String>> =
+        listOf(
+            TasksEvents.TASK_CREATED,
+            TasksEvents.TASK_CHANGED,
+            TasksEvents.TASK_DONE,
+            TasksEvents.TASK_UNDONE,
+            TasksEvents.TASK_DELETED,
+            TasksEvents.TASK_SHOWN,
+            TasksEvents.TASK_STATUS_CHANGED,
+        ).associateWith { setOf(TasksQueries.TASKS, TasksQueries.TASK) } +
+            listOf(TasksEvents.COMMENT_ADDED, TasksEvents.COMMENT_DELETED).associateWith { setOf(TasksQueries.COMMENTS) } +
+            mapOf(
+                LiveProtocol.MODULE_SWITCHED to setOf(TasksQueries.ROOT),
+                LiveProtocol.PERMISSIONS_CHANGED to setOf(TasksQueries.ROOT),
+            )
+
+    override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
+
+    /** `/tasks/<id>` opens the task's sheet over the list; any other tasks page opens the list. */
+    override fun routeForLink(link: AppLink): Any? = link.segmentsAfter(webPath).singleOrNull()?.let(::TaskRoute)
+}
+
+val tasksModule: Module =
+    module {
+        single { TasksModuleEntry(get(), taskViewer(), familyTimeZone(), get()) } bind ModuleEntry::class
+        single<TasksRepository> { ApiTasksRepository(get(), get()) }
+        viewModelOf(::TaskReminderSettingViewModel)
+        // The list, Today's card, a task's sheet by its id and its comments by its id; today is the family's.
+        viewModel { TasksViewModel(get(), get(), taskViewer(), familyTimeZone(), get()) }
+        viewModel { TasksTodayViewModel(get(), get(), taskViewer(), familyTimeZone(), get()) }
+        viewModel { params -> TaskViewModel(params.get(), get(), get(), taskViewer()) }
+        viewModel { params -> TaskCommentsViewModel(params.get(), get(), get(), taskViewer()) }
+        // The form, by its request; dates are the family's wall clock, the phone's while the family has none.
+        viewModel { params -> TaskFormViewModel(params.get(), get(), get(), taskViewer(), familyZone(), get()) }
+    }
+
+internal fun Scope.taskViewer(): Flow<TaskViewer> =
+    taskViewerOf(get<AuthRepository>().session, get<EnabledModules>().permissionOf(ModuleKeys.TASKS))
+
+internal fun Scope.familyZone(): String =
+    (get<AuthRepository>().session.value as? SessionState.SignedIn)?.family?.timeZone ?: deviceTimeZone().id
+
+/** The family's time zone as the session has it now, the phone's while the family has none. */
+internal fun Scope.familyTimeZone(): Flow<TimeZone> =
+    get<AuthRepository>().session.map { familyTimeZoneOf((it as? SessionState.SignedIn)?.family?.timeZone) }.distinctUntilChanged()

@@ -3,7 +3,6 @@ package com.nothomealone.chat
 import com.nothomealone.chat.ChatStates.GENERAL
 import com.nothomealone.chat.data.ChatDrafts
 import com.nothomealone.chat.data.ComposerDraft
-import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.data.TypingStore
 import com.nothomealone.chat.ui.ChatNotice
 import com.nothomealone.chat.ui.ConversationViewModel
@@ -11,6 +10,7 @@ import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
 import com.nothomealone.chat.upload.PickedFile
 import com.nothomealone.chat.upload.UploadFailure
 import com.nothomealone.chat.upload.UploadState
+import com.nothomealone.ui.mentions.MentionValue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

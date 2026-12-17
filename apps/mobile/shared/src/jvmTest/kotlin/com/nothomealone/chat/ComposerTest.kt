@@ -15,12 +15,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.chat.ChatComponentFixture.message
 import com.nothomealone.chat.data.ComposerDraft
-import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.ui.components.Composer
 import com.nothomealone.chat.upload.Upload
 import com.nothomealone.chat.upload.UploadFailure
 import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.ui.components.hasRole
+import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.theme.NhaTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals

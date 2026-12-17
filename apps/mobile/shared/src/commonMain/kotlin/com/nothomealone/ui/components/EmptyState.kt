@@ -34,7 +34,8 @@ import org.jetbrains.compose.resources.stringResource
  * What a list shows while it has nothing, on Foundation (docs/mobile-app/decisions/0017): the [icon]
  * in a 72 dp round tile, the [title], which screen readers treat as a heading, one [text] line of what
  * goes here, and the one [action] that fills it, such as a Button. Centred, with the design's room
- * around it.
+ * around it. A [positive] one, a list cleared rather than new such as "All done", tints the tile green
+ * (design 11.6).
  */
 @Composable
 fun EmptyState(
@@ -42,6 +43,7 @@ fun EmptyState(
     title: String,
     text: String,
     modifier: Modifier = Modifier,
+    positive: Boolean = false,
     action: (@Composable () -> Unit)? = null,
 ) {
     val colors = NhaTheme.colors
@@ -61,11 +63,12 @@ fun EmptyState(
                 Modifier
                     .padding(bottom = NhaSpacing.space1)
                     .size(NhaSpacing.space18)
-                    .background(colors.card, CircleShape)
-                    .border(NhaBorderWidth.borderWidth, colors.border, CircleShape),
+                    .background(if (positive) colors.successSubtle else colors.card, CircleShape)
+                    .border(NhaBorderWidth.borderWidth, if (positive) colors.successBorder else colors.border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon = icon, contentDescription = null, size = NhaSpacing.space8, tint = colors.mutedForeground)
+            val tint = if (positive) colors.success else colors.mutedForeground
+            Icon(icon = icon, contentDescription = null, size = NhaSpacing.space8, tint = tint)
         }
         Text(
             text = title,

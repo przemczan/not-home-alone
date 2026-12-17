@@ -283,3 +283,27 @@ A private task is seen and changed only by its owner
 ([0007](decisions/0007-private-tasks.md)). The Parent-only actions are rows of
 the [role table](../accounts-and-access/spec.md#roles-and-permissions)
 ([accounts 0018](../accounts-and-access/decisions/0018-tasks-parent-only-actions.md)).
+
+## On the phone
+
+The mobile app's Tasks behave as the web's, with the same rules and
+permissions ([mobile-app design 9](../mobile-app/design/mobile-app.html#a-tasks)).
+Approval, points and Rewards come to the phone in a later release.
+
+- **Tasks** opens from More, with My tasks, All and Completed. Open tasks are
+  grouped Overdue, Today, This week, Later and No due date, by the family's
+  day; This week runs to Sunday. Completed loads 30 at a time as it scrolls.
+- **Ticking** a task, or swiping it right, marks it done with an Undo snackbar,
+  which offers Undo only where the [rules](#who-may-do-what) allow it; for a
+  recurring task it says when the next copy is due.
+- **A task** opens as a sheet with its checklist, its comments' count and the
+  actions the member may take. Deleting a recurring task asks "This task only"
+  or "The whole series".
+- **The form** is a full-height sheet, and asks before throwing away changes.
+- **Comments** mention the task's assignees as on the web.
+- **The reminder setting** is in Settings › Notifications, at the top of
+  Tasks. Reminders arrive as push notifications from the server; the phone
+  schedules none.
+- **Today** shows the Due today card, and the More row says how many tasks
+  are due today. Changes by others arrive live, and a `/tasks/<id>` link opens
+  the task.

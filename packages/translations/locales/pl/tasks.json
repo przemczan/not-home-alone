@@ -1,6 +1,12 @@
 {
   "name": "Zadania",
   "summary": "Obowiązki i sprawy do zrobienia oraz kto je robi.",
+  "mobile": {
+    "dueToday_one": "{{count}} zadanie na dziś",
+    "dueToday_few": "{{count}} zadania na dziś",
+    "dueToday_many": "{{count}} zadań na dziś",
+    "dueToday_other": "{{count}} zadania na dziś"
+  },
   "views": {
     "label": "Które zadania",
     "mine": "Moje zadania",
@@ -33,6 +39,11 @@
       "upcoming": "Wkrótce",
       "noDate": "Bez terminu",
       "done": "Zrobione"
+    },
+    "mobile": {
+      "thisWeek": "W tym tygodniu",
+      "later": "Później",
+      "allDone": "Wszystko zrobione"
     }
   },
   "row": {
@@ -54,7 +65,10 @@
     "more_one": "Jeszcze {{count}} zadanie",
     "more_few": "Jeszcze {{count}} zadania",
     "more_many": "Jeszcze {{count}} zadań",
-    "more_other": "Jeszcze {{count}} zadania"
+    "more_other": "Jeszcze {{count}} zadania",
+    "mobile": {
+      "title": "Na dziś"
+    }
   },
   "task": {
     "anyone": "Ktokolwiek",
@@ -120,7 +134,15 @@
     "sendBackReason": "Powód",
     "sendBackReasonHint": "Napisz, co jeszcze jest do zrobienia, najwyżej {{max, number}} znaków.",
     "sendBackReasonRequired": "Napisz, dlaczego zadanie wraca.",
-    "sendBackConfirm": "Odeślij"
+    "sendBackConfirm": "Odeślij",
+    "mobile": {
+      "done": "Zadanie „{{title}}” jest zrobione.",
+      "priorities": {
+        "low": "Niski priorytet",
+        "medium": "Średni priorytet",
+        "high": "Wysoki priorytet"
+      }
+    }
   },
   "form": {
     "newTitle": "Nowe zadanie",
@@ -155,7 +177,19 @@
     "pointsUnit": "pkt",
     "pointsHint": "Od 0 do 100. Zrobione zadanie dziecka z punktami czeka na akceptację rodzica.",
     "pointsInvalid": "Wpisz liczbę całkowitą od 0 do 100.",
-    "pointsLocked": "Zadanie jest zrobione, więc jego punkty nie mogą się zmienić."
+    "pointsLocked": "Zadanie jest zrobione, więc jego punkty nie mogą się zmienić.",
+    "mobile": {
+      "noDueDate": "Bez terminu",
+      "noDueTime": "Bez godziny",
+      "removeDueDate": "Usuń termin",
+      "removeDueTime": "Usuń godzinę",
+      "remindersFollow": "Przypomnienia działają według ustawienia, które ma {{name}}.",
+      "remindersFollowYours": "Przypomnienia działają według twojego ustawienia.",
+      "discardTitle": "Odrzucić zmiany?",
+      "discardBody": "Zmiany w tym zadaniu nie są jeszcze zapisane.",
+      "discard": "Odrzuć",
+      "keepEditing": "Edytuj dalej"
+    }
   },
   "toast": {
     "done": "{{title}}: zrobione.",
@@ -245,6 +279,7 @@
     "days_other": "{{count}} dnia wcześniej",
     "save": "Zapisz przypomnienia",
     "saved": "Zapisano przypomnienia",
+    "saveFailed": "Nie udało się zapisać ustawień przypomnień.",
     "invalidTime": "Wpisz godzinę, np. 08:00.",
     "invalid": "Wybierz godzinę i z jakim wyprzedzeniem.",
     "loadFailed": "Nie udało się wczytać ustawień przypomnień.",

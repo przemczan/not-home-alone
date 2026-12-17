@@ -6,10 +6,15 @@ const widthClasses = {
   wide: "max-w-content",
 } as const;
 
-// Undoes the app's page padding (16px on phones, page-padding from 768px) and grows to the height
-// left, for a split view that scrolls its own panes. No w-full: the column stretches it, margins
-// included, where 100% would keep it the padded width and leave a strip on the right.
-const fillClasses = "-mx-4 -mt-4 min-h-0 flex-1 md:-m-page";
+// Grows to the height left, for a split view that scrolls its own panes. Under 1024px it undoes the
+// app's page padding (16px on phones, page-padding from 768px) to run edge to edge; there, no
+// w-full: the column stretches it, margins included, where 100% would keep it the padded width and
+// leave a strip on the right. From 1024px it keeps the padding and the page's width, as any page.
+const fillClasses = "-mx-4 -mt-4 min-h-0 flex-1 md:-m-page lg:mx-auto lg:my-0 lg:w-full lg:gap-4";
+const fillWidthClasses = {
+  narrow: "lg:max-w-content-narrow",
+  wide: "lg:max-w-content",
+} as const;
 
 export interface PageLayoutProps {
   /** The page's PageHeader; it may come first in `children` instead. */
@@ -23,8 +28,9 @@ export interface PageLayoutProps {
    */
   width?: "narrow" | "wide";
   /**
-   * The whole width and height left, without the page padding, for a split view such as Chat;
-   * `width` and the gap between groups don't apply.
+   * The height left, for a split view such as Chat whose panes scroll on their own. Under 1024px
+   * it runs edge to edge, without the page padding and the gap between groups; from 1024px it keeps
+   * them and `width`, like any page, and the split view frames itself as a Card does.
    * @defaultValue false
    */
   fill?: boolean;
@@ -55,7 +61,9 @@ export function PageLayout({
       data-fill={fill ? "" : undefined}
       className={cn(
         "flex min-w-0 flex-col",
-        fill ? fillClasses : ["mx-auto w-full gap-4", widthClasses[width]],
+        fill
+          ? [fillClasses, fillWidthClasses[width]]
+          : ["mx-auto w-full gap-4", widthClasses[width]],
         className,
       )}
     >

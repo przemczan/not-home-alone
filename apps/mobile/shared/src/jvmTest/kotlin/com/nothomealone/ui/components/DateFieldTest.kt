@@ -100,4 +100,39 @@ class DateFieldTest {
 
             onNode(dueTime and hasText("17:00")).assertIsDisplayed()
         }
+
+    @Test
+    fun anEmptyDateShowsItsPlaceholderUntilADateIsPicked() =
+        runComposeUiTest {
+            setContent {
+                NhaTheme {
+                    var date by remember { mutableStateOf<LocalDate?>(null) }
+                    DateField(
+                        label = "Due date",
+                        date = date,
+                        placeholder = "No due date",
+                        pickFrom = LocalDate(2026, 12, 17),
+                        onDateChange = { date = it },
+                    )
+                }
+            }
+            onNode(dueDate and hasText("No due date")).assertIsDisplayed()
+
+            JvmDateTimePickers.nextDate = LocalDate(2026, 12, 24)
+            onNode(dueDate).performClick()
+
+            onNode(dueDate and hasText("Thu 24 Dec 2026")).assertIsDisplayed()
+        }
+
+    @Test
+    fun anEmptyTimeShowsItsPlaceholder() =
+        runComposeUiTest {
+            setContent {
+                NhaTheme {
+                    TimeField(label = "Due time", time = null, placeholder = "No time", pickFrom = LocalTime(18, 0), onTimeChange = {})
+                }
+            }
+
+            onNode(hasContentDescription("Due time") and hasRole(Role.Button) and hasText("No time")).assertIsDisplayed()
+        }
 }

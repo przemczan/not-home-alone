@@ -80,7 +80,7 @@ export function ConversationPage({ conversationId }: { readonly conversationId: 
 /** A conversation that isn't there to show: the header's frame, with the back arrow on a phone. */
 function ConversationState({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col bg-card lg:rounded-r-lg">
       <ConversationHeaderFrame />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">{children}</div>
     </div>
@@ -114,7 +114,7 @@ function ConversationDetails({
   useMarkingRead(conversation, newMessagesFrom !== undefined);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col bg-card lg:rounded-r-lg">
       <ConversationHeader
         conversation={conversation}
         members={members}
@@ -129,7 +129,7 @@ function ConversationDetails({
         onOpenChange={setPinsOpen}
         onShowMessage={showMessage.show}
       />
-      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-2 md:px-6">
+      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pb-2">
         <div className="mt-auto flex min-w-0 flex-col">
           <MessageList
             conversation={conversation}

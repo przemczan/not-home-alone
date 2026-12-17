@@ -7,7 +7,6 @@ import com.nothomealone.chat.ChatStates.GRANDMA
 import com.nothomealone.chat.data.ChatDrafts
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.ConversationKind
-import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.share.SharedContent
 import com.nothomealone.chat.ui.ChatNotice
@@ -19,6 +18,7 @@ import com.nothomealone.chat.upload.PickedFile
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
+import com.nothomealone.ui.mentions.MentionValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow

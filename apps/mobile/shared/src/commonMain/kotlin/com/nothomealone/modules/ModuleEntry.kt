@@ -52,6 +52,9 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
     /** The module's banner under every tab root's top bar, after the shell's own; null for none. */
     val banner: ShellBanner? get() = null
 
+    /** The module's own settings at the top of its group in Settings › Notifications; null for none. */
+    val notificationSettings: NotificationSettingsSection? get() = null
+
     /**
      * The web path the module's pages are under, `/<key>` by default, as the web app has them. A link under
      * it, such as a notification's, opens in the module ([LinkRouter]); a placeholder's opens on the web.
@@ -92,6 +95,17 @@ interface TodayCard {
  * draws nothing while the module has nothing to say.
  */
 interface ShellBanner {
+    @Composable
+    fun Content()
+}
+
+/**
+ * A module's own settings in Settings › Notifications (design 5.2), such as the reminder setting of Tasks:
+ * drawn at the top of that module's group, above its notification types, only while the module is on.
+ * Calendar's reminder defaults will reuse it. It draws its rows the width of the screen, inside the group's
+ * hairlines, and ends with no divider of its own; it gets its state on its own, as through Koin.
+ */
+interface NotificationSettingsSection {
     @Composable
     fun Content()
 }

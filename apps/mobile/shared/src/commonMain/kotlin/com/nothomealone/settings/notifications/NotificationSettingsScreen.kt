@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -38,6 +40,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_settings_mobile_quiet_hours_off
 import com.nothomealone.resources.accounts_settings_mobile_quiet_hours_on
@@ -107,8 +112,10 @@ internal fun NotificationSettingsScreen(
     navigator: ShellNavigator,
     viewModel: NotificationSettingsViewModel = koinViewModel(),
     accountScreens: AccountScreens = koinInject(),
+    enabledModules: EnabledModules = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
     val snackbar = rememberSnackbarHostState()
     val quietHoursSheet = rememberBottomSheetState()
     val profileRoute = accountScreens.profile?.route
@@ -125,6 +132,7 @@ internal fun NotificationSettingsScreen(
         uiState = uiState,
         snackbar = snackbar,
         quietHoursSheet = quietHoursSheet,
+        moduleSections = moduleSectionsOf(enabled),
         actions =
             NotificationSettingsActions(
                 onBack = navigator::back,
@@ -138,6 +146,16 @@ internal fun NotificationSettingsScreen(
             ),
     )
 }
+
+/** The enabled modules' own sections, by module key. */
+private fun moduleSectionsOf(enabled: List<ModuleEntry>): Map<String, NotificationSettingsSection> =
+    enabled.mapNotNull { entry -> entry.notificationSettings?.let { entry.key to it } }.toMap()
+
+/**
+ * The screen's snackbar, for a module's [NotificationSettingsSection] to tell the member something once,
+ * such as that its setting couldn't be saved; null outside the screen, as in a test of a section alone.
+ */
+internal val LocalNotificationSettingsSnackbar = staticCompositionLocalOf<SnackbarHostState?> { null }
 
 private fun noticeText(notice: NotificationSettingsNotice) =
     when (notice) {
@@ -166,7 +184,8 @@ internal class NotificationSettingsActions(
  * bound [deviceSection]), why email can't be sent to the member when it can't, the quiet hours row, then
  * each type's "In the app", "Push" and "Email" switches by module, admin alerts last, under column heads
  * that stay pinned under the top bar. The switches work whatever Android allows this phone, as they are
- * the member's settings on every device.
+ * the member's settings on every device. A module's own section in [moduleSections], by its key, sits at
+ * the top of its group, such as the tasks' reminder setting.
  */
 @Composable
 internal fun NotificationSettingsContent(
@@ -176,6 +195,7 @@ internal fun NotificationSettingsContent(
     modifier: Modifier = Modifier,
     quietHoursSheet: BottomSheetState = rememberBottomSheetState(),
     deviceSection: NotificationsDeviceSection = koinInject(),
+    moduleSections: Map<String, NotificationSettingsSection> = emptyMap(),
 ) {
     val scope = rememberCoroutineScope()
     Box(modifier = modifier.fillMaxSize()) {
@@ -192,12 +212,15 @@ internal fun NotificationSettingsContent(
                     onRetry = actions.onRefresh,
                     skeleton = { NotificationSettingsSkeleton() },
                 ) { settings ->
-                    NotificationSettingsList(
-                        settings = settings,
-                        actions = actions,
-                        deviceSection = deviceSection,
-                        onOpenQuietHours = { scope.launch { quietHoursSheet.expand() } },
-                    )
+                    CompositionLocalProvider(LocalNotificationSettingsSnackbar provides snackbar) {
+                        NotificationSettingsList(
+                            settings = settings,
+                            actions = actions,
+                            deviceSection = deviceSection,
+                            moduleSections = moduleSections,
+                            onOpenQuietHours = { scope.launch { quietHoursSheet.expand() } },
+                        )
+                    }
                 }
                 SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
             }
@@ -221,6 +244,7 @@ private fun NotificationSettingsList(
     settings: NotificationSettings,
     actions: NotificationSettingsActions,
     deviceSection: NotificationsDeviceSection,
+    moduleSections: Map<String, NotificationSettingsSection>,
     onOpenQuietHours: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -255,6 +279,7 @@ private fun NotificationSettingsList(
                     TypeGroup(
                         group = group,
                         first = index == 0,
+                        section = group.moduleKey?.let { moduleSections[it] },
                         emailAvailable = settings.emailAvailability == EmailAvailability.Available,
                         actions = actions,
                     )
@@ -402,6 +427,7 @@ private fun widestWord(
 private fun TypeGroup(
     group: NotificationTypeGroup,
     first: Boolean,
+    section: NotificationSettingsSection?,
     emailAvailable: Boolean,
     actions: NotificationSettingsActions,
 ) {
@@ -412,8 +438,9 @@ private fun TypeGroup(
         }
     SettingsSectionHeader(title, top = if (first) NhaSpacing.space1 else NhaSpacing.space5)
     PlainRows {
+        section?.Content()
         group.types.forEachIndexed { index, type ->
-            if (index > 0) RowDivider()
+            if (index > 0 || section != null) RowDivider()
             TypeRow(type, emailAvailable = emailAvailable, actions = actions)
         }
     }

@@ -1,0 +1,1160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotHomeAlone · Chat width</title>
+<style>
+/* ==========================================================================
+   1. Tokens: the --nha-* variables as packages/design-system/src/tokens.css has them
+   (copied from members-page.html, plus the row tokens Chat's list uses).
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --nha-background: #f4f4f2;
+  --nha-foreground: #0f0f0e;
+  --nha-card: #ffffff;
+  --nha-card-foreground: #0f0f0e;
+  --nha-popover: #ffffff;
+  --nha-popover-foreground: #0f0f0e;
+  --nha-primary: #181817;
+  --nha-primary-foreground: #ffffff;
+  --nha-primary-hover: #3a3a37;
+  --nha-primary-pressed: #50504c;
+  --nha-secondary: #e9e9e6;
+  --nha-secondary-foreground: #0f0f0e;
+  --nha-muted: #f4f4f2;
+  --nha-muted-foreground: #50504c;
+  --nha-subtle-foreground: #6b6b66;
+  --nha-accent: #f4f4f2;
+  --nha-accent-pressed: #e9e9e6;
+  --nha-accent-foreground: #0f0f0e;
+  --nha-destructive: #c8102e;
+  --nha-destructive-hover: #aa0d27;
+  --nha-destructive-pressed: #8e0b20;
+  --nha-destructive-foreground: #ffffff;
+  --nha-destructive-text: #8e0b20;
+  --nha-destructive-subtle: #fdeef0;
+  --nha-destructive-border: #fad9dd;
+  --nha-border: #dededa;
+  --nha-border-strong: #d1d1cc;
+  --nha-input: #8a8a84;
+  --nha-ring: #f23d0f;
+  --nha-ring-halo: rgba(242, 61, 15, 0.24);
+  --nha-brand: #cc2f07;
+  --nha-brand-hover: #9e2406;
+  --nha-brand-pressed: #6e1906;
+  --nha-brand-foreground: #ffffff;
+  --nha-brand-subtle: #fff2ed;
+  --nha-brand-subtle-foreground: #9e2406;
+  --nha-indicator: #f23d0f;
+  --nha-success: #1e9e57;
+  --nha-success-subtle: #edf8f1;
+  --nha-success-foreground: #106a3b;
+  --nha-warning: #e5a00d;
+  --nha-warning-subtle: #fff8e6;
+  --nha-warning-foreground: #865b05;
+  --nha-info: #2f6bdb;
+  --nha-info-subtle: #eef3fd;
+  --nha-info-foreground: #1d4699;
+  --nha-sidebar: #ffffff;
+  --nha-sidebar-foreground: #50504c;
+  --nha-sidebar-accent: #f4f4f2;
+  --nha-sidebar-accent-foreground: #0f0f0e;
+  --nha-sidebar-border: #dededa;
+  --nha-overlay: rgba(15, 15, 14, 0.45);
+
+  --nha-member-red: #d63a3a; --nha-member-red-subtle: #fdecec; --nha-member-red-foreground: #9e1f1f;
+  --nha-member-orange: #d15a06; --nha-member-orange-subtle: #fff0e3; --nha-member-orange-foreground: #8f3c00;
+  --nha-member-yellow: #a77c00; --nha-member-yellow-subtle: #fff6d6; --nha-member-yellow-foreground: #6e5200;
+  --nha-member-green: #2b9149; --nha-member-green-subtle: #e6f6ea; --nha-member-green-foreground: #1b6331;
+  --nha-member-teal: #0f8a7e; --nha-member-teal-subtle: #e1f5f2; --nha-member-teal-foreground: #0a5c55;
+  --nha-member-blue: #2f6bdb; --nha-member-blue-subtle: #e8effc; --nha-member-blue-foreground: #1d4699;
+  --nha-member-violet: #7c5cd6; --nha-member-violet-subtle: #f0ebfc; --nha-member-violet-foreground: #5032a6;
+  --nha-member-pink: #cc3d88; --nha-member-pink-subtle: #fcebf4; --nha-member-pink-foreground: #951d5d;
+
+  --nha-shadow-xs: 0 1px 2px rgba(16, 16, 15, 0.05);
+  --nha-shadow-sm: 0 1px 2px rgba(16, 16, 15, 0.04), 0 2px 6px -2px rgba(16, 16, 15, 0.06);
+  --nha-shadow-md: 0 10px 28px -8px rgba(16, 16, 15, 0.16), 0 2px 6px rgba(16, 16, 15, 0.06);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(16, 16, 15, 0.28), 0 4px 12px rgba(16, 16, 15, 0.08);
+
+  --nha-radius-xs: 6px;
+  --nha-radius-sm: 8px;
+  --nha-radius-md: 12px;
+  --nha-radius-lg: 16px;
+  --nha-radius-xl: 20px;
+  --nha-radius-full: 999px;
+
+  --nha-control: 44px;
+  --nha-control-lg: 48px;
+  --nha-row: 44px;
+  --nha-row-relaxed: 52px;
+  --nha-app-bar: 56px;
+  --nha-tab-bar: 48px;
+  --nha-bottom-bar: 64px;
+  --nha-sidebar-width: 240px;
+  --nha-field-xs: 112px;
+  --nha-field-sm: 144px;
+  --nha-field-md: 176px;
+  --nha-field-lg: 272px;
+  --nha-form-max: 560px;
+  --nha-content-narrow: 720px;
+  --nha-content-max: 1440px;
+
+  --nha-duration-instant: 80ms;
+  --nha-duration-fast: 120ms;
+  --nha-duration-base: 200ms;
+  --nha-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nha-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --nha-press-scale: 0.97;
+
+  --font-sans: "Geist", "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --nha-type-page-title: 600 24px/1.25 var(--font-sans);
+  --nha-type-dialog-title: 600 20px/1.3 var(--font-sans);
+  --nha-type-section-title: 600 18px/1.4 var(--font-sans);
+  --nha-type-card-title: 600 16px/1.4 var(--font-sans);
+  --nha-type-body: 400 16px/1.5 var(--font-sans);
+  --nha-type-body-sm: 400 14px/1.45 var(--font-sans);
+  --nha-type-label: 500 14px/1.3 var(--font-sans);
+  --nha-type-caption: 400 14px/1.4 var(--font-sans);
+  --nha-type-mono: 400 14px/1.5 var(--font-mono);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --nha-background: #0f0f0e;
+  --nha-foreground: #f4f4f2;
+  --nha-card: #181817;
+  --nha-card-foreground: #f4f4f2;
+  --nha-popover: #181817;
+  --nha-popover-foreground: #f4f4f2;
+  --nha-primary: #f4f4f2;
+  --nha-primary-foreground: #0f0f0e;
+  --nha-primary-hover: #dededa;
+  --nha-primary-pressed: #d1d1cc;
+  --nha-secondary: #262624;
+  --nha-secondary-foreground: #f4f4f2;
+  --nha-muted: #262624;
+  --nha-muted-foreground: #b1b1ab;
+  --nha-subtle-foreground: #8a8a84;
+  --nha-accent: #262624;
+  --nha-accent-pressed: #3a3a37;
+  --nha-accent-foreground: #f4f4f2;
+  --nha-destructive-text: #ff8a97;
+  --nha-destructive-subtle: rgba(200, 16, 46, 0.2);
+  --nha-destructive-border: rgba(200, 16, 46, 0.36);
+  --nha-border: #262624;
+  --nha-border-strong: #3a3a37;
+  --nha-input: #6b6b66;
+  --nha-ring-halo: rgba(242, 61, 15, 0.32);
+  --nha-brand-subtle: rgba(242, 61, 15, 0.16);
+  --nha-brand-subtle-foreground: #ff9370;
+  --nha-success-subtle: rgba(30, 158, 87, 0.16);
+  --nha-success-foreground: #6fd69b;
+  --nha-warning-subtle: rgba(229, 160, 13, 0.16);
+  --nha-warning-foreground: #ffc266;
+  --nha-info-subtle: rgba(47, 107, 219, 0.18);
+  --nha-info-foreground: #93b5f5;
+  --nha-sidebar: #0f0f0e;
+  --nha-sidebar-foreground: #b1b1ab;
+  --nha-sidebar-accent: #262624;
+  --nha-sidebar-accent-foreground: #f4f4f2;
+  --nha-sidebar-border: #262624;
+  --nha-overlay: rgba(0, 0, 0, 0.65);
+
+  --nha-member-red: #f06b6b; --nha-member-red-subtle: #432928; --nha-member-red-foreground: #ffb3b3;
+  --nha-member-orange: #f58a3d; --nha-member-orange-subtle: #442f1f; --nha-member-orange-foreground: #ffc196;
+  --nha-member-yellow: #e8b43a; --nha-member-yellow-subtle: #42371e; --nha-member-yellow-foreground: #f6d88a;
+  --nha-member-green: #4cc472; --nha-member-green-subtle: #223a29; --nha-member-green-foreground: #a3e6b6;
+  --nha-member-teal: #33bfb0; --nha-member-teal-subtle: #1d3936; --nha-member-teal-foreground: #94e2d9;
+  --nha-member-blue: #6a9bf0; --nha-member-blue-subtle: #283242; --nha-member-blue-foreground: #b5cdf8;
+  --nha-member-violet: #a48cf0; --nha-member-violet-subtle: #342f42; --nha-member-violet-foreground: #d2c5f8;
+  --nha-member-pink: #ef75b4; --nha-member-pink-subtle: #432b36; --nha-member-pink-foreground: #f9bcdc;
+
+  --nha-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --nha-shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --nha-shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   2. The document around the frames
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: var(--nha-type-body); background: #ebebe8; color: var(--nha-foreground); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p { margin: 0; }
+[hidden] { display: none !important; }
+code, .mono { font: var(--nha-type-mono); }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.doc-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 32px; background: rgba(255, 255, 255, 0.88); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid #dededa; }
+.doc-top .mark { width: 32px; height: 32px; }
+.doc-top strong { font: 600 16px/1.3 var(--font-sans); white-space: nowrap; }
+.doc-top .doc-status { margin-left: auto; }
+.doc-toc { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.doc-toc a { display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 8px; color: #50504c; font: var(--nha-type-label); white-space: nowrap; }
+.doc-toc a:hover { background: #f4f4f2; color: #0f0f0e; }
+.doc { max-width: 1560px; margin: 0 auto; padding: 48px 32px 96px; }
+.doc-hero { display: grid; gap: 16px; max-width: 840px; margin-bottom: 40px; }
+.doc-hero h1 { font: 600 36px/1.15 var(--font-sans); letter-spacing: -0.015em; }
+.doc-hero p { color: #50504c; font-size: 18px; line-height: 1.55; }
+.doc-section { padding-top: 64px; scroll-margin-top: 64px; }
+.doc-section > h2 { font: 600 30px/1.2 var(--font-sans); letter-spacing: -0.015em; margin-bottom: 8px; }
+.doc-section > .lede { color: #50504c; max-width: 840px; margin-bottom: 24px; }
+.doc-section h3.sub { font: 600 20px/1.3 var(--font-sans); margin: 40px 0 8px; }
+.doc-section p.note { color: #50504c; font: var(--nha-type-body-sm); max-width: 840px; margin: 0 0 16px; }
+.eyebrow { font: 500 14px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #9e2406; }
+.changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+.change { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 16px 20px; }
+.change .tag { font: 500 14px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #fff2ed; color: #9e2406; white-space: nowrap; }
+.change .tag.keep { background: #edf8f1; color: #106a3b; }
+.change .tag.ask { background: #eef3fd; color: #1d4699; }
+.change p { font: var(--nha-type-body-sm); color: #3a3a37; }
+.change strong { display: block; font: 600 16px/1.4 var(--font-sans); color: #0f0f0e; margin-bottom: 2px; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin: 16px 0 8px; }
+.rule { background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 20px; box-shadow: var(--nha-shadow-sm); }
+.rule h4 { font: 600 16px/1.4 var(--font-sans); margin-bottom: 8px; }
+.rule ul { margin: 0; padding-left: 20px; color: #3a3a37; font: var(--nha-type-body-sm); display: grid; gap: 6px; }
+.spec-table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #dededa; border-radius: 16px; overflow: hidden; }
+.spec-table th, .spec-table td { padding: 10px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid #e9e9e6; font: var(--nha-type-body-sm); color: #3a3a37; }
+.spec-table tr:last-child td { border-bottom: 0; }
+.spec-table th { font: var(--nha-type-label); color: #50504c; background: #fafaf9; }
+.spec-table td:first-child code { color: #0f0f0e; font-weight: 500; }
+.spec-table .was { display: block; color: #6b6b66; text-decoration: line-through; }
+.spec-table .yes { color: #106a3b; font-weight: 600; }
+.spec-table .no { color: #8a8a84; }
+.stack { display: grid; gap: 24px; }
+.scroll-x { overflow-x: auto; padding-bottom: 8px; }
+.frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.frame-caption { font: var(--nha-type-label); color: #50504c; margin: 0 0 8px; }
+.themed { background: var(--nha-background); color: var(--nha-foreground); border: 1px solid #d1d1cc; border-radius: 20px; padding: 24px; }
+[data-theme="dark"].themed { border-color: #262624; }
+.theme-label { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; font: 500 14px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--nha-muted-foreground); }
+.theme-label::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--nha-foreground); box-shadow: 0 0 0 1px var(--nha-border-strong); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+/* ==========================================================================
+   3. Components, as the design system draws them
+   ========================================================================== */
+button, a, [role="tab"], [role="radio"], .row-link, .choice, .swatch-btn, [data-close] { cursor: pointer; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--nha-control); min-width: var(--nha-control); padding: 0 16px; border-radius: var(--nha-radius-md); border: 1px solid transparent; font: var(--nha-type-label); white-space: nowrap; user-select: none; flex: none; transition: background-color var(--nha-duration-fast) var(--nha-ease-out), border-color var(--nha-duration-fast) var(--nha-ease-out), color var(--nha-duration-fast) var(--nha-ease-out), transform var(--nha-duration-instant) var(--nha-ease-out); }
+.btn .i { width: 18px; height: 18px; }
+.btn:not(:disabled):active { transform: scale(var(--nha-press-scale)); }
+.btn:focus-visible { outline: 2px solid var(--nha-ring); outline-offset: 2px; }
+.btn:disabled { opacity: 0.5; }
+.btn-icon { padding: 0; width: var(--nha-control); }
+.btn-block { width: 100%; }
+.btn-primary { background: var(--nha-primary); color: var(--nha-primary-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-outline { background: var(--nha-card); color: var(--nha-foreground); border-color: var(--nha-border-strong); box-shadow: var(--nha-shadow-xs); }
+.btn-ghost { color: var(--nha-foreground); }
+.btn-ghost.muted { color: var(--nha-muted-foreground); }
+.btn-destructive { background: var(--nha-destructive); color: var(--nha-destructive-foreground); box-shadow: var(--nha-shadow-xs); }
+.btn-danger-ghost { color: var(--nha-destructive-text); }
+.btn-danger-outline { background: var(--nha-card); color: var(--nha-destructive-text); border-color: var(--nha-destructive-border); box-shadow: var(--nha-shadow-xs); }
+.btn-copied { background: var(--nha-success-subtle); color: var(--nha-success-foreground); border-color: transparent; }
+.btn-link { min-height: 32px; padding: 0 2px; color: var(--nha-foreground); text-decoration: underline; text-decoration-color: var(--nha-border-strong); text-underline-offset: 4px; font: var(--nha-type-label); }
+@media (hover: hover) {
+  .btn-primary:not(:disabled):hover { background: var(--nha-primary-hover); }
+  .btn-outline:not(:disabled):hover, .btn-ghost:not(:disabled):hover { background: var(--nha-accent); }
+  .btn-destructive:not(:disabled):hover { background: var(--nha-destructive-hover); }
+  .btn-danger-ghost:not(:disabled):hover, .btn-danger-outline:not(:disabled):hover { background: var(--nha-destructive-subtle); }
+  .btn-link:hover { color: var(--nha-brand-subtle-foreground); text-decoration-color: currentColor; }
+}
+
+.count { position: absolute; top: 4px; right: 4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--nha-radius-full); display: grid; place-items: center; background: var(--nha-brand); color: var(--nha-brand-foreground); font: 600 14px/1 var(--font-sans); box-shadow: 0 0 0 2px var(--nha-card); }
+.has-count { position: relative; }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--nha-radius-full); font: var(--nha-type-label); white-space: nowrap; background: var(--nha-secondary); color: var(--nha-muted-foreground); }
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.badge.brand { background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); }
+.badge.success { background: var(--nha-success-subtle); color: var(--nha-success-foreground); }
+.badge.warning { background: var(--nha-warning-subtle); color: var(--nha-warning-foreground); }
+.badge.danger { background: var(--nha-destructive-subtle); color: var(--nha-destructive-text); }
+.badge.info { background: var(--nha-info-subtle); color: var(--nha-info-foreground); }
+
+.avatar { --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--m-subtle); color: var(--m-fg); font: 600 14px/1 var(--font-sans); box-shadow: inset 0 0 0 2px var(--m); }
+.avatar.sm { width: 28px; height: 28px; }
+.avatar.md { width: 40px; height: 40px; font-size: 15px; }
+.avatar.xl { width: 64px; height: 64px; font-size: 24px; box-shadow: inset 0 0 0 3px var(--m); }
+.avatar.dim { opacity: 0.55; }
+.m-red { --m: var(--nha-member-red); --m-subtle: var(--nha-member-red-subtle); --m-fg: var(--nha-member-red-foreground); }
+.m-orange { --m: var(--nha-member-orange); --m-subtle: var(--nha-member-orange-subtle); --m-fg: var(--nha-member-orange-foreground); }
+.m-green { --m: var(--nha-member-green); --m-subtle: var(--nha-member-green-subtle); --m-fg: var(--nha-member-green-foreground); }
+.m-teal { --m: var(--nha-member-teal); --m-subtle: var(--nha-member-teal-subtle); --m-fg: var(--nha-member-teal-foreground); }
+.m-blue { --m: var(--nha-member-blue); --m-subtle: var(--nha-member-blue-subtle); --m-fg: var(--nha-member-blue-foreground); }
+.m-violet { --m: var(--nha-member-violet); --m-subtle: var(--nha-member-violet-subtle); --m-fg: var(--nha-member-violet-foreground); }
+.m-pink { --m: var(--nha-member-pink); --m-subtle: var(--nha-member-pink-subtle); --m-fg: var(--nha-member-pink-foreground); }
+.m-yellow { --m: var(--nha-member-yellow); --m-subtle: var(--nha-member-yellow-subtle); --m-fg: var(--nha-member-yellow-foreground); }
+
+
+/* ==========================================================================
+   4. App shell and page (as members-page.html draws them)
+   ========================================================================== */
+.frame { position: relative; overflow: hidden; flex: none; border: 1px solid #c9c9c4; background: var(--nha-background); color: var(--nha-foreground); box-shadow: 0 30px 60px -30px rgba(16, 16, 15, 0.35); }
+.frame[data-theme="dark"] { border-color: #2b2b29; }
+.frame-desktop { width: 1280px; height: 820px; border-radius: 16px; }
+.frame-phone { width: 360px; height: 760px; border-radius: 32px; }
+
+.app { display: grid; grid-template-columns: var(--nha-sidebar-width) 1fr; height: 100%; }
+.sidebar { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: var(--nha-sidebar); border-right: 1px solid var(--nha-sidebar-border); }
+.sb-brand { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 0 0 6px; margin-bottom: 8px; }
+.sb-brand .mark, .app-bar .mark { width: 32px; height: 32px; flex: none; }
+.sb-family { flex: 1; font: 600 16px/1.3 var(--font-sans); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav { display: grid; gap: 2px; }
+.nav-sep { height: 1px; background: var(--nha-sidebar-border); margin: 8px 6px; }
+.nav-item { display: flex; align-items: center; gap: 12px; height: var(--nha-control); padding: 0 12px; border-radius: var(--nha-radius-sm); color: var(--nha-sidebar-foreground); font: var(--nha-type-label); }
+.nav-item[aria-current="page"] { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); }
+.nav-item[aria-current="page"] .i { color: var(--nha-indicator); }
+@media (hover: hover) { .nav-item:hover { background: var(--nha-sidebar-accent); color: var(--nha-sidebar-accent-foreground); } }
+.nav-item .count { position: static; margin-left: auto; box-shadow: none; }
+.sb-foot { margin-top: auto; }
+.sb-foot .nav-item { height: 52px; padding-left: 8px; width: 100%; }
+.sb-foot .nav-item .chev { margin-left: auto; }
+
+:root, [data-theme="light"] { --nha-row-hover: #fafaf9; --nha-row-selected: #fff2ed; }
+[data-theme="dark"] { --nha-row-hover: #1e1e1c; --nha-row-selected: #301f1a; }
+
+/* ==========================================================================
+   5. This document
+   ========================================================================== */
+.doc-top .tag-pill { font: 500 14px/1 var(--font-mono); padding: 8px 12px; border-radius: 999px; background: #fff2ed; color: #9e2406; white-space: nowrap; }
+.callout { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; max-width: 1080px; padding: 20px 24px; background: #fff; border: 1px solid #dededa; border-left: 4px solid #cc2f07; border-radius: 16px; box-shadow: var(--nha-shadow-sm); }
+.callout .tag { font: 500 14px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #fff2ed; color: #9e2406; white-space: nowrap; }
+.callout strong { display: block; font: 600 18px/1.4 var(--font-sans); margin-bottom: 4px; }
+.callout p { color: #3a3a37; font: var(--nha-type-body-sm); max-width: 900px; }
+.callout p + p { margin-top: 8px; }
+
+.options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.option { display: grid; grid-template-rows: auto auto 1fr; gap: 16px; background: #fff; border: 1px solid #dededa; border-radius: 16px; padding: 20px; box-shadow: var(--nha-shadow-sm); }
+.option.picked { border-color: #cc2f07; box-shadow: 0 0 0 3px rgba(242, 61, 15, 0.16), var(--nha-shadow-sm); }
+.option-head { display: flex; align-items: center; gap: 10px; }
+.option-head h3 { font: 600 18px/1.3 var(--font-sans); flex: 1; }
+.option-head .tag { font: 500 13px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #f4f4f2; color: #50504c; white-space: nowrap; }
+.option.picked .option-head .tag { background: #fff2ed; color: #9e2406; }
+.option ul { margin: 0; padding-left: 20px; display: grid; align-content: start; gap: 6px; color: #3a3a37; font: var(--nha-type-body-sm); }
+.option li.pro::marker { color: #1e9e57; }
+.option li.con::marker { color: #c8102e; }
+
+/* Schematic: a 1920 × 1080 screen drawn at a fifth. */
+.schema { position: relative; width: 384px; max-width: 100%; margin: 0 auto; height: 216px; border-radius: 10px; background: #f4f4f2; border: 1px solid #d1d1cc; overflow: hidden; display: grid; grid-template-columns: 48px 1fr; }
+.schema .s-side { background: #fff; border-right: 1px solid #dededa; }
+.schema .s-main { position: relative; display: flex; flex-direction: column; }
+.schema .s-page { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0 auto; width: 100%; }
+.schema .s-title { flex: none; height: 6px; width: 34px; margin: 9px 6px 7px; border-radius: 3px; background: #0f0f0e; }
+.schema .s-split { flex: 1; display: grid; grid-template-columns: 60px 1fr; border-top: 1px solid #d1d1cc; min-height: 0; }
+.schema .s-list { background: #fff; border-right: 1px solid #d1d1cc; }
+.schema .s-conv { display: flex; flex-direction: column; }
+.schema .s-conv::before { content: ""; height: 13px; background: #fff; border-bottom: 1px solid #d1d1cc; }
+.schema .s-conv::after { content: ""; margin: auto 5px 5px; height: 10px; border-radius: 3px; background: #fff; border: 1px solid #8a8a84; }
+.schema.a .s-main { padding: 6px; }
+.schema.a .s-page { max-width: 288px; }
+.schema.a .s-title { margin: 3px 0 4px; }
+.schema.a .s-split { border: 1px solid #d1d1cc; border-radius: 4px; box-shadow: var(--nha-shadow-sm); overflow: hidden; }
+.schema.b .s-page { max-width: 288px; }
+.schema .s-gutter { position: absolute; top: 0; bottom: 0; width: 24px; background: repeating-linear-gradient(135deg, rgba(204, 47, 7, 0.12) 0 4px, transparent 4px 8px); }
+.schema .s-gutter.l { left: 0; }
+.schema .s-gutter.r { right: 0; }
+.schema-caption { font: 400 13px/1.4 var(--font-mono); color: #6b6b66; margin-top: -8px; }
+
+.viewport-block { display: grid; gap: 32px; }
+.frame-block { display: grid; gap: 10px; }
+.frame-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.frame-meta .frame-caption { margin: 0; display: flex; align-items: center; gap: 10px; }
+.frame-meta .opt { font: 500 13px/1 var(--font-mono); padding: 6px 10px; border-radius: 999px; background: #e9e9e6; color: #3a3a37; }
+.frame-meta .opt.a { background: #fff2ed; color: #9e2406; }
+.frame-meta .opt.b { background: #eef3fd; color: #1d4699; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 400 13px/1 var(--font-mono); padding: 6px 8px; border-radius: 8px; background: #fff; border: 1px solid #dededa; color: #3a3a37; white-space: nowrap; }
+.chip b { font-weight: 600; color: #0f0f0e; }
+
+/* A frame drawn at its real size, then scaled to the page. */
+.vp { position: relative; width: calc(var(--w) * var(--s) * 1px); height: calc(var(--h) * var(--s) * 1px); flex: none; }
+.vp > .frame { position: absolute; top: 0; left: 0; width: calc(var(--w) * 1px); height: calc(var(--h) * 1px); box-sizing: content-box; transform: scale(var(--s)); transform-origin: 0 0; border-radius: calc(12px / var(--s)); container: vp / inline-size; }
+.vp > .frame .app { height: 100%; }
+
+/* ==========================================================================
+   6. Chat, as apps/web/src/surfaces/chat draws it today
+   ========================================================================== */
+.nav-item.chat-on .count { position: static; margin-left: auto; box-shadow: none; }
+.chat-main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--nha-background); }
+.chat-page { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; }
+.chat-head { flex: none; padding: 32px 32px 16px; }
+.page-title-row { display: flex; align-items: center; gap: 12px; min-height: var(--nha-control); }
+.page-title-row h1 { flex: 1; min-width: 0; font: var(--nha-type-page-title); letter-spacing: -0.015em; }
+.chat-split { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--nha-border); }
+
+.clist { width: 240px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--nha-card); border-right: 1px solid var(--nha-border); }
+.clist-top { padding: 12px 16px 8px; }
+.search { display: flex; align-items: center; gap: 8px; height: var(--nha-control); padding: 0 12px; border: 1px solid var(--nha-input); border-radius: var(--nha-radius-md); background: var(--nha-card); color: var(--nha-subtle-foreground); font: var(--nha-type-body); white-space: nowrap; overflow: hidden; }
+.search .i { width: 16px; height: 16px; color: var(--nha-muted-foreground); }
+.clist-body { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 16px; padding: 0 8px 16px; }
+.sec-h { display: flex; align-items: center; justify-content: space-between; min-height: var(--nha-control); padding: 0 4px 0 8px; }
+.sec-h h3 { font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.sec-h .btn-icon { min-height: 36px; min-width: 36px; width: 36px; color: var(--nha-muted-foreground); }
+.rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.row { position: relative; display: flex; align-items: center; gap: 12px; min-height: var(--nha-row); padding: 0 8px; border-radius: var(--nha-radius-sm); font: 500 15px/1.3 var(--font-sans); color: var(--nha-foreground); }
+.row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.sel { background: var(--nha-row-selected); }
+.row.sel::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: -8px; width: 3px; border-radius: 0 4px 4px 0; background: var(--nha-indicator); }
+.row.unread .name { font-weight: 600; }
+.row .num { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; background: var(--nha-brand); color: var(--nha-brand-foreground); font: 600 13px/1 var(--font-sans); }
+.tile { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--nha-radius-sm); background: var(--nha-muted); color: var(--nha-muted-foreground); }
+.tile .i { width: 18px; height: 18px; }
+.c-head .tile { width: 40px; height: 40px; background: var(--nha-secondary); }
+
+.pane { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.c-head { flex: none; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 12px 0 24px; background: var(--nha-card); border-bottom: 1px solid var(--nha-border); }
+.c-title { flex: 1; min-width: 0; display: grid; }
+.c-title h2 { font: var(--nha-type-card-title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-title p { font: var(--nha-type-body-sm); color: var(--nha-muted-foreground); }
+.members-btn { display: none; align-items: center; gap: 8px; height: var(--nha-control); padding: 0 12px 0 8px; border-radius: var(--nha-radius-sm); font: var(--nha-type-label); color: var(--nha-muted-foreground); }
+.a-stack { display: flex; }
+.a-stack .avatar { width: 24px; height: 24px; font-size: 11px; box-shadow: inset 0 0 0 2px var(--m), 0 0 0 2px var(--nha-card); }
+.a-stack .avatar + .avatar { margin-left: -6px; }
+.c-head .btn-icon { color: var(--nha-muted-foreground); }
+
+.msgs { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding: 0 24px 8px; }
+.m-row { display: flex; align-items: flex-start; gap: 12px; }
+.m-row.own { flex-direction: row-reverse; }
+.m-col { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; max-width: 83.333%; }
+.m-row.own .m-col { align-items: flex-end; }
+.m-name { font: 600 14px/1.45 var(--font-sans); }
+.m-line { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; min-width: 0; }
+.m-row.own .m-line { flex-direction: row-reverse; }
+.bubble { min-width: 0; max-width: 100%; padding: 8px 12px; border-radius: var(--nha-radius-md); font: var(--nha-type-body); overflow-wrap: anywhere; background: var(--nha-card); border: 1px solid var(--nha-border); }
+.own .bubble { background: var(--nha-brand); color: var(--nha-brand-foreground); border-color: transparent; }
+.bubble.files { display: flex; flex-direction: column; gap: 6px; }
+.m-time { flex: none; padding-top: 10px; font: 400 13px/1.4 var(--font-mono); color: var(--nha-subtle-foreground); white-space: nowrap; }
+.mention { padding: 0 3px; border-radius: 4px; background: var(--nha-brand-subtle); color: var(--nha-brand-subtle-foreground); font-weight: 500; }
+.own .mention { background: rgba(255, 255, 255, 0.2); color: inherit; }
+.photo { display: block; width: 569px; max-width: 100%; aspect-ratio: 16 / 9; border-radius: var(--nha-radius-sm); background:
+  radial-gradient(circle at 22% 72%, #d8372a 0 4%, transparent 4.3%),
+  radial-gradient(circle at 31% 80%, #e0452f 0 3.2%, transparent 3.5%),
+  radial-gradient(circle at 64% 76%, #cf3326 0 3.6%, transparent 3.9%),
+  radial-gradient(circle at 74% 66%, #e35537 0 2.8%, transparent 3.1%),
+  radial-gradient(ellipse at 50% 120%, #3f6b33 0 48%, transparent 48.5%),
+  radial-gradient(ellipse at 10% 110%, #557f40 0 40%, transparent 40.5%),
+  radial-gradient(circle at 82% 22%, #fff4cc 0 6%, transparent 6.5%),
+  linear-gradient(180deg, #a9cfe6 0%, #d8ebf2 55%, #8fb873 55.2%, #6c9a55 100%); }
+
+.composer-wrap { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 0 24px 16px; }
+.composer { display: flex; align-items: flex-end; gap: 4px; padding: 4px; background: var(--nha-card); border: 1px solid var(--nha-ring); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-sm), 0 0 0 3px var(--nha-ring-halo); }
+.composer .btn-icon { color: var(--nha-muted-foreground); }
+.composer .send { min-height: var(--nha-control); width: var(--nha-control); color: var(--nha-primary-foreground); }
+.ta { position: relative; flex: 1; min-width: 0; min-height: 44px; padding: 10px 4px; font: var(--nha-type-body); }
+.ta .caret { display: inline-block; width: 1.5px; height: 20px; margin-left: 1px; vertical-align: -4px; background: var(--nha-foreground); }
+.mlist { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); margin: 0; padding: 4px; list-style: none; display: grid; gap: 2px; background: var(--nha-popover); border: 1px solid var(--nha-border); border-radius: var(--nha-radius-md); box-shadow: var(--nha-shadow-md); z-index: 2; }
+.mlist li { display: flex; align-items: center; gap: 10px; min-height: var(--nha-control); padding: 0 8px; border-radius: var(--nha-radius-sm); font: var(--nha-type-body); }
+.mlist li.on { background: var(--nha-accent); }
+.mlist .avatar { width: 28px; height: 28px; font-size: 12px; }
+.hint { display: none; margin: 0 4px; font: var(--nha-type-caption); color: var(--nha-subtle-foreground); }
+
+/* The measured width of the split view, an annotation, not part of the app. */
+.ruler { position: absolute; z-index: 5; top: 8px; left: 0; right: 0; height: 16px; pointer-events: none; }
+.ruler::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; border-top: 2px solid #f23d0f; }
+.ruler::after { content: ""; position: absolute; inset: 0; border-left: 2px solid #f23d0f; border-right: 2px solid #f23d0f; }
+.ruler span { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: #f23d0f; color: #fff; font: 600 14px/1 var(--font-mono); white-space: nowrap; }
+
+/* lg, 1024px: the list widens to 300px, messages to three quarters, and Members shows. */
+@container vp (min-width: 1024px) {
+  .clist { width: 300px; }
+  .m-col { max-width: 75%; }
+  .members-btn { display: inline-flex; }
+  .hint { display: block; }
+}
+
+/* ==========================================================================
+   7. The options
+   ========================================================================== */
+/* A. Framed split view: from 1024px the page padding stays and the split view is a Card-like frame. */
+@container vp (min-width: 1024px) {
+  .v-a .chat-main { padding: 32px; }
+  .v-a .chat-page { max-width: var(--nha-content-max); margin: 0 auto; gap: 16px; }
+  .v-a .chat-head { padding: 0; }
+  .v-a .chat-split { border: 1px solid var(--nha-border); border-radius: var(--nha-radius-lg); box-shadow: var(--nha-shadow-sm); }
+  .v-a .clist { border-radius: var(--nha-radius-lg) 0 0 var(--nha-radius-lg); }
+  .v-a .c-head { border-top-right-radius: var(--nha-radius-lg); }
+  .v-a .ruler { top: -26px; }
+}
+/* B. Common width, no frame: as today, capped at content-max and centred. */
+.v-b .chat-page { max-width: var(--nha-content-max); margin: 0 auto; }
+
+.facts-table td:not(:first-child), .facts-table th:not(:first-child) { font-family: var(--font-mono); white-space: nowrap; }
+.facts-table td.same { color: #8a8a84; }
+.facts-table tr.group td { background: #fafaf9; font: var(--nha-type-label); color: #0f0f0e; }
+.build li code { font-size: 13px; }
+@media (max-width: 1100px) { .options { grid-template-columns: 1fr; } }
+
+</style>
+</head>
+
+<body>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" style="fill: var(--nha-background)"/><path d="M5 15l11-9 11 9" fill="none" stroke="#f23d0f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="21.5" r="4.25" fill="#f23d0f"/><circle cx="21.5" cy="23" r="2.75" fill="#f23d0f"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
+  </svg>
+<header class="doc-top">
+  <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+  <strong>Chat width</strong>
+  <nav class="doc-toc" aria-label="Sections"><a href="#options">Options</a><a href="#w1920">1920</a><a href="#w1366">1366</a><a href="#w900">900</a><a href="#dark">Dark</a><a href="#checks">Mentions and images</a><a href="#build">What changes</a></nav>
+  <span class="doc-status tag-pill">For review</span>
+</header>
+
+<main class="doc">
+  <div class="doc-hero">
+    <span class="eyebrow">Design · Chat</span>
+    <h1>Chat at the common page width</h1>
+    <p>Since a1c5b41 every page sits within the common content width, 1440px (<code>max-w-content</code>), except Chat. Chat uses <code>PageLayout fill</code> and spreads across the whole screen beside the side bar. This page compares today's Chat with two ways of keeping it within the common width, at a wide desktop, a laptop and a tablet, in light and dark. On phones, under 768px, nothing changes in either option.</p>
+  </div>
+
+  <div class="callout">
+    <span class="tag">Recommended</span>
+    <div>
+      <strong>A, the framed split view, from 1024px</strong>
+      <p>It reads like every other page: the title, then one bordered panel at the same 1440px width and 32px margins as the Cards on Members or Settings. On a wide screen Chat stops looking like a separate app, and the conversation still has about 1,090px for messages.</p>
+      <p>From 768 to 1023px it stays edge to edge, as today. There the margins and the frame would narrow the message column from 372px to 306px, and messages would become noticeably cramped.</p>
+    </div>
+  </div>
+
+  <section class="doc-section" id="options">
+    <h2>The options</h2>
+    <p class="lede">Each shape at a 1920 × 1080 screen, drawn at a fifth. The hatched bands are the space Chat no longer uses. The split view keeps its behaviour in every option: full height, the list and the conversation each scroll on their own, and the composer stays at the foot.</p>
+    <div class="options">
+      <article class="option">
+        <div class="option-head"><h3>Today</h3><span class="tag">fill</span></div>
+        <div><div class="schema today" aria-hidden="true"><div class="s-side"></div><div class="s-main"><div class="s-page"><span class="s-title"></span><div class="s-split"><div class="s-list"></div><div class="s-conv"></div></div></div></div></div></div>
+        <ul>
+          <li>The split view fills the whole width and height beside the side bar, without the page padding.</li>
+          <li>The title keeps its place through its own padding wrapper, 32px in from the side bar.</li>
+          <li class="con">At 1920 the conversation is 1,380px wide and a long message runs up to about 1,000px, longer lines than any other page has.</li>
+          <li class="con">It is the only page that ignores <code>max-w-content</code>.</li>
+        </ul>
+      </article>
+      <article class="option picked">
+        <div class="option-head"><h3>A. Framed split view</h3><span class="tag">Recommended</span></div>
+        <div><div class="schema a" aria-hidden="true"><div class="s-side"></div><div class="s-main"><span class="s-gutter l"></span><span class="s-gutter r"></span><div class="s-page"><span class="s-title"></span><div class="s-split"><div class="s-list"></div><div class="s-conv"></div></div></div></div></div></div>
+        <ul>
+          <li>From 1024px: the page padding stays on every side. The split view is centred at 1440px and drawn as a Card would be (16px radius, 1px border, <code>shadow-sm</code>), 16px under the title.</li>
+          <li>The title lines up with the frame's left edge, as it lines up with the first Card on every other page.</li>
+          <li>Under 1024px it stays as today, edge to edge.</li>
+          <li class="pro">The same frame and margins as every other page, with every edge drawn.</li>
+          <li class="con">32px less height for messages at the bottom margin. At 1366 × 768 the conversation's message area is about 480px tall instead of 515px.</li>
+        </ul>
+      </article>
+      <article class="option">
+        <div class="option-head"><h3>B. Common width, no frame</h3><span class="tag">Smallest change</span></div>
+        <div><div class="schema b" aria-hidden="true"><div class="s-side"></div><div class="s-main"><span class="s-gutter l"></span><span class="s-gutter r"></span><div class="s-page"><span class="s-title"></span><div class="s-split"><div class="s-list"></div><div class="s-conv"></div></div></div></div></div></div>
+        <ul>
+          <li>Today's layout, capped at 1440px and centred. There is no page padding and no border. The list's right border is the only divider.</li>
+          <li class="pro">Nothing changes up to a 1680px window. That covers every laptop and tablet.</li>
+          <li class="con">From 1680px the white list and the header strip float on the page background, with no edge on the left or right. In dark mode they almost disappear into the page.</li>
+          <li class="con">The title sits 32px further in than other pages' titles, because it keeps its own padding inside the 1440px.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="doc-section" id="w1920">
+    <h2>Wide desktop, 1920 × 1080</h2>
+    <p class="lede">Drawn at 75%. The orange ruler is the split view's measured width. In A and B the split view stops at 1440px, so the conversation is 1,140px wide and a message runs up to about 820px instead of 1,000px. A keeps the 32px page padding, so its frame sits 120px from the side bar, as other pages' content does. B sits at the same place, but without an edge.</p>
+    <div class="viewport-block">
+<div class="frame-block" id="f-1920-today-light">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt today">Today</span>Light · 1920 × 1080</p><div class="chips"><span class="chip">Split view <b>1680px</b></span><span class="chip">List <b>300px</b></span><span class="chip">Message column <b>1332px</b></span><span class="chip">Message, at most <b>999px</b></span><span class="chip">16:9 photo <b>569px</b></span><span class="chip">@mentions list <b>1226px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 1920; --h: 1080; --s: 0.75"><div class="frame v-today" data-theme="light" data-frame="f-1920-today-light"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>1680px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+<div class="frame-block" id="f-1920-a-light">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt a">A · Framed</span>Light · 1920 × 1080</p><div class="chips"><span class="chip">Split view <b>1440px</b></span><span class="chip">List <b>300px</b></span><span class="chip">Message column <b>1090px</b></span><span class="chip">Message, at most <b>818px</b></span><span class="chip">16:9 photo <b>569px</b></span><span class="chip">@mentions list <b>984px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 1920; --h: 1080; --s: 0.75"><div class="frame v-a" data-theme="light" data-frame="f-1920-a-light"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>1440px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+<div class="frame-block" id="f-1920-b-light">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt b">B · No frame</span>Light · 1920 × 1080</p><div class="chips"><span class="chip">Split view <b>1440px</b></span><span class="chip">List <b>300px</b></span><span class="chip">Message column <b>1092px</b></span><span class="chip">Message, at most <b>819px</b></span><span class="chip">16:9 photo <b>569px</b></span><span class="chip">@mentions list <b>986px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 1920; --h: 1080; --s: 0.75"><div class="frame v-b" data-theme="light" data-frame="f-1920-b-light"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>1440px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="w1366">
+    <h2>Laptop, 1366 × 768</h2>
+    <p class="lede">Full size. The window is narrower than 1440px plus the side bar, so only the page padding changes anything. A gives up 32px on each side and at the bottom. B is the same as today. The 16:9 photo is still shown whole, about 50px narrower in A.</p>
+    <div class="viewport-block">
+<div class="frame-block" id="f-1366-today-light">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt today">Today</span>Light · 1366 × 768</p><div class="chips"><span class="chip">Split view <b>1126px</b></span><span class="chip">List <b>300px</b></span><span class="chip">Message column <b>778px</b></span><span class="chip">Message, at most <b>584px</b></span><span class="chip">16:9 photo <b>510px</b></span><span class="chip">@mentions list <b>672px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 1366; --h: 768; --s: 1"><div class="frame v-today" data-theme="light" data-frame="f-1366-today-light"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>1126px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+<div class="frame-block" id="f-1366-a-light">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt a">A · Framed</span>Light · 1366 × 768</p><div class="chips"><span class="chip">Split view <b>1062px</b></span><span class="chip">List <b>300px</b></span><span class="chip">Message column <b>712px</b></span><span class="chip">Message, at most <b>534px</b></span><span class="chip">16:9 photo <b>461px</b></span><span class="chip">@mentions list <b>606px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 1366; --h: 768; --s: 1"><div class="frame v-a" data-theme="light" data-frame="f-1366-a-light"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>1062px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+<div class="frame-block" id="f-1366-b-light">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt b">B · No frame</span>Light · 1366 × 768</p><div class="chips"><span class="chip">Split view <b>1126px</b></span><span class="chip">List <b>300px</b></span><span class="chip">Message column <b>778px</b></span><span class="chip">Message, at most <b>584px</b></span><span class="chip">16:9 photo <b>510px</b></span><span class="chip">@mentions list <b>672px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 1366; --h: 768; --s: 1"><div class="frame v-b" data-theme="light" data-frame="f-1366-b-light"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>1126px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="w900">
+    <h2>Tablet, 900 × 760</h2>
+    <p class="lede">Full size. Under 1024px the list is 240px wide and a message takes up to five sixths of the column. Both options keep today's edge-to-edge layout here. In a frame with margins the message column would shrink from 372px to 306px, and the composer and its @mentions list from about 265px to 200px.</p>
+    <div class="viewport-block">
+<div class="frame-block" id="f-900-today-light">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt today">Today</span>Light · 900 × 760</p><div class="chips"><span class="chip">Split view <b>660px</b></span><span class="chip">List <b>240px</b></span><span class="chip">Message column <b>372px</b></span><span class="chip">Message, at most <b>310px</b></span><span class="chip">16:9 photo <b>237px</b></span><span class="chip">@mentions list <b>266px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 900; --h: 760; --s: 1"><div class="frame v-today" data-theme="light" data-frame="f-900-today-light"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>660px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+<div class="frame-block" id="f-900-a-light">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt a">A · Framed</span>Light · 900 × 760</p><div class="chips"><span class="chip">Split view <b>660px</b></span><span class="chip">List <b>240px</b></span><span class="chip">Message column <b>372px</b></span><span class="chip">Message, at most <b>310px</b></span><span class="chip">16:9 photo <b>237px</b></span><span class="chip">@mentions list <b>266px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 900; --h: 760; --s: 1"><div class="frame v-a" data-theme="light" data-frame="f-900-a-light"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>660px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+<div class="frame-block" id="f-900-b-light">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt b">B · No frame</span>Light · 900 × 760</p><div class="chips"><span class="chip">Split view <b>660px</b></span><span class="chip">List <b>240px</b></span><span class="chip">Message column <b>372px</b></span><span class="chip">Message, at most <b>310px</b></span><span class="chip">16:9 photo <b>237px</b></span><span class="chip">@mentions list <b>266px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 900; --h: 760; --s: 1"><div class="frame v-b" data-theme="light" data-frame="f-900-b-light"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>660px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="dark">
+    <h2>Dark, 1920 × 1080</h2>
+    <p class="lede">Drawn at 75%, the same three layouts in the dark theme. A's border (<code>--nha-border</code>, #262624) still marks the frame's edge. In B, the card-coloured list and header (#181817) differ from the page (#0f0f0e) by only one step, so the split view has no visible edge on the left or right.</p>
+    <div class="viewport-block">
+<div class="frame-block" id="f-1920-today-dark">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt today">Today</span>Dark · 1920 × 1080</p><div class="chips"><span class="chip">Split view <b>1680px</b></span><span class="chip">List <b>300px</b></span><span class="chip">Message column <b>1332px</b></span><span class="chip">Message, at most <b>999px</b></span><span class="chip">16:9 photo <b>569px</b></span><span class="chip">@mentions list <b>1226px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 1920; --h: 1080; --s: 0.75"><div class="frame v-today" data-theme="dark" data-frame="f-1920-today-dark"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>1680px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+<div class="frame-block" id="f-1920-a-dark">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt a">A · Framed</span>Dark · 1920 × 1080</p><div class="chips"><span class="chip">Split view <b>1440px</b></span><span class="chip">List <b>300px</b></span><span class="chip">Message column <b>1090px</b></span><span class="chip">Message, at most <b>818px</b></span><span class="chip">16:9 photo <b>569px</b></span><span class="chip">@mentions list <b>984px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 1920; --h: 1080; --s: 0.75"><div class="frame v-a" data-theme="dark" data-frame="f-1920-a-dark"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>1440px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+<div class="frame-block" id="f-1920-b-dark">
+  <div class="frame-meta"><p class="frame-caption"><span class="opt b">B · No frame</span>Dark · 1920 × 1080</p><div class="chips"><span class="chip">Split view <b>1440px</b></span><span class="chip">List <b>300px</b></span><span class="chip">Message column <b>1092px</b></span><span class="chip">Message, at most <b>819px</b></span><span class="chip">16:9 photo <b>569px</b></span><span class="chip">@mentions list <b>986px</b></span></div></div>
+  <div class="scroll-x"><div class="vp" style="--w: 1920; --h: 1080; --s: 0.75"><div class="frame v-b" data-theme="dark" data-frame="f-1920-b-dark"><div class="app"><aside class="sidebar"><div class="sb-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="sb-family">The Nowaks</span><span class="btn btn-ghost btn-icon has-count" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></span></div><nav class="nav" aria-label="Main"><span class="nav-item"><svg class="i"><use href="#i-home"/></svg>Today</span><span class="nav-item"><svg class="i"><use href="#i-cart"/></svg>Shopping</span><span class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendar</span><span class="nav-item chat-on" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chat<span class="count">2</span></span><span class="nav-item"><svg class="i"><use href="#i-tasks"/></svg>Tasks</span><span class="nav-item"><svg class="i"><use href="#i-notes"/></svg>Notes</span><div class="nav-sep"></div><span class="nav-item"><svg class="i"><use href="#i-users"/></svg>Members</span><span class="nav-item"><svg class="i"><use href="#i-sliders"/></svg>Settings</span></nav><div class="sb-foot"><span class="nav-item"><span class="avatar m-violet">O</span>Ola Nowak<svg class="i chev"><use href="#i-down"/></svg></span></div></aside><main class="chat-main"><div class="chat-page"><div class="ruler" aria-hidden="true"><span>1440px</span></div><div class="chat-head"><div class="page-title-row"><h1>Chat</h1></div></div><div class="chat-split"><nav class="clist" aria-label="Chat">
+  <div class="clist-top"><div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search rooms and people</span></div></div>
+  <div class="clist-body">
+    <section><div class="sec-h"><h3>Rooms</h3><span class="btn btn-ghost btn-icon" aria-label="New room"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      <ul class="rows">
+        <li class="row sel"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><span class="name">Family</span></li>
+        <li class="row unread"><span class="tile"><svg class="i"><use href="#i-plane"/></svg></span><span class="name">Holiday 2027</span><span class="num">2</span></li>
+        <li class="row"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="name">Weekly shop</span></li>
+      </ul></section>
+    <section><div class="sec-h"><h3>People</h3></div>
+      <ul class="rows">
+        <li class="row"><span class="avatar m-blue">J</span><span class="name">Jan Nowak</span></li>
+        <li class="row"><span class="avatar m-green">O</span><span class="name">Oskar Nowak</span></li>
+        <li class="row"><span class="avatar m-pink">Z</span><span class="name">Zosia Nowak</span></li>
+        <li class="row"><span class="avatar m-orange">B</span><span class="name">Babcia Basia</span></li>
+      </ul></section>
+  </div>
+</nav><section class="pane">
+  <header class="c-head"><span class="tile"><svg class="i"><use href="#i-users"/></svg></span><div class="c-title"><h2>Family</h2><p>5 members</p></div><span class="members-btn"><span class="a-stack"><span class="avatar m-blue">J</span><span class="avatar m-green">O</span><span class="avatar m-pink">Z</span></span>5</span><span class="btn btn-ghost btn-icon" aria-label="Room actions"><svg class="i"><use href="#i-more"/></svg></span></header>
+  <div class="msgs">
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><p class="bubble">I can pick Zosia up from swimming on Thursday, I finish at 4.</p><span class="m-time">09:15</span></div></div></div>
+    <div class="m-row own"><div class="m-col"><div class="m-line"><p class="bubble">Great, then I'll do the big shop. <span class="mention">@Jan</span> can you send me the list?</p><span class="m-time">09:16</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-blue">J</span><div class="m-col"><span class="m-name">Jan Nowak</span><div class="m-line"><div class="bubble files"><span class="photo" role="img" aria-label="allotment.jpg, 4032 × 2268"></span><span>The allotment this morning. The tomatoes are finally red 🍅</span></div><span class="m-time">09:40</span></div></div></div>
+    <div class="m-row"><span class="avatar md m-violet">O</span><div class="m-col"><span class="m-name">Ola Nowak</span><div class="m-line"><p class="bubble">Reminder: Babcia's birthday dinner is on Saturday at 6. I booked the table at the Italian place by the river. Bring the card, everyone signs it before we go, and please don't be late this time.</p><span class="m-time">10:02</span></div></div></div>
+  </div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <span class="btn btn-ghost btn-icon" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></span>
+      <div class="ta">Thanks, see you there <span class="mention">@O</span><span class="caret"></span>
+        <ul class="mlist" role="listbox" aria-label="Members">
+          <li class="on"><span class="avatar m-violet">O</span>Ola Nowak</li>
+          <li><span class="avatar m-green">O</span>Oskar Nowak</li>
+        </ul>
+      </div>
+      <span class="btn btn-primary btn-icon send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></span>
+    </div>
+    <p class="hint">Enter sends · Shift+Enter starts a new line</p>
+  </div>
+</section></div></div></main></div></div></div></div>
+</div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="checks">
+    <h2>The @mentions list and images</h2>
+    <p class="lede">The two Improvements #1 fixes, checked against the narrower conversation. All widths are measured in the frames above, in CSS pixels. Grey values are the same as today's.</p>
+    <table class="spec-table facts-table">
+  <thead><tr><th>Option</th><th>Split view</th><th>List</th><th>Message column</th><th>Message, at most</th><th>16:9 photo</th><th>@mentions list</th></tr></thead>
+  <tbody>
+    <tr class="group"><td colspan="7">1920 × 1080</td></tr><tr><td>Today</td><td>1680</td><td>300</td><td>1332</td><td>999</td><td>569</td><td>1226</td></tr><tr><td>A · Framed</td><td>1440</td><td class="same">300</td><td>1090</td><td>818</td><td class="same">569</td><td>984</td></tr><tr><td>B · No frame</td><td>1440</td><td class="same">300</td><td>1092</td><td>819</td><td class="same">569</td><td>986</td></tr>
+<tr class="group"><td colspan="7">1366 × 768</td></tr><tr><td>Today</td><td>1126</td><td>300</td><td>778</td><td>584</td><td>510</td><td>672</td></tr><tr><td>A · Framed</td><td>1062</td><td class="same">300</td><td>712</td><td>534</td><td>461</td><td>606</td></tr><tr><td>B · No frame</td><td class="same">1126</td><td class="same">300</td><td class="same">778</td><td class="same">584</td><td class="same">510</td><td class="same">672</td></tr>
+<tr class="group"><td colspan="7">900 × 760</td></tr><tr><td>Today</td><td>660</td><td>240</td><td>372</td><td>310</td><td>237</td><td>266</td></tr><tr><td>A · Framed</td><td class="same">660</td><td class="same">240</td><td class="same">372</td><td class="same">310</td><td class="same">237</td><td class="same">266</td></tr><tr><td>B · No frame</td><td class="same">660</td><td class="same">240</td><td class="same">372</td><td class="same">310</td><td class="same">237</td><td class="same">266</td></tr>
+  </tbody>
+</table>
+    <div class="rules">
+      <div class="rule">
+        <h4>@mentions list: no change needed</h4>
+        <ul>
+          <li>It opens above the composer (<code>listPlacement="above"</code>) and is as wide as the textarea. In A that is about 985px at 1920 and 605px at 1366, both still wider than any name.</li>
+          <li>It is at most 256px tall (<code>max-h-64</code>). A keeps the full height less a 32px bottom margin. The list fits above the composer in any window from about 550px tall, and on a 1366 × 768 laptop the message area is about 480px.</li>
+          <li>The frame must not clip its content: round the list's and the header's own corners rather than using <code>overflow-hidden</code> on the frame. On a very short window the list can then overlap the conversation header, as it can today, and is never cut off. Menus, the reaction picker and dialogs open in a portal and are not affected.</li>
+        </ul>
+      </div>
+      <div class="rule">
+        <h4>Image width cap: no change needed</h4>
+        <ul>
+          <li>An image is at most 320px tall, so its width is 320px × width ÷ height. A 16:9 photo is 569px wide, a 3:2 one 480px and a portrait one 240px.</li>
+          <li>At 1920 in A, a message can be about 820px wide, so every photo up to about 2.3:1 shows at its full 320px height.</li>
+          <li>At 1366 a 16:9 photo already shrinks today, to 510px. In A it shows at 461 × 259px, shrunk as a whole (<code>max-w-full</code>) with no letterbox, as it is today in any narrower window.</li>
+          <li>The space for an image is still reserved before it loads, so nothing shifts.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="build">
+    <h2>What changes, with A</h2>
+    <p class="lede">For the Implement Stage. The design system keeps a single way to lay out a split view. Chat doesn't get its own exception.</p>
+    <table class="spec-table build">
+      <thead><tr><th>Where</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td><code>PageLayout</code></td><td><code>fill</code> means full height with panes that scroll on their own, and no longer means full width. Under 1024px it undoes the page padding, as today (<code>-mx-4 -mt-4 md:-m-page</code>). From 1024px it keeps the padding and takes <code>width</code> like any page (<code>lg:mx-auto lg:my-0 lg:w-full lg:max-w-content lg:gap-4</code>). Update the prop docs (they say <code>width</code> doesn't apply with <code>fill</code>), its tests, and its Storybook story if one exists.</td></tr>
+        <tr><td><code>chat-layout.tsx</code></td><td>The header wrapper's padding is removed from 1024px (<code>lg:p-0</code>), since PageLayout's padding and gap place the title. The split container keeps <code>border-t</code> under 1024px, and from 1024px becomes the frame: <code>lg:rounded-lg lg:border lg:shadow-sm</code>. The list gets <code>lg:rounded-l-lg</code> and the conversation header <code>lg:rounded-tr-lg</code>, so the corners are round without clipping the @mentions list. The phone layout is unchanged.</td></tr>
+        <tr><td><code>MentionTextarea</code>, <code>MessageAttachment</code></td><td>No change. See the checks above.</td></tr>
+        <tr><td><code>docs/design-system/spec.md</code></td><td>In Page layout, <code>fill</code> for a split view such as Chat: full height, edge to edge under 1024px, and within the page padding and the common width from 1024px, framed as a Card. In Chat, a line saying the split view sits within the common width.</td></tr>
+        <tr><td>Tests</td><td>Any e2e or visual test that expects Chat to be full width. Check at 1920, 1366, 900 and 390px.</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>

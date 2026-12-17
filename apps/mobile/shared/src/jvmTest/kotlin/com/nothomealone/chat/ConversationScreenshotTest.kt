@@ -21,9 +21,9 @@ import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.ui.ConversationContent
 import com.nothomealone.chat.ui.ConversationScreenActions
 import com.nothomealone.chat.ui.ConversationUiState
-import com.nothomealone.chat.ui.components.MENTION_LIST_TAG
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.mentions.MENTION_LIST_TAG
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.waitFor

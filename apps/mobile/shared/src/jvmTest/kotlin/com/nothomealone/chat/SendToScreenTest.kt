@@ -19,7 +19,6 @@ import com.nothomealone.chat.ChatStates.DM_TOMEK
 import com.nothomealone.chat.ChatStates.GENERAL
 import com.nothomealone.chat.data.ChatDrafts
 import com.nothomealone.chat.data.ComposerDraft
-import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.share.SharedContent
 import com.nothomealone.chat.ui.share.ChatAccess
@@ -29,6 +28,7 @@ import com.nothomealone.chat.upload.PickedFile
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.ui.components.hasRole
+import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
 import kotlinx.coroutines.Dispatchers

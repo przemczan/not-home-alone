@@ -16,9 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.nothomealone.chat.data.ComposerDraft
-import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.data.Message
-import com.nothomealone.chat.data.plainMessageText
 import com.nothomealone.chat.upload.Upload
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
@@ -35,6 +33,9 @@ import com.nothomealone.resources.ic_paperclip
 import com.nothomealone.resources.ic_send
 import com.nothomealone.resources.ic_x
 import com.nothomealone.ui.components.IconButton
+import com.nothomealone.ui.mentions.MentionInput
+import com.nothomealone.ui.mentions.MentionValue
+import com.nothomealone.ui.mentions.plainMessageText
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme

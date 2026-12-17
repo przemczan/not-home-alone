@@ -8,10 +8,10 @@ import com.nothomealone.chat.ChatStates.TOMEK
 import com.nothomealone.chat.data.ConversationKind
 import com.nothomealone.chat.data.RowPreview
 import com.nothomealone.chat.data.conversationRowsOf
-import com.nothomealone.chat.data.mentionToken
 import com.nothomealone.chat.data.orderConversations
 import com.nothomealone.chat.data.otherMembers
 import com.nothomealone.chat.data.unreadLabel
+import com.nothomealone.ui.mentions.mentionToken
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

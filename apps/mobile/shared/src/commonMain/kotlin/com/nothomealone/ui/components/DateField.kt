@@ -26,13 +26,42 @@ fun DateField(
     error: String? = null,
     minDate: LocalDate? = null,
 ) {
+    DateField(
+        label = label,
+        date = date,
+        placeholder = "",
+        pickFrom = date,
+        onDateChange = onDateChange,
+        modifier = modifier,
+        enabled = enabled,
+        error = error,
+        minDate = minDate,
+    )
+}
+
+/**
+ * A date a form may leave empty, as a task's due date (design 9.3): without a [date] it shows [placeholder],
+ * and its picker opens on [pickFrom]. Clearing the date is the form's own action, as the system's picker has none.
+ */
+@Composable
+fun DateField(
+    label: String,
+    date: LocalDate?,
+    placeholder: String,
+    pickFrom: LocalDate,
+    onDateChange: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    error: String? = null,
+    minDate: LocalDate? = null,
+) {
     val picker = rememberDateTimePicker()
     val currentOnDateChange by rememberUpdatedState(onDateChange)
     PickerField(
         label = label,
-        value = weekdayDateText(date).resolve(),
+        value = date?.let { weekdayDateText(it).resolve() } ?: placeholder,
         icon = Res.drawable.ic_calendar,
-        onClick = { picker.pickDate(date, minDate) { currentOnDateChange(it) } },
+        onClick = { picker.pickDate(date ?: pickFrom, minDate) { currentOnDateChange(it) } },
         modifier = modifier,
         enabled = enabled,
         error = error,

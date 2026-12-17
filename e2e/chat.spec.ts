@@ -245,8 +245,8 @@ test("reactions and pins in a private room show live to its members, and nothing
     await messageAction(anna, hotel, "Przypnij");
 
     await expect(pinnedBar(ben)).toHaveAccessibleName("Przypięte: 2");
-    await expect(messageItem(ben, tickets).getByRole("img", { name: "Przypięta" })).toBeVisible();
-    await expect(messageItem(ben, hotel).getByRole("img", { name: "Przypięta" })).toBeVisible();
+    await expect(messageItem(ben, tickets).getByText("Przypięta", { exact: true })).toBeVisible();
+    await expect(messageItem(ben, hotel).getByText("Przypięta", { exact: true })).toBeVisible();
 
     const drawer = await openPins(ben);
     const pins = drawer.getByRole("listitem");
@@ -262,7 +262,7 @@ test("reactions and pins in a private room show live to its members, and nothing
     await expect(drawer).toBeHidden();
     // The open drawer hides the page behind it from assistive technology, the bar too.
     await expect(pinnedBar(ben)).toHaveAccessibleName("Przypięte: 1");
-    await expect(messageItem(ben, hotel).getByRole("img", { name: "Przypięta" })).toHaveCount(0);
+    await expect(messageItem(ben, hotel).getByText("Przypięta", { exact: true })).toHaveCount(0);
   });
 
   await test.step("C, a Parent outside the room, sees neither it, its pins nor its typing", async () => {
@@ -300,6 +300,6 @@ test("reactions and pins in a private room show live to its members, and nothing
     await expect(drawer).toBeHidden();
 
     await expect(pinnedBar(ben)).toHaveCount(0);
-    await expect(messageItem(ben, tickets).getByRole("img", { name: "Przypięta" })).toHaveCount(0);
+    await expect(messageItem(ben, tickets).getByText("Przypięta", { exact: true })).toHaveCount(0);
   });
 });

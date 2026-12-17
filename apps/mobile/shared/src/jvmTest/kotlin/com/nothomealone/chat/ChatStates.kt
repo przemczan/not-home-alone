@@ -16,12 +16,12 @@ import com.nothomealone.chat.data.PinMark
 import com.nothomealone.chat.data.Reaction
 import com.nothomealone.chat.data.ReadPosition
 import com.nothomealone.chat.data.ReplyQuote
-import com.nothomealone.chat.data.mentionToken
 import com.nothomealone.chat.ui.ConversationsUiState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.shell.ShellChrome
+import com.nothomealone.ui.mentions.mentionToken
 import kotlin.time.Instant
 
 /** When the fakes' content was loaded. */

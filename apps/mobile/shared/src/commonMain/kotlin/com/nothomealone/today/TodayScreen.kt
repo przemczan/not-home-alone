@@ -2,6 +2,7 @@ package com.nothomealone.today
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,8 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +38,9 @@ import com.nothomealone.shell.TabRootTopBar
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.EmptyState
+import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.datetime.LocalDateTime
@@ -81,26 +88,37 @@ private fun TodayContent(
     navigator: ShellNavigator,
 ) {
     val cards = enabled.mapNotNull { it.todayCard }
+    val snackbar = rememberSnackbarHostState()
     Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
         TabRootTopBar(title = familyName ?: stringResource(Res.string.common_app_name), logo = true)
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(NhaSpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
-        ) {
-            TodayHeading(memberName = memberName, now = now)
-            if (cards.isEmpty()) {
-                NothingForToday(onOpenCalendar = calendarOpener(enabled, navigator))
-            } else {
-                cards.forEach { it.Content(navigator) }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(NhaSpacing.space4),
+                verticalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
+            ) {
+                TodayHeading(memberName = memberName, now = now)
+                if (cards.isEmpty()) {
+                    NothingForToday(onOpenCalendar = calendarOpener(enabled, navigator))
+                } else {
+                    CompositionLocalProvider(LocalTodaySnackbar provides snackbar) {
+                        cards.forEach { it.Content(navigator) }
+                    }
+                }
             }
+            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 }
+
+/**
+ * Today's snackbar, above the bottom bar, for a card whose action can be undone, such as a task ticked on Tasks'
+ * card (design 11.11); null outside Today.
+ */
+val LocalTodaySnackbar = staticCompositionLocalOf<SnackbarHostState?> { null }
 
 /** "Tuesday 15 December" over "Good morning, Anna". */
 @Composable

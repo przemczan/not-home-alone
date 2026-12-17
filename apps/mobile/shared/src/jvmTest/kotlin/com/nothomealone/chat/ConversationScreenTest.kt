@@ -28,14 +28,14 @@ import com.nothomealone.chat.data.TypingStore
 import com.nothomealone.chat.ui.ChatNotice
 import com.nothomealone.chat.ui.ConversationContent
 import com.nothomealone.chat.ui.ConversationViewModel
-import com.nothomealone.chat.ui.components.MENTION_LIST_TAG
-import com.nothomealone.chat.ui.components.mentionRowTag
 import com.nothomealone.chat.ui.conversationActionsOf
 import com.nothomealone.chat.upload.JvmFilePickers
 import com.nothomealone.chat.upload.PickedFile
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.mentions.MENTION_LIST_TAG
+import com.nothomealone.ui.mentions.mentionRowTag
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
 import kotlinx.coroutines.CoroutineScope

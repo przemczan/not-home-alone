@@ -1,6 +1,10 @@
 {
   "name": "Tasks",
   "summary": "Chores and to-dos, and who does them.",
+  "mobile": {
+    "dueToday_one": "{{count}} due today",
+    "dueToday_other": "{{count}} due today"
+  },
   "views": {
     "label": "Which tasks",
     "mine": "My tasks",
@@ -33,6 +37,11 @@
       "upcoming": "Coming up",
       "noDate": "No due date",
       "done": "Done"
+    },
+    "mobile": {
+      "thisWeek": "This week",
+      "later": "Later",
+      "allDone": "All done"
     }
   },
   "row": {
@@ -52,7 +61,10 @@
     "you": "You",
     "anyone": "Anyone",
     "more_one": "{{count}} more",
-    "more_other": "{{count}} more"
+    "more_other": "{{count}} more",
+    "mobile": {
+      "title": "Due today"
+    }
   },
   "task": {
     "anyone": "Anyone",
@@ -116,7 +128,15 @@
     "sendBackReason": "Reason",
     "sendBackReasonHint": "Say what is still to do, in up to {{max, number}} characters.",
     "sendBackReasonRequired": "Say why the task goes back.",
-    "sendBackConfirm": "Send back"
+    "sendBackConfirm": "Send back",
+    "mobile": {
+      "done": "“{{title}}” is done.",
+      "priorities": {
+        "low": "Low priority",
+        "medium": "Medium priority",
+        "high": "High priority"
+      }
+    }
   },
   "form": {
     "newTitle": "New task",
@@ -151,7 +171,19 @@
     "pointsUnit": "points",
     "pointsHint": "0 to 100. A Child's task with points waits for a Parent's approval once done.",
     "pointsInvalid": "Enter a whole number from 0 to 100.",
-    "pointsLocked": "The task is done, so its points can't change."
+    "pointsLocked": "The task is done, so its points can't change.",
+    "mobile": {
+      "noDueDate": "No due date",
+      "noDueTime": "No time",
+      "removeDueDate": "Remove the date",
+      "removeDueTime": "Remove the time",
+      "remindersFollow": "Reminders follow {{name}}'s own setting.",
+      "remindersFollowYours": "Reminders follow your own setting.",
+      "discardTitle": "Discard your changes?",
+      "discardBody": "What you changed in this task isn't saved yet.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing"
+    }
   },
   "toast": {
     "done": "{{title}} done.",
@@ -231,6 +263,7 @@
     "days_other": "{{count}} days before",
     "save": "Save reminders",
     "saved": "Reminders saved",
+    "saveFailed": "Your reminder setting couldn't be saved.",
     "invalidTime": "Enter a time, such as 08:00.",
     "invalid": "Choose a time and how long before.",
     "loadFailed": "Your reminder setting couldn't be loaded.",

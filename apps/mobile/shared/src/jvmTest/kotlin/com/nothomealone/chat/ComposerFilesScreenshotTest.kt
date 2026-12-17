@@ -15,7 +15,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.chat.ChatStates.GENERAL
 import com.nothomealone.chat.data.ComposerDraft
-import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.ui.ConversationContent
 import com.nothomealone.chat.ui.ConversationScreenActions
 import com.nothomealone.chat.ui.ConversationUiState
@@ -23,6 +22,7 @@ import com.nothomealone.chat.upload.UploadFailure
 import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.waitFor

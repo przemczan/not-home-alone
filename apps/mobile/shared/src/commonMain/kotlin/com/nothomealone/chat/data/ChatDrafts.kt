@@ -3,6 +3,7 @@ package com.nothomealone.chat.data
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.chat.upload.Upload
 import com.nothomealone.chat.upload.UploadState
+import com.nothomealone.ui.mentions.MentionValue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged

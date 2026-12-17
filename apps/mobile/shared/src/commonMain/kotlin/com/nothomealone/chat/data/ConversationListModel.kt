@@ -2,6 +2,7 @@ package com.nothomealone.chat.data
 
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
+import com.nothomealone.ui.mentions.plainMessageText
 
 // The conversation list on the phone (design 7.1), after the web's conversation-list-model.ts: one list,
 // not the web's Rooms and People, as the phone has no room beside the conversation for two.

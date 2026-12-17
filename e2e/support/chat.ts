@@ -145,9 +145,12 @@ async function longPress(page: Page, text: string): Promise<Locator> {
   return sheet;
 }
 
+/** The actions with a button of their own on a message's toolbar from 768px, not in its menu. */
+const toolbarActions: ReadonlySet<string> = new Set(["Odpowiedz"]);
+
 /**
- * Picks one of a message's actions, by its label: from the menu in its toolbar from 768px, from
- * the sheet a long press opens on a phone.
+ * Picks one of a message's actions, by its label: from its toolbar from 768px, Reply as a button of
+ * its own and the others from its menu; from the sheet a long press opens on a phone.
  */
 export async function messageAction(page: Page, text: string, action: string): Promise<void> {
   if (isPhone(page)) {
@@ -156,6 +159,10 @@ export async function messageAction(page: Page, text: string, action: string): P
     return;
   }
   const item = await pointAt(page, text);
+  if (toolbarActions.has(action)) {
+    await item.getByRole("button", { name: action, exact: true }).click();
+    return;
+  }
   await item.getByRole("button", { name: "Działania na wiadomości" }).click();
   await page.getByRole("menuitem", { name: action }).click();
 }
@@ -203,7 +210,7 @@ export async function reactTo(
 }
 
 /**
- * A message's chip for an emoji, under its bubble, named by the emoji and who reacted with it,
+ * A message's chip for an emoji, under its content, named by the emoji and who reacted with it,
  * such as "Kciuk w górę: Ben i ty"; it shows the emoji and their count.
  */
 export function reactionChip(page: Page, text: string, name: string | RegExp): Locator {

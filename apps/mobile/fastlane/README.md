@@ -37,7 +37,9 @@ both languages have a changelog for the current `versionCode`.
   `apps/mobile/shared/screenshots/screens/` (360 x 780). Play wants the long
   side to be at most twice the short side, and 780 / 360 is more. Each image is
   padded left and right to 390 x 780 by repeating its edge pixels, then scaled
-  up three times to 1170 x 2340 with a Lanczos kernel.
+  up three times to 1170 x 2340 with a Lanczos kernel. `pnpm screenshots:store`
+  (`scripts/screenshots/store.ts`, which names the screens and their order)
+  writes them; run it after `pnpm mobile:screenshots` and commit the result.
 
 ## Changelogs
 

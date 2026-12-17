@@ -16,7 +16,7 @@ const segments: readonly MentionSegment[] = [
   { kind: "text", text: "\nthanks" },
 ];
 
-function renderText(props: { selfMemberId?: string; tone?: "default" | "on-accent" } = {}) {
+function renderText(props: { selfMemberId?: string } = {}) {
   return render(
     <p data-testid="body" className="whitespace-pre-wrap">
       <MentionText
@@ -56,15 +56,5 @@ describe("MentionText", () => {
     const other = screen.getByText("@Bo (removed)");
     expect(other.classList).toContain("bg-brand-subtle");
     expect(other.classList).not.toContain("font-semibold");
-  });
-
-  it("reads on the accent fill of an own bubble", () => {
-    renderText({ tone: "on-accent", selfMemberId: "m_bo" });
-    const other = screen.getByText("@Ann Lee");
-    expect(other.classList).toContain("text-brand-foreground");
-    expect(other.classList).not.toContain("bg-brand-subtle");
-    const self = screen.getByText("@Bo (removed)");
-    expect(self.classList).toContain("bg-brand-foreground");
-    expect(self.classList).toContain("text-brand");
   });
 });

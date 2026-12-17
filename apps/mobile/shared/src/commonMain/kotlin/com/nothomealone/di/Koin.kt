@@ -13,6 +13,7 @@ import com.nothomealone.auth.SignInViewModel
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.calendar.calendarModule
 import com.nothomealone.chat.chatModule
+import com.nothomealone.comments.commentsModule
 import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.TokenProvider
@@ -40,6 +41,7 @@ import com.nothomealone.shell.AccountScreenEntry
 import com.nothomealone.shell.shellModule
 import com.nothomealone.shoppinglist.shoppingListModule
 import com.nothomealone.states.OfflineState
+import com.nothomealone.tasks.tasksModule
 import com.nothomealone.version.ApiDeprecation
 import com.nothomealone.version.VersionGate
 import com.nothomealone.version.installApiDeprecation
@@ -60,7 +62,18 @@ import kotlin.time.Clock
  */
 val appModule: Module =
     module {
-        includes(shellModule, profileModule, settingsModule, shoppingListModule, chatModule, notesModule, calendarModule, pushModule)
+        includes(
+            shellModule,
+            profileModule,
+            settingsModule,
+            shoppingListModule,
+            chatModule,
+            notesModule,
+            calendarModule,
+            tasksModule,
+            commentsModule,
+            pushModule,
+        )
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)
         single { CoilCacheCleaner(get()) } bind SignOutCleaner::class
         // The phone's database, which the platform module builds, belongs to the member.

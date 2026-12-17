@@ -6,14 +6,12 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_name
 import com.nothomealone.resources.chat_name
 import com.nothomealone.resources.ic_calendar
-import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_notebook_pen
 import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.resources.mobile_shell_tabs_shopping
 import com.nothomealone.resources.notes_name
 import com.nothomealone.resources.shopping_list_lists_title
-import com.nothomealone.resources.tasks_name
 import com.nothomealone.shell.ComingSoonScreen
 import com.nothomealone.shell.Placeholder
 import com.nothomealone.shell.ShellNavigator
@@ -29,9 +27,7 @@ import org.koin.dsl.module
  * entry replaces its line).
  */
 val placeholderModules: Module =
-    module {
-        single { TasksComingSoon } bind ModuleEntry::class
-    }
+    module {}
 
 /**
  * A module's stand-in: its tab as the module will have it, and "Coming to the app" as its root, which
@@ -83,16 +79,6 @@ data object ChatComingSoon : ComingSoonModule(
     tab = ModuleTab(Res.string.chat_name, Res.drawable.ic_message_circle, TabPlace.Bar, order = 3),
     rootRoute = ChatComingSoonRoute,
     title = Res.string.chat_name,
-)
-
-@Serializable
-data object TasksComingSoonRoute
-
-data object TasksComingSoon : ComingSoonModule(
-    key = ModuleKeys.TASKS,
-    tab = ModuleTab(Res.string.tasks_name, Res.drawable.ic_list_checks, TabPlace.More, order = 1),
-    rootRoute = TasksComingSoonRoute,
-    title = Res.string.tasks_name,
 )
 
 @Serializable

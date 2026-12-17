@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.Pin
-import com.nothomealone.chat.data.plainMessageText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_files_count
 import com.nothomealone.resources.chat_list_preview
@@ -40,6 +39,7 @@ import com.nothomealone.ui.components.BottomSheet
 import com.nothomealone.ui.components.BottomSheetState
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.IconButton
+import com.nothomealone.ui.mentions.plainMessageText
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme

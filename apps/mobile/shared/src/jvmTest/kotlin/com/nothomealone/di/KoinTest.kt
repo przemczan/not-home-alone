@@ -3,9 +3,11 @@ package com.nothomealone.di
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
 import com.nothomealone.calendar.ui.event.EventFormRequest
+import com.nothomealone.comments.CommentsSource
 import com.nothomealone.notes.NewNoteRoute
 import com.nothomealone.notes.data.NotesPlace
 import com.nothomealone.platform.AppInfo
+import com.nothomealone.tasks.ui.form.TaskFormRequest
 import io.ktor.client.HttpClientConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +55,9 @@ class KoinTest {
                     // The calendar's view models read the phone's zone, and the event form its request, a parameter.
                     TimeZone::class,
                     EventFormRequest::class,
+                    // The task form's request, and the comments thread's source, parameters.
+                    TaskFormRequest::class,
+                    CommentsSource::class,
                 ),
         )
     }

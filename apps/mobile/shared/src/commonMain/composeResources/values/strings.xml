@@ -2237,6 +2237,7 @@
   <string name="mobile_components_top_bar_back">Back</string>
   <string name="mobile_dates_date">%1$s %2$s %3$s</string>
   <string name="mobile_dates_date_with_weekday">%1$s %2$s %3$s %4$s</string>
+  <string name="mobile_dates_day_month">%1$s %2$s</string>
   <string name="mobile_dates_months_short_april">Apr</string>
   <string name="mobile_dates_months_short_august">Aug</string>
   <string name="mobile_dates_months_short_december">Dec</string>
@@ -2249,6 +2250,7 @@
   <string name="mobile_dates_months_short_november">Nov</string>
   <string name="mobile_dates_months_short_october">Oct</string>
   <string name="mobile_dates_months_short_september">Sep</string>
+  <string name="mobile_dates_with_time">%1$s, %2$s</string>
   <string name="mobile_newer_app_date">%1$s %2$s %3$s</string>
   <string name="mobile_newer_app_dismiss">Dismiss</string>
   <string name="mobile_newer_app_text">A new version of the app is available.</string>
@@ -3088,6 +3090,16 @@
   <string name="tasks_form_due_time">Due time</string>
   <string name="tasks_form_due_time_needs_date">Choose a due date first.</string>
   <string name="tasks_form_edit_title">Edit the task</string>
+  <string name="tasks_form_mobile_discard">Discard</string>
+  <string name="tasks_form_mobile_discard_body">What you changed in this task isn't saved yet.</string>
+  <string name="tasks_form_mobile_discard_title">Discard your changes?</string>
+  <string name="tasks_form_mobile_keep_editing">Keep editing</string>
+  <string name="tasks_form_mobile_no_due_date">No due date</string>
+  <string name="tasks_form_mobile_no_due_time">No time</string>
+  <string name="tasks_form_mobile_reminders_follow">Reminders follow %1$s's own setting.</string>
+  <string name="tasks_form_mobile_reminders_follow_yours">Reminders follow your own setting.</string>
+  <string name="tasks_form_mobile_remove_due_date">Remove the date</string>
+  <string name="tasks_form_mobile_remove_due_time">Remove the time</string>
   <string name="tasks_form_new_title">New task</string>
   <string name="tasks_form_optional">(optional)</string>
   <string name="tasks_form_points">Points</string>
@@ -3130,10 +3142,17 @@
   <string name="tasks_list_load_failed_title">The tasks couldn't be loaded.</string>
   <string name="tasks_list_load_more">Show older</string>
   <string name="tasks_list_loading">Loading the tasks</string>
+  <string name="tasks_list_mobile_all_done">All done</string>
+  <string name="tasks_list_mobile_later">Later</string>
+  <string name="tasks_list_mobile_this_week">This week</string>
   <string name="tasks_list_new_task">New task</string>
   <string name="tasks_list_retry">Try again</string>
   <string name="tasks_list_slow">This is taking longer than usual.</string>
   <string name="tasks_list_title">Tasks</string>
+  <plurals name="tasks_mobile_due_today">
+    <item quantity="one">%1$d due today</item>
+    <item quantity="other">%1$d due today</item>
+  </plurals>
   <string name="tasks_name">Tasks</string>
   <string name="tasks_notifications_mentioned_body">In the task "%1$s"</string>
   <string name="tasks_notifications_mentioned_settings_label">Someone mentioned you in a comment</string>
@@ -3183,6 +3202,7 @@
   </plurals>
   <string name="tasks_reminder_setting_minutes_before">Tasks with a time: remind me</string>
   <string name="tasks_reminder_setting_save">Save reminders</string>
+  <string name="tasks_reminder_setting_save_failed">Your reminder setting couldn't be saved.</string>
   <string name="tasks_reminder_setting_saved">Reminders saved</string>
   <string name="tasks_reminder_setting_time_zone">The time follows your own time zone.</string>
   <string name="tasks_reminder_setting_time_zone_named">The time follows your own time zone, %1$s.</string>
@@ -3227,6 +3247,10 @@
   <string name="tasks_task_load_failed">The task couldn't be loaded. Try again.</string>
   <string name="tasks_task_made_by">Made by %1$s, %2$s</string>
   <string name="tasks_task_mark_done">Mark done</string>
+  <string name="tasks_task_mobile_done">“%1$s” is done.</string>
+  <string name="tasks_task_mobile_priorities_high">High priority</string>
+  <string name="tasks_task_mobile_priorities_low">Low priority</string>
+  <string name="tasks_task_mobile_priorities_medium">Medium priority</string>
   <string name="tasks_task_more">More for this task</string>
   <string name="tasks_task_next_copy_kept">The next one was kept</string>
   <string name="tasks_task_next_copy_kept_body">Someone changed it, so it stays on the list.</string>
@@ -3272,6 +3296,7 @@
   <string name="tasks_today_due_today">Today</string>
   <string name="tasks_today_due_today_at">Today · %1$s</string>
   <string name="tasks_today_list_label">Tasks due today or overdue</string>
+  <string name="tasks_today_mobile_title">Due today</string>
   <plurals name="tasks_today_more">
     <item quantity="one">%1$d more</item>
     <item quantity="other">%1$d more</item>

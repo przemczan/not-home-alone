@@ -320,6 +320,8 @@
   "dates": {
     "date": "{{day}} {{month}} {{year}}",
     "dateWithWeekday": "{{weekday}} {{day}} {{month}} {{year}}",
+    "dayMonth": "{{day}} {{month}}",
+    "withTime": "{{date}}, {{time}}",
     "monthsShort": {
       "january": "sty",
       "february": "lut",

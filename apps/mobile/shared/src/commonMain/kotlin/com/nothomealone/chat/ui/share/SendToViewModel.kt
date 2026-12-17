@@ -6,7 +6,6 @@ import com.nothomealone.chat.data.ChatDrafts
 import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.Conversation
-import com.nothomealone.chat.data.MentionValue
 import com.nothomealone.chat.data.orderConversations
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.share.SharedContent
@@ -20,6 +19,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
+import com.nothomealone.ui.mentions.MentionValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow

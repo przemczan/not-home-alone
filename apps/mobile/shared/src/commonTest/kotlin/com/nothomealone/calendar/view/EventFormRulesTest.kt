@@ -4,11 +4,11 @@ import com.nothomealone.calendar.data.CalendarEventChanges
 import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.EventParticipant
 import com.nothomealone.calendar.data.EventScope
-import com.nothomealone.calendar.data.FieldChange
 import com.nothomealone.calendar.data.NewCalendarEvent
 import com.nothomealone.calendar.view.CalendarViewFixtures.NEW_YORK
 import com.nothomealone.calendar.view.CalendarViewFixtures.WARSAW
 import com.nothomealone.calendar.view.CalendarViewFixtures.event
+import com.nothomealone.data.api.FieldChange
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
 import kotlinx.datetime.DayOfWeek

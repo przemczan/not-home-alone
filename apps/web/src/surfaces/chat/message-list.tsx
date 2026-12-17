@@ -1,5 +1,7 @@
 import {
   MESSAGE_TEXT_MAX_LENGTH,
+  QUICK_REACTIONS,
+  mentionedMemberIds,
   type ChatConversation,
   type ChatMessage,
   type ChatReadPosition,
@@ -19,13 +21,13 @@ import {
   MentionTextarea,
   LoadingState,
   Menu,
-  MessageBubble,
+  ChatMessage as ChatMessageRow,
   MessageQuote,
   cn,
   useMediaQuery,
   type MentionValue,
+  type ChatMessageGrouped,
   type MenuItem,
-  type MessageBubbleGrouped,
 } from "@nothomealone/design-system";
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,7 +48,7 @@ import { separatesDanger, withDangerApart } from "./danger-apart.ts";
 import { groupOf, positionIn } from "./group-messages.ts";
 import { composerValue, storedText } from "./mention-text.ts";
 import { MessageFiles } from "./message-files.tsx";
-import { MessageReactions, ReactionPickerFor } from "./message-reactions.tsx";
+import { MessageReactions, QuickReaction, ReactionPickerFor } from "./message-reactions.tsx";
 import { MessageSummary, summarised } from "./message-summary.tsx";
 import { MessageText } from "./message-text.tsx";
 import { messageElementId } from "./show-message.ts";
@@ -174,10 +176,18 @@ export function MessageList({
       {groupOf(shown, newMessagesFrom).map((day) => {
         const label = dayLabel(day.at);
         return (
-          <section key={day.key} aria-label={label} className="flex flex-col">
+          <section key={day.key} aria-label={label} className="relative flex flex-col">
+            {/*
+              The rule stays where its day starts, through the pill's middle (mt-3 plus half of
+              h-6), so it never crosses the messages the stuck pill floats over.
+            */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-4 top-6 h-px bg-border md:inset-x-6"
+            />
             {/* Sticks to the top of the list while its day scrolls under it. */}
-            <h2 className="pointer-events-none sticky top-2 z-sticky m-0 mt-4 mb-1 flex justify-center">
-              <span className="rounded-full border border-solid border-border bg-card px-3 py-0.5 type-label text-muted-foreground shadow-xs">
+            <h2 className="pointer-events-none sticky top-2 z-sticky m-0 mt-3 mb-1.5 flex justify-center">
+              <span className="flex h-6 items-center rounded-full border border-solid border-border bg-card px-3 type-label text-muted-foreground shadow-xs">
                 {label}
               </span>
             </h2>
@@ -185,9 +195,9 @@ export function MessageList({
               block.kind === "new-messages" ? (
                 <NewMessagesLine key="new-messages" lineRef={newMessagesLine} />
               ) : (
-                <ol key={block.key} className="m-0 mt-4 flex list-none flex-col gap-0.5 p-0">
+                <ol key={block.key} className="m-0 flex list-none flex-col p-0">
                   {block.messages.map((message, index) => (
-                    <li key={message.id} className="flex flex-col gap-1">
+                    <li key={message.id} className="flex flex-col">
                       <Message
                         conversation={conversation}
                         message={message}
@@ -252,7 +262,7 @@ function NoMessagesYet({
   );
 }
 
-/** "New messages": an accent rule across the list, named for screen readers. */
+/** "New messages": an Ember rule across the list with its label at the end, named for screen readers. */
 function NewMessagesLine({ lineRef }: { readonly lineRef: RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation("chat");
   return (
@@ -260,16 +270,12 @@ function NewMessagesLine({ lineRef }: { readonly lineRef: RefObject<HTMLDivEleme
       ref={lineRef}
       role="separator"
       aria-label={t("messages.newMessages")}
-      className="mt-4 flex items-center gap-3"
+      className="my-1.5 flex items-center gap-2.5 px-4 md:px-6"
     >
-      <span aria-hidden="true" className="h-px flex-1 bg-indicator opacity-70" />
-      <span
-        aria-hidden="true"
-        className="rounded-full bg-brand-subtle px-2.5 py-0.5 type-label font-semibold text-brand-subtle-foreground"
-      >
+      <span aria-hidden="true" className="h-px flex-1 bg-indicator" />
+      <span aria-hidden="true" className="type-label font-semibold text-brand-subtle-foreground">
         {t("messages.newMessages")}
       </span>
-      <span aria-hidden="true" className="h-px flex-1 bg-indicator opacity-70" />
     </div>
   );
 }
@@ -286,8 +292,8 @@ function SeenBy({
   if (seenBy.length === 0) return null;
   const names = seenBy.map((member) => members.nameOf(member.id));
   return (
-    // At the right for every message, out of the way of a group's bubbles on the left.
-    <div className="flex justify-end">
+    // At the end of the line, out of the way of the names and avatars on the left.
+    <div className="flex justify-end px-4 pt-0.5 pb-1 md:px-6">
       <AvatarStack
         label={t("messages.seenBy", { names: names.join(", ") })}
         members={seenBy.map((member) => ({
@@ -302,7 +308,7 @@ function SeenBy({
 }
 
 /**
- * One message: its bubble, with the message it replies to, its reactions and its actions as its
+ * One message: its row, with the message it replies to, its reactions and its actions as its
  * flags allow, or the form editing it.
  */
 function Message({
@@ -317,7 +323,7 @@ function Message({
   readonly conversation: ChatConversation;
   readonly message: ChatMessage;
   readonly members: ChatMembers;
-  readonly grouped: MessageBubbleGrouped;
+  readonly grouped: ChatMessageGrouped;
   readonly highlighted: boolean;
   readonly onReply: (message: ChatMessage) => void;
   readonly onShowMessage: (messageId: string) => void;
@@ -326,7 +332,7 @@ function Message({
   const [open, setOpen] = useState<"edit" | "delete" | "sheet" | undefined>(undefined);
   const pin = usePin(conversation.id);
   const unpin = useUnpin(conversation.id);
-  // On a phone a long press opens the actions in a sheet, in place of a toolbar by every bubble.
+  // On a phone a long press opens the actions in a sheet, in place of a toolbar on every message.
   const wide = useMediaQuery(SIDE_BAR_QUERY);
   const longPress = useLongPress(() => {
     setOpen("sheet");
@@ -335,7 +341,10 @@ function Message({
   const deleted = message.deletedAt !== null;
   const author = members.memberOf(message.authorId);
   const name = members.nameOf(message.authorId);
-  const tone = own ? "on-accent" : "default";
+  const mentionsViewer =
+    !own &&
+    members.viewerId !== undefined &&
+    mentionedMemberIds(message.text).includes(members.viewerId);
   const time = new Intl.DateTimeFormat(i18n.language, { timeStyle: "short" }).format(
     new Date(message.createdAt),
   );
@@ -353,18 +362,15 @@ function Message({
     );
   }
 
+  const replyItem: MenuItem = {
+    label: t("messages.reply"),
+    icon: <Icon name="reply" size={14} />,
+    onSelect: () => {
+      onReply(message);
+    },
+  };
   const items: MenuItem[] = [
-    ...(message.can.reply
-      ? [
-          {
-            label: t("messages.reply"),
-            icon: <Icon name="reply" size={14} />,
-            onSelect: () => {
-              onReply(message);
-            },
-          },
-        ]
-      : []),
+    ...(message.can.reply ? [replyItem] : []),
     ...(message.can.pin
       ? [
           message.pinned === null
@@ -408,41 +414,36 @@ function Message({
         ]
       : []),
   ];
-  const picker = message.can.react ? (
-    <ReactionPickerFor conversationId={conversation.id} message={message} members={members} />
-  ) : null;
   const { replyTo } = message;
   const replyAuthor = replyTo === null ? "" : members.nameOf(replyTo.authorId);
-  const hasActions = !deleted && (items.length > 0 || picker !== null);
+  const hasActions = !deleted && (items.length > 0 || message.can.react);
   const close = () => {
     setOpen(undefined);
   };
 
   return (
     <>
-      <MessageBubble
+      <ChatMessageRow
         id={messageElementId(message.id)}
-        side={own ? "own" : "other"}
+        own={own}
+        sender={{
+          name,
+          // The avatar carries the member's colour; the name and the text don't (0007).
+          avatar: (
+            <Avatar
+              size={wide ? "lg" : "md"}
+              // Initials from the plain name, never from the removed mark.
+              name={author?.displayName ?? name}
+              {...(author === undefined ? {} : { color: author.colour })}
+              {...(author === undefined || author.avatarUrl === null
+                ? {}
+                : { src: author.avatarUrl })}
+            />
+          ),
+        }}
         grouped={grouped}
         highlighted={highlighted}
-        {...(own
-          ? {}
-          : {
-              sender: {
-                name,
-                // The avatar carries the member's colour; the bubble and the name don't (0007).
-                avatar: (
-                  <Avatar
-                    // Initials from the plain name, never from the removed mark.
-                    name={author?.displayName ?? name}
-                    {...(author === undefined ? {} : { color: author.colour })}
-                    {...(author === undefined || author.avatarUrl === null
-                      ? {}
-                      : { src: author.avatarUrl })}
-                  />
-                ),
-              },
-            })}
+        mentionsViewer={mentionsViewer}
         time={time}
         dateTime={message.createdAt}
         {...(message.editedAt === null ? {} : { edited: t("messages.edited") })}
@@ -454,7 +455,6 @@ function Message({
               quote: (
                 <MessageQuote
                   author={replyAuthor}
-                  tone={tone}
                   label={t("reply.goTo", { name: replyAuthor })}
                   // Brings the original into view when it is loaded; otherwise nothing happens.
                   onClick={() => {
@@ -468,7 +468,6 @@ function Message({
                     <MessageSummary
                       message={{ ...replyTo, text: replyTo.text }}
                       members={members}
-                      tone={tone}
                     />
                   )}
                 </MessageQuote>
@@ -479,12 +478,7 @@ function Message({
           : {
               attachments: (
                 <>
-                  {message.link === null ? null : (
-                    // On the viewer's own accent bubble the link's plain states would be unreadable.
-                    <div className="min-w-0 rounded-lg bg-card">
-                      <ModuleLink link={message.link} />
-                    </div>
-                  )}
+                  {message.link === null ? null : <ModuleLink link={message.link} />}
                   {message.files.length === 0 ? null : <MessageFiles files={message.files} />}
                 </>
               ),
@@ -505,30 +499,19 @@ function Message({
           ? {}
           : {
               actions: (
-                <div className="flex items-center">
-                  {picker}
-                  {items.length === 0 ? null : (
-                    <Menu
-                      align="end"
-                      width={200}
-                      items={withDangerApart(items)}
-                      trigger={
-                        <IconButton
-                          label={t("messages.menu")}
-                          variant="ghost"
-                          icon={<Icon name="more-horizontal" size={16} />}
-                        />
-                      }
-                    />
-                  )}
-                </div>
+                <MessageToolbar
+                  conversationId={conversation.id}
+                  message={message}
+                  members={members}
+                  // Reply has its own button on the toolbar, so its menu leaves it out.
+                  items={items.filter((item) => item !== replyItem)}
+                  onReply={onReply}
+                />
               ),
             })}
       >
-        {message.text === "" ? undefined : (
-          <MessageText text={message.text} members={members} tone={tone} />
-        )}
-      </MessageBubble>
+        {message.text === "" ? undefined : <MessageText text={message.text} members={members} />}
+      </ChatMessageRow>
       {open === "sheet" ? (
         <MessageActionsSheet
           conversation={conversation}
@@ -546,6 +529,69 @@ function Message({
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * A message's toolbar where the device can hover: the first three quick reactions, More reactions,
+ * Reply, and a menu of the rest of its actions, as its flags allow.
+ */
+function MessageToolbar({
+  conversationId,
+  message,
+  members,
+  items,
+  onReply,
+}: {
+  readonly conversationId: string;
+  readonly message: ChatMessage;
+  readonly members: ChatMembers;
+  readonly items: readonly MenuItem[];
+  readonly onReply: (message: ChatMessage) => void;
+}) {
+  const { t } = useTranslation("chat");
+  return (
+    <div className="flex items-center">
+      {message.can.react ? (
+        <>
+          {QUICK_REACTIONS.slice(0, 3).map((emoji) => (
+            <QuickReaction
+              key={emoji}
+              conversationId={conversationId}
+              message={message}
+              members={members}
+              emoji={emoji}
+            />
+          ))}
+          <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-border" />
+          <ReactionPickerFor conversationId={conversationId} message={message} members={members} />
+        </>
+      ) : null}
+      {message.can.reply ? (
+        <IconButton
+          label={t("messages.reply")}
+          variant="ghost"
+          icon={<Icon name="reply" size={16} />}
+          onClick={() => {
+            onReply(message);
+          }}
+        />
+      ) : null}
+      {items.length === 0 ? null : (
+        <Menu
+          align="end"
+          width={200}
+          items={withDangerApart(items)}
+          trigger={
+            <IconButton
+              label={t("messages.menu")}
+              variant="ghost"
+              icon={<Icon name="more-horizontal" size={16} />}
+            />
+          }
+        />
+      )}
+    </div>
   );
 }
 
@@ -659,7 +705,7 @@ function EditMessageForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-2">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-2 px-4 py-2 md:px-6">
       <MentionTextarea
         aria-label={t("messages.editLabel")}
         // Opened from the menu or the sheet, so the text is ready to change.

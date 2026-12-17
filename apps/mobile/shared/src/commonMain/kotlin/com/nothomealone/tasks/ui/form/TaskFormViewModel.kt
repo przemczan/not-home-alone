@@ -1,0 +1,224 @@
+package com.nothomealone.tasks.ui.form
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
+import com.nothomealone.members.MembersRepository
+import com.nothomealone.tasks.data.Task
+import com.nothomealone.tasks.data.TaskAssignee
+import com.nothomealone.tasks.data.TaskFormError
+import com.nothomealone.tasks.data.TaskFormException
+import com.nothomealone.tasks.data.TaskViewer
+import com.nothomealone.tasks.data.TasksRepository
+import com.nothomealone.tasks.data.familyTimeZoneOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+
+/** What the form opens for: a new task, or [task] to edit. */
+sealed interface TaskFormRequest {
+    data object New : TaskFormRequest
+
+    data class Edit(
+        val task: Task,
+    ) : TaskFormRequest
+}
+
+/** What a field of the form shows as its error: a missing title, or the server's refusal of the member given it. */
+enum class TaskFieldError { NeedsTitle, AssigneeNotAllowed }
+
+/** Why the last save failed, shown above the form: the server refused a private task's member, or anything else. */
+enum class TaskSaveFailure { AssigneeNotAllowed, Failed }
+
+/**
+ * The task form (design 9.3) for [request], as the web's task-form.tsx: the draft, the checks made before sending
+ * and the save. A date or a time picked first starts on today and the next whole hour of [clock] in [familyZone].
+ * Saving answers the task the server returns through [saved]; the server's refusal of the member it is given to
+ * shows on Given to, any other failure as "couldn't be saved".
+ */
+class TaskFormViewModel(
+    val request: TaskFormRequest,
+    private val repository: TasksRepository,
+    membersRepository: MembersRepository,
+    viewer: Flow<TaskViewer>,
+    familyZone: String,
+    clock: Clock,
+) : ViewModel() {
+    private val initial: TaskDraft =
+        when (request) {
+            TaskFormRequest.New -> newTaskDraft()
+            is TaskFormRequest.Edit -> taskDraftOf(request.task)
+        }
+    private val now = clock.now().toLocalDateTime(familyTimeZoneOf(familyZone))
+    private val today: LocalDate = now.date
+    private val nextHour: LocalTime = LocalTime((now.hour + 1) % HOURS_A_DAY, 0)
+    private val form = MutableStateFlow(FormState(draft = initial))
+    private val savedChannel = Channel<Task>(Channel.CONFLATED)
+
+    /** The task as saved, or as it was when nothing changed: the form closes and the host shows it. */
+    val saved: Flow<Task> = savedChannel.receiveAsFlow()
+
+    val uiState: StateFlow<TaskFormUiState> =
+        combine(
+            form,
+            repository.assignees.map { (it as? LoadState.Content)?.data.orEmpty() },
+            membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty() },
+            viewer,
+        ) { state, assignees, members, taskViewer ->
+            uiStateOf(state, assigneeOptions(assignees, members, state.draft), members, taskViewer.memberId)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            uiStateOf(form.value, emptyList(), emptyList(), null),
+        )
+
+    /** Changes the draft; the server's refusal of the last save no longer stands once the member changes anything. */
+    fun onDraftChange(change: TaskDraft.() -> TaskDraft) {
+        form.update { state ->
+            val next = state.draft.change()
+            if (next == state.draft) {
+                state
+            } else {
+                state.copy(
+                    draft = next,
+                    titleTouched = state.titleTouched || next.title != state.draft.title,
+                    serverError = null,
+                    saveFailed = false,
+                )
+            }
+        }
+    }
+
+    /** Make the task, or Save changes; the button is off while the draft has problems or, editing, no changes. */
+    fun onSave() {
+        val state = form.value
+        if (state.saving || state.draft.problems().isNotEmpty()) return
+        val task = (request as? TaskFormRequest.Edit)?.task
+        if (task == null) {
+            send { repository.createTask(newTaskOf(state.draft)) }
+            return
+        }
+        val changes = changesOf(task, state.draft)
+        if (changes.isEmpty) savedChannel.trySend(task) else send { repository.changeTask(task.id, changes) }
+    }
+
+    private fun send(save: suspend () -> Task) {
+        form.update { it.copy(saving = true, serverError = null, saveFailed = false) }
+        viewModelScope.launch {
+            try {
+                savedChannel.send(save())
+                form.update { it.copy(saving = false) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (refused: TaskFormException) {
+                form.update { it.copy(saving = false, serverError = refused.error) }
+            } catch (_: Exception) {
+                form.update { it.copy(saving = false, saveFailed = true) }
+            }
+        }
+    }
+
+    private fun uiStateOf(
+        state: FormState,
+        assignees: List<TaskAssignee>,
+        members: List<Member>,
+        memberId: String?,
+    ): TaskFormUiState {
+        val draft = state.draft
+        val valid = draft.problems().isEmpty()
+        val changed =
+            when (request) {
+                TaskFormRequest.New -> true
+                is TaskFormRequest.Edit -> !changesOf(request.task, draft).isEmpty
+            }
+        // A refused member shows on Given to, while it shows; a private task has none, so the alert says it.
+        val assigneeRefused = state.serverError == TaskFormError.AssigneeNotAllowed
+        return TaskFormUiState(
+            draft = draft,
+            isNew = request is TaskFormRequest.New,
+            hasChanges = draft != initial,
+            canSave = valid && changed && !state.saving,
+            errors =
+                buildSet {
+                    if (state.titleTouched && TaskDraftProblem.NeedsTitle in draft.problems()) add(TaskFieldError.NeedsTitle)
+                    if (assigneeRefused && !draft.private) add(TaskFieldError.AssigneeNotAllowed)
+                },
+            saveFailure =
+                when {
+                    state.saveFailed -> TaskSaveFailure.Failed
+                    assigneeRefused && draft.private -> TaskSaveFailure.AssigneeNotAllowed
+                    else -> null
+                },
+            saving = state.saving,
+            assignees = assignees,
+            members = members,
+            memberId = memberId,
+            today = today,
+            nextHour = nextHour,
+        )
+    }
+
+    /**
+     * The members a task may be given to, and the one it is given to now if they no longer may, so the chips never
+     * show someone else chosen; the server says why when it is saved. A name nobody knows is left empty.
+     */
+    private fun assigneeOptions(
+        assignees: List<TaskAssignee>,
+        members: List<Member>,
+        draft: TaskDraft,
+    ): List<TaskAssignee> {
+        val chosen = draft.assigneeId ?: return assignees
+        if (assignees.any { it.memberId == chosen }) return assignees
+        return assignees + TaskAssignee(chosen, members.firstOrNull { it.id == chosen }?.displayName.orEmpty())
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+        const val HOURS_A_DAY = 24
+    }
+}
+
+/** The form's own state: the draft and how its last save went. */
+private data class FormState(
+    val draft: TaskDraft,
+    /** Whether the member typed in the title, after which an empty one says so. */
+    val titleTouched: Boolean = false,
+    val serverError: TaskFormError? = null,
+    val saveFailed: Boolean = false,
+    val saving: Boolean = false,
+)
+
+data class TaskFormUiState(
+    val draft: TaskDraft,
+    val isNew: Boolean,
+    /** Whether the member changed anything since the form opened, so closing asks first. */
+    val hasChanges: Boolean = false,
+    /** Whether Save is on: the draft may be sent and, editing, something changed. */
+    val canSave: Boolean = false,
+    val errors: Set<TaskFieldError> = emptySet(),
+    val saveFailure: TaskSaveFailure? = null,
+    val saving: Boolean = false,
+    /** Whom the task may be given to, as the chips offer them after Anyone. */
+    val assignees: List<TaskAssignee> = emptyList(),
+    val members: List<Member> = emptyList(),
+    /** The member filling the form, whose own a private task is. */
+    val memberId: String? = null,
+    /** Where the date picker starts while the task has no date. */
+    val today: LocalDate,
+    /** Where the time picker starts while the task has no time. */
+    val nextHour: LocalTime,
+)
