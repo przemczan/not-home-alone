@@ -40,7 +40,7 @@ flavors, so flavors live in `androidApp`
     `com.google.android.play`, `com.google.mlkit`,
     `com.google.android.datatransport`, `com.google.android.ump` or
     `com.google.android.libraries`;
-  - CI's release of the app runs `fdroid scanner --exit-code` on the
+  - CI's release of the app runs `fdroid scanner` on the
     `fdroid` APK.
 - **F-Droid's needs:** AGP's dependency metadata is off in `fdroid`;
   `versionCode` and `versionName` are literals in `androidApp`; store texts
