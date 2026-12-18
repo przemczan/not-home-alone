@@ -1,0 +1,112 @@
+# Location spec
+
+Location is a later module for sharing where members are: a Parent sees where
+the kids are on a map, in the web app and the Android app. This first version
+of the spec states only what is known; open questions are in the
+[README](README.md#open-questions).
+
+## Goal
+
+- **The need:** "I would like to know where my kids are." Parents want to see
+  where their children are, and an older child may not want to be tracked
+  ([Idea](/work/ideas?idea=4652d79c-789a-45c0-8c3b-ae613225b214)).
+- **The outcome:** a working Location module. Members see where the kids are
+  (and perhaps each other, if a decision says so) on a map in the web app and
+  the Android app. The Android app shares location in the background, in both
+  the Play and the F-Droid builds. Locations stay on the family's own server
+  ([Geolocation Initiative](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959)).
+- **Out of scope** unless a decision adds it: iOS, and any third-party
+  location service that would send locations off the family's server.
+
+## What other apps do
+
+What is known so far, before the research Tasks:
+
+- **familyhub.pl** has a Location module, switched off on the site: a family
+  map, a manual "Share my location", precision levels, safe-zone alerts and
+  history kept for 0–30 days
+  ([familyhub.pl overview](../product/research/familyhub-overview.md#features-outside-the-initial-five)).
+  Its per-member feature access includes location, so a member can be kept
+  out of it ([overview › family and account model](../product/research/familyhub-overview.md#the-family-and-account-model)).
+- **FamilyWall** has location with arrival and departure alerts, in its paid
+  plan ([hosted apps](../product/research/other-apps-hosted.md#familywall)).
+- Of the twelve family-organizer apps compared, only FamilyWall shares where
+  members are, and only in its paid plan. AnyList and Todoist have only
+  reminders tied to a place, six have nothing, and for three it wasn't found
+  ([comparison](../product/research/other-apps-comparison.md#feature-by-app)).
+  It needs a native app with background location and carries a privacy
+  weight ([candidates](../product/research/other-apps-comparison.md#possible-new-modules)).
+  Dedicated family-location apps were not compared yet; that is the
+  [features research](/tasks/c4bb14e3-55de-448d-a9ab-f3a4737e01e3).
+
+## The module
+
+Location is a module like any other: built into every release, switched on or
+off by an admin for the whole instance, and meeting the
+[module contract](../modules/spec.md#the-module-contract). Product planned it
+as a later module, one that needs the native mobile app
+([product 0012](../product/decisions/0012-later-modules.md)).
+
+What the contract already fixes:
+
+- **Key and name:** `location`, its name in its own translation namespace in
+  English and Polish.
+- **Permissions:** edit, view or none per member, with a default per role,
+  Parent and Child; the module has no permissions of its own
+  ([modules 0010](../modules/decisions/0010-permissions-and-role-defaults.md)).
+  A Parent sets a Child's, an admin anyone else's
+  ([accounts 0012](../accounts-and-access/decisions/0012-parent-manages-child.md)).
+  None hides the module from that member everywhere
+  ([modules 0009](../modules/decisions/0009-none-hides-the-module.md)).
+- **Routes and events** in `packages/contracts`, so the Android app gets them
+  from the OpenAPI file; new positions reach open screens as live updates
+  ([live-updates](../live-updates/spec.md)).
+- **Its own tables** with `family_id`, and its migrations
+  ([architecture 0010](../architecture/decisions/0010-family-key.md)).
+  Locations are in the family's database, which backups cover
+  ([architecture 0009](../architecture/decisions/0009-backups-cover-files.md));
+  whether backups keep location history is part of storage and retention.
+- **Member-removed handler** and **delete-data handler**: a removed member's
+  locations and a switched-off module's data are dealt with as the contract
+  says ([modules 0012](../modules/decisions/0012-removed-member-handler.md),
+  [0006](../modules/decisions/0006-data-of-a-switched-off-module.md)).
+- **Notifications**, if alerts such as arriving at a place are in the first
+  version, are notification types of the module, reaching the phone by
+  UnifiedPush ([notifications 0008](../notifications/decisions/0008-mobile-app-push.md)).
+
+Not decided yet, each an open question: the role defaults, which parts of the
+contract the module uses (Today card, search, link target, settings, part
+switches), and whether it requires another module.
+
+## Constraints from earlier decisions
+
+- **The family's own server:** a 64-bit server with 2 GB of memory, such as a
+  Raspberry Pi 4 or 5 ([architecture 0001](../architecture/decisions/0001-minimum-target-server.md)),
+  with SQLite ([architecture 0002](../architecture/decisions/0002-sqlite-database.md)).
+  Storing positions and serving maps must fit that budget.
+- **Roles:** Parent and Child, fixed; a flatmate or grandparent is a Parent
+  ([accounts 0009](../accounts-and-access/decisions/0009-roles.md)). A Parent
+  runs a Child's account, but nobody, Parent or admin, reads a Child's
+  private items ([accounts 0012](../accounts-and-access/decisions/0012-parent-manages-child.md)).
+  Whether a Child's location is a private item is part of the consent question.
+- **The Android app:** Android 8.0 (API 26) and newer
+  ([mobile-app 0008](../mobile-app/decisions/0008-minimum-android-version.md)),
+  in a `play` and an `fdroid` flavor. The F-Droid build contains no Google
+  libraries ([mobile-app 0011](../mobile-app/decisions/0011-play-and-fdroid-flavors.md)),
+  so Google Play Services' location and maps can be in the `play` flavor only
+  ([F-Droid research](../mobile-app/research/f-droid.md)).
+- **Offline:** today the app edits only the shopping list offline
+  ([mobile-app 0017](../mobile-app/decisions/0017-loading-empty-error-offline.md));
+  how positions taken without a connection are kept and sent is part of the
+  technical approach.
+- **The web app** shows the map; it does not share the location of the
+  computer it runs on unless a decision adds that.
+
+## What is not decided yet
+
+Who shares with whom, consent and control for older children, what the first
+version includes, Android background location, maps, and storage and
+retention. Each is an open question in the [README](README.md#open-questions),
+with the Task that answers it. The screens come with the
+[screen design Task](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8), and the build
+Tasks once the spec is agreed.

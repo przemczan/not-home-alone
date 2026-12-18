@@ -62,6 +62,7 @@ later; the design only keeps it possible.
 - [tasks](tasks/README.md): the tasks module.
 - [rewards](rewards/README.md): the rewards module: points earned by doing tasks and rewards to spend them on; requires tasks.
 - [calendar](calendar/README.md): the Calendar module and its events.
+- [location](location/README.md): the Location module, sharing where members are on a map; being researched and decided, with its open questions.
 - [architecture](architecture/README.md): stack and code architecture, from the-office's; an API a future mobile app can use.
 - [design-system](design-system/README.md): the design system, from not-unreachable's, and the logo.
 - [installation](installation/README.md): the install script and the helper service, like not-unreachable's.

@@ -1,0 +1,41 @@
+# Location
+
+The Location module: members share where they are, so a Parent sees where
+the kids are on a map in the web app and the Android app, with every location
+kept on the family's own server.
+
+- [spec.md](spec.md): the goal, what other apps do, what the module contract and earlier decisions already fix, and what is not decided yet.
+
+## Decisions
+
+None yet.
+
+## Research
+
+None yet.
+
+## Links
+
+- [Docs index](../README.md)
+- [Geolocation](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959): the Initiative that researches, decides, designs and builds this module.
+- [product 0012](../product/decisions/0012-later-modules.md): Location planned as a later module.
+- [familyhub.pl overview](../product/research/familyhub-overview.md#features-outside-the-initial-five): familyhub.pl's Location module.
+- [Other apps compared](../product/research/other-apps-comparison.md#possible-new-modules): location as a candidate new module.
+- [modules](../modules/README.md): the module contract.
+- [accounts-and-access](../accounts-and-access/README.md): roles, module permissions and what a Parent may do for a Child.
+- [mobile-app](../mobile-app/README.md): the Android app, its `play` and `fdroid` flavors.
+
+## Open questions
+
+- Who shares with whom: only Children with Parents, every member with every member, or a choice per member? Answered by [Grilling: who shares with whom, and consent for older children](/tasks/6ebd97f8-9f80-46e6-9c56-591e0344a5b6), from [Research: sharing models and consent for older children](/tasks/0bbaba01-537a-42b2-8a54-2d3769022c37) and [Research: features of family location apps](/tasks/c4bb14e3-55de-448d-a9ab-f3a4737e01e3). (Grilling)
+- Consent and control for older children: may a Child pause or stop sharing, from what age or by whose choice, and does a Parent see that they did? Answered by [Grilling: who shares with whom, and consent for older children](/tasks/6ebd97f8-9f80-46e6-9c56-591e0344a5b6), from [Research: sharing models and consent for older children](/tasks/0bbaba01-537a-42b2-8a54-2d3769022c37). (Grilling)
+- What the first version includes: the live map, places with arrive and leave alerts, history, battery level, check-ins, SOS, and the module's role defaults and contract parts. Answered by [Grilling: Location features for the first version](/tasks/c249b8d6-dd44-4bbd-8b6e-65f26d5ff42c), from [Research: features of family location apps](/tasks/c4bb14e3-55de-448d-a9ab-f3a4737e01e3). (Grilling)
+- Android background location: how the app shares in the background on Android 8.0 and newer, in both the Play build and the F-Droid build without Google libraries, what Play's background location policy asks, and what it costs in battery. Answered by [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e), from [Research: background location in the Android app (Play and F-Droid)](/tasks/938badc7-18d1-4f6f-a4ca-b499587fcdc8). (Research)
+- Maps for a self-hosted instance: where the web app and the Android app get map tiles and address search without sending locations to a third party, and what that costs the family's server. Answered by [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e), from [Research: maps for a self-hosted instance (web and Android)](/tasks/691f31f5-b8c0-4301-9c34-ab77d88cca60). (Research)
+- Storage and retention: how often positions are stored, how long they are kept, who may delete them, whether backups keep them, and how positions taken offline reach the server. Answered by [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e). (Task)
+
+The answers come together in [Location: complete spec and build plan](/tasks/5b201a92-bcdd-461e-86bd-896a35b4b139), and the screens in [Location: screen design for the web app and the Android app](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
+
+## Handed to the build
+
+None yet.
