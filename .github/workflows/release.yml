@@ -589,9 +589,11 @@ jobs:
           keystore="$RUNNER_TEMP/mobile-release.keystore"
           trap 'rm -f "$keystore"' EXIT
           printf '%s' "$MOBILE_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          # Without --alignment-preserved, apksigner re-aligns the native libraries, and F-Droid's
+          # apksigcopier can no longer copy the signature onto its rebuild of the unsigned APK.
           apksigner sign --ks "$keystore" --ks-key-alias "$MOBILE_KEY_ALIAS" \
             --ks-pass env:MOBILE_STORE_PASSWORD --key-pass env:MOBILE_KEY_PASSWORD \
-            --v4-signing-enabled false \
+            --v4-signing-enabled false --alignment-preserved true \
             --out "dist/release/nothomealone-$MOBILE_VERSION.apk" "dist/mobile/unsigned/nothomealone-$MOBILE_VERSION.apk"
           jarsigner -keystore "$keystore" -storepass:env MOBILE_STORE_PASSWORD -keypass:env MOBILE_KEY_PASSWORD \
             -sigalg SHA256withRSA -digestalg SHA-256 \

@@ -138,6 +138,7 @@ describe("the release workflow", () => {
     expect(sign).toContain("trap 'rm -f \"$keystore\"' EXIT");
     expect(sign).toContain('keystore="$RUNNER_TEMP/');
     expect(sign).toContain("node tools/mobile-release/src/check-certificate.ts");
+    expect(sign).toContain("--alignment-preserved true");
     expect(sign).toContain("apksigcopier compare");
   });
 
