@@ -98,3 +98,19 @@ describe("certificateProblem", () => {
     expect(certificateProblem(RELEASE, [OTHER])).toMatch(`signed by ${OTHER}`);
   });
 });
+
+describe("certificatesInApksignerOutput", () => {
+  it("reads signers numbered by apksigner", () => {
+    expect(certificatesInApksignerOutput(apksignerOutput([RELEASE, OTHER]))).toEqual([
+      RELEASE,
+      OTHER,
+    ]);
+  });
+
+  it("reads signers named by the SDK range they cover, once for the same certificate", () => {
+    const output =
+      `Signer (minSdkVersion=24, maxSdkVersion=32) certificate SHA-256 digest: ${RELEASE.toUpperCase()}\n` +
+      `Signer (minSdkVersion=33, maxSdkVersion=2147483647) certificate SHA-256 digest: ${RELEASE}\n`;
+    expect(certificatesInApksignerOutput(output)).toEqual([RELEASE]);
+  });
+});

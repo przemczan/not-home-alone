@@ -605,6 +605,7 @@ jobs:
           apk="dist/release/nothomealone-$MOBILE_VERSION.apk"
           aab="dist/release/nothomealone-$MOBILE_VERSION.aab"
           apksigner verify --print-certs "$apk" > "$RUNNER_TEMP/apk-certificates.txt"
+          cat "$RUNNER_TEMP/apk-certificates.txt"
           node tools/mobile-release/src/check-certificate.ts "$RUNNER_TEMP/apk-certificates.txt"
           jarsigner -verify "$aab" | grep --quiet '^jar verified\.$'
           bundle_certificate=$(keytool -printcert -jarfile "$aab" | sed -n 's/^[[:space:]]*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')

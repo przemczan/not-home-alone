@@ -31,9 +31,13 @@ export async function readReleaseCertificate(root: string): Promise<string> {
   return fingerprint;
 }
 
-const SIGNER_LINE = /^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$/gm;
+// "Signer #1 ..." for one signature scheme; newer apksigner names a signer by the SDK range it covers.
+const SIGNER_LINE =
+  /^Signer (?:#\d+|\(minSdkVersion=\d+, maxSdkVersion=\d+\)) certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$/gm;
 
-/** Every signer's certificate SHA-256 in `apksigner verify --print-certs` output, lowercased. */
+/** Each distinct signing certificate's SHA-256 in `apksigner verify --print-certs` output, lowercased. */
 export function certificatesInApksignerOutput(text: string): string[] {
-  return [...text.matchAll(SIGNER_LINE)].map((match) => (match[1] ?? "").toLowerCase());
+  return [
+    ...new Set([...text.matchAll(SIGNER_LINE)].map((match) => (match[1] ?? "").toLowerCase())),
+  ];
 }
