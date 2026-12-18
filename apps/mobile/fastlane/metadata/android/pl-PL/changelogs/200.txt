@@ -1,0 +1,11 @@
+Nowości:
+• Improvements #2
+• Add backups and updates screens to the mobile app
+• Add a member's page to the mobile app
+• Add members, family and modules settings to the mobile app
+• Add sign-in methods and Confirm it's you to the mobile app
+• Add approval, points and rewards to the mobile app
+• Add birthdays, reminders, comments and the feed link to the mobile calendar
+• Add tasks to the mobile app
+• Show every message in one column, like Slack
+• …
