@@ -20,6 +20,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
@@ -36,7 +37,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class ApiRewardsRepositoryTest {
-    private val requests = mutableListOf<Pair<HttpRequestData, String>>()
+    // The client answers on its own thread, and a load again may still be asking while a test reads: each read
+    // takes a snapshot.
+    private val asked = MutableStateFlow(emptyList<Pair<HttpRequestData, String>>())
+    private val requests: List<Pair<HttpRequestData, String>> get() = asked.value
 
     // Each load a second after the last, so loading again shows as a new state.
     private val queryCache =
@@ -52,7 +56,7 @@ class ApiRewardsRepositoryTest {
             queryCache,
             SignedInApi(
                 testApiClient { request ->
-                    requests += request to request.body.toByteArray().decodeToString()
+                    asked.update { it + (request to request.body.toByteArray().decodeToString()) }
                     answer(request)
                 },
                 MutableStateFlow(
@@ -87,9 +91,9 @@ class ApiRewardsRepositoryTest {
                 assertEquals("page-2", lastRequest.url.parameters["cursor"])
 
                 // The last page loaded, there is none to ask for.
-                val asked = requests.size
+                val askedBefore = requests.size
                 repository.loadMorePointsHistory("m2")
-                assertEquals(asked, requests.size)
+                assertEquals(askedBefore, requests.size)
 
                 // Refreshing starts again at the first page.
                 repository.refreshPointsHistory("m2")

@@ -616,12 +616,12 @@
   <string name="accounts_settings_mobile_date_and_time">%1$s, %2$s</string>
   <string name="accounts_settings_mobile_end_all_sessions">End all sessions</string>
   <string name="accounts_settings_mobile_end_session">End session</string>
-  <string name="accounts_settings_mobile_family_settings">Family settings</string>
-  <string name="accounts_settings_mobile_family_settings_supporting">Modules, members, backups and updates are on the web.</string>
   <string name="accounts_settings_mobile_follow_profile">Follow my profile</string>
   <string name="accounts_settings_mobile_follow_profile_named">Follow my profile (%1$s)</string>
   <string name="accounts_settings_mobile_language_hint">Notifications and push stay in your profile's language.</string>
   <string name="accounts_settings_mobile_licences">Open-source licences</string>
+  <string name="accounts_settings_mobile_more_on_web">More settings on the web</string>
+  <string name="accounts_settings_mobile_more_on_web_supporting">Files, email, sign-in providers and the audit log</string>
   <string name="accounts_settings_mobile_now">now</string>
   <string name="accounts_settings_mobile_quiet_hours_off">Off</string>
   <string name="accounts_settings_mobile_quiet_hours_on">On · %1$s–%2$s</string>

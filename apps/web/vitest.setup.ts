@@ -5,8 +5,14 @@ import "@nothomealone/design-system/testing/browser-stubs";
 // oxlint-disable-next-line import/no-unassigned-import -- IndexedDB, which jsdom lacks, for the offline shopping list.
 import "fake-indexeddb/auto";
 import { onlineManager } from "@tanstack/react-query";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
+
+// Each test renders the whole app in jsdom. In the workspace's full `pnpm test`, where every
+// project's workers share the machine, a render that takes ~100 ms alone can pass the default
+// 1 s `findBy…`/`waitFor` budget. Waiting up to 4 s, still within Vitest's 5 s per test, keeps
+// a missing element a failure with its DOM dump, not a test timeout.
+configure({ asyncUtilTimeout: 4000 });
 
 // jsdom doesn't scroll; the router scrolls to the top on every navigation.
 Object.defineProperty(window, "scrollTo", { writable: true, value: () => undefined });

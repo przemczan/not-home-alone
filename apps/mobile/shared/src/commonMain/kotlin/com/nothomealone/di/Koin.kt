@@ -1,5 +1,6 @@
 package com.nothomealone.di
 
+import com.nothomealone.admin.adminModule
 import com.nothomealone.auth.AppLinkInbox
 import com.nothomealone.auth.AppSignIn
 import com.nothomealone.auth.AuthRepository
@@ -67,6 +68,7 @@ val appModule: Module =
             shellModule,
             profileModule,
             settingsModule,
+            adminModule,
             shoppingListModule,
             chatModule,
             notesModule,

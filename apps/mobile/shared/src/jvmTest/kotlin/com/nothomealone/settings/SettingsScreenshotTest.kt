@@ -21,8 +21,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Settings (designs 5.1, 5.4, 5.5 and 5.7) in light and dark, on a 360 × 780 dp phone, as
- * `screenshots/screens/<design number>-<name>-<light|dark>.png`, for Anna, an admin, on the Play build, and
+ * Settings (designs 5.1, 5.4, 5.5, 5.7 and 5.8) in light and dark, on a 360 × 780 dp phone, as
+ * `screenshots/screens/<design number>-<name>-<light|dark>.png`, for Anna, an admin, on the Play build, Tomek, a Parent, and
  * Settings under the 13.9 alert of an admin who still needs a second step.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -37,10 +37,12 @@ class SettingsScreenshotTest {
     private val scenes: Map<String, Scene> =
         mapOf(
             "5.1-settings" to Scene(settings),
+            "5.8-settings-parent" to Scene({ SettingsContent(uiState = SettingsStates.tomek, actions = SettingsActions()) }),
             "13.9-settings-second-step" to
                 Scene({
                     SettingsContent(
-                        uiState = SettingsStates.anna.copy(secondStepBanner = SecondStepBanner.AddSecondStep),
+                        // An admin who still needs a second step acts as a Parent: Members only.
+                        uiState = SettingsStates.tomek.copy(secondStepBanner = SecondStepBanner.AddSecondStep),
                         actions = SettingsActions(),
                     )
                 }),

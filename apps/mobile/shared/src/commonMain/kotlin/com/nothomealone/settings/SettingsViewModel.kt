@@ -2,6 +2,8 @@ package com.nothomealone.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nothomealone.admin.FamilyRow
+import com.nothomealone.admin.familyRows
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SessionState
 import com.nothomealone.language.AppLanguage
@@ -28,7 +30,7 @@ import kotlinx.coroutines.launch
 /**
  * Settings (designs 5.1, 5.4 and 5.5): the member's account screens and web pages, this phone's theme and
  * language, which are kept on the phone and survive signing out (docs/mobile-app/decisions/0019), the
- * family's settings on the web for admins, and what runs where.
+ * family's group the member may open (designs 5.1 and 5.8), and what runs where.
  */
 class SettingsViewModel(
     private val authRepository: AuthRepository,
@@ -69,7 +71,7 @@ class SettingsViewModel(
                 themeMode = themeMode,
                 phoneLanguage = phoneLanguage,
                 profileLanguage = profileLanguage,
-                isAdmin = (session as? SessionState.SignedIn)?.member?.isAdmin == true,
+                familyRows = (session as? SessionState.SignedIn)?.member?.let(::familyRows).orEmpty(),
                 secondStepBanner = (session as? SessionState.SignedIn)?.member?.secondStepBanner(),
                 appVersion = appInfo.versionName,
                 updateSource = AppUpdateSource.of(appInfo),
@@ -91,16 +93,13 @@ class SettingsViewModel(
         viewModelScope.launch { if (language == null) appLanguage.followProfile() else appLanguage.use(language) }
     }
 
-    /** "Family settings", for admins: the web's first settings page, Modules. */
-    fun onOpenFamilySettings() = openOnWeb(WebPaths.FAMILY_SETTINGS)
-
-    private fun openOnWeb(path: String) {
+    /**
+     * Opens the web's page at [path] on the member's server in a Custom Tab, as the Family group's Backups, Updates
+     * and "More settings on the web" do.
+     */
+    fun onOpenOnWeb(path: String) {
         val origin = (authRepository.session.value as? SessionState.SignedIn)?.server?.origin ?: return
         browserLauncher.openInTab(origin + path)
-    }
-
-    private object WebPaths {
-        const val FAMILY_SETTINGS = "/settings/modules"
     }
 
     private companion object {
@@ -114,8 +113,8 @@ data class SettingsUiState(
     val phoneLanguage: String? = null,
     /** The language the profile shows the app in, its own or the family's default; null while unknown. */
     val profileLanguage: String? = null,
-    /** The Family group shows only to admins. */
-    val isAdmin: Boolean = false,
+    /** The rows of the Family group (designs 5.1 and 5.8), as [familyRows] gives them; empty hides the group. */
+    val familyRows: List<FamilyRow> = emptyList(),
     /** The 13.9 alert over the groups while an admin still needs a second step, which opens Sign-in methods. */
     val secondStepBanner: SecondStepBanner? = null,
     val appVersion: String = "",

@@ -636,12 +636,12 @@
   <string name="accounts_settings_mobile_date_and_time">%1$s, %2$s</string>
   <string name="accounts_settings_mobile_end_all_sessions">Zakończ wszystkie sesje</string>
   <string name="accounts_settings_mobile_end_session">Zakończ sesję</string>
-  <string name="accounts_settings_mobile_family_settings">Ustawienia rodziny</string>
-  <string name="accounts_settings_mobile_family_settings_supporting">Moduły, członkowie, kopie zapasowe i aktualizacje są w przeglądarce.</string>
   <string name="accounts_settings_mobile_follow_profile">Jak w moim profilu</string>
   <string name="accounts_settings_mobile_follow_profile_named">Jak w moim profilu (%1$s)</string>
   <string name="accounts_settings_mobile_language_hint">Powiadomienia, także push, zostają w języku Twojego profilu.</string>
   <string name="accounts_settings_mobile_licences">Licencje open source</string>
+  <string name="accounts_settings_mobile_more_on_web">Więcej ustawień w przeglądarce</string>
+  <string name="accounts_settings_mobile_more_on_web_supporting">Pliki, e-mail, dostawcy logowania i dziennik zdarzeń</string>
   <string name="accounts_settings_mobile_now">teraz</string>
   <string name="accounts_settings_mobile_quiet_hours_off">Wyłączone</string>
   <string name="accounts_settings_mobile_quiet_hours_on">Włączone · %1$s–%2$s</string>

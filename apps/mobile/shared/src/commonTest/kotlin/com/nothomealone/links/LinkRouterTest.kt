@@ -1,6 +1,9 @@
 package com.nothomealone.links
 
 import androidx.navigation.NavGraphBuilder
+import com.nothomealone.admin.FamilySettingsRoute
+import com.nothomealone.admin.MembersRoute
+import com.nothomealone.admin.ModulesSettingsRoute
 import com.nothomealone.modules.CalendarComingSoon
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
@@ -14,6 +17,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.tasks_name
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.shellLinkScreens
 import com.nothomealone.shoppinglist.CategoryOrderRoute
 import com.nothomealone.shoppinglist.ShoppingHistoryRoute
 import com.nothomealone.shoppinglist.ShoppingListModuleEntry
@@ -62,7 +66,7 @@ class LinkRouterTest {
     /** What a notification's link opens, the module's key with each screen so its root goes under it. */
     @Test
     fun theDeepLinkTable() {
-        val router = LinkRouter(listOf(ShoppingListModuleEntry, Tasks, CalendarComingSoon))
+        val router = LinkRouter(listOf(ShoppingListModuleEntry, Tasks, CalendarComingSoon), shellLinkScreens)
         val on = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.TASKS, ModuleKeys.CALENDAR)
         val table =
             mapOf(
@@ -72,6 +76,11 @@ class LinkRouterTest {
                 "/shopping-list" to LinkTarget.ModuleRoot(ModuleKeys.SHOPPING_LIST),
                 "/tasks/t1" to LinkTarget.Screen(TaskRoute("t1"), ModuleKeys.TASKS),
                 "/notifications" to LinkTarget.Screen(NotificationsRoute, moduleKey = null),
+                "/members" to LinkTarget.Screen(MembersRoute, moduleKey = null),
+                "/settings/family" to LinkTarget.Screen(FamilySettingsRoute, moduleKey = null),
+                "/settings/modules" to LinkTarget.Screen(ModulesSettingsRoute, moduleKey = null),
+                "/members/m1" to LinkTarget.Web("/members/m1"),
+                "/settings/backups" to LinkTarget.Web("/settings/backups"),
                 "/calendar/events/e1" to LinkTarget.Web("/calendar/events/e1"),
                 "/somewhere/else" to LinkTarget.Web("/somewhere/else"),
             )

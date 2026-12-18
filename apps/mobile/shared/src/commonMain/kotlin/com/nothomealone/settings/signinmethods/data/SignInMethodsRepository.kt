@@ -170,7 +170,7 @@ internal fun GetOwnSignInMethods200Response.toSignInMethods(): SignInMethods {
 
 private fun GetOwnSignInMethods200ResponseMethodsInnerOneOf1Passkey.toTotpItem() = TotpItem(id, name, createdAt, lastUsedAt)
 
-private fun GetOwnSignInMethods200ResponseMethodsInnerOneOf2Link.toSsoLinkItem() =
+internal fun GetOwnSignInMethods200ResponseMethodsInnerOneOf2Link.toSsoLinkItem() =
     SsoLinkItem(
         id = id,
         providerId = providerId,

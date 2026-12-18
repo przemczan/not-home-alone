@@ -2,6 +2,7 @@ package com.nothomealone.settings
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.nothomealone.admin.AdminScreens
 import com.nothomealone.live.LiveProtocol
 import com.nothomealone.settings.notifications.ApiNotificationSettingsRepository
 import com.nothomealone.settings.notifications.NotificationSettingsRepository
@@ -55,11 +56,14 @@ object SettingsScreenEntry : AccountScreenEntry {
     override val route: Any = SettingsRoute
 
     // No event says the notification settings changed, but the types the member may receive follow the
-    // modules switched on and their permission on each.
+    // modules switched on and their permission on each. The admin screens Settings opens add their own.
     override val invalidations: Map<String, Set<String>> =
-        mapOf(
-            LiveProtocol.MODULE_SWITCHED to setOf(SettingsQueries.NOTIFICATIONS),
-            LiveProtocol.PERMISSIONS_CHANGED to setOf(SettingsQueries.NOTIFICATIONS),
+        mergeInvalidations(
+            mapOf(
+                LiveProtocol.MODULE_SWITCHED to setOf(SettingsQueries.NOTIFICATIONS),
+                LiveProtocol.PERMISSIONS_CHANGED to setOf(SettingsQueries.NOTIFICATIONS),
+            ),
+            AdminScreens.invalidations,
         )
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) {
@@ -69,8 +73,15 @@ object SettingsScreenEntry : AccountScreenEntry {
         composable<SignInMethodsRoute> { SignInMethodsScreen(navigator = navigator) }
         composable<AboutRoute> { AboutScreen(navigator = navigator) }
         composable<LicencesRoute> { LicencesScreen(navigator = navigator) }
+        with(AdminScreens) { graph(navigator) }
     }
 }
+
+/** [first] and [second] as one map, the queries of an event both name joined. */
+private fun mergeInvalidations(
+    first: Map<String, Set<String>>,
+    second: Map<String, Set<String>>,
+): Map<String, Set<String>> = (first.keys + second.keys).associateWith { first[it].orEmpty() + second[it].orEmpty() }
 
 val settingsModule: Module =
     module {

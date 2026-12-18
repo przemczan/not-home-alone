@@ -9,6 +9,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import androidx.navigation.toRoute
+import com.nothomealone.admin.AdminScreens
 import com.nothomealone.links.LinkRouter
 import com.nothomealone.links.LinkTarget
 import com.nothomealone.modules.ModuleEntry
@@ -34,7 +35,7 @@ internal class ShellNavigation(
     /** The keys of the modules on for the member, null until known, which [openLink] reads. */
     private val enabledKeys: () -> Set<String>? = { null },
 ) : ShellNavigator {
-    private val linkRouter = LinkRouter(modules)
+    private val linkRouter = LinkRouter(modules, shellLinkScreens)
 
     /** The module key of each module destination, by destination id, filled as the graph is built. */
     private val moduleOfDestination = mutableMapOf<Int, String>()
@@ -186,6 +187,9 @@ internal class ShellNavigation(
         }
     }
 }
+
+/** The web paths the shell opens on screens of no module: Notifications and the admin screens. */
+internal val shellLinkScreens: Map<String, Any> = mapOf("/notifications" to NotificationsRoute) + AdminScreens.linkScreens
 
 /** Design 11.13 for the module of [moduleKey], which a link led into while it is switched off. */
 @Serializable

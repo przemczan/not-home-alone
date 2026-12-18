@@ -16,17 +16,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.admin.AdminWebPaths
+import com.nothomealone.admin.FamilyRow
+import com.nothomealone.admin.FamilySettingsRoute
+import com.nothomealone.admin.MembersRoute
+import com.nothomealone.admin.ModulesSettingsRoute
 import com.nothomealone.profile.languageName
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.accounts_members_title
 import com.nothomealone.resources.accounts_profile_language_label
 import com.nothomealone.resources.accounts_settings_mobile_about
 import com.nothomealone.resources.accounts_settings_mobile_about_app
 import com.nothomealone.resources.accounts_settings_mobile_about_summary
 import com.nothomealone.resources.accounts_settings_mobile_about_summary_app_only
-import com.nothomealone.resources.accounts_settings_mobile_family_settings
-import com.nothomealone.resources.accounts_settings_mobile_family_settings_supporting
 import com.nothomealone.resources.accounts_settings_mobile_follow_profile
 import com.nothomealone.resources.accounts_settings_mobile_follow_profile_named
+import com.nothomealone.resources.accounts_settings_mobile_more_on_web
+import com.nothomealone.resources.accounts_settings_mobile_more_on_web_supporting
 import com.nothomealone.resources.accounts_settings_mobile_stores_apk
 import com.nothomealone.resources.accounts_settings_mobile_stores_fdroid
 import com.nothomealone.resources.accounts_settings_mobile_stores_play
@@ -42,18 +48,27 @@ import com.nothomealone.resources.common_recovery_codes_prompt_body
 import com.nothomealone.resources.common_second_factor_prompt_action
 import com.nothomealone.resources.common_second_factor_prompt_banner_title
 import com.nothomealone.resources.common_second_factor_prompt_body
+import com.nothomealone.resources.common_settings_family_group
+import com.nothomealone.resources.common_settings_sections_backups
 import com.nothomealone.resources.common_settings_sections_family
+import com.nothomealone.resources.common_settings_sections_modules
+import com.nothomealone.resources.common_settings_sections_updates
 import com.nothomealone.resources.common_settings_title
 import com.nothomealone.resources.common_theme_label
 import com.nothomealone.resources.ic_bell
+import com.nothomealone.resources.ic_blocks
+import com.nothomealone.resources.ic_download
+import com.nothomealone.resources.ic_globe
+import com.nothomealone.resources.ic_hard_drive
+import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_info
 import com.nothomealone.resources.ic_key_round
 import com.nothomealone.resources.ic_languages
-import com.nothomealone.resources.ic_settings
 import com.nothomealone.resources.ic_shield_alert
 import com.nothomealone.resources.ic_smartphone
 import com.nothomealone.resources.ic_sun
 import com.nothomealone.resources.ic_user
+import com.nothomealone.resources.ic_users
 import com.nothomealone.settings.signinmethods.ui.SecondStepBanner
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.ui.components.Alert
@@ -91,7 +106,10 @@ internal fun SettingsScreen(
                 onOpenSignInMethods = { navigator.push(SignInMethodsRoute) },
                 onThemeChosen = viewModel::onThemeChosen,
                 onLanguageChosen = viewModel::onLanguageChosen,
-                onOpenFamilySettings = viewModel::onOpenFamilySettings,
+                onOpenMembers = { navigator.push(MembersRoute) },
+                onOpenFamily = { navigator.push(FamilySettingsRoute) },
+                onOpenModules = { navigator.push(ModulesSettingsRoute) },
+                onOpenOnWeb = viewModel::onOpenOnWeb,
                 onOpenAbout = { navigator.push(AboutRoute) },
             ),
     )
@@ -107,13 +125,17 @@ internal class SettingsActions(
     val onOpenSignInMethods: () -> Unit = {},
     val onThemeChosen: (ThemeMode) -> Unit = {},
     val onLanguageChosen: (String?) -> Unit = {},
-    val onOpenFamilySettings: () -> Unit = {},
+    val onOpenMembers: () -> Unit = {},
+    val onOpenFamily: () -> Unit = {},
+    val onOpenModules: () -> Unit = {},
+    /** Opens a web page, by its path on the member's server, in a Custom Tab. */
+    val onOpenOnWeb: (path: String) -> Unit = {},
     val onOpenAbout: () -> Unit = {},
 )
 
 /**
- * Settings as drawn from [uiState] (design 5.1): Account, This device, Family for admins only, and About,
- * each a header over a card of rows; the Theme (5.4) and Language (5.5) sheets open from This device.
+ * Settings as drawn from [uiState] (designs 5.1 and 5.8): Account, This device, Family with the rows the member
+ * may open, none for a Child, and About, each a header over a card of rows; the Theme (5.4) and Language (5.5) sheets open from This device.
  */
 @Composable
 internal fun SettingsContent(
@@ -147,7 +169,7 @@ internal fun SettingsContent(
                     onOpenTheme = { scope.launch { themeSheet.show() } },
                     onOpenLanguage = { scope.launch { languageSheet.show() } },
                 )
-                if (uiState.isAdmin) FamilyGroup(actions)
+                if (uiState.familyRows.isNotEmpty()) FamilyGroup(uiState.familyRows, actions)
                 AboutGroup(uiState, actions)
             }
         }
@@ -246,13 +268,73 @@ private fun DeviceGroup(
     }
 }
 
+/**
+ * The Family group (designs 5.1 and 5.8): Members, Name and time zone and Modules push their screens; Backups,
+ * Updates and "More settings on the web" open the web's pages in a Custom Tab.
+ */
 @Composable
-private fun FamilyGroup(actions: SettingsActions) {
+private fun FamilyGroup(
+    rows: List<FamilyRow>,
+    actions: SettingsActions,
+) {
     SettingsSectionHeader(stringResource(Res.string.common_settings_sections_family))
-    val title = stringResource(Res.string.accounts_settings_mobile_family_settings)
-    val supporting = stringResource(Res.string.accounts_settings_mobile_family_settings_supporting)
     SettingsCard {
-        SettingsRow(Res.drawable.ic_settings, title, supportingText = supporting, onClick = actions.onOpenFamilySettings, opensWeb = true)
+        rows.forEachIndexed { index, row ->
+            if (index > 0) RowDivider()
+            FamilyRowItem(row, actions)
+        }
+    }
+}
+
+@Composable
+private fun FamilyRowItem(
+    row: FamilyRow,
+    actions: SettingsActions,
+) {
+    when (row) {
+        FamilyRow.Members -> {
+            SettingsRow(Res.drawable.ic_users, stringResource(Res.string.accounts_members_title), onClick = actions.onOpenMembers)
+        }
+
+        FamilyRow.Family -> {
+            SettingsRow(Res.drawable.ic_house, stringResource(Res.string.common_settings_family_group), onClick = actions.onOpenFamily)
+        }
+
+        FamilyRow.Modules -> {
+            SettingsRow(
+                Res.drawable.ic_blocks,
+                stringResource(Res.string.common_settings_sections_modules),
+                onClick = actions.onOpenModules,
+            )
+        }
+
+        FamilyRow.Backups -> {
+            SettingsRow(
+                Res.drawable.ic_hard_drive,
+                stringResource(Res.string.common_settings_sections_backups),
+                onClick = { actions.onOpenOnWeb(AdminWebPaths.BACKUPS) },
+                opensWeb = true,
+            )
+        }
+
+        FamilyRow.Updates -> {
+            SettingsRow(
+                Res.drawable.ic_download,
+                stringResource(Res.string.common_settings_sections_updates),
+                onClick = { actions.onOpenOnWeb(AdminWebPaths.UPDATES) },
+                opensWeb = true,
+            )
+        }
+
+        FamilyRow.MoreOnWeb -> {
+            SettingsRow(
+                Res.drawable.ic_globe,
+                stringResource(Res.string.accounts_settings_mobile_more_on_web),
+                supportingText = stringResource(Res.string.accounts_settings_mobile_more_on_web_supporting),
+                onClick = { actions.onOpenOnWeb(AdminWebPaths.SETTINGS) },
+                opensWeb = true,
+            )
+        }
     }
 }
 

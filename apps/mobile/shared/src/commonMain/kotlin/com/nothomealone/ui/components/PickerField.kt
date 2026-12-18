@@ -43,8 +43,9 @@ internal fun PickerField(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     error: String? = null,
+    hint: String? = null,
 ) {
-    Field(label = label, error = error, modifier = modifier) { control ->
+    Field(label = label, hint = hint, error = error, modifier = modifier) { control ->
         PickerBox(value = value, icon = icon, onClick = onClick, control = control, enabled = enabled)
     }
 }

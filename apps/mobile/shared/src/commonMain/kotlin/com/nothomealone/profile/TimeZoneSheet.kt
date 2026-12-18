@@ -33,7 +33,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The time zones, full height: the family's zone first, then a search over every IANA zone the phone
- * knows. Choosing one saves it and closes.
+ * knows. Choosing one saves it and closes. [firstRowTitle] names the first row instead, such as the phone's
+ * own zone on Settings › Family; choosing it answers null as the family's row does.
  */
 @Composable
 internal fun TimeZoneSheet(
@@ -41,6 +42,7 @@ internal fun TimeZoneSheet(
     timeZone: String?,
     familyTimeZone: String,
     onTimeZoneChosen: (String?) -> Unit,
+    firstRowTitle: String? = null,
 ) {
     val scope = rememberCoroutineScope()
     val zones = remember { TimeZone.availableZoneIds.sorted() }
@@ -59,7 +61,7 @@ internal fun TimeZoneSheet(
         val matches by remember(zones) { derivedStateOf { zones.filter { matchesZone(it, query.text.toString()) } } }
         val search = stringResource(Res.string.accounts_profile_mobile_time_zone_search)
         ZoneRow(
-            title = stringResource(Res.string.accounts_profile_time_zone_family_named, familyTimeZone),
+            title = firstRowTitle ?: stringResource(Res.string.accounts_profile_time_zone_family_named, familyTimeZone),
             selected = timeZone == null,
             onClick = { choose(null) },
         )

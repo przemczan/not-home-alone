@@ -3,6 +3,8 @@ package com.nothomealone.settings
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.nothomealone.admin.AdminWebPaths
+import com.nothomealone.admin.FamilyRow
 import com.nothomealone.auth.MetaCheck
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.data.cache.QueryCache
@@ -35,9 +37,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -111,18 +111,26 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun theFamilyGroupShowsOnlyForAnAdmin() =
+    fun anAdminSeesTheWholeFamilyGroup() =
         runTest {
             model(isAdmin = true).model.uiState.test {
-                assertTrue(awaitState { it.profileLanguage != null }.isAdmin)
+                assertEquals(FamilyRow.entries, awaitState { it.profileLanguage != null }.familyRows)
             }
         }
 
     @Test
-    fun theFamilyGroupIsHiddenFromOthers() =
+    fun aParentSeesMembersOnly() =
         runTest {
             model(isAdmin = false).model.uiState.test {
-                assertFalse(awaitState { it.profileLanguage != null }.isAdmin)
+                assertEquals(listOf(FamilyRow.Members), awaitState { it.profileLanguage != null }.familyRows)
+            }
+        }
+
+    @Test
+    fun anAdminWhoStillNeedsASecondStepSeesMembersOnly() =
+        runTest {
+            model(secondFactorEnrolmentRequired = true).model.uiState.test {
+                assertEquals(listOf(FamilyRow.Members), awaitState { it.profileLanguage != null }.familyRows)
             }
         }
 
@@ -181,13 +189,13 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun familySettingsOpenTheServersPageInATab() =
+    fun aWebPageOpensOnTheServerInATab() =
         runTest {
             val settings = model()
 
-            settings.model.onOpenFamilySettings()
+            settings.model.onOpenOnWeb(AdminWebPaths.BACKUPS)
 
-            assertEquals(listOf("https://home.example/settings/modules"), opened)
+            assertEquals(listOf("https://home.example/settings/backups"), opened)
         }
 
     @Test

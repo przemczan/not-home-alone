@@ -11,8 +11,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.nothomealone.admin.FamilyRow
 import com.nothomealone.settings.signinmethods.ui.SecondStepBanner
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
@@ -33,6 +35,10 @@ class SettingsScreenTest {
             onOpenSignInMethods = { events += "sign-in methods" },
             onThemeChosen = { events += "theme $it" },
             onLanguageChosen = { events += "language $it" },
+            onOpenMembers = { events += "members" },
+            onOpenFamily = { events += "family" },
+            onOpenModules = { events += "modules" },
+            onOpenOnWeb = { events += "web $it" },
         )
 
     @Test
@@ -87,25 +93,58 @@ class SettingsScreenTest {
             showSettings(SettingsStates.anna)
 
             listOf("ACCOUNT", "THIS DEVICE", "FAMILY", "ABOUT").forEach { onNode(hasText(it)).assertExists() }
-            listOf("Profile", "Notifications", "Sessions", "Sign-in methods", "Theme", "Language", "Family settings", "About NotHomeAlone")
+            listOf("Profile", "Notifications", "Sessions", "Sign-in methods", "Theme", "Language", "About NotHomeAlone")
                 .forEach { onNode(hasText(it) and hasRole(Role.Button)).assertExists() }
             onNode(hasText("Follow my profile (English)")).assertExists()
             onNode(hasText("App 1.0.0 (Play) · Server 1.4.2")).assertExists()
         }
 
     @Test
-    fun theFamilyGroupShowsOnlyForAnAdmin() =
+    fun anAdminsFamilyGroupOpensEachScreenAndWebPage() =
         runComposeUiTest {
-            var uiState by mutableStateOf(SettingsStates.anna)
-            setContent { NhaTheme { SettingsContent(uiState = uiState, actions = actions) } }
-            waitForIdle()
-            onNode(hasText("Family settings")).assertExists()
+            showSettings(SettingsStates.anna)
 
-            uiState = uiState.copy(isAdmin = false)
-            waitForIdle()
+            onNode(hasText("FAMILY")).assertExists()
+            onNode(hasText("Files, email, sign-in providers and the audit log")).assertExists()
+            listOf("Members", "Name and time zone", "Modules", "Backups", "Updates", "More settings on the web").forEach {
+                onNode(hasText(it) and hasRole(Role.Button)).performScrollTo().performClick()
+            }
+
+            assertEquals(listOf("members", "family", "modules", "web /settings/backups", "web /settings/updates", "web /settings"), events)
+        }
+
+    @Test
+    fun aParentsFamilyGroupHoldsMembersOnly() =
+        runComposeUiTest {
+            showSettings(SettingsStates.tomek)
+
+            onNode(hasText("FAMILY")).assertExists()
+            onNode(hasText("Members") and hasRole(Role.Button)).performScrollTo().performClick()
+            listOf("Name and time zone", "Modules", "Backups", "Updates", "More settings on the web").forEach {
+                onNode(hasText(it)).assertDoesNotExist()
+            }
+
+            assertEquals(listOf("members"), events)
+        }
+
+    @Test
+    fun anAdminWhoStillNeedsASecondStepSeesMembersOnlyUnderTheAlert() =
+        runComposeUiTest {
+            showSettings(SettingsStates.tomek.copy(secondStepBanner = SecondStepBanner.AddSecondStep))
+
+            onNode(hasText("Add a second step")).assertExists()
+            onNode(hasText("Members") and hasRole(Role.Button)).assertExists()
+            onNode(hasText("Modules")).assertDoesNotExist()
+        }
+
+    @Test
+    fun aChildHasNoFamilyGroup() =
+        runComposeUiTest {
+            showSettings(SettingsStates.jan)
 
             onNode(hasText("FAMILY")).assertDoesNotExist()
-            onNode(hasText("Family settings")).assertDoesNotExist()
+            onNode(hasText("Members")).assertDoesNotExist()
+            onNode(hasText("About NotHomeAlone") and hasRole(Role.Button)).assertExists()
         }
 
     @Test
@@ -224,18 +263,24 @@ class SettingsScreenTest {
     }
 }
 
-/** Anna, an admin, as on the design's Settings boards. */
+/** Anna, an admin, as on the design's Settings boards, and the others 5.8 draws. */
 internal object SettingsStates {
     val anna =
         SettingsUiState(
             themeMode = ThemeMode.Auto,
             phoneLanguage = null,
             profileLanguage = "en",
-            isAdmin = true,
+            familyRows = FamilyRow.entries,
             appVersion = "1.0.0",
             updateSource = AppUpdateSource.PlayStore,
             serverRelease = "1.4.2",
         )
+
+    /** Tomek, a Parent who isn't an admin (design 5.8): Members only. */
+    val tomek = anna.copy(familyRows = listOf(FamilyRow.Members))
+
+    /** Jan, a Child: no Family group. */
+    val jan = anna.copy(familyRows = emptyList())
 
     val about =
         AboutUiState(
