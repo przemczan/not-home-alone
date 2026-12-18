@@ -224,6 +224,8 @@ class ApiAdminRepository(
                 .map { it.toMemberPermission() }
         }
 
+    override suspend fun refreshMemberPermissions(memberId: String) = queryCache.refresh(AdminQueries.memberPermissions(memberId))
+
     override suspend fun setMemberPermissions(
         memberId: String,
         changes: Map<String, ModulePermission>,
@@ -271,6 +273,8 @@ class ApiAdminRepository(
                 .links
                 .map { it.toSsoLinkItem() }
         }
+
+    override suspend fun refreshMemberSsoLinks(memberId: String) = queryCache.refresh(AdminQueries.memberSsoLinks(memberId))
 
     override suspend fun unlinkMemberSso(
         memberId: String,

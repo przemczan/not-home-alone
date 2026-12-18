@@ -365,7 +365,11 @@
       "access": "Dostęp"
     },
     "openAccount": "Otwórz swoje konto",
-    "undo": "Cofnij"
+    "undo": "Cofnij",
+    "mobile": {
+      "copyPassword": "Kopiuj hasło",
+      "discardBody": "Zmiany na tej stronie nie są jeszcze zapisane."
+    }
   },
   "join": {
     "title": "Dołącz do rodziny",

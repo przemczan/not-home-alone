@@ -359,7 +359,11 @@
       "access": "Access"
     },
     "openAccount": "Open your account",
-    "undo": "Undo"
+    "undo": "Undo",
+    "mobile": {
+      "copyPassword": "Copy password",
+      "discardBody": "Your changes on this page aren't saved yet."
+    }
   },
   "join": {
     "title": "Join the family",

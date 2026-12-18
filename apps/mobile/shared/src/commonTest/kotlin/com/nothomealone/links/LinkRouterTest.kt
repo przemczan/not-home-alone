@@ -2,6 +2,7 @@ package com.nothomealone.links
 
 import androidx.navigation.NavGraphBuilder
 import com.nothomealone.admin.FamilySettingsRoute
+import com.nothomealone.admin.MemberRoute
 import com.nothomealone.admin.MembersRoute
 import com.nothomealone.admin.ModulesSettingsRoute
 import com.nothomealone.modules.CalendarComingSoon
@@ -79,7 +80,8 @@ class LinkRouterTest {
                 "/members" to LinkTarget.Screen(MembersRoute, moduleKey = null),
                 "/settings/family" to LinkTarget.Screen(FamilySettingsRoute, moduleKey = null),
                 "/settings/modules" to LinkTarget.Screen(ModulesSettingsRoute, moduleKey = null),
-                "/members/m1" to LinkTarget.Web("/members/m1"),
+                "/members/m1" to LinkTarget.Screen(MemberRoute("m1"), moduleKey = null),
+                "/members/m1/extra" to LinkTarget.Web("/members/m1/extra"),
                 "/settings/backups" to LinkTarget.Web("/settings/backups"),
                 "/calendar/events/e1" to LinkTarget.Web("/calendar/events/e1"),
                 "/somewhere/else" to LinkTarget.Web("/somewhere/else"),

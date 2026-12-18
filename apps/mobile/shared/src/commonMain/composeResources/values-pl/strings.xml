@@ -288,6 +288,8 @@
   <string name="accounts_member_mark_description">Administrator zarządza wszystkimi osobami, zaprasza nowe i zmienia ustawienia rodziny.</string>
   <string name="accounts_member_mark_done">Nadano uprawnienia administratora osobie %1$s.</string>
   <string name="accounts_member_mark_title">Uprawnienia administratora</string>
+  <string name="accounts_member_mobile_copy_password">Kopiuj hasło</string>
+  <string name="accounts_member_mobile_discard_body">Zmiany na tej stronie nie są jeszcze zapisane.</string>
   <string name="accounts_member_not_found">Nie ma takiej osoby. Mogła zostać usunięta.</string>
   <string name="accounts_member_nothing_for_self">Swój profil, hasło i sesje znajdziesz na stronach swojego konta.</string>
   <string name="accounts_member_nothing_to_manage">Nie możesz niczego zmienić dla tej osoby.</string>

@@ -110,11 +110,33 @@ internal fun ProfilePhoto(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    ProfilePhoto(
+        name = uiState.displayName,
+        colour = uiState.colour,
+        photoUrl = uiState.avatarPhotoUrl,
+        pendingJpeg = uiState.pendingPhoto,
+        uploading = uiState.progress.pendingPhoto?.uploading == true,
+        onClick = onClick,
+        modifier = modifier,
+    )
+}
+
+/** [ProfilePhoto] for anyone's profile, such as a member's an admin edits (design 14.4). */
+@Composable
+internal fun ProfilePhoto(
+    name: String,
+    colour: String,
+    photoUrl: String?,
+    pendingJpeg: ByteArray?,
+    uploading: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = NhaTheme.colors
-    val color = memberColor(uiState.colour)
+    val color = memberColor(colour)
     val changePhoto = stringResource(Res.string.accounts_profile_mobile_change_photo)
     val interactionSource = remember { MutableInteractionSource() }
-    val pending = uiState.pendingPhoto
+    val pending = pendingJpeg
     val pendingBitmap = remember(pending) { pending?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() } }
     Box(
         modifier =
@@ -143,17 +165,17 @@ internal fun ProfilePhoto(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
-                if (uiState.progress.pendingPhoto?.uploading == true) {
+                if (uploading) {
                     Box(modifier = Modifier.matchParentSize().background(colors.overlay))
                     Spinner(contentDescription = null)
                 }
             }
         } else {
             Avatar(
-                name = uiState.displayName,
+                name = name,
                 color = color,
                 size = AvatarSize.Xxl,
-                photoUrl = uiState.avatarPhotoUrl,
+                photoUrl = photoUrl,
                 modifier = Modifier.align(Alignment.Center),
             )
         }

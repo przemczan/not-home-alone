@@ -305,7 +305,7 @@ private fun ProfileForm(
  * disabled text colour while not [enabled].
  */
 @Composable
-private fun TextAction(
+internal fun TextAction(
     text: String,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -395,7 +395,7 @@ private fun ProfileSkeleton() {
 }
 
 /** This year where the member is, the newest a birthday's year can be. */
-private fun currentYear(): Int =
+internal fun currentYear(): Int =
     Clock.System
         .now()
         .toLocalDateTime(TimeZone.currentSystemDefault())

@@ -5,11 +5,15 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.nothomealone.admin.data.AdminQueries
 import com.nothomealone.admin.data.AdminRepository
 import com.nothomealone.admin.data.ApiAdminRepository
 import com.nothomealone.admin.family.FamilySettingsScreen
 import com.nothomealone.admin.family.FamilySettingsViewModel
+import com.nothomealone.admin.member.MemberRemovals
+import com.nothomealone.admin.member.MemberScreen
+import com.nothomealone.admin.member.MemberViewModel
 import com.nothomealone.admin.members.MembersScreen
 import com.nothomealone.admin.members.MembersViewModel
 import com.nothomealone.admin.modules.ModulesSettingsScreen
@@ -18,6 +22,8 @@ import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.language.InstanceLanguage
+import com.nothomealone.links.PlatformScreen
+import com.nothomealone.links.screenAt
 import com.nothomealone.live.LiveProtocol
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_members_title
@@ -42,6 +48,16 @@ import org.koin.dsl.module
 @Serializable
 data object MembersRoute
 
+/**
+ * Designs 14.4–14.6, 14.12 and 14.13, pushed from a row of Members or opened by a `/members/<id>` link.
+ * [fromMembers] says Members is right behind it, for the page to go back to once it removed the member.
+ */
+@Serializable
+data class MemberRoute(
+    val memberId: String,
+    val fromMembers: Boolean = false,
+)
+
 /** Design 14.7, pushed from Settings › Name and time zone. */
 @Serializable
 data object FamilySettingsRoute
@@ -56,11 +72,17 @@ data object ModulesSettingsRoute
  */
 object AdminScreens {
     /** The web paths the app opens natively, as [com.nothomealone.links.LinkRouter]'s platform screens. */
-    val linkScreens: Map<String, Any> =
+    val linkScreens: Map<String, PlatformScreen> =
         mapOf(
-            AdminWebPaths.MEMBERS to MembersRoute,
-            AdminWebPaths.FAMILY to FamilySettingsRoute,
-            AdminWebPaths.MODULES to ModulesSettingsRoute,
+            AdminWebPaths.MEMBERS to { segments ->
+                when (segments.size) {
+                    0 -> MembersRoute
+                    1 -> MemberRoute(segments.single())
+                    else -> null
+                }
+            },
+            AdminWebPaths.FAMILY to screenAt(FamilySettingsRoute),
+            AdminWebPaths.MODULES to screenAt(ModulesSettingsRoute),
         )
 
     val invalidations: Map<String, Set<String>> =
@@ -73,6 +95,13 @@ object AdminScreens {
         composable<MembersRoute> {
             AdminGate(Res.string.accounts_members_title, navigator, { FamilyRow.Members in familyRows(it) }) {
                 MembersScreen(navigator = navigator)
+            }
+        }
+        composable<MemberRoute> { entry ->
+            // Whether the viewer may open this member is the page's to say, once the member is loaded.
+            AdminGate(Res.string.accounts_members_title, navigator, { FamilyRow.Members in familyRows(it) }) {
+                val route = entry.toRoute<MemberRoute>()
+                MemberScreen(memberId = route.memberId, fromMembers = route.fromMembers, navigator = navigator)
             }
         }
         composable<FamilySettingsRoute> {
@@ -124,12 +153,17 @@ object AdminWebPaths {
 val adminModule: Module =
     module {
         single { ApiAdminRepository(get(), get(), get(), get(), get()) } bind AdminRepository::class
+        single { MemberRemovals() }
         viewModel {
             val session = get<AuthRepository>().session
             val instanceLanguage = get<InstanceLanguage>()
             // The family's language, which an invitation's email is in unless another is chosen.
             val familyLanguage = session.flatMapLatest { state -> state.server?.let(instanceLanguage::defaultLanguage) ?: flowOf(null) }
             MembersViewModel(get(), session, familyLanguage, get())
+        }
+        viewModel { params ->
+            val authRepository = get<AuthRepository>()
+            MemberViewModel(params.get(), get(), authRepository.session, authRepository::refreshProfile, get(), get())
         }
         viewModel { FamilySettingsViewModel(get()) }
         viewModel { ModulesSettingsViewModel(get()) }

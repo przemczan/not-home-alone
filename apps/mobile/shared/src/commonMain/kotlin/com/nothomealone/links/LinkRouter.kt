@@ -36,6 +36,15 @@ sealed interface LinkTarget {
 }
 
 /**
+ * Where a web path of a screen of the app's own opens, by the path's segments after it: the screen's route, or
+ * null when the app has no screen there, so the link opens on the web.
+ */
+typealias PlatformScreen = (segmentsAfter: List<String>) -> Any?
+
+/** A screen opened by its path alone, such as `/notifications`. */
+fun screenAt(route: Any): PlatformScreen = { segmentsAfter -> route.takeIf { segmentsAfter.isEmpty() } }
+
+/**
  * Turns a web path of the app, such as a notification's link, into where the app opens it: a module's
  * screen when the module is in the app ([ModuleEntry.webPath] and [ModuleEntry.routeForLink]), the 11.13
  * screen when that module is switched off, and the web, in a Custom Tab, for everything else: admin pages
@@ -43,7 +52,7 @@ sealed interface LinkTarget {
  */
 class LinkRouter(
     modules: List<ModuleEntry>,
-    private val platformScreens: Map<String, Any> = mapOf("/notifications" to NotificationsRoute),
+    private val platformScreens: Map<String, PlatformScreen> = mapOf("/notifications" to screenAt(NotificationsRoute)),
 ) {
     /** The longest path first, so a module under another's path wins. */
     private val modules = modules.sortedByDescending { it.webPath.count { character -> character == '/' } }
@@ -55,9 +64,12 @@ class LinkRouter(
     ): LinkTarget {
         val parsed = AppLink.parse(link) ?: return LinkTarget.Today
         if (parsed.segments.isEmpty()) return LinkTarget.Today
-        platformScreens.entries.firstOrNull { (path, _) -> parsed.isUnder(path) && parsed.segmentsAfter(path).isEmpty() }?.let {
-            return LinkTarget.Screen(it.value, moduleKey = null)
-        }
+        platformScreens
+            .firstNotNullOfOrNull { (path, screen) ->
+                if (parsed.isUnder(path)) screen(parsed.segmentsAfter(path)) else null
+            }?.let {
+                return LinkTarget.Screen(it, moduleKey = null)
+            }
         val module = modules.firstOrNull { parsed.isUnder(it.webPath) } ?: return LinkTarget.Web(link)
         return when {
             enabledKeys != null && module.key !in enabledKeys -> LinkTarget.SwitchedOff(module.key)

@@ -12,6 +12,8 @@ import androidx.navigation.toRoute
 import com.nothomealone.admin.AdminScreens
 import com.nothomealone.links.LinkRouter
 import com.nothomealone.links.LinkTarget
+import com.nothomealone.links.PlatformScreen
+import com.nothomealone.links.screenAt
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.notifications.NotificationsRoute
 import com.nothomealone.notifications.NotificationsScreen
@@ -189,7 +191,8 @@ internal class ShellNavigation(
 }
 
 /** The web paths the shell opens on screens of no module: Notifications and the admin screens. */
-internal val shellLinkScreens: Map<String, Any> = mapOf("/notifications" to NotificationsRoute) + AdminScreens.linkScreens
+internal val shellLinkScreens: Map<String, PlatformScreen> =
+    mapOf("/notifications" to screenAt(NotificationsRoute)) + AdminScreens.linkScreens
 
 /** Design 11.13 for the module of [moduleKey], which a link led into while it is switched off. */
 @Serializable

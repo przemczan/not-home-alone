@@ -25,12 +25,16 @@ import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.mapContent
 import com.nothomealone.members.MemberState
+import com.nothomealone.profile.Birthday
 import com.nothomealone.settings.signinmethods.data.SsoLinkItem
+import com.nothomealone.settings.signinmethods.data.SsoProviderKind
 import com.nothomealone.shell.confirm.RecentSignInResult
 import io.ktor.http.Headers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
@@ -97,6 +101,29 @@ object MembersStates {
 
     val link = IssuedLink(url = "https://home.nowak.family/join#q7Rk2mXv9TbW4pLs", expiresAt = Instant.parse("2026-12-25T08:00:00Z"))
     val issuedToEwa = IssuedInvitation(invitation = toEwa, link = link, email = InvitationEmail.Sent)
+
+    /** Tomek's permissions as 14.5 shows them: Calendar set to View, apart from a Parent's Edit. */
+    val permissions =
+        listOf("shopping-list", "calendar", "chat", "tasks", "rewards", "notes").map { key ->
+            val permission = if (key == "calendar") ModulePermission.View else ModulePermission.Edit
+            MemberPermission(key, permission, roleDefault = ModulePermission.Edit, overridden = permission != ModulePermission.Edit)
+        }
+
+    val googleLink =
+        SsoLinkItem(
+            id = "link-google",
+            providerId = "google",
+            providerKind = SsoProviderKind.Google,
+            providerName = "Google",
+            providerEnabled = true,
+            email = "tomek.nowak@gmail.com",
+            createdAt = Instant.parse("2026-03-02T18:00:00Z"),
+            lastUsedAt = Instant.parse("2026-12-17T07:30:00Z"),
+        )
+    val ssoLinks = listOf(googleLink)
+
+    /** Tomek with the birthday 14.4's header shows. */
+    val tomekWithBirthday = tomek.copy(birthday = Birthday(day = 12, month = 3, year = 1984))
 
     fun <T> content(data: T): LoadState<T> = LoadState.Content(data, loadedAt)
 
@@ -176,56 +203,127 @@ class FakeAdminRepository(
 
     override suspend fun addMember(member: NewMember) = guarded("add $member", added)
 
-    override fun memberProfile(memberId: String): Flow<LoadState<MemberProfile>> = TODO()
+    /** Each member's permissions, by member id; a member not here has [MembersStates.permissions]. */
+    val permissionsStates = mutableMapOf<String, MutableStateFlow<LoadState<List<MemberPermission>>>>()
+    var ssoLinks: List<SsoLinkItem> = MembersStates.ssoLinks
+    var sessionsEnded: Int = 2
 
-    override suspend fun refreshMemberProfile(memberId: String) = TODO()
+    /** A member saved with "Save changes" or a photo, as the repository puts it in the family's list too. */
+    private fun changed(member: AdminMember) {
+        val members = (membersState.value as LoadState.Content).data
+        membersState.value = MembersStates.content(members.map { if (it.id == member.id) member else it })
+    }
+
+    private fun memberOf(memberId: String): AdminMember = (membersState.value as LoadState.Content).data.first { it.id == memberId }
+
+    override fun memberProfile(memberId: String): Flow<LoadState<MemberProfile>> =
+        membersState.map { members -> members.mapContent { list -> MemberProfile(list.first { it.id == memberId }, email = null) } }
+
+    override suspend fun refreshMemberProfile(memberId: String) {
+        calls += "refresh profile $memberId"
+    }
 
     override suspend fun changeMemberProfile(
         memberId: String,
         change: MemberProfileChange,
-    ): MemberProfile = TODO()
+    ): MemberProfile {
+        calls += "profile $memberId $change"
+        failure?.let { throw it }
+        val member = memberOf(memberId)
+        val saved =
+            member.copy(
+                displayName = change.displayName ?: member.displayName,
+                username = change.username ?: member.username,
+                colour = change.colour ?: member.colour,
+                birthday = if (change.birthday != null) change.birthday.value else member.birthday,
+            )
+        changed(saved)
+        return MemberProfile(saved, email = null)
+    }
 
     override suspend fun setMemberPhoto(
         memberId: String,
         jpeg: ByteArray,
-    ): MemberProfile = TODO()
+    ): MemberProfile {
+        calls += "photo $memberId"
+        failure?.let { throw it }
+        val saved = memberOf(memberId).copy(avatarUrl = "https://home.example/avatars/$memberId.jpg")
+        changed(saved)
+        return MemberProfile(saved, email = null)
+    }
 
-    override suspend fun removeMemberPhoto(memberId: String): MemberProfile = TODO()
+    override suspend fun removeMemberPhoto(memberId: String): MemberProfile {
+        calls += "remove photo $memberId"
+        failure?.let { throw it }
+        val saved = memberOf(memberId).copy(avatarUrl = null)
+        changed(saved)
+        return MemberProfile(saved, email = null)
+    }
 
-    override fun memberPermissions(memberId: String): Flow<LoadState<List<MemberPermission>>> = TODO()
+    private fun permissionsOf(memberId: String) =
+        permissionsStates.getOrPut(memberId) { MutableStateFlow(MembersStates.content(MembersStates.permissions)) }
+
+    override fun memberPermissions(memberId: String): Flow<LoadState<List<MemberPermission>>> = permissionsOf(memberId)
+
+    override suspend fun refreshMemberPermissions(memberId: String) {
+        calls += "refresh permissions $memberId"
+    }
 
     override suspend fun setMemberPermissions(
         memberId: String,
         changes: Map<String, ModulePermission>,
-    ): RecentSignInResult<List<MemberPermission>> = TODO()
+    ): RecentSignInResult<List<MemberPermission>> {
+        val state = permissionsOf(memberId)
+        val saved =
+            (state.value as LoadState.Content).data.map { permission ->
+                val picked = changes[permission.moduleKey] ?: return@map permission
+                permission.copy(permission = picked, overridden = picked != permission.roleDefault)
+            }
+        return guarded("permissions $memberId $changes", saved).also { result ->
+            if (result is RecentSignInResult.Done) state.value = MembersStates.content(saved)
+        }
+    }
 
-    override suspend fun issueSetupLink(memberId: String): RecentSignInResult<IssuedLink> = TODO()
+    override suspend fun issueSetupLink(memberId: String) = guarded("setup link $memberId", MembersStates.link)
 
     override suspend fun setOneTimePassword(
         memberId: String,
         password: String,
-    ): RecentSignInResult<Unit> = TODO()
+    ) = guarded("one-time password $memberId $password", Unit)
 
-    override fun memberSsoLinks(memberId: String): Flow<LoadState<List<SsoLinkItem>>> = TODO()
+    override fun memberSsoLinks(memberId: String): Flow<LoadState<List<SsoLinkItem>>> = MutableStateFlow(MembersStates.content(ssoLinks))
+
+    override suspend fun refreshMemberSsoLinks(memberId: String) {
+        calls += "refresh sso links $memberId"
+    }
 
     override suspend fun unlinkMemberSso(
         memberId: String,
         linkId: String,
-    ): RecentSignInResult<Unit> = TODO()
+    ) = guarded("unlink $memberId $linkId", Unit)
 
     override suspend fun setMemberAdmin(
         memberId: String,
         isAdmin: Boolean,
-    ): RecentSignInResult<AdminMember> = TODO()
+    ): RecentSignInResult<AdminMember> {
+        val saved = memberOf(memberId).copy(isAdmin = isAdmin)
+        return guarded("admin $memberId $isAdmin", saved).also { if (it is RecentSignInResult.Done) changed(saved) }
+    }
 
     override suspend fun setMemberDisabled(
         memberId: String,
         disabled: Boolean,
-    ): RecentSignInResult<AdminMember> = TODO()
+    ): RecentSignInResult<AdminMember> {
+        val saved = memberOf(memberId).copy(state = if (disabled) MemberState.Disabled else MemberState.Active)
+        return guarded("disabled $memberId $disabled", saved).also { if (it is RecentSignInResult.Done) changed(saved) }
+    }
 
-    override suspend fun endMemberSessions(memberId: String): RecentSignInResult<Int> = TODO()
+    override suspend fun endMemberSessions(memberId: String) = guarded("end sessions $memberId", sessionsEnded)
 
-    override suspend fun removeMember(memberId: String): RecentSignInResult<Unit> = TODO()
+    override suspend fun removeMember(memberId: String): RecentSignInResult<Unit> =
+        guarded("remove $memberId", Unit).also { result ->
+            if (result is RecentSignInResult.Done) changed(memberOf(memberId).copy(state = MemberState.Removed))
+        }
 
     override val familySettings: Flow<LoadState<FamilySettings>> = familyState
 

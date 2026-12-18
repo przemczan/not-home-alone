@@ -274,6 +274,8 @@
   <string name="accounts_member_mark_description">An admin manages every member, invites, and changes the family's settings.</string>
   <string name="accounts_member_mark_done">Made %1$s an admin.</string>
   <string name="accounts_member_mark_title">Admin rights</string>
+  <string name="accounts_member_mobile_copy_password">Copy password</string>
+  <string name="accounts_member_mobile_discard_body">Your changes on this page aren't saved yet.</string>
   <string name="accounts_member_not_found">There is no such member. They may have been removed.</string>
   <string name="accounts_member_nothing_for_self">Your own profile, password and sessions are on your account pages.</string>
   <string name="accounts_member_nothing_to_manage">There's nothing you can change for this member.</string>

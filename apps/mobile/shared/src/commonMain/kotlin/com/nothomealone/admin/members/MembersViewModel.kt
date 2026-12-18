@@ -3,7 +3,6 @@ package com.nothomealone.admin.members
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.admin.AddMemberChoices
-import com.nothomealone.admin.AdminWebPaths
 import com.nothomealone.admin.IssuedLinkShown
 import com.nothomealone.admin.addMemberChoices
 import com.nothomealone.admin.data.AdminMember
@@ -16,13 +15,13 @@ import com.nothomealone.admin.data.NewInvitation
 import com.nothomealone.admin.data.NewMember
 import com.nothomealone.admin.data.toAdminRefusal
 import com.nothomealone.admin.mayInvite
+import com.nothomealone.admin.member.MemberRemovals
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.MemberState
-import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.shell.confirm.RecentSignInResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,7 +44,7 @@ import kotlinx.coroutines.launch
  * Members (designs 14.1–14.3, 14.9–14.11 and 14.15): the family's members, and for an admin the open
  * invitations, which load again on pull to refresh and each time the screen comes back to the front, as
  * neither has live events. "Add member" opens 14.2 with what [addMemberChoices] offers the viewer; the link
- * made shows once on 14.9. A row opens the member's page on the web.
+ * made shows once on 14.9. A row opens the member's page (14.4), which says here once it removed the member.
  *
  * Each write asks for a recent sign-in first (13.6); one the member didn't confirm leaves everything as it was.
  */
@@ -54,7 +53,7 @@ class MembersViewModel(
     private val repository: AdminRepository,
     private val session: StateFlow<SessionState>,
     familyLanguage: Flow<String?>,
-    private val browserLauncher: BrowserLauncher,
+    removals: MemberRemovals,
 ) : ViewModel() {
     private val viewer: Flow<SignedInMember?> =
         session.map { (it as? SessionState.SignedIn)?.member }.distinctUntilChanged()
@@ -88,6 +87,10 @@ class MembersViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), MembersUiState())
 
+    init {
+        viewModelScope.launch { removals.removed.collect { noticeChannel.send(MembersNotice.Removed(it)) } }
+    }
+
     /** Pull to refresh, "Try again" and the screen coming back to the front: the members, and an admin's invitations. */
     suspend fun refresh() {
         repository.refreshMembers()
@@ -100,12 +103,6 @@ class MembersViewModel(
 
     fun onTabChosen(tab: MembersTab) {
         local.update { it.copy(tab = tab) }
-    }
-
-    /** A row: the member's page, on the web for now. */
-    fun onOpenMember(member: AdminMember) {
-        val origin = (session.value as? SessionState.SignedIn)?.server?.origin ?: return
-        browserLauncher.openInTab(origin + AdminWebPaths.member(member.id))
     }
 
     /** "Add member", or "Invite with a link" with [way] Invite: 14.2 opens on that way when the viewer has it. */
@@ -488,6 +485,11 @@ sealed interface MembersNotice {
     data object InvitationGone : MembersNotice
 
     data object Revoked : MembersNotice
+
+    /** "Removed {{name}} from the family.", once the member's page removed them (design 14.13). */
+    data class Removed(
+        val name: String,
+    ) : MembersNotice
 
     /** The server refused otherwise, or couldn't be reached. */
     data class Failed(

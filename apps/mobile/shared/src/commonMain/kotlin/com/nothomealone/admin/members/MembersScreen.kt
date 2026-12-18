@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 import com.nothomealone.admin.IssuedLinkSheet
+import com.nothomealone.admin.MemberRoute
 import com.nothomealone.admin.data.AdminMember
 import com.nothomealone.admin.data.Invitation
 import com.nothomealone.admin.roleName
@@ -49,6 +50,7 @@ import com.nothomealone.members.MemberState
 import com.nothomealone.platform.TextSharer
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_admin
+import com.nothomealone.resources.accounts_member_remove_done
 import com.nothomealone.resources.accounts_members_add_action
 import com.nothomealone.resources.accounts_members_confirm_cancel
 import com.nothomealone.resources.accounts_members_invitations_emailing_sent
@@ -112,7 +114,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * Members (designs 14.1–14.3, 14.9–14.11 and 14.15), pushed from Settings › Members: [MembersContent] wired to
  * [viewModel], its notices shown as snackbars. It loads again each time it comes back to the front, as from a
- * member's page on the web. Whoever may not see it gets 11.14 from the screen that pushes it.
+ * member's page. Whoever may not see it gets 11.14 from the screen that pushes it.
  */
 @Composable
 fun MembersScreen(
@@ -141,7 +143,7 @@ fun MembersScreen(
                     onRefresh = viewModel::refresh,
                     onRefreshInvitations = viewModel::refreshInvitations,
                     onTabChosen = viewModel::onTabChosen,
-                    onOpenMember = viewModel::onOpenMember,
+                    onOpenMember = { member -> navigator.push(MemberRoute(member.id, fromMembers = true)) },
                     onAddMember = viewModel::onAddMember,
                     onSendAgain = viewModel::onSendAgain,
                     onRevoke = viewModel::onRevoke,
@@ -179,6 +181,10 @@ private suspend fun noticeText(notice: MembersNotice): String =
 
         MembersNotice.Revoked -> {
             getString(Res.string.accounts_members_invitations_revoke_done)
+        }
+
+        is MembersNotice.Removed -> {
+            getString(Res.string.accounts_member_remove_done, notice.name)
         }
 
         is MembersNotice.Failed -> {

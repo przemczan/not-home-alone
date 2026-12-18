@@ -6,17 +6,18 @@ import com.nothomealone.admin.data.AdminProblemTypes
 import com.nothomealone.admin.data.InvitationEmail
 import com.nothomealone.admin.data.NewInvitation
 import com.nothomealone.admin.data.NewMember
+import com.nothomealone.admin.member.MemberRemovals
 import com.nothomealone.auth.Family
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.ServerAddress
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.shell.confirm.RecentSignInResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -36,16 +37,7 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MembersViewModelTest {
-    private val opened = mutableListOf<String>()
-    private val browser =
-        object : BrowserLauncher {
-            override fun openInTab(url: String): Boolean {
-                opened += url
-                return true
-            }
-
-            override fun openExternally(url: String) = true
-        }
+    private val removals = MemberRemovals()
 
     @BeforeTest
     fun setMain() {
@@ -71,7 +63,7 @@ class MembersViewModelTest {
         repository: FakeAdminRepository,
         viewer: SignedInMember = MembersStates.annaViewer,
     ): MembersViewModel {
-        val model = MembersViewModel(repository, session(viewer), flowOf("en"), browser)
+        val model = MembersViewModel(repository, session(viewer), flowOf("en"), removals)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }
@@ -119,13 +111,13 @@ class MembersViewModelTest {
         }
 
     @Test
-    fun aRowOpensTheMembersPageOnTheWeb() =
+    fun aMemberRemovedOnTheirPageIsSaidOnceBackOnMembers() =
         runTest {
             val model = model(FakeAdminRepository())
 
-            model.onOpenMember(MembersStates.jan)
+            removals.removed("Jan")
 
-            assertEquals(listOf("https://home.example/members/jan"), opened)
+            assertEquals(MembersNotice.Removed("Jan"), model.notices.first())
         }
 
     @Test

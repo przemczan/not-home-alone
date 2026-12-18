@@ -46,8 +46,8 @@ class KoinTest {
                     // modules' permissions.
                     CoroutineScope::class,
                     Flow::class,
-                    // ConversationViewModel's conversation id and NoteViewModel's note id, parameters from
-                    // their routes.
+                    // ConversationViewModel's conversation id, NoteViewModel's note id and MemberViewModel's
+                    // member id, parameters from their routes.
                     String::class,
                     // NotesListViewModel's place, a parameter from its route.
                     NotesPlace::class,

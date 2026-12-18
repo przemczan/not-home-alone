@@ -457,6 +457,23 @@ class ApiAdminRepositoryTest {
         }
 
     @Test
+    fun pullToRefreshLoadsAMembersPermissionsAndLinkedSignInsAgain() =
+        runTest {
+            val repository = repository()
+            val permissions = loadsOf(AdminQueries.memberPermissions("m2"))
+            val links = loadsOf(AdminQueries.memberSsoLinks("m2"))
+
+            repository.refreshMemberPermissions("m2")
+            runCurrent()
+            assertEquals(2, permissions.value)
+            assertEquals(1, links.value)
+
+            repository.refreshMemberSsoLinks("m2")
+            runCurrent()
+            assertEquals(2, links.value)
+        }
+
+    @Test
     fun eachWriteOnAMemberLoadsTheMembersAgain() =
         runTest {
             val repository = repository()

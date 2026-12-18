@@ -201,7 +201,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   and Updates; a Parent who isn't an admin gets Members only; a Child gets
   none. All of them are native screens.
   - **Members** → a member → Profile, Permissions, Sign-in, Access; Add
-    member and Invitations.
+    member and Invitations. A `/members/<id>` link opens the member's page
+    too. On Sign-in, once a one-time password is set, its sheet shows the
+    password this once with "Copy password", so it can be handed over.
   - **More settings on the web** opens the server's Settings in a Custom
     Tab for Files, Email, Sign-in providers and the Audit log.
   - **Writes that still hand off to the web**, each marked by an arrow out

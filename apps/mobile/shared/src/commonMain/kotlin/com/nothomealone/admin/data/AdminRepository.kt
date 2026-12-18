@@ -60,6 +60,8 @@ interface AdminRepository {
     /** What the member may do in each module that is on (design 14.5). */
     fun memberPermissions(memberId: String): Flow<LoadState<List<MemberPermission>>>
 
+    suspend fun refreshMemberPermissions(memberId: String)
+
     /** Saves [changes], the new permission of each module changed, by its key, all at once. */
     suspend fun setMemberPermissions(
         memberId: String,
@@ -77,6 +79,8 @@ interface AdminRepository {
 
     /** The member's linked sign-ins (design 14.12). */
     fun memberSsoLinks(memberId: String): Flow<LoadState<List<SsoLinkItem>>>
+
+    suspend fun refreshMemberSsoLinks(memberId: String)
 
     suspend fun unlinkMemberSso(
         memberId: String,
