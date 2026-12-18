@@ -58,8 +58,8 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // Literals, as F-Droid reads them; `pnpm mobile:bump <version>` writes both
         // (docs/mobile-app/decisions/0024-app-releases.md).
-        versionCode = 100
-        versionName = "0.1.0"
+        versionCode = 200
+        versionName = "0.2.0"
 
         manifestPlaceholders["appSignInScheme"] = appSignInScheme
         buildConfigField("String", "APP_SIGN_IN_REDIRECT_URI", "\"$appSignInRedirectUri\"")
