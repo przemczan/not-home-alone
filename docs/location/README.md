@@ -15,6 +15,7 @@ None yet.
 - [research/other-apps-features.md](research/other-apps-features.md): what ten family-location and self-hosted tracking apps offer, compared, and which features are worth having.
 - [research/location-apps-hosted.md](research/location-apps-hosted.md): notes with sources on Life360, Google Family Link and Find Hub, Apple Find My, FamilyWall, familyhub.pl and Glympse.
 - [research/location-apps-self-hosted.md](research/location-apps-self-hosted.md): notes with sources on OwnTracks, Traccar and Nextcloud PhoneTrack.
+- [research/sharing-and-consent.md](research/sharing-and-consent.md): who shares with whom in Family Link, Apple, Life360, FamilyWall and Snapchat, how they treat teens, the GDPR Art. 8 and Polish legal frame in summary, and four sharing options mapped onto Parent and Child.
 
 ## Links
 
