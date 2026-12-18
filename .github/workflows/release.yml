@@ -566,7 +566,8 @@ jobs:
         if: needs.versions.outputs.mobile_bumped == 'true'
         run: |
           build_tools=$(sed -n 's/^android-buildTools = "\(.*\)"$/\1/p' apps/mobile/gradle/libs.versions.toml)
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;$build_tools" > /dev/null
+          # Not a pipe: under pipefail, yes dying of a broken pipe would fail the step.
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;$build_tools" < <(yes) > /dev/null
           echo "$ANDROID_HOME/build-tools/$build_tools" >> "$GITHUB_PATH"
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends apksigcopier
