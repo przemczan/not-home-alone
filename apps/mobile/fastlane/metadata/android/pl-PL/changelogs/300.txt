@@ -1,0 +1,2 @@
+Nowości:
+• Shrink the release build with R8 and give Play the native debug symbols
