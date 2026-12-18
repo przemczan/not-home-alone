@@ -98,6 +98,9 @@ android {
         create("play") {
             dimension = "store"
             buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", "\"$googleServerClientId\"")
+            // The symbol tables of the native libraries go into the bundle, which Play reads to make native
+            // crashes legible; the F-Droid APK has no such files, so it stays as it was.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         }
         create("fdroid") { dimension = "store" }
     }
@@ -108,6 +111,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
             // Nothing of the checkout's git state in the APK, so a rebuild from the tag is identical
             // (F-Droid's reproducible builds, docs/mobile-app/decisions/0011).
