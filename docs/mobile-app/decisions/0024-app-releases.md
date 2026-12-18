@@ -92,7 +92,7 @@ key any more.
   `SHA256SUMS` and signs it with the server releases' ed25519 scheme and keys.
   The keystore is decoded into the runner's temporary folder and deleted when
   the step ends.
-- **Play:** the workflow puts the bundle on the internal track.
+- **Play:** Publish to Play, run by hand, puts the signed bundle on a track; the release workflow sends nothing to Play.
   `.github/workflows/mobile-publish-play.yml` moves a release to another track
   by hand; production only ever gets a draft, published in Play Console.
 - **The offline backup:** the keystore and its passwords are kept offline in

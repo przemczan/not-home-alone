@@ -185,8 +185,9 @@ release started from any other branch stops at once. The jobs:
    app, and the release's own `web-<w>_mobile-<m>`. It attaches every file to
    a draft, makes the image tags from the signed digest for a bumped server,
    and then makes the release public and GitHub's latest.
-7. For a bumped app, the `play` job uploads its bundle to Play's internal
-   track.
+
+   Release sends nothing to Play: run Publish to Play by hand
+   ([releasing the Android app](../mobile-app/releasing.md#5-release-you)).
 
 The release commit is a child of `main`'s HEAD with the app's new
 `versionName` and `versionCode` and its store changelogs. It is pushed only
@@ -279,9 +280,6 @@ step.
   `git push origin :refs/tags/web-<w>_mobile-<m> :refs/tags/v<w> :refs/tags/mobile-v<m>`
   when both apps were bumped.
   The next run makes the versions again.
-- **`play` fails:** the release is public already. Re-run the job alone, or
-  run Publish to Play by hand
-  ([releasing the Android app](../mobile-app/releasing.md#promoting-a-release)).
 
 ## Checking a release by hand
 

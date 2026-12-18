@@ -24,6 +24,11 @@ on:
         required: true
         type: choice
         options: [live, draft]
+      listing:
+        description: "Also update the store listing's texts and images from the app's tag"
+        required: true
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -83,6 +88,8 @@ jobs:
           VERSION: ${{ steps.release.outputs.version }}
           TRACK: ${{ inputs.track }}
           MODE: ${{ inputs.mode }}
+          LISTING: ${{ inputs.listing }}
         run: |
-          node tools/mobile-release/src/publish-play.ts --release "mobile-v$VERSION" \
-            --aab "dist/release/nothomealone-$VERSION.aab" --track "$TRACK" --mode "$MODE"
+          args=(--release "mobile-v$VERSION" --aab "dist/release/nothomealone-$VERSION.aab" --track "$TRACK" --mode "$MODE")
+          if [[ "$LISTING" == "true" ]]; then args+=(--listing); fi
+          node tools/mobile-release/src/publish-play.ts "${args[@]}"

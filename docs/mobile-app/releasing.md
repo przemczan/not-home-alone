@@ -240,16 +240,17 @@ deployments › release-signing › Approve**. Then:
   its own build, and writes and signs the one `SHA256SUMS` of the release;
 - **publish** pushes `mobile-v<version>` on the release commit and the
   release's own tag, and makes the GitHub Release;
-- **play** uploads the bundle to Play's internal track, live, with the store
-  listing's texts and images, from the release commit.
 
-If **publish** or **play** fails, use **Re-run failed jobs** on that run; a
+Release never sends anything to Play: that is Publish to Play, by hand, below.
+
+If **publish** fails, use **Re-run failed jobs** on that run; a
 new run would find the tags already pushed
 ([when a job fails](../installation/release-signing.md#when-a-job-fails)).
 
-### 6. Check the internal track (you)
+### 6. Send it to Play and check the internal track (you)
 
-Install the release from the internal testing track on a phone, sign in to a
+Run Publish to Play (below) with track `internal`, mode `live` and **listing** ticked,
+then install the release from the internal testing track on a phone, sign in to a
 server and look over the main screens. The sign-in return
 ([0023](decisions/0023-sign-in-link-on-the-apps-own-scheme.md)) and Google
 Sign-In are checked only on a real phone.
@@ -265,7 +266,9 @@ Sign-In are checked only on a real phone.
 - **track:** `internal`, `alpha` (closed testing), `beta` (open testing) or
   `production`;
 - **mode:** `live` sends it to the track's testers at once, `draft` leaves it
-  for you in Play Console.
+  for you in Play Console;
+- **listing:** also updates the store listing's texts and images from the app's
+  tag; leave it unticked when only the track changes, as when promoting.
 
 It never builds: it downloads the whole GitHub Release and verifies it
 against its signed `SHA256SUMS`, and a version code Play already has is
@@ -298,7 +301,7 @@ Release still builds the F-Droid APK twice and checks it is reproducible.
 | `RELEASE_SIGNING_KEY_PREVIOUS` | `release-signing` environment       | The previous ed25519 key, only during a rotation         |
 | `PLAY_SERVICE_ACCOUNT_JSON`    | Repository secret                   | The Play service account's JSON key                      |
 
-Release's `play` job and Publish to Play read `PLAY_SERVICE_ACCOUNT_JSON`;
+Publish to Play reads `PLAY_SERVICE_ACCOUNT_JSON`;
 only the `sign` job reads the `release-signing` secrets.
 
 Gradle reads `MOBILE_KEYSTORE_FILE`, `MOBILE_STORE_PASSWORD`,
