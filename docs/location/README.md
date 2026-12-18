@@ -17,6 +17,7 @@ None yet.
 - [research/location-apps-self-hosted.md](research/location-apps-self-hosted.md): notes with sources on OwnTracks, Traccar and Nextcloud PhoneTrack.
 - [research/sharing-and-consent.md](research/sharing-and-consent.md): who shares with whom in Family Link, Apple, Life360, FamilyWall and Snapchat, how they treat teens, the GDPR Art. 8 and Polish legal frame in summary, and four sharing options mapped onto Parent and Child.
 - [research/android-background-location.md](research/android-background-location.md): how the Android app shares location in the background in the `play` and `fdroid` builds: permissions and Android 17, Google Play's background location policy, the fused provider against `LocationManager`, places without Play services, Doze, Battery Saver and phone makers' battery savers, update intervals, how OwnTracks and Traccar Client do it, offline sending and "locate now" by push, with a recommended approach.
+- [research/maps-and-geocoding.md](research/maps-and-geocoding.md): how the web app and the Android app show a map and name places without sending family locations to a third party: what a tile request gives away, OpenStreetMap's tile and Nominatim policies, MapTiler, Stadia, Thunderforest and OpenFreeMap, self-hosted Protomaps PMTiles with measured region sizes and how they fit the server and backups, MapLibre GL JS against Leaflet, MapLibre Compose against osmdroid, reverse geocoding options, licences and attribution, with a recommended approach.
 
 ## Links
 
