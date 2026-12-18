@@ -36,8 +36,10 @@ What is known so far, before the research Tasks:
   ([comparison](../product/research/other-apps-comparison.md#feature-by-app)).
   It needs a native app with background location and carries a privacy
   weight ([candidates](../product/research/other-apps-comparison.md#possible-new-modules)).
-  Dedicated family-location apps were not compared yet; that is the
-  [features research](/tasks/c4bb14e3-55de-448d-a9ab-f3a4737e01e3).
+- **Dedicated family-location apps** (Life360, Google, Apple and others)
+  and self-hosted trackers are compared in
+  [other-apps-features.md](research/other-apps-features.md), with what is
+  worth having in NotHomeAlone.
 
 ## The module
 

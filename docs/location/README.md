@@ -12,7 +12,9 @@ None yet.
 
 ## Research
 
-None yet.
+- [research/other-apps-features.md](research/other-apps-features.md): what ten family-location and self-hosted tracking apps offer, compared, and which features are worth having.
+- [research/location-apps-hosted.md](research/location-apps-hosted.md): notes with sources on Life360, Google Family Link and Find Hub, Apple Find My, FamilyWall, familyhub.pl and Glympse.
+- [research/location-apps-self-hosted.md](research/location-apps-self-hosted.md): notes with sources on OwnTracks, Traccar and Nextcloud PhoneTrack.
 
 ## Links
 
