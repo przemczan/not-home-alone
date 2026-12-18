@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatVersion,
   parseVersion,
+  raiseVersion,
   tagOf,
   VersionError,
   versionCodeOf,
@@ -54,5 +55,20 @@ describe("tags", () => {
     expect(versionOfTag("mobile-v1.2.3")).toEqual({ major: 1, minor: 2, patch: 3 });
     expect(versionOfTag("v1.2.3")).toBeNull();
     expect(versionOfTag("mobile-v1.2")).toBeNull();
+  });
+});
+
+describe("raiseVersion", () => {
+  const version = { major: 1, minor: 2, patch: 3 };
+
+  it("moves the part the release type names and zeroes the ones after it", () => {
+    expect(raiseVersion(version, "major")).toEqual({ major: 2, minor: 0, patch: 0 });
+    expect(raiseVersion(version, "minor")).toEqual({ major: 1, minor: 3, patch: 0 });
+    expect(raiseVersion(version, "patch")).toEqual({ major: 1, minor: 2, patch: 4 });
+  });
+
+  it("refuses a minor or patch of 100, which the version code can't hold", () => {
+    expect(() => raiseVersion({ major: 1, minor: 99, patch: 0 }, "minor")).toThrow(VersionError);
+    expect(() => raiseVersion({ major: 1, minor: 0, patch: 99 }, "patch")).toThrow(VersionError);
   });
 });

@@ -1,5 +1,6 @@
 // Starts an app release (docs/mobile-app/releasing.md): writes the version into build.gradle.kts and
-// drafts the store changelogs of its version code, for a pull request that reviews them.
+// drafts the store changelogs of its version code, for a pull request that reviews them. Prepare mobile
+// release runs it with the version semantic-release works out (scripts/release/mobile-version.ts).
 //
 //   pnpm mobile:bump <version>
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -82,8 +83,7 @@ async function main(): Promise<number> {
   const written = await bumpVersion({ root, version, subjects: readCommitSubjects(root) });
   process.stdout.write(
     `Wrote:\n${written.map((path) => `  ${path}\n`).join("")}` +
-      `Edit the changelogs, then open a pull request; once merged, run the Mobile release ` +
-      `workflow with version ${version}\n`,
+      "Edit the changelogs, then open a pull request; once merged, run the Mobile release workflow\n",
   );
   return 0;
 }

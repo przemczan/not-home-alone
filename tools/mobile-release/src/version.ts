@@ -43,6 +43,20 @@ export function tagOf(version: AppVersion): string {
   return `${TAG_PREFIX}${formatVersion(version)}`;
 }
 
+/** How far a release moves the version, as Conventional Commits call for it. */
+export type ReleaseType = "major" | "minor" | "patch";
+
+/** The version a release of the type makes from this one; minor and patch still stay below 100. */
+export function raiseVersion(version: AppVersion, type: ReleaseType): AppVersion {
+  const next =
+    type === "major"
+      ? { major: version.major + 1, minor: 0, patch: 0 }
+      : type === "minor"
+        ? { major: version.major, minor: version.minor + 1, patch: 0 }
+        : { major: version.major, minor: version.minor, patch: version.patch + 1 };
+  return parseVersion(formatVersion(next));
+}
+
 /** The version a `mobile-v1.2.3` tag names, or null for any other tag. */
 export function versionOfTag(tag: string): AppVersion | null {
   if (!tag.startsWith(TAG_PREFIX)) return null;

@@ -9,6 +9,7 @@ import {
 } from "./workflow-text.ts";
 
 const release = await readWorkflow("mobile-release.yml");
+const prepare = await readWorkflow("mobile-prepare-release.yml");
 const promote = await readWorkflow("mobile-publish-play.yml");
 
 const job = (name: string): string => jobOf(release, name);
@@ -22,21 +23,25 @@ function secretLines(workflow: string, secret: string): string[] {
 }
 
 describe("the mobile release workflow", () => {
-  it("runs only by hand, with a version and a dry run that is on by default", () => {
-    expect(release).toMatch(/^on:\n {2}workflow_dispatch:\n {4}inputs:\n {6}version:\n/m);
+  it("runs only by hand, with a dry run that is on by default and no version to type", () => {
+    expect(release).toMatch(/^on:\n {2}workflow_dispatch:\n {4}inputs:\n {6}dry_run:\n/m);
+    expect(release).not.toMatch(/^ {6}version:$/m);
     expect(release).toMatch(/^ {6}dry_run:\n(?: {8}.+\n)*? {8}default: true$/m);
     expect(release).not.toMatch(/^ {2}(push|pull_request|pull_request_target|schedule):/m);
   });
 
-  it("checks main's HEAD for the version's literals and a free tag before anything else", () => {
+  it("checks main's HEAD for semantic-release's version, its literals and a free tag first", () => {
     const check = job("check");
+    const version = check.indexOf("run: node scripts/release/mobile-version.ts check");
 
     expect(check).toMatch(/^ {10}ref: main$/m);
     expect(check).toContain("fetch-depth: 0");
-    expect(check).toContain(
-      'run: node tools/mobile-release/src/release-check.ts --version "$VERSION"',
-    );
-    expect(check.indexOf("release-check.ts")).toBeLessThan(check.indexOf("pnpm install"));
+    expect(version).toBeGreaterThan(check.indexOf("pnpm install"));
+    expect(check).toContain("VERSION: ${{ steps.version.outputs.version }}");
+    expect(
+      check.indexOf('run: node tools/mobile-release/src/release-check.ts --version "$VERSION"'),
+    ).toBeGreaterThan(version);
+    expect(check.indexOf("release-check.ts")).toBeLessThan(check.indexOf("check-api-versions.ts"));
     for (const name of ["build", "rebuild"]) {
       expect(job(name), name).toMatch(/^ {4}needs: check$/m);
       expect(job(name), name).toMatch(/^ {10}ref: \$\{\{ needs\.check\.outputs\.commit \}\}$/m);
@@ -51,7 +56,9 @@ describe("the mobile release workflow", () => {
     const check = job("check");
 
     expect(check).toContain("run: pnpm mobile:check\n");
-    expect(check).toContain("run: pnpm exec vitest run --project mobile-release\n");
+    expect(check).toContain(
+      "run: pnpm exec vitest run --project mobile-release --project scripts tools/mobile-release scripts/release/mobile-\n",
+    );
     expect(check).toContain("tools/mobile-release/src/check-api-versions.ts");
     expect(check).toContain("--api-versions");
   });
@@ -150,9 +157,10 @@ describe("the mobile release workflow", () => {
     expect(job("play")).toContain("--track internal --mode live --listing");
   });
 
-  it("reads contents only, but where it tags and publishes the release", () => {
+  it("reads contents only, but where semantic-release checks it could push and where it publishes", () => {
     expect(release).toMatch(/^permissions:\n {2}contents: read\n/m);
-    expect(release.match(/contents: write/g)).toHaveLength(1);
+    expect(release.match(/contents: write/g)).toHaveLength(2);
+    expect(job("check")).toMatch(/^ {4}permissions:\n {6}contents: write\n/m);
     expect(job("publish")).toMatch(/^ {4}permissions:\n {6}contents: write\n/m);
   });
 
@@ -163,13 +171,8 @@ describe("the mobile release workflow", () => {
     for (const line of uses) expect(line).toMatch(PINNED_ACTION);
   });
 
-  it("checks, signs and publishes with scripts that import Node's modules only", async () => {
-    const check = job("check");
-    const beforeInstall = check.slice(0, check.indexOf("pnpm install"));
-    const scripts = [
-      ...nodeScripts(beforeInstall),
-      ...["sign", "publish", "play"].flatMap((name) => nodeScripts(job(name))),
-    ];
+  it("signs and publishes with scripts that import Node's modules only", async () => {
+    const scripts = ["sign", "publish", "play"].flatMap((name) => nodeScripts(job(name)));
 
     for (const name of ["sign", "publish", "play"]) expect(job(name), name).not.toContain("pnpm");
     expect(scripts.length).toBeGreaterThan(0);
@@ -205,5 +208,53 @@ describe("the mobile publish to Play workflow", () => {
 
   it("pins every action to a commit", () => {
     for (const line of actionLines(promote)) expect(line).toMatch(PINNED_ACTION);
+  });
+});
+
+describe("the prepare mobile release workflow", () => {
+  const bump = jobOf(prepare, "bump");
+
+  it("runs only by hand, from main", () => {
+    expect(prepare).toMatch(/^on:\n {2}workflow_dispatch:\n\n/m);
+    expect(prepare).not.toMatch(/^ {2}(push|pull_request|pull_request_target|schedule):/m);
+    expect(bump).toContain("if: ${{ github.ref != 'refs/heads/main' }}");
+    expect(bump).toMatch(/^ {10}ref: main$/m);
+    expect(bump).toContain("fetch-depth: 0");
+  });
+
+  it("bumps to the version semantic-release works out, and only when there is one", () => {
+    const version = bump.indexOf("run: node scripts/release/mobile-version.ts next");
+
+    expect(version).toBeGreaterThan(bump.indexOf("pnpm install --frozen-lockfile"));
+    expect(bump.indexOf('run: pnpm mobile:bump "$VERSION"')).toBeGreaterThan(version);
+    expect(bump.match(/if: steps\.version\.outputs\.version != ''/g)).toHaveLength(2);
+  });
+
+  it("opens a pull request from its own branch as a chore, never pushing to main", () => {
+    expect(bump).toContain('branch="mobile-release/$VERSION"');
+    expect(bump).toContain('title="chore(mobile): release $VERSION"');
+    expect(bump).toContain('git push origin "$branch"');
+    expect(bump).toContain('gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch"');
+    expect(prepare).not.toMatch(/git push(?! origin "\$branch")|git tag/);
+  });
+
+  it("opens it with MOBILE_RELEASE_PR_TOKEN when set, and says when the checks need starting", () => {
+    expect(secretLines(prepare, "MOBILE_RELEASE_PR_TOKEN")).toEqual([
+      "GH_TOKEN: ${{ secrets.MOBILE_RELEASE_PR_TOKEN || github.token }}",
+      "HAS_PR_TOKEN: ${{ secrets.MOBILE_RELEASE_PR_TOKEN != '' }}",
+    ]);
+    expect(bump).toContain("::notice::MOBILE_RELEASE_PR_TOKEN isn't set");
+  });
+
+  it("writes contents and pull requests in its one job only", () => {
+    expect(prepare).toMatch(/^permissions:\n {2}contents: read\n/m);
+    expect(bump).toMatch(/^ {4}permissions:\n {6}contents: write\n {6}pull-requests: write\n/m);
+  });
+
+  it("pins every action to a commit", () => {
+    const uses = actionLines(prepare);
+
+    expect(uses.length).toBeGreaterThan(0);
+    for (const line of uses) expect(line).toMatch(PINNED_ACTION);
   });
 });
