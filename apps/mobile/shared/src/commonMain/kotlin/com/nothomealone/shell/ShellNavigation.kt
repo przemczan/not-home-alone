@@ -64,6 +64,14 @@ internal class ShellNavigation(
         stack.mapNotNullTo(mutableSetOf()) { moduleOfDestination[it.destination.id] }
 
     /**
+     * Whether [screen] is a tab's root, which the bottom bar shows under: Today or the root of a module with a
+     * tab. A module with no tab, such as Rewards, is always pushed over a tab, so its root isn't one.
+     */
+    fun isTabRoot(screen: NavBackStackEntry): Boolean =
+        screen.destination.hasRoute<TodayRoute>() ||
+            modules.any { it.tab != null && screen.destination.hasRoute(it.rootRoute::class) }
+
+    /**
      * Shows the tab whose root is [root] with its back stack as it was left; on the tab shown, pops to its
      * root, as tapping the active tab does.
      */

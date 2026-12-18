@@ -17,6 +17,16 @@ class OpenSourceLibrariesTest {
         )
     }
 
+    @Test
+    fun artifactsUnderOneNameListOnceWithEveryLicence() {
+        val libraries = openSourceLibrariesOf(SAME_NAME_JSON)
+
+        assertEquals(
+            listOf(OpenSourceLibrary("Koin", listOf("Apache License 2.0", "MIT License"), "https://spdx.org/licenses/Apache-2.0.html")),
+            libraries,
+        )
+    }
+
     private companion object {
         /** Two libraries as the AboutLibraries plugin writes them, the second without a licence or a website. */
         const val JSON =
@@ -31,6 +41,19 @@ class OpenSourceLibrariesTest {
             ],
             "licenses":{"Apache-2.0":{"name":"Apache License 2.0","url":"https://spdx.org/licenses/Apache-2.0.html",
               "spdxId":"Apache-2.0","hash":"Apache-2.0"}}}
+            """
+
+        /** One library in three artifacts under one name, one of them with a second licence. */
+        const val SAME_NAME_JSON =
+            """
+            {"libraries":[
+              {"uniqueId":"io.insert-koin:koin-core","artifactVersion":"4.1.0","name":"Koin","licenses":["Apache-2.0"]},
+              {"uniqueId":"io.insert-koin:koin-android","artifactVersion":"4.1.0","name":"Koin","licenses":["Apache-2.0"]},
+              {"uniqueId":"io.insert-koin:koin-compose","artifactVersion":"4.1.0","name":"Koin","licenses":["Apache-2.0","MIT"]}
+            ],
+            "licenses":{"Apache-2.0":{"name":"Apache License 2.0","url":"https://spdx.org/licenses/Apache-2.0.html",
+              "spdxId":"Apache-2.0","hash":"Apache-2.0"},
+              "MIT":{"name":"MIT License","url":"https://spdx.org/licenses/MIT.html","spdxId":"MIT","hash":"MIT"}}}
             """
     }
 }

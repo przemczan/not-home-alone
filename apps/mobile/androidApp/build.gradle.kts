@@ -231,3 +231,10 @@ tasks.withType<org.jmailen.gradle.kotlinter.tasks.ConfigurableKtLintTask>().conf
     val buildDirectory = layout.buildDirectory.get().asFile
     exclude { it.file.startsWith(buildDirectory) }
 }
+
+aboutLibraries {
+    library {
+        // A BOM only pins the versions of other libraries and ships no code of its own.
+        exclusionPatterns.add(Regex(".*-bom").toPattern())
+    }
+}

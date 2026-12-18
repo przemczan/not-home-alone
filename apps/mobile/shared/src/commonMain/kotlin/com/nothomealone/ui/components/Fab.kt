@@ -67,7 +67,7 @@ fun Fab(
 }
 
 /**
- * A [Fab] with its [text] after the icon (the design's `.fab` with a label, as Chat's New conversation):
+ * A [Fab] with its [text] after the icon (the design's `.fab` with a label, as Tasks' New task):
  * 56 dp high, as wide as its text, the same ink, corners and shadow. Screen readers read the text.
  */
 @Composable

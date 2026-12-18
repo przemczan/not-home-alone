@@ -21,16 +21,23 @@ internal class ScreenTransitions(
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition,
 )
 
+/**
+ * [ScreenTransitions] that cut, with no fade, between two screens [cutsBetween] names: those whose
+ * space changes under them, such as the bottom bar going, where both screens would jump while they fade.
+ */
 @Composable
-internal fun rememberScreenTransitions(): ScreenTransitions {
+internal fun rememberScreenTransitions(
+    cutsBetween: (from: NavBackStackEntry, to: NavBackStackEntry) -> Boolean = { _, _ -> false },
+): ScreenTransitions {
     val reducedMotion = NhaTheme.reducedMotion
-    return remember(reducedMotion) {
+    return remember(reducedMotion, cutsBetween) {
         if (reducedMotion) {
             ScreenTransitions(enter = { EnterTransition.None }, exit = { ExitTransition.None })
         } else {
+            val fade = tween<Float>(NhaScreenMotion.durationScreen)
             ScreenTransitions(
-                enter = { fadeIn(animationSpec = tween(NhaScreenMotion.durationScreen)) },
-                exit = { fadeOut(animationSpec = tween(NhaScreenMotion.durationScreen)) },
+                enter = { if (cutsBetween(initialState, targetState)) EnterTransition.None else fadeIn(animationSpec = fade) },
+                exit = { if (cutsBetween(initialState, targetState)) ExitTransition.None else fadeOut(animationSpec = fade) },
             )
         }
     }

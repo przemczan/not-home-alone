@@ -183,8 +183,19 @@ class NotesScreenTest {
 
             waitFor(hasTestTag("notes-empty"))
             onNode(hasText("There are no notes to see yet."), useUnmergedTree = true).assertExists()
-            onNode(hasTestTag("notes-empty-new-note")).assertDoesNotExist()
             onNode(hasTestTag("notes-fab")).assertDoesNotExist()
+        }
+
+    @Test
+    fun withNoNotesEditOffersNewNoteAsTheFloatingButton() =
+        runComposeUiTest {
+            showNotes(notes = emptyList())
+
+            waitFor(hasTestTag("notes-empty"))
+            onNode(hasTestTag("notes-fab")).performClick()
+            waitForIdle()
+
+            assertEquals(listOf("new note"), events)
         }
 
     @Test

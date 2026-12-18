@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
@@ -48,7 +49,7 @@ class ConversationsScreenshotTest {
                 },
             "7.1-new-conversation" to
                 Scene(ChatStates.listState()) {
-                    onNode(hasText("New conversation") and hasRole(Role.Button)).performClick()
+                    onNode(hasContentDescription("New conversation") and hasRole(Role.Button)).performClick()
                     waitFor(hasText("New conversation") and isHeading())
                 },
         )

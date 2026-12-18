@@ -47,7 +47,7 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.TabRootTopBar
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.ExtendedFab
+import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.PullToRefresh
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
@@ -152,9 +152,9 @@ internal fun ConversationsContent(
                     }
                 }
                 if (uiState.mayStart) {
-                    ExtendedFab(
+                    Fab(
                         icon = Res.drawable.ic_plus,
-                        text = stringResource(Res.string.chat_list_new_conversation),
+                        contentDescription = stringResource(Res.string.chat_list_new_conversation),
                         onClick = newConversation::open,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(NhaSpacing.space4),
                     )

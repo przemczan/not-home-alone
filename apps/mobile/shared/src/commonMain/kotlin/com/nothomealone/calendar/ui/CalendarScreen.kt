@@ -70,7 +70,7 @@ import com.nothomealone.ui.components.BottomSheetState
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Dot
-import com.nothomealone.ui.components.ExtendedFab
+import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.MenuItem
 import com.nothomealone.ui.components.OverflowMenu
@@ -234,9 +234,9 @@ internal fun CalendarContent(
             }
         }
         if (mayEdit) {
-            ExtendedFab(
+            Fab(
                 icon = Res.drawable.ic_plus,
-                text = stringResource(Res.string.calendar_toolbar_new_event),
+                contentDescription = stringResource(Res.string.calendar_toolbar_new_event),
                 onClick = { actions.onNewEvent(newEventStartOn(uiState.date, uiState.today, now, familyZone)) },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(NhaSpacing.space4).testTag("calendar-fab"),
             )

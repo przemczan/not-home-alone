@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -33,7 +34,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class ConversationsScreenTest {
     private val events = mutableListOf<String>()
-    private val newConversation = hasText("New conversation") and hasRole(Role.Button)
+    private val newConversation = hasContentDescription("New conversation") and hasRole(Role.Button)
 
     private fun ComposeUiTest.showList(uiState: ConversationsUiState = ChatStates.listState()) {
         setContent {

@@ -146,7 +146,12 @@ internal fun SignedInShell(
         )
     CompositionLocalProvider(LocalShellChrome provides chrome) {
         Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-            val transitions = rememberScreenTransitions()
+            // The bottom bar shows only under a tab's root, so moving to or from one cuts rather than fades.
+            val barChangesBetween =
+                remember(navigation) {
+                    { from: NavBackStackEntry, to: NavBackStackEntry -> navigation.isTabRoot(from) != navigation.isTabRoot(to) }
+                }
+            val transitions = rememberScreenTransitions(cutsBetween = barChangesBetween)
             NavHost(
                 navController = navController,
                 graph = graph,

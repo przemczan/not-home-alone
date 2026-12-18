@@ -101,7 +101,9 @@ internal fun MessageList(
     jump: MessageJumpState,
     actions: MessageRowActions,
 ) {
-    val listState = rememberLazyListState()
+    // At the newest from the first frame, so a cached copy shown before "New messages" is placed never
+    // draws from the top and then jumps down.
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = lastIndex(model))
     val tops = remember { mutableMapOf<String, Float>() }
     ListPositioning(listState, model, people.viewerId, actions.onLoadOlder)
     JumpToMessage(listState, model, jump, actions.onLoadOlder)

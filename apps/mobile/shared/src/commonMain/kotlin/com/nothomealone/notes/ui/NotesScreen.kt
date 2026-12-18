@@ -32,7 +32,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
-import com.nothomealone.data.cache.LoadState
 import com.nothomealone.notes.NewNoteRoute
 import com.nothomealone.notes.NoFolderRoute
 import com.nothomealone.notes.NoteFolderRoute
@@ -81,7 +80,6 @@ import com.nothomealone.states.OfflineGuard
 import com.nothomealone.states.ScreenState
 import com.nothomealone.states.offlineDisabled
 import com.nothomealone.states.rememberOfflineGuard
-import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.ExtendedFab
 import com.nothomealone.ui.components.IconButton
@@ -182,7 +180,6 @@ internal fun NotesContent(
     val query = rememberTextFieldState()
     val canEdit = uiState.permissions.canEdit
     val openNewFolder = { guard.guard { scope.launch { newFolderSheet.show() } } }
-    val noNotes = (uiState.notes as? LoadState.Content)?.data?.isEmpty() == true
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
             TabRootTopBar(
@@ -222,7 +219,6 @@ internal fun NotesContent(
                                 folders = uiState.loadedFolders,
                                 canEdit = canEdit,
                                 offline = offline,
-                                onNewNote = { guard.guard(actions.onNewNote) },
                                 onOpenPlace = actions.onOpenPlace,
                                 onNewFolder = openNewFolder,
                             )
@@ -262,7 +258,7 @@ internal fun NotesContent(
                         }
                     }
                 }
-                if (canEdit && !noNotes) {
+                if (canEdit) {
                     ExtendedFab(
                         icon = Res.drawable.ic_plus,
                         text = stringResource(Res.string.notes_list_new_note),
@@ -384,16 +380,15 @@ private fun NoMatches() {
 }
 
 /**
- * Design 11.5: no notes yet, with New note in the middle for a member with edit and no button for one who
- * may only view. The folder strip stays above it, as the web's folder tabs do, so the Archive and New folder
- * stay in reach when every note is archived.
+ * Design 11.5: no notes yet. New note stays the screen's floating button, as on Tasks. The folder strip
+ * stays above it, as the web's folder tabs do, so the Archive and New folder stay in reach when every note
+ * is archived.
  */
 @Composable
 private fun NoNotes(
     folders: List<NoteFolder>,
     canEdit: Boolean,
     offline: Boolean,
-    onNewNote: () -> Unit,
     onOpenPlace: (NotesPlace) -> Unit,
     onNewFolder: () -> Unit,
 ) {
@@ -405,19 +400,6 @@ private fun NoNotes(
             title = stringResource(Res.string.notes_list_empty_title),
             text = stringResource(if (canEdit) Res.string.notes_list_empty else Res.string.notes_list_empty_view_only),
             modifier = Modifier.fillMaxWidth().testTag("notes-empty"),
-            action =
-                if (canEdit) {
-                    {
-                        Button(
-                            text = stringResource(Res.string.notes_list_new_note),
-                            onClick = onNewNote,
-                            leadingIcon = Res.drawable.ic_plus,
-                            modifier = Modifier.testTag("notes-empty-new-note").offlineDisabled(offline),
-                        )
-                    }
-                } else {
-                    null
-                },
         )
     }
 }

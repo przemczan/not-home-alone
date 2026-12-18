@@ -19,17 +19,25 @@ fun interface OpenSourceLibraries {
     suspend fun libraries(): List<OpenSourceLibrary>
 }
 
-/** The libraries in the plugin's `aboutlibraries.json`, by name. */
+/**
+ * The libraries in the plugin's `aboutlibraries.json`, by name, one row for each name: a library split into
+ * several artifacts under one name, such as Koin, or published twice, such as JetBrains' Compose for Android
+ * over AndroidX's, lists once with every licence of its artifacts.
+ */
 fun openSourceLibrariesOf(json: String): List<OpenSourceLibrary> =
     Libs
         .Builder()
         .withJson(json)
         .build()
         .libraries
-        .map { library ->
+        .groupBy { it.name }
+        .map { (name, artifacts) ->
+            val licences = artifacts.flatMap { it.licenses }.distinct()
             OpenSourceLibrary(
-                name = library.name,
-                licences = library.licenses.map { it.name },
-                url = library.licenses.firstNotNullOfOrNull { it.url } ?: library.website ?: library.scm?.url,
+                name = name,
+                licences = licences.map { it.name },
+                url =
+                    licences.firstNotNullOfOrNull { it.url }
+                        ?: artifacts.firstNotNullOfOrNull { it.website ?: it.scm?.url },
             )
         }

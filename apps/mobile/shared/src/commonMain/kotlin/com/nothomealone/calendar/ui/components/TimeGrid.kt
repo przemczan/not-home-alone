@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -33,7 +34,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -60,9 +63,6 @@ import org.jetbrains.compose.resources.stringResource
 
 /** An hour's height on the grid. */
 private val HOUR_HEIGHT = 48.dp
-
-/** The hours' column on the left. */
-private val GUTTER = 48.dp
 
 /** Room above midnight, so its label isn't cut. */
 private val GRID_TOP = 10.dp
@@ -94,26 +94,46 @@ fun TimeGrid(
     modifier: Modifier = Modifier,
 ) {
     val detailed = days.size == 1
+    val gutter = rememberHourGutter()
     Column(modifier = modifier.fillMaxSize()) {
-        if (!detailed) WeekHeader(days = days, today = today, onOpenDay = onOpenDay)
-        AllDayStrip(days = days, events = events, members = members, onEvent = onEvent)
+        if (!detailed) WeekHeader(days = days, today = today, gutter = gutter, onOpenDay = onOpenDay)
+        AllDayStrip(days = days, events = events, members = members, gutter = gutter, onEvent = onEvent)
         val firstPx = with(LocalDensity.current) { (HOUR_HEIGHT * firstHour.coerceIn(0, HOURS_IN_DAY - 1)).roundToPx() }
         Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState(firstPx))) {
-            Hours(days, events, members, now.takeIf { it.date == today && it.date in days }, detailed, onEvent, onEmptySlot)
+            Hours(days, events, members, now.takeIf { it.date == today && it.date in days }, detailed, gutter, onEvent, onEmptySlot)
         }
     }
 }
+
+/**
+ * The hours' column on the left: as wide as an hour's label at the user's text size, with room either side,
+ * so a large text size never wraps its last digit. Every label is as wide, as the clock font is monospaced.
+ */
+@Composable
+private fun rememberHourGutter(): Dp {
+    val measurer = rememberTextMeasurer()
+    val style = hourLabelStyle()
+    val density = LocalDensity.current
+    return remember(measurer, style, density) {
+        val label = measurer.measure(clockText(LocalTime(0, 0)), style, softWrap = false, maxLines = 1)
+        with(density) { label.size.width.toDp() } + NhaSpacing.space1 * 2
+    }
+}
+
+@Composable
+private fun hourLabelStyle(): TextStyle = NhaTheme.typography.mono.copy(lineHeight = NhaTheme.typography.mono.fontSize)
 
 /** Each day's short weekday over its number; today's is filled in the accent. Tapping one opens the day. */
 @Composable
 private fun WeekHeader(
     days: List<LocalDate>,
     today: LocalDate,
+    gutter: Dp,
     onOpenDay: (LocalDate) -> Unit,
 ) {
     val colors = NhaTheme.colors
     Row(modifier = Modifier.fillMaxWidth()) {
-        Spacer(modifier = Modifier.width(GUTTER))
+        Spacer(modifier = Modifier.width(gutter))
         days.forEach { day ->
             val isToday = day == today
             Column(
@@ -155,6 +175,7 @@ fun AllDayStrip(
     days: List<LocalDate>,
     events: List<ViewEvent>,
     members: Map<String, Member>,
+    gutter: Dp,
     onEvent: (ViewEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -172,7 +193,7 @@ fun AllDayStrip(
         Column(
             modifier =
                 strip.padding(
-                    start = GUTTER + NhaSpacing.space1,
+                    start = gutter + NhaSpacing.space1,
                     end = NhaSpacing.space2,
                     top = NhaSpacing.space1,
                     bottom = NhaSpacing.space2,
@@ -184,7 +205,7 @@ fun AllDayStrip(
         return
     }
     Row(modifier = strip.padding(top = NhaSpacing.space1, bottom = NhaSpacing.space1Point5)) {
-        Spacer(modifier = Modifier.width(GUTTER))
+        Spacer(modifier = Modifier.width(gutter))
         byDay.forEach { dayEvents ->
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5)) {
                 dayEvents.forEach { event -> AllDayTag(event = event, onClick = { onEvent(event) }) }
@@ -257,6 +278,7 @@ private fun Hours(
     members: Map<String, Member>,
     now: LocalDateTime?,
     detailed: Boolean,
+    gutter: Dp,
     onEvent: (ViewEvent) -> Unit,
     onEmptySlot: ((LocalDateTime) -> Unit)?,
 ) {
@@ -267,29 +289,29 @@ private fun Hours(
                 .fillMaxWidth()
                 .height(GRID_TOP + HOUR_HEIGHT * HOURS_IN_DAY)
                 .testTag("calendar-time-grid")
-                .hourLines(columns = if (detailed) 0 else days.size, line = colors.borderSubtle)
+                .hourLines(columns = if (detailed) 0 else days.size, gutter = gutter, line = colors.borderSubtle)
                 .then(
                     if (onEmptySlot == null) {
                         Modifier
                     } else {
-                        Modifier.pointerInput(days, onEmptySlot) {
+                        Modifier.pointerInput(days, gutter, onEmptySlot) {
                             detectTapGestures { tap ->
                                 // The hours' labels are no day's.
-                                if (tap.x < GUTTER.toPx()) return@detectTapGestures
+                                if (tap.x < gutter.toPx()) return@detectTapGestures
                                 val hour = ((tap.y - GRID_TOP.toPx()) / HOUR_HEIGHT.toPx()).toInt().coerceIn(0, HOURS_IN_DAY - 1)
-                                val column = ((tap.x - GUTTER.toPx()) / ((size.width - GUTTER.toPx()) / days.size)).toInt()
+                                val column = ((tap.x - gutter.toPx()) / ((size.width - gutter.toPx()) / days.size)).toInt()
                                 days.getOrNull(column)?.let { day -> onEmptySlot(LocalDateTime(day, LocalTime(hour, 0))) }
                             }
                         }
                     },
                 ),
     ) {
-        val columnWidth = (maxWidth - GUTTER) / days.size
-        HourLabels()
+        val columnWidth = (maxWidth - gutter) / days.size
+        HourLabels(gutter)
         days.forEachIndexed { index, day ->
             timedBlocksOn(events, day).forEach { block ->
-                val left = if (detailed) GUTTER + NhaSpacing.space1 else GUTTER + columnWidth * index + 1.dp
-                val width = if (detailed) maxWidth - GUTTER - NhaSpacing.space3 else columnWidth - 2.dp
+                val left = if (detailed) gutter + NhaSpacing.space1 else gutter + columnWidth * index + 1.dp
+                val width = if (detailed) maxWidth - gutter - NhaSpacing.space3 else columnWidth - 2.dp
                 val blockWidth = width / block.columns
                 EventBlock(
                     block = block,
@@ -304,7 +326,9 @@ private fun Hours(
                 )
             }
         }
-        if (now != null) NowLine(y = GRID_TOP + minutesHeight(now.hour * MINUTES_IN_HOUR + now.minute), colour = colors.indicator)
+        if (now != null) {
+            NowLine(y = GRID_TOP + minutesHeight(now.hour * MINUTES_IN_HOUR + now.minute), gutter = gutter, colour = colors.indicator)
+        }
     }
 }
 
@@ -313,6 +337,7 @@ private fun minutesHeight(minutes: Int): Dp = HOUR_HEIGHT * minutes / MINUTES_IN
 /** The hours' hairlines across, and on the Week a hairline between each of the [columns] days. */
 private fun Modifier.hourLines(
     columns: Int,
+    gutter: Dp,
     line: Color,
 ): Modifier =
     drawBehind {
@@ -322,26 +347,28 @@ private fun Modifier.hourLines(
         for (h in 0 until HOURS_IN_DAY) {
             drawLine(line, Offset(0f, top + h * hour), Offset(size.width, top + h * hour), width)
         }
-        val gutter = GUTTER.toPx()
-        val column = (size.width - gutter) / columns.coerceAtLeast(1)
+        val gutterPx = gutter.toPx()
+        val column = (size.width - gutterPx) / columns.coerceAtLeast(1)
         for (c in 0 until columns) {
-            val x = gutter + c * column
+            val x = gutterPx + c * column
             drawLine(line, Offset(x, top), Offset(x, size.height), width)
         }
     }
 
 @Composable
-private fun HourLabels() {
+private fun HourLabels(gutter: Dp) {
     val background = NhaTheme.colors.background
     for (hour in 0 until HOURS_IN_DAY) {
         Text(
             text = clockText(LocalTime(hour, 0)),
-            style = NhaTheme.typography.mono.copy(lineHeight = NhaTheme.typography.mono.fontSize),
+            style = hourLabelStyle(),
             color = NhaTheme.colors.subtleForeground,
+            softWrap = false,
+            maxLines = 1,
             modifier =
                 Modifier
                     .offset(y = GRID_TOP + HOUR_HEIGHT * hour - 9.dp)
-                    .width(GUTTER)
+                    .width(gutter)
                     .background(background)
                     .padding(start = NhaSpacing.space1),
         )
@@ -410,6 +437,7 @@ fun EventBlock(
 @Composable
 private fun NowLine(
     y: Dp,
+    gutter: Dp,
     colour: Color,
 ) {
     Box(
@@ -418,8 +446,8 @@ private fun NowLine(
                 .fillMaxWidth()
                 .offset(y = y - 1.dp)
                 .height(2.dp)
-                .padding(start = GUTTER)
+                .padding(start = gutter)
                 .background(colour),
     )
-    Box(modifier = Modifier.offset(x = GUTTER - 5.dp, y = y - 5.dp).size(10.dp).background(colour, CircleShape))
+    Box(modifier = Modifier.offset(x = gutter - 5.dp, y = y - 5.dp).size(10.dp).background(colour, CircleShape))
 }
