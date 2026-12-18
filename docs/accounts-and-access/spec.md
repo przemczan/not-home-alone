@@ -86,8 +86,9 @@ integration sessions. Each fact links its ADR.
     the step before or after accepted too. A code works once: never for a step
     at or before the last one used. The secret is sealed with the instance's
     secret key ([installation 0008](../installation/decisions/0008-secret-key-in-archives.md)).
-    Adding one shows a QR code and a setup key for 15 minutes; the first code
-    confirms it.
+    Adding one shows a QR code and a setup key for 15 minutes, and gives the
+    same secret as an `otpauth://` link, which the mobile app opens in an
+    authenticator app on the same phone; the first code confirms it.
   - **Recovery codes:** 10, `xxxxx-xxxxx` in base32, shown once, with the
     member's first second factor; each works once, kept only as an HMAC under
     the secret key. The member may replace all 10 at any time. A member who

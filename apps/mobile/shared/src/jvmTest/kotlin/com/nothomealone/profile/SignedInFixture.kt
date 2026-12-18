@@ -47,6 +47,10 @@ class SignedInFixture(
 ) {
     val server: ServerAddress = checkNotNull(ServerAddress.fromSaved("home.example"))
     val requests = mutableListOf<SeenRequest>()
+
+    /** The session's 13.9 flags, which `GET /api/v1/session` answers with as they are now. */
+    var secondFactorEnrolmentRequired = false
+    var recoveryCodesRequired = false
     var handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { respond("", HttpStatusCode.NotFound) }
     val jsonHeaders = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
 
@@ -64,13 +68,24 @@ class SignedInFixture(
             when ("${request.method.value} ${request.url.encodedPath}") {
                 "POST /api/v1/app-sign-in/token" -> {
                     respond(
-                        """{"token":"tok-1","session":${signedInSessionJson(isAdmin = isAdmin)}}""",
+                        """{"token":"tok-1","session":${signedInSessionJson(
+                            isAdmin = isAdmin,
+                            secondFactorEnrolmentRequired = secondFactorEnrolmentRequired,
+                            recoveryCodesRequired = recoveryCodesRequired,
+                        )}}""",
                         headers = jsonHeaders,
                     )
                 }
 
                 "GET /api/v1/session" -> {
-                    respond(signedInSessionJson(isAdmin = isAdmin), headers = jsonHeaders)
+                    respond(
+                        signedInSessionJson(
+                            isAdmin = isAdmin,
+                            secondFactorEnrolmentRequired = secondFactorEnrolmentRequired,
+                            recoveryCodesRequired = recoveryCodesRequired,
+                        ),
+                        headers = jsonHeaders,
+                    )
                 }
 
                 "DELETE /api/v1/session" -> {

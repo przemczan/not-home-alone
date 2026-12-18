@@ -41,6 +41,10 @@ data class SignedInMember(
     val colour: String? = null,
     /** Where their avatar photo downloads, as `/api/v1/files/<id>`; null shows their initials. */
     val avatarUrl: String? = null,
+    /** An admin with no second step yet, who acts as a Parent until they add one (design 13.9). */
+    val secondFactorEnrolmentRequired: Boolean = false,
+    /** An admin with a second step but no recovery codes, who acts as a Parent until they save them (13.9). */
+    val recoveryCodesRequired: Boolean = false,
 )
 
 @Serializable

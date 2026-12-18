@@ -1012,6 +1012,16 @@
         "title": "Remove {{name}}?",
         "body": "You can no longer sign in with it. Delete it from your device or password manager too."
       }
+    },
+    "mobile": {
+      "addToApp": "Add it to the app",
+      "openInApp": "Open in authenticator app",
+      "cantOpen": "Can't open it? Enter this key in the app.",
+      "scanOnOtherDevice": "On another device? Scan this QR code with it.",
+      "noAuthenticatorApp": "No app on this phone opens it. Enter the key in your authenticator app instead.",
+      "copyAll": "Copy all",
+      "share": "Share",
+      "removePasskey": "Remove passkey"
     }
   },
   "sso": {

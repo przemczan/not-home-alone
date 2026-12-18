@@ -125,6 +125,7 @@ export function enrolmentBody(enrolment: StartedTotpEnrolment): TotpEnrolment {
     enrolmentToken: enrolment.enrolmentToken,
     qrCode: enrolment.qrCode,
     setupKey: enrolment.setupKey,
+    otpauthUri: enrolment.otpauthUri,
     expiresAt: enrolment.expiresAt.toISOString(),
   };
 }

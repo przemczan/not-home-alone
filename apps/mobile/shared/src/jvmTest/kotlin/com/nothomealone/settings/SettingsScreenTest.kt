@@ -13,6 +13,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.nothomealone.settings.signinmethods.ui.SecondStepBanner
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -29,9 +30,51 @@ class SettingsScreenTest {
 
     private val actions =
         SettingsActions(
+            onOpenSignInMethods = { events += "sign-in methods" },
             onThemeChosen = { events += "theme $it" },
             onLanguageChosen = { events += "language $it" },
         )
+
+    @Test
+    fun signInMethodsOpensItsScreen() =
+        runComposeUiTest {
+            showSettings(SettingsStates.anna)
+
+            onNode(hasText("Sign-in methods") and hasRole(Role.Button)).performClick()
+
+            assertEquals(listOf("sign-in methods"), events)
+        }
+
+    @Test
+    fun anAdminWhoStillNeedsASecondStepIsSentToSignInMethods() =
+        runComposeUiTest {
+            showSettings(SettingsStates.anna.copy(secondStepBanner = SecondStepBanner.AddSecondStep))
+
+            onNode(hasText("Add a second step")).assertExists()
+            onNode(hasText("Add a passkey or app") and hasRole(Role.Button)).performClick()
+
+            assertEquals(listOf("sign-in methods"), events)
+        }
+
+    @Test
+    fun anAdminWithNoRecoveryCodesIsToldToSaveThem() =
+        runComposeUiTest {
+            showSettings(SettingsStates.anna.copy(secondStepBanner = SecondStepBanner.SaveRecoveryCodes))
+
+            onNode(hasText("Finish your second step")).assertExists()
+            onNode(hasText("Save your recovery codes") and hasRole(Role.Button)).performClick()
+
+            assertEquals(listOf("sign-in methods"), events)
+        }
+
+    @Test
+    fun noAlertShowsWithTheSecondStepDone() =
+        runComposeUiTest {
+            showSettings(SettingsStates.anna)
+
+            onNode(hasText("Add a second step")).assertDoesNotExist()
+            onNode(hasText("Finish your second step")).assertDoesNotExist()
+        }
 
     private fun ComposeUiTest.showSettings(uiState: SettingsUiState) {
         setContent { NhaTheme { SettingsContent(uiState = uiState, actions = actions) } }

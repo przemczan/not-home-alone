@@ -9,6 +9,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.clickOnUiThread
+import com.nothomealone.settings.signinmethods.ui.SecondStepBanner
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -21,7 +22,8 @@ import kotlin.test.fail
 
 /**
  * Settings (designs 5.1, 5.4, 5.5 and 5.7) in light and dark, on a 360 × 780 dp phone, as
- * `screenshots/screens/<design number>-<name>-<light|dark>.png`, for Anna, an admin, on the Play build.
+ * `screenshots/screens/<design number>-<name>-<light|dark>.png`, for Anna, an admin, on the Play build, and
+ * Settings under the 13.9 alert of an admin who still needs a second step.
  */
 @OptIn(ExperimentalTestApi::class)
 class SettingsScreenshotTest {
@@ -35,6 +37,13 @@ class SettingsScreenshotTest {
     private val scenes: Map<String, Scene> =
         mapOf(
             "5.1-settings" to Scene(settings),
+            "13.9-settings-second-step" to
+                Scene({
+                    SettingsContent(
+                        uiState = SettingsStates.anna.copy(secondStepBanner = SecondStepBanner.AddSecondStep),
+                        actions = SettingsActions(),
+                    )
+                }),
             "5.4-theme" to
                 Scene(settings) {
                     // As a tap on the phone does, which leaves no focus ring behind.

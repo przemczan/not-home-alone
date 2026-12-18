@@ -762,6 +762,14 @@
   <string name="accounts_sign_in_methods_linked_unlinked">Odłączono logowanie</string>
   <string name="accounts_sign_in_methods_load_failed">Nie udało się wczytać Twoich metod logowania.</string>
   <string name="accounts_sign_in_methods_loading">Wczytywanie Twoich metod logowania…</string>
+  <string name="accounts_sign_in_methods_mobile_add_to_app">Dodaj go do aplikacji</string>
+  <string name="accounts_sign_in_methods_mobile_cant_open">Nie możesz go otworzyć? Wpisz ten klucz w aplikacji.</string>
+  <string name="accounts_sign_in_methods_mobile_copy_all">Kopiuj wszystkie</string>
+  <string name="accounts_sign_in_methods_mobile_no_authenticator_app">Żadna aplikacja na tym telefonie go nie otwiera. Wpisz klucz w aplikacji uwierzytelniającej.</string>
+  <string name="accounts_sign_in_methods_mobile_open_in_app">Otwórz w aplikacji uwierzytelniającej</string>
+  <string name="accounts_sign_in_methods_mobile_remove_passkey">Usuń klucz dostępu</string>
+  <string name="accounts_sign_in_methods_mobile_scan_on_other_device">Na innym urządzeniu? Zeskanuj nim ten kod QR.</string>
+  <string name="accounts_sign_in_methods_mobile_share">Udostępnij</string>
   <string name="accounts_sign_in_methods_passkeys_add">Dodaj klucz dostępu</string>
   <string name="accounts_sign_in_methods_passkeys_add_description">Urządzenie poprosi o odcisk palca, rozpoznanie twarzy albo blokadę ekranu.</string>
   <string name="accounts_sign_in_methods_passkeys_add_title">Dodaj klucz dostępu</string>
@@ -1533,6 +1541,9 @@
   <string name="common_confirm_sign_in_cancel">Anuluj</string>
   <string name="common_confirm_sign_in_close">Zamknij</string>
   <string name="common_confirm_sign_in_confirm">Potwierdź</string>
+  <string name="common_confirm_sign_in_mobile_confirm_on_web">Zamiast tego potwierdź w przeglądarce</string>
+  <string name="common_confirm_sign_in_mobile_continue_on_web">Kontynuuj w przeglądarce</string>
+  <string name="common_confirm_sign_in_mobile_no_password_body">Nie masz hasła, więc potwierdź, że to Ty, w przeglądarce i tam wprowadź zmianę.</string>
   <string name="common_confirm_sign_in_no_way">Żadne z Twoich logowań nie może teraz potwierdzić, że to Ty, bo ich dostawcy są wyłączeni. Poproś administratora o pomoc.</string>
   <string name="common_confirm_sign_in_passkey_body">Aby to zrobić, potwierdź, że to Ty, jednym ze swoich kluczy dostępu.</string>
   <string name="common_confirm_sign_in_passkey_or_sso_body">Aby to zrobić, użyj jednego ze swoich kluczy dostępu albo zaloguj się ponownie jednym z połączonych logowań.</string>

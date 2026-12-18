@@ -241,6 +241,8 @@ class AuthRepository(
                     language = session.member.language?.value,
                     colour = session.member.colour.value,
                     avatarUrl = session.member.avatarUrl,
+                    secondFactorEnrolmentRequired = session.member.secondFactorEnrolmentRequired,
+                    recoveryCodesRequired = session.member.recoveryCodesRequired,
                 ),
             family = Family(name = session.family.name, timeZone = session.family.timeZone),
         )

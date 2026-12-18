@@ -423,7 +423,7 @@ internal fun sessionMoment(
 
 /** A day as "12 December", with the year when it isn't this one. */
 @Composable
-private fun sessionDate(
+internal fun sessionDate(
     instant: Instant,
     now: Instant,
     timeZone: TimeZone,

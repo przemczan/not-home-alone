@@ -44,6 +44,7 @@ import com.nothomealone.resources.common_nav_today
 import com.nothomealone.resources.common_nav_unread
 import com.nothomealone.resources.ic_ellipsis
 import com.nothomealone.resources.ic_house
+import com.nothomealone.shell.confirm.ConfirmItsYouHost
 import com.nothomealone.states.OfflineStateBanner
 import com.nothomealone.today.TodayRoute
 import com.nothomealone.ui.catalogue.ComponentCatalogue
@@ -67,7 +68,7 @@ import org.koin.compose.koinInject
  * and account sheets, and system back. The bar shows on tab roots only; a pushed screen covers it. A share
  * from another app waiting in the [ShareInbox], delivered now or before a sign-in, pushes Send to (design 7.8);
  * a tapped push waiting in [NotificationTaps] opens what it is about, and the notification ask (design 1.7)
- * opens over Today when [NotificationAsk] says to.
+ * opens over Today when [NotificationAsk] says to. Confirm it's you (design 13.6) opens over any screen.
  */
 @Composable
 internal fun SignedInShell(
@@ -183,6 +184,8 @@ internal fun SignedInShell(
     )
     // After the first sign-in, once, while Today shows: not over a screen the member went to on purpose.
     NotificationAskSlot(onToday = onToday && onTabRoot, ask = notificationAsk)
+    // Over every screen and sheet: a write waiting for a recent sign-in asks here, wherever it was made.
+    ConfirmItsYouHost()
 }
 
 /**

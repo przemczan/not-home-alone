@@ -35,6 +35,9 @@ val ProblemJson: ContentType = ContentType("application", "problem+json")
 object ProblemTypes {
     /** The API version the app speaks is retired: the app must be updated (docs/mobile-app/decisions/0018). */
     const val API_VERSION_RETIRED = "/problems/api-version-retired"
+
+    /** A write the server marks `recentSignIn` needs the member to confirm it's them first (design 13.6). */
+    const val RECENT_SIGN_IN_REQUIRED = "/problems/recent-sign-in-required"
 }
 
 /**

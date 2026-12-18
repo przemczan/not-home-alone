@@ -1034,6 +1034,16 @@
         "title": "Usunąć {{name}}?",
         "body": "Nie zalogujesz się już nim. Usuń go też z urządzenia albo menedżera haseł."
       }
+    },
+    "mobile": {
+      "addToApp": "Dodaj go do aplikacji",
+      "openInApp": "Otwórz w aplikacji uwierzytelniającej",
+      "cantOpen": "Nie możesz go otworzyć? Wpisz ten klucz w aplikacji.",
+      "scanOnOtherDevice": "Na innym urządzeniu? Zeskanuj nim ten kod QR.",
+      "noAuthenticatorApp": "Żadna aplikacja na tym telefonie go nie otwiera. Wpisz klucz w aplikacji uwierzytelniającej.",
+      "copyAll": "Kopiuj wszystkie",
+      "share": "Udostępnij",
+      "removePasskey": "Usuń klucz dostępu"
     }
   },
   "sso": {

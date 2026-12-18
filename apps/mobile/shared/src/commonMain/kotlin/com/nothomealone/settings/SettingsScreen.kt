@@ -36,6 +36,12 @@ import com.nothomealone.resources.common_account_menu_profile
 import com.nothomealone.resources.common_account_menu_sessions
 import com.nothomealone.resources.common_account_menu_sign_in_methods
 import com.nothomealone.resources.common_account_title
+import com.nothomealone.resources.common_recovery_codes_prompt_action
+import com.nothomealone.resources.common_recovery_codes_prompt_banner_title
+import com.nothomealone.resources.common_recovery_codes_prompt_body
+import com.nothomealone.resources.common_second_factor_prompt_action
+import com.nothomealone.resources.common_second_factor_prompt_banner_title
+import com.nothomealone.resources.common_second_factor_prompt_body
 import com.nothomealone.resources.common_settings_sections_family
 import com.nothomealone.resources.common_settings_title
 import com.nothomealone.resources.common_theme_label
@@ -44,10 +50,16 @@ import com.nothomealone.resources.ic_info
 import com.nothomealone.resources.ic_key_round
 import com.nothomealone.resources.ic_languages
 import com.nothomealone.resources.ic_settings
+import com.nothomealone.resources.ic_shield_alert
 import com.nothomealone.resources.ic_smartphone
 import com.nothomealone.resources.ic_sun
 import com.nothomealone.resources.ic_user
+import com.nothomealone.settings.signinmethods.ui.SecondStepBanner
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.ui.components.Alert
+import com.nothomealone.ui.components.AlertVariant
+import com.nothomealone.ui.components.Button
+import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.TopBar
 import com.nothomealone.ui.components.TopBarBackButton
 import com.nothomealone.ui.components.rememberBottomSheetState
@@ -76,7 +88,7 @@ internal fun SettingsScreen(
                 onOpenProfile = profileRoute?.let { route -> { navigator.push(route) } },
                 onOpenNotifications = { navigator.push(NotificationSettingsRoute) },
                 onOpenSessions = { navigator.push(SessionsRoute) },
-                onOpenSignInMethods = viewModel::onOpenSignInMethods,
+                onOpenSignInMethods = { navigator.push(SignInMethodsRoute) },
                 onThemeChosen = viewModel::onThemeChosen,
                 onLanguageChosen = viewModel::onLanguageChosen,
                 onOpenFamilySettings = viewModel::onOpenFamilySettings,
@@ -128,6 +140,7 @@ internal fun SettingsContent(
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, bottom = NhaSpacing.space4),
             ) {
+                uiState.secondStepBanner?.let { SecondStepAlert(it, actions.onOpenSignInMethods) }
                 AccountGroup(actions)
                 DeviceGroup(
                     uiState = uiState,
@@ -148,6 +161,40 @@ internal fun SettingsContent(
     }
 }
 
+/** The 13.9 alert, as the web's SecondFactorBanner: its button opens Sign-in methods, where the step is finished. */
+@Composable
+private fun SecondStepAlert(
+    banner: SecondStepBanner,
+    onOpenSignInMethods: () -> Unit,
+) {
+    val (title, text, action) =
+        when (banner) {
+            SecondStepBanner.AddSecondStep -> {
+                Triple(
+                    Res.string.common_second_factor_prompt_banner_title,
+                    Res.string.common_second_factor_prompt_body,
+                    Res.string.common_second_factor_prompt_action,
+                )
+            }
+
+            SecondStepBanner.SaveRecoveryCodes -> {
+                Triple(
+                    Res.string.common_recovery_codes_prompt_banner_title,
+                    Res.string.common_recovery_codes_prompt_body,
+                    Res.string.common_recovery_codes_prompt_action,
+                )
+            }
+        }
+    Alert(
+        text = stringResource(text),
+        title = stringResource(title),
+        variant = AlertVariant.Warning,
+        icon = Res.drawable.ic_shield_alert,
+        footer = { Button(text = stringResource(action), onClick = onOpenSignInMethods, variant = ButtonVariant.Secondary) },
+        modifier = Modifier.fillMaxWidth().padding(top = NhaSpacing.space4),
+    )
+}
+
 @Composable
 private fun AccountGroup(actions: SettingsActions) {
     SettingsSectionHeader(stringResource(Res.string.common_account_title))
@@ -164,7 +211,7 @@ private fun AccountGroup(actions: SettingsActions) {
         RowDivider()
         SettingsRow(Res.drawable.ic_smartphone, sessions, onClick = actions.onOpenSessions)
         RowDivider()
-        SettingsRow(Res.drawable.ic_key_round, signInMethods, onClick = actions.onOpenSignInMethods, opensWeb = true)
+        SettingsRow(Res.drawable.ic_key_round, signInMethods, onClick = actions.onOpenSignInMethods)
     }
 }
 

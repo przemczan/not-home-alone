@@ -11,6 +11,10 @@ import com.nothomealone.settings.sessions.ApiSessionsRepository
 import com.nothomealone.settings.sessions.SessionsRepository
 import com.nothomealone.settings.sessions.SessionsScreen
 import com.nothomealone.settings.sessions.SessionsViewModel
+import com.nothomealone.settings.signinmethods.data.ApiSignInMethodsRepository
+import com.nothomealone.settings.signinmethods.data.SignInMethodsRepository
+import com.nothomealone.settings.signinmethods.ui.SignInMethodsScreen
+import com.nothomealone.settings.signinmethods.ui.SignInMethodsViewModel
 import com.nothomealone.shell.AccountScreenEntry
 import com.nothomealone.shell.AccountScreenKeys
 import com.nothomealone.shell.ShellNavigator
@@ -31,6 +35,10 @@ data object NotificationSettingsRoute
 /** Design 5.6. */
 @Serializable
 data object SessionsRoute
+
+/** Designs 13.1–13.13. */
+@Serializable
+data object SignInMethodsRoute
 
 /** Design 5.7. */
 @Serializable
@@ -58,6 +66,7 @@ object SettingsScreenEntry : AccountScreenEntry {
         composable<SettingsRoute> { SettingsScreen(navigator = navigator) }
         composable<NotificationSettingsRoute> { NotificationSettingsScreen(navigator = navigator) }
         composable<SessionsRoute> { SessionsScreen(navigator = navigator) }
+        composable<SignInMethodsRoute> { SignInMethodsScreen(navigator = navigator) }
         composable<AboutRoute> { AboutScreen(navigator = navigator) }
         composable<LicencesRoute> { LicencesScreen(navigator = navigator) }
     }
@@ -73,4 +82,6 @@ val settingsModule: Module =
         single { ApiSessionsRepository(get(), get()) } bind SessionsRepository::class
         // Ending every session signs this phone out on the phone only: the server's session is gone already.
         viewModel { SessionsViewModel(get(), get()) }
+        single { ApiSignInMethodsRepository(get(), get()) } bind SignInMethodsRepository::class
+        viewModel { SignInMethodsViewModel(get(), get(), get(), get(), get()) }
     }

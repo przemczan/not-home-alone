@@ -325,6 +325,7 @@ export async function makeFamily(appOptions: FamilyOptions = {}): Promise<Family
 export interface SetupTotp {
   readonly enrolmentToken: string;
   readonly setupKey: string;
+  readonly otpauthUri: string;
 }
 
 /** Starts the authenticator app an admin's set-up link enrols. */
@@ -350,7 +351,7 @@ export async function startSetupTotp(
 
 /** The `secondFactor` an admin's set-up sends: the enrolment and the app's code of now. */
 export function setupSecondFactor(
-  enrolment: SetupTotp,
+  enrolment: Pick<SetupTotp, "enrolmentToken" | "setupKey">,
   clock: Clock,
 ): { enrolmentToken: string; code: string } {
   return {

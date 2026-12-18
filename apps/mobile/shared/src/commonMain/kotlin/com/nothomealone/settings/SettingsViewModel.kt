@@ -9,6 +9,8 @@ import com.nothomealone.language.InstanceLanguage
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.settings.signinmethods.ui.SecondStepBanner
+import com.nothomealone.settings.signinmethods.ui.secondStepBanner
 import com.nothomealone.shell.AccountScreens
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.version.AppUpdateSource
@@ -68,6 +70,7 @@ class SettingsViewModel(
                 phoneLanguage = phoneLanguage,
                 profileLanguage = profileLanguage,
                 isAdmin = (session as? SessionState.SignedIn)?.member?.isAdmin == true,
+                secondStepBanner = (session as? SessionState.SignedIn)?.member?.secondStepBanner(),
                 appVersion = appInfo.versionName,
                 updateSource = AppUpdateSource.of(appInfo),
                 serverRelease = meta?.release,
@@ -88,9 +91,6 @@ class SettingsViewModel(
         viewModelScope.launch { if (language == null) appLanguage.followProfile() else appLanguage.use(language) }
     }
 
-    /** Sign-in methods need passkeys and a recent sign-in, which the browser already handles. */
-    fun onOpenSignInMethods() = openOnWeb(WebPaths.SIGN_IN_METHODS)
-
     /** "Family settings", for admins: the web's first settings page, Modules. */
     fun onOpenFamilySettings() = openOnWeb(WebPaths.FAMILY_SETTINGS)
 
@@ -100,7 +100,6 @@ class SettingsViewModel(
     }
 
     private object WebPaths {
-        const val SIGN_IN_METHODS = "/account/sign-in-methods"
         const val FAMILY_SETTINGS = "/settings/modules"
     }
 
@@ -117,6 +116,8 @@ data class SettingsUiState(
     val profileLanguage: String? = null,
     /** The Family group shows only to admins. */
     val isAdmin: Boolean = false,
+    /** The 13.9 alert over the groups while an admin still needs a second step, which opens Sign-in methods. */
+    val secondStepBanner: SecondStepBanner? = null,
     val appVersion: String = "",
     val updateSource: AppUpdateSource = AppUpdateSource.Download,
     /** The server's release from `/api/meta`; null until a check has answered. */

@@ -21,6 +21,8 @@ export interface StartedTotpEnrolment {
   readonly qrCode: string;
   /** The secret as base32, for an app that can't scan. */
   readonly setupKey: string;
+  /** The `otpauth://` URI the QR code holds, for an authenticator app on the same device. */
+  readonly otpauthUri: string;
   readonly expiresAt: Date;
 }
 
@@ -78,6 +80,7 @@ export class TotpEnrolments {
       enrolmentToken: this.seal(owner, { secret, expiresAt, confirmedStep: null }),
       qrCode: await this.#qrCodes.svgDataUrl(uri),
       setupKey: base32Encode(secret),
+      otpauthUri: uri,
       expiresAt,
     };
   }

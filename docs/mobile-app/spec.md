@@ -228,16 +228,26 @@ The account security, admin and server admin screens
 
 - **The session's second-factor flags.** The app reads
   `secondFactorEnrolmentRequired` and `recoveryCodesRequired` from
-  `GET /session`, as the web does. An admin with either acts as a Parent
-  until they add a second step and save their recovery codes: Sign-in
-  methods shows the banner, and the admin rows and actions stay hidden.
+  `GET /session`, as the web does, and keeps them on the signed-in member. An
+  admin with either acts as a Parent until they add a second step and save
+  their recovery codes: Sign-in methods and Settings show the 13.9 banner, and
+  the admin rows and actions stay hidden. Every write on Sign-in methods reads
+  the session again, so the banner goes away without a reload.
 - **Refresh on pull and on return.** Members and invitations have no live
   events, so their screens reload on pull to refresh and each time they come
   back to the front, such as after a Custom Tab closes.
-- **The authenticator app link.** "Open in authenticator app" needs the
-  `otpauth://` URI on `TotpEnrolment`. The server builds it
-  (`totp-enrolment.ts`) but the contract (`sign-in-methods.ts`) returns only
-  the QR code and the setup key, so `otpauthUri` is added to the contract.
+- **The authenticator app link.** `TotpEnrolment` carries `otpauthUri`, the
+  `otpauth://` link the QR code holds, from both the account and the set-up
+  link enrolment routes. "Open in authenticator app" opens it.
+- **Confirm it's you.** A write the server marks `recentSignIn`
+  (`x-recent-sign-in` in `openapi.json`) runs through the shell's
+  `RecentSignIn` (`shell/confirm/`): on `recent-sign-in-required` it shows
+  the shared sheet (13.6), confirms the password with `POST /session/confirm`,
+  which keeps the app's token, and runs the write again. A member with no
+  password gets "Continue on the web" (13.7), which opens the same change in a
+  Custom Tab. Writes waiting at the same time share one sheet. A wrong
+  password there answers 401 `sign-in-failed`, which doesn't sign the app
+  out.
 
 ### Components
 

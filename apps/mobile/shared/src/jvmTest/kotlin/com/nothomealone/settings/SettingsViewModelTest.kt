@@ -14,6 +14,7 @@ import com.nothomealone.platform.JvmSystemAppLocales
 import com.nothomealone.profile.ProfileRoute
 import com.nothomealone.profile.ProfileScreenEntry
 import com.nothomealone.profile.SignedInFixture
+import com.nothomealone.settings.signinmethods.ui.SecondStepBanner
 import com.nothomealone.shell.AccountScreens
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.version.VersionGate
@@ -79,8 +80,12 @@ class SettingsViewModelTest {
     private suspend fun TestScope.model(
         isAdmin: Boolean = true,
         preferencesScope: CoroutineScope = backgroundScope,
+        secondFactorEnrolmentRequired: Boolean = false,
+        recoveryCodesRequired: Boolean = false,
     ): Model {
         val fixture = SignedInFixture(backgroundScope, directory, isAdmin = isAdmin)
+        fixture.secondFactorEnrolmentRequired = secondFactorEnrolmentRequired
+        fixture.recoveryCodesRequired = recoveryCodesRequired
         fixture.signIn()
         val preferences = devicePreferences(preferencesScope)
         val model =
@@ -176,17 +181,37 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun webRowsOpenTheServersPagesInATab() =
+    fun familySettingsOpenTheServersPageInATab() =
         runTest {
             val settings = model()
 
-            settings.model.onOpenSignInMethods()
             settings.model.onOpenFamilySettings()
 
-            assertEquals(
-                listOf("https://home.example/account/sign-in-methods", "https://home.example/settings/modules"),
-                opened,
-            )
+            assertEquals(listOf("https://home.example/settings/modules"), opened)
+        }
+
+    @Test
+    fun anAdminWhoStillNeedsASecondStepIsToldAtTheTop() =
+        runTest {
+            model(secondFactorEnrolmentRequired = true).model.uiState.test {
+                assertEquals(SecondStepBanner.AddSecondStep, awaitState { it.profileLanguage != null }.secondStepBanner)
+            }
+        }
+
+    @Test
+    fun anAdminWithNoRecoveryCodesIsToldToSaveThem() =
+        runTest {
+            model(recoveryCodesRequired = true).model.uiState.test {
+                assertEquals(SecondStepBanner.SaveRecoveryCodes, awaitState { it.profileLanguage != null }.secondStepBanner)
+            }
+        }
+
+    @Test
+    fun noAlertShowsOnceTheSecondStepIsDone() =
+        runTest {
+            model().model.uiState.test {
+                assertNull(awaitState { it.profileLanguage != null }.secondStepBanner)
+            }
         }
 
     @Test

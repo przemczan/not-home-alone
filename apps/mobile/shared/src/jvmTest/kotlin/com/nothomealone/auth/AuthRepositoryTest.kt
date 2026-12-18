@@ -327,6 +327,46 @@ class AuthRepositoryTest {
         }
 
     @Test
+    fun anAdminStillFinishingTheirSecondStepIsToldSoBySession() =
+        runTest {
+            setUp()
+            val session = signedInSessionJson(secondFactorEnrolmentRequired = true, recoveryCodesRequired = true)
+            handler = { request ->
+                when ("${request.method.value} ${request.url.encodedPath}") {
+                    "POST /api/v1/app-sign-in/token" -> json("""{"token":"tok-1","session":$session}""")
+                    "GET /api/v1/session" -> json(session)
+                    else -> respond("", HttpStatusCode.NotFound)
+                }
+            }
+
+            assertTrue(signIn())
+
+            val member = assertIs<SessionState.SignedIn>(repository.session.value).member
+            assertTrue(member.secondFactorEnrolmentRequired)
+            assertTrue(member.recoveryCodesRequired)
+            repository.restore()
+            assertTrue(assertIs<SessionState.SignedIn>(repository.session.value).member.recoveryCodesRequired)
+        }
+
+    @Test
+    fun aProfileKeptBeforeTheSecondStepFlagsStillRestores() =
+        runTest {
+            setUp()
+            settings.setServerHost("home.nowak.family")
+            settings.setSignedInProfile(
+                """{"member":{"id":"m1","displayName":"Anna","isAdmin":true,"role":"parent","language":"pl","colour":"blue",""" +
+                    """"avatarUrl":null},"family":{"name":"Nowak","timeZone":"Europe/Warsaw"}}""",
+            )
+            tokens.save("tok-1")
+
+            repository.restore()
+
+            val member = assertIs<SessionState.SignedIn>(repository.session.value).member
+            assertFalse(member.secondFactorEnrolmentRequired)
+            assertFalse(member.recoveryCodesRequired)
+        }
+
+    @Test
     fun aSwapCancelledAfterTheTokenWasSavedStillClearsIt() =
         runTest {
             setUp()

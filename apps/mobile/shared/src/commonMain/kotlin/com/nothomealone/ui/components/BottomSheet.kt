@@ -201,7 +201,8 @@ private fun sheetMotion(
  * 0015), none of those close it and there is no close button: the content's own buttons call
  * [BottomSheetState.hide]. Given [onDismissBlocked], such a sheet keeps its close button, and Back, the
  * close button, a tap on the scrim and a swipe down call it instead of closing: a form with unsaved
- * changes asks there whether to discard them.
+ * changes asks there whether to discard them. With [closeButton] false the title row has no close button,
+ * as on a sheet whose own buttons are the way out, such as the recovery codes' Done.
  */
 @Composable
 fun BottomSheet(
@@ -211,6 +212,7 @@ fun BottomSheet(
     title: String? = null,
     dismissable: Boolean = true,
     onDismissBlocked: (() -> Unit)? = null,
+    closeButton: Boolean = true,
     footer: (@Composable () -> Unit)? = null,
     scrollContent: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
@@ -275,7 +277,14 @@ fun BottomSheet(
                 ) { backModifier ->
                     BottomSheetSurface(
                         title = title,
-                        onClose = if (dismissable) hide else blocked,
+                        onClose =
+                            if (!closeButton) {
+                                null
+                            } else if (dismissable) {
+                                hide
+                            } else {
+                                blocked
+                            },
                         fullHeight = state.fullHeight,
                         footer = footer,
                         scrollContent = scrollContent,

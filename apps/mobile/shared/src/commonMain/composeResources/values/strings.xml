@@ -742,6 +742,14 @@
   <string name="accounts_sign_in_methods_linked_unlinked">Sign-in unlinked</string>
   <string name="accounts_sign_in_methods_load_failed">Couldn't load your sign-in methods.</string>
   <string name="accounts_sign_in_methods_loading">Loading your sign-in methods…</string>
+  <string name="accounts_sign_in_methods_mobile_add_to_app">Add it to the app</string>
+  <string name="accounts_sign_in_methods_mobile_cant_open">Can't open it? Enter this key in the app.</string>
+  <string name="accounts_sign_in_methods_mobile_copy_all">Copy all</string>
+  <string name="accounts_sign_in_methods_mobile_no_authenticator_app">No app on this phone opens it. Enter the key in your authenticator app instead.</string>
+  <string name="accounts_sign_in_methods_mobile_open_in_app">Open in authenticator app</string>
+  <string name="accounts_sign_in_methods_mobile_remove_passkey">Remove passkey</string>
+  <string name="accounts_sign_in_methods_mobile_scan_on_other_device">On another device? Scan this QR code with it.</string>
+  <string name="accounts_sign_in_methods_mobile_share">Share</string>
   <string name="accounts_sign_in_methods_passkeys_add">Add passkey</string>
   <string name="accounts_sign_in_methods_passkeys_add_description">Your device asks for your fingerprint, face or screen lock.</string>
   <string name="accounts_sign_in_methods_passkeys_add_title">Add a passkey</string>
@@ -1475,6 +1483,9 @@
   <string name="common_confirm_sign_in_cancel">Cancel</string>
   <string name="common_confirm_sign_in_close">Close</string>
   <string name="common_confirm_sign_in_confirm">Confirm</string>
+  <string name="common_confirm_sign_in_mobile_confirm_on_web">Confirm on the web instead</string>
+  <string name="common_confirm_sign_in_mobile_continue_on_web">Continue on the web</string>
+  <string name="common_confirm_sign_in_mobile_no_password_body">You have no password, so confirm it on the web and make the change there.</string>
   <string name="common_confirm_sign_in_no_way">None of your sign-ins can confirm it's you now, as their providers are disabled. Ask an admin for help.</string>
   <string name="common_confirm_sign_in_passkey_body">To do this, confirm it's you with one of your passkeys.</string>
   <string name="common_confirm_sign_in_passkey_or_sso_body">To do this, use one of your passkeys or sign in again with one of your linked sign-ins.</string>

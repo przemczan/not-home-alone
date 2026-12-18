@@ -659,7 +659,12 @@
     },
     "withPasskey": "Użyj klucza dostępu",
     "passkeyBody": "Aby to zrobić, potwierdź, że to Ty, jednym ze swoich kluczy dostępu.",
-    "passkeyOrSsoBody": "Aby to zrobić, użyj jednego ze swoich kluczy dostępu albo zaloguj się ponownie jednym z połączonych logowań."
+    "passkeyOrSsoBody": "Aby to zrobić, użyj jednego ze swoich kluczy dostępu albo zaloguj się ponownie jednym z połączonych logowań.",
+    "mobile": {
+      "noPasswordBody": "Nie masz hasła, więc potwierdź, że to Ty, w przeglądarce i tam wprowadź zmianę.",
+      "continueOnWeb": "Kontynuuj w przeglądarce",
+      "confirmOnWeb": "Zamiast tego potwierdź w przeglądarce"
+    }
   },
   "errors": {
     "rateLimited": "Za dużo prób. Odczekaj minutę i spróbuj ponownie.",

@@ -24,6 +24,7 @@ import com.nothomealone.platform.AndroidBrowserLauncher
 import com.nothomealone.platform.AndroidMapsLauncher
 import com.nothomealone.platform.AndroidNetworkMonitor
 import com.nothomealone.platform.AndroidSecureStore
+import com.nothomealone.platform.AndroidTextSharer
 import com.nothomealone.platform.AppForeground
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.DevicePreferences
@@ -32,6 +33,7 @@ import com.nothomealone.platform.MapsLauncher
 import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
 import com.nothomealone.platform.ShownActivity
+import com.nothomealone.platform.TextSharer
 import com.nothomealone.settings.AndroidOpenSourceLibraries
 import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
@@ -56,6 +58,7 @@ actual val platformModule: Module =
         single { ShownActivity() }
         single<BrowserLauncher> { AndroidBrowserLauncher(get(), get()) }
         single<MapsLauncher> { AndroidMapsLauncher(get(), get()) }
+        single<TextSharer> { AndroidTextSharer(get(), get()) }
         // The F-Droid build's; the Play build's flavor module replaces it (docs/mobile-app/decisions/0011).
         single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
         single<NetworkMonitor> { AndroidNetworkMonitor(get()) }

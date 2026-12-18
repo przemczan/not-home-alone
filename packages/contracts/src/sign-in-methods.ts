@@ -130,6 +130,12 @@ export const totpEnrolmentSchema = z
     setupKey: z
       .string()
       .describe("The same secret as base32 text, for an app that can't scan the QR code."),
+    otpauthUri: z
+      .string()
+      .startsWith("otpauth://")
+      .describe(
+        "The otpauth:// link the QR code holds, for an authenticator app on the same device.",
+      ),
     expiresAt: z.iso
       .datetime()
       .describe("When the enrolment ends, 15 minutes after it starts, if no code confirms it."),

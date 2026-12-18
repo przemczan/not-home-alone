@@ -1,16 +1,22 @@
 package com.nothomealone.shell
 
+import com.nothomealone.auth.AuthRepository
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.placeholderModules
 import com.nothomealone.notifications.NotificationsRepository
 import com.nothomealone.notifications.UnreadNotificationCount
+import com.nothomealone.shell.confirm.RecentSignIn
+import com.nothomealone.shell.confirm.RecentSignInRunner
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-/** What the signed-in shell reads: the enabled modules, Profile and Settings, the bell's count, and the modules' placeholders. */
+/**
+ * What the signed-in shell reads: the enabled modules, Profile and Settings, the bell's count, the modules'
+ * placeholders, and Confirm it's you.
+ */
 val shellModule: Module =
     module {
         includes(placeholderModules)
@@ -34,4 +40,5 @@ val shellModule: Module =
             AccountScreens { scope.getAll<AccountScreenEntry>() }
         }
         single { NotificationsRepository(get(), get()) } bind UnreadNotificationCount::class
+        single { RecentSignIn(get(), get<AuthRepository>().session, get()) } bind RecentSignInRunner::class
     }

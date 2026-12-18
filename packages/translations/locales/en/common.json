@@ -647,7 +647,12 @@
     },
     "withPasskey": "Use a passkey",
     "passkeyBody": "To do this, confirm it's you with one of your passkeys.",
-    "passkeyOrSsoBody": "To do this, use one of your passkeys or sign in again with one of your linked sign-ins."
+    "passkeyOrSsoBody": "To do this, use one of your passkeys or sign in again with one of your linked sign-ins.",
+    "mobile": {
+      "noPasswordBody": "You have no password, so confirm it on the web and make the change there.",
+      "continueOnWeb": "Continue on the web",
+      "confirmOnWeb": "Confirm on the web instead"
+    }
   },
   "errors": {
     "rateLimited": "Too many attempts. Wait a minute and try again.",

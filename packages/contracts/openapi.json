@@ -2029,6 +2029,12 @@
                       "type": "string",
                       "description": "The same secret as base32 text, for an app that can't scan the QR code."
                     },
+                    "otpauthUri": {
+                      "type": "string",
+                      "format": "starts_with",
+                      "pattern": "^otpauth:\\/\\/.*",
+                      "description": "The otpauth:// link the QR code holds, for an authenticator app on the same device."
+                    },
                     "expiresAt": {
                       "type": "string",
                       "format": "date-time",
@@ -2036,7 +2042,7 @@
                       "description": "When the enrolment ends, 15 minutes after it starts, if no code confirms it."
                     }
                   },
-                  "required": ["enrolmentToken", "qrCode", "setupKey", "expiresAt"],
+                  "required": ["enrolmentToken", "qrCode", "setupKey", "otpauthUri", "expiresAt"],
                   "additionalProperties": false,
                   "description": "A new authenticator app's secret, to scan and confirm with its first code."
                 }
@@ -3763,6 +3769,12 @@
                       "type": "string",
                       "description": "The same secret as base32 text, for an app that can't scan the QR code."
                     },
+                    "otpauthUri": {
+                      "type": "string",
+                      "format": "starts_with",
+                      "pattern": "^otpauth:\\/\\/.*",
+                      "description": "The otpauth:// link the QR code holds, for an authenticator app on the same device."
+                    },
                     "expiresAt": {
                       "type": "string",
                       "format": "date-time",
@@ -3770,7 +3782,7 @@
                       "description": "When the enrolment ends, 15 minutes after it starts, if no code confirms it."
                     }
                   },
-                  "required": ["enrolmentToken", "qrCode", "setupKey", "expiresAt"],
+                  "required": ["enrolmentToken", "qrCode", "setupKey", "otpauthUri", "expiresAt"],
                   "additionalProperties": false,
                   "description": "A new authenticator app's secret, to scan and confirm with its first code."
                 }

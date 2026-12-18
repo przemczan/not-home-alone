@@ -4,6 +4,7 @@ import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.encodedPath
 
 /** Where the bearer token comes from: the token store, once sign-in supplies it. */
 fun interface TokenProvider {
@@ -34,7 +35,14 @@ val BearerAuth =
             val token = tokenProvider.bearerToken()
             if (token != null) request.headers[HttpHeaders.Authorization] = "Bearer $token"
             val call = proceed(request)
-            if (token != null && call.response.status == HttpStatusCode.Unauthorized) onUnauthorized()
+            val confirming = request.url.encodedPath.endsWith(CONFIRM_SIGN_IN_PATH)
+            if (token != null && call.response.status == HttpStatusCode.Unauthorized && !confirming) onUnauthorized()
             call
         }
     }
+
+/**
+ * Confirm it's you answers a wrong password with `401 sign-in-failed` though the token is still good, so
+ * a 401 there keeps the member signed in; their next request finds out if the session really ended.
+ */
+private const val CONFIRM_SIGN_IN_PATH = "/api/v1/session/confirm"

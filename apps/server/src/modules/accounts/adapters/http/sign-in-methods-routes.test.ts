@@ -343,6 +343,14 @@ describe("the set-up of an admin", () => {
     expect(family.database.sqlite.prepare("SELECT id FROM members").all()).toEqual([]);
   });
 
+  it("gives the otpauth:// link the QR code holds", async () => {
+    const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
+    const enrolment = await startSetupTotp(family, token, family.nextAddress());
+    const link = new URL(enrolment.otpauthUri);
+    expect(`${link.protocol}//${link.host}`).toBe("otpauth://totp");
+    expect(link.searchParams.get("secret")).toBe(enrolment.setupKey);
+  });
+
   it("is refused with a wrong code, keeping the link usable", async () => {
     const token = setupTokenOf(family.issueFirstAdminSetupLink().url);
     const enrolment = await startSetupTotp(family, token, family.nextAddress());
@@ -485,7 +493,7 @@ describe("Account › Sign-in methods", () => {
         await send("POST", "/api/v1/account/second-factors/totp/start", undefined, {
           cookie: member.cookie,
         })
-      ).json<{ enrolmentToken: string; setupKey: string; qrCode: string }>();
+      ).json<{ enrolmentToken: string; setupKey: string; qrCode: string; otpauthUri: string }>();
     const add = (member: SignedInTestMember, enrolmentToken: string, code: string) =>
       send(
         "POST",
@@ -496,6 +504,7 @@ describe("Account › Sign-in methods", () => {
 
     const enrolment = await start(dad);
     expect(enrolment.qrCode).toMatch(/^data:image\/svg\+xml;base64,/);
+    expect(new URL(enrolment.otpauthUri).searchParams.get("secret")).toBe(enrolment.setupKey);
     const code = currentTotpCode(enrolment.setupKey, family.clock);
     const wrong = await add(dad, enrolment.enrolmentToken, code === "000000" ? "111111" : "000000");
     expectProblem(wrong, 422, problemTypes.secondFactorFailed);

@@ -304,6 +304,7 @@ describe("the set-up page", () => {
     enrolmentToken: "started-enrolment",
     qrCode: "data:image/svg+xml;base64,PHN2Zy8+",
     setupKey: "JBSWY3DPEHPK3PXP",
+    otpauthUri: "otpauth://totp/NotHomeAlone:ola?secret=JBSWY3DPEHPK3PXP&issuer=NotHomeAlone",
     expiresAt: "2026-12-12T10:15:00.000Z",
   };
   const recoveryCodes = Array.from({ length: 10 }, (_, index) => `code${String(index)}-abcde`);

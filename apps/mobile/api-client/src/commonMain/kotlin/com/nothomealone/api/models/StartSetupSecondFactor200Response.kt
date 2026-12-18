@@ -34,6 +34,7 @@ import kotlinx.serialization.encoding.*
  * @param enrolmentToken The enrolment token `start` answered, which holds the new secret sealed.
  * @param qrCode The QR code the authenticator app scans, as an SVG data URL.
  * @param setupKey The same secret as base32 text, for an app that can't scan the QR code.
+ * @param otpauthUri The otpauth:// link the QR code holds, for an authenticator app on the same device.
  * @param expiresAt When the enrolment ends, 15 minutes after it starts, if no code confirms it.
  */
 @Serializable
@@ -48,6 +49,9 @@ data class StartSetupSecondFactor200Response (
 
     /* The same secret as base32 text, for an app that can't scan the QR code. */
     @SerialName(value = "setupKey") @Required val setupKey: kotlin.String,
+
+    /* The otpauth:// link the QR code holds, for an authenticator app on the same device. */
+    @SerialName(value = "otpauthUri") @Required val otpauthUri: kotlin.String,
 
     /* When the enrolment ends, 15 minutes after it starts, if no code confirms it. */
     @SerialName(value = "expiresAt") @Required val expiresAt: kotlin.time.Instant

@@ -3,6 +3,7 @@ package com.nothomealone.data.api
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.request.get
+import io.ktor.client.request.post
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
@@ -74,6 +75,25 @@ class ApiHttpClientTest {
 
             assertEquals(401, exception.problem.status)
             assertEquals(1, unauthorizedCalls)
+        }
+
+    @Test
+    fun aWrongPasswordToConfirmItsYouKeepsTheSession() =
+        runTest {
+            var unauthorizedCalls = 0
+            val client =
+                testApiClient(onUnauthorized = { unauthorizedCalls++ }) {
+                    respond(
+                        """{"type":"/problems/sign-in-failed","title":"Sign-in failed","status":401}""",
+                        HttpStatusCode.Unauthorized,
+                        problemJsonHeaders,
+                    )
+                }
+
+            val exception = assertFailsWith<ApiProblemException> { client.post("/api/v1/session/confirm") }
+
+            assertEquals("/problems/sign-in-failed", exception.problem.type)
+            assertEquals(0, unauthorizedCalls)
         }
 
     @Test
