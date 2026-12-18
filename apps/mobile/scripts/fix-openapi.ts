@@ -2,8 +2,10 @@
  * Fixes a copy of the server's OpenAPI document so the Kotlin client generator's output compiles
  * and decodes (docs/mobile-app/decisions/0004-generated-api-client.md): it drops
  * `additionalProperties: {}` from schemas that have `properties`, turns number enums into
- * plain integers, dropping their `default`, and turns a parameter's union of strings into one
- * string, as the generator wraps the union in a class that a query string can't hold.
+ * plain integers, dropping their `default`, turns a parameter's union of strings into one
+ * string, as the generator wraps the union in a class that a query string can't hold, and marks
+ * an integer whose range goes past 32 bits as `int64`, as the generator types every other
+ * integer as a Kotlin `Int`, which can't decode a size over 2 GB.
  *
  * Usage: node apps/mobile/scripts/fix-openapi.ts <input> <output>
  */
@@ -20,7 +22,11 @@ export interface FixCounts {
   readonly defaults: number;
   readonly integerEnums: number;
   readonly stringUnions: number;
+  readonly longIntegers: number;
 }
+
+const INT32_MIN = -(2 ** 31);
+const INT32_MAX = 2 ** 31 - 1;
 
 function isObject(value: JsonValue): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -49,6 +55,20 @@ function isStringUnion(schema: JsonObject): boolean {
 }
 
 /**
+ * Whether the schema is an integer without a format whose bounds go past 32 bits, as Zod's `.int()`
+ * bounds an integer by the safe integers.
+ */
+function isLongInteger(schema: JsonObject): boolean {
+  if (schema["type"] !== "integer" || "format" in schema) return false;
+  const minimum = schema["minimum"];
+  const maximum = schema["maximum"];
+  return (
+    (typeof minimum === "number" && minimum < INT32_MIN) ||
+    (typeof maximum === "number" && maximum > INT32_MAX)
+  );
+}
+
+/**
  * Turns a parameter's union of strings, such as a folder's id or `none`, into one string: the
  * generator sends a union's wrapper class by its `toString()`, never by the string it holds.
  */
@@ -70,6 +90,10 @@ function fixNode(node: JsonObject, counts: { -readonly [K in keyof FixCounts]: n
   if (isObject(node["properties"] ?? null) && isEmptyObject(node["additionalProperties"])) {
     delete node["additionalProperties"];
     counts.additionalProperties++;
+  }
+  if (isLongInteger(node)) {
+    node["format"] = "int64";
+    counts.longIntegers++;
   }
   const numbers = numberEnum(node);
   if (numbers === null) return;
@@ -95,7 +119,13 @@ function fixValue(value: JsonValue, counts: Parameters<typeof fixNode>[1]): Json
 
 /** A fixed deep copy of the document, with how many of each fix it took. */
 export function fixOpenApiCounted(document: unknown): { document: unknown; counts: FixCounts } {
-  const counts = { additionalProperties: 0, defaults: 0, integerEnums: 0, stringUnions: 0 };
+  const counts = {
+    additionalProperties: 0,
+    defaults: 0,
+    integerEnums: 0,
+    stringUnions: 0,
+    longIntegers: 0,
+  };
   // A JSON round trip is the deep copy, and what the walk may assume: nothing but JSON values.
   const copy: JsonValue = JSON.parse(JSON.stringify(document));
   return { document: fixValue(copy, counts), counts };
@@ -116,7 +146,7 @@ function main(): void {
   mkdirSync(path.dirname(path.resolve(output)), { recursive: true });
   writeFileSync(output, `${JSON.stringify(document, null, 2)}\n`);
   console.log(
-    `Fixed ${counts.additionalProperties} additionalProperties, ${counts.defaults} defaults, ${counts.integerEnums} integer enums, ${counts.stringUnions} string unions.`,
+    `Fixed ${counts.additionalProperties} additionalProperties, ${counts.defaults} defaults, ${counts.integerEnums} integer enums, ${counts.stringUnions} string unions, ${counts.longIntegers} 64-bit integers.`,
   );
 }
 

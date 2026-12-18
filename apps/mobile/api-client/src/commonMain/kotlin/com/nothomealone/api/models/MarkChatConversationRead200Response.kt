@@ -42,7 +42,7 @@ data class MarkChatConversationRead200Response (
     @SerialName(value = "lastReadMessageId") @Required val lastReadMessageId: kotlin.String,
 
     /* How many messages the caller hasn't read in the conversation now. */
-    @SerialName(value = "unreadCount") @Required val unreadCount: kotlin.Int
+    @SerialName(value = "unreadCount") @Required val unreadCount: kotlin.Long
 
 ) {
 

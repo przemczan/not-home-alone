@@ -42,7 +42,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf4Details (
     @SerialName(value = "limit") @Required val limit: ListAuditLog200ResponseEntriesInnerOneOf4Details.Limit,
 
     /* How long the caller was told to wait. */
-    @SerialName(value = "retryAfterSeconds") @Required val retryAfterSeconds: kotlin.Int
+    @SerialName(value = "retryAfterSeconds") @Required val retryAfterSeconds: kotlin.Long
 
 ) {
 

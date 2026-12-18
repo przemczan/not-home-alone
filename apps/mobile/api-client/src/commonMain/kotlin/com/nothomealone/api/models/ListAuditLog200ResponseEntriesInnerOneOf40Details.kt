@@ -38,7 +38,7 @@ import kotlinx.serialization.encoding.*
 data class ListAuditLog200ResponseEntriesInnerOneOf40Details (
 
     /* How many unused codes the member has left. */
-    @SerialName(value = "remaining") @Required val remaining: kotlin.Int
+    @SerialName(value = "remaining") @Required val remaining: kotlin.Long
 
 ) {
 

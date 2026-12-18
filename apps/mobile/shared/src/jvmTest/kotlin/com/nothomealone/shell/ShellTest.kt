@@ -292,7 +292,7 @@ class ShellTest {
         runComposeUiTest {
             val taps = koin.get<NotificationTaps>()
             // Delivered before the shell knows the modules, as when the tap starts the app.
-            taps.deliver(NotificationTap(id = "n2", link = "/settings/backups"))
+            taps.deliver(NotificationTap(id = "n2", link = "/settings/audit-log"))
             setContent { back.Provide { App() } }
 
             waitFor(heading("Notifications"))

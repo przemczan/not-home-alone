@@ -54,7 +54,7 @@ data class GetBackups200ResponseLastSnapshot (
     @SerialName(value = "reason") @Required val reason: kotlin.String?,
 
     /* Its size in bytes; null when it failed. */
-    @SerialName(value = "bytes") @Required val bytes: kotlin.Int?
+    @SerialName(value = "bytes") @Required val bytes: kotlin.Long?
 
 ) {
 

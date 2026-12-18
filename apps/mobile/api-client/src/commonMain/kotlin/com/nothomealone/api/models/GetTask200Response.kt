@@ -108,7 +108,7 @@ data class GetTask200Response (
     @SerialName(value = "pointsMemberId") @Required val pointsMemberId: kotlin.String?,
 
     /* The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it. */
-    @SerialName(value = "pointsAdded") @Required val pointsAdded: kotlin.Int,
+    @SerialName(value = "pointsAdded") @Required val pointsAdded: kotlin.Long,
 
     /* The Parent who approved the task, or null when it wasn't approved. */
     @SerialName(value = "approvedBy") @Required val approvedBy: kotlin.String?,

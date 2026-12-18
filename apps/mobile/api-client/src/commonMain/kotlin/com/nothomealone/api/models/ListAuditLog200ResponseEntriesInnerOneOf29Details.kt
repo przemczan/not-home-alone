@@ -42,7 +42,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf29Details (
     @SerialName(value = "reason") @Required val reason: ListAuditLog200ResponseEntriesInnerOneOf29Details.Reason,
 
     /* How many other sessions of the member ended with it. */
-    @SerialName(value = "sessionsEnded") val sessionsEnded: kotlin.Int? = null
+    @SerialName(value = "sessionsEnded") val sessionsEnded: kotlin.Long? = null
 
 ) {
 

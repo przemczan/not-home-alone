@@ -439,6 +439,11 @@
         "restarting": "The server is restarting. This page waits for it to come back.",
         "rollingBack": "The new version didn't work, so the version before is being put back.",
         "lost": "The server hasn't answered for 10 minutes. Check it on the server, then reload this page."
+      },
+      "mobile": {
+        "done": "Done",
+        "succeeded": "Version {{version}} is installed.",
+        "lost": "The server hasn't answered for 10 minutes. Check it on the server, then try again."
       }
     },
     "signIn": {

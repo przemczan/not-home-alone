@@ -58,7 +58,7 @@ data class ListUpcomingBirthdays200ResponseBirthdaysInnerOneOf (
     @SerialName(value = "date") @Required val date: kotlinx.datetime.LocalDate,
 
     /* The age turned that day, when the year of birth is known; null otherwise. */
-    @SerialName(value = "turns") @Required val turns: kotlin.Int?
+    @SerialName(value = "turns") @Required val turns: kotlin.Long?
 
 ) {
 

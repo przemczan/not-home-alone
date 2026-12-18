@@ -44,7 +44,7 @@ data class GetStorageUse200ResponseModulesInner (
     @SerialName(value = "key") @Required val key: kotlin.String,
 
     /* The bytes of all its files. */
-    @SerialName(value = "totalBytes") @Required val totalBytes: kotlin.Int,
+    @SerialName(value = "totalBytes") @Required val totalBytes: kotlin.Long,
 
     /* Its members with files, largest first. */
     @SerialName(value = "members") @Required val members: kotlin.collections.List<GetStorageUse200ResponseModulesInnerMembersInner>

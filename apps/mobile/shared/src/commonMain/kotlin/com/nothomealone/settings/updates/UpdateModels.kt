@@ -1,0 +1,387 @@
+package com.nothomealone.settings.updates
+
+import com.nothomealone.settings.InstallMethod
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlin.time.Instant
+
+/**
+ * Settings › Updates (design 15.2), as `GET /updates` and `POST /updates/check` answer it: the release running, the
+ * latest release the check found, the check, whether Settings can install an update, and the last run.
+ */
+data class UpdatesOverview(
+    val installMethod: InstallMethod,
+    val running: RunningRelease,
+    /** The GitHub repository releases come from, `owner/name`, which [oneLiner] names; null for a build that names none. */
+    val repository: String?,
+    val check: ReleaseCheck,
+    /** The latest release the last good check found; null before one, or when there is none. */
+    val latest: Release?,
+    /** Whether [latest] is newer than the release running. */
+    val newer: Boolean,
+    /** Whether [latest] is on the running release's image tag track, which `docker compose pull` follows. */
+    val sameTrack: Boolean,
+    val availability: UpdateAvailability,
+    /** The last update run; null before the first. */
+    val run: UpdateRun?,
+)
+
+data class RunningRelease(
+    val version: String,
+    val architecture: Architecture,
+)
+
+enum class Architecture { X64, Arm64 }
+
+/** A release published on GitHub. */
+data class Release(
+    val version: String,
+    /** The release's page on GitHub, with its notes. */
+    val url: String,
+    /** The notes as plain text, cut to 20,000 characters; never HTML. */
+    val notes: String,
+    val publishedAt: Instant,
+)
+
+/** The release check's state. */
+data class ReleaseCheck(
+    /** Whether the server asks GitHub for releases; `UPDATE_CHECK=false` turns it off. */
+    val enabled: Boolean,
+    /** When the last good answer came; null before the first. */
+    val lastCheckedAt: Instant?,
+    /** When the last check failed, if it failed after the last good answer; else null. */
+    val lastFailedAt: Instant?,
+    /** Why the last check failed; null when it didn't. */
+    val failure: ReleaseCheckFailure?,
+)
+
+/** Why the last release check failed: no network, a bad answer from GitHub, or GitHub's rate limit. */
+enum class ReleaseCheckFailure { Network, BadAnswer, RateLimited }
+
+/**
+ * Whether Settings can install an update: [Available], or why not: [SwitchedOff] by
+ * `sudo nothomealone update-from-ui off`, [ChecksOff] by `UPDATE_CHECK=false`, or [Unsupported] by this install.
+ */
+enum class UpdateAvailability { Available, SwitchedOff, ChecksOff, Unsupported }
+
+/** An update run, as the helper service reports it. */
+data class UpdateRun(
+    val requestId: String,
+    /** The version running when the run was asked for. */
+    val fromVersion: String,
+    /** The version the run installs. */
+    val toVersion: String,
+    val state: UpdateRunState,
+    /** The step it is at, or the step it ended at; the server restarts while [UpdateRunStep.Restarting]. */
+    val step: UpdateRunStep,
+    /** Why it failed, was rolled back or was interrupted; null while running or once it succeeded. */
+    val reason: UpdateRunReason?,
+    val startedAt: Instant,
+    /** Null while it runs. */
+    val finishedAt: Instant?,
+)
+
+/**
+ * [Running], rolling back included (its [UpdateRun.step] is then [UpdateRunStep.RollingBack]), or how it ended:
+ * [Succeeded], [RolledBack] to the version before, [Failed] before anything changed, or [Interrupted], which
+ * [UPDATE_RECOVER] finishes.
+ */
+enum class UpdateRunState { Running, Succeeded, RolledBack, Failed, Interrupted }
+
+/** A run's steps: the app downloads, the helper does the rest; [RollingBack] is outside a successful run's. */
+enum class UpdateRunStep { Downloading, Checking, BackingUp, Installing, Restarting, RollingBack }
+
+/** Why a run failed, was rolled back or was refused, as a code the screen words. */
+enum class UpdateRunReason {
+    SwitchedOff,
+    Busy,
+    Interrupted,
+    BadRequest,
+    DownloadMissing,
+    TooLarge,
+    NoSpace,
+    NoPinnedKeys,
+    BadSignature,
+    ChecksumMismatch,
+    NotNewer,
+    WrongArchitecture,
+    UnsafeArchive,
+    BackupFailed,
+    InstallFailed,
+    StartFailed,
+    Unhealthy,
+    RollbackFailed,
+}
+
+/*
+ * The answers as read off the wire. The generated client has a class of its own for each route's copy of the same
+ * shapes, so they are read once here instead and mapped by one set of functions.
+ */
+
+/** `GET /updates` and `POST /updates/check`. */
+@Serializable
+internal data class UpdatesOverviewBody(
+    val installMethod: InstallMethodBody,
+    val running: RunningBody,
+    val repository: String?,
+    val check: CheckBody,
+    val latest: ReleaseBody?,
+    val newer: Boolean,
+    val sameTrack: Boolean,
+    val availability: AvailabilityBody,
+    val run: UpdateRunBody?,
+)
+
+/** `GET /updates/run` and `POST /updates/install`. */
+@Serializable
+internal data class UpdatesBody(
+    val availability: AvailabilityBody,
+    val run: UpdateRunBody?,
+)
+
+@Serializable
+internal enum class InstallMethodBody {
+    @SerialName("script")
+    Script,
+
+    @SerialName("container")
+    Container,
+}
+
+@Serializable
+internal data class RunningBody(
+    val version: String,
+    val architecture: ArchitectureBody,
+)
+
+@Serializable
+internal enum class ArchitectureBody {
+    @SerialName("x64")
+    X64,
+
+    @SerialName("arm64")
+    Arm64,
+}
+
+@Serializable
+internal data class CheckBody(
+    val enabled: Boolean,
+    val lastCheckedAt: Instant?,
+    val lastFailedAt: Instant?,
+    val failure: CheckFailureBody?,
+)
+
+@Serializable
+internal enum class CheckFailureBody {
+    @SerialName("network")
+    Network,
+
+    @SerialName("bad-answer")
+    BadAnswer,
+
+    @SerialName("rate-limited")
+    RateLimited,
+}
+
+@Serializable
+internal data class ReleaseBody(
+    val version: String,
+    val url: String,
+    val notes: String,
+    val publishedAt: Instant,
+)
+
+@Serializable
+internal enum class AvailabilityBody {
+    @SerialName("available")
+    Available,
+
+    @SerialName("switched-off")
+    SwitchedOff,
+
+    @SerialName("checks-off")
+    ChecksOff,
+
+    @SerialName("unsupported")
+    Unsupported,
+}
+
+@Serializable
+internal data class UpdateRunBody(
+    val requestId: String,
+    val fromVersion: String,
+    val toVersion: String,
+    val state: RunStateBody,
+    val step: RunStepBody,
+    val reason: RunReasonBody?,
+    val startedAt: Instant,
+    val finishedAt: Instant?,
+)
+
+@Serializable
+internal enum class RunStateBody {
+    @SerialName("running")
+    Running,
+
+    @SerialName("succeeded")
+    Succeeded,
+
+    @SerialName("rolled-back")
+    RolledBack,
+
+    @SerialName("failed")
+    Failed,
+
+    @SerialName("interrupted")
+    Interrupted,
+}
+
+@Serializable
+internal enum class RunStepBody {
+    @SerialName("downloading")
+    Downloading,
+
+    @SerialName("checking")
+    Checking,
+
+    @SerialName("backing-up")
+    BackingUp,
+
+    @SerialName("installing")
+    Installing,
+
+    @SerialName("restarting")
+    Restarting,
+
+    @SerialName("rolling-back")
+    RollingBack,
+}
+
+@Serializable
+internal enum class RunReasonBody {
+    @SerialName("switched-off")
+    SwitchedOff,
+
+    @SerialName("busy")
+    Busy,
+
+    @SerialName("interrupted")
+    Interrupted,
+
+    @SerialName("bad-request")
+    BadRequest,
+
+    @SerialName("download-missing")
+    DownloadMissing,
+
+    @SerialName("too-large")
+    TooLarge,
+
+    @SerialName("no-space")
+    NoSpace,
+
+    @SerialName("no-pinned-keys")
+    NoPinnedKeys,
+
+    @SerialName("bad-signature")
+    BadSignature,
+
+    @SerialName("checksum-mismatch")
+    ChecksumMismatch,
+
+    @SerialName("not-newer")
+    NotNewer,
+
+    @SerialName("wrong-architecture")
+    WrongArchitecture,
+
+    @SerialName("unsafe-archive")
+    UnsafeArchive,
+
+    @SerialName("backup-failed")
+    BackupFailed,
+
+    @SerialName("install-failed")
+    InstallFailed,
+
+    @SerialName("start-failed")
+    StartFailed,
+
+    @SerialName("unhealthy")
+    Unhealthy,
+
+    @SerialName("rollback-failed")
+    RollbackFailed,
+}
+
+internal fun UpdatesOverviewBody.toOverview(): UpdatesOverview =
+    UpdatesOverview(
+        installMethod =
+            when (installMethod) {
+                InstallMethodBody.Script -> InstallMethod.Script
+                InstallMethodBody.Container -> InstallMethod.Container
+            },
+        running =
+            RunningRelease(
+                version = running.version,
+                architecture =
+                    when (running.architecture) {
+                        ArchitectureBody.X64 -> Architecture.X64
+                        ArchitectureBody.Arm64 -> Architecture.Arm64
+                    },
+            ),
+        repository = repository,
+        check =
+            ReleaseCheck(
+                enabled = check.enabled,
+                lastCheckedAt = check.lastCheckedAt,
+                lastFailedAt = check.lastFailedAt,
+                failure =
+                    when (check.failure) {
+                        null -> null
+                        CheckFailureBody.Network -> ReleaseCheckFailure.Network
+                        CheckFailureBody.BadAnswer -> ReleaseCheckFailure.BadAnswer
+                        CheckFailureBody.RateLimited -> ReleaseCheckFailure.RateLimited
+                    },
+            ),
+        latest = latest?.let { Release(it.version, it.url, it.notes, it.publishedAt) },
+        newer = newer,
+        sameTrack = sameTrack,
+        availability = availability.toAvailability(),
+        run = run?.toRun(),
+    )
+
+private fun AvailabilityBody.toAvailability(): UpdateAvailability =
+    when (this) {
+        AvailabilityBody.Available -> UpdateAvailability.Available
+        AvailabilityBody.SwitchedOff -> UpdateAvailability.SwitchedOff
+        AvailabilityBody.ChecksOff -> UpdateAvailability.ChecksOff
+        AvailabilityBody.Unsupported -> UpdateAvailability.Unsupported
+    }
+
+internal fun UpdateRunBody.toRun(): UpdateRun =
+    UpdateRun(
+        requestId = requestId,
+        fromVersion = fromVersion,
+        toVersion = toVersion,
+        state =
+            when (state) {
+                RunStateBody.Running -> UpdateRunState.Running
+                RunStateBody.Succeeded -> UpdateRunState.Succeeded
+                RunStateBody.RolledBack -> UpdateRunState.RolledBack
+                RunStateBody.Failed -> UpdateRunState.Failed
+                RunStateBody.Interrupted -> UpdateRunState.Interrupted
+            },
+        step =
+            when (step) {
+                RunStepBody.Downloading -> UpdateRunStep.Downloading
+                RunStepBody.Checking -> UpdateRunStep.Checking
+                RunStepBody.BackingUp -> UpdateRunStep.BackingUp
+                RunStepBody.Installing -> UpdateRunStep.Installing
+                RunStepBody.Restarting -> UpdateRunStep.Restarting
+                RunStepBody.RollingBack -> UpdateRunStep.RollingBack
+            },
+        reason = reason?.let { UpdateRunReason.valueOf(it.name) },
+        startedAt = startedAt,
+        finishedAt = finishedAt,
+    )

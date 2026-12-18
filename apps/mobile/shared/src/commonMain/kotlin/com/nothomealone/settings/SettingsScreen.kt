@@ -17,10 +17,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.admin.AdminWebPaths
+import com.nothomealone.admin.BackupsRoute
 import com.nothomealone.admin.FamilyRow
 import com.nothomealone.admin.FamilySettingsRoute
 import com.nothomealone.admin.MembersRoute
 import com.nothomealone.admin.ModulesSettingsRoute
+import com.nothomealone.admin.UpdatesRoute
 import com.nothomealone.profile.languageName
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_members_title
@@ -109,6 +111,8 @@ internal fun SettingsScreen(
                 onOpenMembers = { navigator.push(MembersRoute) },
                 onOpenFamily = { navigator.push(FamilySettingsRoute) },
                 onOpenModules = { navigator.push(ModulesSettingsRoute) },
+                onOpenBackups = { navigator.push(BackupsRoute) },
+                onOpenUpdates = { navigator.push(UpdatesRoute) },
                 onOpenOnWeb = viewModel::onOpenOnWeb,
                 onOpenAbout = { navigator.push(AboutRoute) },
             ),
@@ -128,6 +132,8 @@ internal class SettingsActions(
     val onOpenMembers: () -> Unit = {},
     val onOpenFamily: () -> Unit = {},
     val onOpenModules: () -> Unit = {},
+    val onOpenBackups: () -> Unit = {},
+    val onOpenUpdates: () -> Unit = {},
     /** Opens a web page, by its path on the member's server, in a Custom Tab. */
     val onOpenOnWeb: (path: String) -> Unit = {},
     val onOpenAbout: () -> Unit = {},
@@ -269,8 +275,8 @@ private fun DeviceGroup(
 }
 
 /**
- * The Family group (designs 5.1 and 5.8): Members, Name and time zone and Modules push their screens; Backups,
- * Updates and "More settings on the web" open the web's pages in a Custom Tab.
+ * The Family group (designs 5.1 and 5.8): Members, Name and time zone, Modules, Backups and Updates push their
+ * screens; "More settings on the web" opens the web's Settings in a Custom Tab.
  */
 @Composable
 private fun FamilyGroup(
@@ -312,8 +318,7 @@ private fun FamilyRowItem(
             SettingsRow(
                 Res.drawable.ic_hard_drive,
                 stringResource(Res.string.common_settings_sections_backups),
-                onClick = { actions.onOpenOnWeb(AdminWebPaths.BACKUPS) },
-                opensWeb = true,
+                onClick = actions.onOpenBackups,
             )
         }
 
@@ -321,8 +326,7 @@ private fun FamilyRowItem(
             SettingsRow(
                 Res.drawable.ic_download,
                 stringResource(Res.string.common_settings_sections_updates),
-                onClick = { actions.onOpenOnWeb(AdminWebPaths.UPDATES) },
-                opensWeb = true,
+                onClick = actions.onOpenUpdates,
             )
         }
 

@@ -163,7 +163,7 @@ internal fun GetOwnSignInMethods200Response.toSignInMethods(): SignInMethods {
                 .filter { it.kind == GetOwnSignInMethods200ResponseMethodsInnerOneOf1Passkey.Kind.totp }
                 .map { it.toTotpItem() },
         recoveryCodes =
-            if (secondStepRequired) RecoveryCodesState.Available(recoveryCodesLeft) else RecoveryCodesState.NotNeeded,
+            if (secondStepRequired) RecoveryCodesState.Available(recoveryCodesLeft.toInt()) else RecoveryCodesState.NotNeeded,
         secondFactorRequired = secondFactorRequired,
     )
 }

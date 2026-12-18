@@ -269,7 +269,7 @@ private fun FileRow(
                 maxLines = 1,
                 overflow = TextOverflow.MiddleEllipsis,
             )
-            Text(text = formatBytes(file.size.toLong(), language), style = NhaTheme.typography.caption, color = colors.subtleForeground)
+            Text(text = formatBytes(file.size, language), style = NhaTheme.typography.caption, color = colors.subtleForeground)
         }
         if (saving) {
             Spinner(size = SpinnerSize.Small, contentDescription = null)

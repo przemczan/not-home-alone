@@ -53,7 +53,7 @@ data class ChangeReward200Response (
     @SerialName(value = "description") @Required val description: kotlin.String,
 
     /* What the reward costs, in points. */
-    @SerialName(value = "cost") @Required val cost: kotlin.Int,
+    @SerialName(value = "cost") @Required val cost: kotlin.Long,
 
     /* Whether members may buy it; a switched-off reward shows only to Parents. */
     @SerialName(value = "active") @Required val active: kotlin.Boolean,

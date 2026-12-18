@@ -28,6 +28,30 @@ describe("fixOpenApi", () => {
     ).toEqual({ type: "integer", description: "Days." });
   });
 
+  it("marks an integer whose range goes past 32 bits as int64, anywhere", () => {
+    expect(
+      fixOpenApi({
+        size: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+        reserve: { type: "integer", minimum: 536870912, maximum: 1099511627776 },
+        offset: { type: "integer", minimum: -9007199254740991, maximum: 0 },
+      }),
+    ).toEqual({
+      size: { type: "integer", minimum: 0, maximum: 9007199254740991, format: "int64" },
+      reserve: { type: "integer", minimum: 536870912, maximum: 1099511627776, format: "int64" },
+      offset: { type: "integer", minimum: -9007199254740991, maximum: 0, format: "int64" },
+    });
+  });
+
+  it("leaves an integer within 32 bits, unbounded, or with a format, alone", () => {
+    const document = {
+      unbounded: { type: "integer" },
+      status: { type: "integer", minimum: 400, maximum: 599 },
+      edges: { type: "integer", minimum: -2147483648, maximum: 2147483647 },
+      formatted: { type: "integer", format: "int32", minimum: 0, maximum: 9007199254740991 },
+    };
+    expect(fixOpenApi(document)).toEqual(document);
+  });
+
   it("keeps a non-integer number enum but drops its default", () => {
     expect(fixOpenApi({ type: "number", enum: [0.5, 1], default: 1 })).toEqual({
       type: "number",

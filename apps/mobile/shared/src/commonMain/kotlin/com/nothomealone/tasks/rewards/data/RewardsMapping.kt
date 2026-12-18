@@ -19,14 +19,14 @@ import com.nothomealone.api.models.ListRewards200ResponseRewardsInner
 
 /** A total without a member, which the contract allows but the server never answers, is left out. */
 internal fun ListPointsTotals200ResponseTotalsInner.toPointsTotal(): PointsTotal? =
-    memberId?.let { PointsTotal(memberId = it, displayName = displayName, points = points) }
+    memberId?.let { PointsTotal(memberId = it, displayName = displayName, points = points.toInt()) }
 
 internal fun GetPointsHistory200ResponseEntriesInner.toPointsEntry(): PointsEntry =
     PointsEntry(
         id = id,
         memberId = memberId,
         kind = PointsEntryKind.of(kind.value),
-        amount = amount,
+        amount = amount.toInt(),
         reason = reason,
         taskId = taskId,
         taskTitle = taskTitle,
@@ -40,7 +40,7 @@ internal fun AdjustPoints201Response.toPointsEntry(): PointsEntry =
         id = id,
         memberId = memberId,
         kind = PointsEntryKind.of(kind.value),
-        amount = amount,
+        amount = amount.toInt(),
         reason = reason,
         taskId = taskId,
         taskTitle = taskTitle,
@@ -49,11 +49,11 @@ internal fun AdjustPoints201Response.toPointsEntry(): PointsEntry =
         createdAt = createdAt,
     )
 
-internal fun ListRewards200ResponseRewardsInner.toReward(): Reward = Reward(id, name, description, cost, active)
+internal fun ListRewards200ResponseRewardsInner.toReward(): Reward = Reward(id, name, description, cost.toInt(), active)
 
-internal fun CreateReward201Response.toReward(): Reward = Reward(id, name, description, cost, active)
+internal fun CreateReward201Response.toReward(): Reward = Reward(id, name, description, cost.toInt(), active)
 
-internal fun ChangeReward200Response.toReward(): Reward = Reward(id, name, description, cost, active)
+internal fun ChangeReward200Response.toReward(): Reward = Reward(id, name, description, cost.toInt(), active)
 
 internal fun NewReward.toRequest(): CreateRewardRequest =
     CreateRewardRequest(name = name, cost = cost, description = description.takeIf { it.isNotEmpty() })
@@ -66,7 +66,7 @@ internal fun ListPurchases200ResponsePurchasesInner.toPurchase(): Purchase =
         id = id,
         rewardId = rewardId,
         rewardName = rewardName,
-        points = points,
+        points = points.toInt(),
         memberId = memberId,
         status = PurchaseStatus.of(status.value),
         boughtAt = boughtAt,
@@ -79,7 +79,7 @@ internal fun BuyReward201Response.toPurchase(): Purchase =
         id = id,
         rewardId = rewardId,
         rewardName = rewardName,
-        points = points,
+        points = points.toInt(),
         memberId = memberId,
         status = PurchaseStatus.of(status.value),
         boughtAt = boughtAt,
@@ -92,7 +92,7 @@ internal fun GivePurchase200Response.toPurchase(): Purchase =
         id = id,
         rewardId = rewardId,
         rewardName = rewardName,
-        points = points,
+        points = points.toInt(),
         memberId = memberId,
         status = PurchaseStatus.of(status.value),
         boughtAt = boughtAt,

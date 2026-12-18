@@ -99,7 +99,7 @@ data class MessageFile(
     val name: String,
     val mediaType: String,
     /** In bytes. */
-    val size: Int,
+    val size: Long,
     val kind: MessageFileKind,
     /** The original, as sent, without metadata for an image or a video (docs/chat/decisions/0004). */
     val url: String,

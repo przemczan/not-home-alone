@@ -56,7 +56,7 @@ data class ListChatMessages200ResponseMessagesInnerFilesInner (
     @SerialName(value = "mediaType") @Required val mediaType: kotlin.String,
 
     /* The stored original's size in bytes. */
-    @SerialName(value = "size") @Required val propertySize: kotlin.Int,
+    @SerialName(value = "size") @Required val propertySize: kotlin.Long,
 
     /* `image` shows its thumbnail and opens its display copy; `video` and `audio` play in the page; `file` downloads. */
     @SerialName(value = "kind") @Required val kind: ListChatMessages200ResponseMessagesInnerFilesInner.Kind,
@@ -71,10 +71,10 @@ data class ListChatMessages200ResponseMessagesInnerFilesInner (
     @SerialName(value = "displayUrl") @Required val displayUrl: kotlin.String?,
 
     /* The age turned that day, when the year of birth is known; null otherwise. */
-    @SerialName(value = "width") @Required val width: kotlin.Int?,
+    @SerialName(value = "width") @Required val width: kotlin.Long?,
 
     /* The age turned that day, when the year of birth is known; null otherwise. */
-    @SerialName(value = "height") @Required val height: kotlin.Int?
+    @SerialName(value = "height") @Required val height: kotlin.Long?
 
 ) {
 

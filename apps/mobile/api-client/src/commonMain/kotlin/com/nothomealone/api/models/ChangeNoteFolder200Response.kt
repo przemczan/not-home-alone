@@ -50,7 +50,7 @@ data class ChangeNoteFolder200Response (
     @SerialName(value = "colour") @Required val colour: ChangeNoteFolder200Response.Colour,
 
     /* How many notes the caller sees in the folder, not counting archived ones. */
-    @SerialName(value = "noteCount") @Required val noteCount: kotlin.Int
+    @SerialName(value = "noteCount") @Required val noteCount: kotlin.Long
 
 ) {
 

@@ -58,10 +58,10 @@ data class ListShoppingLists200ResponseListsInner (
     @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant,
 
     /* How many of its items are not bought yet. */
-    @SerialName(value = "openItemCount") @Required val openItemCount: kotlin.Int,
+    @SerialName(value = "openItemCount") @Required val openItemCount: kotlin.Long,
 
     /* How many of its items are bought and not yet cleared. */
-    @SerialName(value = "boughtItemCount") @Required val boughtItemCount: kotlin.Int,
+    @SerialName(value = "boughtItemCount") @Required val boughtItemCount: kotlin.Long,
 
     /* Whether only its owner sees it; a private list can be shared, never the reverse. */
     @SerialName(value = "private") @Required val `private`: kotlin.Boolean,

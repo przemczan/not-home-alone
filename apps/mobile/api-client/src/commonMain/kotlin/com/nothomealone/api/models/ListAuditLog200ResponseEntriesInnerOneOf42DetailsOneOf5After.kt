@@ -47,7 +47,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf5After (
     @SerialName(value = "host") @Required val host: kotlin.String?,
 
     /* The mail server's port; null while email is off. */
-    @SerialName(value = "port") @Required val port: kotlin.Int?,
+    @SerialName(value = "port") @Required val port: kotlin.Long?,
 
     /* How the connection is secured; null while email is off. */
     @SerialName(value = "security") @Required val security: ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf5After.Security?,

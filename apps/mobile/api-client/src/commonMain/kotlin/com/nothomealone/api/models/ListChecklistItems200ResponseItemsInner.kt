@@ -60,7 +60,7 @@ data class ListChecklistItems200ResponseItemsInner (
     @SerialName(value = "indent") @Required val indent: kotlin.Int,
 
     /* Where the item is in the checklist, 0 for the first. */
-    @SerialName(value = "position") @Required val position: kotlin.Int,
+    @SerialName(value = "position") @Required val position: kotlin.Long,
 
     /* The member the task is given to, or null for anyone. */
     @SerialName(value = "tickedBy") @Required val tickedBy: kotlin.String?,

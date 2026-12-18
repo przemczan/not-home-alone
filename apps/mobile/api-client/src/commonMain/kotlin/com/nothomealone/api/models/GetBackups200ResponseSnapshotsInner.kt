@@ -54,7 +54,7 @@ data class GetBackups200ResponseSnapshotsInner (
     @SerialName(value = "path") @Required val path: kotlin.String,
 
     /* The database copy's size plus the stored files' it links. */
-    @SerialName(value = "bytes") @Required val bytes: kotlin.Int
+    @SerialName(value = "bytes") @Required val bytes: kotlin.Long
 
 ) {
 

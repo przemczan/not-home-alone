@@ -53,7 +53,7 @@ data class ListChatConversations200ResponseConversationsInnerLastMessage (
     @SerialName(value = "text") @Required val text: kotlin.String,
 
     /* How many files the message carries. */
-    @SerialName(value = "fileCount") @Required val fileCount: kotlin.Int,
+    @SerialName(value = "fileCount") @Required val fileCount: kotlin.Long,
 
     @SerialName(value = "link") @Required val link: ListChatConversations200ResponseConversationsInnerLastMessageLink?,
 

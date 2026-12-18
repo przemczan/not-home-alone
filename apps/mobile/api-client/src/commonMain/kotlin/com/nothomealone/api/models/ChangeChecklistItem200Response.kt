@@ -60,7 +60,7 @@ data class ChangeChecklistItem200Response (
     @SerialName(value = "indent") @Required val indent: kotlin.Int,
 
     /* Where the item is in the checklist, 0 for the first. */
-    @SerialName(value = "position") @Required val position: kotlin.Int,
+    @SerialName(value = "position") @Required val position: kotlin.Long,
 
     /* The member who ticked the item, or null while it isn't ticked. */
     @SerialName(value = "tickedBy") @Required val tickedBy: kotlin.String?,

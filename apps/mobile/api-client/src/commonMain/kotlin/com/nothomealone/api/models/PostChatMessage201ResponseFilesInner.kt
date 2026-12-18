@@ -56,7 +56,7 @@ data class PostChatMessage201ResponseFilesInner (
     @SerialName(value = "mediaType") @Required val mediaType: kotlin.String,
 
     /* The stored original's size in bytes. */
-    @SerialName(value = "size") @Required val propertySize: kotlin.Int,
+    @SerialName(value = "size") @Required val propertySize: kotlin.Long,
 
     /* `image` shows its thumbnail and opens its display copy; `video` and `audio` play in the page; `file` downloads. */
     @SerialName(value = "kind") @Required val kind: PostChatMessage201ResponseFilesInner.Kind,
@@ -71,10 +71,10 @@ data class PostChatMessage201ResponseFilesInner (
     @SerialName(value = "displayUrl") @Required val displayUrl: kotlin.String?,
 
     /* The upright original's width in pixels, or the poster's for a video; null without copies. */
-    @SerialName(value = "width") @Required val width: kotlin.Int?,
+    @SerialName(value = "width") @Required val width: kotlin.Long?,
 
     /* The upright original's height in pixels, or the poster's for a video; null without copies. */
-    @SerialName(value = "height") @Required val height: kotlin.Int?
+    @SerialName(value = "height") @Required val height: kotlin.Long?
 
 ) {
 

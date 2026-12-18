@@ -38,7 +38,7 @@ import kotlinx.serialization.encoding.*
 data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf1Before (
 
     /* How many days entries are kept. */
-    @SerialName(value = "days") @Required val days: kotlin.Int
+    @SerialName(value = "days") @Required val days: kotlin.Long
 
 ) {
 

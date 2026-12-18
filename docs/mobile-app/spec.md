@@ -204,6 +204,8 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     member and Invitations. A `/members/<id>` link opens the member's page
     too. On Sign-in, once a one-time password is set, its sheet shows the
     password this once with "Copy password", so it can be handed over.
+  - **Updates** polls the running update every 2 s and keeps the screen on
+    until it ends, following the server through its restart.
   - **More settings on the web** opens the server's Settings in a Custom
     Tab for Files, Email, Sign-in providers and the Audit log.
   - **Writes that still hand off to the web**, each marked by an arrow out

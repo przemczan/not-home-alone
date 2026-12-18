@@ -41,16 +41,16 @@ import kotlinx.serialization.encoding.*
 data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf3Before (
 
     /* On a member's own device, minutes unused. */
-    @SerialName(value = "ownIdleMinutes") @Required val ownIdleMinutes: kotlin.Int,
+    @SerialName(value = "ownIdleMinutes") @Required val ownIdleMinutes: kotlin.Long,
 
     /* On a member's own device, minutes at most. */
-    @SerialName(value = "ownMaxMinutes") @Required val ownMaxMinutes: kotlin.Int,
+    @SerialName(value = "ownMaxMinutes") @Required val ownMaxMinutes: kotlin.Long,
 
     /* On a shared device, minutes unused. */
-    @SerialName(value = "sharedIdleMinutes") @Required val sharedIdleMinutes: kotlin.Int,
+    @SerialName(value = "sharedIdleMinutes") @Required val sharedIdleMinutes: kotlin.Long,
 
     /* On a shared device, minutes at most. */
-    @SerialName(value = "sharedMaxMinutes") @Required val sharedMaxMinutes: kotlin.Int
+    @SerialName(value = "sharedMaxMinutes") @Required val sharedMaxMinutes: kotlin.Long
 
 ) {
 

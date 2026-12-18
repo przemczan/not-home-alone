@@ -1998,6 +1998,9 @@
   <string name="common_settings_updates_interrupted_title">The last update was interrupted</string>
   <string name="common_settings_updates_intro">Which release runs on the server, whether a newer one is out, and how to install it on this server.</string>
   <string name="common_settings_updates_load_failed">Couldn't load the updates.</string>
+  <string name="common_settings_updates_mobile_done">Done</string>
+  <string name="common_settings_updates_mobile_lost">The server hasn't answered for 10 minutes. Check it on the server, then try again.</string>
+  <string name="common_settings_updates_mobile_succeeded">Version %1$s is installed.</string>
   <string name="common_settings_updates_no_release">No release has been found yet. Check now asks GitHub.</string>
   <string name="common_settings_updates_reason_backup_failed">The backup before the update failed.</string>
   <string name="common_settings_updates_reason_bad_request">The server's helper refused the request.</string>

@@ -42,7 +42,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf43Details (
     @SerialName(value = "reset") @Required val reset: kotlin.collections.List<ListAuditLog200ResponseEntriesInnerOneOf43Details.Reset>,
 
     /* How many sessions of the member ended with it. */
-    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Int
+    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Long
 
 ) {
 

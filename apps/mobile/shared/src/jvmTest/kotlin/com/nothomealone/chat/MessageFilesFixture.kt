@@ -17,7 +17,7 @@ import com.nothomealone.data.cache.LoadState
  * text, Tomek's video, and Jan's timetable, a PDF. Everything is read and nothing is pinned.
  */
 object MessageFilesFixture {
-    const val MB = 1024 * 1024
+    const val MB = 1024L * 1024
 
     val photos =
         listOf(

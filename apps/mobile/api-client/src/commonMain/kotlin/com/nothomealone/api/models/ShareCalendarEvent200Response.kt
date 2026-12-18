@@ -109,7 +109,7 @@ data class ShareCalendarEvent200Response (
     @SerialName(value = "changed") @Required val changed: kotlin.Boolean,
 
     /* A Birthday event's year of birth, for its age; from 1900 to the year it starts, else `birth-year-not-allowed`. */
-    @SerialName(value = "birthYear") @Required val birthYear: kotlin.Int?,
+    @SerialName(value = "birthYear") @Required val birthYear: kotlin.Long?,
 
     /* When the event was made. */
     @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant,

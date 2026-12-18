@@ -195,6 +195,7 @@ class ApiChatRepository(
                     .getChatUnreadCount()
                     .body()
                     .count
+                    .toInt()
             }.map { state -> (state as? LoadState.Content)?.data ?: 0 }
             .distinctUntilChanged()
 
@@ -407,7 +408,7 @@ class ApiChatRepository(
         invalidateConversations()
         // Reading marks its notifications read too.
         queryCache.invalidate(NotificationQueries.ROOT)
-        return MarkedRead(answer.lastReadMessageId, answer.unreadCount)
+        return MarkedRead(answer.lastReadMessageId, answer.unreadCount.toInt())
     }
 
     /** The list, whose names, members and order a change makes out of date, and the unread count over it. */

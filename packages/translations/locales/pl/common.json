@@ -447,6 +447,11 @@
         "restarting": "Serwer uruchamia się ponownie. Ta strona poczeka, aż wróci.",
         "rollingBack": "Nowa wersja nie zadziałała, więc trwa przywracanie poprzedniej.",
         "lost": "Serwer nie odpowiada od 10 minut. Sprawdź go na serwerze, a potem odśwież tę stronę."
+      },
+      "mobile": {
+        "done": "Gotowe",
+        "succeeded": "Wersja {{version}} jest zainstalowana.",
+        "lost": "Serwer nie odpowiada od 10 minut. Sprawdź go na serwerze, a potem spróbuj ponownie."
       }
     },
     "signIn": {

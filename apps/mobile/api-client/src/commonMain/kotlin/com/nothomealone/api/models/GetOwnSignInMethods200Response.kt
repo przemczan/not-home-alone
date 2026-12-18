@@ -50,7 +50,7 @@ data class GetOwnSignInMethods200Response (
     @SerialName(value = "secondFactors") @Required val secondFactors: kotlin.collections.List<GetOwnSignInMethods200ResponseMethodsInnerOneOf1Passkey>,
 
     /* How many of the member's recovery codes are still unused. */
-    @SerialName(value = "recoveryCodesLeft") @Required val recoveryCodesLeft: kotlin.Int,
+    @SerialName(value = "recoveryCodesLeft") @Required val recoveryCodesLeft: kotlin.Long,
 
     /* The member is an admin, who must keep a second factor, a passkey or an authenticator app: the last can't be removed. */
     @SerialName(value = "secondFactorRequired") @Required val secondFactorRequired: kotlin.Boolean,

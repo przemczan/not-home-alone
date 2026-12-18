@@ -245,7 +245,16 @@ class ApiShoppingRepository(
     ) = changeList(listId) { api -> api.deleteShoppingItem(itemId) }
 
     override suspend fun clearBought(listId: String): Int =
-        online(ShoppingQueries.list(listId), ShoppingQueries.LISTS) { api -> api.clearBoughtShoppingItems(listId).body().clearedCount }
+        online(
+            ShoppingQueries.list(listId),
+            ShoppingQueries.LISTS,
+        ) { api ->
+            api
+                .clearBoughtShoppingItems(listId)
+                .body()
+                .clearedCount
+                .toInt()
+        }
 
     override suspend fun starFavourite(name: String) {
         online(ShoppingQueries.SUGGESTIONS) { api -> api.starShoppingFavourite(StarShoppingFavouriteRequest(name)) }

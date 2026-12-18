@@ -43,10 +43,10 @@ data class GetStorageUse200ResponseModulesInnerMembersInner (
     @SerialName(value = "memberId") @Required val memberId: kotlin.String,
 
     /* The bytes of their files. */
-    @SerialName(value = "bytes") @Required val bytes: kotlin.Int,
+    @SerialName(value = "bytes") @Required val bytes: kotlin.Long,
 
     /* How many files they have. */
-    @SerialName(value = "fileCount") @Required val fileCount: kotlin.Int
+    @SerialName(value = "fileCount") @Required val fileCount: kotlin.Long
 
 ) {
 

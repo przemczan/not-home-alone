@@ -29,9 +29,11 @@ types unions as `JsonElement` and doesn't compile; ogen wasn't run
   enum value `name` renamed.
 - **Spec fix-up:** a script in `apps/mobile/scripts/` writes a fixed copy of
   `openapi.json` into `build/` before generating: drop `additionalProperties:
-  {}` where `properties` exist, drop defaults on number enums, and turn
-  integer enums into plain integers. It may also hoist unions into
-  `components` for readable names. The generated code is never edited.
+  {}` where `properties` exist, drop defaults on number enums, turn
+  integer enums into plain integers, and mark an integer whose range goes
+  past 32 bits (Zod's safe-integer bound, sizes in bytes) as `int64`, so it
+  is a `Long`: as an `Int` a size over 2 GB fails to decode. It may also
+  hoist unions into `components` for readable names. The generated code is never edited.
 - **Committed:** the generated models and API (not its Gradle files) live in
   the `api-client` KMP module and are committed. Building the app needs no
   generator, and an API change shows as a Kotlin diff in the same commit.

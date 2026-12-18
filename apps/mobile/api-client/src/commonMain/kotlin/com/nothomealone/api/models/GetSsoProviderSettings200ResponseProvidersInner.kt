@@ -69,7 +69,7 @@ data class GetSsoProviderSettings200ResponseProvidersInner (
     @SerialName(value = "enabled") @Required val enabled: kotlin.Boolean,
 
     /* How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change. */
-    @SerialName(value = "linkCount") @Required val linkCount: kotlin.Int,
+    @SerialName(value = "linkCount") @Required val linkCount: kotlin.Long,
 
     /* The redirect URI to register with the provider. */
     @SerialName(value = "redirectUri") @Required val redirectUri: kotlin.String,

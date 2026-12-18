@@ -42,7 +42,7 @@ data class TakeBackup201ResponseTarget (
     @SerialName(value = "folder") @Required val folder: kotlin.String,
 
     /* Its free space; null when it can't be read. */
-    @SerialName(value = "freeBytes") @Required val freeBytes: kotlin.Int?
+    @SerialName(value = "freeBytes") @Required val freeBytes: kotlin.Long?
 
 ) {
 

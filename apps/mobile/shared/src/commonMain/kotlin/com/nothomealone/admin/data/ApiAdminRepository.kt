@@ -316,6 +316,7 @@ class ApiAdminRepository(
                     .endMemberSessions(memberId)
                     .body()
                     .count
+                    .toInt()
             membersChanged()
             count
         }
@@ -429,7 +430,7 @@ internal fun UpdateOwnProfile200Response.toMemberProfile(origin: String): Member
         email = email,
     )
 
-private fun ListMembers200ResponseMembersInnerBirthday.toBirthday() = Birthday(day = day, month = month, year = year)
+private fun ListMembers200ResponseMembersInnerBirthday.toBirthday() = Birthday(day = day, month = month, year = year?.toInt())
 
 private fun ListInvitations200ResponseInvitationsInner.toInvitation() =
     Invitation(

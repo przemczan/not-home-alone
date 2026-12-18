@@ -54,7 +54,7 @@ data class ListChatMessages200ResponseMessagesInnerReplyTo (
     @SerialName(value = "text") @Required val text: kotlin.String?,
 
     /* How many files it carries; 0 once it is deleted. A quote of files alone shows them. */
-    @SerialName(value = "fileCount") @Required val fileCount: kotlin.Int,
+    @SerialName(value = "fileCount") @Required val fileCount: kotlin.Long,
 
     /* Its first file's name; null when it has none, or once it is deleted. */
     @SerialName(value = "firstFileName") @Required val firstFileName: kotlin.String?,

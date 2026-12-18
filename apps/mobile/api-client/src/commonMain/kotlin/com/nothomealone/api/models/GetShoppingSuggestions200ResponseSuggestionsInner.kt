@@ -64,7 +64,7 @@ data class GetShoppingSuggestions200ResponseSuggestionsInner (
     @SerialName(value = "lastQuantity") @Required val lastQuantity: kotlin.Double?,
 
     /* How many items of this name were ticked on shared lists; 0 when never. */
-    @SerialName(value = "timesBought") @Required val timesBought: kotlin.Int,
+    @SerialName(value = "timesBought") @Required val timesBought: kotlin.Long,
 
     /* When it last signed in; null if never. */
     @SerialName(value = "lastBoughtAt") @Required val lastBoughtAt: kotlin.time.Instant?,

@@ -29,7 +29,17 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_members_title
 import com.nothomealone.resources.common_settings_family_group
 import com.nothomealone.resources.common_settings_modules_title
+import com.nothomealone.resources.common_settings_sections_backups
+import com.nothomealone.resources.common_settings_sections_updates
 import com.nothomealone.server
+import com.nothomealone.settings.backups.ApiBackupsRepository
+import com.nothomealone.settings.backups.BackupsRepository
+import com.nothomealone.settings.backups.BackupsScreen
+import com.nothomealone.settings.backups.BackupsViewModel
+import com.nothomealone.settings.updates.ApiUpdatesRepository
+import com.nothomealone.settings.updates.UpdatesRepository
+import com.nothomealone.settings.updates.UpdatesScreen
+import com.nothomealone.settings.updates.UpdatesViewModel
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.NotAvailableScreen
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,6 +76,14 @@ data object FamilySettingsRoute
 @Serializable
 data object ModulesSettingsRoute
 
+/** Designs 15.1 and 15.5, pushed from Settings › Backups. */
+@Serializable
+data object BackupsRoute
+
+/** Designs 15.2–15.7, pushed from Settings › Updates. */
+@Serializable
+data object UpdatesRoute
+
 /**
  * The admin screens, which Settings' Family group opens (designs 5.1 and 5.8). Each shows 11.14 to a member the
  * rules in [MemberAccess.kt][familyRows] don't offer it to, such as one who followed a link.
@@ -83,6 +101,8 @@ object AdminScreens {
             },
             AdminWebPaths.FAMILY to screenAt(FamilySettingsRoute),
             AdminWebPaths.MODULES to screenAt(ModulesSettingsRoute),
+            AdminWebPaths.BACKUPS to screenAt(BackupsRoute),
+            AdminWebPaths.UPDATES to screenAt(UpdatesRoute),
         )
 
     val invalidations: Map<String, Set<String>> =
@@ -112,6 +132,16 @@ object AdminScreens {
         composable<ModulesSettingsRoute> {
             AdminGate(Res.string.common_settings_modules_title, navigator, { FamilyRow.Modules in familyRows(it) }) {
                 ModulesSettingsScreen(navigator = navigator)
+            }
+        }
+        composable<BackupsRoute> {
+            AdminGate(Res.string.common_settings_sections_backups, navigator, { FamilyRow.Backups in familyRows(it) }) {
+                BackupsScreen(navigator = navigator)
+            }
+        }
+        composable<UpdatesRoute> {
+            AdminGate(Res.string.common_settings_sections_updates, navigator, { FamilyRow.Updates in familyRows(it) }) {
+                UpdatesScreen(navigator = navigator)
             }
         }
     }
@@ -154,6 +184,8 @@ val adminModule: Module =
     module {
         single { ApiAdminRepository(get(), get(), get(), get(), get()) } bind AdminRepository::class
         single { MemberRemovals() }
+        single { ApiBackupsRepository(get(), get()) } bind BackupsRepository::class
+        single { ApiUpdatesRepository(get(), get(), get()) } bind UpdatesRepository::class
         viewModel {
             val session = get<AuthRepository>().session
             val instanceLanguage = get<InstanceLanguage>()
@@ -167,4 +199,6 @@ val adminModule: Module =
         }
         viewModel { FamilySettingsViewModel(get()) }
         viewModel { ModulesSettingsViewModel(get()) }
+        viewModel { BackupsViewModel(get()) }
+        viewModel { UpdatesViewModel(get(), get(), get(), get<AuthRepository>().session) }
     }

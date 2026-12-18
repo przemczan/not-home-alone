@@ -184,7 +184,8 @@ server. Then the Settings screens, the alerts to admins and restore.
 
 ### Settings › Updates
 
-([0014](decisions/0014-updates-screen.md)), for admins:
+([0014](decisions/0014-updates-screen.md)), for admins, on the web and in the
+Android app:
 
 - **A Card with a DescriptionList:** version running, latest release and its
   notes, last check (or when it failed), **Check now**. The last update's
@@ -287,7 +288,8 @@ address to remember:
 
 ### Settings › Backups
 
-([0015](decisions/0015-backups-screen.md)), for admins:
+([0015](decisions/0015-backups-screen.md)), for admins, on the web and in the
+Android app:
 
 - An Alert at the top while the last daily snapshot or its copy failed.
 - **On the server:** the last snapshot (time, size, ok or failed Badge with

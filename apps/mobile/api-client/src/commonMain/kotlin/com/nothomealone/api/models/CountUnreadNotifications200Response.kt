@@ -38,7 +38,7 @@ import kotlinx.serialization.encoding.*
 data class CountUnreadNotifications200Response (
 
     /* How many are unread. */
-    @SerialName(value = "count") @Required val count: kotlin.Int
+    @SerialName(value = "count") @Required val count: kotlin.Long
 
 ) {
 

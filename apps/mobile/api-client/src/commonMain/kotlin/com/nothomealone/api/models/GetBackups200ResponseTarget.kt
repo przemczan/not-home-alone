@@ -42,7 +42,7 @@ data class GetBackups200ResponseTarget (
     @SerialName(value = "folder") @Required val folder: kotlin.String,
 
     /* Its size in bytes; null when it failed. */
-    @SerialName(value = "freeBytes") @Required val freeBytes: kotlin.Int?
+    @SerialName(value = "freeBytes") @Required val freeBytes: kotlin.Long?
 
 ) {
 

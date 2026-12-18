@@ -162,7 +162,7 @@ object ChatStates {
         name: String,
         kind: MessageFileKind = MessageFileKind.Image,
         mediaType: String = "image/jpeg",
-        size: Int = 120_000,
+        size: Long = 120_000,
     ) = MessageFile(
         id = id,
         name = name,
@@ -184,7 +184,7 @@ object ChatStates {
         height: Int = 1200,
         kind: MessageFileKind = MessageFileKind.Image,
         mediaType: String = "image/jpeg",
-        size: Int = 3_250_586,
+        size: Long = 3_250_586,
     ) = file(id, name, kind, mediaType, size).copy(
         thumbnailUrl = "$FILES/$id/thumbnail",
         displayUrl = "$FILES/$id/display",

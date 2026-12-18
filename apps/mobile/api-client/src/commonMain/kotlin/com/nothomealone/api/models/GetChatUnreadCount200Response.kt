@@ -38,7 +38,7 @@ import kotlinx.serialization.encoding.*
 data class GetChatUnreadCount200Response (
 
     /* The caller's unread messages over every conversation they see. */
-    @SerialName(value = "count") @Required val count: kotlin.Int
+    @SerialName(value = "count") @Required val count: kotlin.Long
 
 ) {
 

@@ -2084,6 +2084,9 @@
   <string name="common_settings_updates_interrupted_title">Ostatnia aktualizacja została przerwana</string>
   <string name="common_settings_updates_intro">Która wersja działa na serwerze, czy jest nowsza i jak ją zainstalować na tym serwerze.</string>
   <string name="common_settings_updates_load_failed">Nie udało się wczytać aktualizacji.</string>
+  <string name="common_settings_updates_mobile_done">Gotowe</string>
+  <string name="common_settings_updates_mobile_lost">Serwer nie odpowiada od 10 minut. Sprawdź go na serwerze, a potem spróbuj ponownie.</string>
+  <string name="common_settings_updates_mobile_succeeded">Wersja %1$s jest zainstalowana.</string>
   <string name="common_settings_updates_no_release">Nie znaleziono jeszcze żadnej wersji. „Sprawdź teraz” zapyta GitHuba.</string>
   <string name="common_settings_updates_reason_backup_failed">Kopia zapasowa przed aktualizacją się nie udała.</string>
   <string name="common_settings_updates_reason_bad_request">Usługa pomocnicza serwera odrzuciła żądanie.</string>

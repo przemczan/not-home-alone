@@ -78,7 +78,7 @@ data class ChangeCalendarEventRequestChanges (
     @SerialName(value = "repeat") val repeat: CreateCalendarEventRequestRepeat? = null,
 
     /* A Birthday event's year of birth, for its age; from 1900 to the year it starts, else `birth-year-not-allowed`. */
-    @SerialName(value = "birthYear") val birthYear: kotlin.Int? = null
+    @SerialName(value = "birthYear") val birthYear: kotlin.Long? = null
 
 ) {
 

@@ -57,7 +57,7 @@ data class GetPointsHistory200ResponseEntriesInner (
     @SerialName(value = "kind") @Required val kind: GetPointsHistory200ResponseEntriesInner.Kind,
 
     /* How many points were added, or taken away when below 0. */
-    @SerialName(value = "amount") @Required val amount: kotlin.Int,
+    @SerialName(value = "amount") @Required val amount: kotlin.Long,
 
     /* Who made the change: the approving Parent, the Parent who undid it, who changed it by hand, the buyer, or the Parent who turned the purchase down. */
     @SerialName(value = "byMemberId") @Required val byMemberId: kotlin.String,

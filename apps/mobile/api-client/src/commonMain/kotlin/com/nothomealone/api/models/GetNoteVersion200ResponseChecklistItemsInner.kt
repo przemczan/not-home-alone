@@ -51,7 +51,7 @@ data class GetNoteVersion200ResponseChecklistItemsInner (
     @SerialName(value = "indent") @Required val indent: kotlin.Int,
 
     /* Where the item was in the checklist, 0 for the first. */
-    @SerialName(value = "position") @Required val position: kotlin.Int,
+    @SerialName(value = "position") @Required val position: kotlin.Long,
 
     /* Whether the item was ticked when the version was saved. */
     @SerialName(value = "ticked") @Required val ticked: kotlin.Boolean

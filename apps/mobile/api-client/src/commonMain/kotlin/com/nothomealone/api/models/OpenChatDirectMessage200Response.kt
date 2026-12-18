@@ -79,10 +79,10 @@ data class OpenChatDirectMessage200Response (
     @SerialName(value = "closed") @Required val closed: kotlin.Boolean,
 
     /* How many of its messages are pinned. */
-    @SerialName(value = "pinnedCount") @Required val pinnedCount: kotlin.Int,
+    @SerialName(value = "pinnedCount") @Required val pinnedCount: kotlin.Long,
 
     /* How many messages the caller hasn't read: others' messages, not deleted, after the caller's read position, or after they joined the family or were added to it when they have none. */
-    @SerialName(value = "unreadCount") @Required val unreadCount: kotlin.Int,
+    @SerialName(value = "unreadCount") @Required val unreadCount: kotlin.Long,
 
     /* The message's id. */
     @SerialName(value = "lastReadMessageId") @Required val lastReadMessageId: kotlin.String?,

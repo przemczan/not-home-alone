@@ -39,10 +39,10 @@ import kotlinx.serialization.encoding.*
 data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf2Before (
 
     /* Failed sign-ins allowed per address a minute. */
-    @SerialName(value = "failuresPerMinute") @Required val failuresPerMinute: kotlin.Int,
+    @SerialName(value = "failuresPerMinute") @Required val failuresPerMinute: kotlin.Long,
 
     /* Failed sign-ins allowed per address an hour. */
-    @SerialName(value = "failuresPerHour") @Required val failuresPerHour: kotlin.Int
+    @SerialName(value = "failuresPerHour") @Required val failuresPerHour: kotlin.Long
 
 ) {
 

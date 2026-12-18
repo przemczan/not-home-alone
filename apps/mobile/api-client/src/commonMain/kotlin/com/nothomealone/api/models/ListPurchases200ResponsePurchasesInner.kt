@@ -52,7 +52,7 @@ data class ListPurchases200ResponsePurchasesInner (
     @SerialName(value = "rewardName") @Required val rewardName: kotlin.String,
 
     /* The points it cost when it was bought, taken from the buyer. */
-    @SerialName(value = "points") @Required val points: kotlin.Int,
+    @SerialName(value = "points") @Required val points: kotlin.Long,
 
     /* The member who bought it. */
     @SerialName(value = "memberId") @Required val memberId: kotlin.String,

@@ -39,10 +39,10 @@ import kotlinx.serialization.encoding.*
 data class TakeBackup201ResponseDataVolume (
 
     /* Its free space now; null when it can't be read. */
-    @SerialName(value = "freeBytes") @Required val freeBytes: kotlin.Int?,
+    @SerialName(value = "freeBytes") @Required val freeBytes: kotlin.Long?,
 
     /* The free space uploads must leave, as Settings › Files sets it. */
-    @SerialName(value = "reserveBytes") @Required val reserveBytes: kotlin.Int
+    @SerialName(value = "reserveBytes") @Required val reserveBytes: kotlin.Long
 
 ) {
 

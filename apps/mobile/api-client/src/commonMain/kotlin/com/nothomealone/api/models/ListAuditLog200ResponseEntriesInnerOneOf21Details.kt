@@ -43,10 +43,10 @@ data class ListAuditLog200ResponseEntriesInnerOneOf21Details (
     @SerialName(value = "by") @Required val by: ListAuditLog200ResponseEntriesInnerOneOf21Details.By,
 
     /* How many sessions of the member ended with it. */
-    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Int,
+    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Long,
 
     /* How many of the member's private files were deleted, their avatar included. */
-    @SerialName(value = "filesRemoved") @Required val filesRemoved: kotlin.Int
+    @SerialName(value = "filesRemoved") @Required val filesRemoved: kotlin.Long
 
 ) {
 

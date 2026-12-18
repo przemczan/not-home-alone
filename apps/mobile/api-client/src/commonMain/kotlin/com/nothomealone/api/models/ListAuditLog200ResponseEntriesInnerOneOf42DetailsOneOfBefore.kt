@@ -39,10 +39,10 @@ import kotlinx.serialization.encoding.*
 data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOfBefore (
 
     /* The largest file a member may upload, in bytes. */
-    @SerialName(value = "sizeLimitBytes") @Required val sizeLimitBytes: kotlin.Int,
+    @SerialName(value = "sizeLimitBytes") @Required val sizeLimitBytes: kotlin.Long,
 
     /* The free space uploads must leave on the data volume, in bytes. */
-    @SerialName(value = "freeSpaceReserveBytes") @Required val freeSpaceReserveBytes: kotlin.Int
+    @SerialName(value = "freeSpaceReserveBytes") @Required val freeSpaceReserveBytes: kotlin.Long
 
 ) {
 

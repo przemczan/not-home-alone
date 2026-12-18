@@ -70,7 +70,7 @@ data class ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1 (
     @SerialName(value = "end") @Required val end: kotlinx.datetime.LocalDate,
 
     /* The age turned that day, when the year of birth is known; null otherwise. */
-    @SerialName(value = "turns") @Required val turns: kotlin.Int?
+    @SerialName(value = "turns") @Required val turns: kotlin.Long?
 
 ) {
 

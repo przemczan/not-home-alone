@@ -38,7 +38,7 @@ import kotlinx.serialization.encoding.*
 data class ClearBoughtShoppingItems200Response (
 
     /* How many bought items were cleared. */
-    @SerialName(value = "clearedCount") @Required val clearedCount: kotlin.Int
+    @SerialName(value = "clearedCount") @Required val clearedCount: kotlin.Long
 
 ) {
 

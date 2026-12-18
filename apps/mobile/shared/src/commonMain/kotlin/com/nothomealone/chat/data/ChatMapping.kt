@@ -35,8 +35,8 @@ internal fun ListChatConversations200ResponseConversationsInner.toConversation()
         lastMessage = lastMessage?.toLastMessage(),
         memberIds = memberIds.filterNotNull(),
         closed = closed,
-        pinnedCount = pinnedCount,
-        unreadCount = unreadCount,
+        pinnedCount = pinnedCount.toInt(),
+        unreadCount = unreadCount.toInt(),
         lastReadMessageId = lastReadMessageId,
         firstUnreadMessageId = firstUnreadMessageId,
         can = can,
@@ -53,8 +53,8 @@ internal fun GetChatConversation200Response.toConversation(): Conversation =
         lastMessage?.toLastMessage(),
         memberIds,
         closed,
-        pinnedCount,
-        unreadCount,
+        pinnedCount.toInt(),
+        unreadCount.toInt(),
         lastReadMessageId,
         firstUnreadMessageId,
         can,
@@ -71,8 +71,8 @@ internal fun CreateChatRoom201Response.toConversation(): Conversation =
         lastMessage?.toLastMessage(),
         memberIds,
         closed,
-        pinnedCount,
-        unreadCount,
+        pinnedCount.toInt(),
+        unreadCount.toInt(),
         lastReadMessageId,
         firstUnreadMessageId,
         can,
@@ -89,8 +89,8 @@ internal fun OpenChatDirectMessage200Response.toConversation(): Conversation =
         lastMessage?.toLastMessage(),
         memberIds,
         closed,
-        pinnedCount,
-        unreadCount,
+        pinnedCount.toInt(),
+        unreadCount.toInt(),
         lastReadMessageId,
         firstUnreadMessageId,
         can,
@@ -107,8 +107,8 @@ internal fun RenameChatConversation200Response.toConversation(): Conversation =
         lastMessage?.toLastMessage(),
         memberIds,
         closed,
-        pinnedCount,
-        unreadCount,
+        pinnedCount.toInt(),
+        unreadCount.toInt(),
         lastReadMessageId,
         firstUnreadMessageId,
         can,
@@ -157,10 +157,10 @@ private fun conversationKindOf(value: String): ConversationKind =
     }
 
 private fun ListChatConversations200ResponseConversationsInnerLastMessage.toLastMessage(): LastMessage =
-    LastMessage(id = id, authorId = authorId, text = text, fileCount = fileCount, createdAt = createdAt)
+    LastMessage(id = id, authorId = authorId, text = text, fileCount = fileCount.toInt(), createdAt = createdAt)
 
 private fun GetChatConversation200ResponseLastMessage.toLastMessage(): LastMessage =
-    LastMessage(id = requireId(id), authorId = authorId, text = text, fileCount = fileCount, createdAt = createdAt)
+    LastMessage(id = requireId(id), authorId = authorId, text = text, fileCount = fileCount.toInt(), createdAt = createdAt)
 
 internal fun ListChatMessages200ResponseMessagesInner.toMessage(origin: String): Message =
     Message(
@@ -237,7 +237,7 @@ private fun ListChatPins200ResponsePinsInnerMessage.toMessage(origin: String): M
 internal fun ListChatReadPositions200ResponseReadPositionsInner.toReadPosition(): ReadPosition = ReadPosition(memberId, messageId, readAt)
 
 private fun ListChatMessages200ResponseMessagesInnerReplyTo.toReplyQuote(): ReplyQuote =
-    ReplyQuote(messageId, authorId, text, fileCount, firstFileName, deleted)
+    ReplyQuote(messageId, authorId, text, fileCount.toInt(), firstFileName, deleted)
 
 private fun ListChatMessages200ResponseMessagesInnerPinned.toPinMark(): PinMark = PinMark(by, at)
 
@@ -254,8 +254,8 @@ private fun ListChatMessages200ResponseMessagesInnerFilesInner.toMessageFile(ori
         origin + url,
         thumbnailUrl?.let { origin + it },
         displayUrl?.let { origin + it },
-        width,
-        height,
+        width?.toInt(),
+        height?.toInt(),
     )
 
 private fun PostChatMessage201ResponseFilesInner.toMessageFile(origin: String): MessageFile =
@@ -268,8 +268,8 @@ private fun PostChatMessage201ResponseFilesInner.toMessageFile(origin: String): 
         origin + url,
         thumbnailUrl?.let { origin + it },
         displayUrl?.let { origin + it },
-        width,
-        height,
+        width?.toInt(),
+        height?.toInt(),
     )
 
 private fun fileKindOf(value: String): MessageFileKind =

@@ -42,6 +42,9 @@ enum class ProgressBarVariant {
 
     /** Red: failed, such as an upload that stopped. */
     Danger,
+
+    /** Amber: going the wrong way, such as an update rolling back. */
+    Warning,
 }
 
 /** The indeterminate segment's width, a share of the track. */
@@ -118,6 +121,7 @@ private fun progressBarFill(
         ProgressBarVariant.Default -> colors.brand
         ProgressBarVariant.Success -> colors.success
         ProgressBarVariant.Danger -> colors.destructive
+        ProgressBarVariant.Warning -> colors.warning
     }
 
 /** 64% as on the design's component board, a finished one, and one that doesn't know how far it is. */

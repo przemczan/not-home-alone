@@ -46,7 +46,7 @@ data class ListPointsTotals200ResponseTotalsInner (
     @SerialName(value = "displayName") @Required val displayName: kotlin.String,
 
     /* The sum of the member's points entries; may be below 0. */
-    @SerialName(value = "points") @Required val points: kotlin.Int
+    @SerialName(value = "points") @Required val points: kotlin.Long
 
 ) {
 

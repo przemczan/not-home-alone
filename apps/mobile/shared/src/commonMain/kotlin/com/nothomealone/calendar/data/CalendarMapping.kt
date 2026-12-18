@@ -51,11 +51,11 @@ private fun ListCalendarOccurrences200ResponseOccurrencesInnerOneOf.toOccurrence
         timeZone = timeZone,
         startsAt = startsAt,
         endsAt = endsAt,
-        turns = turns,
+        turns = turns?.toInt(),
     )
 
 private fun ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1.toProfileBirthday(): CalendarItem.ProfileBirthday =
-    CalendarItem.ProfileBirthday(id = id, memberId = memberId, displayName = displayName, date = date, turns = turns)
+    CalendarItem.ProfileBirthday(id = id, memberId = memberId, displayName = displayName, date = date, turns = turns?.toInt())
 
 /** A member who may take part; one with no id, which the server never answers, is left out. */
 internal fun ListCalendarParticipants200ResponseParticipantsInner.toCalendarParticipant(): CalendarParticipant? =
@@ -82,7 +82,7 @@ internal fun GetCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
         endsAt,
         repeat,
         changed,
-        birthYear,
+        birthYear?.toInt(),
     )
 
 internal fun CreateCalendarEvent201Response.toCalendarEvent(): CalendarEvent =
@@ -104,7 +104,7 @@ internal fun CreateCalendarEvent201Response.toCalendarEvent(): CalendarEvent =
         endsAt,
         repeat,
         changed,
-        birthYear,
+        birthYear?.toInt(),
     )
 
 internal fun ChangeCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
@@ -126,7 +126,7 @@ internal fun ChangeCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
         endsAt,
         repeat,
         changed,
-        birthYear,
+        birthYear?.toInt(),
     )
 
 internal fun ShareCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
@@ -148,7 +148,7 @@ internal fun ShareCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
         endsAt,
         repeat,
         changed,
-        birthYear,
+        birthYear?.toInt(),
     )
 
 @Suppress("LongParameterList")
@@ -288,7 +288,7 @@ internal fun NewCalendarEvent.toCreateRequest(): CreateCalendarEventRequest =
         participants = participantIds,
         `private` = private,
         repeat = repeat?.toApiRepeat(),
-        birthYear = birthYear,
+        birthYear = birthYear?.toLong(),
     )
 
 /**
@@ -307,5 +307,5 @@ internal fun CalendarEventChanges.toApiChanges(): ChangeCalendarEventRequestChan
         timeZone = timeZone,
         participants = participantIds,
         repeat = repeat?.value?.toApiRepeat(),
-        birthYear = birthYear?.value,
+        birthYear = birthYear?.value?.toLong(),
     )

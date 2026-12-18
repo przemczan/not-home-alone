@@ -38,7 +38,7 @@ import kotlinx.serialization.encoding.*
 data class ListAuditLog200ResponseEntriesInnerOneOf28Details (
 
     /* How many sessions of the member ended with it. */
-    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Int
+    @SerialName(value = "sessionsEnded") @Required val sessionsEnded: kotlin.Long
 
 ) {
 

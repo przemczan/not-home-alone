@@ -47,13 +47,13 @@ data class ListNoteVersions200ResponseVersionsInner (
     @SerialName(value = "id") @Required val id: kotlin.String,
 
     /* The version's number in the note's history, 1 for the first; never reused once older versions are dropped. */
-    @SerialName(value = "number") @Required val number: kotlin.Int,
+    @SerialName(value = "number") @Required val number: kotlin.Long,
 
     /* `save` for a change to the note's content, `restore` for a restored version. */
     @SerialName(value = "kind") @Required val kind: ListNoteVersions200ResponseVersionsInner.Kind,
 
     /* The age turned that day, when the year of birth is known; null otherwise. */
-    @SerialName(value = "restoredFromNumber") @Required val restoredFromNumber: kotlin.Int?,
+    @SerialName(value = "restoredFromNumber") @Required val restoredFromNumber: kotlin.Long?,
 
     /* The member who saved the version; a removed member's id stays. */
     @SerialName(value = "savedBy") @Required val savedBy: kotlin.String,

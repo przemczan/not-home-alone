@@ -46,7 +46,7 @@ data class ListMembers200ResponseMembersInnerBirthday (
     @SerialName(value = "month") @Required val month: kotlin.Int,
 
     /* The year of birth, when the member wants their age shown as “Turns N”; never in the future. */
-    @SerialName(value = "year") val year: kotlin.Int? = null
+    @SerialName(value = "year") val year: kotlin.Long? = null
 
 ) {
 

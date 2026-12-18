@@ -85,16 +85,16 @@ data class ListNotes200ResponseNotesInner (
     @SerialName(value = "archived") @Required val archived: kotlin.Boolean,
 
     /* The version of the note's title and text, 1 when made and one higher with each save; checklist changes leave it. */
-    @SerialName(value = "version") @Required val version: kotlin.Int,
+    @SerialName(value = "version") @Required val version: kotlin.Long,
 
     /* The first 280 characters of the note's text. */
     @SerialName(value = "preview") @Required val preview: kotlin.String,
 
     /* How many items the note's checklist has. */
-    @SerialName(value = "checklistCount") @Required val checklistCount: kotlin.Int,
+    @SerialName(value = "checklistCount") @Required val checklistCount: kotlin.Long,
 
     /* How many of its checklist items are ticked. */
-    @SerialName(value = "checklistTickedCount") @Required val checklistTickedCount: kotlin.Int
+    @SerialName(value = "checklistTickedCount") @Required val checklistTickedCount: kotlin.Long
 
 ) {
 

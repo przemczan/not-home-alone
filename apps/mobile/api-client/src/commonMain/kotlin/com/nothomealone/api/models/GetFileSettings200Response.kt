@@ -40,13 +40,13 @@ import kotlinx.serialization.encoding.*
 data class GetFileSettings200Response (
 
     /* The largest file a member may upload, in bytes: 1 MB to 10 GB, binary units. */
-    @SerialName(value = "sizeLimitBytes") @Required val sizeLimitBytes: kotlin.Int,
+    @SerialName(value = "sizeLimitBytes") @Required val sizeLimitBytes: kotlin.Long,
 
     /* The free space uploads must leave on the data volume, in bytes: 512 MB to 1 TB, binary units. */
-    @SerialName(value = "freeSpaceReserveBytes") @Required val freeSpaceReserveBytes: kotlin.Int,
+    @SerialName(value = "freeSpaceReserveBytes") @Required val freeSpaceReserveBytes: kotlin.Long,
 
     /* The data volume's free space now, in bytes; null when it can't be read. */
-    @SerialName(value = "freeSpaceBytes") @Required val freeSpaceBytes: kotlin.Int?
+    @SerialName(value = "freeSpaceBytes") @Required val freeSpaceBytes: kotlin.Long?
 
 ) {
 

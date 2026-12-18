@@ -13,13 +13,13 @@ import kotlin.time.Instant
 // The server's answers and the offline copy's rows as the shopping list's own models.
 
 internal fun ListShoppingLists200ResponseListsInner.toShoppingList(): ShoppingList =
-    ShoppingList(id, name, ownerId, createdAt, openItemCount, boughtItemCount, `private`, archivedAt, pinned)
+    ShoppingList(id, name, ownerId, createdAt, openItemCount.toInt(), boughtItemCount.toInt(), `private`, archivedAt, pinned)
 
 internal fun GetShoppingList200ResponseList.toShoppingList(): ShoppingList =
-    ShoppingList(id, name, ownerId, createdAt, openItemCount, boughtItemCount, `private`, archivedAt, pinned)
+    ShoppingList(id, name, ownerId, createdAt, openItemCount.toInt(), boughtItemCount.toInt(), `private`, archivedAt, pinned)
 
 internal fun CreateShoppingList201Response.toShoppingList(): ShoppingList =
-    ShoppingList(id, name, ownerId, createdAt, openItemCount, boughtItemCount, `private`, archivedAt, pinned)
+    ShoppingList(id, name, ownerId, createdAt, openItemCount.toInt(), boughtItemCount.toInt(), `private`, archivedAt, pinned)
 
 internal fun GetShoppingList200ResponseItemsInner.toShoppingItem(): ShoppingItem =
     ShoppingItem(
@@ -44,7 +44,7 @@ internal fun GetShoppingSuggestions200Response.toSuggestions(): List<Suggestion>
             category = Category.of(suggestion.category.value),
             unit = suggestion.unit?.let { ItemUnit.of(it.value) },
             lastQuantity = suggestion.lastQuantity,
-            timesBought = suggestion.timesBought,
+            timesBought = suggestion.timesBought.toInt(),
             lastBoughtAt = suggestion.lastBoughtAt,
         )
     }

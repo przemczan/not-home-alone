@@ -48,6 +48,7 @@ class NotificationsRepository(
             .countUnreadNotifications()
             .body()
             .count
+            .toInt()
 
     /** Marks [id] read, then loads the list and the count again. */
     suspend fun markRead(id: String) {

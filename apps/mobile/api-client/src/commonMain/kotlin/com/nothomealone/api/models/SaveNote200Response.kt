@@ -83,7 +83,7 @@ data class SaveNote200Response (
     @SerialName(value = "archived") @Required val archived: kotlin.Boolean,
 
     /* The version of the note's title and text, 1 when made and one higher with each save; checklist changes leave it. */
-    @SerialName(value = "version") @Required val version: kotlin.Int,
+    @SerialName(value = "version") @Required val version: kotlin.Long,
 
     /* The note's text in Markdown. */
     @SerialName(value = "text") @Required val text: kotlin.String

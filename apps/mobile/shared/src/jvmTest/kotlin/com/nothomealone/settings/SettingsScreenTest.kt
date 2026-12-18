@@ -38,6 +38,8 @@ class SettingsScreenTest {
             onOpenMembers = { events += "members" },
             onOpenFamily = { events += "family" },
             onOpenModules = { events += "modules" },
+            onOpenBackups = { events += "backups" },
+            onOpenUpdates = { events += "updates" },
             onOpenOnWeb = { events += "web $it" },
         )
 
@@ -110,7 +112,7 @@ class SettingsScreenTest {
                 onNode(hasText(it) and hasRole(Role.Button)).performScrollTo().performClick()
             }
 
-            assertEquals(listOf("members", "family", "modules", "web /settings/backups", "web /settings/updates", "web /settings"), events)
+            assertEquals(listOf("members", "family", "modules", "backups", "updates", "web /settings"), events)
         }
 
     @Test

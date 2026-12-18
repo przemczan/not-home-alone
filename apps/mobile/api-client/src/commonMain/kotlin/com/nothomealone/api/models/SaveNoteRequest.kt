@@ -46,7 +46,7 @@ data class SaveNoteRequest (
     @SerialName(value = "text") @Required val text: kotlin.String,
 
     /* The version the caller's edit started from; a save from an older version is `note-saved-since`. */
-    @SerialName(value = "baseVersion") @Required val baseVersion: kotlin.Int
+    @SerialName(value = "baseVersion") @Required val baseVersion: kotlin.Long
 
 ) {
 

@@ -335,7 +335,7 @@ class ApiNotesRepository(
     ): Note {
         val saved =
             try {
-                api().saveNote(noteId, SaveNoteRequest(title, text, baseVersion)).body().toNote()
+                api().saveNote(noteId, SaveNoteRequest(title, text, baseVersion.toLong())).body().toNote()
             } catch (cause: ApiProblemException) {
                 if (isNoteSavedSince(cause)) queryCache.refresh(NotesQueries.note(noteId))
                 throw cause

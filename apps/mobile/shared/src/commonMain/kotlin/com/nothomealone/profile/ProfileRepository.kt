@@ -163,6 +163,6 @@ private fun GetOwnProfile200Response.toProfile(familyTimeZone: String): Profile 
         language = language?.value,
         timeZone = timeZone,
         familyTimeZone = familyTimeZone,
-        birthday = birthday?.let { Birthday(day = it.day, month = it.month, year = it.year) },
+        birthday = birthday?.let { Birthday(day = it.day, month = it.month, year = it.year?.toInt()) },
         role = if (role == GetOwnProfile200Response.Role.parent) MemberRole.Parent else MemberRole.Child,
     )

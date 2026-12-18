@@ -29,11 +29,11 @@ import kotlinx.datetime.LocalTime
 internal fun ListUpcomingBirthdays200ResponseBirthdaysInner.toUpcomingBirthday(): UpcomingBirthday =
     when (val birthday = actualInstance) {
         is ListUpcomingBirthdays200ResponseBirthdaysInnerOneOf -> {
-            UpcomingBirthday.Profile(birthday.memberId, birthday.displayName, birthday.date, birthday.turns)
+            UpcomingBirthday.Profile(birthday.memberId, birthday.displayName, birthday.date, birthday.turns?.toInt())
         }
 
         is ListUpcomingBirthdays200ResponseBirthdaysInnerOneOf1 -> {
-            UpcomingBirthday.Event(birthday.eventId, birthday.occurrence, birthday.title, birthday.date, birthday.turns)
+            UpcomingBirthday.Event(birthday.eventId, birthday.occurrence, birthday.title, birthday.date, birthday.turns?.toInt())
         }
 
         else -> {
