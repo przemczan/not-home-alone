@@ -48,6 +48,21 @@ interface TasksRepository {
 
     suspend fun undoTaskDone(taskId: String): UndoneDone
 
+    /**
+     * A Parent approves a waiting task: it is done and its points are added. A task no longer waiting throws a
+     * `task-state-changed` problem.
+     */
+    suspend fun approveTask(taskId: String): Task
+
+    /**
+     * A Parent sends a waiting task back, open again with [reason]. A task no longer waiting throws a
+     * `task-state-changed` problem.
+     */
+    suspend fun sendBackTask(
+        taskId: String,
+        reason: String,
+    ): Task
+
     suspend fun tickChecklistStep(
         taskId: String,
         stepId: String,

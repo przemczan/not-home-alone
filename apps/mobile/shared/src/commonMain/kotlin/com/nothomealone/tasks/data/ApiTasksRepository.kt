@@ -2,6 +2,7 @@ package com.nothomealone.tasks.data
 
 import com.nothomealone.api.apis.DefaultApi
 import com.nothomealone.api.models.AddCalendarEventCommentRequest
+import com.nothomealone.api.models.SendBackTaskRequest
 import com.nothomealone.comments.Comment
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
@@ -110,6 +111,18 @@ class ApiTasksRepository(
         queryCache.invalidate(TasksQueries.TASK)
         changed(undone.task)
         return undone
+    }
+
+    override suspend fun approveTask(taskId: String): Task = changed(api().approveTask(taskId).body().toTask())
+
+    override suspend fun sendBackTask(
+        taskId: String,
+        reason: String,
+    ): Task {
+        val task = api().sendBackTask(taskId, SendBackTaskRequest(reason)).body().toTask()
+        // A repeating task's next copy goes with it, unless someone changed it, so every task's own key loads again.
+        queryCache.invalidate(TasksQueries.TASK)
+        return changed(task)
     }
 
     override suspend fun tickChecklistStep(

@@ -29,9 +29,12 @@ import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.data.TaskView
+import com.nothomealone.tasks.ui.SendBackOutcome
+import com.nothomealone.tasks.ui.SendBackSheetContent
 import com.nothomealone.tasks.ui.TasksContent
 import com.nothomealone.tasks.ui.TasksScreenActions
 import com.nothomealone.tasks.ui.TasksUiState
+import com.nothomealone.tasks.ui.WellDoneSheetContent
 import com.nothomealone.tasks.ui.sheet.TaskSheetActions
 import com.nothomealone.tasks.ui.sheet.TaskSheetContent
 import com.nothomealone.tasks.ui.sheet.TaskUiState
@@ -59,7 +62,8 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /**
- * Tasks (designs 9.1, 9.2, 9.6), its empty My tasks (11.6), a task ticked with Undo (11.11) and its card on Today
+ * Tasks (designs 9.1, 9.2, 9.6), a Parent's tasks waiting for approval and Send back (9.4), a Child's Done! sheet
+ * (9.7), its empty My tasks (11.6), a task ticked with Undo (11.11) and its card on Today
  * (3.1) in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`,
  * with [TasksStates]' family on Monday 21 December 2026.
  */
@@ -106,7 +110,30 @@ class TasksScreenshotTest {
                     actions = TaskSheetActions(),
                 )
             },
+            "9.4-tasks-waiting" to { list(TasksStates.state(waitingOnly = true)) },
+            "9.4-tasks-send-back" to {
+                list(TasksStates.state(waitingOnly = true))
+                SendBackSheetContent(
+                    state = rememberBottomSheetState(BottomSheetValue.Expanded),
+                    task = TasksStates.room,
+                    showsPoints = true,
+                    onSend = { SendBackOutcome.Done },
+                    onDismiss = {},
+                )
+            },
             "9.6-comments" to { comments() },
+            "9.7-tasks-done" to {
+                val ticked = TasksStates.room
+                list(TasksStates.state(view = TaskView.Mine, tasks = TasksStates.olas, viewer = TasksStates.ola))
+                WellDoneSheetContent(
+                    state = rememberBottomSheetState(BottomSheetValue.Expanded),
+                    task = ticked,
+                    name = "Ola",
+                    offersUndo = true,
+                    onUndo = {},
+                    onDismiss = {},
+                )
+            },
             "11.6-tasks-all-done" to { list(TasksStates.state(view = TaskView.Mine, tasks = emptyList())) },
             "11.11-tasks-undo" to {
                 val mine = TasksStates.all.filter { it.assigneeId == ME }.map { if (it.id == ticked.id) ticked else it }

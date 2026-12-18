@@ -76,10 +76,11 @@ fun task(
         seriesId = seriesId,
     )
 
-/** Anna ([ME]) as a Child who may view tasks, unless told otherwise. */
+/** Anna ([ME]) as a Child who may view tasks, with Rewards off, unless told otherwise. */
 fun taskViewer(
     memberId: String? = ME,
     role: MemberRole? = MemberRole.Child,
     isAdmin: Boolean = false,
     permission: ModulePermission? = ModulePermission.View,
-): TaskViewer = TaskViewer(memberId, role, isAdmin, permission)
+    rewardsOn: Boolean = false,
+): TaskViewer = TaskViewer(memberId, role, isAdmin, permission, rewardsOn)

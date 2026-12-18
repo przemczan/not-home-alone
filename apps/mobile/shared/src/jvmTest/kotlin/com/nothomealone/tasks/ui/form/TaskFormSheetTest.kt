@@ -16,11 +16,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.auth.MemberRole
 import com.nothomealone.calendar.FakeMembersRepository
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
+import com.nothomealone.modules.ModulePermission
 import com.nothomealone.tasks.FakeTasksRepository
 import com.nothomealone.tasks.OTHER
 import com.nothomealone.tasks.data.NewTask
@@ -28,6 +31,7 @@ import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskCategory
 import com.nothomealone.tasks.data.TaskFormError
 import com.nothomealone.tasks.data.TaskPriority
+import com.nothomealone.tasks.data.TaskViewer
 import com.nothomealone.tasks.taskViewer
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
@@ -67,9 +71,10 @@ class TaskFormSheetTest {
     private fun test(
         request: TaskFormRequest = TaskFormRequest.New,
         repository: FakeTasksRepository = FakeTasksRepository(),
+        viewer: TaskViewer = taskViewer(),
         block: ComposeUiTest.(FakeTasksRepository) -> Unit,
     ) = runDesktopComposeUiTest(width = 360, height = 2400) {
-        val viewModel = TaskFormViewModel(request, repository, FakeMembersRepository(members), flowOf(taskViewer()), ZONE, clock)
+        val viewModel = TaskFormViewModel(request, repository, FakeMembersRepository(members), flowOf(viewer), ZONE, clock)
         setContent {
             NhaTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -89,6 +94,10 @@ class TaskFormSheetTest {
     private val title = hasSetTextAction() and hasContentDescription("Title")
 
     private val save = hasTestTag("task-form-save")
+
+    private val points = hasSetTextAction() and hasContentDescription("Points")
+
+    private val rewardsParent = taskViewer(role = MemberRole.Parent, permission = ModulePermission.Edit, rewardsOn = true)
 
     @Test
     fun closingWithTypedChangesAsksAndKeepsOrDiscardsThem() =
@@ -185,6 +194,61 @@ class TaskFormSheetTest {
                 created,
             )
             assertEquals(listOf("Practise the piano"), saved.map { it.title })
+        }
+
+    @Test
+    fun aParentGivesANewTaskPointsWhileRewardsIsOn() =
+        test(viewer = rewardsParent) { repository ->
+            onNode(hasText("0 to 100. A Child's task with points waits for a Parent's approval once done.")).assertExists()
+            onNode(title).performTextInput("Practise the piano")
+            onNode(points).performTextReplacement("5")
+            waitForIdle()
+            onNode(save).performClick()
+
+            waitUntil(timeoutMillis = 5_000) { dismissed == 1 }
+            assertEquals(5, (repository.calls.single() as FakeTasksRepository.Call.Create).task.points)
+        }
+
+    @Test
+    fun pointsOver100AreRefusedOnTheField() =
+        test(viewer = rewardsParent) { repository ->
+            onNode(title).performTextInput("Practise the piano")
+            onNode(points).performTextReplacement("150")
+            waitForIdle()
+
+            onNode(hasText("Enter a whole number from 0 to 100.")).assertExists()
+            onNode(save).assertIsNotEnabled()
+            assertTrue(repository.calls.isEmpty())
+        }
+
+    @Test
+    fun thereIsNoPointsFieldWhileRewardsIsOffNorForAChild() {
+        test(viewer = rewardsParent.copy(rewardsOn = false)) { onNode(points).assertDoesNotExist() }
+        test(viewer = taskViewer(permission = ModulePermission.Edit, rewardsOn = true)) { onNode(points).assertDoesNotExist() }
+    }
+
+    @Test
+    fun aPrivateTaskHasNoPoints() =
+        test(viewer = rewardsParent) {
+            onNode(points).assertExists()
+
+            onNode(hasText("Private") and hasRole(Role.Switch)).performClick()
+            waitForIdle()
+
+            onNode(points).assertDoesNotExist()
+        }
+
+    @Test
+    fun pointsRefusedAsRewardsIsOffShowOnTheField() =
+        test(viewer = rewardsParent) { repository ->
+            repository.failNextSave(TaskFormError.PointsNeedRewards)
+            onNode(title).performTextInput("Practise the piano")
+            onNode(points).performTextReplacement("5")
+            waitForIdle()
+            onNode(save).performClick()
+
+            waitFor(hasText("Points need Rewards, which is switched off. Set the points to 0."))
+            assertEquals(0, dismissed)
         }
 
     private companion object {

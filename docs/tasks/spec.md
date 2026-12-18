@@ -288,7 +288,8 @@ the [role table](../accounts-and-access/spec.md#roles-and-permissions)
 
 The mobile app's Tasks behave as the web's, with the same rules and
 permissions ([mobile-app design 9](../mobile-app/design/mobile-app.html#a-tasks)).
-Approval, points and Rewards come to the phone in a later release.
+Points and Rewards show only while the Rewards module is on
+([Rewards on the phone](../rewards/spec.md#on-the-phone)).
 
 - **Tasks** opens from More, with My tasks, All and Completed. Open tasks are
   grouped Overdue, Today, This week, Later and No due date, by the family's
@@ -300,6 +301,13 @@ Approval, points and Rewards come to the phone in a later release.
   actions the member may take. Deleting a recurring task asks "This task only"
   or "The whole series".
 - **The form** is a full-height sheet, and asks before throwing away changes.
+  A Parent sets a shared task's points there while it is open or waiting.
+- **Waiting for approval** is a filter of a Parent's All view, with its count.
+  Each waiting task shows as a card with who did it, when and its points, and
+  Approve or Send back; Send back asks for a reason, which the task's sheet
+  then shows.
+- **A Child** who ticks a task with points gets the Done! sheet, saying
+  whether the points were added or wait for approval, with Undo while allowed.
 - **Comments** mention the task's assignees as on the web.
 - **The reminder setting** is in Settings › Notifications, at the top of
   Tasks. Reminders arrive as push notifications from the server; the phone

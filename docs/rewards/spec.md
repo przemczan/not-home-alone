@@ -153,3 +153,25 @@ and `/tasks/points` redirect to them.
 
 Setting a task's points and approving are tasks' actions
 ([tasks](../tasks/spec.md#who-may-do-what)).
+
+## On the phone
+
+The mobile app's Rewards behave as the web's, with the same rules and
+permissions ([mobile-app design 9.5](../mobile-app/design/mobile-app.html#s-tasks-rewards)).
+
+- **Rewards** has no tab or row of More: the trophy on Tasks opens it, and so
+  do `/rewards` links, such as a purchase's notifications.
+- **A Child** sees their total, with the points still waiting for approval
+  beside it, the active rewards and their own purchases. A reward they can
+  afford has Buy; one they can't says how many more points it needs.
+- **A Parent** sees everyone's totals, the purchases waiting to be handed
+  over with Mark given and Turn down, and the switched-off rewards marked as
+  off. Manage rewards, in the overflow, makes, edits, switches off and deletes
+  them.
+- **Buying, giving and turning down** each ask first in a dialog, and a
+  snackbar says how it went.
+- **Points history** opens from the top bar, for the member's own, or from a
+  total, for a Parent. It loads 30 at a time as it scrolls. A Parent adds or
+  takes away points there, with a reason.
+- **Changes by others** arrive live. While Rewards is off, its screens say it
+  is switched off; a Child opening a Parent's screen sees it isn't available.

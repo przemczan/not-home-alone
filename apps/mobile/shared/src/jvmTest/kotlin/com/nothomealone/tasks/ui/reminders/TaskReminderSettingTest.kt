@@ -182,6 +182,13 @@ private class FakeReminderRepository(
 
     override suspend fun undoTaskDone(taskId: String): UndoneDone = unused()
 
+    override suspend fun approveTask(taskId: String): Task = unused()
+
+    override suspend fun sendBackTask(
+        taskId: String,
+        reason: String,
+    ): Task = unused()
+
     override suspend fun tickChecklistStep(
         taskId: String,
         stepId: String,

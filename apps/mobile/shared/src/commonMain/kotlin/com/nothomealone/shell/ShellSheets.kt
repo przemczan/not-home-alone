@@ -76,13 +76,14 @@ internal fun MoreSheet(
     }
     BottomSheet(state = state, onDismiss = {}, title = stringResource(Res.string.common_nav_more)) {
         modules.forEach { module ->
+            val tab = module.tab ?: return@forEach
             key(module.key) {
                 val count = countOf(module.unreadCount)
                 SheetRow(
-                    title = stringResource(module.tab.label),
-                    icon = module.tab.icon,
+                    title = stringResource(tab.label),
+                    icon = tab.icon,
                     supportingText =
-                        module.tab.moreSupporting
+                        tab.moreSupporting
                             ?.takeIf { count > 0 }
                             ?.invoke(count),
                     count = count,

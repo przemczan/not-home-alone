@@ -1,6 +1,8 @@
 package com.nothomealone.tasks
 
 import com.nothomealone.comments.Comment
+import com.nothomealone.data.api.ApiProblem
+import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.FieldChange
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.tasks.data.ChecklistStep
@@ -9,6 +11,7 @@ import com.nothomealone.tasks.data.DeleteScope
 import com.nothomealone.tasks.data.MarkedDone
 import com.nothomealone.tasks.data.NewTask
 import com.nothomealone.tasks.data.NextTaskOutcome
+import com.nothomealone.tasks.data.SentBack
 import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskAssignee
 import com.nothomealone.tasks.data.TaskChanges
@@ -20,6 +23,7 @@ import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.data.TaskView
 import com.nothomealone.tasks.data.TasksRepository
 import com.nothomealone.tasks.data.UndoneDone
+import io.ktor.http.Headers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -38,7 +42,8 @@ import kotlin.time.Instant
  *
  * [viewStates] and [taskStates] show a view or a task as Loading or an error instead of its content. [failNext]
  * makes the next write throw, [failNextSave] refuses the next create or change with a form error, and [failure]
- * makes every write throw.
+ * makes every write throw. [waitsForApproval] has a task with points marked done wait for a Parent, as a Child's
+ * does while Rewards is on; approving or sending back a task no longer waiting throws `task-state-changed`.
  */
 class FakeTasksRepository(
     tasks: List<Task> = emptyList(),
@@ -68,6 +73,9 @@ class FakeTasksRepository(
 
     /** What [undoTaskDone] says became of the next copy marking a repeating task done made. */
     var nextCopyOnUndo: NextTaskOutcome = NextTaskOutcome.Removed
+
+    /** Whether a task with points marked done waits for a Parent's approval, as a Child's does while Rewards is on. */
+    var waitsForApproval: Boolean = false
     private var nextFailure: Exception? = null
     private var made = 0
 
@@ -102,6 +110,15 @@ class FakeTasksRepository(
 
         data class UndoDone(
             val taskId: String,
+        ) : Call
+
+        data class Approve(
+            val taskId: String,
+        ) : Call
+
+        data class SendBack(
+            val taskId: String,
+            val reason: String,
         ) : Call
 
         data class Tick(
@@ -262,7 +279,11 @@ class FakeTasksRepository(
     override suspend fun markTaskDone(taskId: String): MarkedDone {
         calls += Call.MarkDone(taskId)
         write()
-        val done = replace(taskId) { it.copy(status = TaskStatus.Done, doneBy = memberId, doneAt = LOADED_AT) }
+        val done =
+            replace(taskId) {
+                val waits = waitsForApproval && it.points > 0
+                it.copy(status = if (waits) TaskStatus.WaitingForApproval else TaskStatus.Done, doneBy = memberId, doneAt = LOADED_AT)
+            }
         if (done.repeat == null) return MarkedDone(done, nextTaskId = null)
         val nextDue = done.dueDate?.plus(DatePeriod(days = 7))
         val next = done.copy(id = "$taskId-next", status = TaskStatus.Open, doneBy = null, doneAt = null, dueDate = nextDue)
@@ -278,6 +299,35 @@ class FakeTasksRepository(
         if (tasks.value.none { it.id == "$taskId-next" }) return UndoneDone(open, NextTaskOutcome.None)
         if (nextCopyOnUndo == NextTaskOutcome.Removed) tasks.update { all -> all.filterNot { it.id == "$taskId-next" } }
         return UndoneDone(open, nextCopyOnUndo)
+    }
+
+    /** Approves a waiting task: done, its points added to whoever marked it done. */
+    override suspend fun approveTask(taskId: String): Task {
+        calls += Call.Approve(taskId)
+        write()
+        return replace(taskId) { task ->
+            if (task.status != TaskStatus.WaitingForApproval) throw stateChanged()
+            task.copy(
+                status = TaskStatus.Done,
+                pointsAdded = task.points,
+                pointsMemberId = task.doneBy,
+                approvedBy = memberId,
+                approvedAt = LOADED_AT,
+            )
+        }
+    }
+
+    /** Sends a waiting task back, open again with [reason]. */
+    override suspend fun sendBackTask(
+        taskId: String,
+        reason: String,
+    ): Task {
+        calls += Call.SendBack(taskId, reason)
+        write()
+        return replace(taskId) { task ->
+            if (task.status != TaskStatus.WaitingForApproval) throw stateChanged()
+            task.copy(status = TaskStatus.Open, doneBy = null, doneAt = null, sentBack = SentBack(LOADED_AT, reason))
+        }
     }
 
     override suspend fun tickChecklistStep(
@@ -362,6 +412,13 @@ class FakeTasksRepository(
     }
 
     companion object {
+        /** The server's answer when another Parent decided on the task first. */
+        fun stateChanged(): ApiProblemException =
+            ApiProblemException(
+                ApiProblem(type = "/problems/task-state-changed", title = "Task state changed", status = 409),
+                Headers.Empty,
+            )
+
         val LOADED_AT: Instant = Instant.parse("2026-12-21T11:59:00Z")
 
         val assignees: List<TaskAssignee> = listOf(TaskAssignee(ME, "Anna Nowak"), TaskAssignee(OTHER, "Ola Nowak"))

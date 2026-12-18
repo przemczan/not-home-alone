@@ -139,7 +139,11 @@ val tasksModule: Module =
     }
 
 internal fun Scope.taskViewer(): Flow<TaskViewer> =
-    taskViewerOf(get<AuthRepository>().session, get<EnabledModules>().permissionOf(ModuleKeys.TASKS))
+    taskViewerOf(
+        get<AuthRepository>().session,
+        get<EnabledModules>().permissionOf(ModuleKeys.TASKS),
+        get<EnabledModules>().permissionOf(ModuleKeys.REWARDS).map { it != null }.distinctUntilChanged(),
+    )
 
 internal fun Scope.familyZone(): String =
     (get<AuthRepository>().session.value as? SessionState.SignedIn)?.family?.timeZone ?: deviceTimeZone().id

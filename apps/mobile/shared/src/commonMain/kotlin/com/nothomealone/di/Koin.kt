@@ -41,6 +41,7 @@ import com.nothomealone.shell.AccountScreenEntry
 import com.nothomealone.shell.shellModule
 import com.nothomealone.shoppinglist.shoppingListModule
 import com.nothomealone.states.OfflineState
+import com.nothomealone.tasks.rewards.rewardsModule
 import com.nothomealone.tasks.tasksModule
 import com.nothomealone.version.ApiDeprecation
 import com.nothomealone.version.VersionGate
@@ -71,6 +72,7 @@ val appModule: Module =
             notesModule,
             calendarModule,
             tasksModule,
+            rewardsModule,
             commentsModule,
             pushModule,
         )

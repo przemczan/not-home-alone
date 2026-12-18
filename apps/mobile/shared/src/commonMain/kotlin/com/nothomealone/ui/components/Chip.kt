@@ -51,6 +51,8 @@ import org.jetbrains.compose.resources.stringResource
  * the Checkbox role, its state, disabled and the text. The pill grows with the font scale. While not
  * [enabled] it fades to the design's disabled opacity.
  *
+ * After the text it shows [trailing], such as a [Count] of what the filter holds.
+ *
  * A [compact] chip, as a weekday of design 9.8's repeat, shows no check and no side padding: the pill fills
  * the width its [modifier] gives it, such as a share of a row, with the text centred.
  */
@@ -64,6 +66,7 @@ fun Chip(
     leadingIcon: DrawableResource? = null,
     leading: (@Composable () -> Unit)? = null,
     compact: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -97,6 +100,7 @@ fun Chip(
                     }
                 }
                 Text(text = text, style = NhaTheme.typography.label, color = content)
+                trailing?.invoke()
             }
         }
     }

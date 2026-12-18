@@ -47,6 +47,7 @@ import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.resources.tasks_statuses_done
 import com.nothomealone.resources.tasks_statuses_waiting_for_approval
 import com.nothomealone.resources.tasks_task_anyone
+import com.nothomealone.resources.tasks_task_approve
 import com.nothomealone.resources.tasks_task_cancel
 import com.nothomealone.resources.tasks_task_checklist
 import com.nothomealone.resources.tasks_task_checklist_progress
@@ -66,6 +67,7 @@ import com.nothomealone.resources.tasks_task_load_failed
 import com.nothomealone.resources.tasks_task_not_found
 import com.nothomealone.resources.tasks_task_private
 import com.nothomealone.resources.tasks_task_repeat_label
+import com.nothomealone.resources.tasks_task_send_back
 import com.nothomealone.resources.tasks_task_sent_back
 import com.nothomealone.resources.tasks_task_share
 import com.nothomealone.resources.tasks_task_undo_done
@@ -77,6 +79,7 @@ import com.nothomealone.tasks.data.TaskPriority
 import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.data.TaskViewer
 import com.nothomealone.tasks.ui.AssigneeMark
+import com.nothomealone.tasks.ui.PointsBadge
 import com.nothomealone.tasks.ui.TaskActions
 import com.nothomealone.tasks.ui.actionErrorText
 import com.nothomealone.tasks.ui.categoryName
@@ -98,6 +101,7 @@ import com.nothomealone.ui.components.Dialog
 import com.nothomealone.ui.components.DialogButtons
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.Icon
+import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.ListRow
 import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.MenuItem
@@ -119,7 +123,8 @@ import org.koin.core.parameter.parametersOf
  * Undo done go through the list's [actions], so their snackbar shows on the list once the sheet is gone. Edit
  * answers the task through [onEdit], for the host to open the form; Comments through [onOpenComments]. A task
  * gone meanwhile, deleted elsewhere or no longer the member's to see, closes the sheet and calls [onGone].
- * [pointsSlot] is where the next Task's points go.
+ * A Parent's Approve goes through [actions] too; Send back answers the task through [onSendBack], for the host
+ * to ask why.
  */
 @Composable
 fun TaskSheet(
@@ -129,7 +134,7 @@ fun TaskSheet(
     onEdit: (Task) -> Unit,
     onOpenComments: (Task) -> Unit,
     onGone: () -> Unit = {},
-    pointsSlot: @Composable () -> Unit = {},
+    onSendBack: (Task) -> Unit = {},
     viewModel: TaskViewModel = koinViewModel(key = "task-$taskId") { parametersOf(taskId) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -155,13 +160,17 @@ fun TaskSheet(
                     scope.launch { state.hide() }
                 },
                 onUndoDone = actions::undoDone,
+                onApprove = { task ->
+                    actions.approve(task)
+                    scope.launch { state.hide() }
+                },
+                onSendBack = onSendBack,
                 onDelete = viewModel::onDelete,
                 onShare = viewModel::onShare,
                 onTickStep = viewModel::onTickStep,
                 onOpenComments = onOpenComments,
                 onRefresh = viewModel::refresh,
             ),
-        pointsSlot = pointsSlot,
     )
 }
 
@@ -171,6 +180,8 @@ class TaskSheetActions(
     val onEdit: (Task) -> Unit = {},
     val onMarkDone: (Task) -> Unit = {},
     val onUndoDone: (Task) -> Unit = {},
+    val onApprove: (Task) -> Unit = {},
+    val onSendBack: (Task) -> Unit = {},
     /** Deletes the task; the scope is null for one that doesn't repeat. */
     val onDelete: (Task, DeleteScope?) -> Unit = { _, _ -> },
     val onShare: (Task) -> Unit = {},
@@ -180,18 +191,18 @@ class TaskSheetActions(
 )
 
 /**
- * The task as drawn from [uiState], in the sheet [state] moves: its title; its category, priority, Private and
- * Waiting for approval, with the overflow holding Share with the family and Delete as [TaskViewer] allows them;
- * then whom it is given to, when it is due, how it repeats, its description, its checklist with how many steps
- * are ticked, [pointsSlot] and its comments. Edit, and Done or Undo done, sit at the foot, each as allowed. Delete
- * asks first, of a repeating task whether this one only or the whole series (design 11.12).
+ * The task as drawn from [uiState], in the sheet [state] moves: its title; its category, priority, points while
+ * Rewards is on, Private and Waiting for approval, with the overflow holding Share with the family and Delete as
+ * [TaskViewer] allows them; then why a Parent last sent it back, whom it is given to, when it is due, how it
+ * repeats, its description, its checklist with how many steps are ticked, and its comments. Edit, and Done or
+ * Undo done, sit at the foot, each as allowed; a task waiting for a Parent's approval has Send back and Approve
+ * there instead of Done or Undo done. Delete asks first, of a repeating task whether this one only or the whole series (design 11.12).
  */
 @Composable
 internal fun TaskSheetContent(
     state: BottomSheetState,
     uiState: TaskUiState,
     actions: TaskSheetActions,
-    pointsSlot: @Composable () -> Unit = {},
 ) {
     val task = (uiState.task as? LoadState.Content)?.data
     val viewer = uiState.viewer
@@ -224,7 +235,6 @@ internal fun TaskSheetContent(
                     uiState = uiState,
                     actions = actions,
                     onDelete = { confirmingDelete = true },
-                    pointsSlot = pointsSlot,
                 )
             }
         }
@@ -246,7 +256,7 @@ internal fun TaskSheetContent(
 private fun hasFooter(
     task: Task,
     viewer: TaskViewer,
-): Boolean = viewer.mayEdit || viewer.mayMarkDone(task) || viewer.mayUndoDone(task)
+): Boolean = viewer.mayEdit || viewer.mayMarkDone(task) || viewer.mayUndoDone(task) || viewer.mayApprove(task)
 
 @Composable
 private fun TaskDetails(
@@ -254,7 +264,6 @@ private fun TaskDetails(
     uiState: TaskUiState,
     actions: TaskSheetActions,
     onDelete: () -> Unit,
-    pointsSlot: @Composable () -> Unit,
 ) {
     TaskBadges(task = task, uiState = uiState, onShare = { actions.onShare(task) }, onDelete = onDelete)
     val failure = uiState.failure
@@ -304,7 +313,6 @@ private fun TaskDetails(
     if (task.checklist.isNotEmpty()) {
         Checklist(task = task, mayTick = uiState.viewer.mayTickSteps(task), onTickStep = actions.onTickStep)
     }
-    pointsSlot()
     ListRow(
         title = stringResource(Res.string.common_comments_title),
         leading = { RowIcon(Res.drawable.ic_message_circle) },
@@ -315,7 +323,7 @@ private fun TaskDetails(
     )
 }
 
-/** The category, the priority, Private for its owner and Waiting for approval, then the overflow. */
+/** The category, the priority, the points while Rewards is on, Private for its owner and Waiting for approval, then the overflow. */
 @Composable
 private fun TaskBadges(
     task: Task,
@@ -338,6 +346,7 @@ private fun TaskBadges(
                 text = stringResource(priorityName(task.priority)),
                 tone = if (task.priority == TaskPriority.High) BadgeTone.Danger else BadgeTone.Neutral,
             )
+            if (viewer.showsPoints && task.points > 0) PointsBadge(taskId = task.id, points = task.points, accent = true)
             if (task.private) Badge(text = stringResource(Res.string.tasks_task_private), icon = Res.drawable.ic_lock)
             if (task.status == TaskStatus.WaitingForApproval) {
                 Badge(text = stringResource(Res.string.tasks_statuses_waiting_for_approval), tone = BadgeTone.Warning)
@@ -441,6 +450,10 @@ private fun TaskFooter(
     viewer: TaskViewer,
     actions: TaskSheetActions,
 ) {
+    if (viewer.mayApprove(task)) {
+        ApprovalFooter(task = task, mayEdit = viewer.mayEdit, actions = actions)
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
@@ -479,6 +492,44 @@ private fun TaskFooter(
                 Spacer(modifier = Modifier.weight(1f))
             }
         }
+    }
+}
+
+/**
+ * A waiting task's foot for a Parent: Send back, which asks why, and Approve (design 9.4). With [mayEdit], Edit
+ * stays as an icon, as a waiting task's points may still change.
+ */
+@Composable
+private fun ApprovalFooter(
+    task: Task,
+    mayEdit: Boolean,
+    actions: TaskSheetActions,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (mayEdit) {
+            IconButton(
+                icon = Res.drawable.ic_pencil,
+                contentDescription = stringResource(Res.string.tasks_task_edit),
+                onClick = { actions.onEdit(task) },
+                modifier = Modifier.testTag("task-edit"),
+            )
+        }
+        Button(
+            text = stringResource(Res.string.tasks_task_send_back),
+            onClick = { actions.onSendBack(task) },
+            variant = ButtonVariant.Secondary,
+            modifier = Modifier.weight(1f).testTag("task-send-back"),
+        )
+        Button(
+            text = stringResource(Res.string.tasks_task_approve),
+            onClick = { actions.onApprove(task) },
+            leadingIcon = Res.drawable.ic_check,
+            modifier = Modifier.weight(1f).testTag("task-approve"),
+        )
     }
 }
 

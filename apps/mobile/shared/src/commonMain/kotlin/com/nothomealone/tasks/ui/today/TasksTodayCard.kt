@@ -71,7 +71,7 @@ object TasksTodayCard : TodayCard {
         val viewModel: TasksTodayViewModel = koinViewModel()
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
         val snackbar = LocalTodaySnackbar.current ?: rememberSnackbarHostState()
-        TaskNotices(actions = viewModel.actions, snackbar = snackbar)
+        TaskNotices(actions = viewModel.actions, snackbar = snackbar, members = uiState.members)
         TasksTodayCardContent(
             uiState = uiState,
             onOpenTasks = { navigator.openModule(ModuleKeys.TASKS) },

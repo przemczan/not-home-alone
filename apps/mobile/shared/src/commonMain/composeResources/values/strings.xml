@@ -2651,6 +2651,10 @@
   <string name="notifications_types_free_space_low">Free space running low</string>
   <string name="rewards_errors_failed">That didn't work. Try again.</string>
   <string name="rewards_errors_forbidden">Only a Parent can do that.</string>
+  <string name="rewards_mobile_history">Points history</string>
+  <string name="rewards_mobile_manage">Manage rewards</string>
+  <string name="rewards_mobile_to_buy">Rewards to buy</string>
+  <string name="rewards_mobile_waiting_for_approval">%1$s waiting for approval</string>
   <string name="rewards_name">Rewards</string>
   <string name="rewards_notifications_purchase_given_body">%1$s</string>
   <string name="rewards_notifications_purchase_given_settings_label">Your purchase was given</string>
@@ -3152,6 +3156,7 @@
   <string name="tasks_list_loading">Loading the tasks</string>
   <string name="tasks_list_mobile_all_done">All done</string>
   <string name="tasks_list_mobile_later">Later</string>
+  <string name="tasks_list_mobile_rewards">Points and rewards</string>
   <string name="tasks_list_mobile_this_week">This week</string>
   <string name="tasks_list_new_task">New task</string>
   <string name="tasks_list_retry">Try again</string>
@@ -3256,9 +3261,18 @@
   <string name="tasks_task_made_by">Made by %1$s, %2$s</string>
   <string name="tasks_task_mark_done">Mark done</string>
   <string name="tasks_task_mobile_done">“%1$s” is done.</string>
+  <string name="tasks_task_mobile_done_by_waiting">Done by %1$s, waiting for a Parent's approval</string>
+  <plurals name="tasks_task_mobile_points_added">
+    <item quantity="one">%1$s point added</item>
+    <item quantity="other">%1$s points added</item>
+  </plurals>
+  <string name="tasks_task_mobile_points_on_approval">Your points are added once a Parent approves.</string>
   <string name="tasks_task_mobile_priorities_high">High priority</string>
   <string name="tasks_task_mobile_priorities_low">Low priority</string>
   <string name="tasks_task_mobile_priorities_medium">Medium priority</string>
+  <string name="tasks_task_mobile_well_done">Well done, %1$s!</string>
+  <string name="tasks_task_mobile_well_done_no_name">Well done!</string>
+  <string name="tasks_task_mobile_you_finished">You finished “%1$s”.</string>
   <string name="tasks_task_more">More for this task</string>
   <string name="tasks_task_next_copy_kept">The next one was kept</string>
   <string name="tasks_task_next_copy_kept_body">Someone changed it, so it stays on the list.</string>
@@ -3297,6 +3311,10 @@
   <string name="tasks_toast_approved_no_points">%1$s approved.</string>
   <string name="tasks_toast_done">%1$s done.</string>
   <string name="tasks_toast_done_waiting">%1$s marked done. It waits for a Parent's approval.</string>
+  <plurals name="tasks_toast_mobile_approved">
+    <item quantity="one">Approved: %1$s point for %2$s</item>
+    <item quantity="other">Approved: %1$s points for %2$s</item>
+  </plurals>
   <string name="tasks_toast_saved">Changes saved.</string>
   <string name="tasks_toast_sent_back">%1$s sent back.</string>
   <string name="tasks_toast_undo">Undo</string>

@@ -209,5 +209,11 @@
       "body_other": "{{rewardName}}: zwrócono {{points, number}} punktu",
       "settingsLabel": "Twój zakup jest odrzucony"
     }
+  },
+  "mobile": {
+    "waitingForApproval": "{{points}} czeka na zatwierdzenie",
+    "toBuy": "Nagrody do kupienia",
+    "history": "Historia punktów",
+    "manage": "Zarządzaj nagrodami"
   }
 }

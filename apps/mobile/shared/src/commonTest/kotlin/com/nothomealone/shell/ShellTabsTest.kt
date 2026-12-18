@@ -11,6 +11,7 @@ import com.nothomealone.modules.TabPlace
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.tasks_name
+import com.nothomealone.tasks.rewards.RewardsModuleEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -40,6 +41,19 @@ class ShellTabsTest {
 
         assertEquals(listOf(ShoppingListComingSoon, ChatComingSoon), tabs.bar)
         assertEquals(listOf(TasksComingSoon, NotesComingSoon), tabs.more)
+    }
+
+    @Test
+    fun aModuleWithNoTabIsNeitherATabNorInMore() {
+        val rewards = RewardsModuleEntry()
+
+        val few = shellTabs(listOf(TasksComingSoon, rewards, ChatComingSoon, ShoppingListComingSoon))
+        assertEquals(listOf(ShoppingListComingSoon, ChatComingSoon, TasksComingSoon), few.bar)
+        assertFalse(few.hasMore)
+
+        val every = shellTabs(listOf(NotesComingSoon, rewards, ChatComingSoon, TasksComingSoon, ShoppingListComingSoon, CalendarComingSoon))
+        assertEquals(listOf(ShoppingListComingSoon, CalendarComingSoon, ChatComingSoon), every.bar)
+        assertEquals(listOf(TasksComingSoon, NotesComingSoon), every.more)
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.nothomealone.tasks.data.CHECKLIST_STEP_MAX_LENGTH
 import com.nothomealone.tasks.data.ChecklistStepChange
 import com.nothomealone.tasks.data.NewTask
 import com.nothomealone.tasks.data.TASK_DESCRIPTION_MAX_LENGTH
+import com.nothomealone.tasks.data.TASK_POINTS_MAX
 import com.nothomealone.tasks.data.TASK_TITLE_MAX_LENGTH
 import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskCategory
@@ -42,6 +43,8 @@ data class TaskDraft(
     val steps: List<StepDraft>,
     /** Only with a [dueDate]; null when it doesn't repeat. */
     val repeat: Repeat?,
+    /** The points as typed, a whole number from 0 to [TASK_POINTS_MAX]; sent only where a Parent may set them. */
+    val points: String = "0",
 ) {
     /** Whether another step fits: at most [CHECKLIST_MAX_STEPS]. */
     val canAddStep: Boolean get() = steps.size < CHECKLIST_MAX_STEPS
@@ -78,6 +81,7 @@ fun taskDraftOf(task: Task): TaskDraft =
         dueTime = task.dueTime?.takeIf { task.dueDate != null },
         steps = task.checklist.mapIndexed { index, step -> StepDraft(key = index, id = step.id, text = step.text) },
         repeat = task.repeat?.takeIf { task.dueDate != null },
+        points = task.points.toString(),
     )
 
 /** The due date; no date takes the time and the repeat with it, as the server refuses either without one. */
@@ -117,7 +121,13 @@ enum class TaskDraftProblem {
 
     /** A repeat needs a due date to start from. */
     RepeatWithoutDate,
+
+    /** Points that aren't a whole number from 0 to [TASK_POINTS_MAX]. */
+    PointsInvalid,
 }
+
+/** The points typed, or null when they aren't a whole number from 0 to [TASK_POINTS_MAX]. */
+val TaskDraft.pointsValue: Int? get() = points.toIntOrNull()?.takeIf { it in 0..TASK_POINTS_MAX }
 
 /** What keeps the draft from being sent; none when it may be. */
 fun TaskDraft.problems(): Set<TaskDraftProblem> =
@@ -130,13 +140,19 @@ fun TaskDraft.problems(): Set<TaskDraftProblem> =
         if (steps.any { it.text.length > CHECKLIST_STEP_MAX_LENGTH }) add(TaskDraftProblem.StepTooLong)
         if (dueDate == null && dueTime != null) add(TaskDraftProblem.TimeWithoutDate)
         if (dueDate == null && repeat != null) add(TaskDraftProblem.RepeatWithoutDate)
+        // A private task has no points, so whatever was typed before it was made private doesn't count.
+        if (!private && pointsValue == null) add(TaskDraftProblem.PointsInvalid)
     }
 
 /**
  * The new task, every field given, so the server's defaults never surprise the member. A private task stays given
- * to its owner, so it names nobody; its points are the next Task's, left to the server's 0.
+ * to its owner, so it names nobody. Points go only [withPoints], where a Parent may set them, and only above 0,
+ * so the server's 0 is left as it is; a private task has none.
  */
-fun newTaskOf(draft: TaskDraft): NewTask =
+fun newTaskOf(
+    draft: TaskDraft,
+    withPoints: Boolean = false,
+): NewTask =
     NewTask(
         title = draft.title.trim(),
         description = draft.description.trim(),
@@ -148,16 +164,19 @@ fun newTaskOf(draft: TaskDraft): NewTask =
         dueTime = draft.dueTime.takeIf { draft.dueDate != null },
         checklist = draft.sentSteps().map { it.text },
         repeat = draft.repeat.takeIf { draft.dueDate != null },
+        points = draft.pointsValue?.takeIf { withPoints && !draft.private && it > 0 },
     )
 
 /**
  * What the member changed in [task], alone: a field left as it was isn't sent, so points a Parent set are never
- * reset. A private task is never given, so its assignee is never sent. The checklist goes whole when any step
- * changed, a kept step by its id so it keeps its tick.
+ * reset; the points go only [withPoints], where a Parent may set them. A private task is never given, so its
+ * assignee is never sent. The checklist goes whole when any step changed, a kept step by its id so it keeps its
+ * tick.
  */
 fun changesOf(
     task: Task,
     draft: TaskDraft,
+    withPoints: Boolean = false,
 ): TaskChanges {
     val next = newTaskOf(draft)
     val steps = draft.sentSteps()
@@ -174,5 +193,6 @@ fun changesOf(
         dueTime = FieldChange(next.dueTime).takeIf { next.dueTime != task.dueTime },
         checklist = steps.map { ChecklistStepChange(it.id, it.text) }.takeIf { stepsChanged },
         repeat = FieldChange(next.repeat).takeIf { next.repeat != task.repeat },
+        points = draft.pointsValue?.takeIf { withPoints && it != task.points },
     )
 }

@@ -43,7 +43,8 @@
     "mobile": {
       "thisWeek": "W tym tygodniu",
       "later": "Później",
-      "allDone": "Wszystko zrobione"
+      "allDone": "Wszystko zrobione",
+      "rewards": "Punkty i nagrody"
     }
   },
   "row": {
@@ -141,7 +142,16 @@
         "low": "Niski priorytet",
         "medium": "Średni priorytet",
         "high": "Wysoki priorytet"
-      }
+      },
+      "doneByWaiting": "Zrobione przez: {{name}}, czeka na akceptację rodzica",
+      "wellDone": "Brawo, {{name}}!",
+      "wellDoneNoName": "Brawo!",
+      "youFinished": "Zadanie „{{title}}” jest zrobione.",
+      "pointsOnApproval": "Punkty dostaniesz, gdy rodzic zaakceptuje zadanie.",
+      "pointsAdded_one": "Dodano {{points, number}} punkt",
+      "pointsAdded_few": "Dodano {{points, number}} punkty",
+      "pointsAdded_many": "Dodano {{points, number}} punktów",
+      "pointsAdded_other": "Dodano {{points, number}} punktu"
     }
   },
   "form": {
@@ -199,7 +209,13 @@
     "sentBack": "{{title}}: odesłane do poprawy.",
     "added": "Dodano zadanie {{title}}.",
     "saved": "Zapisano zmiany.",
-    "undo": "Cofnij"
+    "undo": "Cofnij",
+    "mobile": {
+      "approved_one": "Zaakceptowane: {{name}} dostaje {{points, number}} pkt",
+      "approved_few": "Zaakceptowane: {{name}} dostaje {{points, number}} pkt",
+      "approved_many": "Zaakceptowane: {{name}} dostaje {{points, number}} pkt",
+      "approved_other": "Zaakceptowane: {{name}} dostaje {{points, number}} pkt"
+    }
   },
   "categories": {
     "homework": "Lekcje",

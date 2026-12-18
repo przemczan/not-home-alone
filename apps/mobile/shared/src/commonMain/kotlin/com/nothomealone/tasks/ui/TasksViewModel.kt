@@ -2,6 +2,7 @@ package com.nothomealone.tasks.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nothomealone.auth.MemberRole
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.mapContent
 import com.nothomealone.members.Member
@@ -57,6 +58,7 @@ class TasksViewModel(
     private val viewerState: StateFlow<TaskViewer> = viewer.stateIn(viewModelScope, SharingStarted.Eagerly, TaskViewer.None)
     private val view = MutableStateFlow(TaskView.Mine)
     private val loadingMore = MutableStateFlow(LoadMore.Idle)
+    private val waitingOnly = MutableStateFlow(false)
 
     /** Ticking and undoing, for the list and the task's sheet over it, with the screen's snackbar. */
     val actions: TaskActions = TaskActions(repository, viewerState, viewModelScope)
@@ -84,17 +86,32 @@ class TasksViewModel(
     val uiState: StateFlow<TasksUiState> =
         combine(
             shownTasks,
-            familyToday(familyZone, clock).map<LocalDate, LocalDate?> { it }.onStart { emit(null) },
+            combine(familyZone, familyToday(familyZone, clock).map<LocalDate, LocalDate?> { it }.onStart { emit(null) }, ::Pair),
             membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty().associateBy(Member::id) },
             viewerState,
-            loadingMore,
-        ) { (picked, tasks), today, members, current, more ->
-            TasksUiState(view = picked, tasks = tasks, today = today, members = members, viewer = current, loadMore = more)
+            combine(loadingMore, waitingOnly, actions.deciding, ::Triple),
+        ) { (picked, tasks), (zone, today), members, current, (more, waiting, deciding) ->
+            TasksUiState(
+                view = picked,
+                tasks = tasks,
+                today = today,
+                zone = zone,
+                members = members,
+                viewer = current,
+                loadMore = more,
+                waitingOnly = waiting,
+                deciding = deciding,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TasksUiState())
 
     fun onViewChange(picked: TaskView) {
         view.value = picked
         loadingMore.value = LoadMore.Idle
+    }
+
+    /** A Parent's All view shows every task, or only those waiting for their approval (design 9.4). */
+    fun onWaitingOnlyChange(only: Boolean) {
+        waitingOnly.value = only
     }
 
     /** Pull to refresh and "Try again": the view shown. */
@@ -130,10 +147,25 @@ data class TasksUiState(
     val tasks: LoadState<TaskList> = LoadState.Loading,
     /** Today in the family's zone; null until the clock is read. */
     val today: LocalDate? = null,
+    /** The family's time zone, which says when a waiting task was marked done. */
+    val zone: TimeZone = TimeZone.UTC,
     val members: Map<String, Member> = emptyMap(),
     val viewer: TaskViewer = TaskViewer.None,
     val loadMore: LoadMore = LoadMore.Idle,
+    /** Whether a Parent picked "Waiting for approval" on All; it holds only where [filtersWaiting]. */
+    val waitingOnly: Boolean = false,
+    /** The tasks being approved or sent back, whose buttons wait. */
+    val deciding: Set<String> = emptySet(),
 ) {
+    /** A Parent's All view, which filters the tasks waiting for their approval (design 9.4). */
+    val filtersWaiting: Boolean get() = view == TaskView.All && viewer.mayFilterWaiting
+
+    /** The All view filtered to the tasks waiting for approval, each shown as a card. */
+    val showsWaiting: Boolean get() = filtersWaiting && waitingOnly
+
+    /** A Child's My tasks while Rewards is on: taller rows, the points large enough to read at a glance (design 9.7). */
+    val tallRows: Boolean get() = view == TaskView.Mine && viewer.role == MemberRole.Child && viewer.showsPoints
+
     /** An open view's [tasks] under their due groups, empty ones left out; Completed has none, nor a list before today is read. */
     fun groupsOf(tasks: List<Task>): List<TaskGroup<Task>> =
         if (today == null || view == TaskView.Completed) emptyList() else groupByDue(tasks, today)

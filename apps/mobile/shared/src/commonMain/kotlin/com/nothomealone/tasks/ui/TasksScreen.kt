@@ -39,19 +39,27 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_circle_check
+import com.nothomealone.resources.ic_clock
 import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.ic_plus
+import com.nothomealone.resources.ic_trophy
 import com.nothomealone.resources.tasks_list_empty_all
 import com.nothomealone.resources.tasks_list_empty_all_title
 import com.nothomealone.resources.tasks_list_empty_completed
 import com.nothomealone.resources.tasks_list_empty_completed_title
 import com.nothomealone.resources.tasks_list_empty_mine
+import com.nothomealone.resources.tasks_list_empty_waiting
+import com.nothomealone.resources.tasks_list_empty_waiting_title
+import com.nothomealone.resources.tasks_list_filter_every
+import com.nothomealone.resources.tasks_list_filter_waiting
 import com.nothomealone.resources.tasks_list_load_failed
 import com.nothomealone.resources.tasks_list_load_failed_title
 import com.nothomealone.resources.tasks_list_mobile_all_done
+import com.nothomealone.resources.tasks_list_mobile_rewards
 import com.nothomealone.resources.tasks_list_new_task
 import com.nothomealone.resources.tasks_list_retry
 import com.nothomealone.resources.tasks_list_title
@@ -70,6 +78,9 @@ import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskList
 import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.data.TaskView
+import com.nothomealone.tasks.data.waitingCount
+import com.nothomealone.tasks.data.waitingForApproval
+import com.nothomealone.tasks.rewards.RewardsRoute
 import com.nothomealone.tasks.ui.form.TaskFormRequest
 import com.nothomealone.tasks.ui.form.TaskFormSheet
 import com.nothomealone.tasks.ui.sheet.TaskSheet
@@ -77,8 +88,11 @@ import com.nothomealone.ui.components.Alert
 import com.nothomealone.ui.components.AlertVariant
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
+import com.nothomealone.ui.components.Chip
+import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.ExtendedFab
+import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonCircle
@@ -102,10 +116,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * Design 9.1, Tasks' root, opened from More: [TasksContent] wired to [viewModel], with the sheets it opens. A
  * row opens its task's sheet (9.2), whose Edit opens the form (9.3), as New task does; a save opens the sheet on
  * the task saved. The sheet's Comments push the thread (9.6). Given a [linkedTaskId], its sheet is open at
- * first, and [onLinkedTaskClosed] follows once it, or the form opened from it, closed.
- *
- * [filterSlot] is drawn under the views' switch and [topBarActions] in the top bar, for the next Task's
- * "Waiting for approval" filter and trophy; [pointsSlot] goes in each row and the sheet.
+ * first, and [onLinkedTaskClosed] follows once it, or the form opened from it, closed. A waiting task's Send back
+ * asks why in its own sheet (9.4); the trophy, while Rewards is on, pushes Points and rewards (9.5).
  */
 @Composable
 fun TasksScreen(
@@ -113,9 +125,6 @@ fun TasksScreen(
     linkedTaskId: String? = null,
     onLinkedTaskClosed: () -> Unit = {},
     viewModel: TasksViewModel = koinViewModel(),
-    filterSlot: @Composable () -> Unit = {},
-    topBarActions: @Composable RowScope.() -> Unit = {},
-    pointsSlot: @Composable (Task) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
@@ -124,13 +133,14 @@ fun TasksScreen(
     var opened by rememberSaveable { mutableStateOf(linkedTaskId) }
     var fromLink by rememberSaveable { mutableStateOf(linkedTaskId != null) }
     var form by remember { mutableStateOf<TaskFormRequest?>(null) }
+    var sendingBack by remember { mutableStateOf<Task?>(null) }
     val closeLinked = {
         if (fromLink) {
             fromLink = false
             onLinkedTaskClosed()
         }
     }
-    TaskNotices(actions = viewModel.actions, snackbar = snackbar)
+    TaskNotices(actions = viewModel.actions, snackbar = snackbar, members = uiState.members)
     TasksContent(
         uiState = uiState,
         snackbar = snackbar,
@@ -142,10 +152,11 @@ fun TasksScreen(
                 onTick = { task, done -> if (done) viewModel.actions.markDone(task) else viewModel.actions.undoDone(task) },
                 onOpen = { opened = it.id },
                 onNewTask = { form = TaskFormRequest.New },
+                onWaitingOnlyChange = viewModel::onWaitingOnlyChange,
+                onApprove = viewModel.actions::approve,
+                onSendBack = { sendingBack = it },
+                onOpenRewards = { navigator.push(RewardsRoute) },
             ),
-        filterSlot = filterSlot,
-        topBarActions = topBarActions,
-        pointsSlot = pointsSlot,
     )
     // Each sheet's view models go with it, so opening one again starts afresh.
     opened?.let { taskId ->
@@ -164,8 +175,25 @@ fun TasksScreen(
                     },
                     onOpenComments = { task -> navigator.push(TaskCommentsRoute(task.id)) },
                     onGone = { scope.launch { snackbar.show(getString(Res.string.tasks_task_not_found)) } },
+                    onSendBack = { task ->
+                        opened = null
+                        sendingBack = task
+                    },
                 )
             }
+        }
+    }
+    sendingBack?.let { task ->
+        key(task.id) {
+            SendBackSheet(
+                task = task,
+                showsPoints = uiState.viewer.showsPoints,
+                onSend = { reason -> viewModel.actions.sendBack(task, reason) },
+                onDismiss = {
+                    sendingBack = null
+                    closeLinked()
+                },
+            )
         }
     }
     form?.let { request ->
@@ -198,13 +226,22 @@ internal class TasksScreenActions(
     val onTick: (Task, Boolean) -> Unit = { _, _ -> },
     val onOpen: (Task) -> Unit = {},
     val onNewTask: () -> Unit = {},
+    /** A Parent's All view: every task, or only those waiting for approval. */
+    val onWaitingOnlyChange: (Boolean) -> Unit = {},
+    val onApprove: (Task) -> Unit = {},
+    /** Opens the sheet asking why the task goes back. */
+    val onSendBack: (Task) -> Unit = {},
+    /** The trophy: Points and rewards. */
+    val onOpenRewards: () -> Unit = {},
 )
 
 /**
- * The tasks as drawn from [uiState] (design 9.1): the top bar, the views' switch, [filterSlot], then the view's
- * tasks, which a pull loads again: an open view's under Overdue, Today, This week, Later and No due date;
- * Completed's newest first, its older ones loading as the list nears its end. With nothing to show, the view's
- * empty state (11.6). With edit, the New task button; [snackbar]'s snackbars show over the list.
+ * The tasks as drawn from [uiState] (design 9.1): the top bar with the trophy while Rewards is on, the views'
+ * switch, a Parent's "Every task" and "Waiting for approval" filter on All with how many wait, then the view's
+ * tasks, which a pull loads again: an open view's under Overdue, Today, This week, Later and No due date, or with
+ * the filter on, each waiting task as a card to approve or send back (9.4); Completed's newest first, its older
+ * ones loading as the list nears its end. With nothing to show, the view's empty state (11.6). With edit, the New
+ * task button; [snackbar]'s snackbars show over the list.
  */
 @Composable
 internal fun TasksContent(
@@ -212,26 +249,32 @@ internal fun TasksContent(
     snackbar: SnackbarHostState,
     actions: TasksScreenActions,
     modifier: Modifier = Modifier,
-    filterSlot: @Composable () -> Unit = {},
-    topBarActions: @Composable RowScope.() -> Unit = {},
-    pointsSlot: @Composable (Task) -> Unit = {},
 ) {
     val mayEdit = uiState.viewer.mayEdit
     Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        TabRootTopBar(title = stringResource(Res.string.tasks_list_title), actions = topBarActions)
+        TabRootTopBar(title = stringResource(Res.string.tasks_list_title), actions = { TopBarActions(uiState, actions) })
         ViewSwitch(view = uiState.view, onViewChange = actions.onViewChange)
-        filterSlot()
+        if (uiState.filtersWaiting) WaitingFilter(uiState = uiState, onWaitingOnlyChange = actions.onWaitingOnlyChange)
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             ScreenState(
                 state = uiState.tasks,
                 errorTitle = stringResource(Res.string.tasks_list_load_failed_title),
                 onRetry = actions.onRefresh,
                 skeleton = { TasksSkeleton() },
-                isEmpty = { it.tasks.isEmpty() },
-                empty = { RefreshableLists(onRefresh = actions.onRefresh) { TasksEmpty(uiState.view) } },
+                isEmpty = { list -> if (uiState.showsWaiting) waitingCount(list.tasks) == 0 else list.tasks.isEmpty() },
+                empty = { RefreshableLists(onRefresh = actions.onRefresh) { TasksEmpty(uiState.view, uiState.showsWaiting) } },
             ) { list ->
                 RefreshableLists(onRefresh = actions.onRefresh) {
-                    TaskListBody(uiState = uiState, list = list, actions = actions, pointsSlot = pointsSlot)
+                    if (uiState.showsWaiting) {
+                        WaitingTasks(
+                            tasks = waitingForApproval(list.tasks),
+                            uiState = uiState,
+                            actions = actions,
+                            bottomRoom = if (mayEdit) FAB_ROOM else NhaSpacing.space4,
+                        )
+                    } else {
+                        TaskListBody(uiState = uiState, list = list, actions = actions)
+                    }
                 }
             }
             if (mayEdit) {
@@ -254,6 +297,50 @@ internal fun TasksContent(
             }
             SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
+    }
+}
+
+/** The trophy, while Rewards is on, which opens Points and rewards (design 9.5). */
+@Composable
+private fun RowScope.TopBarActions(
+    uiState: TasksUiState,
+    actions: TasksScreenActions,
+) {
+    if (uiState.viewer.rewardsOn) {
+        IconButton(
+            icon = Res.drawable.ic_trophy,
+            contentDescription = stringResource(Res.string.tasks_list_mobile_rewards),
+            onClick = actions.onOpenRewards,
+            modifier = Modifier.testTag("tasks-rewards"),
+        )
+    }
+}
+
+/** A Parent's filter on All: every task, or those waiting for their approval, with how many wait. */
+@Composable
+private fun WaitingFilter(
+    uiState: TasksUiState,
+    onWaitingOnlyChange: (Boolean) -> Unit,
+) {
+    val count = (uiState.tasks as? LoadState.Content)?.data?.tasks?.let(::waitingCount) ?: 0
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4).testTag("tasks-filter"),
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Chip(
+            text = stringResource(Res.string.tasks_list_filter_every),
+            selected = !uiState.waitingOnly,
+            onSelectedChange = { onWaitingOnlyChange(false) },
+            modifier = Modifier.testTag("tasks-filter-every"),
+        )
+        Chip(
+            text = stringResource(Res.string.tasks_list_filter_waiting),
+            selected = uiState.waitingOnly,
+            onSelectedChange = { onWaitingOnlyChange(true) },
+            trailing = if (count > 0) ({ Count(count) }) else null,
+            modifier = Modifier.testTag("tasks-filter-waiting"),
+        )
     }
 }
 
@@ -286,7 +373,6 @@ private fun TaskListBody(
     uiState: TasksUiState,
     list: TaskList,
     actions: TasksScreenActions,
-    pointsSlot: @Composable (Task) -> Unit,
 ) {
     val today = uiState.today ?: return
     val listState = rememberLazyListState()
@@ -302,7 +388,12 @@ private fun TaskListBody(
             mayTick = if (task.status == TaskStatus.Open) uiState.viewer.mayMarkDone(task) else uiState.viewer.mayUndoDone(task),
             onTick = { done -> actions.onTick(task, done) },
             onOpen = { actions.onOpen(task) },
-            pointsSlot = { pointsSlot(task) },
+            tall = uiState.tallRows,
+            pointsSlot = {
+                if (uiState.viewer.showsPoints && task.points > 0) {
+                    PointsBadge(taskId = task.id, points = task.points, compact = true, accent = uiState.tallRows)
+                }
+            },
         )
     }
     LazyColumn(
@@ -394,11 +485,34 @@ private fun GroupHeading(
 
 /**
  * A view with no task (design 11.6): My tasks cleared, "All done" with the green tick, as the list isn't new;
- * All and Completed in the web's words.
+ * All, Completed and the [waiting] filter in the web's words.
  */
 @Composable
-private fun TasksEmpty(view: TaskView) {
+private fun TasksEmpty(
+    view: TaskView,
+    waiting: Boolean,
+) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        when {
+            waiting -> {
+                EmptyState(
+                    icon = Res.drawable.ic_clock,
+                    title = stringResource(Res.string.tasks_list_empty_waiting_title),
+                    text = stringResource(Res.string.tasks_list_empty_waiting),
+                    modifier = Modifier.fillMaxWidth().testTag("tasks-empty"),
+                )
+            }
+
+            else -> {
+                TasksViewEmpty(view)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TasksViewEmpty(view: TaskView) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         when (view) {
             TaskView.Mine -> {
                 EmptyState(

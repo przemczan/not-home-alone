@@ -127,7 +127,8 @@ class TasksScreenTest {
             val stairs = onNode(hasTestTag(taskRowTag("stairs"))).fetchSemanticsNode().boundsInRoot.top
             assertTrue(stairs > tops[0] && stairs < tops[1])
             onNode(hasText("Due 13 Dec")).assertExists()
-            onNode(hasText("Waiting for approval")).assertExists()
+            // The waiting rows say so, as does the filter's chip.
+            assertTrue(onAllNodes(hasText("Waiting for approval")).fetchSemanticsNodes().size > 1)
         }
 
     @Test

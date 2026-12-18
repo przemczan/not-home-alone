@@ -18,6 +18,9 @@ import com.nothomealone.shoppinglist.CategoryOrderRoute
 import com.nothomealone.shoppinglist.ShoppingHistoryRoute
 import com.nothomealone.shoppinglist.ShoppingListModuleEntry
 import com.nothomealone.shoppinglist.ShoppingListRoute
+import com.nothomealone.tasks.rewards.PointsHistoryRoute
+import com.nothomealone.tasks.rewards.RewardsModuleEntry
+import com.nothomealone.tasks.rewards.RewardsRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -91,6 +94,32 @@ class LinkRouterTest {
 
         table.forEach { (link, target) -> assertEquals(target, router.route(link, on), link) }
         assertEquals(LinkTarget.SwitchedOff(ModuleKeys.NOTES), router.route("/notes/n1", emptySet()))
+    }
+
+    @Test
+    fun rewardsOpensItsScreensPushedAsItHasNoTab() {
+        val router = LinkRouter(listOf(RewardsModuleEntry(), Tasks))
+        val on = setOf(ModuleKeys.TASKS, ModuleKeys.REWARDS)
+        val table =
+            mapOf(
+                "/rewards" to LinkTarget.Screen(RewardsRoute, ModuleKeys.REWARDS),
+                "/rewards/points" to LinkTarget.Screen(PointsHistoryRoute(), ModuleKeys.REWARDS),
+                "/rewards/points/m2" to LinkTarget.Screen(PointsHistoryRoute("m2"), ModuleKeys.REWARDS),
+                "/rewards/somewhere" to LinkTarget.Screen(RewardsRoute, ModuleKeys.REWARDS),
+                "/tasks/t1" to LinkTarget.Screen(TaskRoute("t1"), ModuleKeys.TASKS),
+            )
+
+        table.forEach { (link, target) -> assertEquals(target, router.route(link, on), link) }
+    }
+
+    @Test
+    fun aSwitchedOffRewardsShowsSwitchedOff() {
+        val router = LinkRouter(listOf(RewardsModuleEntry(), Tasks))
+        val on = setOf(ModuleKeys.TASKS)
+
+        assertEquals(LinkTarget.SwitchedOff(ModuleKeys.REWARDS), router.route("/rewards", on))
+        assertEquals(LinkTarget.SwitchedOff(ModuleKeys.REWARDS), router.route("/rewards/points", on))
+        assertEquals(LinkTarget.Screen(RewardsRoute, ModuleKeys.REWARDS), router.route("/rewards", null))
     }
 
     @Test

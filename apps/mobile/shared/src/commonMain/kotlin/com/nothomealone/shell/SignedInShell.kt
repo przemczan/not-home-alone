@@ -279,13 +279,14 @@ private fun ShellBottomBar(
             label = stringResource(Res.string.common_nav_today),
         )
         tabs.bar.forEach { module ->
+            val tab = module.tab ?: return@forEach
             key(module.key) {
                 val count = countOf(module.unreadCount)
                 BottomBarTab(
                     selected = isRoot(module),
                     onClick = { onSelect(module.rootRoute) },
-                    icon = module.tab.icon,
-                    label = stringResource(module.tab.label),
+                    icon = tab.icon,
+                    label = stringResource(tab.label),
                     badge = if (count > 0) ({ Count(count = count) }) else null,
                 )
             }

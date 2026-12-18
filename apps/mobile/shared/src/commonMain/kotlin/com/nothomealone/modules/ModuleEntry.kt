@@ -23,15 +23,23 @@ import org.jetbrains.compose.resources.StringResource
  * real entry brings its own.
  *
  * The shell tells which module a back stack entry belongs to by the destinations [graph] adds, for
- * [ModulesOnBackStack]; a module's root route is only ever a tab root, never pushed.
+ * [ModulesOnBackStack]. A module with a [tab] has its root route only ever as a tab root, never pushed; one
+ * without, reached from another module's screens, has its root pushed like any other of its screens.
  */
 interface ModuleEntry : InvalidatesOnLiveEvents {
     /** The server's module key, such as `shopping-list` ([ModuleKeys]). */
     val key: String
 
-    val tab: ModuleTab
+    /**
+     * The module's place in the bar or More; null for a module reached only from another module's screens, such
+     * as Rewards from the trophy on Tasks, which has no tab and no row of More.
+     */
+    val tab: ModuleTab?
 
-    /** The route of the module's root screen, its tab root, which [graph] adds. */
+    /** The module's name, as the 11.13 screen titles it: its tab's label, or its own for a module with no tab. */
+    val name: StringResource? get() = tab?.label
+
+    /** The route of the module's root screen, its tab root or, with no [tab], pushed; [graph] adds it. */
     val rootRoute: Any
 
     /** Adds the module's screens, its root among them, to the shell's graph. */
@@ -117,4 +125,5 @@ object ModuleKeys {
     const val CHAT = "chat"
     const val TASKS = "tasks"
     const val NOTES = "notes"
+    const val REWARDS = "rewards"
 }

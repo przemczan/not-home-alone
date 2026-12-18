@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.then
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,11 +31,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
 import com.nothomealone.repeat.RepeatSheet
 import com.nothomealone.repeat.repeatSummaryText
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.common_errors_points_need_rewards
 import com.nothomealone.resources.common_repeat_doesnt_repeat
 import com.nothomealone.resources.common_repeat_label
 import com.nothomealone.resources.ic_bell
@@ -72,6 +76,9 @@ import com.nothomealone.resources.tasks_form_mobile_reminders_follow_yours
 import com.nothomealone.resources.tasks_form_mobile_remove_due_date
 import com.nothomealone.resources.tasks_form_mobile_remove_due_time
 import com.nothomealone.resources.tasks_form_new_title
+import com.nothomealone.resources.tasks_form_points
+import com.nothomealone.resources.tasks_form_points_hint
+import com.nothomealone.resources.tasks_form_points_invalid
 import com.nothomealone.resources.tasks_form_priority
 import com.nothomealone.resources.tasks_form_private
 import com.nothomealone.resources.tasks_form_private_hint
@@ -128,16 +135,14 @@ import org.koin.core.parameter.parametersOf
 /**
  * Design 9.3: the New task and Edit form for [request] in a full-height sheet, [TaskFormContent] wired to
  * [viewModel]. It opens as it is composed; a save answers the task the server returned through [onSaved] and
- * closes it, and [onDismiss] follows once the sheet closed, saved or not. [pointsField] is where the next Task's
- * points field goes, empty here. The host gives each opening its own view model, so a form opened again starts
- * afresh.
+ * closes it, and [onDismiss] follows once the sheet closed, saved or not. The host gives each opening its own
+ * view model, so a form opened again starts afresh.
  */
 @Composable
 fun TaskFormSheet(
     request: TaskFormRequest,
     onDismiss: () -> Unit,
     onSaved: (Task) -> Unit,
-    pointsField: @Composable () -> Unit = {},
     viewModel: TaskFormViewModel = koinViewModel(key = "task-form-$request") { parametersOf(request) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -154,7 +159,6 @@ fun TaskFormSheet(
         state = state,
         uiState = uiState,
         actions = TaskFormActions(onDismiss = onDismiss, onDraftChange = viewModel::onDraftChange, onSave = viewModel::onSave),
-        pointsField = pointsField,
     )
 }
 
@@ -167,8 +171,8 @@ class TaskFormActions(
 
 /**
  * The form as drawn from [uiState], in the sheet [state] moves, in the design's order: the title, whom it is given
- * to (not for a private task, which stays its owner's), the due date and time, the repeat, [pointsField], whose
- * reminders it follows, then the category, the priority, Private on a new task, the steps and the description;
+ * to (not for a private task, which stays its owner's), the due date and time, the repeat, the points for a Parent
+ * while Rewards is on ([TaskFormUiState.showsPoints]), whose reminders it follows, then the category, the priority, Private on a new task, the steps and the description;
  * "Make the task", or "Save changes", at the foot. Closing with changes asks first.
  */
 @Composable
@@ -176,7 +180,6 @@ internal fun TaskFormContent(
     state: BottomSheetState,
     uiState: TaskFormUiState,
     actions: TaskFormActions,
-    pointsField: @Composable () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var discarding by remember { mutableStateOf(false) }
@@ -206,6 +209,7 @@ internal fun TaskFormContent(
                 val text =
                     when (failure) {
                         TaskSaveFailure.AssigneeNotAllowed -> Res.string.tasks_form_assignee_not_allowed
+                        TaskSaveFailure.PointsNeedRewards -> Res.string.common_errors_points_need_rewards
                         TaskSaveFailure.Failed -> Res.string.tasks_form_save_failed
                     }
                 Alert(text = stringResource(text), variant = AlertVariant.Danger)
@@ -224,7 +228,7 @@ internal fun TaskFormContent(
                 onClick = { scope.launch { repeatSheet.show() } },
                 enabled = draft.dueDate != null,
             )
-            pointsField()
+            if (uiState.showsPoints) PointsField(initial = draft.points, errors = uiState.errors, onDraftChange = actions.onDraftChange)
             RemindersAlert(uiState)
             CategoryField(category = draft.category, onDraftChange = actions.onDraftChange)
             PriorityField(priority = draft.priority, onDraftChange = actions.onDraftChange)
@@ -381,6 +385,44 @@ private fun DueFields(
         }
     }
 }
+
+/**
+ * The points a Parent gives the task, a whole number from 0 to 100, typed in digits, with the web's hint that a
+ * Child's task with points waits for approval; the server's refusal while Rewards is off shows here too.
+ */
+@Composable
+private fun PointsField(
+    initial: String,
+    errors: Set<TaskFieldError>,
+    onDraftChange: (TaskDraft.() -> TaskDraft) -> Unit,
+) {
+    val text = rememberDraftText(initial) { points -> onDraftChange { copy(points = points) } }
+    val error =
+        when {
+            TaskFieldError.PointsNeedRewards in errors -> stringResource(Res.string.common_errors_points_need_rewards)
+            TaskFieldError.PointsInvalid in errors -> stringResource(Res.string.tasks_form_points_invalid)
+            else -> null
+        }
+    Field(label = stringResource(Res.string.tasks_form_points), error = error) { control ->
+        Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3), verticalAlignment = Alignment.Top) {
+            Input(
+                state = text,
+                field = control,
+                modifier = Modifier.width(POINTS_WIDTH).testTag("task-form-points"),
+                inputTransformation = remember { digitsOnly.then(InputTransformation.maxLength(POINTS_MAX_DIGITS)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            Text(
+                text = stringResource(Res.string.tasks_form_points_hint),
+                style = NhaTheme.typography.bodySm,
+                color = NhaTheme.colors.mutedForeground,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+private val digitsOnly = InputTransformation { if (!asCharSequence().all(Char::isDigit)) revertAllChanges() }
 
 /**
  * Whose reminder setting reminds of the task (tasks 0012), as there is no reminder per task: the member's it is
@@ -577,3 +619,7 @@ private fun priorityName(priority: TaskPriority): StringResource =
 
 /** A date's share of a row it shares with a time. */
 private const val DATE_WEIGHT = 1.6f
+
+/** The points field's width, as the design's, room for 100. */
+private val POINTS_WIDTH = 72.dp
+private const val POINTS_MAX_DIGITS = 3

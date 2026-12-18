@@ -41,7 +41,8 @@
     "mobile": {
       "thisWeek": "This week",
       "later": "Later",
-      "allDone": "All done"
+      "allDone": "All done",
+      "rewards": "Points and rewards"
     }
   },
   "row": {
@@ -135,7 +136,14 @@
         "low": "Low priority",
         "medium": "Medium priority",
         "high": "High priority"
-      }
+      },
+      "doneByWaiting": "Done by {{name}}, waiting for a Parent's approval",
+      "wellDone": "Well done, {{name}}!",
+      "wellDoneNoName": "Well done!",
+      "youFinished": "You finished “{{title}}”.",
+      "pointsOnApproval": "Your points are added once a Parent approves.",
+      "pointsAdded_one": "{{points, number}} point added",
+      "pointsAdded_other": "{{points, number}} points added"
     }
   },
   "form": {
@@ -193,7 +201,11 @@
     "sentBack": "{{title}} sent back.",
     "added": "{{title}} added.",
     "saved": "Changes saved.",
-    "undo": "Undo"
+    "undo": "Undo",
+    "mobile": {
+      "approved_one": "Approved: {{points, number}} point for {{name}}",
+      "approved_other": "Approved: {{points, number}} points for {{name}}"
+    }
   },
   "categories": {
     "homework": "Homework",

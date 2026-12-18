@@ -95,8 +95,10 @@ internal class ShellNavigation(
         }
     }
 
+    /** A module with a tab opens at it; one without, reached from another module's screens, has its root pushed. */
     override fun openModule(moduleKey: String) {
-        rootOf(moduleKey)?.let(::selectTab)
+        val module = modules.firstOrNull { it.key == moduleKey } ?: return
+        if (module.tab == null) push(module.rootRoute) else selectTab(module.rootRoute)
     }
 
     override fun openNotifications() = push(NotificationsRoute)
@@ -122,8 +124,18 @@ internal class ShellNavigation(
         // A screen of the app's own, the notifications list, goes over Today.
         when (val target = linkRouter.route(link, enabledKeys())) {
             is LinkTarget.Screen -> showOverRoot(target.moduleKey?.let(::rootOf) ?: TodayRoute, target.route)
-            is LinkTarget.ModuleRoot -> showRoot(rootOf(target.moduleKey) ?: TodayRoute)
+            is LinkTarget.ModuleRoot -> showModuleRoot(target.moduleKey)
             LinkTarget.Today, is LinkTarget.SwitchedOff, is LinkTarget.Web -> showOverRoot(TodayRoute, NotificationsRoute)
+        }
+    }
+
+    /** Shows the module of [moduleKey] at its tab root, or its root alone over Today for a module with no tab. */
+    private fun showModuleRoot(moduleKey: String) {
+        val module = modules.firstOrNull { it.key == moduleKey }
+        when {
+            module == null -> showRoot(TodayRoute)
+            module.tab == null -> showOverRoot(TodayRoute, module.rootRoute)
+            else -> showRoot(module.rootRoute)
         }
     }
 
@@ -143,12 +155,13 @@ internal class ShellNavigation(
         push(route)
     }
 
-    private fun rootOf(moduleKey: String): Any? = modules.firstOrNull { it.key == moduleKey }?.rootRoute
+    /** The tab root of the module of [moduleKey]; null for a module with no tab, whose screens go over Today. */
+    private fun rootOf(moduleKey: String): Any? = modules.firstOrNull { it.key == moduleKey && it.tab != null }?.rootRoute
 
     /** Design 11.13, titled with the module's name. */
     @Composable
     private fun SwitchedOffModuleScreen(moduleKey: String) {
-        val label = modules.firstOrNull { it.key == moduleKey }?.tab?.label
+        val label = modules.firstOrNull { it.key == moduleKey }?.name
         SwitchedOffScreen(
             module = label?.let { stringResource(it) } ?: moduleKey,
             onGoToToday = { selectTab(TodayRoute) },

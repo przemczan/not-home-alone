@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
@@ -82,7 +83,8 @@ fun taskRowTag(taskId: String): String = "task-row-$taskId"
  * due (overdue in the danger colour), "Waiting for approval" while it waits, or who did it once done, then its
  * steps, a repeat mark and the lock of a private task; at its end [pointsSlot] and whom it is given to, their
  * avatar or Anyone. The tick marks an open task done while [mayTick], and opens a done one again; swiping the row
- * right ticks it too, as TalkBack's "Mark done" does. The rest of the row calls [onOpen].
+ * right ticks it too, as TalkBack's "Mark done" does. The rest of the row calls [onOpen]. A [tall] row, as a
+ * Child's My tasks shows them (design 9.7), is 72 dp high with the title in the card title's size, and no avatar.
  */
 @Composable
 fun TaskRow(
@@ -93,6 +95,7 @@ fun TaskRow(
     onTick: (Boolean) -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    tall: Boolean = false,
     pointsSlot: @Composable () -> Unit = {},
 ) {
     val open = task.status == TaskStatus.Open
@@ -117,11 +120,12 @@ fun TaskRow(
                 showLabel = false,
                 modifier = Modifier.testTag("task-tick-${task.id}"),
             )
-            TaskRowButton(onClick = onOpen, modifier = Modifier.weight(1f)) {
+            TaskRowButton(onClick = onOpen, minHeight = if (tall) TALL_ROW_HEIGHT else NhaSpacing.space16, modifier = Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3), verticalAlignment = Alignment.CenterVertically) {
-                    TaskRowText(task = task, today = today, members = members, modifier = Modifier.weight(1f))
+                    TaskRowText(task = task, today = today, members = members, tall = tall, modifier = Modifier.weight(1f))
                     pointsSlot()
-                    AssigneeMark(assigneeId = task.assigneeId, members = members, size = AvatarSize.Xs)
+                    // A Child's own tasks are all theirs, so a tall row names nobody.
+                    if (!tall) AssigneeMark(assigneeId = task.assigneeId, members = members, size = AvatarSize.Xs)
                 }
             }
         }
@@ -133,6 +137,7 @@ private fun TaskRowText(
     task: Task,
     today: LocalDate,
     members: Map<String, Member>,
+    tall: Boolean,
     modifier: Modifier,
 ) {
     val colors = NhaTheme.colors
@@ -140,7 +145,7 @@ private fun TaskRowText(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5)) {
         Text(
             text = task.title,
-            style = NhaTheme.typography.body.copy(fontWeight = FontWeight.W500),
+            style = if (tall) NhaTheme.typography.cardTitle else NhaTheme.typography.body.copy(fontWeight = FontWeight.W500),
             color = if (done) colors.subtleForeground else colors.foreground,
             textDecoration = if (done) TextDecoration.LineThrough else null,
             maxLines = 1,
@@ -261,6 +266,7 @@ internal fun AssigneeMark(
 @Composable
 private fun TaskRowButton(
     onClick: () -> Unit,
+    minHeight: Dp,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -275,7 +281,7 @@ private fun TaskRowButton(
             PaddingValues(start = NhaSpacing.space2, end = NhaSpacing.space4, top = NhaSpacing.space2, bottom = NhaSpacing.space2),
         modifier =
             modifier
-                .heightIn(min = NhaSpacing.space16)
+                .heightIn(min = minHeight)
                 .nhaFocusRing(interactionSource, RectangleShape)
                 .background(if (pressed) NhaTheme.colors.accentPressed else Color.Transparent),
     ) {
@@ -316,3 +322,4 @@ private fun SwipeToMarkDone(
 }
 
 private val SWIPE_THRESHOLD = 96.dp
+private val TALL_ROW_HEIGHT = 72.dp

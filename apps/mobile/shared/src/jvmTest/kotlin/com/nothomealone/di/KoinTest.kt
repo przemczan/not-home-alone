@@ -7,6 +7,7 @@ import com.nothomealone.comments.CommentsSource
 import com.nothomealone.notes.NewNoteRoute
 import com.nothomealone.notes.data.NotesPlace
 import com.nothomealone.platform.AppInfo
+import com.nothomealone.tasks.rewards.PointsHistoryRoute
 import com.nothomealone.tasks.ui.form.TaskFormRequest
 import io.ktor.client.HttpClientConfig
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +59,8 @@ class KoinTest {
                     // The task form's request, and the comments thread's source, parameters.
                     TaskFormRequest::class,
                     CommentsSource::class,
+                    // A points history's route, a parameter.
+                    PointsHistoryRoute::class,
                 ),
         )
     }

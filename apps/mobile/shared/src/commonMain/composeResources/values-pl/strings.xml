@@ -2749,6 +2749,10 @@
   <string name="notifications_types_free_space_low">Kończy się wolne miejsce</string>
   <string name="rewards_errors_failed">Nie udało się. Spróbuj ponownie.</string>
   <string name="rewards_errors_forbidden">Tylko rodzic może to zrobić.</string>
+  <string name="rewards_mobile_history">Historia punktów</string>
+  <string name="rewards_mobile_manage">Zarządzaj nagrodami</string>
+  <string name="rewards_mobile_to_buy">Nagrody do kupienia</string>
+  <string name="rewards_mobile_waiting_for_approval">%1$s czeka na zatwierdzenie</string>
   <string name="rewards_name">Nagrody</string>
   <string name="rewards_notifications_purchase_given_body">%1$s</string>
   <string name="rewards_notifications_purchase_given_settings_label">Twój zakup jest przekazany</string>
@@ -3321,6 +3325,7 @@
   <string name="tasks_list_loading">Wczytywanie zadań</string>
   <string name="tasks_list_mobile_all_done">Wszystko zrobione</string>
   <string name="tasks_list_mobile_later">Później</string>
+  <string name="tasks_list_mobile_rewards">Punkty i nagrody</string>
   <string name="tasks_list_mobile_this_week">W tym tygodniu</string>
   <string name="tasks_list_new_task">Nowe zadanie</string>
   <string name="tasks_list_retry">Spróbuj ponownie</string>
@@ -3437,9 +3442,20 @@
   <string name="tasks_task_made_by">Dodane przez: %1$s, %2$s</string>
   <string name="tasks_task_mark_done">Oznacz jako zrobione</string>
   <string name="tasks_task_mobile_done">Zadanie „%1$s” jest zrobione.</string>
+  <string name="tasks_task_mobile_done_by_waiting">Zrobione przez: %1$s, czeka na akceptację rodzica</string>
+  <plurals name="tasks_task_mobile_points_added">
+    <item quantity="one">Dodano %1$s punkt</item>
+    <item quantity="few">Dodano %1$s punkty</item>
+    <item quantity="many">Dodano %1$s punktów</item>
+    <item quantity="other">Dodano %1$s punktu</item>
+  </plurals>
+  <string name="tasks_task_mobile_points_on_approval">Punkty dostaniesz, gdy rodzic zaakceptuje zadanie.</string>
   <string name="tasks_task_mobile_priorities_high">Wysoki priorytet</string>
   <string name="tasks_task_mobile_priorities_low">Niski priorytet</string>
   <string name="tasks_task_mobile_priorities_medium">Średni priorytet</string>
+  <string name="tasks_task_mobile_well_done">Brawo, %1$s!</string>
+  <string name="tasks_task_mobile_well_done_no_name">Brawo!</string>
+  <string name="tasks_task_mobile_you_finished">Zadanie „%1$s” jest zrobione.</string>
   <string name="tasks_task_more">Więcej opcji zadania</string>
   <string name="tasks_task_next_copy_kept">Następne zostało</string>
   <string name="tasks_task_next_copy_kept_body">Ktoś je zmienił, więc zostaje na liście.</string>
@@ -3480,6 +3496,12 @@
   <string name="tasks_toast_approved_no_points">%1$s: zaakceptowane.</string>
   <string name="tasks_toast_done">%1$s: zrobione.</string>
   <string name="tasks_toast_done_waiting">%1$s: oznaczone jako zrobione. Czeka na akceptację rodzica.</string>
+  <plurals name="tasks_toast_mobile_approved">
+    <item quantity="one">Zaakceptowane: %2$s dostaje %1$s pkt</item>
+    <item quantity="few">Zaakceptowane: %2$s dostaje %1$s pkt</item>
+    <item quantity="many">Zaakceptowane: %2$s dostaje %1$s pkt</item>
+    <item quantity="other">Zaakceptowane: %2$s dostaje %1$s pkt</item>
+  </plurals>
   <string name="tasks_toast_saved">Zapisano zmiany.</string>
   <string name="tasks_toast_sent_back">%1$s: odesłane do poprawy.</string>
   <string name="tasks_toast_undo">Cofnij</string>

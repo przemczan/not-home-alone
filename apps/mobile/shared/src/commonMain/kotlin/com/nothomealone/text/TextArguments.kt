@@ -430,6 +430,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
             ),
         "notifications_settings_quiet_hours_on" to listOf(TextArgument("from"), TextArgument("to")),
         "notifications_settings_quiet_hours_time_zone" to listOf(TextArgument("zone")),
+        "rewards_mobile_waiting_for_approval" to listOf(TextArgument("points")),
         "rewards_notifications_purchase_given_body" to listOf(TextArgument("rewardName")),
         "rewards_notifications_purchase_turned_down_body" to
             listOf(
@@ -555,6 +556,10 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "tasks_task_due_at" to listOf(TextArgument("date"), TextArgument("time")),
         "tasks_task_made_by" to listOf(TextArgument("name"), TextArgument("date")),
         "tasks_task_mobile_done" to listOf(TextArgument("title")),
+        "tasks_task_mobile_done_by_waiting" to listOf(TextArgument("name")),
+        "tasks_task_mobile_points_added" to listOf(TextArgument("points", ArgumentFormat.Number)),
+        "tasks_task_mobile_well_done" to listOf(TextArgument("name")),
+        "tasks_task_mobile_you_finished" to listOf(TextArgument("title")),
         "tasks_task_next_copy_made_due" to listOf(TextArgument("due")),
         "tasks_task_points" to listOf(TextArgument("points", ArgumentFormat.Number)),
         "tasks_task_removed_member" to listOf(TextArgument("name")),
@@ -567,6 +572,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "tasks_toast_approved_no_points" to listOf(TextArgument("title")),
         "tasks_toast_done" to listOf(TextArgument("title")),
         "tasks_toast_done_waiting" to listOf(TextArgument("title")),
+        "tasks_toast_mobile_approved" to listOf(TextArgument("points", ArgumentFormat.Number), TextArgument("name")),
         "tasks_toast_sent_back" to listOf(TextArgument("title")),
         "tasks_today_due_today_at" to listOf(TextArgument("time")),
         "tasks_today_more" to listOf(TextArgument("count")),

@@ -13,6 +13,8 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -243,6 +245,72 @@ class ApiTasksRepositoryTest {
             assertEquals(TaskStatus.Done, marked.task.status)
             assertEquals("t2", marked.nextTaskId)
             assertEquals(NextTaskOutcome.Removed, undone.nextTask)
+        }
+
+    @Test
+    fun approvingPostsToTheTasksApproveAndAnswersTheTask() =
+        runTest {
+            val approved = repository.approveTask("t1")
+
+            assertEquals(HttpMethod.Post, server.lastRequest.method)
+            assertEquals("/api/v1/tasks/t1/approve", server.lastRequest.url.encodedPath)
+            assertEquals("t1", approved.id)
+        }
+
+    @Test
+    fun sendingBackPostsTheReason() =
+        runTest {
+            val sent = repository.sendBackTask("t1", "The bed isn't made.")
+
+            assertEquals(HttpMethod.Post, server.lastRequest.method)
+            assertEquals("/api/v1/tasks/t1/send-back", server.lastRequest.url.encodedPath)
+            assertJson("""{"reason":"The bed isn't made."}""", server.lastBody)
+            assertEquals("t1", sent.id)
+        }
+
+    @Test
+    fun approvingATaskNoLongerWaitingThrowsItsProblem() =
+        runTest {
+            server.problem = problem("/problems/task-state-changed")
+
+            val approve = assertFailsWith<ApiProblemException> { repository.approveTask("t1") }
+            val sendBack = assertFailsWith<ApiProblemException> { repository.sendBackTask("t1", "No") }
+
+            assertEquals("/problems/task-state-changed", approve.problem.type)
+            assertEquals("/problems/task-state-changed", sendBack.problem.type)
+        }
+
+    @Test
+    fun approvingLoadsTheViewsAgain() =
+        runTest {
+            repository.tasks(TaskView.All).test {
+                assertIs<LoadState.Loading>(awaitItem())
+                assertIs<LoadState.Content<*>>(awaitItem())
+
+                repository.approveTask("t1")
+
+                assertIs<LoadState.Content<*>>(awaitItem())
+            }
+        }
+
+    @Test
+    fun pointsWhileRewardsIsOffBecomeTheirFormError() =
+        runTest {
+            server.problem = """{"type":"/problems/points-need-rewards","title":"Points need Rewards","status":409}"""
+
+            val refused = assertFailsWith<TaskFormException> { repository.changeTask("t1", TaskChanges(points = 5)) }
+            val refusedNew = assertFailsWith<TaskFormException> { repository.createTask(newTask.copy(points = 5)) }
+
+            assertEquals(TaskFormError.PointsNeedRewards, refused.error)
+            assertEquals(TaskFormError.PointsNeedRewards, refusedNew.error)
+        }
+
+    @Test
+    fun aNewTasksPointsAreSentWhenSet() =
+        runTest {
+            repository.createTask(newTask.copy(points = 5))
+
+            assertEquals(JsonPrimitive(5), Json.parseToJsonElement(server.lastBody).jsonObject["points"])
         }
 
     @Test

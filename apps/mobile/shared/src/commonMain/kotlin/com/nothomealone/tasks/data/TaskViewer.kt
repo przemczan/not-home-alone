@@ -19,8 +19,13 @@ data class TaskViewer(
     val isAdmin: Boolean,
     /** The member's permission on tasks; null until loaded or while tasks are off. */
     val permission: ModulePermission?,
+    /** Whether the family's Rewards module is on for the member; nothing about points shows while it is off. */
+    val rewardsOn: Boolean = false,
 ) {
     private val isParent: Boolean get() = role == MemberRole.Parent
+
+    /** Points show on tasks, their rows, sheet, form and notices, only while Rewards is on. */
+    val showsPoints: Boolean get() = rewardsOn
 
     /** Changing a task, giving it included, and making one need edit. */
     val mayEdit: Boolean get() = permission == ModulePermission.Edit
@@ -42,6 +47,21 @@ data class TaskViewer(
             else -> task.pointsAdded == 0 && task.doneBy == memberId
         }
 
+    /** A Parent approves, or sends back, a task waiting for approval; Rewards being off doesn't stop it. */
+    fun mayApprove(task: Task): Boolean = isParent && task.status == TaskStatus.WaitingForApproval
+
+    /**
+     * A Parent sets a task's points while Rewards is on, never on a private task, and only while it is open or
+     * waiting: a done task's points are locked. A new task passes a null [status].
+     */
+    fun maySetPoints(
+        private: Boolean,
+        status: TaskStatus?,
+    ): Boolean = rewardsOn && isParent && !private && status != TaskStatus.Done
+
+    /** A Parent filters the All view to the tasks waiting for their approval. */
+    val mayFilterWaiting: Boolean get() = isParent
+
     /** A step of a task given to the viewer needs view; of any other task, Anyone's included, edit. */
     fun mayTickSteps(task: Task): Boolean = memberId != null && (task.assigneeId == memberId || mayEdit)
 
@@ -60,17 +80,19 @@ data class TaskViewer(
     }
 }
 
-/** The member's [TaskViewer] from their session and their permission on tasks. */
+/** The member's [TaskViewer] from their session, their permission on tasks and whether Rewards is on. */
 fun taskViewerOf(
     session: Flow<SessionState>,
     permission: Flow<ModulePermission?>,
+    rewardsOn: Flow<Boolean>,
 ): Flow<TaskViewer> =
-    combine(session, permission) { state, modulePermission ->
+    combine(session, permission, rewardsOn) { state, modulePermission, rewards ->
         val member = (state as? SessionState.SignedIn)?.member
         TaskViewer(
             memberId = member?.id,
             role = member?.role,
             isAdmin = member?.isAdmin ?: false,
             permission = modulePermission,
+            rewardsOn = rewards,
         )
     }.distinctUntilChanged()

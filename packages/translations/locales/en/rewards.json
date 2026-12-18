@@ -173,5 +173,11 @@
       "body_other": "{{rewardName}}: {{points, number}} points given back",
       "settingsLabel": "Your purchase was turned down"
     }
+  },
+  "mobile": {
+    "waitingForApproval": "{{points}} waiting for approval",
+    "toBuy": "Rewards to buy",
+    "history": "Points history",
+    "manage": "Manage rewards"
   }
 }

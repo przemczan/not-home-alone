@@ -17,7 +17,7 @@ interface ShellNavigator {
         push(route)
     }
 
-    /** Opens the module of [moduleKey] at its tab root, as its tab or its More row does. */
+    /** Opens the module of [moduleKey] at its tab root, as its tab or its More row does; one with no tab has its root pushed. */
     fun openModule(moduleKey: String)
 
     /** Pushes the Notifications list (design 3.2), as the bell does. */

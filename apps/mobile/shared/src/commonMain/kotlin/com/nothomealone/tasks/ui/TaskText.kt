@@ -42,6 +42,8 @@ import com.nothomealone.text.shortMonthName
 import com.nothomealone.ui.components.clockText
 import io.ktor.http.HttpStatusCode
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 
 /*
@@ -122,6 +124,19 @@ fun dueText(task: Task): ResourceText? {
     return ResourceText.Single(Res.string.tasks_task_due_at, listOf(date, ResourceText.Plain(clockText(time))))
 }
 
+/** When [task] was marked done, in the family's [zone], as a waiting task's card says it: "14 Dec, 18:20". */
+fun doneAtText(
+    task: Task,
+    zone: TimeZone,
+    today: LocalDate,
+): ResourceText? {
+    val doneAt = task.doneAt?.toLocalDateTime(zone) ?: return null
+    return ResourceText.Single(
+        Res.string.tasks_row_date_at,
+        listOf(shortDayText(doneAt.date, today), ResourceText.Plain(clockText(doneAt.time))),
+    )
+}
+
 /** An open group's heading in the list (design 9.1). */
 fun dueGroupTitle(group: DueGroup): StringResource =
     when (group) {
@@ -164,6 +179,9 @@ fun actionErrorText(cause: Exception): StringResource {
         else -> Res.string.tasks_task_action_failed
     }
 }
+
+/** Whether the server said the task changed meanwhile, as when another Parent approved or sent it back first. */
+internal fun Exception.isStateChanged(): Boolean = (this as? ApiProblemException)?.problem?.type == TASK_STATE_CHANGED_PROBLEM
 
 /** packages/contracts/src/problem.ts. */
 private const val TASK_STATE_CHANGED_PROBLEM = "/problems/task-state-changed"

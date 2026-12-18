@@ -226,6 +226,9 @@ enum class TaskFormError(
 ) {
     /** The member it is given to may not see tasks, or was removed; or the task is private. */
     AssigneeNotAllowed("assignee-not-allowed"),
+
+    /** Points were set while the family's Rewards module is off. */
+    PointsNeedRewards("points-need-rewards"),
     ;
 
     companion object {
@@ -239,6 +242,8 @@ const val TASK_DESCRIPTION_MAX_LENGTH = 2000
 const val CHECKLIST_STEP_MAX_LENGTH = 200
 const val CHECKLIST_MAX_STEPS = 50
 const val COMPLETED_PAGE_SIZE = 30
+const val TASK_POINTS_MAX = 100
+const val SENT_BACK_REASON_MAX_LENGTH = 200
 
 /** How long before a timed task's due moment its reminder fires, in minutes (tasks 0012). */
 val REMINDER_MINUTES_BEFORE_CHOICES: List<Int> = listOf(0, 5, 10, 15, 30, 60, 120, 180, 1440)

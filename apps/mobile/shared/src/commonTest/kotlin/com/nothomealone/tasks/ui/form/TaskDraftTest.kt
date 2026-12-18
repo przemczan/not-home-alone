@@ -186,4 +186,36 @@ class TaskDraftTest {
 
         assertTrue(changesOf(given, taskDraftOf(given).withStepAdded()).isEmpty)
     }
+
+    // Points, a Parent's while Rewards is on.
+
+    @Test
+    fun pointsAreAWholeNumberFrom0To100() {
+        assertEquals(emptySet(), titled.copy(points = "100").problems())
+        assertEquals(emptySet(), titled.copy(points = "0").problems())
+        assertEquals(setOf(TaskDraftProblem.PointsInvalid), titled.copy(points = "101").problems())
+        assertEquals(setOf(TaskDraftProblem.PointsInvalid), titled.copy(points = "").problems())
+        // A private task has none, whatever was typed.
+        assertEquals(emptySet(), titled.copy(points = "", private = true).problems())
+    }
+
+    @Test
+    fun aNewTaskSendsItsPointsOnlyWhereAParentSetsThem() {
+        val draft = titled.copy(points = "5")
+
+        assertEquals(5, newTaskOf(draft, withPoints = true).points)
+        assertNull(newTaskOf(draft).points)
+        assertNull(newTaskOf(titled, withPoints = true).points)
+        assertNull(newTaskOf(draft.copy(private = true), withPoints = true).points)
+    }
+
+    @Test
+    fun anEditSendsThePointsOnlyWhenChanged() {
+        val given = task(points = 5)
+
+        assertEquals(TaskChanges(points = 10), changesOf(given, taskDraftOf(given).copy(points = "10"), withPoints = true))
+        assertEquals(TaskChanges(points = 0), changesOf(given, taskDraftOf(given).copy(points = "0"), withPoints = true))
+        assertTrue(changesOf(given, taskDraftOf(given), withPoints = true).isEmpty)
+        assertTrue(changesOf(given, taskDraftOf(given).copy(points = "10")).isEmpty)
+    }
 }
