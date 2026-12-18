@@ -94,7 +94,7 @@ describe("the release workflow", () => {
     expect(conditionOf("sign")).toContain("&& !inputs.dry_run");
   });
 
-  it("signs once every job before it passed or was skipped, then publishes, then uploads to Play", () => {
+  it("signs once every job before it passed or was skipped, then publishes", () => {
     expect(needsOf("web-image")).toEqual(["versions", "web-build"]);
     expect(needsOf("mobile-compare")).toEqual(["versions", "mobile-build", "mobile-rebuild"]);
     expect(needsOf("sign")).toEqual([
@@ -112,10 +112,6 @@ describe("the release workflow", () => {
     );
     expect(needsOf("publish")).toEqual(["versions", "sign"]);
     expect(conditionOf("publish")).toBe("${{ !cancelled() && needs.sign.result == 'success' }}");
-    expect(needsOf("play")).toEqual(["versions", "publish"]);
-    expect(conditionOf("play")).toBe(
-      "${{ !cancelled() && needs.publish.result == 'success' && needs.versions.outputs.mobile_bumped == 'true' }}",
-    );
   });
 
   it("signs in the release-signing environment, the one job with the signing secrets", () => {
@@ -124,17 +120,13 @@ describe("the release workflow", () => {
 
     expect(workflow.match(/environment: /g)).toHaveLength(1);
     expect(sign).toMatch(/^ {4}environment: release-signing$/m);
-    expect(secretNames(workflow)).toEqual(
-      [...SIGNING_SECRETS, "PLAY_SERVICE_ACCOUNT_JSON"].toSorted(),
-    );
+    expect(secretNames(workflow)).toEqual(SIGNING_SECRETS);
     expect(secretNames(sign)).toEqual(SIGNING_SECRETS);
     for (const secret of SIGNING_SECRETS) {
       expect(rest, secret).not.toContain(`secrets.${secret}`);
       expect(sign.match(new RegExp(`secrets\\.${secret}\\b`, "g")), secret).toHaveLength(1);
       expect(sign, secret).toContain(`${secret}: \${{ secrets.${secret} }}`);
     }
-    expect(secretNames(job("play"))).toEqual(["PLAY_SERVICE_ACCOUNT_JSON"]);
-    expect(workflow.match(/secrets\.PLAY_SERVICE_ACCOUNT_JSON/g)).toHaveLength(1);
   });
 
   it("refuses to sign without all four keystore secrets, and checks the pinned certificate", () => {
@@ -167,8 +159,9 @@ describe("the release workflow", () => {
       ":androidApp:bundlePlayRelease :androidApp:assembleFdroidRelease",
     );
     expect(job("mobile-build")).toContain(
-      'fdroid scanner --exit-code "dist/mobile/unsigned/nothomealone-$VERSION.apk"',
+      'fdroid scanner "dist/mobile/unsigned/nothomealone-$VERSION.apk" 2>&1 | tee scanner.log',
     );
+    expect(job("mobile-build")).toContain('! grep --quiet "Scanner found" scanner.log');
     expect(job("mobile-rebuild")).toContain("cache-disabled: true");
     expect(compare).toMatch(
       /if cmp "dist\/mobile\/unsigned\/\$apk" "dist\/mobile\/rebuilt\/\$apk"/,
@@ -225,13 +218,6 @@ describe("the release workflow", () => {
     expect(publish).toContain('git push origin "$commit:refs/tags/$tag"');
   });
 
-  it("puts the bundle on Play's internal track from the app's own tag", () => {
-    const play = job("play");
-
-    expect(play).toContain("ref: refs/tags/mobile-v${{ needs.versions.outputs.mobile_version }}");
-    expect(play).toContain("--track internal --mode live --listing");
-  });
-
   it("reads contents only, but where it tags and fills the release", () => {
     expect(workflow).toMatch(/^permissions:\n {2}contents: read\n/m);
     expect(workflow.match(/contents: write/g)).toHaveLength(1);
@@ -253,7 +239,6 @@ describe("the release workflow", () => {
       "carry-over",
       "sign",
       "publish",
-      "play",
     ]) {
       const text = job(name);
       expect(text, name).not.toContain("pnpm");
