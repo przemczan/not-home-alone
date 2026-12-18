@@ -698,6 +698,10 @@ jobs:
           MOBILE_BUMPED: ${{ needs.versions.outputs.mobile_bumped }}
         run: |
           gh auth setup-git
+          # The checkout holds one commit. If main has moved on since, git would send that commit as new, and
+          # GitHub refuses a workflow file it believes the token creates; knowing main's tip, git sends only
+          # the release commit.
+          git fetch --no-tags origin main
           push_tag() {
             local tag=$1 commit=$2 pushed
             pushed=$(git ls-remote origin "refs/tags/$tag" | cut -f1)

@@ -213,6 +213,9 @@ describe("the release workflow", () => {
   it("tags each bumped app and the release, never pushing a branch", () => {
     const publish = job("publish");
 
+    expect(publish.indexOf("git fetch --no-tags origin main")).toBeLessThan(
+      publish.indexOf("push_tag()"),
+    );
     expect(publish).toContain('push_tag "v$WEB_VERSION" "$MAIN_COMMIT"');
     expect(publish).toContain('push_tag "mobile-v$MOBILE_VERSION" "$COMMIT"');
     expect(publish).toContain('push_tag "$TAG" "$COMMIT"');
