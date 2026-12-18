@@ -11,6 +11,7 @@ describe("appOfFile", () => {
   it.each([
     ["nothomealone-0.4.0.apk", "mobile"],
     ["nothomealone-0.4.0.aab", "mobile"],
+    ["nothomealone-0.4.0-mapping.txt", "mobile"],
     ["nothomealone-1.2.3-linux-x64.tar.gz", "web"],
     ["install.sh", "web"],
     ["image-digest.txt", "web"],
@@ -38,6 +39,7 @@ describe("carryFiles", () => {
     await writeFile(join(from, "install.sh"), "#!/bin/bash\n");
     await writeFile(join(from, "nothomealone-0.4.0.apk"), "the apk");
     await writeFile(join(from, "nothomealone-0.4.0.aab"), "the bundle");
+    await writeFile(join(from, "nothomealone-0.4.0-mapping.txt"), "the mapping");
     await writeSums(from);
     await signRelease({
       folder: from,
@@ -54,12 +56,14 @@ describe("carryFiles", () => {
   it("copies only the app's files, never the earlier SHA256SUMS", async () => {
     const to = join(root, "release");
     expect(await carryFiles({ app: "mobile", from, to, keysFolder })).toEqual([
+      "nothomealone-0.4.0-mapping.txt",
       "nothomealone-0.4.0.aab",
       "nothomealone-0.4.0.apk",
     ]);
     await carryFiles({ app: "web", from, to, keysFolder });
     expect((await readdir(to)).toSorted()).toEqual([
       "install.sh",
+      "nothomealone-0.4.0-mapping.txt",
       "nothomealone-0.4.0.aab",
       "nothomealone-0.4.0.apk",
       "nothomealone-1.2.3-linux-x64.tar.gz",

@@ -348,6 +348,8 @@ jobs:
           mkdir -p dist/mobile/unsigned
           cp "$outputs/bundle/playRelease/androidApp-play-release.aab" "dist/mobile/unsigned/nothomealone-$VERSION.aab"
           cp "$outputs/apk/fdroid/release/androidApp-fdroid-release-unsigned.apk" "dist/mobile/unsigned/nothomealone-$VERSION.apk"
+          # The APK's R8 mapping, so a crash trace of this version can be decoded later.
+          cp "$outputs/mapping/fdroidRelease/mapping.txt" "dist/mobile/unsigned/nothomealone-$VERSION-mapping.txt"
       # F-Droid's own scanner, as its build server runs it (docs/mobile-app/decisions/0011).
       - name: Scan the F-Droid APK
         run: |
@@ -599,6 +601,7 @@ jobs:
             -sigalg SHA256withRSA -digestalg SHA-256 \
             -signedjar "dist/release/nothomealone-$MOBILE_VERSION.aab" "dist/mobile/unsigned/nothomealone-$MOBILE_VERSION.aab" \
             "$MOBILE_KEY_ALIAS"
+          cp "dist/mobile/unsigned/nothomealone-$MOBILE_VERSION-mapping.txt" dist/release/
       # Both must carry the certificate apps/mobile/signing/release-certificate.txt pins, which F-Droid's
       # recipe pins too; and F-Droid must be able to copy the APK's signature onto its own rebuild.
       - name: Check the signatures

@@ -18,8 +18,8 @@ const USAGE =
 
 type App = "web" | "mobile";
 
-/** The mobile app's files: the signed APK and the Play bundle, as Release names them. */
-const MOBILE_FILE = /^nothomealone-\d+\.\d+\.\d+\.(apk|aab)$/;
+/** The mobile app's files: the signed APK, the Play bundle and the APK's R8 mapping, as Release names them. */
+const MOBILE_FILE = /^nothomealone-\d+\.\d+\.\d+(?:\.(?:apk|aab)|-mapping\.txt)$/;
 
 /** The app a release file belongs to; null for SHA256SUMS and its signatures, which cover both. */
 export function appOfFile(name: string): App | null {

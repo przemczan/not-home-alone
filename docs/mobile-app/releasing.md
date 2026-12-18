@@ -19,6 +19,7 @@ The app's files are:
 
 - `nothomealone-<X.Y.Z>.apk`: the signed F-Droid build, to install directly
 - `nothomealone-<X.Y.Z>.aab`: the signed Play bundle
+- `nothomealone-<X.Y.Z>-mapping.txt`: the APK's R8 mapping, to decode a crash trace of that version
 
 The release's one `SHA256SUMS` lists them with the server's files, and
 `SHA256SUMS.sig` signs it with the ed25519 release keys. The release is
