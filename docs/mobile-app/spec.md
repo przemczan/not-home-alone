@@ -151,20 +151,23 @@ native patterns it uses and the docs it implements:
 fonts, icons and logo inline. Screens use the web's brand and tokens, laid out
 the Android way ([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
 
-| Area                                               | Screens                                                                                                                                                                                                  |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Sign-in](design/mobile-app.html#a-signin)         | server address and its errors, Custom Tab, finishing, failed, notification ask ([0016](decisions/0016-sign-in-from-the-server-address.md), [0020](decisions/0020-notification-permission-in-context.md)) |
-| [App shell](design/mobile-app.html#a-shell)        | More sheet, account sheet, system and predictive back, few modules ([0013](decisions/0013-navigation.md))                                                                                                |
-| [Today](design/mobile-app.html#a-today)            | Today, Notifications                                                                                                                                                                                     |
-| [Profile](design/mobile-app.html#a-profile)        | profile, photo from camera or gallery, crop, email states and confirming, sign out with queued changes                                                                                                   |
-| [Settings](design/mobile-app.html#a-settings)      | notifications (in the app, push, email), quiet hours, theme, language, sessions, about ([0019](decisions/0019-theme-and-language-per-device.md))                                                         |
-| [Shopping list](design/mobile-app.html#a-shopping) | lists, one list, quick add, item sheet, bought items, shopping mode, offline and merging                                                                                                                 |
-| [Chat](design/mobile-app.html#a-chat)              | conversations, one conversation, actions, attach, upload queue and errors, image viewer, share in, mentions                                                                                              |
-| [Notes](design/mobile-app.html#a-notes)            | notes, a folder, editor, checklist, version history, save conflict, actions                                                                                                                              |
-| [Tasks](design/mobile-app.html#a-tasks)            | My / All / Completed, a task, new task, approval, points and rewards, comments, "Done!", repeat                                                                                                          |
-| [Calendar](design/mobile-app.html#a-calendar)      | month, week, day, list, member filter, an event, new event, changing a repeating event                                                                                                                   |
-| [States](design/mobile-app.html#a-states)          | skeleton, empty per module, error, offline, pull to refresh, snackbar, confirm, switched off, not available ([0017](decisions/0017-loading-empty-error-offline.md))                                      |
-| [Version prompt](design/mobile-app.html#a-version) | update the app, the server needs an update, a newer app available ([0018](decisions/0018-version-prompt.md))                                                                                             |
+| Area                                                  | Screens                                                                                                                                                                                                  |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Sign-in](design/mobile-app.html#a-signin)            | server address and its errors, Custom Tab, finishing, failed, notification ask ([0016](decisions/0016-sign-in-from-the-server-address.md), [0020](decisions/0020-notification-permission-in-context.md)) |
+| [App shell](design/mobile-app.html#a-shell)           | More sheet, account sheet, system and predictive back, few modules ([0013](decisions/0013-navigation.md))                                                                                                |
+| [Today](design/mobile-app.html#a-today)               | Today, Notifications                                                                                                                                                                                     |
+| [Profile](design/mobile-app.html#a-profile)           | profile, photo from camera or gallery, crop, email states and confirming, sign out with queued changes                                                                                                   |
+| [Settings](design/mobile-app.html#a-settings)         | notifications (in the app, push, email), quiet hours, theme, language, sessions, the Family group, about ([0019](decisions/0019-theme-and-language-per-device.md))                                       |
+| [Shopping list](design/mobile-app.html#a-shopping)    | lists, one list, quick add, item sheet, bought items, shopping mode, offline and merging                                                                                                                 |
+| [Chat](design/mobile-app.html#a-chat)                 | conversations, one conversation, actions, attach, upload queue and errors, image viewer, share in, mentions                                                                                              |
+| [Notes](design/mobile-app.html#a-notes)               | notes, a folder, editor, checklist, version history, save conflict, actions                                                                                                                              |
+| [Tasks](design/mobile-app.html#a-tasks)               | My / All / Completed, a task, new task, approval, points and rewards, comments, "Done!", repeat                                                                                                          |
+| [Calendar](design/mobile-app.html#a-calendar)         | month, week, day, list, member filter, an event, new event, changing a repeating event                                                                                                                   |
+| [States](design/mobile-app.html#a-states)             | skeleton, empty per module, error, offline, pull to refresh, snackbar, confirm, switched off, not available ([0017](decisions/0017-loading-empty-error-offline.md))                                      |
+| [Version prompt](design/mobile-app.html#a-version)    | update the app, the server needs an update, a newer app available ([0018](decisions/0018-version-prompt.md))                                                                                             |
+| [Account security](design/mobile-app.html#a-security) | Sign-in methods, authenticator app, recovery codes, passkeys and linked sign-ins, password, Confirm it's you, the hand-offs to the web                                                                   |
+| [Admin](design/mobile-app.html#a-admin)               | Members, add a member, invitations, a member (profile, permissions, sign-in, access), remove, Family, Modules                                                                                            |
+| [Server admin](design/mobile-app.html#a-server)       | Backups, a failing backup, Updates, update in progress, result, commands where Settings can't install, interrupted                                                                                       |
 
 ### Navigation
 
@@ -193,7 +196,22 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
 - **Tab roots' top bar:** the bell → Notifications; the avatar → the account
   sheet → Profile, Settings, Sign out.
 - **Settings** → Notifications → quiet hours; Theme and Language sheets;
-  Sessions; About. Admin pages open the web.
+  Sessions; Sign-in methods; About. The Family group shows what the web lets
+  the member do: an admin gets Members, Name and time zone, Modules, Backups
+  and Updates; a Parent who isn't an admin gets Members only; a Child gets
+  none. All of them are native screens.
+  - **Members** → a member → Profile, Permissions, Sign-in, Access; Add
+    member and Invitations.
+  - **More settings on the web** opens the server's Settings in a Custom
+    Tab for Files, Email, Sign-in providers and the Audit log.
+  - **Writes that still hand off to the web**, each marked by an arrow out
+    ([design › Hand-offs](design/mobile-app.html#handoffs)): adding a
+    passkey, linking a sign-in provider, confirming it's you with a passkey
+    or a linked sign-in, setting up a provider, More settings on the web,
+    changing the email from Profile, and the server's updates page from the
+    version prompt. Every other write on these screens is made in the app;
+    one that needs a recent sign-in asks with the shared Confirm it's you
+    sheet first.
 - **With four modules or fewer** each is a tab and More goes.
 - **Back** closes the keyboard, then a sheet or dialog, then a pushed screen;
   on a tab root it goes to Today, and on Today it leaves the app.
@@ -201,6 +219,25 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
 - **A share from another app** opens a screen over that app to pick the
   conversation and add a message; Send opens the conversation with the upload
   in the composer.
+
+### What the admin screens rely on
+
+The account security, admin and server admin screens
+([13](design/mobile-app.html#a-security), [14](design/mobile-app.html#a-admin),
+[15](design/mobile-app.html#a-server)) need these from the API and the app:
+
+- **The session's second-factor flags.** The app reads
+  `secondFactorEnrolmentRequired` and `recoveryCodesRequired` from
+  `GET /session`, as the web does. An admin with either acts as a Parent
+  until they add a second step and save their recovery codes: Sign-in
+  methods shows the banner, and the admin rows and actions stay hidden.
+- **Refresh on pull and on return.** Members and invitations have no live
+  events, so their screens reload on pull to refresh and each time they come
+  back to the front, such as after a Custom Tab closes.
+- **The authenticator app link.** "Open in authenticator app" needs the
+  `otpauth://` URI on `TotpEnrolment`. The server builds it
+  (`totp-enrolment.ts`) but the contract (`sign-in-methods.ts`) returns only
+  the QR code and the setup key, so `otpauthUri` is added to the contract.
 
 ### Components
 
