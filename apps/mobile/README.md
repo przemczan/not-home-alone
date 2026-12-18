@@ -43,10 +43,12 @@ Run them from the repository's root.
 
 Inside `apps/mobile`, `./gradlew <task>` works too, with a JDK 21 on hand.
 
-A release starts with the **Prepare mobile release** workflow: semantic-release
-works out the next version from the app's Conventional Commits, and
-`pnpm mobile:bump <version>` writes it into `androidApp/build.gradle.kts` and
-drafts the store changelogs, in a pull request into `main`. The rest is in
+The app is released with the server by the **Release** workflow, run by
+hand. It works out the app's version from its Conventional Commits, writes it
+into `androidApp/build.gradle.kts` with the store changelogs on a release
+commit tagged `mobile-v<version>`, which never lands on `main`. So the
+literals on `main`, and a local build's `versionName`, lag behind the
+released app. The rest is in
 [docs/mobile-app/releasing.md](../../docs/mobile-app/releasing.md).
 
 ## Generated files

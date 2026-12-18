@@ -1,31 +1,39 @@
-# Publishes a signed GitHub Release (docs/installation/release-signing.md). Every push to main or rc
-# releases what its commits call for: semantic-release reads the Conventional Commits since the last
-# release and, when a feat, a fix or a breaking change calls for a new version, tags it `v<version>`
-# and opens its GitHub Release as a draft. main makes releases such as 1.2.3, rc prereleases such as
-# 1.0.0-rc.1. A push that calls for no release ends after the first job. If a later job fails,
-# re-run the failed jobs: re-running the whole workflow finds the tag already made and releases nothing.
+# Releases the server and web app and the Android app together, by hand
+# (docs/installation/release-signing.md, docs/mobile-app/releasing.md,
+# docs/installation/decisions/0025-one-release-for-both-apps.md). Each app keeps its own version:
+# scripts/release/app-versions.ts bumps only an app whose folders a Conventional Commit since its last
+# release touched, by what those commits call for. The one GitHub Release, tagged
+# `web-<version>_mobile-<version>`, always carries both apps' files: a bumped app's are built here, the
+# other's are carried over from the release that holds its version, checked against that release's
+# signature. One SHA256SUMS lists them all, signed once, after the maintainer's approval.
 #
-# Releases from main are off until the repository variable STABLE_RELEASES_ENABLED is "true", so
-# prereleases from rc can come first. A manual dry run works without it.
+# Tags: `v<version>` on main's HEAD for a bumped web app; `mobile-v<version>` on a release commit, a
+# child of main's HEAD that holds the app's version literals and store changelogs, which F-Droid builds
+# from. The release commit never lands on main, which stays protected. A dry run builds and checks
+# everything, and stops before signing.
 # Every action is pinned to a commit, its version in a comment.
 name: Release
+run-name: Release${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
-  push:
-    branches:
-      - main
-      - rc
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Dry run: work out the next version and its notes, check and build the tarballs, but tag and publish nothing"
+        description: "Dry run: work out the versions, check and build, but sign, tag and publish nothing"
         type: boolean
         default: true
+      mobile_changelog_en:
+        description: "The Android app's en-US store changelog, at most 500 characters; \\n starts a new line. Empty: drafted from the app's commits"
+        required: false
+        type: string
+      mobile_changelog_pl:
+        description: "The Android app's pl-PL store changelog, as above. Empty: drafted from the app's commits, in English under Polish headings"
+        required: false
+        type: string
 
-# One release at a time, in the order of the pushes. Dry runs queue apart, so one never cancels a
-# release waiting its turn.
+# One release at a time. Dry runs queue apart, so one never holds up a release.
 concurrency:
-  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'dry-run' || 'release' }}
+  group: release-${{ inputs.dry_run && 'dry-run' || 'release' }}
   cancel-in-progress: false
 
 permissions:
@@ -36,26 +44,32 @@ defaults:
     shell: bash
 
 jobs:
-  version:
-    name: Work out the version
-    # A manual dry run goes ahead anywhere; rc releases always; main only once stable releases are on.
-    if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.dry_run)
-      || github.ref == 'refs/heads/rc'
-      || vars.STABLE_RELEASES_ENABLED == 'true'
+  versions:
+    name: Work out the versions
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    # semantic-release pushes the tag and opens the draft Release; it also checks it could push in
-    # a dry run.
-    permissions:
-      contents: write
+    timeout-minutes: 20
     outputs:
-      version: ${{ steps.semantic-release.outputs.version }}
-      tag: ${{ steps.semantic-release.outputs.tag }}
+      main_commit: ${{ steps.plan.outputs.commit }}
+      commit: ${{ steps.release-commit.outputs.commit || steps.plan.outputs.commit }}
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+      web_version: ${{ steps.plan.outputs.web_version }}
+      web_bumped: ${{ steps.plan.outputs.web_bumped }}
+      web_from: ${{ steps.plan.outputs.web_from }}
+      mobile_version: ${{ steps.plan.outputs.mobile_version }}
+      mobile_bumped: ${{ steps.plan.outputs.mobile_bumped }}
+      mobile_from: ${{ steps.plan.outputs.mobile_from }}
     steps:
+      # release-signing allows main only; a dry run may start anywhere but still releases main.
+      - name: Refuse a release started outside main
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::Start a release from main; a dry run can start from any branch."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # semantic-release reads every tag and the commits since the last one.
+          ref: main
+          # Every tag, and the commits since each app's last one.
           fetch-depth: 0
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -64,27 +78,80 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Run semantic-release
-        id: semantic-release
+      - name: Work out each app's version
+        id: plan
+        run: node scripts/release/app-versions.ts
+      - name: Nothing to release
+        if: steps.plan.outputs.release != 'true'
+        run: echo "::notice::No commit since either app's last release calls for a release."
+      # Stops when the app speaks an API version the OpenAPI files don't offer, or one marked retired.
+      - name: Check the API versions the app speaks
+        id: api-versions
+        if: steps.plan.outputs.mobile_bumped == 'true'
+        run: node --conditions=@nothomealone/source tools/mobile-release/src/check-api-versions.ts
+      # The release commit: the app's version literals and both store changelogs, on main's HEAD. The
+      # other jobs fetch it from the bundle; publish pushes it as the mobile-v tag alone.
+      - name: Make the release commit
+        id: release-commit
+        if: steps.plan.outputs.mobile_bumped == 'true'
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          VERSION: ${{ steps.plan.outputs.mobile_version }}
+          MAIN_COMMIT: ${{ steps.plan.outputs.commit }}
+          CHANGELOG_EN: ${{ inputs.mobile_changelog_en }}
+          CHANGELOG_PL: ${{ inputs.mobile_changelog_pl }}
         run: |
-          if [[ "$DRY_RUN" == true ]]; then
-            node scripts/release/semantic-release.ts --dry-run
-          else
-            node scripts/release/semantic-release.ts
-          fi
+          node tools/mobile-release/src/bump.ts --version "$VERSION" \
+            --changelog-en "$CHANGELOG_EN" --changelog-pl "$CHANGELOG_PL"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create release-commit
+          git add apps/mobile
+          git commit --message "chore(mobile): release $VERSION"
+          mkdir -p dist/release-commit
+          git bundle create dist/release-commit/release-commit.bundle release-commit "^$MAIN_COMMIT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - if: steps.plan.outputs.mobile_bumped == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-commit
+          path: dist/release-commit/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Write the release's title and notes
+        if: steps.plan.outputs.release == 'true'
+        env:
+          WEB_VERSION: ${{ steps.plan.outputs.web_version }}
+          WEB_FROM: ${{ steps.plan.outputs.web_from }}
+          MOBILE_VERSION: ${{ steps.plan.outputs.mobile_version }}
+          MOBILE_FROM: ${{ steps.plan.outputs.mobile_from }}
+          API_VERSIONS: ${{ steps.api-versions.outputs.api_versions }}
+        run: |
+          mkdir -p dist/notes
+          node scripts/release/release-notes.ts --web-version "$WEB_VERSION" --web-from "$WEB_FROM" \
+            --mobile-version "$MOBILE_VERSION" --mobile-from "$MOBILE_FROM" --api-versions "$API_VERSIONS" \
+            --repository "$GITHUB_REPOSITORY" --title-output dist/notes/title.txt --output dist/notes/notes.md
+          cat dist/notes/title.txt dist/notes/notes.md >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.plan.outputs.release == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: dist/notes/
+          if-no-files-found: error
+          retention-days: 7
 
-  build:
-    name: Build and check
-    needs: version
-    if: needs.version.outputs.version != ''
+  # The web app's checks and files, as each release of it had them: built only when it is bumped.
+  web-build:
+    name: Build and check the web app
+    needs: versions
+    if: needs.versions.outputs.web_bumped == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.versions.outputs.web_version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.versions.outputs.main_commit }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -95,13 +162,6 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm format:check
-      # JDK 21 is what the Android build provisions its daemon at; the runner image brings the Android SDK.
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: pnpm mobile:check
       - run: pnpm build
       # ffmpeg is built in its build container only when its pins, build script or Containerfile
       # changed: the key is theirs (scripts/release/ffmpeg/build.ts, docs/installation/decisions/0023-bundled-ffmpeg.md).
@@ -132,29 +192,25 @@ jobs:
       - name: Check the pinned release signing keys
         run: node scripts/release/keys.ts
       # REPOSITORY in each tarball names where updates from Settings look for releases. The output
-      # folder gets ffmpeg's and zlib's source tarballs too, which SHA256SUMS lists and the release ships.
+      # folder gets ffmpeg's and zlib's source tarballs too, which the release ships.
       - name: Build the tarballs
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
         run: pnpm release:build --version "$VERSION" --repository "$GITHUB_REPOSITORY"
-      - name: Add the OpenAPI files and install.sh, and write SHA256SUMS
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
+      - name: Add the OpenAPI files and install.sh
         run: pnpm release:assemble --version "$VERSION" --repository "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-files
+          name: web-files
           path: dist/release/
           if-no-files-found: error
           retention-days: 7
 
   # Builds the image from the tarballs, checks it with Compose and pushes it by digest alone, before
   # signing, so the signed SHA256SUMS lists its digest (docs/installation/decisions/0019-image-digest-signed.md).
-  # A dry run has no tag, so it pushes nothing.
-  image:
+  # A dry run pushes nothing.
+  web-image:
     name: Build, check and push the image
-    needs: [version, build]
-    if: needs.version.outputs.tag != ''
+    needs: [versions, web-build]
+    if: ${{ !inputs.dry_run && needs.versions.outputs.web_bumped == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -163,10 +219,11 @@ jobs:
       id-token: write
       attestations: write
     env:
-      VERSION: ${{ needs.version.outputs.version }}
+      VERSION: ${{ needs.versions.outputs.web_version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.versions.outputs.main_commit }}
           persist-credentials: false
       # No install: the image scripts use Node's own modules only.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -174,7 +231,7 @@ jobs:
           node-version: "24"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-files
+          name: web-files
           path: dist/release
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -186,9 +243,11 @@ jobs:
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
       - name: Build and push the image by digest
         id: push
+        env:
+          COMMIT: ${{ needs.versions.outputs.main_commit }}
         run: |
           node scripts/release/container.ts build --release dist/release --version "$VERSION" \
-            --push --repository "$GITHUB_REPOSITORY" --revision "$GITHUB_SHA"
+            --push --repository "$GITHUB_REPOSITORY" --revision "$COMMIT"
           reference=$(cat dist/release/image-digest.txt)
           echo "name=${reference%@*}" >> "$GITHUB_OUTPUT"
           echo "digest=${reference#*@}" >> "$GITHUB_OUTPUT"
@@ -197,27 +256,280 @@ jobs:
           subject-name: ${{ steps.push.outputs.name }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
-      - name: Add image-digest.txt and compose.yaml to SHA256SUMS
+      - name: Add image-digest.txt and compose.yaml to the files
         run: node scripts/release/container.ts finish --release dist/release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-files
+          name: web-files
           path: dist/release/
           if-no-files-found: error
           retention-days: 7
           overwrite: true
 
-  sign:
-    name: Sign SHA256SUMS
-    needs: [version, image]
-    if: needs.version.outputs.tag != ''
+  # The app's own checks, on the release commit, only when it is bumped.
+  mobile-check:
+    name: Check the Android app
+    needs: versions
+    if: needs.versions.outputs.mobile_bumped == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    # Holds RELEASE_SIGNING_KEY; allows main and rc only and waits for the maintainer's approval.
-    environment: release-signing
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.versions.outputs.main_commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-commit
+          path: ${{ runner.temp }}/release-commit
+      - name: Check out the release commit
+        env:
+          COMMIT: ${{ needs.versions.outputs.commit }}
+        run: |
+          git fetch "$RUNNER_TEMP/release-commit/release-commit.bundle" release-commit
+          git checkout --detach "$COMMIT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Test the release tools
+        run: |
+          pnpm exec vitest run --project mobile-release --project scripts tools/mobile-release \
+            scripts/release/app-versions scripts/release/release-files scripts/release/release-notes
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: pnpm mobile:check
+
+  # Unsigned: the key never reaches a job that runs Gradle. SOURCE_DATE_EPOCH is the release commit's
+  # time, and the build cache is off, so every output comes from this checkout.
+  mobile-build:
+    name: Build the Play bundle and the F-Droid APK
+    needs: versions
+    if: needs.versions.outputs.mobile_bumped == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.versions.outputs.mobile_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.versions.outputs.main_commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-commit
+          path: ${{ runner.temp }}/release-commit
+      - name: Check out the release commit
+        env:
+          COMMIT: ${{ needs.versions.outputs.commit }}
+        run: |
+          git fetch "$RUNNER_TEMP/release-commit/release-commit.bundle" release-commit
+          git checkout --detach "$COMMIT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build
+        run: |
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          export SOURCE_DATE_EPOCH
+          node apps/mobile/scripts/gradle.ts --no-build-cache \
+            :androidApp:bundlePlayRelease :androidApp:assembleFdroidRelease
+          outputs=apps/mobile/androidApp/build/outputs
+          mkdir -p dist/mobile/unsigned
+          cp "$outputs/bundle/playRelease/androidApp-play-release.aab" "dist/mobile/unsigned/nothomealone-$VERSION.aab"
+          cp "$outputs/apk/fdroid/release/androidApp-fdroid-release-unsigned.apk" "dist/mobile/unsigned/nothomealone-$VERSION.apk"
+      # F-Droid's own scanner, as its build server runs it (docs/mobile-app/decisions/0011).
+      - name: Scan the F-Droid APK
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends fdroidserver
+          fdroid scanner --exit-code "dist/mobile/unsigned/nothomealone-$VERSION.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-unsigned
+          path: dist/mobile/unsigned/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The F-Droid APK again, on another runner, in another folder, with no Gradle cache: what F-Droid's
+  # build server does before it publishes our APK.
+  mobile-rebuild:
+    name: Build the F-Droid APK again
+    needs: versions
+    if: needs.versions.outputs.mobile_bumped == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.versions.outputs.mobile_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.versions.outputs.main_commit }}
+          path: rebuild/nothomealone
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-commit
+          path: ${{ runner.temp }}/release-commit
+      - name: Check out the release commit
+        working-directory: rebuild/nothomealone
+        env:
+          COMMIT: ${{ needs.versions.outputs.commit }}
+        run: |
+          git fetch "$RUNNER_TEMP/release-commit/release-commit.bundle" release-commit
+          git checkout --detach "$COMMIT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+      - name: Build
+        working-directory: rebuild/nothomealone
+        run: |
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          export SOURCE_DATE_EPOCH
+          node apps/mobile/scripts/gradle.ts --no-build-cache :androidApp:assembleFdroidRelease
+          mkdir -p "$GITHUB_WORKSPACE/dist/mobile/rebuilt"
+          cp apps/mobile/androidApp/build/outputs/apk/fdroid/release/androidApp-fdroid-release-unsigned.apk \
+            "$GITHUB_WORKSPACE/dist/mobile/rebuilt/nothomealone-$VERSION.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-rebuilt
+          path: dist/mobile/rebuilt/
+          if-no-files-found: error
+          retention-days: 7
+
+  # If the APKs differ, F-Droid would refuse ours, so the release stops here and nothing is published
+  # (apps/mobile/fdroid/README.md). diffoscope's report says where they differ.
+  mobile-compare:
+    name: Check the F-Droid APK is reproducible
+    needs: [versions, mobile-build, mobile-rebuild]
+    if: needs.versions.outputs.mobile_bumped == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.versions.outputs.mobile_version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mobile-unsigned
+          path: dist/mobile/unsigned
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mobile-rebuilt
+          path: dist/mobile/rebuilt
+      - name: Compare
+        id: compare
+        run: |
+          apk="nothomealone-$VERSION.apk"
+          if cmp "dist/mobile/unsigned/$apk" "dist/mobile/rebuilt/$apk"; then
+            echo "The F-Droid APK is reproducible."
+            exit 0
+          fi
+          echo "::error::The two builds of the F-Droid APK differ: the release stops. See the diffoscope artifact."
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends diffoscope
+          diffoscope --text dist/mobile/diffoscope.txt "dist/mobile/unsigned/$apk" "dist/mobile/rebuilt/$apk" || true
+          exit 1
+      - if: failure() && steps.compare.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-diffoscope
+          path: dist/mobile/diffoscope.txt
+          retention-days: 14
+
+  # An app that isn't bumped keeps its version, so the release carries the signed files of the release
+  # that holds it, checked against that release's signed SHA256SUMS first. Runs in a dry run too.
+  carry-over:
+    name: Carry over the files of the app that isn't bumped
+    needs: versions
+    if: >-
+      needs.versions.outputs.release == 'true'
+      && (needs.versions.outputs.web_bumped != 'true' || needs.versions.outputs.mobile_bumped != 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WEB_FROM: ${{ needs.versions.outputs.web_from }}
+      MOBILE_FROM: ${{ needs.versions.outputs.mobile_from }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.versions.outputs.main_commit }}
+          persist-credentials: false
+      # No install: release-files.ts uses Node's own modules only.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Carry over the web app's files
+        if: needs.versions.outputs.web_bumped != 'true'
+        run: |
+          gh release download "$WEB_FROM" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/web-from"
+          node scripts/release/release-files.ts --app web --from "$RUNNER_TEMP/web-from" --to dist/web
+      - if: needs.versions.outputs.web_bumped != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-files
+          path: dist/web/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Carry over the Android app's files
+        if: needs.versions.outputs.mobile_bumped != 'true'
+        run: |
+          gh release download "$MOBILE_FROM" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/mobile-from"
+          node scripts/release/release-files.ts --app mobile --from "$RUNNER_TEMP/mobile-from" --to dist/mobile
+      - if: needs.versions.outputs.mobile_bumped != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-signed
+          path: dist/mobile/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Gathers both apps' files, signs a bumped app's APK and bundle, and writes and signs the one
+  # SHA256SUMS. Runs once every job before it passed or was skipped as not needed: the build jobs are
+  # needed directly, as needs.*.result sees only these, and a failed build only skips the jobs after it.
+  sign:
+    name: Sign the release
+    needs:
+      [
+        versions,
+        web-build,
+        web-image,
+        mobile-check,
+        mobile-build,
+        mobile-rebuild,
+        mobile-compare,
+        carry-over,
+      ]
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure')
+      && needs.versions.outputs.release == 'true' && !inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Holds the app's key and RELEASE_SIGNING_KEY; allows main only and waits for the maintainer's approval.
+    environment: release-signing
+    env:
+      MOBILE_VERSION: ${{ needs.versions.outputs.mobile_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.versions.outputs.main_commit }}
           persist-credentials: false
       # No install: the signing scripts use Node's own modules only.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -225,11 +537,86 @@ jobs:
           node-version: "24"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-files
+          name: web-files
           path: dist/release
+      - if: needs.versions.outputs.mobile_bumped != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mobile-signed
+          path: dist/release
+      - if: needs.versions.outputs.mobile_bumped == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - if: needs.versions.outputs.mobile_bumped == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mobile-unsigned
+          path: dist/mobile/unsigned
+      - if: needs.versions.outputs.mobile_bumped == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mobile-rebuilt
+          path: dist/mobile/rebuilt
+      - name: Install apksigner and apksigcopier
+        if: needs.versions.outputs.mobile_bumped == 'true'
+        run: |
+          build_tools=$(sed -n 's/^android-buildTools = "\(.*\)"$/\1/p' apps/mobile/gradle/libs.versions.toml)
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;$build_tools" > /dev/null
+          echo "$ANDROID_HOME/build-tools/$build_tools" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends apksigcopier
+      # The keystore lives only in this step, in the runner's temporary folder.
+      - name: Sign the APK and the bundle
+        if: needs.versions.outputs.mobile_bumped == 'true'
+        env:
+          MOBILE_KEYSTORE_BASE64: ${{ secrets.MOBILE_KEYSTORE_BASE64 }}
+          MOBILE_STORE_PASSWORD: ${{ secrets.MOBILE_STORE_PASSWORD }}
+          MOBILE_KEY_ALIAS: ${{ secrets.MOBILE_KEY_ALIAS }}
+          MOBILE_KEY_PASSWORD: ${{ secrets.MOBILE_KEY_PASSWORD }}
+        run: |
+          for name in MOBILE_KEYSTORE_BASE64 MOBILE_STORE_PASSWORD MOBILE_KEY_ALIAS MOBILE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::release-signing has no $name: nothing unsigned is ever published."
+              exit 1
+            fi
+          done
+          keystore="$RUNNER_TEMP/mobile-release.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$MOBILE_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          apksigner sign --ks "$keystore" --ks-key-alias "$MOBILE_KEY_ALIAS" \
+            --ks-pass env:MOBILE_STORE_PASSWORD --key-pass env:MOBILE_KEY_PASSWORD \
+            --v4-signing-enabled false \
+            --out "dist/release/nothomealone-$MOBILE_VERSION.apk" "dist/mobile/unsigned/nothomealone-$MOBILE_VERSION.apk"
+          jarsigner -keystore "$keystore" -storepass:env MOBILE_STORE_PASSWORD -keypass:env MOBILE_KEY_PASSWORD \
+            -sigalg SHA256withRSA -digestalg SHA-256 \
+            -signedjar "dist/release/nothomealone-$MOBILE_VERSION.aab" "dist/mobile/unsigned/nothomealone-$MOBILE_VERSION.aab" \
+            "$MOBILE_KEY_ALIAS"
+      # Both must carry the certificate apps/mobile/signing/release-certificate.txt pins, which F-Droid's
+      # recipe pins too; and F-Droid must be able to copy the APK's signature onto its own rebuild.
+      - name: Check the signatures
+        if: needs.versions.outputs.mobile_bumped == 'true'
+        run: |
+          apk="dist/release/nothomealone-$MOBILE_VERSION.apk"
+          aab="dist/release/nothomealone-$MOBILE_VERSION.aab"
+          apksigner verify --print-certs "$apk" > "$RUNNER_TEMP/apk-certificates.txt"
+          node tools/mobile-release/src/check-certificate.ts "$RUNNER_TEMP/apk-certificates.txt"
+          jarsigner -verify "$aab" | grep --quiet '^jar verified\.$'
+          bundle_certificate=$(keytool -printcert -jarfile "$aab" | sed -n 's/^[[:space:]]*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')
+          if [ "$bundle_certificate" != "$(cat apps/mobile/signing/release-certificate.txt)" ]; then
+            echo "::error::The bundle isn't signed by the release certificate."
+            exit 1
+          fi
+          apksigcopier compare "$apk" --unsigned "dist/mobile/rebuilt/nothomealone-$MOBILE_VERSION.apk"
+      # One SHA256SUMS for both apps: the web app's own one, written before the app's files joined, goes.
+      - name: Write SHA256SUMS
+        run: |
+          rm -f dist/release/SHA256SUMS dist/release/SHA256SUMS.sig
+          node scripts/release/write-sums.ts --folder dist/release
       # sign.ts checks SHA256SUMS against the files before signing. The previous active key is set
       # only for the 12 months after a rotation, when a release is signed with both.
-      - name: Sign
+      - name: Sign SHA256SUMS
         env:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
           RELEASE_SIGNING_KEY_PREVIOUS: ${{ secrets.RELEASE_SIGNING_KEY_PREVIOUS }}
@@ -243,29 +630,43 @@ jobs:
         run: node scripts/release/verify.ts dist/release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-signature
-          path: dist/release/SHA256SUMS.sig
+          name: release-files
+          path: dist/release/
           if-no-files-found: error
           retention-days: 7
 
-  # Fills the draft semantic-release opened and makes it public once every file is uploaded and the
-  # image's tags resolve to the signed digest, so a half-published release is never the latest one.
+  # Pushes the tags, fills a draft release and makes it public, and GitHub's latest, once every file is
+  # uploaded and a new image's tags resolve to the signed digest, so a half-published release is never
+  # the latest one. Re-running it after a failure finds the tags it already pushed.
   publish:
-    name: Publish the release
-    needs: [version, build, image, sign]
-    if: needs.version.outputs.tag != ''
+    name: Tag and publish the release
+    needs: [versions, sign]
+    if: ${{ !cancelled() && needs.sign.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
       packages: write
     env:
-      VERSION: ${{ needs.version.outputs.version }}
-      TAG: ${{ needs.version.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.versions.outputs.tag }}
+      COMMIT: ${{ needs.versions.outputs.commit }}
+      MAIN_COMMIT: ${{ needs.versions.outputs.main_commit }}
+      WEB_VERSION: ${{ needs.versions.outputs.web_version }}
+      MOBILE_VERSION: ${{ needs.versions.outputs.mobile_version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.versions.outputs.main_commit }}
           persist-credentials: false
+      - if: needs.versions.outputs.mobile_bumped == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-commit
+          path: ${{ runner.temp }}/release-commit
+      - name: Fetch the release commit
+        if: needs.versions.outputs.mobile_bumped == 'true'
+        run: git fetch "$RUNNER_TEMP/release-commit/release-commit.bundle" release-commit
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -275,31 +676,82 @@ jobs:
           path: dist/release
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-signature
-          path: dist/release
+          name: release-notes
+          path: dist/notes
       - name: Verify
         run: node scripts/release/verify.ts dist/release
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # --clobber, so re-running a failed publish replaces what it already uploaded.
-      - name: Attach the files to the draft release
+      # v<version> on main's HEAD and mobile-v<version> on the release commit, so the next release
+      # finds each app's last version; the release's own tag on the release commit.
+      - name: Push the tags
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" dist/release/* --repo "$GITHUB_REPOSITORY" --clobber
+          WEB_BUMPED: ${{ needs.versions.outputs.web_bumped }}
+          MOBILE_BUMPED: ${{ needs.versions.outputs.mobile_bumped }}
+        run: |
+          gh auth setup-git
+          push_tag() {
+            local tag=$1 commit=$2 pushed
+            pushed=$(git ls-remote origin "refs/tags/$tag" | cut -f1)
+            if [ -z "$pushed" ]; then
+              git push origin "$commit:refs/tags/$tag"
+            elif [ "$pushed" != "$commit" ]; then
+              echo "::error::$tag already names $pushed, not $commit."
+              exit 1
+            fi
+          }
+          if [ "$WEB_BUMPED" = true ]; then push_tag "v$WEB_VERSION" "$MAIN_COMMIT"; fi
+          if [ "$MOBILE_BUMPED" = true ]; then push_tag "mobile-v$MOBILE_VERSION" "$COMMIT"; fi
+          push_tag "$TAG" "$COMMIT"
+      # --clobber, so re-running a failed publish replaces what it already uploaded.
+      - name: Attach the files to a draft release
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+              --title "$(cat dist/notes/title.txt)" --notes-file dist/notes/notes.md
+          fi
+          gh release upload "$TAG" dist/release/* --repo "$GITHUB_REPOSITORY" --clobber
+      - if: needs.versions.outputs.web_bumped == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Sign in to GHCR
+        if: needs.versions.outputs.web_bumped == 'true'
         env:
           GHCR_TOKEN: ${{ github.token }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
       # Tags the digest the verified image-digest.txt names, and fails unless each tag resolves to it.
+      # A web app that isn't bumped keeps its image and its tags.
       - name: Tag the signed image
-        run: node scripts/release/container.ts tag --digest-file dist/release/image-digest.txt --version "$VERSION"
-      # The app ships in its own mobile-v releases, never in this one: its notes only link to the newest
-      # (docs/mobile-app/decisions/0024-app-releases.md).
-      - name: Link the newest app release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/release/app-release-link.ts --tag "$TAG" --repository "$GITHUB_REPOSITORY"
-      # semantic-release already marked a release from rc as a prerelease, which never becomes the latest.
+        if: needs.versions.outputs.web_bumped == 'true'
+        run: node scripts/release/container.ts tag --digest-file dist/release/image-digest.txt --version "$WEB_VERSION"
+      # Servers look for updates in GitHub's latest release (apps/server/src/platform/updates).
       - name: Make the release public
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+
+  # Apart from publish, so a failed upload is re-run alone; Publish to Play (publish-to-play.yml) does
+  # the same by hand.
+  play:
+    name: Upload to Play's internal track
+    needs: [versions, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.versions.outputs.mobile_bumped == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MOBILE_VERSION: ${{ needs.versions.outputs.mobile_version }}
+    steps:
+      # The release commit, through the tag publish pushed: its changelogs and listing go to Play.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/mobile-v${{ needs.versions.outputs.mobile_version }}
+          persist-credentials: false
+      # No install: the Play scripts use Node's own modules only.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist/release
+      - name: Upload the bundle and the store listing
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          node tools/mobile-release/src/publish-play.ts --release "mobile-v$MOBILE_VERSION" \
+            --aab "dist/release/nothomealone-$MOBILE_VERSION.aab" --track internal --mode live --listing

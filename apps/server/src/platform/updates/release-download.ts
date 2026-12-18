@@ -24,6 +24,8 @@ export interface ReleaseDownload {
   /** `owner/name` on GitHub. */
   readonly repository: string;
   readonly version: string;
+  /** The tag the release is published under, as GitHub named it to the release check. */
+  readonly tag: string;
   readonly architecture: string;
   /** The service user's downloads folder, which the helper reads the files from. */
   readonly folder: string;
@@ -35,9 +37,14 @@ export interface ReleaseDownload {
   readonly idleTimeoutMs?: number;
 }
 
-/** Where the release page serves a file: the release's tag is `v<version>`, as release.yml tags it. */
-export function releaseFileUrl(repository: string, version: string, name: string): URL {
-  return new URL(`https://github.com/${repository}/releases/download/v${version}/${name}`);
+/**
+ * Where the release page serves a file, under the release's own tag: a release carrying the
+ * Android app too is tagged `web-X.Y.Z_mobile-X.Y.Z`, so the tag can't be made from the version.
+ */
+export function releaseFileUrl(repository: string, tag: string, name: string): URL {
+  return new URL(
+    `https://github.com/${repository}/releases/download/${encodeURIComponent(tag)}/${name}`,
+  );
 }
 
 /**
@@ -60,7 +67,7 @@ export async function downloadRelease(download: ReleaseDownload): Promise<void> 
     for (const file of files) {
       await downloadFile(
         download,
-        releaseFileUrl(download.repository, download.version, file.name),
+        releaseFileUrl(download.repository, download.tag, file.name),
         join(download.folder, file.name),
         file.cap,
       );

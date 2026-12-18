@@ -3,8 +3,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { FakeClock } from "../../test-support/fake-clock.ts";
 import { migratedDatabase, silentLogger } from "../../test-support/test-app.ts";
 import type { Database } from "../database/open.ts";
+import { releaseChecks } from "../database/schema.ts";
 import { ensureInstanceFamily } from "../family.ts";
-import { composeTrack, RELEASE_ANSWER_MAX_BYTES, ReleaseCheck } from "./release-check.ts";
+import {
+  composeTrack,
+  RELEASE_ANSWER_MAX_BYTES,
+  ReleaseCheck,
+  versionOfTag,
+} from "./release-check.ts";
 import type { Fetch } from "./release-download.ts";
 
 const REPOSITORY = "example/nothomealone";
@@ -57,6 +63,7 @@ function releaseAnswer(fields: Record<string, unknown> = {}, status = 200): Resp
 }
 
 interface Setup {
+  readonly database: Database;
   readonly check: ReleaseCheck;
   readonly github: FakeGitHub;
   readonly clock: FakeClock;
@@ -80,15 +87,17 @@ function setup(
     apiOrigin: API_ORIGIN,
     timeoutMs: 100,
   });
-  return { check, github, clock };
+  return { database, check, github, clock };
 }
 
-const latest130 = {
+const release130 = {
   version: "1.3.0",
   url: `https://github.com/${REPOSITORY}/releases/tag/v1.3.0`,
   notes: "## What's new\n\nShopping lists sort by aisle.",
   publishedAt: "2026-02-27T12:00:00.000Z",
 };
+
+const latest130 = { ...release130, tag: "v1.3.0" };
 
 describe("the release check", () => {
   it("asks the latest-release API with only the fixed headers", async () => {
@@ -112,13 +121,33 @@ describe("the release check", () => {
     expect(check.lastAttemptAt()).toEqual(clock.now());
   });
 
-  it.each(["v1.3.0", "1.3.0"])("reads the tag %s as 1.3.0", async (tag) => {
+  it.each(["v1.3.0", "1.3.0", "web-1.3.0_mobile-0.4.0"])(
+    "reads the tag %s as 1.3.0, and keeps it",
+    async (tag) => {
+      const { check, github } = setup();
+      github.answer = () => Promise.resolve(releaseAnswer({ tag_name: tag }));
+
+      await check.check();
+
+      expect(check.latest()).toMatchObject({ version: "1.3.0", tag });
+    },
+  );
+
+  it("answers the screen the release without its tag", async () => {
     const { check, github } = setup();
-    github.answer = () => Promise.resolve(releaseAnswer({ tag_name: tag }));
+    github.answer = () => Promise.resolve(releaseAnswer({ tag_name: "web-1.3.0_mobile-0.4.0" }));
 
     await check.check();
 
-    expect(check.latest()?.version).toBe("1.3.0");
+    expect(check.overview({ version: "1.2.0" }).latest).toEqual(release130);
+  });
+
+  it("downloads a check kept before the tag was by the tag v<version>", async () => {
+    const { database, check } = setup();
+    await check.check();
+    database.db.update(releaseChecks).set({ latestTag: null }).run();
+
+    expect(check.latest()).toEqual(latest130);
   });
 
   it("keeps no release when GitHub has none yet", async () => {
@@ -154,6 +183,10 @@ describe("the release check", () => {
     ["a tag that isn't a version", { tag_name: "v1.3" }],
     ["a tag with leading zeros", { tag_name: "v1.03.0" }],
     ["a tag with a suffix", { tag_name: "v1.3.0-rc.1" }],
+    ["a tag naming only the app", { tag_name: "mobile-0.4.0" }],
+    ["a combined tag missing the app's version", { tag_name: "web-1.3.0_mobile-" }],
+    ["a combined tag with a v", { tag_name: "web-v1.3.0_mobile-0.4.0" }],
+    ["a combined tag with leading zeros", { tag_name: "web-1.03.0_mobile-0.4.0" }],
     [
       "another repository's page",
       { html_url: "https://github.com/someone/else/releases/tag/v1.3.0" },
@@ -391,6 +424,34 @@ describe("the overview", () => {
     await check.check();
 
     expect(check.overview({ version: running })).toMatchObject({ newer, sameTrack });
+  });
+
+  it.each([
+    ["1.3.0", "web-1.3.0_mobile-0.5.0", false],
+    ["1.2.0", "web-1.3.0_mobile-0.4.0", true],
+    ["1.4.0", "web-1.3.0_mobile-0.9.0", false],
+  ])(
+    "compares %s running with the release %s by the server's version",
+    async (running, tag, newer) => {
+      const { check, github } = setup();
+      github.answer = () => Promise.resolve(releaseAnswer({ tag_name: tag }));
+      await check.check();
+
+      expect(check.overview({ version: running }).newer).toBe(newer);
+    },
+  );
+});
+
+describe("versionOfTag", () => {
+  it.each([
+    ["v1.2.3", "1.2.3"],
+    ["1.2.3", "1.2.3"],
+    ["web-1.2.3_mobile-0.4.0", "1.2.3"],
+    ["mobile-0.4.0", undefined],
+    ["web-1.2.3", undefined],
+    ["v1.2.3_mobile-0.4.0", undefined],
+  ])("reads %s as %s", (tag, version) => {
+    expect(versionOfTag(tag)).toBe(version);
   });
 });
 

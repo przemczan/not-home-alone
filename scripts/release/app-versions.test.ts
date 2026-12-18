@@ -1,0 +1,208 @@
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { GRADLE_FILE } from "../../tools/mobile-release/src/gradle-version.ts";
+import {
+  lastRelease,
+  outputLines,
+  parseVersion,
+  planRelease,
+  releaseHolding,
+  releaseTagOf,
+  versionsOfReleaseTag,
+} from "./app-versions.ts";
+
+const v = (text: string) => {
+  const version = parseVersion(text);
+  if (version === null) throw new Error(`${text} is not a version`);
+  return version;
+};
+
+const gradle = (name: string, code: number) => `android {
+    defaultConfig {
+        versionCode = ${code}
+        versionName = "${name}"
+    }
+}
+`;
+
+let root: string;
+
+function git(...args: string[]): string {
+  return execFileSync("git", args, {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    },
+  }).trim();
+}
+
+async function commit(message: string, files: Record<string, string>): Promise<void> {
+  for (const [path, text] of Object.entries(files)) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), text);
+  }
+  git("add", "--all");
+  git("commit", "--quiet", "--message", message);
+}
+
+/** What Release's publish job does: v<web> on main's HEAD, mobile-v<mobile> on a release commit. */
+async function release(): Promise<void> {
+  const plan = await planRelease(root);
+  if (plan.tag === null) throw new Error("Nothing to release");
+  if (plan.web.bumped) git("tag", `v${outputValue(plan, "web_version")}`);
+  let target = plan.commit;
+  if (plan.mobile.bumped) {
+    const version = outputValue(plan, "mobile_version");
+    git("switch", "--quiet", "--detach");
+    await commit(`chore(mobile): release ${version}`, { [GRADLE_FILE]: gradle(version, 1) });
+    target = git("rev-parse", "HEAD");
+    git("tag", `mobile-v${version}`);
+    git("switch", "--quiet", "main");
+  }
+  git("tag", plan.tag, target);
+}
+
+function outputValue(plan: Awaited<ReturnType<typeof planRelease>>, name: string): string {
+  const line = outputLines(plan).find((entry) => entry.startsWith(`${name}=`));
+  return line?.slice(name.length + 1) ?? "";
+}
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "app-versions-"));
+  git("init", "--quiet", "--initial-branch=main");
+  await commit("feat: the first of both apps", {
+    [GRADLE_FILE]: gradle("0.1.0", 100),
+    "apps/server/src/index.ts": "export {};\n",
+  });
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+describe("planRelease", () => {
+  it("bumps both apps at the first release: the web app to 1.0.0, the app from build.gradle.kts", async () => {
+    const plan = await planRelease(root);
+    expect(outputLines(plan)).toEqual([
+      `commit=${git("rev-parse", "HEAD")}`,
+      "release=true",
+      "web_version=1.0.0",
+      "web_bumped=true",
+      "web_from=",
+      "mobile_version=0.2.0",
+      "mobile_bumped=true",
+      "mobile_from=",
+      "tag=web-1.0.0_mobile-0.2.0",
+    ]);
+  });
+
+  it("starts the next run from the versions just released, though the app's tag is off main", async () => {
+    await release();
+
+    const plan = await planRelease(root);
+    expect(plan.tag).toBeNull();
+    expect(plan.web).toEqual({
+      version: v("1.0.0"),
+      bumped: false,
+      from: "web-1.0.0_mobile-0.2.0",
+    });
+    expect(plan.mobile).toEqual({
+      version: v("0.2.0"),
+      bumped: false,
+      from: "web-1.0.0_mobile-0.2.0",
+    });
+  });
+
+  it("bumps only the app whose folders a commit touched", async () => {
+    await release();
+    await commit("fix(web): keep the week", { "apps/web/src/week.ts": "export {};\n" });
+
+    const plan = await planRelease(root);
+    expect(plan.web).toEqual({ version: v("1.0.1"), bumped: true, from: null });
+    expect(plan.mobile).toEqual({
+      version: v("0.2.0"),
+      bumped: false,
+      from: "web-1.0.0_mobile-0.2.0",
+    });
+    expect(plan.tag).toBe("web-1.0.1_mobile-0.2.0");
+
+    await release();
+    await commit("feat(mobile): show the week", { "apps/mobile/shared/week.kt": "" });
+    const next = await planRelease(root);
+    expect(next.web).toEqual({
+      version: v("1.0.1"),
+      bumped: false,
+      from: "web-1.0.1_mobile-0.2.0",
+    });
+    expect(next.mobile).toEqual({ version: v("0.3.0"), bumped: true, from: null });
+  });
+
+  it("bumps both apps for a shared package, and neither for the docs", async () => {
+    await release();
+    await commit("feat: document the week", { "docs/week.md": "# Week\n" });
+    expect((await planRelease(root)).tag).toBeNull();
+
+    await commit("fix: translate the week", { "packages/translations/week.json": "{}\n" });
+    const plan = await planRelease(root);
+    expect(plan.web.version).toEqual(v("1.0.1"));
+    expect(plan.mobile.version).toEqual(v("0.2.1"));
+  });
+
+  it("makes a breaking change a major release", async () => {
+    await release();
+    await commit("feat(server)!: drop API v1", { "apps/server/src/index.ts": "export {}; //\n" });
+    expect((await planRelease(root)).web.version).toEqual(v("2.0.0"));
+  });
+
+  it("refuses an app never released when nothing calls for its release", async () => {
+    await rm(join(root, ".git"), { recursive: true });
+    git("init", "--quiet", "--initial-branch=main");
+    await commit("chore: start", { [GRADLE_FILE]: gradle("0.1.0", 100), "README.md": "\n" });
+    git("tag", "mobile-v0.1.0");
+    await expect(planRelease(root)).rejects.toThrow(
+      /The web app has never been released, and none of its commits calls for a release/,
+    );
+  });
+});
+
+describe("lastRelease", () => {
+  it("takes the app's highest tag, leaving out prereleases and the other app's tags", () => {
+    const tags = ["v1.2.0", "v1.10.0", "v2.0.0-rc.1", "mobile-v3.0.0", "web-9.0.0_mobile-3.0.0"];
+    expect(lastRelease("web", tags)).toEqual({ tag: "v1.10.0", version: v("1.10.0") });
+    expect(lastRelease("mobile", tags)).toEqual({ tag: "mobile-v3.0.0", version: v("3.0.0") });
+    expect(lastRelease("mobile", ["v1.0.0"])).toBeNull();
+  });
+});
+
+describe("releaseHolding", () => {
+  it("takes the newest release that carries the version", () => {
+    const tags = ["web-1.0.0_mobile-0.2.0", "web-1.0.0_mobile-0.3.0", "web-1.1.0_mobile-0.3.0"];
+    expect(releaseHolding("web", v("1.0.0"), tags)).toBe("web-1.0.0_mobile-0.3.0");
+    expect(releaseHolding("mobile", v("0.3.0"), tags)).toBe("web-1.1.0_mobile-0.3.0");
+  });
+
+  it("falls back to the app's own release from before both apps were released together", () => {
+    expect(releaseHolding("web", v("0.9.0"), ["v0.9.0"])).toBe("v0.9.0");
+    expect(releaseHolding("mobile", v("0.1.0"), ["mobile-v0.1.0"])).toBe("mobile-v0.1.0");
+  });
+});
+
+describe("the release tag", () => {
+  it("names both versions, and reads them back", () => {
+    expect(releaseTagOf(v("1.2.3"), v("0.4.0"))).toBe("web-1.2.3_mobile-0.4.0");
+    expect(versionsOfReleaseTag("web-1.2.3_mobile-0.4.0")).toEqual({
+      web: v("1.2.3"),
+      mobile: v("0.4.0"),
+    });
+    expect(versionsOfReleaseTag("v1.2.3")).toBeNull();
+    expect(versionsOfReleaseTag("web-1.2_mobile-0.4.0")).toBeNull();
+  });
+});

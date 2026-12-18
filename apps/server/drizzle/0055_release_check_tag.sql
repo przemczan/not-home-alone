@@ -1,0 +1,1 @@
+ALTER TABLE `release_checks` ADD `latest_tag` text;

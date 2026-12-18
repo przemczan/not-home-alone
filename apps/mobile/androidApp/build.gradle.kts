@@ -56,8 +56,9 @@ android {
         applicationId = "com.notnullsoft.nothomealone"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        // Literals, as F-Droid reads them; `pnpm mobile:bump <version>` writes both
-        // (docs/mobile-app/decisions/0024-app-releases.md).
+        // Literals, as F-Droid reads them. Release writes both on the release commit it tags
+        // mobile-v<version>, which never lands on main, so here they lag behind the released app
+        // (docs/installation/decisions/0025-one-release-for-both-apps.md).
         versionCode = 100
         versionName = "0.1.0"
 

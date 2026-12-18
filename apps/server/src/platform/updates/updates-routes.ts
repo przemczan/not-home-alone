@@ -38,7 +38,8 @@ export function createUpdatesHandlers(
     })),
     ...handle(updatesRoutes.installUpdate, async ({ body }, context) => {
       if (context.caller === null) throw new Error("An admin route ran without a caller");
-      if (releaseCheck.latest()?.version !== body.version) {
+      const latest = releaseCheck.latest();
+      if (latest?.version !== body.version) {
         throw new HttpProblem(409, problemTypes.updateNotLatest, {
           detail:
             "Only the latest release the check found can be installed; check for updates again.",
@@ -47,6 +48,7 @@ export function createUpdatesHandlers(
       try {
         const run = await updates.request({
           version: body.version,
+          tag: latest.tag,
           memberId: context.caller.memberId,
           origin: auditOriginOf(context),
         });

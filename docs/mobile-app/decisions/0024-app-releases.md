@@ -8,7 +8,13 @@ once its own build of the same commit matches it byte for byte.
 
 - **Status:** accepted, 2026-12-17, by the user. Amended 2026-12-18:
   semantic-release works out the version; the bump still lands by pull
-  request.
+  request. The separate app release, its own workflows, the bump pull
+  request, `MOBILE_RELEASE_PR_TOKEN` and the version from semantic-release
+  are superseded by
+  [installation 0025](../../installation/decisions/0025-one-release-for-both-apps.md),
+  2026-12-18: one release carries both apps, and the app's version literals
+  land on a release commit off `main`. The key, signing, reproducible builds
+  and the version code still stand.
 
 ## Context
 

@@ -43,6 +43,8 @@ export interface UpdateRun {
 
 export interface UpdateRequest {
   readonly version: string;
+  /** The tag the release is published under, which its files are downloaded by. */
+  readonly tag: string;
   /** The admin who asked. */
   readonly memberId: string;
   readonly origin: AuditOrigin;
@@ -233,7 +235,7 @@ export class HelperUpdateService implements UpdateService {
     });
     const controller = new AbortController();
     this.#download = { requestId: row.requestId, controller };
-    this.#downloadDone = this.#runDownload(row, source, controller.signal);
+    this.#downloadDone = this.#runDownload(row, request.tag, source, controller.signal);
     this.#keepReconciling();
     return runOf(row);
   }
@@ -265,12 +267,18 @@ export class HelperUpdateService implements UpdateService {
   }
 
   /** Downloads and checks the release, writes the request and starts the helper. */
-  async #runDownload(row: UpdateRunRow, source: ReleaseSource, signal: AbortSignal): Promise<void> {
+  async #runDownload(
+    row: UpdateRunRow,
+    tag: string,
+    source: ReleaseSource,
+    signal: AbortSignal,
+  ): Promise<void> {
     let failure: UpdateReason | undefined;
     try {
       await downloadRelease({
         ...source,
         version: row.toVersion,
+        tag,
         architecture: this.#release.architecture,
         folder: this.#paths.downloadsFolder,
         fetch: this.#fetch,

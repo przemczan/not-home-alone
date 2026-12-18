@@ -24,7 +24,6 @@
     "screenshots:store": "node scripts/screenshots/store.ts",
     "screenshots:web": "playwright test --config scripts/screenshots/playwright.config.ts",
     "mobile:api": "node apps/mobile/scripts/gradle.ts generateApiClient",
-    "mobile:bump": "node tools/mobile-release/src/bump.ts",
     "translations:mobile": "pnpm --filter @nothomealone/translations mobile",
     "setup-link": "node apps/server/dist/cli.js setup-link",
     "reset-admin": "node apps/server/dist/cli.js reset-admin",

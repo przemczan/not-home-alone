@@ -48,7 +48,7 @@ export async function packageImports(script: string, seen = new Set<string>()): 
 
 /** The repository's scripts a job runs with `node`, by their paths from its root. */
 export function nodeScripts(jobText: string): string[] {
-  return [...jobText.matchAll(/node ((?:scripts|tools)\/[\w./-]+\.ts)/g)].map(
+  return [...jobText.matchAll(/node ((?:apps|scripts|tools)\/[\w./-]+\.ts)/g)].map(
     ([, script = ""]) => script,
   );
 }

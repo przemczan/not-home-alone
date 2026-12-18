@@ -1,5 +1,5 @@
 // Drafts the store changelog ("What's new") of a release from the Conventional Commits subjects
-// since the last app release. The draft is a start: the bump pull request is where it is edited.
+// since the last app release. The draft is what Release ships when it is given no changelog of its own.
 import { execFileSync } from "node:child_process";
 import { type AppVersion, TAG_PREFIX, versionCodeOf, versionOfTag } from "./version.ts";
 
@@ -58,8 +58,8 @@ function render(entries: readonly Entry[], wording: Wording, more: boolean): str
 
 /**
  * The changelog of the commits' features and fixes, at most CHANGELOG_LIMIT characters. The pl-PL
- * draft keeps the commits' English text under Polish headings: whoever reviews the bump pull
- * request translates it.
+ * draft keeps the commits' English text under Polish headings: a Polish changelog is given to
+ * Release by hand.
  */
 export function draftChangelog(subjects: readonly string[], language: ChangelogLanguage): string {
   const wording = WORDING[language];

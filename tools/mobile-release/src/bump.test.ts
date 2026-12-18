@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { BumpError, bumpVersion } from "./bump.ts";
+import { BumpError, bumpVersion, changelogOfInput } from "./bump.ts";
 import { GRADLE_FILE } from "./gradle-version.ts";
 
 const GRADLE_SNIPPET = `android {
@@ -65,5 +65,37 @@ describe("bumpVersion", () => {
     await expect(bumpVersion({ root, version: "2.0", subjects: [] })).rejects.toThrow(
       /not an app version/,
     );
+  });
+});
+
+describe("bumpVersion with changelogs given", () => {
+  it("writes a given changelog and drafts the language given none", async () => {
+    const written = await bumpVersion({
+      root,
+      version: "1.10.0",
+      subjects: ["feat(today): show the week"],
+      changelogs: { "en-US": "", "pl-PL": "  Nowości:\n• Widok tygodnia  " },
+    });
+    const [, english = "", polish = ""] = written;
+    expect(await readFile(join(root, english), "utf8")).toBe("New:\n• Show the week\n");
+    expect(await readFile(join(root, polish), "utf8")).toBe("Nowości:\n• Widok tygodnia\n");
+  });
+
+  it("refuses a changelog longer than Play takes, and writes nothing", async () => {
+    await expect(
+      bumpVersion({
+        root,
+        version: "1.10.0",
+        subjects: [],
+        changelogs: { "en-US": "x".repeat(501) },
+      }),
+    ).rejects.toThrow(/en-US changelog has 501 characters; Play takes at most 500/);
+    expect(await readFile(join(root, GRADLE_FILE), "utf8")).toBe(GRADLE_SNIPPET);
+  });
+});
+
+describe("changelogOfInput", () => {
+  it("starts a new line at each \\n", () => {
+    expect(changelogOfInput("New:\\n• Show the week")).toBe("New:\n• Show the week");
   });
 });
