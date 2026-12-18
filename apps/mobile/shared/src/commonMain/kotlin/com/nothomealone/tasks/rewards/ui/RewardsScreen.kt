@@ -76,6 +76,7 @@ import com.nothomealone.tasks.rewards.data.PurchaseStatus
 import com.nothomealone.tasks.rewards.data.Reward
 import com.nothomealone.tasks.rewards.data.canAfford
 import com.nothomealone.tasks.rewards.data.pointsMissing
+import com.nothomealone.tasks.rewards.data.purchasesToAnswer
 import com.nothomealone.text.dateText
 import com.nothomealone.text.resolve
 import com.nothomealone.ui.components.Alert
@@ -265,7 +266,7 @@ private fun RewardsBody(
     if (managing) {
         RewardsSectionTitle(stringResource(Res.string.rewards_rewards_waiting))
         Purchases(uiState.purchases) { purchases ->
-            WaitingPurchases(purchases.filter { it.status == PurchaseStatus.Waiting }, uiState, onGive, onTurnDown)
+            WaitingPurchases(purchasesToAnswer(uiState.viewer.memberId, purchases), uiState, onGive, onTurnDown)
         }
     }
     RewardsSectionTitle(stringResource(Res.string.rewards_mobile_to_buy))

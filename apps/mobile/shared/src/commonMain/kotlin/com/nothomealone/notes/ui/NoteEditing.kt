@@ -69,12 +69,19 @@ class NoteEditing(
     private val sending = Mutex()
     private var autosave: Job? = null
 
+    /** Held while a Back decides whether the screen may go, so another Back meanwhile is left out. */
+    private val deciding = Mutex()
+
+    /** A Back stayed on a save that needed content or failed; the next one leaves the changes behind. */
+    private var stayedOnce = false
+
     /** The member changed the title or the text of [note], as shown; autosave follows once they pause. */
     fun change(
         note: Note,
         title: String,
         text: String,
     ) {
+        stayedOnce = false
         // Typed back to the note as saved (a title saves trimmed), nothing waits.
         mutableState.update { current ->
             val baseVersion = current.draft?.baseVersion ?: note.version
@@ -103,14 +110,31 @@ class NoteEditing(
     }
 
     /**
-     * Back from the note: saves what waits and answers whether the screen may go. It stays while the conflict
-     * sheet waits, and once when the save needed content or failed, so the member sees why; Back again leaves
-     * those changes behind.
+     * Back from the note: saves what waits, a change whose autosave failed too, and answers whether the screen
+     * may go. It stays while the conflict sheet waits, and once when the save needed content or failed, so the
+     * member sees why; Back again tries once more, then leaves those changes behind. A Back while another still
+     * saves answers false, so two quick Backs go back once.
      */
     suspend fun mayLeave(): Boolean {
-        val current = mutableState.value
-        if (current.conflict) return false
-        return current.draft == null || current.needsContent || current.saveFailed || saveNow()
+        if (!deciding.tryLock()) return false
+        try {
+            if (saveNow()) return true
+            if (mutableState.value.conflict) return false
+            val leave = stayedOnce
+            stayedOnce = true
+            return leave
+        } finally {
+            deciding.unlock()
+        }
+    }
+
+    /**
+     * Before the note's history opens over it: saves what waits, so the history holds it, and answers whether
+     * it may open, which it may unless the save was refused as saved since and the conflict sheet waits.
+     */
+    suspend fun mayOpenHistory(): Boolean {
+        saveNow()
+        return !mutableState.value.conflict
     }
 
     /** Save mine over it:the member's changes, now from the newer [note]'s version. */

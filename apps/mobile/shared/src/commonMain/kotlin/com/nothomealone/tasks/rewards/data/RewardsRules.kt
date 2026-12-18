@@ -21,6 +21,15 @@ fun pointsWaitingFor(
         tasks.filter { it.status == TaskStatus.WaitingForApproval && it.pointsMemberId == memberId }.sumOf { it.points }
     }
 
+/**
+ * The purchases a Parent, [memberId], hands over or turns down: the other members' waiting ones. A Parent's own
+ * purchase is given at once, so one still listed as waiting isn't theirs to answer (design 9.5).
+ */
+fun purchasesToAnswer(
+    memberId: String?,
+    purchases: List<Purchase>,
+): List<Purchase> = purchases.filter { it.status == PurchaseStatus.Waiting && it.memberId != memberId }
+
 /** A member can afford a reward while their [total] is at least its [cost]; a total below 0 affords nothing. */
 fun canAfford(
     total: Int,

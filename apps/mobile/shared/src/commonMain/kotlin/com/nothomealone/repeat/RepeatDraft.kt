@@ -78,32 +78,6 @@ fun RepeatDraft.withUnit(
         else -> copy(unit = unit)
     }
 
-/**
- * Keeps a repeat on its first date when that moves, as an event's must be (the iCal feed needs it): a weekly
- * repeat swaps the old date's weekday for the new one's, a monthly one takes the new day. A date not yet
- * chosen ([after] null) changes nothing.
- */
-fun RepeatDraft.withFirstDate(
-    before: LocalDate?,
-    after: LocalDate?,
-): RepeatDraft {
-    if (after == null || after == before) return this
-    return when (unit) {
-        RepeatUnit.Week -> {
-            val kept = if (before == null) weekdays else weekdays - before.dayOfWeek
-            copy(weekdays = kept + after.dayOfWeek)
-        }
-
-        RepeatUnit.Month -> {
-            copy(dayOfMonth = after.day.toString())
-        }
-
-        else -> {
-            this
-        }
-    }
-}
-
 /** Chooses [weekday] or leaves it out; the last one stays, as a weekly repeat needs one, and so does [kept]. */
 fun RepeatDraft.toggleWeekday(
     weekday: DayOfWeek,

@@ -97,6 +97,25 @@ class ApiHttpClientTest {
         }
 
     @Test
+    fun aSessionEndedElsewhereSignsOutFromConfirmItsYouToo() =
+        runTest {
+            var unauthorizedCalls = 0
+            val client =
+                testApiClient(onUnauthorized = { unauthorizedCalls++ }) {
+                    respond(
+                        """{"type":"/problems/sign-in-required","title":"Sign in","status":401}""",
+                        HttpStatusCode.Unauthorized,
+                        problemJsonHeaders,
+                    )
+                }
+
+            val exception = assertFailsWith<ApiProblemException> { client.post("/api/v1/session/confirm") }
+
+            assertEquals("/problems/sign-in-required", exception.problem.type)
+            assertEquals(1, unauthorizedCalls)
+        }
+
+    @Test
     fun leavesOtherFailuresToTheCaller() =
         runTest {
             var unauthorizedCalls = 0

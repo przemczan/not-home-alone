@@ -291,6 +291,55 @@ class MemberViewModelTest {
             assertFalse(model.uiState.value.savingPermissions)
         }
 
+    @Test
+    fun picksTheReloadedPermissionsNoLongerNeedDoNotCountNorSave() =
+        runTest {
+            val repository = FakeAdminRepository()
+            val model = model(repository)
+            model.onPermissionPicked("calendar", ModulePermission.Edit)
+            model.onPermissionPicked("chat", ModulePermission.None)
+            model.onPermissionPicked("notes", ModulePermission.View)
+
+            // Meanwhile Calendar was given Edit on the web, and Chat was switched off.
+            repository.permissionsStates.getValue("tomek").value =
+                MembersStates.content(
+                    MembersStates.permissions
+                        .filter { it.moduleKey != "chat" }
+                        .map { if (it.moduleKey == "calendar") it.copy(permission = ModulePermission.Edit, overridden = false) else it },
+                )
+
+            val state = model.uiState.value
+            assertEquals(mapOf("notes" to ModulePermission.View), state.permissionChanges)
+            assertEquals(1, state.unsavedPermissions)
+            assertFalse(model.row("calendar").unsaved)
+            assertEquals(ModulePermission.Edit, model.row("calendar").permission)
+
+            model.onSavePermissions()
+
+            assertEquals(listOf("permissions tomek ${mapOf("notes" to ModulePermission.View)}"), repository.calls)
+            assertTrue(
+                model.uiState.value.permissionDraft
+                    .isEmpty(),
+            )
+            assertFalse(model.uiState.value.hasUnsavedChanges)
+        }
+
+    @Test
+    fun picksThatAllStoppedCountingLeaveNothingUnsaved() =
+        runTest {
+            val repository = FakeAdminRepository()
+            val model = model(repository)
+            model.onPermissionPicked("chat", ModulePermission.None)
+
+            // Chat was switched off meanwhile.
+            repository.permissionsStates.getValue("tomek").value =
+                MembersStates.content(MembersStates.permissions.filter { it.moduleKey != "chat" })
+
+            assertFalse(model.uiState.value.hasUnsavedChanges)
+            model.onSavePermissions()
+            assertTrue(repository.calls.isEmpty())
+        }
+
     // Sign-in
 
     @Test

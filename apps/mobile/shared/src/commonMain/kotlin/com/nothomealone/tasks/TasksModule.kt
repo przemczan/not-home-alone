@@ -2,8 +2,6 @@ package com.nothomealone.tasks
 
 import androidx.navigation.NavGraphBuilder
 import com.nothomealone.auth.AuthRepository
-import com.nothomealone.auth.SessionState
-import com.nothomealone.calendar.view.deviceTimeZone
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.mapContent
 import com.nothomealone.links.AppLink
@@ -25,7 +23,6 @@ import com.nothomealone.tasks.data.TaskView
 import com.nothomealone.tasks.data.TaskViewer
 import com.nothomealone.tasks.data.TasksQueries
 import com.nothomealone.tasks.data.TasksRepository
-import com.nothomealone.tasks.data.familyTimeZoneOf
 import com.nothomealone.tasks.data.taskViewerOf
 import com.nothomealone.tasks.ui.TasksViewModel
 import com.nothomealone.tasks.ui.comments.TaskCommentsViewModel
@@ -37,6 +34,8 @@ import com.nothomealone.tasks.ui.sheet.TaskViewModel
 import com.nothomealone.tasks.ui.today.TasksTodayCard
 import com.nothomealone.tasks.ui.today.TasksTodayViewModel
 import com.nothomealone.tasks.ui.today.dueTodayOf
+import com.nothomealone.time.familyTimeZone
+import com.nothomealone.time.familyTimeZoneNow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -120,8 +119,30 @@ class TasksModuleEntry(
 
     override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
 
-    /** `/tasks/<id>` opens the task's sheet over the list; any other tasks page opens the list. */
-    override fun routeForLink(link: AppLink): Any? = link.segmentsAfter(webPath).singleOrNull()?.let(::TaskRoute)
+    /**
+     * `/tasks/<id>` opens the task's sheet over the list; any other tasks page opens the list, `/tasks/new` too, whose
+     * form New task opens from there. As on the web, `new`, `points` and `rewards` are never read as a task's id.
+     */
+    override fun routeForLink(link: AppLink): Any? =
+        link
+            .segmentsAfter(webPath)
+            .singleOrNull()
+            ?.takeIf { it != NEW_TASK_PAGE && movedTo(link) == null }
+            ?.let(::TaskRoute)
+
+    /** The points and rewards moved to their own module (docs/rewards/spec.md): their old paths lead there. */
+    override fun movedTo(link: AppLink): String? =
+        when (link.segmentsAfter(webPath)) {
+            listOf(POINTS_PAGE) -> "/${ModuleKeys.REWARDS}/$POINTS_PAGE"
+            listOf(ModuleKeys.REWARDS) -> "/${ModuleKeys.REWARDS}"
+            else -> null
+        }
+
+    private companion object {
+        /** The web's new task page, `/tasks/new`. */
+        const val NEW_TASK_PAGE = "new"
+        const val POINTS_PAGE = "points"
+    }
 }
 
 val tasksModule: Module =
@@ -135,7 +156,7 @@ val tasksModule: Module =
         viewModel { params -> TaskViewModel(params.get(), get(), get(), taskViewer()) }
         viewModel { params -> TaskCommentsViewModel(params.get(), get(), get(), taskViewer()) }
         // The form, by its request; dates are the family's wall clock, the phone's while the family has none.
-        viewModel { params -> TaskFormViewModel(params.get(), get(), get(), taskViewer(), familyZone(), get()) }
+        viewModel { params -> TaskFormViewModel(params.get(), get(), get(), taskViewer(), familyTimeZoneNow().id, get()) }
     }
 
 internal fun Scope.taskViewer(): Flow<TaskViewer> =
@@ -144,10 +165,3 @@ internal fun Scope.taskViewer(): Flow<TaskViewer> =
         get<EnabledModules>().permissionOf(ModuleKeys.TASKS),
         get<EnabledModules>().permissionOf(ModuleKeys.REWARDS).map { it != null }.distinctUntilChanged(),
     )
-
-internal fun Scope.familyZone(): String =
-    (get<AuthRepository>().session.value as? SessionState.SignedIn)?.family?.timeZone ?: deviceTimeZone().id
-
-/** The family's time zone as the session has it now, the phone's while the family has none. */
-internal fun Scope.familyTimeZone(): Flow<TimeZone> =
-    get<AuthRepository>().session.map { familyTimeZoneOf((it as? SessionState.SignedIn)?.family?.timeZone) }.distinctUntilChanged()

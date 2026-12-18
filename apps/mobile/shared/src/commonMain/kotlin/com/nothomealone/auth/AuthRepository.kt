@@ -71,6 +71,18 @@ class AuthRepository(
         state.value = signedIn.copy(member = profile.member, family = profile.family)
     }
 
+    /**
+     * Keeps [family] as the signed-in family, as an admin saved its name and time zone: the server's answer is
+     * the family as saved, so the top bar shows the new name without reading the session again, offline since too.
+     */
+    suspend fun familyChanged(family: Family) {
+        val signedIn = state.value as? SessionState.SignedIn ?: return
+        deviceSettings.setSignedInProfile(json.encodeToString(SignedInProfile.serializer(), SignedInProfile(signedIn.member, family)))
+        // Signed out meanwhile: nothing of the ended session is kept.
+        if (state.value != signedIn) return
+        state.value = signedIn.copy(family = family)
+    }
+
     /** Keeps the server the member confirmed on design 1.1, to sign in to next (1.3). */
     suspend fun chooseServer(server: ServerAddress) {
         deviceSettings.setServerHost(server.host)

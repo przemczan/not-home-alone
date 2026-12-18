@@ -212,9 +212,6 @@ class ProfileViewModel(
     /** "Delete account": leaving the family is on the web's account page (accounts-and-access 0014). */
     fun onOpenDeleteAccount() = openOnWeb(WebPaths.PROFILE)
 
-    /** "Manage children", for Parents (accounts-and-access 0012). */
-    fun onOpenManageChildren() = openOnWeb(WebPaths.MEMBERS)
-
     /** "Sign out": asks first only while changes wait to be sent (design 4.4). */
     fun onSignOut() {
         viewModelScope.launch {
@@ -267,7 +264,6 @@ class ProfileViewModel(
 
     private object WebPaths {
         const val PROFILE = "/account/profile"
-        const val MEMBERS = "/members"
     }
 
     private companion object {

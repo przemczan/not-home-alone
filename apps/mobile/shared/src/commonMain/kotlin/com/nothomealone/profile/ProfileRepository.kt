@@ -5,6 +5,7 @@ import com.nothomealone.api.models.SetOwnAvatarRequest
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
+import com.nothomealone.calendar.data.CalendarQueries
 import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
@@ -25,7 +26,8 @@ import kotlinx.serialization.json.put
 
 /**
  * The member's own profile (accounts-and-access 0013): loading it, its changes and its photo. Every change
- * loads the profile again, and the session's copy too, so the shell's avatar, name and language follow.
+ * loads the profile again, the calendar, so a new birthday shows on Today and in the calendar, and the session's
+ * copy too, so the shell's avatar, name and language follow.
  */
 interface ProfileRepository {
     /** The profile with the family's zone, loaded again on [refresh] and after every change. */
@@ -101,6 +103,8 @@ class ApiProfileRepository(
 
     private suspend fun changed() {
         queryCache.invalidate(ProfileQueries.PROFILE)
+        // No live event says a profile changed; the calendar's birthdays and events show it, as the web's profile.ts.
+        queryCache.invalidate(CalendarQueries.ROOT)
         authRepository.refreshProfile()
     }
 

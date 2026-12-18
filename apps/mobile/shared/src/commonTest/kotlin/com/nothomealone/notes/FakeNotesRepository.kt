@@ -19,7 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * A [NotesRepository] the notes' tests drive: its notes, folders, one note, its checklist and its history are
  * set directly, each change is recorded as a line in [calls], and [failure] makes the next changes throw
  * instead. A save answers the note one version higher, as the server does, unless [saveFailure] is set; while
- * [saveGate] is set, a save waits for it, so a test can type while it runs.
+ * [saveGate] is set, a save waits for it, so a test can type while it runs, and making a note waits for
+ * [createGate] alike.
  */
 class FakeNotesRepository(
     notes: List<NoteSummary> = NotesStates.notes,
@@ -37,6 +38,7 @@ class FakeNotesRepository(
     var failure: Exception? = null
     var saveFailure: Exception? = null
     var saveGate: CompletableDeferred<Unit>? = null
+    var createGate: CompletableDeferred<Unit>? = null
     private var nextItemNumber = 1
 
     override fun notes(place: NotesPlace): Flow<LoadState<List<NoteSummary>>> = notesState
@@ -106,6 +108,7 @@ class FakeNotesRepository(
         checklist: List<NewChecklistItem>,
     ): Note {
         record("createNote $title|$text|${checklist.joinToString(",") { "${it.indent}:${it.text}" }}")
+        createGate?.await()
         return NotesStates.note(id = MADE_NOTE_ID, title = title, text = text, shared = false).copy(version = 1)
     }
 

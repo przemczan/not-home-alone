@@ -54,14 +54,33 @@ class ShownTimeZoneTest {
 
     @Test
     fun theFamilysZoneIsReadFromTheSession() {
-        val signedIn =
-            SessionState.SignedIn(
-                server = checkNotNull(ServerAddress.fromSaved("home.example")),
-                member = SignedInMember(id = "ann", displayName = "Ann", isAdmin = false),
-                family = Family(name = "Home", timeZone = "Europe/Warsaw"),
-            )
-
-        assertEquals(WARSAW, shownTimeZoneOf(signedIn, NEW_YORK, familyTimeChosen = true).shown)
+        assertEquals(WARSAW, shownTimeZoneOf(signedIn("Europe/Warsaw"), NEW_YORK, familyTimeChosen = true).shown)
         assertNull(shownTimeZoneOf(SessionState.NoServer(), NEW_YORK, familyTimeChosen = true).family)
     }
+
+    @Test
+    fun aFamilyZoneThisPhoneDoesNotKnowShowsTheDevicesWithoutTheBar() {
+        val zone = shownTimeZoneOf(signedIn("Mars/Olympus_Mons"), NEW_YORK, familyTimeChosen = true)
+
+        assertNull(zone.family)
+        assertFalse(zone.differs)
+        assertEquals(NEW_YORK, zone.shown)
+    }
+
+    @Test
+    fun familyTimeIsOneChoiceForTheAppsWholeRun() {
+        val choice = FamilyTimeChoice()
+        assertFalse(choice.chosen.value)
+
+        choice.choose(true)
+
+        assertTrue(choice.chosen.value)
+    }
+
+    private fun signedIn(familyZone: String) =
+        SessionState.SignedIn(
+            server = checkNotNull(ServerAddress.fromSaved("home.example")),
+            member = SignedInMember(id = "ann", displayName = "Ann", isAdmin = false),
+            family = Family(name = "Home", timeZone = familyZone),
+        )
 }

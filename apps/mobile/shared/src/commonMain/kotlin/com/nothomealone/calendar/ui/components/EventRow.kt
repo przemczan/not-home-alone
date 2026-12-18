@@ -1,7 +1,6 @@
 package com.nothomealone.calendar.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -34,6 +32,7 @@ import com.nothomealone.ui.theme.NhaMemberColor
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.tappable
 import kotlinx.datetime.LocalDate
 
 /** An item's colours: its member's, or the neutral tone when it has none. */
@@ -44,10 +43,6 @@ fun eventColour(colour: String?): NhaMemberColor =
     } else {
         memberColor(colour)
     }
-
-/** A tap target that shows no ripple, as Unstyled's theme gives none: the item itself says what it opens. */
-fun Modifier.tappable(onClick: () -> Unit): Modifier =
-    clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
 
 /** The tinted fill with the member's bar down its left edge, as the design's `.ev` and `.blk`. */
 fun Modifier.eventTint(

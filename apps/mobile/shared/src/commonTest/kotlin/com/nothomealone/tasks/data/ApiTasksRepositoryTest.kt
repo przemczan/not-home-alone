@@ -102,12 +102,12 @@ class ApiTasksRepositoryTest {
                 repository.loadMoreCompleted()
                 assertEquals(asked, server.requests.size)
 
-                // Refreshing starts again at the first page.
+                // Refreshing loads again from the first page as many pages as were loaded.
                 repository.refreshTasks(TaskView.Completed)
                 val again = assertIs<LoadState.Content<TaskList>>(awaitItem()).data
-                assertEquals(listOf("t1", "t2"), again.tasks.map { it.id })
-                assertTrue(again.hasMore)
-                assertEquals(null, server.lastRequest.url.parameters["cursor"])
+                assertEquals(listOf("t1", "t2", "t3"), again.tasks.map { it.id })
+                assertFalse(again.hasMore)
+                assertEquals(listOf(null, "page-2"), server.requests.takeLast(2).map { (request) -> request.url.parameters["cursor"] })
             }
         }
 

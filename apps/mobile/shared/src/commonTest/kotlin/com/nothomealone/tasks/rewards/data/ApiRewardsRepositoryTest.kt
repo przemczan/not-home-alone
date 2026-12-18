@@ -95,11 +95,13 @@ class ApiRewardsRepositoryTest {
                 repository.loadMorePointsHistory("m2")
                 assertEquals(askedBefore, requests.size)
 
-                // Refreshing starts again at the first page.
-                repository.refreshPointsHistory("m2")
+                // A change to the points loads the history again, as many pages as were loaded.
+                repository.adjustPoints("m2", -5, "Broke the vase")
                 val again = assertIs<LoadState.Content<PointsHistory>>(awaitItem()).data
-                assertEquals(POINTS_HISTORY_PAGE_SIZE, again.entries.size)
-                assertTrue(again.hasMore)
+                assertEquals(POINTS_HISTORY_PAGE_SIZE + 2, again.entries.size)
+                assertFalse(again.hasMore)
+                val historyAsked = requests.filter { (request) -> request.url.encodedPath.endsWith("/history") }
+                assertEquals(listOf(null, "page-2", null, "page-2"), historyAsked.map { (request) -> request.url.parameters["cursor"] })
             }
         }
 

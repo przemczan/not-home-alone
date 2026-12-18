@@ -27,6 +27,7 @@ import com.nothomealone.notifications.shortWeekday
 import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.tappable
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month

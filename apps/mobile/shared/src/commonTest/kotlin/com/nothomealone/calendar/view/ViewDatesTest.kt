@@ -25,13 +25,6 @@ class ViewDatesTest {
     }
 
     @Test
-    fun weeksStartOnMonday() {
-        assertEquals(day("2026-12-14"), weekStart(day("2026-12-14")))
-        assertEquals(day("2026-12-14"), weekStart(day("2026-12-16")))
-        assertEquals(day("2026-12-14"), weekStart(day("2026-12-20")))
-    }
-
-    @Test
     fun theDayAndTheWeekShowTheirDays() {
         assertEquals(range("2026-12-16", "2026-12-16"), visibleRange(CalendarView.Day, day("2026-12-16")))
         assertEquals(range("2026-12-14", "2026-12-20"), visibleRange(CalendarView.Week, day("2026-12-16")))

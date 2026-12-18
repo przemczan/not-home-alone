@@ -76,7 +76,6 @@ import com.nothomealone.tasks.TaskCommentsRoute
 import com.nothomealone.tasks.data.DueGroup
 import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskList
-import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.data.TaskView
 import com.nothomealone.tasks.data.waitingCount
 import com.nothomealone.tasks.data.waitingForApproval
@@ -385,7 +384,7 @@ private fun TaskListBody(
             task = task,
             today = today,
             members = uiState.members,
-            mayTick = if (task.status == TaskStatus.Open) uiState.viewer.mayMarkDone(task) else uiState.viewer.mayUndoDone(task),
+            mayTick = uiState.viewer.mayTick(task, uiState.marking),
             onTick = { done -> actions.onTick(task, done) },
             onOpen = { actions.onOpen(task) },
             tall = uiState.tallRows,

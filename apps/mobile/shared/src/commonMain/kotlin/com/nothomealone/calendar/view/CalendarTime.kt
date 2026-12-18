@@ -19,20 +19,11 @@ import kotlin.time.Instant
  * the screens' own, in the app's language.
  */
 
-/** The zone the device's clock is in. */
-fun deviceTimeZone(): TimeZone = TimeZone.currentSystemDefault()
-
 /** The wall clock in [zone] at [instant]. */
 fun wallClockIn(
     instant: Instant,
     zone: TimeZone,
 ): LocalDateTime = instant.toLocalDateTime(zone)
-
-/** The day it is in [zone] at [instant]. */
-fun dayIn(
-    instant: Instant,
-    zone: TimeZone,
-): LocalDate = wallClockIn(instant, zone).date
 
 /**
  * The moment the wall clock in [zone] shows [clock]. A time the clock skips, as it springs forward, lands just

@@ -26,11 +26,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.isNotFound
 import com.nothomealone.members.Member
 import com.nothomealone.notes.data.NoteVersion
 import com.nothomealone.notes.data.NoteVersionKind
 import com.nothomealone.notes.data.NoteVersionSummary
-import com.nothomealone.notes.data.isNoteNotFound
 import com.nothomealone.notes.ui.NotesSectionTitle
 import com.nothomealone.notes.ui.notesFailureText
 import com.nothomealone.resources.Res
@@ -130,8 +130,8 @@ internal class NoteHistoryActions(
 /**
  * The history as drawn from [uiState]: the top bar with back, "History" and the note's title, then the
  * Versions, newest first, each with who saved it and when, the newest marked Current. A tap opens the
- * version in a sheet, loaded through [version]. A note the member may not open (not found) is
- * [NotAvailableScreen], as on the note screen.
+ * version in a sheet, loaded through [version]. A note the member may not open (not found), also one loaded
+ * before and deleted or made private since, is [NotAvailableScreen], as on the note screen.
  */
 @Composable
 internal fun NoteHistoryScreenContent(
@@ -144,8 +144,7 @@ internal fun NoteHistoryScreenContent(
     modifier: Modifier = Modifier,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
-    val noteState = uiState.note
-    if (noteState is LoadState.Error && isNoteNotFound(noteState.cause)) {
+    if (uiState.note.isNotFound()) {
         NotAvailableScreen(title = stringResource(Res.string.notes_list_title), onBack = actions.onBack, modifier = modifier)
         return
     }

@@ -2,8 +2,8 @@ package com.nothomealone.tasks.ui.sheet
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.isNotFound
 import com.nothomealone.data.cache.mapContent
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
@@ -11,7 +11,6 @@ import com.nothomealone.tasks.data.DeleteScope
 import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskViewer
 import com.nothomealone.tasks.data.TasksRepository
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -60,12 +59,15 @@ class TaskViewModel(
     private val deletedChannel = Channel<Unit>(Channel.CONFLATED)
     private val task: Flow<LoadState<Task>> = repository.task(taskId)
 
-    /** The sheet closes: the task was deleted here, or it is gone. */
+    /**
+     * The sheet closes, once: the task was deleted here, or it is gone, not found as it loads, or as it loads again
+     * over what was loaded. Deleting it here makes it not found too, which closes it as deleted, not gone.
+     */
     val closed: Flow<TaskClosed> =
         merge(
             deletedChannel.receiveAsFlow().map { TaskClosed.Deleted },
-            task.filter { (it as? LoadState.Error)?.cause.isNotFound() }.take(1).map { TaskClosed.Gone },
-        )
+            task.filter { it.isNotFound() && pending.value != TaskAction.Delete }.map { TaskClosed.Gone },
+        ).take(1)
 
     val uiState: StateFlow<TaskUiState> =
         combine(
@@ -152,6 +154,3 @@ data class TaskUiState(
 
 private fun Task.withTicks(ticks: Map<String, Boolean>): Task =
     if (ticks.isEmpty()) this else copy(checklist = checklist.map { step -> ticks[step.id]?.let { step.copy(ticked = it) } ?: step })
-
-/** Whether the server said the task isn't there, or isn't the member's to see. */
-internal fun Exception?.isNotFound(): Boolean = (this as? ApiProblemException)?.problem?.status == HttpStatusCode.NotFound.value

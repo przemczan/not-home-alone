@@ -57,3 +57,18 @@ sealed interface RepeatEnd {
 /** docs/tasks/decisions/0010-recurring-as-built.md: the limits of a repeat rule and its end. */
 const val REPEAT_INTERVAL_MAX = 99
 const val REPEAT_TIMES_MAX = 999
+
+/**
+ * Keeps a repeat on its first date when that moves, as an event's must be (the iCal feed needs it): a weekly
+ * repeat swaps the old date's weekday for the new one's, a monthly one takes the new day.
+ */
+fun Repeat.withFirstDate(
+    before: LocalDate,
+    after: LocalDate,
+): Repeat =
+    when {
+        after == before -> this
+        this is Repeat.Weekly -> copy(weekdays = weekdays - before.dayOfWeek + after.dayOfWeek)
+        this is Repeat.Monthly -> copy(dayOfMonth = after.day)
+        else -> this
+    }

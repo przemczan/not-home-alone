@@ -75,6 +75,12 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
      * tab, as for a page the module has no screen of its own for.
      */
     fun routeForLink(link: AppLink): Any? = null
+
+    /**
+     * Where [link], a path under [webPath] whose page moved to another path, leads now, as the web redirects it,
+     * such as Tasks' old `/tasks/points` to `/rewards/points`; null, the default, for a page still here.
+     */
+    fun movedTo(link: AppLink): String? = null
 }
 
 /** Where a module's destination sits (docs/mobile-app/decisions/0013): a tab of its own, or a row of More. */

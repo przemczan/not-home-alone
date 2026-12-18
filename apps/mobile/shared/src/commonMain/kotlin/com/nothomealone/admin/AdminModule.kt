@@ -105,10 +105,13 @@ object AdminScreens {
             AdminWebPaths.UPDATES to screenAt(UpdatesRoute),
         )
 
+    /**
+     * A switch adds or drops a module from Modules and from every member's Permissions. `permissions-changed`
+     * reaches only the member whose permissions changed, never the admin on their page, so it loads nothing here.
+     */
     val invalidations: Map<String, Set<String>> =
         mapOf(
-            LiveProtocol.MODULE_SWITCHED to setOf(AdminQueries.MODULES),
-            LiveProtocol.PERMISSIONS_CHANGED to setOf(AdminQueries.PERMISSIONS),
+            LiveProtocol.MODULE_SWITCHED to setOf(AdminQueries.MODULES, AdminQueries.PERMISSIONS),
         )
 
     fun NavGraphBuilder.graph(navigator: ShellNavigator) {

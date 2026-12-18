@@ -4,7 +4,6 @@ import com.nothomealone.tasks.task
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Instant
 
 class TaskGroupsTest {
     // A Wednesday: its week ends on Sunday 2026-12-20.
@@ -53,15 +52,5 @@ class TaskGroupsTest {
         assertEquals(DueGroup.Later, dueGroupOf(LocalDate(2026, 12, 21), sunday))
         assertEquals(DueGroup.ThisWeek, dueGroupOf(LocalDate(2026, 12, 27), LocalDate(2026, 12, 21)))
         assertEquals(DueGroup.Later, dueGroupOf(LocalDate(2026, 12, 28), LocalDate(2026, 12, 21)))
-    }
-
-    @Test
-    fun todayIsTheFamilysDay() {
-        val lateEvening = Instant.parse("2026-12-16T23:30:00Z")
-
-        // Warsaw is an hour ahead, so its family is already on Thursday.
-        assertEquals(LocalDate(2026, 12, 17), todayIn("Europe/Warsaw", lateEvening))
-        assertEquals(LocalDate(2026, 12, 16), todayIn("UTC", lateEvening))
-        assertEquals(LocalDate(2026, 12, 16), todayIn("America/New_York", Instant.parse("2026-12-17T03:00:00Z")))
     }
 }

@@ -17,6 +17,8 @@ import com.nothomealone.links.screenAt
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.notifications.NotificationsRoute
 import com.nothomealone.notifications.NotificationsScreen
+import com.nothomealone.settings.SignInMethodsRoute
+import com.nothomealone.settings.signinmethods.ui.SignInMethodsWebPaths
 import com.nothomealone.states.SwitchedOffScreen
 import com.nothomealone.today.TodayRoute
 import com.nothomealone.today.TodayScreen
@@ -190,9 +192,12 @@ internal class ShellNavigation(
     }
 }
 
-/** The web paths the shell opens on screens of no module: Notifications and the admin screens. */
+/** The web paths the shell opens on screens of no module: Notifications, Sign-in methods and the admin screens. */
 internal val shellLinkScreens: Map<String, PlatformScreen> =
-    mapOf("/notifications" to screenAt(NotificationsRoute)) + AdminScreens.linkScreens
+    mapOf(
+        "/notifications" to screenAt(NotificationsRoute),
+        SignInMethodsWebPaths.SIGN_IN_METHODS to screenAt(SignInMethodsRoute),
+    ) + AdminScreens.linkScreens
 
 /** Design 11.13 for the module of [moduleKey], which a link led into while it is switched off. */
 @Serializable

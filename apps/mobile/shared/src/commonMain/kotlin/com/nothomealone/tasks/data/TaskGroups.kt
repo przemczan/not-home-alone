@@ -1,14 +1,7 @@
 package com.nothomealone.tasks.data
 
-import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.IllegalTimeZoneException
+import com.nothomealone.time.weekEnd
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 /** The groups the open tasks are shown in by their due date, in this order (design 9.1). */
 enum class DueGroup {
@@ -27,25 +20,6 @@ data class TaskGroup<T>(
     val tasks: List<T>,
 )
 
-/**
- * Today in the family's [timeZone], an IANA name, or the device's when it is null or unknown: a task's due date
- * is the family's wall clock (docs/tasks/spec.md), so a member away from home still sees the family's today.
- */
-fun todayIn(
-    timeZone: String?,
-    now: Instant,
-): LocalDate = now.toLocalDateTime(familyTimeZoneOf(timeZone)).date
-
-/** The family's [timeZone], an IANA name, or the device's when it is null or unknown. */
-fun familyTimeZoneOf(timeZone: String?): TimeZone =
-    timeZone?.let {
-        try {
-            TimeZone.of(it)
-        } catch (unknown: IllegalTimeZoneException) {
-            null
-        }
-    } ?: TimeZone.currentSystemDefault()
-
 /** Which group a due date falls in on [today]: a day before it is overdue, whatever its time. */
 fun dueGroupOf(
     dueDate: LocalDate?,
@@ -55,7 +29,7 @@ fun dueGroupOf(
         dueDate == null -> DueGroup.NoDueDate
         dueDate < today -> DueGroup.Overdue
         dueDate == today -> DueGroup.Today
-        dueDate <= endOfWeek(today) -> DueGroup.ThisWeek
+        dueDate <= weekEnd(today) -> DueGroup.ThisWeek
         else -> DueGroup.Later
     }
 
@@ -63,9 +37,6 @@ fun dueGroupOf(
     task: Task,
     today: LocalDate,
 ): DueGroup = dueGroupOf(task.dueDate, today)
-
-/** The Sunday of [day]'s week, which starts on Monday. */
-private fun endOfWeek(day: LocalDate): LocalDate = day.plus(DatePeriod(days = DayOfWeek.SUNDAY.isoDayNumber - day.dayOfWeek.isoDayNumber))
 
 /**
  * The tasks in their groups, each keeping the order the server listed them in; a group with no task is left out,

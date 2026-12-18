@@ -68,6 +68,18 @@ class QueryCache(
         value: T,
     ) = entryFor(key).put(value)
 
+    /**
+     * Keeps what [more] makes as [key]'s content, after any load in progress, without counting as a load: for the
+     * next page of a paged list ([PagedQuery]), so an invalidation meanwhile still loads it again. [more] answers
+     * null to leave the content as it is; nothing changes while nothing is loaded.
+     */
+    suspend fun <T : Any> extend(
+        key: String,
+        more: () -> T?,
+    ) {
+        entries.value[key]?.extend(more)
+    }
+
     /** Invalidates [prefix] and every key under it. */
     fun invalidate(prefix: String) {
         entries.value.forEach { (key, entry) -> if (key == prefix || key.startsWith("$prefix/")) entry.bump() }
@@ -113,6 +125,13 @@ class QueryCache(
             mutex.withLock {
                 state.value = LoadState.Content(value, clock.now())
                 loaded.value = version.value
+            }
+
+        // When it was loaded and whether its last refresh failed stay: only a load makes the content fresh.
+        suspend fun extend(more: () -> Any?) =
+            mutex.withLock {
+                val current = state.value as? LoadState.Content ?: return@withLock
+                state.value = current.copy(data = more() ?: return@withLock)
             }
 
         suspend fun load(

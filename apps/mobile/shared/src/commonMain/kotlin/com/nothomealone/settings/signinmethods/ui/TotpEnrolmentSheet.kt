@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.composeunstyled.Text
+import com.nothomealone.platform.SecureWindow
 import com.nothomealone.platform.sensitivePlainTextClipEntry
 import com.nothomealone.platform.systemConfirmsCopy
 import com.nothomealone.resources.Res
@@ -138,6 +139,8 @@ internal fun TotpEnrolmentSheet(
             }
         },
     ) {
+        // The setup key and its QR code are the app's secret, kept out of screenshots as the recovery codes are.
+        SecureWindow()
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space5, vertical = NhaSpacing.space2),
             verticalArrangement = Arrangement.spacedBy(NhaSpacing.space4),

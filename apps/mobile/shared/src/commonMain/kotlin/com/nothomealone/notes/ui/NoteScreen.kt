@@ -26,11 +26,11 @@ import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.composeunstyled.Text
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.isNotFound
 import com.nothomealone.notes.NoteHistoryRoute
 import com.nothomealone.notes.NoteRoute
 import com.nothomealone.notes.data.Note
 import com.nothomealone.notes.data.NoteDetails
-import com.nothomealone.notes.data.isNoteNotFound
 import com.nothomealone.notes.data.plainPreview
 import com.nothomealone.notes.ui.checklist.ChecklistNotices
 import com.nothomealone.notes.ui.editor.ConflictBusy
@@ -78,8 +78,8 @@ import org.koin.core.parameter.parametersOf
 /**
  * One note, open (design 8.3 and 8.4): [NoteScreenContent] wired to [viewModel], its body the note edited in
  * place ([NoteBody]) and its status "Saving…" then "Saved". Back, from the system or the top bar, saves what
- * waits first ([NoteEditing.mayLeave]); a save refused as saved since opens [SaveConflictSheet] (8.6). It goes
- * back once the member deleted the note here.
+ * waits first ([NoteViewModel.mayLeave]), and so does History before it opens; a save refused as saved since
+ * opens [SaveConflictSheet] (8.6). It goes back once the member deleted the note here.
  */
 @Composable
 fun NoteScreen(
@@ -96,7 +96,7 @@ fun NoteScreen(
     NotesNotices(changes = viewModel.changes, snackbar = snackbar)
     ChecklistNotices(checklist = viewModel.checklist, snackbar = snackbar)
     LaunchedEffect(viewModel) { viewModel.deleted.collect { navigator.back() } }
-    val leave: () -> Unit = { scope.launch { if (viewModel.editing.mayLeave()) navigator.back() } }
+    val leave: () -> Unit = { scope.launch { if (viewModel.mayLeave()) navigator.back() } }
     NavigationEventHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = editingState.hasChanges,
@@ -115,7 +115,9 @@ fun NoteScreen(
         onBack = leave,
         onRefresh = viewModel::refresh,
         onDelete = viewModel::onDelete,
-        onHistory = { navigator.push(NoteHistoryRoute(it.id)) },
+        onHistory = { details ->
+            scope.launch { if (viewModel.editing.mayOpenHistory()) navigator.push(NoteHistoryRoute(details.id)) }
+        },
         onAddChecklist = if (canEdit && noChecklist) viewModel.checklist::startAdding else null,
         status = { NoteSaveStatus(editingState) },
         body = { note ->
@@ -153,7 +155,8 @@ fun NoteScreen(
 /**
  * The note as drawn from [uiState]: the top bar with back, [status], whether it is shared or private, and
  * More, which opens its actions (8.7) as a card's long-press does; under it [body]. A note that went while
- * open says why, with All notes back; one the member may not open (not found) is [NotAvailableScreen].
+ * open says why, with All notes back; one the member may not open (not found), also one loaded before and
+ * deleted or made private since, is [NotAvailableScreen].
  */
 @Composable
 internal fun NoteScreenContent(
@@ -173,7 +176,7 @@ internal fun NoteScreenContent(
 ) {
     val state = uiState.note
     val gone = uiState.gone
-    if (gone == null && state is LoadState.Error && isNoteNotFound(state.cause)) {
+    if (gone == null && state.isNotFound()) {
         NotAvailableScreen(title = stringResource(Res.string.notes_list_title), onBack = onBack, modifier = modifier)
         return
     }

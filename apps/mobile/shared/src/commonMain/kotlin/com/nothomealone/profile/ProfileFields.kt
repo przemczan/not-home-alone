@@ -376,23 +376,19 @@ internal fun PendingEmailLine(
     }
 }
 
-/** What stays on the web: managing children, for Parents, and deleting the account. */
+/** Managing children, for Parents, which pushes Members; and deleting the account, which stays on the web. */
 @Composable
 internal fun WebLinksCard(
     isParent: Boolean,
     onOpenManageChildren: () -> Unit,
     onOpenDeleteAccount: () -> Unit,
 ) {
-    val subtle = NhaTheme.colors.subtleForeground
-    val opensWeb: @Composable () -> Unit = {
-        Icon(icon = Res.drawable.ic_external_link, contentDescription = null, size = NhaSpacing.space5, tint = subtle)
-    }
     Card(modifier = Modifier.fillMaxWidth()) {
         if (isParent) {
             ListRow(
                 title = stringResource(Res.string.accounts_profile_mobile_manage_children),
                 supportingText = stringResource(Res.string.accounts_profile_mobile_manage_children_supporting),
-                trailing = opensWeb,
+                trailing = { ListRowChevron() },
                 onClick = onOpenManageChildren,
             )
             RowDivider()
@@ -400,7 +396,14 @@ internal fun WebLinksCard(
         ListRow(
             title = stringResource(Res.string.accounts_profile_delete_account_title),
             supportingText = stringResource(Res.string.accounts_profile_mobile_delete_account_supporting),
-            trailing = opensWeb,
+            trailing = {
+                Icon(
+                    icon = Res.drawable.ic_external_link,
+                    contentDescription = null,
+                    size = NhaSpacing.space5,
+                    tint = NhaTheme.colors.subtleForeground,
+                )
+            },
             onClick = onOpenDeleteAccount,
         )
     }

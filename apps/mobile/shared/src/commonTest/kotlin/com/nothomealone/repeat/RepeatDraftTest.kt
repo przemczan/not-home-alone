@@ -37,15 +37,16 @@ class RepeatDraftTest {
     }
 
     @Test
-    fun itMovesWithItsFirstDate() {
-        val mondayAndThursday = noRepeat.withUnit(RepeatUnit.Week, thursday17).toggleWeekday(MONDAY)
+    fun aRuleMovesWithItsFirstDate() {
         // From Thursday 17 to Friday 18 December 2026.
-        assertEquals(setOf(MONDAY, FRIDAY), mondayAndThursday.withFirstDate(thursday17, LocalDate(2026, 12, 18)).weekdays)
+        assertEquals(setOf(MONDAY, FRIDAY), (weekly.withFirstDate(thursday17, LocalDate(2026, 12, 18)) as Repeat.Weekly).weekdays)
         // Onto a weekday already chosen.
-        assertEquals(setOf(MONDAY), mondayAndThursday.withFirstDate(thursday17, LocalDate(2026, 12, 21)).weekdays)
-        val monthly = noRepeat.withUnit(RepeatUnit.Month, thursday17)
-        assertEquals("20", monthly.withFirstDate(thursday17, LocalDate(2026, 12, 20)).dayOfMonth)
-        assertSame(monthly, monthly.withFirstDate(thursday17, null))
+        assertEquals(setOf(MONDAY), (weekly.withFirstDate(thursday17, LocalDate(2026, 12, 21)) as Repeat.Weekly).weekdays)
+        val monthly = Repeat.Monthly(interval = 1, dayOfMonth = 17, ends = RepeatEnd.Never)
+        assertEquals(monthly.copy(dayOfMonth = 20), monthly.withFirstDate(thursday17, LocalDate(2026, 12, 20)))
+        assertSame(monthly, monthly.withFirstDate(thursday17, thursday17))
+        val yearly = Repeat.Yearly(interval = 1, ends = RepeatEnd.Never)
+        assertSame(yearly, yearly.withFirstDate(thursday17, LocalDate(2026, 12, 20)))
     }
 
     @Test

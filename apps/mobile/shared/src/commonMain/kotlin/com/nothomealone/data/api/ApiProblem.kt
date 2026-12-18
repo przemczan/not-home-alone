@@ -29,6 +29,9 @@ class ApiProblemException(
     val headers: Headers,
 ) : Exception("${problem.status} ${problem.type}: ${problem.title}")
 
+/** Whether this is the server's 404: what was asked for is gone, or never was the viewer's to see. */
+fun Exception?.isNotFound(): Boolean = (this as? ApiProblemException)?.problem?.status == HttpStatusCode.NotFound.value
+
 val ProblemJson: ContentType = ContentType("application", "problem+json")
 
 /** The problem types the app acts on wherever they come from (packages/contracts/src/problem.ts). */
@@ -38,6 +41,9 @@ object ProblemTypes {
 
     /** A write the server marks `recentSignIn` needs the member to confirm it's them first (design 13.6). */
     const val RECENT_SIGN_IN_REQUIRED = "/problems/recent-sign-in-required"
+
+    /** A password, or a second step, wasn't accepted; Confirm it's you answers a wrong password so, signed in still. */
+    const val SIGN_IN_FAILED = "/problems/sign-in-failed"
 }
 
 /**

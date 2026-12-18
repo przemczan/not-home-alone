@@ -14,6 +14,7 @@ import com.nothomealone.tasks.data.TaskView
 import com.nothomealone.tasks.data.TaskViewer
 import com.nothomealone.tasks.data.TasksRepository
 import com.nothomealone.tasks.data.groupByDue
+import com.nothomealone.time.todayIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -30,7 +31,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
-import com.nothomealone.calendar.ui.todayIn as todayTicking
 
 /**
  * Today in the family's [zone], as the zone is now, again at each of the family's midnights: the tasks are due on
@@ -40,7 +40,7 @@ import com.nothomealone.calendar.ui.todayIn as todayTicking
 fun familyToday(
     zone: Flow<TimeZone>,
     clock: Clock,
-): Flow<LocalDate> = zone.distinctUntilChanged().flatMapLatest { todayTicking(it, clock) }
+): Flow<LocalDate> = zone.distinctUntilChanged().flatMapLatest { todayIn(it, clock) }
 
 /**
  * The Tasks screen (design 9.1): the view picked, its tasks, today in the family's zone, the members the rows
@@ -88,9 +88,9 @@ class TasksViewModel(
             shownTasks,
             combine(familyZone, familyToday(familyZone, clock).map<LocalDate, LocalDate?> { it }.onStart { emit(null) }, ::Pair),
             membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty().associateBy(Member::id) },
-            viewerState,
+            combine(viewerState, actions.marking, ::Pair),
             combine(loadingMore, waitingOnly, actions.deciding, ::Triple),
-        ) { (picked, tasks), (zone, today), members, current, (more, waiting, deciding) ->
+        ) { (picked, tasks), (zone, today), members, (current, marking), (more, waiting, deciding) ->
             TasksUiState(
                 view = picked,
                 tasks = tasks,
@@ -100,6 +100,7 @@ class TasksViewModel(
                 viewer = current,
                 loadMore = more,
                 waitingOnly = waiting,
+                marking = marking,
                 deciding = deciding,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TasksUiState())
@@ -154,6 +155,8 @@ data class TasksUiState(
     val loadMore: LoadMore = LoadMore.Idle,
     /** Whether a Parent picked "Waiting for approval" on All; it holds only where [filtersWaiting]. */
     val waitingOnly: Boolean = false,
+    /** The tasks being marked done or opened again, whose ticks wait. */
+    val marking: Set<String> = emptySet(),
     /** The tasks being approved or sent back, whose buttons wait. */
     val deciding: Set<String> = emptySet(),
 ) {

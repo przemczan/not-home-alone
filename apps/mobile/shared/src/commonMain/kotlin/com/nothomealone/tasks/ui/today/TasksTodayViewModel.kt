@@ -74,13 +74,14 @@ class TasksTodayViewModel(
                     actions.justDone,
                     today,
                     membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty().associateBy(Member::id) },
-                    viewerState,
-                ) { due, justDone, day, members, current ->
+                    combine(viewerState, actions.marking, ::Pair),
+                ) { due, justDone, day, members, (current, marking) ->
                     TasksTodayUiState(
                         tasks = due.mapContent { it.map { task -> justDone[task.id] ?: task } },
                         today = day,
                         members = members,
                         viewer = current,
+                        marking = marking,
                     )
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TasksTodayUiState())
@@ -99,4 +100,6 @@ data class TasksTodayUiState(
     val today: LocalDate? = null,
     val members: Map<String, Member> = emptyMap(),
     val viewer: TaskViewer = TaskViewer.None,
+    /** The tasks being marked done or opened again, whose ticks wait. */
+    val marking: Set<String> = emptySet(),
 )

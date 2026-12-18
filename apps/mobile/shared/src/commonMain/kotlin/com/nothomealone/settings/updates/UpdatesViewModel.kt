@@ -57,6 +57,8 @@ class UpdatesViewModel(
         combine(repository.overview, local) { overview, local ->
             val run = (overview as? LoadState.Content)?.data?.run
             val follow = local.follow
+            // The overview from before a run followed here ended still shows it running until it loads again.
+            val running = run?.takeIf { it.state == UpdateRunState.Running && it.requestId != finishedRequestId }
             UpdatesUiState(
                 // The server restarting fails the overview's loads too; the run's own card says so instead.
                 overview =
@@ -76,8 +78,8 @@ class UpdatesViewModel(
                         local.result != null -> UpdateCard.Result(local.result)
                         follow is UpdateRunFollowState.Following -> (follow.run ?: run)?.let { UpdateCard.Progress(it, follow.serverAway) }
                         follow == UpdateRunFollowState.Lost -> UpdateCard.Lost
-                        follow is UpdateRunFollowState.Failed -> UpdateCard.FollowFailed(follow.problem)
-                        run?.state == UpdateRunState.Running -> UpdateCard.Progress(run, serverAway = false)
+                        follow is UpdateRunFollowState.Failed -> UpdateCard.FollowFailed(follow.cause)
+                        running != null -> UpdateCard.Progress(running, serverAway = false)
                         else -> null
                     },
             )
@@ -248,9 +250,9 @@ sealed interface UpdateCard {
     /** The server hasn't answered for 10 minutes: "Try again" follows anew. */
     data object Lost : UpdateCard
 
-    /** The server refused to say how the run goes: "Try again" follows anew. */
+    /** The server refused to say how the run goes, or answered what the app can't read: "Try again" follows anew. */
     data class FollowFailed(
-        val problem: ApiProblemException,
+        val cause: Exception,
     ) : UpdateCard
 }
 

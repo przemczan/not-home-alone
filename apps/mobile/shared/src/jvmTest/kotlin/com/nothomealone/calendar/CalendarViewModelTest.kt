@@ -9,6 +9,7 @@ import com.nothomealone.auth.SignedInMember
 import com.nothomealone.calendar.ui.CalendarUiState
 import com.nothomealone.calendar.ui.CalendarViewModel
 import com.nothomealone.calendar.view.CalendarView
+import com.nothomealone.calendar.view.FamilyTimeChoice
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.platform.DevicePreferences
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +48,7 @@ class CalendarViewModelTest {
             directory.resolve("device_preferences.preferences_pb").toOkioPath()
         }
     private val preferences = DevicePreferences(store)
+    private val familyTime = FamilyTimeChoice()
     private val repository = FakeCalendarRepository(CalendarStates.items)
 
     @BeforeTest
@@ -73,6 +75,7 @@ class CalendarViewModelTest {
         session = MutableStateFlow(session),
         permissions = flowOf(CalendarFixture.editor),
         preferences = preferences,
+        familyTime = familyTime,
         clock = CalendarFixture.clock,
         deviceZone = deviceZone,
     )
@@ -172,6 +175,32 @@ class CalendarViewModelTest {
 
         assertEquals(WARSAW, viewModel.awaitState { it.zone.familyTime }.zone.shown)
         assertEquals(WARSAW.id, repository.ranges.last().timeZone)
+        // Kept while the app runs: the calendar a link or Today's card opens shows family time too.
+        assertEquals(WARSAW, viewModel(signedIn, deviceZone = LONDON).awaitState { it.zone.differs }.zone.shown)
+    }
+
+    @Test
+    fun twoQuickTicksBothCount() {
+        val viewModel = viewModel()
+        viewModel.awaitState { it.date == TODAY }
+
+        // The second tick comes before the first one is read back.
+        viewModel.onToggleMember("m2")
+        viewModel.onToggleMember("m3")
+
+        assertEquals(listOf("m2", "m3"), viewModel.awaitState { it.filter.picked.size == 2 }.filter.picked)
+    }
+
+    @Test
+    fun twoQuickStepsBothCount() {
+        val viewModel = viewModel()
+        viewModel.onViewChange(CalendarView.Day)
+        viewModel.awaitState { it.view == CalendarView.Day && it.date == TODAY }
+
+        viewModel.onStep(1)
+        viewModel.onStep(1)
+
+        viewModel.awaitState { it.date == LocalDate(2026, 12, 23) }
     }
 
     private companion object {

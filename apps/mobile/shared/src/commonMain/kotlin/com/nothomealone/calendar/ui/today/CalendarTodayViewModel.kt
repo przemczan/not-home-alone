@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.CalendarRepository
 import com.nothomealone.calendar.data.UpcomingBirthday
-import com.nothomealone.calendar.ui.todayIn
 import com.nothomealone.calendar.view.ViewEvent
 import com.nothomealone.calendar.view.birthdayWeekFrom
 import com.nothomealone.calendar.view.memberColoursOf
@@ -16,6 +15,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.mapContent
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
+import com.nothomealone.time.todayIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow

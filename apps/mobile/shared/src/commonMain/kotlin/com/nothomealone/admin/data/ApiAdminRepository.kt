@@ -25,8 +25,10 @@ import com.nothomealone.api.models.SwitchModule200Response
 import com.nothomealone.api.models.SwitchModuleRequest
 import com.nothomealone.api.models.UpdateOwnProfile200Response
 import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.Family
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
+import com.nothomealone.calendar.data.CalendarQueries
 import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
@@ -334,7 +336,8 @@ class ApiAdminRepository(
             val changed = signedInApi.api().changeFamilySettings(request).body()
             val saved = FamilySettings(name = changed.name, timeZone = changed.timeZone)
             queryCache.put(AdminQueries.FAMILY, saved)
-            authRepository.refreshProfile()
+            // The top bar's name and the calendar's family time follow from the answer itself.
+            authRepository.familyChanged(Family(name = saved.name, timeZone = saved.timeZone))
             saved
         }
 
@@ -356,20 +359,29 @@ class ApiAdminRepository(
             switched
         }
 
-    /** The profile the server answered, kept in place, and the members' lists loaded again. */
+    /**
+     * The profile the server answered, kept in place, and the members' lists loaded again, with the calendar, whose
+     * birthdays and events show the member's birthday, name and photo (no live event says so), as the web does.
+     */
     private suspend fun profileChanged(
         memberId: String,
         profile: MemberProfile,
     ): MemberProfile {
         queryCache.put(AdminQueries.memberProfile(memberId), profile)
         membersChanged()
+        queryCache.invalidate(CalendarQueries.ROOT)
         return profile
     }
 
-    /** A change that may show in the member's profile too, such as their state. */
-    private fun memberChanged(memberId: String) {
+    /**
+     * A change to what the member's page shows from the family's list, and may show in their profile too, such as
+     * their state. The list loads again before the write answers, so the page never shows the old state once the
+     * write is done, and a second tap meanwhile makes the opposite change rather than the same one again.
+     */
+    private suspend fun memberChanged(memberId: String) {
         queryCache.invalidate(AdminQueries.memberProfile(memberId))
-        membersChanged()
+        queryCache.invalidate(MembersQueries.MEMBERS)
+        queryCache.refresh(AdminQueries.MEMBERS)
     }
 
     private fun membersChanged() {

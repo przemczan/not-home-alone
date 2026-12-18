@@ -1,8 +1,11 @@
 package com.nothomealone.admin.data
 
 import com.nothomealone.admin.AdminWebPaths
+import com.nothomealone.auth.Family
 import com.nothomealone.auth.MemberRole
+import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.signedInSessionJson
+import com.nothomealone.calendar.data.CalendarQueries
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.FieldChange
@@ -523,6 +526,46 @@ class ApiAdminRepositoryTest {
         }
 
     @Test
+    fun makingAnAdminOrDisablingAnswersOnceTheMembersShowIt() =
+        runTest {
+            val repository = repository()
+            answer("GET /api/v1/members", """{"members":[${memberJson()}]}""")
+            answer("PUT /api/v1/members/m2/admin", memberJson(isAdmin = true))
+            answer("PUT /api/v1/members/m2/disabled", memberJson(isAdmin = true, state = "disabled"))
+            // The member's page shows the family's list meanwhile.
+            backgroundScope.launch { repository.members.collect {} }
+            assertEquals(listOf(tomek()), repository.members.loaded())
+
+            answer("GET /api/v1/members", """{"members":[${memberJson(isAdmin = true)}]}""")
+            repository.setMemberAdmin("m2", isAdmin = true)
+
+            // Loaded again before the write answered, so a second tap meanwhile makes the opposite change.
+            assertEquals(listOf("PUT /api/v1/members/m2/admin", "GET /api/v1/members"), seen().takeLast(2))
+            assertEquals(listOf(tomek(isAdmin = true)), repository.members.loaded())
+
+            answer("GET /api/v1/members", """{"members":[${memberJson(isAdmin = true, state = "disabled")}]}""")
+            repository.setMemberDisabled("m2", disabled = true)
+
+            assertEquals(listOf("PUT /api/v1/members/m2/disabled", "GET /api/v1/members"), seen().takeLast(2))
+            assertEquals(listOf(tomek(isAdmin = true, state = MemberState.Disabled)), repository.members.loaded())
+        }
+
+    @Test
+    fun aChangedProfileLoadsTheCalendarsBirthdaysAgain() =
+        runTest {
+            val repository = repository()
+            answer("PATCH /api/v1/members/m2/profile", profileJson(birthday = """{"day":4,"month":6}"""))
+            val birthdays = loadsOf("${CalendarQueries.BIRTHDAYS}/2026-12-01/2027-12-01")
+            val occurrences = loadsOf("${CalendarQueries.OCCURRENCES}/2026-12-01/2027-01-01/Europe/Warsaw/all")
+
+            repository.changeMemberProfile("m2", MemberProfileChange(birthday = FieldChange(Birthday(day = 4, month = 6))))
+
+            runCurrent()
+            assertEquals(2, birthdays.value)
+            assertEquals(2, occurrences.value)
+        }
+
+    @Test
     fun loadsAndChangesTheFamilysSettings() =
         runTest {
             val repository = repository()
@@ -535,10 +578,25 @@ class ApiAdminRepositoryTest {
             assertEquals(RecentSignInResult.Done(FamilySettings(null, "Europe/London")), result)
             assertBody("""{"name":"","timeZone":"Europe/London"}""", "PUT /api/v1/settings/family")
             assertEquals(FamilySettings(null, "Europe/London"), repository.familySettings.loaded())
-            // The session is read again, so the family's name follows in Today's top bar.
-            assertEquals(listOf("GET /api/v1/settings/family", "PUT /api/v1/settings/family", "GET /api/v1/session"), seen())
+            // The answer is the signed-in family from now on, so Today's top bar follows without reading the session.
+            assertEquals(Family(name = null, timeZone = "Europe/London"), signedInFamily())
+            assertEquals(listOf("GET /api/v1/settings/family", "PUT /api/v1/settings/family"), seen())
             assertEquals(listOf(AdminWebPaths.FAMILY), webPaths)
         }
+
+    @Test
+    fun theSavedFamilyNameIsKeptAcrossARestart() =
+        runTest {
+            val repository = repository()
+            answer("PUT /api/v1/settings/family", """{"name":"Kowalscy","timeZone":"Europe/Warsaw"}""")
+
+            repository.changeFamilySettings(FamilySettings(name = "Kowalscy", timeZone = "Europe/Warsaw"))
+            fixture.auth.restore()
+
+            assertEquals(Family(name = "Kowalscy", timeZone = "Europe/Warsaw"), signedInFamily())
+        }
+
+    private fun signedInFamily(): Family = assertIs<SessionState.SignedIn>(fixture.auth.session.value).family
 
     @Test
     fun switchingAModuleLoadsTheEnabledModulesAtOnce() =

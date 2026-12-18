@@ -49,9 +49,9 @@ import kotlin.time.Clock
 /** What the event form opens for (design 10.7). */
 sealed interface EventFormRequest {
     /**
-     * A new event: from New event, with no [start], or from a day tapped on the Month view or an empty hour on
-     * the Week and Day views, which [start] holds on the family's wall clock. A [category] given starts it in
-     * that category, as "Add birthday" starts a Birthday, all day and every year.
+     * A new event: from New event, with no [start] while today is picked, or with [start] on the family's wall
+     * clock, from New event on a day picked on the calendar or an empty hour tapped on the Week and Day views. A
+     * [category] given starts it in that category, as "Add birthday" starts a Birthday, all day and every year.
      */
     data class New(
         val start: NewEventStart? = null,

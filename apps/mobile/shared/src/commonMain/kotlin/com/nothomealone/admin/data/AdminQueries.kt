@@ -3,7 +3,7 @@ package com.nothomealone.admin.data
 /**
  * The QueryCache keys of the admin screens, in memory only, under [ROOT]. Members and invitations have no live
  * event, so their screens load them again on pull to refresh and on return (docs/mobile-app/spec.md › What the
- * admin screens rely on); `module-switched` loads [MODULES] again and `permissions-changed` [PERMISSIONS].
+ * admin screens rely on); `module-switched` loads [MODULES] and [PERMISSIONS] again.
  */
 object AdminQueries {
     const val ROOT = "admin"
@@ -21,8 +21,8 @@ object AdminQueries {
     const val MEMBER = "$ROOT/member"
 
     /**
-     * Every member's permissions, each under [memberPermissions]: a live event names no member, so
-     * `permissions-changed` loads them all again, apart from the member's other keys.
+     * Every member's permissions, each under [memberPermissions], apart from the member's other keys: a module
+     * switched on or off adds it to or drops it from every member's list, so `module-switched` loads them all again.
      */
     const val PERMISSIONS = "$ROOT/permissions"
 

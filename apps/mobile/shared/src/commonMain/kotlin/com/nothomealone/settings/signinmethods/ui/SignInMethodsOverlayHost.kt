@@ -1,7 +1,6 @@
 package com.nothomealone.settings.signinmethods.ui
 
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -143,13 +142,15 @@ private fun <T : SignInMethodsOverlay> OverlaySheet(
 /**
  * A field's text as the ViewModel holds it in [value]: each edit goes to [onEdit], and a change the
  * ViewModel makes itself, such as clearing a wrong code, shows in the field without coming back as an edit.
+ * The ViewModel keeps the text, so the field isn't saved with the activity's state, where a password typed
+ * in it, such as an admin's one-time password, would be written too.
  */
 @Composable
 internal fun rememberHeldTextFieldState(
     value: String,
     onEdit: (String) -> Unit,
 ): TextFieldState {
-    val state = rememberTextFieldState(value)
+    val state = remember { TextFieldState(value) }
     val held by rememberUpdatedState(value)
     val currentOnEdit by rememberUpdatedState(onEdit)
     LaunchedEffect(value) {

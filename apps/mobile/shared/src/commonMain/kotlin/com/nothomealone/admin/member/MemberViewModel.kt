@@ -298,17 +298,17 @@ class MemberViewModel(
         onPermissionPicked(moduleKey, row.roleDefault)
     }
 
-    /** "Save permissions": every change at once. */
+    /** "Save permissions": every change still counting at once; once saved, every pick goes, as on the web. */
     fun onSavePermissions() {
-        val state = local.value
-        if (state.savingPermissions || state.permissionDraft.isEmpty()) return
-        val changes = state.permissionDraft
+        val changes = uiState.value.permissionChanges
+        if (local.value.savingPermissions || changes.isEmpty()) return
         local.update { it.copy(savingPermissions = true) }
         viewModelScope.launch {
             try {
                 when (repository.setMemberPermissions(memberId, changes)) {
                     is RecentSignInResult.Done -> {
-                        local.update { it.copy(permissionDraft = it.permissionDraft - changes.keys) }
+                        // Picks wait while saving, so what is left counts no more, such as a module switched off.
+                        local.update { it.copy(permissionDraft = emptyMap()) }
                         noticeChannel.send(MemberNotice.PermissionsSaved)
                     }
 

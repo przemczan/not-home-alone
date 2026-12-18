@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,7 +53,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Change your password (design 13.5), or "Set a password" for a member with none: one field, focused, that
  * autofill offers to save as a new password, with the web's hint, and under it why the last one was
- * refused. The typed password stays here, and the sheet with it, while it is saved.
+ * refused. The typed password stays here, and the sheet with it, while it is saved; it is kept out of the
+ * activity's saved state and cleared once the sheet is off screen.
  */
 @Composable
 internal fun PasswordSheet(
@@ -63,10 +64,13 @@ internal fun PasswordSheet(
     onDismissed: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val password = rememberTextFieldState()
+    val password = remember { TextFieldState() }
     BottomSheet(
         state = state,
-        onDismiss = onDismissed,
+        onDismiss = {
+            password.clearText()
+            onDismissed()
+        },
         title = stringResource(if (sheet.setting) SET_TITLE else CHANGE_TITLE),
         dismissable = !sheet.saving,
         modifier = Modifier.testTag("password-sheet"),

@@ -38,8 +38,8 @@ enum class NoteGone { NoLongerShared, Deleted }
  * who save it, the note's actions in [changes], its title and text as the member edits them in [editing], and
  * its [checklist]. A `note-hidden` for a note the member doesn't own, or a `note-deleted`, makes it
  * [NoteGone], which the screen shows in place of the note; a `note-saved` goes to [editing], which reloads
- * the note only while nothing waits to be saved. The checklist's changes are sent on [appScope], so one still
- * on its way when the member leaves the note is not lost.
+ * the note only while nothing waits to be saved, and the note loads again each time it opens. The checklist's
+ * changes are sent on [appScope], so one still on its way when the member leaves the note is not lost.
  */
 class NoteViewModel(
     val noteId: String,
@@ -84,10 +84,21 @@ class NoteViewModel(
 
     init {
         viewModelScope.launch { liveEvents.events.collect(::onLiveEvent) }
+        // A note opened before may have been saved or restored elsewhere since: `note-saved` leaves the note's
+        // own key to the open note's [editing], so nothing loaded it again meanwhile. It loads again now, as the
+        // web's note page does when it opens, the copy kept showing until it has.
+        viewModelScope.launch { repository.refreshNote(noteId) }
     }
 
     /** "Try again" on the note. */
     suspend fun refresh() = repository.refreshNote(noteId)
+
+    /**
+     * Back from the note, from the system, the top bar or "Back to notes": whether the screen may go. A note
+     * gone while open goes at once, as its changes have nowhere to be saved; otherwise what waits is saved
+     * first ([NoteEditing.mayLeave]).
+     */
+    suspend fun mayLeave(): Boolean = gone.value != null || editing.mayLeave()
 
     /** The delete dialog's "Delete the note", from the open note. */
     fun onDelete(note: Note) = changes.delete(note) { deletedChannel.send(Unit) }

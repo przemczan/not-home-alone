@@ -12,10 +12,10 @@ import com.nothomealone.api.models.RecolourNoteRequest
 import com.nothomealone.api.models.SaveNoteRequest
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
+import com.nothomealone.data.api.isNotFound
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.modules.ModuleKeys
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -31,7 +31,7 @@ interface NotesRepository {
     /** The member's own folders with their counts, in the server's order. */
     val folders: Flow<LoadState<List<NoteFolder>>>
 
-    /** One note; a private note of another member's, or a deleted one, fails as not found ([isNoteNotFound]). */
+    /** One note; a private note of another member's, or a deleted one, fails as not found ([isNotFound]). */
     fun note(noteId: String): Flow<LoadState<Note>>
 
     suspend fun refreshNotes(place: NotesPlace)
@@ -150,7 +150,7 @@ interface NotesRepository {
 
     suspend fun refreshVersions(noteId: String)
 
-    /** One version, whole; one dropped from the history since fails as not found ([isNoteNotFound]). */
+    /** One version, whole; one dropped from the history since fails as not found ([isNotFound]). */
     fun version(
         noteId: String,
         versionId: String,
@@ -199,9 +199,6 @@ object NotesQueries {
         versionId: String,
     ): String = "${versions(noteId)}/$versionId"
 }
-
-/** Whether a note's load failed as the server's not found: deleted, private to another member, or never there. */
-fun isNoteNotFound(cause: Exception): Boolean = (cause as? ApiProblemException)?.problem?.status == HttpStatusCode.NotFound.value
 
 /** Whether a save was refused because someone saved the note since its edit started (decisions/0003). */
 fun isNoteSavedSince(cause: Throwable): Boolean = (cause as? ApiProblemException)?.problem?.type == NOTE_SAVED_SINCE_PROBLEM
@@ -439,7 +436,7 @@ class ApiNotesRepository(
                 api().restoreNoteVersion(noteId, versionId).body().toNote()
             } catch (cause: ApiProblemException) {
                 // A version dropped since: the history no longer lists it.
-                if (isNoteNotFound(cause)) queryCache.invalidate(NotesQueries.versions(noteId))
+                if (cause.isNotFound()) queryCache.invalidate(NotesQueries.versions(noteId))
                 throw cause
             }
         queryCache.invalidate(NotesQueries.checklist(noteId))

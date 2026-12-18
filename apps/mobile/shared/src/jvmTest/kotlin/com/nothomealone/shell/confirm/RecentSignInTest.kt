@@ -64,8 +64,10 @@ class RecentSignInTest {
     private suspend fun TestScope.recentSignIn(
         methods: String? = PASSWORD_AND_PASSKEY,
         confirmAnswer: HttpStatusCode? = null,
-        /** The sign-in methods answer once this completes. */
-        methodsAnswered: CompletableDeferred<Unit> = CompletableDeferred(Unit),
+        /** The sign-in methods answer once this returns. */
+        methodsAnswered: suspend () -> Unit = {},
+        /** Confirm it's you answers once this returns. */
+        confirmAnswered: suspend () -> Unit = {},
     ): RecentSignIn {
         fixture = SignedInFixture(backgroundScope, directory)
         fixture.handler = { request ->
@@ -83,7 +85,7 @@ class RecentSignInTest {
                 }
 
                 "GET /api/v1/account/sign-in-methods" -> {
-                    methodsAnswered.await()
+                    methodsAnswered()
                     if (methods == null) {
                         respond(
                             problem("/problems/internal", HttpStatusCode.InternalServerError),
@@ -96,9 +98,14 @@ class RecentSignInTest {
                 }
 
                 "POST /api/v1/session/confirm" -> {
+                    confirmAnswered()
                     when {
                         confirmAnswer == HttpStatusCode.TooManyRequests -> {
                             respond(problem("/problems/rate-limited", confirmAnswer), confirmAnswer, problemJsonHeaders)
+                        }
+
+                        confirmAnswer == HttpStatusCode.ServiceUnavailable -> {
+                            respond(problem("/problems/busy", confirmAnswer), confirmAnswer, problemJsonHeaders)
                         }
 
                         fixture.requests
@@ -227,6 +234,20 @@ class RecentSignInTest {
         }
 
     @Test
+    fun aBusyServerSaysSo() =
+        runTest {
+            val recentSignIn = recentSignIn(confirmAnswer = HttpStatusCode.ServiceUnavailable)
+
+            val result = async { recentSignIn.run("/admin/members") { write() } }
+            recentSignIn.prompt.first { it != null }
+            recentSignIn.confirm(PASSWORD)
+
+            assertEquals(ConfirmError.Busy, recentSignIn.prompt.value?.error)
+            recentSignIn.cancel()
+            assertEquals(RecentSignInResult.Cancelled, result.await())
+        }
+
+    @Test
     fun writesWaitingTogetherShareOnePrompt() =
         runTest {
             val recentSignIn = recentSignIn()
@@ -248,7 +269,7 @@ class RecentSignInTest {
     fun theFirstWriteGoneBeforeThePromptShowsDropsTheOthers() =
         runTest {
             val held = CompletableDeferred<Unit>()
-            val recentSignIn = recentSignIn(methodsAnswered = held)
+            val recentSignIn = recentSignIn(methodsAnswered = { held.await() })
 
             val first = async { recentSignIn.run("/admin/members") { write() } }
             val second = async { recentSignIn.run("/admin/members") { write() } }
@@ -272,6 +293,57 @@ class RecentSignInTest {
             assertEquals(RecentSignInResult.Cancelled, result.await())
             assertNull(recentSignIn.prompt.value)
             assertEquals(1, writes.value)
+        }
+
+    @Test
+    fun cancellingWhileThePasswordIsCheckedDropsTheWrite() =
+        runTest {
+            val reached = CompletableDeferred<Unit>()
+            val held = CompletableDeferred<Unit>()
+            val recentSignIn =
+                recentSignIn(
+                    confirmAnswered = {
+                        reached.complete(Unit)
+                        held.await()
+                    },
+                )
+
+            val result = async { recentSignIn.run("/admin/members") { write() } }
+            recentSignIn.prompt.first { it != null }
+            val confirming = async { recentSignIn.confirm(PASSWORD) }
+            reached.await()
+            recentSignIn.cancel()
+            assertEquals(RecentSignInResult.Cancelled, result.await())
+
+            // The server accepts the password after all: the dropped write isn't made again.
+            held.complete(Unit)
+            confirming.await()
+            assertNull(recentSignIn.prompt.value)
+            assertEquals(1, writes.value)
+            assertEquals(1, seen().count { it == "POST /api/v1/members" })
+        }
+
+    @Test
+    fun theSheetClosingAfterAnAnswerLeavesTheNextWrite() =
+        runTest {
+            var held = CompletableDeferred(Unit)
+            val recentSignIn = recentSignIn(methodsAnswered = { held.await() })
+
+            val first = async { recentSignIn.run("/admin/members") { write() } }
+            recentSignIn.prompt.first { it != null }
+            recentSignIn.continueOnWeb()
+            assertEquals(RecentSignInResult.HandedOff, first.await())
+
+            held = CompletableDeferred()
+            val second = async { recentSignIn.run("/admin/members") { write() } }
+            writes.first { it == 2 }
+            // The answered sheet is off screen only now, while the next prompt is still on its way.
+            recentSignIn.cancel()
+            held.complete(Unit)
+            recentSignIn.prompt.first { it != null }
+            recentSignIn.confirm(PASSWORD)
+
+            assertEquals(RecentSignInResult.Done("made"), second.await())
         }
 
     @Test

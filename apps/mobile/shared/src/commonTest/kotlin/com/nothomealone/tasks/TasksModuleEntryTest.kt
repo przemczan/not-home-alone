@@ -1,9 +1,15 @@
 package com.nothomealone.tasks
 
 import com.nothomealone.links.AppLink
+import com.nothomealone.links.LinkRouter
+import com.nothomealone.links.LinkTarget
 import com.nothomealone.live.LiveProtocol
+import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.data.TasksQueries
+import com.nothomealone.tasks.rewards.PointsHistoryRoute
+import com.nothomealone.tasks.rewards.RewardsModuleEntry
+import com.nothomealone.tasks.rewards.RewardsRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -66,6 +72,22 @@ class TasksModuleEntryTest {
     fun anyOtherTasksPageOpensTheList() {
         assertNull(route("/tasks"))
         assertNull(route("/tasks/t1/comments"))
+        // The web's new task page: New task opens the form from the list.
+        assertNull(route("/tasks/new"))
+    }
+
+    @Test
+    fun theOldPointsAndRewardsPagesLeadToRewardsAsOnTheWeb() {
+        val router = LinkRouter(listOf(entry(), RewardsModuleEntry()))
+        val on = setOf(ModuleKeys.TASKS, ModuleKeys.REWARDS)
+
+        assertEquals("/rewards/points", entry().movedTo(link("/tasks/points")))
+        assertEquals("/rewards", entry().movedTo(link("/tasks/rewards")))
+        assertNull(entry().movedTo(link("/tasks/t1")))
+        assertEquals(LinkTarget.Screen(PointsHistoryRoute(), ModuleKeys.REWARDS), router.route("/tasks/points", on))
+        assertEquals(LinkTarget.Screen(RewardsRoute, ModuleKeys.REWARDS), router.route("/tasks/rewards", on))
+        // Rewards switched off says so, whatever Tasks is.
+        assertEquals(LinkTarget.SwitchedOff(ModuleKeys.REWARDS), router.route("/tasks/points", setOf(ModuleKeys.TASKS)))
     }
 
     @Test
@@ -87,5 +109,7 @@ class TasksModuleEntryTest {
             assertEquals(3, entry(repository).unreadCount.first())
         }
 
-    private fun route(path: String): Any? = entry().routeForLink(assertNotNull(AppLink.parse(path)))
+    private fun route(path: String): Any? = entry().routeForLink(link(path))
+
+    private fun link(path: String): AppLink = assertNotNull(AppLink.parse(path))
 }

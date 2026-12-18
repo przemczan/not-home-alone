@@ -3,7 +3,9 @@ package com.nothomealone.notes.ui
 import com.nothomealone.notes.FakeNotesRepository
 import com.nothomealone.notes.FakeNotesRepository.Companion.MADE_NOTE_ID
 import com.nothomealone.notes.ui.checklist.DraftChecklist
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -134,6 +136,36 @@ class NewNoteDraftTest {
             assertFalse(draft.mayLeave())
             assertTrue(draft.state.value.failed)
             assertTrue(draft.mayLeave())
+        }
+
+    @Test
+    fun backAfterAFailedAutosaveMakesTheNote() =
+        runTest {
+            repository.failure = IllegalStateException("offline")
+            val draft = draft()
+            draft.change("Shopping", "")
+            settle()
+            assertTrue(draft.state.value.failed)
+            repository.failure = null
+
+            assertTrue(draft.mayLeave())
+            assertEquals(listOf("createNote Shopping||"), repository.calls)
+        }
+
+    @Test
+    fun backWhileAnotherBackStillMakesTheNoteIsLeftOut() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            repository.createGate = gate
+            val draft = draft()
+            draft.change("Shopping", "")
+            val first = async { draft.mayLeave() }
+            runCurrent()
+
+            assertFalse(draft.mayLeave())
+            gate.complete(Unit)
+            assertTrue(first.await())
+            assertEquals(listOf("createNote Shopping||"), repository.calls)
         }
 
     @Test

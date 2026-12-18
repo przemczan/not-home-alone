@@ -12,7 +12,7 @@ import com.nothomealone.tasks.data.TaskFormException
 import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.data.TaskViewer
 import com.nothomealone.tasks.data.TasksRepository
-import com.nothomealone.tasks.data.familyTimeZoneOf
+import com.nothomealone.time.familyTimeZoneOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow

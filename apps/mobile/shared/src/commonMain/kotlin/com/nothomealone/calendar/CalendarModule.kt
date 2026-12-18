@@ -2,7 +2,6 @@ package com.nothomealone.calendar
 
 import androidx.navigation.NavGraphBuilder
 import com.nothomealone.auth.AuthRepository
-import com.nothomealone.auth.SessionState
 import com.nothomealone.calendar.data.ApiCalendarRepository
 import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.CalendarQueries
@@ -18,8 +17,8 @@ import com.nothomealone.calendar.ui.reminders.CalendarNotificationSettings
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsViewModel
 import com.nothomealone.calendar.ui.today.CalendarTodayCard
 import com.nothomealone.calendar.ui.today.CalendarTodayViewModel
+import com.nothomealone.calendar.view.FamilyTimeChoice
 import com.nothomealone.calendar.view.ViewTarget
-import com.nothomealone.calendar.view.deviceTimeZone
 import com.nothomealone.links.AppLink
 import com.nothomealone.live.LiveProtocol
 import com.nothomealone.modules.EnabledModules
@@ -33,6 +32,8 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_name
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.time.deviceTimeZone
+import com.nothomealone.time.familyTimeZoneNow
 import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.flow.Flow
 import org.koin.compose.viewmodel.koinViewModel
@@ -109,7 +110,11 @@ val calendarModule: Module =
     module {
         single { CalendarModuleEntry } bind ModuleEntry::class
         single<CalendarRepository> { ApiCalendarRepository(get(), get()) }
-        viewModel { CalendarViewModel(get(), get(), get<AuthRepository>().session, calendarPermissions(), get(), get(), deviceTimeZone()) }
+        // "Show family time", kept for every calendar screen while the app runs.
+        single { FamilyTimeChoice() }
+        viewModel {
+            CalendarViewModel(get(), get(), get<AuthRepository>().session, calendarPermissions(), get(), get(), get(), deviceTimeZone())
+        }
         viewModel { CalendarTodayViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone()) }
         viewModelOf(::CalendarReminderSettingsViewModel)
         viewModel { UpcomingBirthdaysViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone()) }
@@ -119,11 +124,8 @@ val calendarModule: Module =
         // Its comments, by the same id and occurrence key.
         viewModel { params -> EventCommentsViewModel(params[0], params[1], get(), get(), calendarPermissions()) }
         // The form, by its request; a new event starts in the family's zone, the phone's while the family has none.
-        viewModel { params -> EventFormViewModel(params.get(), get(), get(), calendarPermissions(), familyZone(), get()) }
+        viewModel { params -> EventFormViewModel(params.get(), get(), get(), calendarPermissions(), familyTimeZoneNow().id, get()) }
     }
 
 private fun Scope.calendarPermissions(): Flow<CalendarPermissions> =
     calendarPermissionsOf(get<AuthRepository>().session, get<EnabledModules>().permissionOf(ModuleKeys.CALENDAR))
-
-private fun Scope.familyZone(): String =
-    (get<AuthRepository>().session.value as? SessionState.SignedIn)?.family?.timeZone ?: deviceTimeZone().id

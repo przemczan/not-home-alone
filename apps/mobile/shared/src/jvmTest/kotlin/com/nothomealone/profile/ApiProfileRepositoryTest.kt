@@ -2,6 +2,7 @@ package com.nothomealone.profile
 
 import app.cash.turbine.test
 import com.nothomealone.auth.MemberRole
+import com.nothomealone.calendar.data.CalendarQueries
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
@@ -11,7 +12,13 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import java.nio.file.Files
@@ -23,6 +30,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ApiProfileRepositoryTest {
     private val directory = Files.createTempDirectory("api-profile-repository-test")
 
@@ -48,6 +56,7 @@ class ApiProfileRepositoryTest {
     private suspend fun TestScope.repository(
         fixture: SignedInFixture,
         profile: () -> String = { profileJson() },
+        queryCache: QueryCache = QueryCache(),
     ): ApiProfileRepository {
         fixture.handler = { request ->
             when ("${request.method.value} ${request.url.encodedPath}") {
@@ -95,7 +104,7 @@ class ApiProfileRepositoryTest {
         }
         fixture.signIn()
         return ApiProfileRepository(
-            queryCache = QueryCache(),
+            queryCache = queryCache,
             signedInApi = SignedInApi(fixture.client, fixture.auth.session),
             httpClient = fixture.client,
             tusClient = TusClient(fixture.client, serverOrigin = { fixture.server.origin }),
@@ -108,6 +117,17 @@ class ApiProfileRepositoryTest {
         expected: String,
         actual: String,
     ) = assertEquals(Json.parseToJsonElement(expected), Json.parseToJsonElement(actual))
+
+    /** How many times [key] loaded while watched: its first load, then each reload. */
+    private fun TestScope.loadsOf(
+        queryCache: QueryCache,
+        key: String,
+    ): StateFlow<Int> {
+        val loads = MutableStateFlow(0)
+        backgroundScope.launch { queryCache.observe(key) { loads.update { it + 1 } }.collect {} }
+        runCurrent()
+        return loads
+    }
 
     @Test
     fun loadingCombinesTheProfileWithTheFamilysZone() =
@@ -186,6 +206,23 @@ class ApiProfileRepositoryTest {
 
             assertJson("""{"timeZone":"Europe/Paris"}""", fixture.requests.single { it.method == "PATCH" }.body)
             assertEquals(1, fixture.requests.count { it.method == "GET" && it.path == "/api/v1/session" })
+        }
+
+    @Test
+    fun aNewBirthdayLoadsTheCalendarsBirthdaysAndEventsAgain() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val queryCache = QueryCache()
+            val repository = repository(fixture, queryCache = queryCache)
+            // Today's card and the calendar show them meanwhile.
+            val birthdays = loadsOf(queryCache, "${CalendarQueries.BIRTHDAYS}/2026-12-21/2026-12-27")
+            val occurrences = loadsOf(queryCache, "${CalendarQueries.OCCURRENCES}/2026-11-30/2027-01-03/Europe/Warsaw/all")
+
+            repository.change(ProfileChange.BirthdayChange(Birthday(day = 22, month = 12)))
+            runCurrent()
+
+            assertEquals(2, birthdays.value)
+            assertEquals(2, occurrences.value)
         }
 
     @Test

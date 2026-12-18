@@ -17,6 +17,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.nothomealone.data.api.ApiProblem
+import com.nothomealone.data.api.ApiProblemException
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.di.AppScope
 import com.nothomealone.live.LiveEvent
 import com.nothomealone.live.LiveEventStream
@@ -32,6 +35,7 @@ import com.nothomealone.notes.ui.NotesListActions
 import com.nothomealone.notes.ui.NotesPlaceContent
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.waitFor
+import io.ktor.http.Headers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -263,6 +267,30 @@ class NotesScreenTest {
 
             waitFor(hasTestTag("note-gone"))
             onNode(hasText("This note is no longer shared."), useUnmergedTree = true).assertExists()
+            onNode(hasTestTag("note-more")).assertDoesNotExist()
+        }
+
+    @Test
+    fun aNoteLoadedBeforeThatNoLongerLoadsIsNotAvailableRatherThanItsOldCopy() =
+        runComposeUiTest {
+            val notFound = ApiProblemException(ApiProblem(type = "/problems/not-found", title = "Not found", status = 404), Headers.Empty)
+            val deletedSince = LoadState.Content(NotesStates.note(), NotesStates.LOADED_AT, staleError = notFound)
+            setContent {
+                NotesHost(repository) { host ->
+                    NoteScreenContent(
+                        uiState = NotesStates.noteState().copy(note = deletedSince),
+                        changes = host.changes,
+                        guard = host.guard,
+                        snackbar = host.snackbar,
+                        noteLink = { "" },
+                        onBack = {},
+                        onRefresh = {},
+                        onDelete = {},
+                    )
+                }
+            }
+
+            waitFor(hasText("Not available"))
             onNode(hasTestTag("note-more")).assertDoesNotExist()
         }
 

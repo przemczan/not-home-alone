@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class RewardsRulesTest {
     @Test
@@ -45,6 +46,20 @@ class RewardsRulesTest {
         assertEquals(20, pointsWaitingFor(OTHER, tasks))
         assertEquals(0, pointsWaitingFor(null, tasks))
         assertEquals(0, pointsWaitingFor(ME, emptyList()))
+    }
+
+    @Test
+    fun aParentAnswersTheOtherMembersWaitingPurchasesOnly() {
+        val olas = purchase("olas", memberId = OTHER)
+        val purchases =
+            listOf(
+                olas,
+                // The Parent's own, still listed as waiting, and one already given.
+                purchase("own", memberId = ME),
+                purchase("given", memberId = OTHER, status = PurchaseStatus.Given),
+            )
+
+        assertEquals(listOf(olas), purchasesToAnswer(ME, purchases))
     }
 
     @Test
@@ -103,4 +118,10 @@ class RewardsRulesTest {
         points: Int,
         pointsMemberId: String,
     ) = task(id = id, points = points, status = TaskStatus.WaitingForApproval).copy(pointsMemberId = pointsMemberId)
+
+    private fun purchase(
+        id: String,
+        memberId: String,
+        status: PurchaseStatus = PurchaseStatus.Waiting,
+    ) = Purchase(id, "r1", "Pick Friday's film", 30, memberId, status, Instant.parse("2026-12-12T10:00:00Z"), null, null)
 }

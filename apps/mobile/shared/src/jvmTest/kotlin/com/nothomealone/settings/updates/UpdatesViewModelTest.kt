@@ -310,6 +310,24 @@ class UpdatesViewModelTest {
         }
 
     @Test
+    fun doneBeforeTheOverviewLoadsAgainShowsNoProgressOfTheRunThatEnded() =
+        runTest {
+            val repository = FakeUpdatesRepository(UpdatesStates.newer.copy(run = UpdatesStates.running(UpdateRunStep.Restarting)))
+            repository.runAnswers += { UpdatesStates.succeeded }
+            val (model) = model(repository)
+            runCurrent()
+            assertEquals(UpdateCard.Result(UpdatesStates.succeeded), model.card)
+
+            // The overview hasn't loaded again yet, so it still shows the run going.
+            model.done()
+
+            assertNull(model.card)
+            val polls = repository.polls
+            advanceTimeBy(1.minutes)
+            assertEquals(polls, repository.polls)
+        }
+
+    @Test
     fun leavingTheScreenStopsFollowingAndComingBackFollowsAnew() =
         runTest {
             val repository = FakeUpdatesRepository()

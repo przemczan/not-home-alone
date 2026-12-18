@@ -532,7 +532,7 @@
   <string name="accounts_profile_mobile_keep_editing">Keep editing</string>
   <string name="accounts_profile_mobile_language_for_notifications">%1$s · also for notifications</string>
   <string name="accounts_profile_mobile_manage_children">Manage children</string>
-  <string name="accounts_profile_mobile_manage_children_supporting">Your children's profiles are managed on the web.</string>
+  <string name="accounts_profile_mobile_manage_children_supporting">Your children's profiles, permissions and sign-in.</string>
   <string name="accounts_profile_mobile_open_on_web">Open on the web</string>
   <string name="accounts_profile_mobile_photo_unreadable">This photo couldn't be opened. Choose another.</string>
   <string name="accounts_profile_mobile_rotate">Rotate</string>

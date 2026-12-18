@@ -1,11 +1,13 @@
 package com.nothomealone.settings.updates
 
 import com.nothomealone.data.api.ApiProblemException
+import io.ktor.util.network.UnresolvedAddressException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -35,9 +37,12 @@ sealed interface UpdateRunFollowState {
     /** The server went away and didn't come back within [UpdateRunFollower.RESTART_LIMIT]; following again tries anew. */
     data object Lost : UpdateRunFollowState
 
-    /** The server refused to answer, other than restarting; following again tries anew. */
+    /**
+     * The server refused to answer other than restarting, or answered what the app can't read, such as after a
+     * sign-out; following again tries anew.
+     */
     data class Failed(
-        val problem: ApiProblemException,
+        val cause: Exception,
     ) : UpdateRunFollowState
 }
 
@@ -87,7 +92,7 @@ class UpdateRunFollower(
                     emit(UpdateRunFollowState.Following(last, serverAway = false))
                 } else {
                     if (!isRestarting(failure)) {
-                        emit(UpdateRunFollowState.Failed(failure as ApiProblemException))
+                        emit(UpdateRunFollowState.Failed(failure as Exception))
                         return@flow
                     }
                     val since = awaySince ?: timeSource.markNow().also { awaySince = it }
@@ -108,8 +113,15 @@ class UpdateRunFollower(
         /** How long the server may stay away while a run restarts it before following gives up. */
         val RESTART_LIMIT: Duration = 10.minutes
 
-        /** The server restarting: no answer at all, or the proxy in front of it answering for it. */
+        /**
+         * The server restarting: no answer at all (a lost connection, as an upload's pause tells it), or the proxy in
+         * front of it answering for it. Anything else, such as an answer the app can't read, isn't the restart.
+         */
         private fun isRestarting(failure: Throwable): Boolean =
-            failure !is ApiProblemException || failure.problem.status == 502 || failure.problem.status == 503
+            when (failure) {
+                is IOException, is UnresolvedAddressException -> true
+                is ApiProblemException -> failure.problem.status == 502 || failure.problem.status == 503
+                else -> false
+            }
     }
 }

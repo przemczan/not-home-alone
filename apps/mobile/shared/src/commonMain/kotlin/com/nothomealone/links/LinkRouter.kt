@@ -48,7 +48,8 @@ fun screenAt(route: Any): PlatformScreen = { segmentsAfter -> route.takeIf { seg
  * Turns a web path of the app, such as a notification's link, into where the app opens it: a module's
  * screen when the module is in the app ([ModuleEntry.webPath] and [ModuleEntry.routeForLink]), the 11.13
  * screen when that module is switched off, and the web, in a Custom Tab, for everything else: admin pages
- * and modules the app only has a placeholder for.
+ * and modules the app only has a placeholder for. A page a module moved ([ModuleEntry.movedTo]) opens where it
+ * moved to.
  */
 class LinkRouter(
     modules: List<ModuleEntry>,
@@ -71,6 +72,7 @@ class LinkRouter(
                 return LinkTarget.Screen(it, moduleKey = null)
             }
         val module = modules.firstOrNull { parsed.isUnder(it.webPath) } ?: return LinkTarget.Web(link)
+        module.movedTo(parsed)?.let { return route(it, enabledKeys) }
         return when {
             enabledKeys != null && module.key !in enabledKeys -> LinkTarget.SwitchedOff(module.key)
             module is Placeholder -> LinkTarget.Web(link)

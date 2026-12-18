@@ -11,7 +11,6 @@ import com.nothomealone.calendar.view.CalendarViewFixtures.profileBirthday
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Instant
 
 class TodayEventsTest {
     private val colours = memberColoursOf(listOf(member("ann", "red"), member("bob", "orange")))
@@ -56,27 +55,5 @@ class TodayEventsTest {
 
         assertEquals(emptyList(), todayEventsOf(listOf(lateNight), today, WARSAW, colours))
         assertEquals(1, todayEventsOf(listOf(lateNight), today, NEW_YORK, colours).size)
-    }
-
-    @Test
-    fun theCardRollsOverAtTheNextMidnightInTheZone() {
-        assertEquals(
-            Instant.parse("2026-10-19T22:00:00Z"),
-            nextRollOver(Instant.parse("2026-10-19T21:59:00Z"), WARSAW),
-        )
-        // At midnight itself, today has just begun: the next roll-over is a day on.
-        assertEquals(
-            Instant.parse("2026-10-20T22:00:00Z"),
-            nextRollOver(Instant.parse("2026-10-19T22:00:00Z"), WARSAW),
-        )
-    }
-
-    @Test
-    fun theNightTheClocksGoBackIsTwentyFiveHoursLong() {
-        // Warsaw leaves summer time on 25 October 2026: its midnights are 22:00Z before and 23:00Z after.
-        assertEquals(
-            Instant.parse("2026-10-25T23:00:00Z"),
-            nextRollOver(Instant.parse("2026-10-24T22:00:00Z"), WARSAW),
-        )
     }
 }

@@ -67,10 +67,26 @@ class DevicePreferences(
 
     suspend fun setCalendarDate(date: String) = set(CALENDAR_DATE, date)
 
-    /** The members ticked in the calendar's filter, by id; none ticked shows everyone. */
-    val calendarMembers: Flow<List<String>> = read(CALENDAR_MEMBERS).map { it?.split(LIST_SEPARATOR)?.filter(String::isNotEmpty).orEmpty() }
+    /**
+     * Moves the calendar's picked day in one write: [move] gets the view and the day as kept, the day null while
+     * none is, so quick steps each start from the last one's day.
+     */
+    suspend fun moveCalendarDate(move: (view: String?, date: String?) -> String) {
+        dataStore.edit { preferences -> preferences[CALENDAR_DATE] = move(preferences[CALENDAR_VIEW], preferences[CALENDAR_DATE]) }
+    }
 
-    suspend fun setCalendarMembers(memberIds: List<String>) = set(CALENDAR_MEMBERS, memberIds.joinToString(LIST_SEPARATOR).ifEmpty { null })
+    /** The members ticked in the calendar's filter, by id; none ticked shows everyone. */
+    val calendarMembers: Flow<List<String>> = read(CALENDAR_MEMBERS).map(::memberIdsOf)
+
+    /** Changes the members ticked in one write: [change] gets those kept, so quick ticks each see the last one's. */
+    suspend fun changeCalendarMembers(change: (List<String>) -> List<String>) {
+        dataStore.edit { preferences ->
+            val memberIds = change(memberIdsOf(preferences[CALENDAR_MEMBERS])).joinToString(LIST_SEPARATOR)
+            if (memberIds.isEmpty()) preferences.remove(CALENDAR_MEMBERS) else preferences[CALENDAR_MEMBERS] = memberIds
+        }
+    }
+
+    private fun memberIdsOf(kept: String?): List<String> = kept?.split(LIST_SEPARATOR)?.filter(String::isNotEmpty).orEmpty()
 
     /** "Only events I take part in". */
     val calendarTakingPart: Flow<Boolean> = read(CALENDAR_TAKING_PART).map { it == ON }

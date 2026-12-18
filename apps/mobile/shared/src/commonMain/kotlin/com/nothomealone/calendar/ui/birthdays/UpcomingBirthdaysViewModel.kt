@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.CalendarRepository
-import com.nothomealone.calendar.ui.todayIn
 import com.nothomealone.calendar.view.BirthdayMonth
 import com.nothomealone.calendar.view.birthdayYearFrom
 import com.nothomealone.calendar.view.birthdaysByMonth
@@ -12,6 +11,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.mapContent
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
+import com.nothomealone.time.todayIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted

@@ -8,6 +8,7 @@ import com.nothomealone.notes.data.Note
 import io.ktor.http.Headers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -167,6 +168,72 @@ class NoteEditingTest {
             assertFalse(editing.mayLeave())
             assertTrue(editing.state.value.needsContent)
             assertTrue(editing.mayLeave())
+        }
+
+    @Test
+    fun backAfterAFailedAutosaveSavesAgain() =
+        runTest {
+            repository.saveFailure = IllegalStateException("offline")
+            val editing = editing()
+            editing.change(note, note.title, "mine")
+            settle()
+            assertTrue(editing.state.value.saveFailed)
+            repository.saveFailure = null
+
+            assertTrue(editing.mayLeave())
+            assertEquals(2, saves.size)
+            assertNull(editing.state.value.draft)
+        }
+
+    @Test
+    fun backStaysOnceWhenTheSaveFailsAgainThenTriesOnceMoreAndLeaves() =
+        runTest {
+            repository.saveFailure = IllegalStateException("offline")
+            val editing = editing()
+            editing.change(note, note.title, "mine")
+            settle()
+
+            assertFalse(editing.mayLeave())
+            assertTrue(editing.state.value.saveFailed)
+            assertTrue(editing.mayLeave())
+            assertEquals(3, saves.size)
+        }
+
+    @Test
+    fun backWhileAnotherBackStillSavesIsLeftOut() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            repository.saveGate = gate
+            val editing = editing()
+            editing.change(note, note.title, "mine")
+            val first = async { editing.mayLeave() }
+            runCurrent()
+
+            assertFalse(editing.mayLeave())
+            gate.complete(Unit)
+            assertTrue(first.await())
+            assertEquals(1, saves.size)
+        }
+
+    @Test
+    fun historySavesWhatWaitsBeforeItOpens() =
+        runTest {
+            val editing = editing()
+            editing.change(note, note.title, "mine")
+
+            assertTrue(editing.mayOpenHistory())
+            assertEquals(listOf("saveNote n1 3 ${note.title}|mine"), saves)
+        }
+
+    @Test
+    fun historyWaitsForTheConflictsAnswer() =
+        runTest {
+            repository.saveFailure = savedSince()
+            val editing = editing()
+            editing.change(note, note.title, "mine")
+
+            assertFalse(editing.mayOpenHistory())
+            assertTrue(editing.state.value.conflict)
         }
 
     @Test

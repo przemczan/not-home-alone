@@ -62,7 +62,7 @@ app.
 
 ## Answered questions
 
-- Which library for Markdown parsing in the note editor works on KMP, on both flavors? The calendar grid and the note editor are our own, and the phone shows no QR code, so neither needs a library. (Research)
+- Which library for Markdown parsing in the note editor works on KMP, on both flavors? The calendar grid and the note editor are our own, and the authenticator app's QR code is the server's ready-made image, which the phone only draws, so none of them needs a library. (Research)
   **Answered:** [org.jetbrains:markdown](https://github.com/JetBrains/markdown) 0.7.18, Apache-2.0,
   with its GitHub flavour. It is pure Kotlin on every KMP target with only the Kotlin standard library
   under it, so it fits the F-Droid build (`checkFdroidClasspath` passes). It only parses: the note

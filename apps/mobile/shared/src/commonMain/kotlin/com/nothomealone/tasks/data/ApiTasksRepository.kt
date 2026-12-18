@@ -7,21 +7,26 @@ import com.nothomealone.comments.Comment
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.Page
+import com.nothomealone.data.cache.PagedQuery
 import com.nothomealone.data.cache.QueryCache
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 class ApiTasksRepository(
     private val queryCache: QueryCache,
     private val signedInApi: SignedInApi,
 ) : TasksRepository {
-    /**
-     * Completed's pages loaded so far, with where the next one starts: the cache keeps only the [TaskList], and
-     * loading Completed again, as a refresh or an invalidation does, starts again at the first page.
-     */
-    private var completed: CompletedPages? = null
-    private val completedMutex = Mutex()
+    /** Completed, a page at a time, newest done first: loading it again loads as many pages as were loaded. */
+    private val completed =
+        PagedQuery<Task, TaskList>(
+            queryCache,
+            TasksQueries.tasks(TaskView.Completed),
+            fetchPage = { cursor ->
+                val page = api().listTasks(DefaultApi.ViewListTasks.completed, cursor).body()
+                Page(page.tasks.map { it.toTask() }, page.nextCursor)
+            },
+            present = ::TaskList,
+        )
 
     // Made once, so screens collecting them again share one load.
     override val assignees: Flow<LoadState<List<TaskAssignee>>> =
@@ -37,30 +42,23 @@ class ApiTasksRepository(
         queryCache.observe(TasksQueries.REMINDER_SETTING) { api().getTaskReminderSetting().body().toReminderSetting() }
 
     override fun tasks(view: TaskView): Flow<LoadState<TaskList>> =
-        queryCache.observe(TasksQueries.tasks(view)) {
-            val page = api().listTasks(view.toApi()).body()
-            val tasks = page.tasks.map { it.toTask() }
-            if (view == TaskView.Completed) {
-                val pages = CompletedPages(tasks, page.nextCursor)
-                completed = pages
-                pages.toTaskList()
-            } else {
-                // The open views are never paged: the server answers every open task at once.
-                TaskList(tasks, hasMore = false)
+        if (view == TaskView.Completed) {
+            completed.state
+        } else {
+            // The open views are never paged: the server answers every open task at once.
+            queryCache.observe(TasksQueries.tasks(view)) {
+                TaskList(
+                    api()
+                        .listTasks(view.toApi())
+                        .body()
+                        .tasks
+                        .map { it.toTask() },
+                    hasMore = false,
+                )
             }
         }
 
-    override suspend fun loadMoreCompleted() =
-        completedMutex.withLock {
-            val current = completed ?: return@withLock
-            val cursor = current.nextCursor ?: return@withLock
-            val page = api().listTasks(DefaultApi.ViewListTasks.completed, cursor).body()
-            // Completed loaded again meanwhile, from its first page: this page belongs to the list it replaced.
-            if (completed !== current) return@withLock
-            val pages = CompletedPages(current.tasks + page.tasks.map { it.toTask() }, page.nextCursor)
-            completed = pages
-            queryCache.put(TasksQueries.tasks(TaskView.Completed), pages.toTaskList())
-        }
+    override suspend fun loadMoreCompleted() = completed.loadMore()
 
     override suspend fun refreshTasks(view: TaskView) = queryCache.refresh(TasksQueries.tasks(view))
 
@@ -179,13 +177,6 @@ class ApiTasksRepository(
     }
 
     private fun api(): DefaultApi = signedInApi.api()
-}
-
-private data class CompletedPages(
-    val tasks: List<Task>,
-    val nextCursor: String?,
-) {
-    fun toTaskList(): TaskList = TaskList(tasks, hasMore = nextCursor != null)
 }
 
 private fun TaskView.toApi(): DefaultApi.ViewListTasks = DefaultApi.ViewListTasks.entries.first { it.value == apiValue }

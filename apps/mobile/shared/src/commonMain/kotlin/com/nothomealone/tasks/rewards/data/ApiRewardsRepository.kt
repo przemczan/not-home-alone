@@ -4,21 +4,19 @@ import com.nothomealone.api.apis.DefaultApi
 import com.nothomealone.api.models.AdjustPointsRequest
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.Page
+import com.nothomealone.data.cache.PagedQuery
 import com.nothomealone.data.cache.QueryCache
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.updateAndGet
 
 class ApiRewardsRepository(
     private val queryCache: QueryCache,
     private val signedInApi: SignedInApi,
 ) : RewardsRepository {
-    /**
-     * Each member's history pages loaded so far, with where the next one starts: the cache keeps only the
-     * [PointsHistory], and loading a history again, as a refresh or an invalidation does, starts at its first page.
-     */
-    private val histories = mutableMapOf<String, HistoryPages>()
-    private val historiesMutex = Mutex()
+    /** Each member's history, a page at a time, by member: loading it again loads as many pages as were loaded. */
+    private val histories = MutableStateFlow<Map<String, PagedQuery<PointsEntry, PointsHistory>>>(emptyMap())
 
     // Made once, so screens collecting them again share one load.
     override val pointsTotals: Flow<LoadState<List<PointsTotal>>> =
@@ -32,25 +30,9 @@ class ApiRewardsRepository(
 
     override suspend fun refreshPointsTotals() = queryCache.refresh(RewardsQueries.TOTALS)
 
-    override fun pointsHistory(memberId: String): Flow<LoadState<PointsHistory>> =
-        queryCache.observe(RewardsQueries.history(memberId)) {
-            val page = api().getPointsHistory(memberId).body()
-            val pages = HistoryPages(page.propertyEntries.map { it.toPointsEntry() }, page.nextCursor)
-            historiesMutex.withLock { histories[memberId] = pages }
-            pages.toHistory()
-        }
+    override fun pointsHistory(memberId: String): Flow<LoadState<PointsHistory>> = history(memberId).state
 
-    override suspend fun loadMorePointsHistory(memberId: String) =
-        historiesMutex.withLock {
-            val current = histories[memberId] ?: return@withLock
-            val cursor = current.nextCursor ?: return@withLock
-            val page = api().getPointsHistory(memberId, cursor).body()
-            // Loaded again meanwhile, from its first page: this page belongs to the history it replaced.
-            if (histories[memberId] !== current) return@withLock
-            val pages = HistoryPages(current.entries + page.propertyEntries.map { it.toPointsEntry() }, page.nextCursor)
-            histories[memberId] = pages
-            queryCache.put(RewardsQueries.history(memberId), pages.toHistory())
-        }
+    override suspend fun loadMorePointsHistory(memberId: String) = history(memberId).loadMore()
 
     override suspend fun refreshPointsHistory(memberId: String) = queryCache.refresh(RewardsQueries.history(memberId))
 
@@ -136,12 +118,20 @@ class ApiRewardsRepository(
         queryCache.invalidate(RewardsQueries.history(memberId))
     }
 
-    private fun api(): DefaultApi = signedInApi.api()
-}
+    private fun history(memberId: String): PagedQuery<PointsEntry, PointsHistory> {
+        histories.value[memberId]?.let { return it }
+        val created =
+            PagedQuery<PointsEntry, PointsHistory>(
+                queryCache,
+                RewardsQueries.history(memberId),
+                fetchPage = { cursor ->
+                    val page = api().getPointsHistory(memberId, cursor).body()
+                    Page(page.propertyEntries.map { it.toPointsEntry() }, page.nextCursor)
+                },
+                present = ::PointsHistory,
+            )
+        return histories.updateAndGet { made -> if (memberId in made) made else made + (memberId to created) }.getValue(memberId)
+    }
 
-private data class HistoryPages(
-    val entries: List<PointsEntry>,
-    val nextCursor: String?,
-) {
-    fun toHistory(): PointsHistory = PointsHistory(entries, hasMore = nextCursor != null)
+    private fun api(): DefaultApi = signedInApi.api()
 }

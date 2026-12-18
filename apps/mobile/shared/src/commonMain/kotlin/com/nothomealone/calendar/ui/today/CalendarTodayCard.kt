@@ -22,7 +22,6 @@ import com.nothomealone.calendar.ui.CalendarLoadFailed
 import com.nothomealone.calendar.ui.components.BirthdayRow
 import com.nothomealone.calendar.ui.components.BirthdayRowStyle
 import com.nothomealone.calendar.ui.components.EventRow
-import com.nothomealone.calendar.ui.components.tappable
 import com.nothomealone.calendar.ui.openMemberProfile
 import com.nothomealone.calendar.view.ViewEvent
 import com.nothomealone.calendar.view.ViewTarget
@@ -44,6 +43,7 @@ import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.tappable
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel

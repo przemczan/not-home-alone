@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
+import com.nothomealone.data.api.isNotFound
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.repeat.repeatSummaryText
 import com.nothomealone.resources.Res

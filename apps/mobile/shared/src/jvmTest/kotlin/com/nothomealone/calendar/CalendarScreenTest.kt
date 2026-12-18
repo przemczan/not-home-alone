@@ -20,6 +20,7 @@ import com.nothomealone.calendar.ui.CalendarContent
 import com.nothomealone.calendar.ui.CalendarViewModel
 import com.nothomealone.calendar.ui.newEventStartOn
 import com.nothomealone.calendar.view.CalendarView
+import com.nothomealone.calendar.view.FamilyTimeChoice
 import com.nothomealone.calendar.view.NewEventStart
 import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.waitFor
@@ -89,7 +90,7 @@ class CalendarScreenTest {
     fun withEditAnEmptyHourStartsANewEventThere() {
         tapAnEmptyHour(CalendarFixture.editor)
 
-        assertEquals(listOf<NewEventStart?>(NewEventStart.At(LocalDateTime(2026, 12, 26, 13, 0))), newEvents)
+        assertEquals(listOf<NewEventStart?>(NewEventStart(LocalDateTime(2026, 12, 26, 13, 0))), newEvents)
     }
 
     @Test
@@ -102,7 +103,7 @@ class CalendarScreenTest {
     @Test
     fun newEventStartsOnThePickedDayAtTheNextWholeHourOrJustThenToday() {
         val start = newEventStartOn(CalendarStates.saturday, CalendarStates.today, CalendarFixture.NOW, CalendarStates.zone)
-        assertEquals(NewEventStart.At(LocalDateTime(2026, 12, 26, 13, 0)), start)
+        assertEquals(NewEventStart(LocalDateTime(2026, 12, 26, 13, 0)), start)
         assertNull(newEventStartOn(CalendarStates.today, CalendarStates.today, CalendarFixture.NOW, CalendarStates.zone))
     }
 
@@ -122,6 +123,7 @@ class CalendarScreenTest {
                     session = MutableStateFlow(SessionState.Starting),
                     permissions = flowOf(CalendarFixture.editor),
                     preferences = preferences,
+                    familyTime = FamilyTimeChoice(),
                     clock = CalendarFixture.clock,
                     deviceZone = CalendarStates.zone,
                 )

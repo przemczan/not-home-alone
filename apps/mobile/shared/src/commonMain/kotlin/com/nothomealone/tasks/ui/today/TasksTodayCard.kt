@@ -16,7 +16,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
-import com.nothomealone.calendar.ui.components.tappable
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.modules.ModuleKeys
@@ -35,6 +34,7 @@ import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.data.TaskViewer
 import com.nothomealone.tasks.ui.AssigneeMark
 import com.nothomealone.tasks.ui.TaskNotices
+import com.nothomealone.tasks.ui.mayTick
 import com.nothomealone.tasks.ui.taskRowTag
 import com.nothomealone.tasks.ui.todayCardDue
 import com.nothomealone.text.resolve
@@ -54,6 +54,7 @@ import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.tappable
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
@@ -110,7 +111,7 @@ internal fun TasksTodayCardContent(
         val today = uiState.today
         when {
             loaded is LoadState.Content && today != null -> {
-                DueTasks(loaded.data, today, uiState.members, uiState.viewer, onOpenTask, onTick, onOpenTasks)
+                DueTasks(loaded.data, today, uiState.members, uiState.viewer, uiState.marking, onOpenTask, onTick, onOpenTasks)
             }
 
             loaded is LoadState.Error -> {
@@ -136,6 +137,7 @@ private fun DueTasks(
     today: LocalDate,
     members: Map<String, Member>,
     viewer: TaskViewer,
+    marking: Set<String>,
     onOpenTask: (Task) -> Unit,
     onTick: (Task, Boolean) -> Unit,
     onOpenTasks: () -> Unit,
@@ -148,7 +150,7 @@ private fun DueTasks(
                 task = task,
                 today = today,
                 members = members,
-                viewer = viewer,
+                mayTick = viewer.mayTick(task, marking),
                 onOpen = { onOpenTask(task) },
                 onTick = { onTick(task, it) },
             )
@@ -181,7 +183,7 @@ private fun DueTaskRow(
     task: Task,
     today: LocalDate,
     members: Map<String, Member>,
-    viewer: TaskViewer,
+    mayTick: Boolean,
     onOpen: () -> Unit,
     onTick: (Boolean) -> Unit,
 ) {
@@ -198,7 +200,7 @@ private fun DueTaskRow(
             onCheckedChange = onTick,
             label = task.title,
             shape = CheckboxShape.Round,
-            enabled = if (open) viewer.mayMarkDone(task) else viewer.mayUndoDone(task),
+            enabled = mayTick,
             showLabel = false,
             modifier = Modifier.testTag("task-tick-${task.id}"),
         )

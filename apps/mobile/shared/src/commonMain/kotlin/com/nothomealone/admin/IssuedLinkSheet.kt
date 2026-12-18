@@ -29,7 +29,7 @@ import com.nothomealone.admin.data.IssuedInvitation
 import com.nothomealone.admin.data.IssuedLink
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.platform.TextSharer
-import com.nothomealone.platform.plainTextClipEntry
+import com.nothomealone.platform.sensitivePlainTextClipEntry
 import com.nothomealone.platform.systemConfirmsCopy
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_members_invitations_emailing_failed_authentication_failed
@@ -205,7 +205,7 @@ private fun IssuedLinkBody(
                 onClick = {
                     scope.launch {
                         try {
-                            clipboard.setClipEntry(plainTextClipEntry(url))
+                            clipboard.setClipEntry(sensitivePlainTextClipEntry(url))
                             // Android 13 and later confirm a copy themselves.
                             copied = !systemConfirmsCopy
                             copyFailed = false

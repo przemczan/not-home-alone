@@ -8,6 +8,8 @@ import com.nothomealone.calendar.data.NewCalendarEvent
 import com.nothomealone.data.api.FieldChange
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
+import com.nothomealone.repeat.withFirstDate
+import com.nothomealone.time.familyTimeZoneOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -68,25 +70,20 @@ data class EventDraft(
 
 private fun LocalDate.atClock(time: LocalTime): LocalDateTime = LocalDateTime(this, time)
 
-/** Where a new event starts when it was picked on the calendar, on the family's wall clock. */
-sealed interface NewEventStart {
-    /** A day, for an all-day event of that day alone. */
-    data class Day(
-        val date: LocalDate,
-    ) : NewEventStart
-
-    /** A time, picked on the Week or Day grid. */
-    data class At(
-        val clock: LocalDateTime,
-    ) : NewEventStart
-}
+/**
+ * Where a new event starts when it was picked on the calendar, on the family's wall clock: an empty hour of the
+ * Week or Day grid, or the picked day at the next whole hour (design 10.1 to 10.3).
+ */
+data class NewEventStart(
+    val clock: LocalDateTime,
+)
 
 /** A time picked on the grids of [shownZone], moved to the family's wall clock, where the form starts it. */
 fun newEventStartAt(
     picked: LocalDateTime,
     shownZone: TimeZone,
     familyZone: TimeZone,
-): NewEventStart.At = NewEventStart.At(wallClockIn(instantAt(picked, shownZone), familyZone))
+): NewEventStart = NewEventStart(wallClockIn(instantAt(picked, shownZone), familyZone))
 
 /** The next whole hour in [zone] after [now]. */
 fun nextWholeHour(
@@ -98,9 +95,9 @@ fun nextWholeHour(
 }
 
 /**
- * A new event starts where it was picked, or at the next whole hour in the family's zone, for an hour, with
- * nobody taking part, as the server's default; an all-day one picked on a day takes that day alone. In a
- * [category] given, a Birthday takes a birthday's presets.
+ * A new event starts where it was picked, or at the next whole hour in the family's zone (the phone's while this
+ * phone doesn't know it), for an hour, with nobody taking part, as the server's default. In a [category] given,
+ * a Birthday takes a birthday's presets.
  */
 fun newEventDraft(
     now: Instant,
@@ -108,13 +105,7 @@ fun newEventDraft(
     picked: NewEventStart? = null,
     category: EventCategory? = null,
 ): EventDraft {
-    val hour = nextWholeHour(now, TimeZone.of(familyZone))
-    val start =
-        when (picked) {
-            null -> hour
-            is NewEventStart.Day -> picked.date.atClock(hour.time)
-            is NewEventStart.At -> picked.clock
-        }
+    val start = picked?.clock ?: nextWholeHour(now, familyTimeZoneOf(familyZone))
     val end = wallClockPlus(start, NEW_EVENT_MINUTES)
     val draft =
         EventDraft(
@@ -122,10 +113,10 @@ fun newEventDraft(
             description = "",
             place = "",
             category = EventCategory.Event,
-            allDay = picked is NewEventStart.Day,
+            allDay = false,
             startDate = start.date,
             startTime = start.time,
-            endDate = if (picked is NewEventStart.Day) start.date else end.date,
+            endDate = end.date,
             endTime = end.time,
             timeZone = familyZone,
             participantIds = emptyList(),
@@ -178,21 +169,6 @@ fun eventDraftOf(
         birthYear = event.birthYear,
     )
 }
-
-/**
- * Keeps a repeat on its first date when that moves, as an event's must be (the iCal feed needs it): a weekly
- * repeat swaps the old date's weekday for the new one's, a monthly one takes the new day.
- */
-fun Repeat.withFirstDate(
-    before: LocalDate,
-    after: LocalDate,
-): Repeat =
-    when {
-        after == before -> this
-        this is Repeat.Weekly -> copy(weekdays = weekdays - before.dayOfWeek + after.dayOfWeek)
-        this is Repeat.Monthly -> copy(dayOfMonth = after.day)
-        else -> this
-    }
 
 /**
  * Moves the start to [date] at [time], and the end with it, so the event keeps its length; a repeat stays on the

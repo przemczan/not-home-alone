@@ -166,8 +166,9 @@ class RecentSignIn(
                 throw cancelled
             } catch (problem: ApiProblemException) {
                 when (problem.problem.type) {
-                    SIGN_IN_FAILED -> ConfirmError.WrongPassword
+                    ProblemTypes.SIGN_IN_FAILED -> ConfirmError.WrongPassword
                     RATE_LIMITED -> ConfirmError.RateLimited
+                    BUSY -> ConfirmError.Busy
                     else -> ConfirmError.Failed
                 }
             } catch (_: Exception) {
@@ -200,9 +201,12 @@ class RecentSignIn(
         }
     }
 
-    /** Cancel, Back or a swipe down: the waiting writes are dropped. */
+    /**
+     * Cancel, Back or a swipe down: the waiting writes are dropped. Only a prompt the member sees is
+     * cancelled, so the sheet closing after an earlier answer leaves a write whose prompt is still on its way.
+     */
     suspend fun cancel() {
-        lock.withLock { finish(Answer.Cancelled) }
+        lock.withLock { if (shown.value != null) finish(Answer.Cancelled) }
     }
 
     // Called holding the lock.
@@ -214,9 +218,9 @@ class RecentSignIn(
     }
 
     private companion object {
-        /** packages/contracts/src/problem.ts: `/session/confirm`'s answer to a wrong password. */
-        const val SIGN_IN_FAILED = "/problems/sign-in-failed"
+        /** packages/contracts/src/problem.ts. */
         const val RATE_LIMITED = "/problems/rate-limited"
+        const val BUSY = "/problems/busy"
     }
 }
 
@@ -235,6 +239,9 @@ enum class ConfirmError {
 
     /** Too many tries: "Too many attempts. Wait a minute and try again." */
     RateLimited,
+
+    /** The server is too busy to check a password now: "The server is busy. Try again in a moment." */
+    Busy,
 
     /** The server couldn't be reached. */
     Unreachable,

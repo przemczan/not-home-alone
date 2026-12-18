@@ -73,8 +73,9 @@ object NotesModuleEntry : ModuleEntry {
             NotesEvents.NOTE_RECOLOURED,
             NotesEvents.NOTE_FILED,
         ).associateWith { setOf(NotesQueries.NOTES, NotesQueries.FOLDERS, NotesQueries.NOTE) } +
-            // The open note's text loads again in the editor's own way, never under the member's hands
-            // ([com.nothomealone.notes.ui.NoteViewModel]); a restore sends it too, replacing the checklist.
+            // The open note's text loads again in the editor's own way, never under the member's hands, and a
+            // note opened again loads anew ([com.nothomealone.notes.ui.NoteViewModel]); a restore sends it too,
+            // replacing the checklist.
             mapOf(
                 NotesEvents.NOTE_SAVED to
                     setOf(NotesQueries.NOTES, NotesQueries.FOLDERS, NotesQueries.CHECKLIST, NotesQueries.VERSIONS),

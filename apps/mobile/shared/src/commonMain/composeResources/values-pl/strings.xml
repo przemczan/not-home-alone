@@ -552,7 +552,7 @@
   <string name="accounts_profile_mobile_keep_editing">Edytuj dalej</string>
   <string name="accounts_profile_mobile_language_for_notifications">%1$s · także w powiadomieniach</string>
   <string name="accounts_profile_mobile_manage_children">Zarządzaj dziećmi</string>
-  <string name="accounts_profile_mobile_manage_children_supporting">Profilami dzieci zarządzasz w przeglądarce.</string>
+  <string name="accounts_profile_mobile_manage_children_supporting">Profile, uprawnienia i logowanie dzieci.</string>
   <string name="accounts_profile_mobile_open_on_web">Otwórz w przeglądarce</string>
   <string name="accounts_profile_mobile_photo_unreadable">Nie udało się otworzyć tego zdjęcia. Wybierz inne.</string>
   <string name="accounts_profile_mobile_rotate">Obróć</string>

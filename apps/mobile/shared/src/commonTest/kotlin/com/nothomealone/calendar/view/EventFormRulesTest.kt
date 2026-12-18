@@ -11,6 +11,7 @@ import com.nothomealone.calendar.view.CalendarViewFixtures.event
 import com.nothomealone.data.api.FieldChange
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
+import com.nothomealone.time.deviceTimeZone
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -57,14 +58,12 @@ class EventFormRulesTest {
     }
 
     @Test
-    fun aDayPickedOnTheCalendarIsAnAllDayEventOfThatDayAlone() {
-        val draft = newEventDraft(now, family, NewEventStart.Day(day("2026-12-24")))
+    fun aFamilyZoneThisPhoneDoesNotKnowStartsAtThePhonesNextWholeHour() {
+        val draft = newEventDraft(now, "Mars/Olympus_Mons")
 
-        assertTrue(draft.allDay)
-        assertEquals(day("2026-12-24"), draft.startDate)
-        assertEquals(day("2026-12-24"), draft.endDate)
-        // The time is kept for when the member switches all day off.
-        assertEquals(time("10:00"), draft.startTime)
+        assertEquals(nextWholeHour(now, deviceTimeZone()), draft.start)
+        // The server knows the family's zone, so the event is still sent in it.
+        assertEquals("Mars/Olympus_Mons", draft.timeZone)
     }
 
     @Test
@@ -79,7 +78,7 @@ class EventFormRulesTest {
 
     @Test
     fun aNewBirthdayTakesItsWholeDayAndComesBackEveryYear() {
-        val draft = newEventDraft(now, family, NewEventStart.At(LocalDateTime.parse("2026-12-18T14:00")), EventCategory.Birthday)
+        val draft = newEventDraft(now, family, NewEventStart(LocalDateTime.parse("2026-12-18T14:00")), EventCategory.Birthday)
 
         assertEquals(EventCategory.Birthday, draft.category)
         assertTrue(draft.allDay)

@@ -24,10 +24,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import com.composeunstyled.Text
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.isNotFound
 import com.nothomealone.notes.data.NoteVersion
 import com.nothomealone.notes.data.NoteVersionItem
 import com.nothomealone.notes.data.NoteVersionSummary
-import com.nothomealone.notes.data.isNoteNotFound
 import com.nothomealone.notes.ui.editor.MarkdownView
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_cloud_off
@@ -93,7 +93,8 @@ internal fun NoteVersionSheet(
             flow.collectAsState(LoadState.Loading).value
         }
     val offline by guard.isOffline.collectAsState()
-    val canRestore = mayRestore && versionState is LoadState.Content
+    val loaded = versionState is LoadState.Content && !versionState.isNotFound()
+    val canRestore = mayRestore && loaded
     BottomSheet(
         state = state,
         onDismiss = { confirming = false },
@@ -122,7 +123,7 @@ internal fun NoteVersionSheet(
             ) {
                 Text(text = savedLine(summary), style = NhaTheme.typography.bodySm, color = NhaTheme.colors.mutedForeground)
                 VersionState(state = versionState, onRetry = { attempt++ })
-                if (versionState is LoadState.Content) {
+                if (loaded) {
                     VersionHint(current = current, mayRestore = canRestore)
                 }
             }
@@ -138,40 +139,43 @@ internal fun NoteVersionSheet(
     )
 }
 
-/** The version while it loads, once loaded, or why it can't show: dropped from the history, or not loaded. */
+/**
+ * The version while it loads, once loaded, or why it can't show: dropped from the history, also after it was
+ * loaded before, or not loaded.
+ */
 @Composable
 private fun VersionState(
     state: LoadState<NoteVersion>,
     onRetry: () -> Unit,
 ) {
+    if (state.isNotFound()) {
+        Text(
+            text = stringResource(Res.string.notes_history_not_found),
+            style = NhaTheme.typography.body,
+            color = NhaTheme.colors.mutedForeground,
+            modifier = Modifier.testTag("note-version-not-found"),
+        )
+        return
+    }
     when (state) {
         LoadState.Loading -> {
             VersionSkeleton()
         }
 
         is LoadState.Error -> {
-            if (isNoteNotFound(state.cause)) {
-                Text(
-                    text = stringResource(Res.string.notes_history_not_found),
-                    style = NhaTheme.typography.body,
-                    color = NhaTheme.colors.mutedForeground,
-                    modifier = Modifier.testTag("note-version-not-found"),
-                )
-            } else {
-                EmptyState(
-                    icon = Res.drawable.ic_cloud_off,
-                    title = stringResource(Res.string.notes_history_version_load_failed),
-                    text = stringResource(loadErrorReason(state.cause)),
-                    modifier = Modifier.fillMaxWidth(),
-                    action = {
-                        Button(
-                            text = stringResource(Res.string.mobile_states_try_again),
-                            onClick = onRetry,
-                            leadingIcon = Res.drawable.ic_rotate_cw,
-                        )
-                    },
-                )
-            }
+            EmptyState(
+                icon = Res.drawable.ic_cloud_off,
+                title = stringResource(Res.string.notes_history_version_load_failed),
+                text = stringResource(loadErrorReason(state.cause)),
+                modifier = Modifier.fillMaxWidth(),
+                action = {
+                    Button(
+                        text = stringResource(Res.string.mobile_states_try_again),
+                        onClick = onRetry,
+                        leadingIcon = Res.drawable.ic_rotate_cw,
+                    )
+                },
+            )
         }
 
         is LoadState.Content -> {

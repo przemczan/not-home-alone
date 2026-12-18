@@ -10,8 +10,8 @@ class SettingsScreenEntryTest {
     fun aModuleSwitchedOrAPermissionChangedLoadsTheNotificationTypesAndTheAdminScreensAgain() {
         assertEquals(
             mapOf(
-                LiveProtocol.MODULE_SWITCHED to setOf(SettingsQueries.NOTIFICATIONS, AdminQueries.MODULES),
-                LiveProtocol.PERMISSIONS_CHANGED to setOf(SettingsQueries.NOTIFICATIONS, AdminQueries.PERMISSIONS),
+                LiveProtocol.MODULE_SWITCHED to setOf(SettingsQueries.NOTIFICATIONS, AdminQueries.MODULES, AdminQueries.PERMISSIONS),
+                LiveProtocol.PERMISSIONS_CHANGED to setOf(SettingsQueries.NOTIFICATIONS),
             ),
             SettingsScreenEntry.invalidations,
         )

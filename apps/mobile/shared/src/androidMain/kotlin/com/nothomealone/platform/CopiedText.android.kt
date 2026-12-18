@@ -6,9 +6,9 @@ import android.os.Build
 import android.os.PersistableBundle
 import androidx.compose.ui.platform.ClipEntry
 
-internal actual fun plainTextClipEntry(text: String): ClipEntry = ClipEntry(ClipData.newPlainText(text, text))
+// Neither entry has a label: the system shows it beside the text, and where a sensitive text is hidden.
+internal actual fun plainTextClipEntry(text: String): ClipEntry = ClipEntry(ClipData.newPlainText("", text))
 
-// No label: a label shows where the text is hidden.
 internal actual fun sensitivePlainTextClipEntry(text: String): ClipEntry {
     val clip = ClipData.newPlainText("", text)
     clip.description.extras =

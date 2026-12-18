@@ -5,8 +5,6 @@ import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.OccurrenceRange
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlin.time.Instant
 
 /*
  * The calendar's card on Today (docs/modules/spec.md#today-cards), as the web's today-card.tsx: today's events in
@@ -33,9 +31,3 @@ fun todayEventsOf(
     val events = items.filterIsInstance<CalendarItem.Occurrence>().filter { it.category != EventCategory.Birthday }
     return eventsOn(viewEventsOf(events, zone, colours), today)
 }
-
-/** When the card next moves on to the next day: the next midnight in [zone] after [now], or the day's first moment. */
-fun nextRollOver(
-    now: Instant,
-    zone: TimeZone,
-): Instant = dayAfter(dayIn(now, zone)).atStartOfDayIn(zone)

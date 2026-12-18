@@ -243,6 +243,28 @@ class MemberScreenTest {
         }
 
     @Test
+    fun aPickForAModuleNoLongerListedHasNoBar() =
+        runComposeUiTest {
+            show(MemberStates.state(tab = MemberTab.Permissions).copy(permissionDraft = mapOf("switched-off" to ModulePermission.View)))
+
+            onNode(hasTestTag("member-permissions")).assertExists()
+            onNode(hasTestTag("permissions-unsaved")).assertDoesNotExist()
+        }
+
+    @Test
+    fun theOneTimePasswordOnceShownClosesOnlyWithDone() =
+        runComposeUiTest {
+            show(MemberStates.state().copy(oneTimePassword = OneTimePasswordForm(password = "correct horse battery", set = true)))
+            waitFor(hasTestTag("one-time-password-shown"))
+
+            runOnUiThread { back.press() }
+            waitForIdle()
+
+            onNode(hasTestTag("one-time-password-shown")).assertExists()
+            onNode(hasTestTag("one-time-password-done")).assertExists()
+        }
+
+    @Test
     fun noUnsavedPermissionHasNoBar() =
         runComposeUiTest {
             show(MemberStates.state(tab = MemberTab.Permissions))

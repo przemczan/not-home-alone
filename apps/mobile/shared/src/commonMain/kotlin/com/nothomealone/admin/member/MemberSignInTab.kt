@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.testTag
 import com.composeunstyled.Text
 import com.nothomealone.admin.data.AdminMember
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.platform.plainTextClipEntry
+import com.nothomealone.platform.sensitivePlainTextClipEntry
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_member_end_sessions_action
 import com.nothomealone.resources.accounts_member_end_sessions_description
@@ -186,7 +186,8 @@ internal fun OneTimePasswordSheet(
         state = state,
         onDismiss = actions.onOneTimePasswordDismissed,
         title = stringResource(Res.string.accounts_member_one_time_password_dialog_title, name),
-        dismissable = !shown.submitting,
+        // Once the password shows, only Done closes the sheet: a stray swipe would lose it for good.
+        dismissable = !shown.submitting && !shown.set,
         modifier = Modifier.testTag("one-time-password-sheet"),
         footer = {
             if (shown.set) {
@@ -274,7 +275,7 @@ private fun SetPassword(
         text = stringResource(if (copied) Res.string.accounts_members_link_copied else Res.string.accounts_member_mobile_copy_password),
         onClick = {
             scope.launch {
-                runCatching { clipboard.setClipEntry(plainTextClipEntry(password)) }.onSuccess { copied = true }
+                runCatching { clipboard.setClipEntry(sensitivePlainTextClipEntry(password)) }.onSuccess { copied = true }
             }
         },
         variant = ButtonVariant.Secondary,

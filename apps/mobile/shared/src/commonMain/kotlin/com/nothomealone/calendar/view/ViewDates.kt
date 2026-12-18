@@ -1,11 +1,11 @@
 package com.nothomealone.calendar.view
 
 import com.nothomealone.calendar.data.OccurrenceRange
+import com.nothomealone.time.weekEnd
+import com.nothomealone.time.weekStart
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
@@ -30,14 +30,6 @@ data class ViewRange(
 ) {
     operator fun contains(day: LocalDate): Boolean = day in from..to
 }
-
-private const val DAYS_IN_WEEK = 7
-
-/** The Monday of [date]'s week: weeks start on Monday. */
-fun weekStart(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.isoDayNumber - DayOfWeek.MONDAY.isoDayNumber, DateTimeUnit.DAY)
-
-/** The Sunday ending [date]'s week. */
-fun weekEnd(date: LocalDate): LocalDate = weekStart(date).plus(DAYS_IN_WEEK - 1, DateTimeUnit.DAY)
 
 private fun monthStart(date: LocalDate): LocalDate = LocalDate(date.year, date.month, 1)
 

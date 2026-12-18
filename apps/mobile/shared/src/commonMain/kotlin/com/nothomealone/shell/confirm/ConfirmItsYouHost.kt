@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +37,7 @@ import com.nothomealone.resources.common_confirm_sign_in_password_required
 import com.nothomealone.resources.common_confirm_sign_in_sso_title
 import com.nothomealone.resources.common_confirm_sign_in_title
 import com.nothomealone.resources.common_confirm_sign_in_wrong_password
+import com.nothomealone.resources.common_errors_busy
 import com.nothomealone.resources.common_errors_generic
 import com.nothomealone.resources.common_errors_rate_limited
 import com.nothomealone.resources.common_server_unreachable
@@ -74,7 +74,8 @@ fun ConfirmItsYouHost(
 ) {
     val prompt by recentSignIn.prompt.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val password = rememberTextFieldState()
+    // Not saveable, so the password never goes into the activity's saved state; it is cleared once the sheet is gone.
+    val password = remember { TextFieldState() }
     // The sheet keeps showing the last prompt while it slides away after the answer.
     var drawn by remember { mutableStateOf<ConfirmPrompt?>(null) }
     prompt?.let { drawn = it }
@@ -105,8 +106,12 @@ fun ConfirmItsYouHost(
                     },
                     onContinueOnWeb = { scope.launch { recentSignIn.continueOnWeb() } },
                     onCancel = { scope.launch { sheet.hide() } },
-                    // However it closed: after an answer nothing waits any more, so this cancels nothing.
-                    onDismiss = { scope.launch { recentSignIn.cancel() } },
+                    // However it closed: after an answer this cancels nothing, not even a write whose own prompt is
+                    // still on its way (see RecentSignIn.cancel).
+                    onDismiss = {
+                        password.clearText()
+                        scope.launch { recentSignIn.cancel() }
+                    },
                 ),
         )
     }
@@ -223,6 +228,7 @@ private fun PasswordBody(
         val formError =
             when (prompt.error) {
                 ConfirmError.RateLimited -> Res.string.common_errors_rate_limited
+                ConfirmError.Busy -> Res.string.common_errors_busy
                 ConfirmError.Unreachable -> Res.string.common_server_unreachable
                 ConfirmError.Failed -> Res.string.common_errors_generic
                 else -> null

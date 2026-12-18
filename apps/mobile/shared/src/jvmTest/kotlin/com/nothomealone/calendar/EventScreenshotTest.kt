@@ -83,7 +83,7 @@ class EventScreenshotTest {
 
     /** Ice skating on Sunday 20 December from 11:00 to 13:00, Anna, Jan and Ola taking part, as the design has it. */
     private val iceSkating: EventDraft =
-        newEventDraft(CalendarFixture.NOW, CalendarFixture.FAMILY_ZONE, NewEventStart.At(LocalDateTime(2026, 12, 20, 11, 0)))
+        newEventDraft(CalendarFixture.NOW, CalendarFixture.FAMILY_ZONE, NewEventStart(LocalDateTime(2026, 12, 20, 11, 0)))
             .copy(title = "Ice skating", endTime = LocalTime(13, 0), participantIds = listOf("m1", "m3", "m4"), place = "Hala Orbita")
 
     private fun form(

@@ -599,13 +599,11 @@ class ProfileViewModelTest {
 
             model.onOpenEmailOnWeb()
             model.onOpenDeleteAccount()
-            model.onOpenManageChildren()
 
             assertEquals(
                 listOf(
                     "https://home.example/account/profile",
                     "https://home.example/account/profile",
-                    "https://home.example/members",
                 ),
                 opened,
             )

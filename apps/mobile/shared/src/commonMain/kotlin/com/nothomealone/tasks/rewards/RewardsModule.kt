@@ -15,7 +15,6 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.rewards_name
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.tasks.TasksEvents
-import com.nothomealone.tasks.familyTimeZone
 import com.nothomealone.tasks.rewards.data.ApiRewardsRepository
 import com.nothomealone.tasks.rewards.data.RewardsQueries
 import com.nothomealone.tasks.rewards.data.RewardsRepository
@@ -26,6 +25,7 @@ import com.nothomealone.tasks.rewards.ui.PointsHistoryScreen
 import com.nothomealone.tasks.rewards.ui.PointsHistoryViewModel
 import com.nothomealone.tasks.rewards.ui.RewardsScreen
 import com.nothomealone.tasks.rewards.ui.RewardsViewModel
+import com.nothomealone.time.familyTimeZone
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map

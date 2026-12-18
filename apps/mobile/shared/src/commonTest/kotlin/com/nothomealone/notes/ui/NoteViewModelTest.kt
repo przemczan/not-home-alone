@@ -23,6 +23,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NoteViewModelTest {
@@ -117,6 +118,30 @@ class NoteViewModelTest {
             model.onDelete(NotesStates.note(id = "n1"))
 
             model.deleted.first()
-            assertEquals(listOf("deleteNote n1"), repository.calls)
+            assertEquals(listOf("refreshNote n1", "deleteNote n1"), repository.calls)
+        }
+
+    @Test
+    fun theNoteLoadsAgainWhenItOpensSoASaveElsewhereSinceShows() =
+        runTest {
+            val repository = FakeNotesRepository()
+
+            model(ownerId = "m1", repository = repository)
+
+            assertEquals(listOf("refreshNote n1"), repository.calls)
+        }
+
+    @Test
+    fun backFromANoteGoneWhileOpenLeavesWithoutSavingIntoIt() =
+        runTest {
+            val note = NotesStates.note(id = "n1", ownerId = "m1")
+            val repository = FakeNotesRepository(note = note)
+            val model = model(ownerId = "m1", repository = repository)
+            model.editing.change(note, note.title, "mine")
+
+            liveEvents.emit(event(NotesEvents.NOTE_DELETED))
+
+            assertTrue(model.mayLeave())
+            assertTrue(repository.calls.none { it.startsWith("saveNote") })
         }
 }

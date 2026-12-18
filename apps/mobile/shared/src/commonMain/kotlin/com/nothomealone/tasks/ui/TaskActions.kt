@@ -105,8 +105,9 @@ sealed interface TaskNotice {
  * 9.2, 3.1), and a Parent's Approve and Send back (9.4), like the web's use-task-actions.tsx: the tick shows at
  * once, the server is asked in [scope], and the outcome comes back as a [TaskNotice] for the screen's snackbar, or
  * a Child's Done! sheet. A task marked done here stays in [justDone] while its snackbar or sheet shows, so the open
- * lists keep its row in place, struck through, until it goes (design 11.11). A task being approved or sent back
- * is in [deciding] until the server answers.
+ * lists keep its row in place, struck through, until it goes (design 11.11). A task being marked done or opened
+ * again is in [marking] until the server answers, so its tick waits rather than race it, as the web's does. A
+ * task being approved or sent back is in [deciding] until the server answers.
  */
 class TaskActions(
     private val repository: TasksRepository,
@@ -115,6 +116,7 @@ class TaskActions(
 ) {
     private val noticeChannel = Channel<TaskNotice>(Channel.BUFFERED)
     private val justDoneState = MutableStateFlow<Map<String, Task>>(emptyMap())
+    private val markingState = MutableStateFlow<Set<String>>(emptySet())
     private val decidingState = MutableStateFlow<Set<String>>(emptySet())
 
     val notices: Flow<TaskNotice> = noticeChannel.receiveAsFlow()
@@ -122,16 +124,19 @@ class TaskActions(
     /** The tasks marked done here whose snackbar still shows, by id, as done. */
     val justDone: StateFlow<Map<String, Task>> = justDoneState.asStateFlow()
 
+    /** The ids of the tasks being marked done or opened again here, while the server hasn't answered: their ticks wait. */
+    val marking: StateFlow<Set<String>> = markingState.asStateFlow()
+
     /** The ids of the tasks a Parent is approving or sending back here, while the server hasn't answered. */
     val deciding: StateFlow<Set<String>> = decidingState.asStateFlow()
 
     /** Ticks [task] at once and marks it done; a failure unticks it and says why. */
     fun markDone(task: Task) {
-        if (task.id in justDoneState.value) return
+        if (task.id in justDoneState.value || !startMarking(task)) return
         justDoneState.update { it + (task.id to task.copy(status = TaskStatus.Done, doneBy = viewer.value.memberId)) }
         scope.launch {
             try {
-                val outcome = repository.markTaskDone(task.id)
+                val outcome = whileMarking(task) { repository.markTaskDone(task.id) }
                 justDoneState.update { if (task.id in it) it + (task.id to outcome.task) else it }
                 onMarkedDone(outcome)
             } catch (cancelled: CancellationException) {
@@ -164,12 +169,13 @@ class TaskActions(
         )
     }
 
-    /** Opens [task] again; an undo that kept the next copy says so. */
+    /** Opens [task] again, unless it is still being marked done or opened again; an undo that kept the next copy says so. */
     fun undoDone(task: Task) {
+        if (!startMarking(task)) return
         justDoneState.update { it - task.id }
         scope.launch {
             try {
-                val undone = repository.undoTaskDone(task.id)
+                val undone = whileMarking(task) { repository.undoTaskDone(task.id) }
                 if (undone.nextTask == NextTaskOutcome.Kept) noticeChannel.send(TaskNotice.NextCopyKept)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -178,6 +184,23 @@ class TaskActions(
             }
         }
     }
+
+    private fun startMarking(task: Task): Boolean {
+        if (task.id in markingState.value) return false
+        markingState.update { it + task.id }
+        return true
+    }
+
+    /** Asks the server with [send], [task] in [marking] until it answers. */
+    private inline fun <T> whileMarking(
+        task: Task,
+        send: () -> T,
+    ): T =
+        try {
+            send()
+        } finally {
+            markingState.update { it - task.id }
+        }
 
     /** [notice]'s snackbar went: its task leaves the open lists. */
     fun settle(notice: TaskNotice.Done) = settle(notice.task)
@@ -425,6 +448,15 @@ fun TaskNotices(
         }
     }
 }
+
+/**
+ * Whether [task]'s tick marks it done, or opens a done one again, for this member: not while it is in
+ * [TaskActions.marking], [marking] here, so a quick untick can't race the server's answer.
+ */
+fun TaskViewer.mayTick(
+    task: Task,
+    marking: Set<String>,
+): Boolean = task.id !in marking && if (task.status == TaskStatus.Open) mayMarkDone(task) else mayUndoDone(task)
 
 /**
  * [tasks], an open view as the server listed it, with [justDone]'s tasks kept in it as done, those [belongs]

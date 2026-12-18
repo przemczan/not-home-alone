@@ -34,7 +34,10 @@ data class MemberUiState(
     val crop: CropState? = null,
     val pendingPhoto: PendingPhoto? = null,
     val permissions: LoadState<List<MemberPermission>> = LoadState.Loading,
-    /** The permissions picked and not saved, by module key; only those that differ from what is saved. */
+    /**
+     * The permissions picked and not saved, by module key, as picked: the permissions loaded since may list a
+     * module no more, or hold the same value, so [permissionChanges] says which still count.
+     */
     val permissionDraft: Map<String, ModulePermission> = emptyMap(),
     val savingPermissions: Boolean = false,
     val ssoLinks: LoadState<List<SsoLinkItem>> = LoadState.Loading,
@@ -112,21 +115,34 @@ data class MemberUiState(
             return pending.jpeg.takeIf { pending.uploading || loadedProfile?.member?.avatarUrl == pending.replacing }
         }
 
+    private val loadedPermissions: List<MemberPermission> get() = (permissions as? LoadState.Content)?.data.orEmpty()
+
+    /**
+     * What "Save permissions" sends, as the web's Permissions works it out: the picks of the modules listed now
+     * that differ from what is saved.
+     */
+    val permissionChanges: Map<String, ModulePermission>
+        get() =
+            loadedPermissions
+                .mapNotNull { saved ->
+                    permissionDraft[saved.moduleKey]?.takeIf { it != saved.permission }?.let { saved.moduleKey to it }
+                }.toMap()
+
     val permissionRows: List<PermissionRow>
         get() {
-            val saved = (permissions as? LoadState.Content)?.data ?: return emptyList()
-            return saved.map { permission ->
+            val changes = permissionChanges
+            return loadedPermissions.map { permission ->
                 PermissionRow(
                     moduleKey = permission.moduleKey,
-                    permission = permissionDraft[permission.moduleKey] ?: permission.permission,
+                    permission = changes[permission.moduleKey] ?: permission.permission,
                     roleDefault = permission.roleDefault,
-                    unsaved = permission.moduleKey in permissionDraft,
+                    unsaved = permission.moduleKey in changes,
                 )
             }
         }
 
     /** "N changes not saved". */
-    val unsavedPermissions: Int get() = permissionDraft.size
+    val unsavedPermissions: Int get() = permissionChanges.size
 
     /** Back asks first while any tab holds changes not saved. */
     val hasUnsavedChanges: Boolean get() = hasUnsavedProfile || unsavedPermissions > 0

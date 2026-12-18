@@ -2,6 +2,7 @@ package com.nothomealone.settings.updates
 
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
+import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.settings.updates.UpdateRunFollowState.Finished
 import com.nothomealone.settings.updates.UpdateRunFollowState.Following
 import com.nothomealone.settings.updates.UpdateRunFollowState.Lost
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
 import kotlinx.io.IOException
+import kotlinx.serialization.SerializationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -131,6 +133,20 @@ class UpdateRunFollowerTest {
                 follower.follow().toList(),
             )
             assertEquals(2, polledAt.size)
+        }
+
+    @Test
+    fun anAnswerTheAppCannotReadStopsFollowingRatherThanWaitingForARestart() =
+        runTest {
+            for (unreadable in listOf(SerializationException("not a run"), NotSignedInException(), IllegalStateException("odd"))) {
+                val (follower, polledAt) = follower(run(), unreadable)
+
+                assertEquals(
+                    listOf(Following(run(), serverAway = false), UpdateRunFollowState.Failed(unreadable)),
+                    follower.follow().toList(),
+                )
+                assertEquals(2, polledAt.size)
+            }
         }
 
     @Test

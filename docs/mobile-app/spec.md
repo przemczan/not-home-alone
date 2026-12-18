@@ -240,11 +240,14 @@ The account security, admin and server admin screens
 - **Refresh on pull and on return.** Members and invitations have no live
   events, so their screens reload on pull to refresh and each time they come
   back to the front, such as after a Custom Tab closes.
-- **Module switches and permissions.** `module-switched` reloads Modules,
-  and after a switch the app loads the enabled modules again at once, so the
-  bar, More and Rewards follow without waiting for the event.
-  `permissions-changed` names no member, so it reloads every member's
-  permissions the app holds (`admin/permissions/<id>`). The generated
+- **Module switches and permissions.** `module-switched` reloads Modules
+  and every member's permissions the app holds (`admin/permissions/<id>`),
+  as a switch adds a module to each list or drops it. After a switch the app
+  loads the enabled modules again at once, so the bar, More and Rewards
+  follow without waiting for the event. `permissions-changed` reaches only
+  the member whose permissions changed, so a member's Permissions tab doesn't
+  follow a change made elsewhere until pull to refresh or coming back to
+  the page. The generated
   client's `SetMemberPermissionsRequest` types `permissions` as an enum
   rather than a map, so `admin/data/AdminApi.kt` sends
   `PUT /members/{id}/permissions` by hand.

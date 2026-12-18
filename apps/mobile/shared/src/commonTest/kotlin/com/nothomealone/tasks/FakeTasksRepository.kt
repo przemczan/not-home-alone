@@ -24,6 +24,7 @@ import com.nothomealone.tasks.data.TaskView
 import com.nothomealone.tasks.data.TasksRepository
 import com.nothomealone.tasks.data.UndoneDone
 import io.ktor.http.Headers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -76,6 +77,9 @@ class FakeTasksRepository(
 
     /** Whether a task with points marked done waits for a Parent's approval, as a Child's does while Rewards is on. */
     var waitsForApproval: Boolean = false
+
+    /** Holds [markTaskDone]'s answer until completed, as a slow server does; null answers at once. */
+    var markDoneAnswer: CompletableDeferred<Unit>? = null
     private var nextFailure: Exception? = null
     private var made = 0
 
@@ -278,6 +282,7 @@ class FakeTasksRepository(
     /** Marks the task done; a repeating one makes its next copy, `<id>-next`, due a week later, as the server would. */
     override suspend fun markTaskDone(taskId: String): MarkedDone {
         calls += Call.MarkDone(taskId)
+        markDoneAnswer?.await()
         write()
         val done =
             replace(taskId) {

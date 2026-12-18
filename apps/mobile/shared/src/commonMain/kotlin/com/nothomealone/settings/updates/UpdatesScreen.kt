@@ -229,7 +229,7 @@ internal class UpdatesActions(
 /**
  * Settings › Updates as drawn from [uiState], card for card as the web's page: the intro, Release with Check now,
  * and Update, which holds what can be done (15.2, 15.6, 15.7). While a run goes on (15.3) or once it ended (15.4)
- * the Update card leads. Moments read in [timeZone].
+ * the Update card leads, and while it goes on the screen stays on. Moments read in [timeZone].
  */
 @Composable
 internal fun UpdatesContent(
@@ -238,6 +238,8 @@ internal fun UpdatesContent(
     modifier: Modifier = Modifier,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
+    // Here, not in the card: scrolled off screen, the list's item leaves the composition mid-run.
+    if (uiState.card is UpdateCard.Progress) KeepScreenOn()
     Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
         TopBar(
             title = stringResource(Res.string.common_settings_sections_updates),
@@ -703,13 +705,12 @@ private fun InstallUpdate(
     )
 }
 
-/** 15.3: the run's step, on the web's ProgressBar and as the list of steps; the screen stays on meanwhile. */
+/** 15.3: the run's step, on the web's ProgressBar and as the list of steps; [UpdatesContent] keeps the screen on meanwhile. */
 @Composable
 private fun RunProgress(
     run: UpdateRun,
     serverAway: Boolean,
 ) {
-    KeepScreenOn()
     // While the server is away it restarts: into the new release, or back into the one before.
     val step = if (serverAway && run.step != UpdateRunStep.RollingBack) UpdateRunStep.Restarting else run.step
     val index = stepIndex(step)

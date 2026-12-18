@@ -116,6 +116,25 @@ class NoteHistoryScreenTest {
         }
 
     @Test
+    fun aVersionLoadedBeforeAndDroppedSinceSaysSoRatherThanItsOldCopy() =
+        runComposeUiTest {
+            repository.versionState.value =
+                LoadState.Content(
+                    NotesStates.noteVersion(),
+                    NotesStates.LOADED_AT,
+                    staleError =
+                        ApiProblemException(ApiProblem(type = "/problems/not-found", title = "Not found", status = 404), Headers.Empty),
+                )
+            showHistory()
+
+            openVersion("v12")
+
+            onNode(hasTestTag("note-version-not-found")).assertExists()
+            onNode(hasTestTag("note-version-body")).assertDoesNotExist()
+            onNode(hasTestTag("note-version-restore")).assertDoesNotExist()
+        }
+
+    @Test
     fun restoreAsksInADialogThenRestores() =
         runComposeUiTest {
             showHistory()

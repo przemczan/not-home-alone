@@ -8,6 +8,7 @@ import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.CalendarRepository
 import com.nothomealone.calendar.data.OccurrenceRange
 import com.nothomealone.calendar.view.CalendarView
+import com.nothomealone.calendar.view.FamilyTimeChoice
 import com.nothomealone.calendar.view.MemberFilter
 import com.nothomealone.calendar.view.ShownTimeZone
 import com.nothomealone.calendar.view.ViewEvent
@@ -24,14 +25,15 @@ import com.nothomealone.data.cache.mapContent
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.time.todayIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
@@ -54,13 +56,12 @@ class CalendarViewModel(
     session: StateFlow<SessionState>,
     permissions: Flow<CalendarPermissions>,
     private val preferences: DevicePreferences,
+    private val familyTime: FamilyTimeChoice,
     clock: Clock,
     deviceZone: TimeZone,
 ) : ViewModel() {
-    private val familyTimeChosen = MutableStateFlow(false)
-
     private val zone: Flow<ShownTimeZone> =
-        combine(session, familyTimeChosen) { state, chosen -> shownTimeZoneOf(state, deviceZone, chosen) }.distinctUntilChanged()
+        combine(session, familyTime.chosen) { state, chosen -> shownTimeZoneOf(state, deviceZone, chosen) }.distinctUntilChanged()
 
     private val today: Flow<LocalDate> = zone.map { it.shown }.distinctUntilChanged().flatMapLatest { todayIn(it, clock) }
 
@@ -72,8 +73,8 @@ class CalendarViewModel(
             preferences.calendarTakingPart,
         ) { view, date, members, takingPart ->
             CalendarChoices(
-                view = CalendarView.entries.firstOrNull { it.name == view } ?: CalendarView.Default,
-                date = date?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                view = calendarViewOf(view),
+                date = keptDateOf(date),
                 filter = MemberFilter(members),
                 takingPart = takingPart,
             )
@@ -129,35 +130,33 @@ class CalendarViewModel(
             preferences.setCalendarView(CalendarView.Day.name)
         }
 
-    /** The arrows and a swipe: [steps] days, weeks or months on, back when negative. */
-    fun onStep(steps: Int) {
-        val state = uiState.value
-        onDatePick(stepDate(state.view, state.date, steps))
-    }
+    /**
+     * The arrows and a swipe: [steps] days, weeks or months on, back when negative, from the day as kept, so a
+     * quick second step starts where the first one went.
+     */
+    fun onStep(steps: Int) =
+        save {
+            val todayDate = today.first()
+            preferences.moveCalendarDate { view, date ->
+                stepDate(calendarViewOf(view), keptDateOf(date) ?: todayDate, steps).toString()
+            }
+        }
 
     fun onToday() = onDatePick(uiState.value.today)
 
     /** Pull to refresh and "Try again": the shown range's occurrences again. */
     suspend fun refresh() = repository.refreshOccurrences(uiState.value.occurrenceRange)
 
-    fun onToggleMember(memberId: String) =
-        save {
-            val picked =
-                uiState.value.filter
-                    .toggled(memberId)
-                    .picked
-            preferences.setCalendarMembers(picked)
-        }
+    /** Ticks [memberId] in the filter, or unticks them, on the members as kept, so quick ticks each count. */
+    fun onToggleMember(memberId: String) = save { preferences.changeCalendarMembers { MemberFilter(it).toggled(memberId).picked } }
 
     /** "Show all": nobody ticked, and every event, not only those the member takes part in. */
     fun onShowAll() = save { preferences.clearCalendarFilters() }
 
     fun onTakingPartChange(takingPart: Boolean) = save { preferences.setCalendarTakingPart(takingPart) }
 
-    /** "Show family time" on the time-zone bar, or back to the phone's. */
-    fun onFamilyTimeChange(chosen: Boolean) {
-        familyTimeChosen.value = chosen
-    }
+    /** "Show family time" on the time-zone bar, or back to the phone's, for every calendar screen while the app runs. */
+    fun onFamilyTimeChange(chosen: Boolean) = familyTime.choose(chosen)
 
     private fun save(write: suspend () -> Unit) {
         viewModelScope.launch { write() }
@@ -167,6 +166,12 @@ class CalendarViewModel(
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
+
+/** The view kept on the phone, or the default for none or one no longer known. */
+private fun calendarViewOf(kept: String?): CalendarView = CalendarView.entries.firstOrNull { it.name == kept } ?: CalendarView.Default
+
+/** The day kept on the phone; null for none or one that isn't a date. */
+private fun keptDateOf(kept: String?): LocalDate? = kept?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
 /** The choices kept on the phone; [date] is null until the member picks one, which shows today. */
 private data class CalendarChoices(

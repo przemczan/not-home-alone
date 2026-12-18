@@ -63,6 +63,7 @@ import com.nothomealone.resources.ic_users
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.TabRootTopBar
 import com.nothomealone.shoppinglist.ui.RefreshableLists
+import com.nothomealone.time.nowEachMinute
 import com.nothomealone.ui.components.Alert
 import com.nothomealone.ui.components.AlertVariant
 import com.nothomealone.ui.components.BottomSheetState
@@ -105,11 +106,13 @@ fun CalendarScreen(
     clock: Clock = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // The now line moves on each minute, as the web's use-now.ts.
+    val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
     val sheets = rememberEventSheetsState(opened = linkedEvent)
     var fromLink by rememberSaveable { mutableStateOf(linkedEvent != null) }
     CalendarContent(
         uiState = uiState,
-        now = clock.now(),
+        now = now,
         actions =
             CalendarActions(
                 onViewChange = viewModel::onViewChange,
@@ -259,7 +262,7 @@ internal fun newEventStartOn(
     today: LocalDate,
     now: Instant,
     familyZone: TimeZone,
-): NewEventStart? = if (date == today) null else NewEventStart.At(LocalDateTime(date, nextWholeHour(now, familyZone).time))
+): NewEventStart? = if (date == today) null else NewEventStart(LocalDateTime(date, nextWholeHour(now, familyZone).time))
 
 /** The people action, opening "Whose events", with a dot while a filter is on. */
 @Composable

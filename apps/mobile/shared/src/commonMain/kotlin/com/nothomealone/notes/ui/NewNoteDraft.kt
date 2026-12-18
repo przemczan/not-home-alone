@@ -58,6 +58,12 @@ class NewNoteDraft(
     private var made: Note? = null
     private var leaving = false
 
+    /** Held while a Back decides whether the screen may go, so another Back meanwhile is left out. */
+    private val deciding = Mutex()
+
+    /** A Back stayed on making the note failing; the next one leaves the draft behind. */
+    private var stayedOnce = false
+
     /** Whether there is anything to make a note of: a title, text or an item with text. */
     val hasContent: Boolean
         get() = title.isNotBlank() || text.isNotBlank() || checklist?.itemsToCreate().orEmpty().isNotEmpty()
@@ -74,6 +80,7 @@ class NewNoteDraft(
 
     /** The member changed the draft, its checklist's items included; autosave follows once they pause. */
     fun changed() {
+        stayedOnce = false
         mutableState.update { it.copy(failed = false) }
         autosave?.cancel()
         if (made != null || !hasContent) return
@@ -85,16 +92,26 @@ class NewNoteDraft(
     }
 
     /**
-     * Back from the draft: makes the note when it has content and answers whether the screen may go. It
-     * stays once when making the note failed, so the member sees why; Back again leaves the draft behind.
+     * Back from the draft: makes the note when it has content, after a failed autosave too, and answers
+     * whether the screen may go. It stays once when making the note failed, so the member sees why; Back again
+     * tries once more, then leaves the draft behind. A Back while another still makes the note answers false,
+     * so two quick Backs go back once.
      */
     suspend fun mayLeave(): Boolean {
-        autosave?.cancel()
-        if (made != null || !hasContent || mutableState.value.failed) return true
-        leaving = true
-        make()
-        leaving = made != null
-        return leaving
+        if (!deciding.tryLock()) return false
+        try {
+            autosave?.cancel()
+            if (made != null || !hasContent) return true
+            leaving = true
+            make()
+            leaving = made != null
+            if (leaving) return true
+            val leave = stayedOnce
+            stayedOnce = true
+            return leave
+        } finally {
+            deciding.unlock()
+        }
     }
 
     private suspend fun make() =

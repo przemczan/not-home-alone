@@ -17,7 +17,6 @@ class CalendarTimeTest {
 
         assertEquals(clock("2026-12-15T00:30"), wallClockIn(instant, WARSAW))
         assertEquals(clock("2026-12-14T18:30"), wallClockIn(instant, NEW_YORK))
-        assertEquals(LocalDate.parse("2026-12-15"), dayIn(instant, WARSAW))
     }
 
     @Test
