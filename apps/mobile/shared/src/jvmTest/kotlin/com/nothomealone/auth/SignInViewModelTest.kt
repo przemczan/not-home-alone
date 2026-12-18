@@ -144,6 +144,9 @@ class SignInViewModelTest {
 
     private val SignInViewModel.step get() = uiState.value?.step
 
+    /** The step the view model reaches once what it was handed is handled: uiState is also fed from other threads. */
+    private suspend fun SignInViewModel.awaitStep(step: SignInStep) = uiState.first { it?.step == step }
+
     @Test
     fun signInOpensTheServersPageInTheBrowser() =
         runTest {
@@ -179,7 +182,7 @@ class SignInViewModelTest {
 
             inbox.deliver(returnUri("not-the-state"))
 
-            assertEquals(SignInStep.Failed, model.step)
+            model.awaitStep(SignInStep.Failed)
             assertEquals(emptyMap(), secure.secrets)
         }
 
@@ -191,7 +194,7 @@ class SignInViewModelTest {
 
             inbox.deliver("$redirect?error=access_denied&state=${Url(opened.single()).state()}")
 
-            assertEquals(SignInStep.Failed, model.step)
+            model.awaitStep(SignInStep.Failed)
         }
 
     @Test
@@ -246,7 +249,7 @@ class SignInViewModelTest {
             val model = viewModel()
             model.onSignIn()
             inbox.deliver(returnUri("wrong"))
-            assertEquals(SignInStep.Failed, model.step)
+            model.awaitStep(SignInStep.Failed)
 
             model.onSignIn()
 
