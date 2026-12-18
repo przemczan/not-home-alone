@@ -1,11 +1,14 @@
 # 0024: App releases on their own tags, one key, reproducible for F-Droid
 
 The Android app is released by hand as `mobile-v<version>`, apart from the
-server's `v<version>` releases. One release key signs the app for Google
+server's `v<version>` releases, at the version semantic-release works out from
+the app's commits. One release key signs the app for Google
 Play, F-Droid and the APK on GitHub, and F-Droid publishes our signed APK
 once its own build of the same commit matches it byte for byte.
 
-- **Status:** accepted, 2026-12-17, by the user.
+- **Status:** accepted, 2026-12-17, by the user. Amended 2026-12-18:
+  semantic-release works out the version; the bump still lands by pull
+  request.
 
 ## Context
 
@@ -36,11 +39,27 @@ key any more.
   higher, and drafts both languages' store changelogs from the Conventional
   Commits that touched `apps/mobile`, `packages/contracts` or
   `packages/translations` since the last `mobile-v` tag.
-- **The bump through a pull request:** the bump lands on `main` as an
-  ordinary reviewed pull request. The release workflow
-  (`.github/workflows/mobile-release.yml`, run by hand) only reads `main`: it
-  checks that `main`'s HEAD holds the version and its changelogs, and tags that
-  commit. It never pushes to `main`, and needs no deploy key or ruleset bypass.
+- **The version from semantic-release:** one config,
+  `scripts/release/mobile-release-config.ts`, gives semantic-release the tag
+  format `mobile-v${version}` and a plugin that hands commit-analyzer only the
+  commits that touched those paths, as `changelog.ts` lists them. The version
+  is the newer of the last `mobile-v` tag and the version in
+  `build.gradle.kts`, raised by what those commits call for (breaking: major,
+  `feat`: minor, `fix` and `perf`: patch), so it is never below either, also
+  before the first release. semantic-release only works the version out, in
+  a dry run: the tag is made by the release workflow, on the commit it
+  checked.
+- **The bump through a pull request:** `.github/workflows/mobile-prepare-release.yml`,
+  run by hand, works the version out, runs `pnpm mobile:bump` and opens the
+  bump as a pull request from `mobile-release/<version>`, which lands on
+  `main` as an ordinary reviewed pull request. It opens it with the
+  `MOBILE_RELEASE_PR_TOKEN` secret when set, so the pull request's checks
+  run. The release workflow (`.github/workflows/mobile-release.yml`, run by
+  hand) only reads `main`: with the same config, it checks that `main`'s
+  version is above the last `mobile-v` tag by at least what the app's
+  commits since it call for, and that `main`'s HEAD holds the version and its
+  changelogs, and tags that commit. Neither workflow pushes to `main`, and
+  neither needs a deploy key or ruleset bypass.
 - **API versions:** the release stops when the app speaks an API version the
   OpenAPI file at that commit doesn't offer or marks retired, and its notes
   name the API versions the app speaks.
@@ -83,6 +102,11 @@ key any more.
 - A version from a pull request keeps `main` protected with no bypass, the
   changelogs are reviewed before they reach a store, and a release can't race
   a merge: it builds the commit it checked.
+- A version worked out from the commits follows Semantic Versioning without
+  anyone choosing it, as the server's does. One config for both workflows
+  keeps the version the pull request writes the one the release checks, and
+  the release's check stops a feature merged after a smaller bump from
+  shipping under a patch version.
 - One key lets a member move between Play, F-Droid and the GitHub APK without
   reinstalling, and lets F-Droid publish exactly what we built.
 - F-Droid's reproducible builds with the developer's signature are the only
@@ -97,6 +121,12 @@ key any more.
   commits, and a server release would make an app release.
 - **The workflow bumping the version and pushing to `main`:** needs a deploy
   key or a ruleset bypass, skips review of the changelogs, and races merges.
+  This is also why semantic-release doesn't commit the bump itself.
+- **The version passed to Gradle at build time, with no literals:** F-Droid
+  reads the literals and the changelog file of each version code from the
+  tagged commit.
+- **A version typed in by hand:** nothing checks it matches what the commits
+  call for.
 - **A versionCode from the run number or the commit count:** F-Droid reads
   literals, and a code worked out from the version needs no state.
 - **Play's own app-signing key:** F-Droid and the GitHub APK would then carry
@@ -123,4 +153,9 @@ key any more.
   ([releasing.md](../releasing.md#key-rotation)).
 - Anything that makes the F-Droid build depend on the machine, the time or the
   build cache stops the next release.
+- A commit that touches the app counts towards the app's version only with a
+  Conventional Commits type, as a server commit does towards the server's.
+- Without `MOBILE_RELEASE_PR_TOKEN`, the bump pull request's checks must be
+  started by hand: a pull request opened with a workflow's own token starts
+  no workflow.
 - The runbook is [releasing.md](../releasing.md).

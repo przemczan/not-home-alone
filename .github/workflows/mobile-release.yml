@@ -1,21 +1,19 @@
 # Releases the Android app by hand (docs/mobile-app/releasing.md, docs/mobile-app/decisions/0024-app-releases.md).
-# The version comes in as input and must already be on main: `pnpm mobile:bump <version>` writes it, and
-# its pull request lands like any other change. This workflow never pushes to main. It checks main's HEAD,
-# builds the Play bundle and the F-Droid APK unsigned, builds the APK again on a clean runner and stops
-# unless both are identical, signs both with the release key in release-signing, tags main's HEAD
-# `mobile-v<version>`, publishes the GitHub Release with the signed APK and SHA256SUMS, and puts the
-# bundle on Play's internal track. A dry run stops before signing.
+# The version is main's: Prepare mobile release (mobile-prepare-release.yml) works it out with semantic-release
+# and opens its bump pull request, which lands like any other change. This workflow never pushes to main.
+# It checks main's HEAD with the same semantic-release config: the version it holds must be above the last
+# mobile-v release by at least what the app's commits since it call for. Then it builds the Play bundle and
+# the F-Droid APK unsigned, builds the APK again on a clean runner and stops unless both are identical,
+# signs both with the release key in release-signing, tags main's HEAD `mobile-v<version>`, publishes the
+# GitHub Release with the signed APK and SHA256SUMS, and puts the bundle on Play's internal track. A dry
+# run stops before signing.
 # Every action is pinned to a commit, its version in a comment.
 name: Mobile release
-run-name: Mobile release ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
+run-name: Mobile release${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "The app version main already holds, such as 1.2.3"
-        required: true
-        type: string
       dry_run:
         description: "Dry run: check and build, but sign, tag and publish nothing"
         type: boolean
@@ -37,6 +35,10 @@ jobs:
     name: Check main's version
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # semantic-release checks it could push, even in the dry run that works the version out; this job
+    # pushes nothing, the tag is publish's.
+    permissions:
+      contents: write
     outputs:
       commit: ${{ steps.commit.outputs.commit }}
       version: ${{ steps.release.outputs.version }}
@@ -58,24 +60,31 @@ jobs:
       - name: Pin main's HEAD
         id: commit
         run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      # Stops unless main's HEAD holds the version's literals and changelogs, and mobile-v<version> doesn't exist.
-      - name: Check the version and the tag
-        id: release
-        env:
-          VERSION: ${{ inputs.version }}
-        run: node tools/mobile-release/src/release-check.ts --version "$VERSION"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Stops unless main's version is above the last mobile-v release by at least what the app's commits
+      # since it call for (scripts/release/mobile-release-config.ts).
+      - name: Work out the version
+        id: version
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release/mobile-version.ts check
+      # Stops unless main's HEAD holds the version's literals and changelogs, and mobile-v<version> doesn't exist.
+      - name: Check the version and the tag
+        id: release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node tools/mobile-release/src/release-check.ts --version "$VERSION"
       # Stops when the app speaks an API version the OpenAPI files don't offer, or one marked retired.
       - name: Check the API versions the app speaks
         id: api-versions
         run: node --conditions=@nothomealone/source tools/mobile-release/src/check-api-versions.ts
       - name: Test the release tools
-        run: pnpm exec vitest run --project mobile-release
+        run: pnpm exec vitest run --project mobile-release --project scripts tools/mobile-release scripts/release/mobile-
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

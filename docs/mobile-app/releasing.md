@@ -88,14 +88,32 @@ base64 -w0 nothomealone-release.p12
 - `MOBILE_KEY_PASSWORD`: the key's password, the same as the store's for
   PKCS12
 
-### 5. Create the app in Play Console (you)
+### 5. Let Prepare mobile release open its pull requests (you)
+
+**Prepare mobile release** pushes a `mobile-release/<version>` branch and
+opens its bump pull request. A pull request opened with the workflow's own
+token starts no workflow, so its checks wouldn't run. Give it a token of its
+own: a
+[fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)
+with access to this repository only, and the repository permissions
+**Contents: Read and write** and **Pull requests: Read and write**. Save it
+as the repository secret `MOBILE_RELEASE_PR_TOKEN`, and renew it before it
+expires.
+
+Without the secret the workflow still opens the pull request, with its own
+token, and says so in a notice: then start the pull request's checks by
+hand, for example by closing and reopening it. That needs **Settings ›
+Actions › General › Allow GitHub Actions to create and approve pull
+requests** ticked.
+
+### 6. Create the app in Play Console (you)
 
 In [Play Console](https://play.google.com/console), under your own developer
 account, create the app with the package `com.notnullsoft.nothomealone`.
 Fill in what Play asks before a release: the app's access, content rating,
 target audience, data safety and privacy policy.
 
-### 6. Enrol in Play App Signing with our own key (you)
+### 7. Enrol in Play App Signing with our own key (you)
 
 Play must sign with our key, not one it makes, so every store carries the
 same certificate.
@@ -112,7 +130,7 @@ Don't register a separate upload key: our key is both the upload key and
 Play's app-signing key. Check the SHA-256 Play shows for the app-signing key
 against `release-certificate.txt`.
 
-### 7. Give the workflows a Play service account (you)
+### 8. Give the workflows a Play service account (you)
 
 1. In Google Cloud, in a project of yours, turn on the Google Play Android
    Developer API, create a service account and a JSON key for it.
@@ -123,7 +141,7 @@ against `release-certificate.txt`.
    `PLAY_SERVICE_ACCOUNT_JSON` (**Settings › Secrets and variables ›
    Actions**), then delete the file.
 
-### 8. The first upload and Play's testing rules (you)
+### 9. The first upload and Play's testing rules (you)
 
 Play may refuse uploads through its API until the app's first bundle has been
 uploaded by hand. If the workflow's `play` job fails that way, download the signed `.aab` from the first
@@ -136,14 +154,14 @@ If your developer account must run a closed
 test with testers before production, run it with the alpha track (see
 [Promoting a release](#promoting-a-release)).
 
-### 9. Register the release key for Google Sign-In (you)
+### 10. Register the release key for Google Sign-In (you)
 
 Register the key's SHA-1 once, in an Android OAuth client for
 `com.notnullsoft.nothomealone`. With one key, it covers both the builds Play
 signs and the ones you upload
 ([google-sign-in README](../../apps/mobile/google-sign-in/README.md)).
 
-### 10. Submit the F-Droid recipe (you)
+### 11. Submit the F-Droid recipe (you)
 
 After the first release, open a merge request to fdroiddata with
 `apps/mobile/fdroid/com.notnullsoft.nothomealone.yml`, `OWNER` replaced with
@@ -152,36 +170,50 @@ the repository's GitHub owner. The steps are in
 
 ## Each release
 
-### 1. Bump the version
+### 1. Prepare the release
 
-On a branch from `main`:
+Open **Actions › Prepare mobile release › Run workflow** on `main`.
+semantic-release works out the next version from the Conventional Commits
+that touched `apps/mobile`, `packages/contracts` or `packages/translations`
+since the last `mobile-v` tag: a breaking change makes a major release, a
+`feat` a minor one, a `fix` or `perf` a patch. Commits that touch only the
+server, the web app or the docs don't count, and with no commit that calls
+for a release, the workflow ends with a notice and opens nothing. The
+version starts from the newer of the last `mobile-v` tag and the version in
+`build.gradle.kts`, so it is never below either: before the first release,
+or while a merged bump waits for its release, it starts from
+`build.gradle.kts`.
 
-```sh
-pnpm mobile:bump 1.2.0
-```
-
-It writes `versionName` and `versionCode` into
-`apps/mobile/androidApp/build.gradle.kts`, with
+The workflow then runs `pnpm mobile:bump <version>`. It writes `versionName`
+and `versionCode` into `apps/mobile/androidApp/build.gradle.kts`, with
 `versionCode = major × 10000 + minor × 100 + patch`, and refuses a version
 that isn't higher. It drafts
 `apps/mobile/fastlane/metadata/android/{en-US,pl-PL}/changelogs/<versionCode>.txt`
-from the Conventional Commits that touched `apps/mobile`,
-`packages/contracts` or `packages/translations` since the last `mobile-v`
-tag. Edit the drafts into what a member should read, at most 500 characters
-each.
+from the same commits. The workflow opens both as the pull request
+`chore(mobile): release <version>` from the branch
+`mobile-release/<version>`.
 
-Open a pull request and merge it like any other change. The workflow never
-pushes to `main`; the version is whatever `main` holds.
+On that pull request, edit the drafts into what a member should read, at
+most 500 characters each, then merge it like any other change. The
+workflows never push to `main`; the version is whatever `main` holds.
+
+`pnpm mobile:bump <version>` still works on a branch of your own, for a
+version you choose. The release checks it all the same (see the next step).
 
 ### 2. Dry run
 
-Open **Actions › Mobile release › Run workflow**, enter the version and leave
-**Dry run** ticked. It runs every check and build, and stops before signing:
+Open **Actions › Mobile release › Run workflow** and leave **Dry run**
+ticked. It runs every check and build, and stops before signing:
 
-- **check:** `main`'s HEAD holds the version's literals and both changelogs,
-  `mobile-v<version>` doesn't exist yet, and the app's API versions are
-  offered and not retired by the OpenAPI file; the release tools' tests,
-  `pnpm mobile:check`, then the release notes;
+- **check:** semantic-release, with the same config as Prepare mobile
+  release (`scripts/release/mobile-release-config.ts`), finds the app's
+  commits since the last `mobile-v` tag. `main`'s version must be above that
+  tag by at least what they call for: a `feat` merged after a patch bump
+  stops the release until it is prepared again. Then `main`'s HEAD must hold
+  the version's literals and both changelogs, `mobile-v<version>` must not
+  exist yet, and the app's API versions must be offered and not retired by
+  the OpenAPI file; then the release tools' tests, `pnpm mobile:check` and
+  the release notes;
 - **build:** the Play bundle and the F-Droid APK, unsigned, and
   `fdroid scanner` on the APK;
 - **rebuild** and **compare:** the F-Droid APK again on another runner, which
@@ -244,6 +276,7 @@ That can take some days.
 | `RELEASE_SIGNING_KEY`          | `release-signing` environment       | The ed25519 active key, shared with server releases      |
 | `RELEASE_SIGNING_KEY_PREVIOUS` | `release-signing` environment       | The previous ed25519 key, only during a rotation         |
 | `PLAY_SERVICE_ACCOUNT_JSON`    | Repository secret                   | The Play service account's JSON key                      |
+| `MOBILE_RELEASE_PR_TOKEN`      | Repository secret, optional         | Opens the bump pull request so its checks run            |
 
 Gradle reads `MOBILE_KEYSTORE_FILE`, `MOBILE_STORE_PASSWORD`,
 `MOBILE_KEY_ALIAS` and `MOBILE_KEY_PASSWORD` from the environment: all four
@@ -323,7 +356,7 @@ documentation of `apksigner`, Play and F-Droid before you start.
    accept exactly one signer, to sign with the lineage and check the new
    certificate.
 4. In Play Console, request an app-signing key upgrade
-   (**App integrity › App signing**), with PEPK as in setup step 6. Read
+   (**App integrity › App signing**), with PEPK as in setup step 7. Read
    Play's help for which installs get the new key.
 5. In one pull request, put the new SHA-256 in `release-certificate.txt` and
    the recipe; then update `AllowedAPKSigningKeys` in fdroiddata, and make

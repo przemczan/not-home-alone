@@ -1,5 +1,5 @@
-// The release workflow's first step: the version asked for must be the one the merged bump pull
-// request wrote, with its changelogs, and not released yet.
+// The release workflow's check of the version semantic-release accepted (scripts/release/mobile-version.ts):
+// it must be the one the merged bump pull request wrote, with its changelogs, and not released yet.
 //
 //   node tools/mobile-release/src/release-check.ts --version 1.2.3
 import { execFileSync } from "node:child_process";
@@ -58,7 +58,7 @@ export function checkRelease(options: {
   if (current.versionName !== release.version || current.versionCode !== release.versionCode) {
     problems.push(
       `${GRADLE_FILE} has versionName "${current.versionName}" and versionCode ${current.versionCode}, ` +
-        `not "${release.version}" and ${release.versionCode}: run pnpm mobile:bump ${release.version} ` +
+        `not "${release.version}" and ${release.versionCode}: run Prepare mobile release ` +
         "and merge its pull request first",
     );
   }
