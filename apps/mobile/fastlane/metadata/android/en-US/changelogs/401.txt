@@ -1,0 +1,2 @@
+Fixed:
+• Smooth out shopping, calendar, chat, notes and settings screens

@@ -59,8 +59,8 @@ android {
         // Literals, as F-Droid reads them. Release writes both on the release commit it tags
         // mobile-v<version>, which never lands on main, so here they lag behind the released app
         // (docs/installation/decisions/0025-one-release-for-both-apps.md).
-        versionCode = 100
-        versionName = "0.1.0"
+        versionCode = 401
+        versionName = "0.4.1"
 
         manifestPlaceholders["appSignInScheme"] = appSignInScheme
         buildConfigField("String", "APP_SIGN_IN_REDIRECT_URI", "\"$appSignInRedirectUri\"")
