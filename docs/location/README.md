@@ -11,6 +11,10 @@ kept on the family's own server.
 - [maps.md](maps.md): the map file and its area, the hosted map, the map libraries, place names without a geocoder, attribution, and the map prototypes.
 - [android.md](android.md): the location source per flavor, the location service, its modes, the permission steps, the offline queue, "locate now" on the phone, and what is measured on real phones.
 
+## Design
+
+- [design/location.html](design/location.html): the Location screens for the web app and the Android app, in light and dark: the family map and location card, every member state, sharing for a member, a Parent and a Child, places and alerts, check-ins, the Android permission steps and notifications, and what the design assumed where the spec is silent. One self-contained file that opens offline.
+
 ## Decisions
 
 - [0001](decisions/0001-family-map-and-who-shares.md): One family map; Children share with every Parent, Parents choose for themselves.
@@ -45,7 +49,7 @@ kept on the family's own server.
 
 ## Open questions
 
-None for the spec. The screens, and the check-in texts offered, come with [Location: screen design for the web app and the Android app](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
+None for the spec. What the design assumed where the spec is silent, the check-in texts among it, is listed at the end of [design/location.html](design/location.html#a-gaps), from [Location: screen design for the web app and the Android app](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
 
 ## Later
 
