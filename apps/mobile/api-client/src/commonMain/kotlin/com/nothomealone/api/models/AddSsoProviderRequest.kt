@@ -26,6 +26,9 @@ package com.nothomealone.api.models
 import com.nothomealone.api.models.AddSsoProviderRequestOneOf
 import com.nothomealone.api.models.AddSsoProviderRequestOneOf1
 import com.nothomealone.api.models.AddSsoProviderRequestOneOf2
+import com.nothomealone.api.models.AddSsoProviderRequestOneOf3
+import com.nothomealone.api.models.AddSsoProviderRequestOneOf3MicrosoftAccounts
+import com.nothomealone.api.models.AddSsoProviderRequestOneOf4
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -52,6 +55,8 @@ data class AddSsoProviderRequest(var actualInstance: Any? = null) {
                 is AddSsoProviderRequestOneOf -> jsonEncoder.encodeSerializableValue(AddSsoProviderRequestOneOf.serializer(), instance)
                 is AddSsoProviderRequestOneOf1 -> jsonEncoder.encodeSerializableValue(AddSsoProviderRequestOneOf1.serializer(), instance)
                 is AddSsoProviderRequestOneOf2 -> jsonEncoder.encodeSerializableValue(AddSsoProviderRequestOneOf2.serializer(), instance)
+                is AddSsoProviderRequestOneOf3 -> jsonEncoder.encodeSerializableValue(AddSsoProviderRequestOneOf3.serializer(), instance)
+                is AddSsoProviderRequestOneOf4 -> jsonEncoder.encodeSerializableValue(AddSsoProviderRequestOneOf4.serializer(), instance)
                 null -> jsonEncoder.encodeJsonElement(JsonNull)
                 else -> throw SerializationException("Unknown type in actualInstance: ${instance::class}")
             }
@@ -80,6 +85,18 @@ data class AddSsoProviderRequest(var actualInstance: Any? = null) {
                 return AddSsoProviderRequest(actualInstance = instance)
             } catch (e: Exception) {
                 errorMessages.add("Failed to deserialize as AddSsoProviderRequestOneOf2: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<AddSsoProviderRequestOneOf3>(jsonElement)
+                return AddSsoProviderRequest(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as AddSsoProviderRequestOneOf3: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<AddSsoProviderRequestOneOf4>(jsonElement)
+                return AddSsoProviderRequest(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as AddSsoProviderRequestOneOf4: ${e.message}")
             }
 
             throw SerializationException("Cannot deserialize AddSsoProviderRequest. Tried: ${errorMessages.joinToString(", ")}")

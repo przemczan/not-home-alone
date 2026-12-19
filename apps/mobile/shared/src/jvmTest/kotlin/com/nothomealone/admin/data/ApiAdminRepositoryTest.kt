@@ -277,8 +277,9 @@ class ApiAdminRepositoryTest {
                 answer("POST /api/v1/invitations/i1/send-email", issuedJson(status))
                 val issued = assertIs<RecentSignInResult.Done<IssuedInvitation>>(repository.sendInvitationEmail("i1")).value
                 assertEquals(expected, issued.email)
+                // Each resend's reload gets its turn before the next: reloads queued together load once.
+                runCurrent()
             }
-            runCurrent()
             assertEquals(6, invitations.value)
         }
 
@@ -462,6 +463,28 @@ class ApiAdminRepositoryTest {
                     ),
                 ),
                 repository.memberSsoLinks("m2").loaded(),
+            )
+        }
+
+    @Test
+    fun readsFacebookMicrosoftAndAKindItDoesNotKnowAsAGenericProvider() =
+        runTest {
+            val repository = repository()
+
+            fun link(
+                kind: String,
+                name: String,
+            ) = """{"id":"l-$kind","providerId":"p-$kind","providerKind":"$kind","providerName":"$name",
+                   "providerEnabled":true,"email":null,"emailVerified":false,
+                   "createdAt":"2026-10-01T10:00:00.000Z","lastUsedAt":null}"""
+            answer(
+                "GET /api/v1/members/m2/sso-links",
+                """{"links":[${link("facebook", "Facebook")},${link("microsoft", "Microsoft")},${link("some-future-kind", "Later")}]}""",
+            )
+
+            assertEquals(
+                listOf(SsoProviderKind.Facebook, SsoProviderKind.Microsoft, SsoProviderKind.Oidc),
+                repository.memberSsoLinks("m2").loaded().map { it.providerKind },
             )
         }
 

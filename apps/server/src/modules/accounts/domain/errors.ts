@@ -271,6 +271,14 @@ export class SsoIssuerLocked extends AccountsError {
   override readonly name = "SsoIssuerLocked";
 }
 
+/**
+ * The SSO provider has linked sign-ins, and its subjects are scoped to its client ID, so the client
+ * ID can't change.
+ */
+export class SsoClientIdLocked extends AccountsError {
+  override readonly name = "SsoClientIdLocked";
+}
+
 /** No SSO sign-in of the member has this id. */
 export class SsoLinkNotFound extends AccountsError {
   override readonly name = "SsoLinkNotFound";

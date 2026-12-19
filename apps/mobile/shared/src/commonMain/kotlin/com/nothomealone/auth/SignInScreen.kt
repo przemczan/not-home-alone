@@ -29,6 +29,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.brand_google
 import com.nothomealone.resources.ic_circle_alert
 import com.nothomealone.resources.ic_external_link
+import com.nothomealone.resources.ic_fingerprint_pattern
 import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.mobile_sign_in_change_server
 import com.nothomealone.resources.mobile_sign_in_failed_text
@@ -41,6 +42,8 @@ import com.nothomealone.resources.mobile_sign_in_start_continue_with_google
 import com.nothomealone.resources.mobile_sign_in_start_intro
 import com.nothomealone.resources.mobile_sign_in_start_no_google_account
 import com.nothomealone.resources.mobile_sign_in_start_open_browser
+import com.nothomealone.resources.mobile_sign_in_start_passkey
+import com.nothomealone.resources.mobile_sign_in_start_passkey_in_browser
 import com.nothomealone.resources.mobile_sign_in_start_release
 import com.nothomealone.resources.mobile_sign_in_start_second_factor
 import com.nothomealone.resources.mobile_sign_in_start_title
@@ -74,6 +77,7 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel()) {
     SignInContent(
         state = current,
         onSignIn = viewModel::onSignIn,
+        onSignInWithPasskey = viewModel::onSignInWithPasskey,
         onSignInWithGoogle = viewModel::onSignInWithGoogle,
         onCancelFinishing = viewModel::onCancelFinishing,
         onChangeServer = viewModel::onChangeServer,
@@ -89,6 +93,7 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel()) {
 fun SignInContent(
     state: SignInUiState,
     onSignIn: () -> Unit,
+    onSignInWithPasskey: () -> Unit,
     onSignInWithGoogle: () -> Unit,
     onCancelFinishing: () -> Unit,
     onChangeServer: () -> Unit,
@@ -99,20 +104,22 @@ fun SignInContent(
         onBackCompleted = if (state.step == SignInStep.Finishing) onCancelFinishing else onChangeServer,
     )
     when (state.step) {
-        SignInStep.Ready -> SignInReady(state, onSignIn, onSignInWithGoogle, onChangeServer, modifier)
+        SignInStep.Ready -> SignInReady(state, onSignIn, onSignInWithPasskey, onSignInWithGoogle, onChangeServer, modifier)
         SignInStep.Finishing -> SignInFinishing(state.server, modifier)
         SignInStep.Failed -> SignInFailed(state.server, onSignIn, onChangeServer, modifier)
     }
 }
 
 /**
- * Design 1.3: the server's card with its release, "Continue with Google" when the server offers it on this
- * build, and the button that opens the browser.
+ * Design 1.3: the server's card with its release, "Sign in with a passkey" when the server trusts the app
+ * with its passkeys, "Continue with Google" when the server offers it on this build, and the button that
+ * opens the browser.
  */
 @Composable
 private fun SignInReady(
     state: SignInUiState,
     onSignIn: () -> Unit,
+    onSignInWithPasskey: () -> Unit,
     onSignInWithGoogle: () -> Unit,
     onChangeServer: () -> Unit,
     modifier: Modifier,
@@ -120,6 +127,15 @@ private fun SignInReady(
     LogoScreen(
         modifier = modifier,
         actions = {
+            if (state.passkeySignIn) {
+                Button(
+                    text = stringResource(Res.string.mobile_sign_in_start_passkey),
+                    onClick = onSignInWithPasskey,
+                    variant = ButtonVariant.Secondary,
+                    leadingIcon = Res.drawable.ic_fingerprint_pattern,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             if (state.googleAccountSignIn) {
                 Button(
                     text = stringResource(Res.string.mobile_sign_in_start_continue_with_google),
@@ -164,6 +180,10 @@ private fun SignInReady(
             }
             ServerCard(state = state, onChangeServer = onChangeServer)
             when (state.notice) {
+                SignInNotice.PasskeyInBrowser -> {
+                    Alert(text = stringResource(Res.string.mobile_sign_in_start_passkey_in_browser), modifier = Modifier.fillMaxWidth())
+                }
+
                 SignInNotice.SecondFactorRequired -> {
                     Alert(text = stringResource(Res.string.mobile_sign_in_start_second_factor), modifier = Modifier.fillMaxWidth())
                 }

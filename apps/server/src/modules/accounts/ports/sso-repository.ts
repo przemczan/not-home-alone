@@ -12,7 +12,6 @@ export interface SsoProviderRepository {
   findById(familyId: string, providerId: string): SsoProvider | undefined;
   /** Whether any provider of the instance has the id, whichever family it is of. */
   idExists(providerId: string): boolean;
-  findByIssuer(familyId: string, issuer: string): SsoProvider | undefined;
   add(provider: SsoProvider): void;
   update(familyId: string, providerId: string, update: SsoProviderUpdate): void;
   remove(familyId: string, providerId: string): void;

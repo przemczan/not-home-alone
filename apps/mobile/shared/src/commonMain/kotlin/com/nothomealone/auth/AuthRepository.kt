@@ -5,11 +5,16 @@ import com.nothomealone.api.models.ExchangeAppSignInCodeRequest
 import com.nothomealone.api.models.GetSession200ResponseOneOf
 import com.nothomealone.api.models.GetSession200ResponseOneOfMember
 import com.nothomealone.api.models.SignInWithGoogleAccountRequest
+import com.nothomealone.auth.passkeys.NativePasskeyResult
+import com.nothomealone.auth.passkeys.NativePasskeys
+import com.nothomealone.auth.passkeys.PasskeyPrompt
+import com.nothomealone.auth.passkeys.PasskeysApi
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.platform.DeviceSettings
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,6 +36,7 @@ class AuthRepository(
     private val signOutCleaners: () -> List<SignOutCleaner>,
     private val queuedChangesCounters: () -> List<QueuedChangesCounter> = { emptyList() },
     private val phoneAccountSignIn: PhoneAccountSignIn = PhoneAccountSignIn.Unavailable,
+    private val nativePasskeys: NativePasskeys = NativePasskeys(PasskeyPrompt.Unavailable, MutableStateFlow(null)),
 ) : SessionEnded {
     private val state = MutableStateFlow<SessionState>(SessionState.Starting)
     val session: StateFlow<SessionState> = state.asStateFlow()
@@ -159,6 +165,51 @@ class AuthRepository(
         onAccountChosen()
         return signInWithToken(server, api) {
             api.signInWithGoogleAccount(SignInWithGoogleAccountRequest(idToken, nonce)).body().token
+        }
+    }
+
+    /** Whether the server being signed in to offers "Sign in with a passkey" in the app (`appPasskeys` in `/api/meta`). */
+    val offersPasskeySignIn: Flow<Boolean> get() = nativePasskeys.offered
+
+    /**
+     * "Sign in with a passkey" (docs/mobile-app/decisions/0025): options from
+     * `POST /api/v1/app-sign-in/passkey/options`, the system's passkey prompt with them, then its answer to
+     * `POST /api/v1/app-sign-in/passkey`, whose bearer token is kept as [completeSignIn] keeps it.
+     * [onPasskeyChosen] is called once the prompt answered, before the answer is sent. When passkeys can't
+     * work in the app, nothing is sent and the answer is [PasskeySignInResult.HandOff].
+     */
+    suspend fun signInWithPasskey(
+        server: ServerAddress,
+        onPasskeyChosen: () -> Unit = {},
+    ): PasskeySignInResult {
+        val api = PasskeysApi(server.origin, httpClient)
+        val result =
+            try {
+                nativePasskeys.get(
+                    start = { api.appSignInRequestOptions() },
+                    finish = { authenticationJson ->
+                        onPasskeyChosen()
+                        signInWithToken(server, api) { api.signInAppWithPasskey(authenticationJson).body().token }
+                    },
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // The options didn't come: the server can't be reached or refused, as with any other sign-in.
+                return PasskeySignInResult.Failed
+            }
+        return when (result) {
+            is NativePasskeyResult.Done -> {
+                if (result.value == GoogleAccountSignInResult.SignedIn) PasskeySignInResult.SignedIn else PasskeySignInResult.Failed
+            }
+
+            NativePasskeyResult.Cancelled -> {
+                PasskeySignInResult.Cancelled
+            }
+
+            NativePasskeyResult.HandOff -> {
+                PasskeySignInResult.HandOff
+            }
         }
     }
 
@@ -295,6 +346,19 @@ enum class GoogleAccountSignInResult {
 
     /** The account needs a second factor: the member finishes in the browser. */
     SecondFactorRequired,
+
+    Failed,
+}
+
+/** How "Sign in with a passkey" ended. */
+enum class PasskeySignInResult {
+    SignedIn,
+
+    /** The member closed the passkey prompt. */
+    Cancelled,
+
+    /** Passkeys can't work in the app with this server or phone: the member signs in in the browser instead. */
+    HandOff,
 
     Failed,
 }

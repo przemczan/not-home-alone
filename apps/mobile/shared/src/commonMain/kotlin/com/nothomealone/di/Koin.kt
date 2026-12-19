@@ -126,6 +126,7 @@ val appModule: Module =
                 signOutCleaners = { scope.getAll<SignOutCleaner>() },
                 queuedChangesCounters = { scope.getAll<QueuedChangesCounter>() },
                 phoneAccountSignIn = get(),
+                nativePasskeys = get(),
             )
         } bind SessionEnded::class
         single { SignedInApi(get(), get<AuthRepository>().session) }

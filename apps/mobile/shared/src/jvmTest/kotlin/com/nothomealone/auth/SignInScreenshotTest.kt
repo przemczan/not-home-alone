@@ -40,6 +40,10 @@ class SignInScreenshotTest {
             },
             "1.3-sign-in" to { signIn(SignInStep.Ready) },
             "1.3-sign-in-google" to { signIn(SignInStep.Ready, googleAccountSignIn = true) },
+            "1.3-sign-in-passkey" to { signIn(SignInStep.Ready, passkeySignIn = true, googleAccountSignIn = true) },
+            "1.3-sign-in-passkey-in-browser" to {
+                signIn(SignInStep.Ready, passkeySignIn = true, notice = SignInNotice.PasskeyInBrowser)
+            },
             "1.3-sign-in-no-google-account" to {
                 signIn(SignInStep.Ready, googleAccountSignIn = true, notice = SignInNotice.NoGoogleAccount)
             },
@@ -71,6 +75,7 @@ class SignInScreenshotTest {
     @Composable
     private fun signIn(
         step: SignInStep,
+        passkeySignIn: Boolean = false,
         googleAccountSignIn: Boolean = false,
         notice: SignInNotice? = null,
     ) {
@@ -80,10 +85,12 @@ class SignInScreenshotTest {
                     server = testServer,
                     release = "1.4.2",
                     step = step,
+                    passkeySignIn = passkeySignIn,
                     googleAccountSignIn = googleAccountSignIn,
                     notice = notice,
                 ),
             onSignIn = {},
+            onSignInWithPasskey = {},
             onSignInWithGoogle = {},
             onCancelFinishing = {},
             onChangeServer = {},

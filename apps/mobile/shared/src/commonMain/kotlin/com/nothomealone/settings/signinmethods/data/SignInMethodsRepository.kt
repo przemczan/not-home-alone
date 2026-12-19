@@ -209,12 +209,7 @@ internal fun GetOwnSignInMethods200ResponseMethodsInnerOneOf2Link.toSsoLinkItem(
     SsoLinkItem(
         id = id,
         providerId = providerId,
-        providerKind =
-            when (providerKind) {
-                GetOwnSignInMethods200ResponseMethodsInnerOneOf2Link.ProviderKind.google -> SsoProviderKind.Google
-                GetOwnSignInMethods200ResponseMethodsInnerOneOf2Link.ProviderKind.github -> SsoProviderKind.GitHub
-                GetOwnSignInMethods200ResponseMethodsInnerOneOf2Link.ProviderKind.oidc -> SsoProviderKind.Oidc
-            },
+        providerKind = SsoProviderKind.fromApi(providerKind),
         providerName = providerName,
         providerEnabled = providerEnabled,
         email = email,
@@ -225,12 +220,7 @@ internal fun GetOwnSignInMethods200ResponseMethodsInnerOneOf2Link.toSsoLinkItem(
 private fun ListEnabledSsoProviders200ResponseProvidersInner.toSsoProvider() =
     SsoProvider(
         id = id,
-        kind =
-            when (kind) {
-                ListEnabledSsoProviders200ResponseProvidersInner.Kind.google -> SsoProviderKind.Google
-                ListEnabledSsoProviders200ResponseProvidersInner.Kind.github -> SsoProviderKind.GitHub
-                ListEnabledSsoProviders200ResponseProvidersInner.Kind.oidc -> SsoProviderKind.Oidc
-            },
+        kind = SsoProviderKind.fromApi(kind),
         name = name,
     )
 

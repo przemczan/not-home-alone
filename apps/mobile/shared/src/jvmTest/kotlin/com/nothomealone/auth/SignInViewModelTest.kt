@@ -2,6 +2,9 @@ package com.nothomealone.auth
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
+import com.nothomealone.auth.passkeys.FakePasskeyPrompt
+import com.nothomealone.auth.passkeys.NativePasskeys
+import com.nothomealone.auth.passkeys.PasskeyPromptResult
 import com.nothomealone.data.api.problemJsonHeaders
 import com.nothomealone.data.api.testApiClient
 import com.nothomealone.data.api.testAppInfo
@@ -17,6 +20,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -47,6 +51,9 @@ class SignInViewModelTest {
     private var phone = FakePhoneAccountSignIn()
     private var providers = """{"providers":[],"googleAccountSignIn":true}"""
     private var googleAnswer: Pair<HttpStatusCode, String>? = null
+    private val passkeyPrompt = FakePasskeyPrompt()
+    private val serverMeta = MutableStateFlow<ApiMeta?>(ApiMeta(listOf(ApiMetaVersion("v1")), release = "1.0.0", appPasskeys = true))
+    private var passkeyAnswerStatus = HttpStatusCode.OK
 
     private val browser =
         object : BrowserLauncher {
@@ -104,6 +111,19 @@ class SignInViewModelTest {
                         }
                     }
 
+                    "/api/v1/app-sign-in/passkey/options" -> {
+                        respond("""{"options":{"challenge":"chal-1","rpId":"home.nowak.family"}}""", headers = json)
+                    }
+
+                    "/api/v1/app-sign-in/passkey" -> {
+                        if (passkeyAnswerStatus == HttpStatusCode.OK) {
+                            respond("""{"token":"tok-p","session":${signedInSessionJson()}}""", headers = json)
+                        } else {
+                            val problem = """{"type":"/problems/sign-in-failed","title":"No","status":${passkeyAnswerStatus.value}}"""
+                            respond(problem, passkeyAnswerStatus, problemJsonHeaders)
+                        }
+                    }
+
                     else -> {
                         respond("", HttpStatusCode.NotFound)
                     }
@@ -116,7 +136,15 @@ class SignInViewModelTest {
                 },
             )
         val repository =
-            AuthRepository(client, tokens, settings, redirect, signOutCleaners = { listOf(tokens) }, phoneAccountSignIn = phone)
+            AuthRepository(
+                client,
+                tokens,
+                settings,
+                redirect,
+                signOutCleaners = { listOf(tokens) },
+                phoneAccountSignIn = phone,
+                nativePasskeys = NativePasskeys(passkeyPrompt, serverMeta),
+            )
         repository.chooseServer(testServer)
         return SignInViewModel(
             SavedStateHandle(),
@@ -357,5 +385,95 @@ class SignInViewModelTest {
             val state = model.uiState.first { it?.notice == SignInNotice.NoGoogleAccount }
             assertEquals(SignInStep.Ready, state?.step)
             assertEquals(emptyList(), opened)
+        }
+
+    private suspend fun SignInViewModel.offeringPasskeys() = uiState.first { it?.passkeySignIn == true }
+
+    @Test
+    fun aServerThatTrustsTheAppOffersPasskeySignIn() =
+        runTest {
+            val model = viewModel()
+
+            model.offeringPasskeys()
+
+            serverMeta.value = ApiMeta(listOf(ApiMetaVersion("v1")), release = "1.0.0", appPasskeys = false)
+            model.uiState.first { it?.passkeySignIn == false }
+        }
+
+    @Test
+    fun passkeySignInSignsInWithNoBrowser() =
+        runTest {
+            val model = viewModel()
+            model.offeringPasskeys()
+
+            model.onSignInWithPasskey()
+
+            model.uiState.first { it == null }
+            assertEquals(1, passkeyPrompt.asked.size)
+            assertEquals(mapOf("bearer_token" to "tok-p"), secure.secrets)
+            assertEquals(emptyList(), opened)
+        }
+
+    @Test
+    fun closingThePasskeyPromptReturnsToReadySilently() =
+        runTest {
+            val gate = CompletableDeferred<PasskeyPromptResult>()
+            passkeyPrompt.gate = gate
+            val model = viewModel()
+            model.offeringPasskeys()
+
+            model.onSignInWithPasskey()
+            passkeyPrompt.shown.await()
+            gate.complete(PasskeyPromptResult.Cancelled)
+
+            val state = checkNotNull(model.uiState.value)
+            assertEquals(SignInStep.Ready, state.step)
+            assertNull(state.notice)
+            assertEquals(emptyList(), opened)
+            assertEquals(emptyMap(), secure.secrets)
+        }
+
+    @Test
+    fun whenPasskeysCantWorkInTheAppTheBrowserOpensOnItsOwn() =
+        runTest {
+            passkeyPrompt.answer = PasskeyPromptResult.Unavailable
+            val model = viewModel()
+            model.offeringPasskeys()
+
+            model.onSignInWithPasskey()
+
+            val state = model.uiState.first { it?.notice == SignInNotice.PasskeyInBrowser }
+            assertEquals(SignInStep.Ready, state?.step)
+            assertEquals("/app-sign-in", Url(opened.single()).encodedPath)
+            assertEquals(emptyMap(), secure.secrets)
+        }
+
+    @Test
+    fun theBrowserSignInThePasskeyHandedOffToFinishes() =
+        runTest {
+            passkeyPrompt.answer = PasskeyPromptResult.Unavailable
+            val model = viewModel()
+            model.offeringPasskeys()
+            model.onSignInWithPasskey()
+            model.uiState.first { it?.notice == SignInNotice.PasskeyInBrowser }
+
+            inbox.deliver(returnUri(Url(opened.single()).state()))
+
+            model.uiState.first { it == null }
+            assertEquals(mapOf("bearer_token" to "tok-1"), secure.secrets)
+        }
+
+    @Test
+    fun aRefusedPasskeyFails() =
+        runTest {
+            passkeyAnswerStatus = HttpStatusCode.Unauthorized
+            val model = viewModel()
+            model.offeringPasskeys()
+
+            model.onSignInWithPasskey()
+
+            model.awaitStep(SignInStep.Failed)
+            assertEquals(emptyList(), opened)
+            assertEquals(emptyMap(), secure.secrets)
         }
 }

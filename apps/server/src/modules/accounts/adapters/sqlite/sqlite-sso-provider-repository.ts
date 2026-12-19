@@ -37,14 +37,6 @@ export class SqliteSsoProviderRepository implements SsoProviderRepository {
     return row !== undefined;
   }
 
-  findByIssuer(familyId: string, issuer: string): SsoProvider | undefined {
-    return this.#db
-      .select()
-      .from(ssoProviders)
-      .where(and(eq(ssoProviders.familyId, familyId), eq(ssoProviders.issuer, issuer)))
-      .get();
-  }
-
   add(provider: SsoProvider): void {
     this.#db.insert(ssoProviders).values(provider).run();
   }

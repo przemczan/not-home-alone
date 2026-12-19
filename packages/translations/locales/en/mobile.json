@@ -268,9 +268,11 @@
       "release": "NotHomeAlone {{version}}",
       "change": "Change",
       "continueWithGoogle": "Continue with Google",
+      "passkey": "Sign in with a passkey",
       "openBrowser": "Sign in in your browser",
       "browserHint": "Your browser opens the sign-in page, so your passkeys and saved passwords work as usual.",
       "secondFactor": "Your account needs a second step. Finish signing in in your browser.",
+      "passkeyInBrowser": "Passkeys can't be used in the app with this server or phone, so your browser opened. Finish signing in there.",
       "noGoogleAccount": "There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser."
     },
     "finishing": {

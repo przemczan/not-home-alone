@@ -103,6 +103,7 @@ describe("migrate", () => {
         "0053_confirmed_email",
         "0054_notification_email",
         "0055_release_check_tag",
+        "0056_sso_facebook_microsoft",
       ],
       snapshot: undefined,
     });
@@ -225,6 +226,7 @@ describe("migrate", () => {
       "0053_confirmed_email",
       "0054_notification_email",
       "0055_release_check_tag",
+      "0056_sso_facebook_microsoft",
     ]);
     database.sqlite.close();
   });
@@ -1699,6 +1701,69 @@ describe("migrate", () => {
       expect(
         database.sqlite.prepare("SELECT latest_version, latest_tag FROM release_checks").all(),
       ).toEqual([{ latest_version: "1.3.0", latest_tag: null }]);
+      database.sqlite.close();
+    });
+
+    it("keeps the sign-in providers and their links once Facebook and Microsoft come", async () => {
+      const before = "0056_sso_facebook_microsoft";
+      const previousRelease = join(root, "before-sso-facebook-microsoft");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('mum', 'family', 'mum', 'Mum', 'parent', 1, 0, 'red');
+        INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id, client_secret_sealed,
+          enabled, created_at, updated_at)
+          VALUES ('google', 'family', 'google', 'Google', 'https://accounts.google.com', 'g', x'00', 1, 0, 0);
+        INSERT INTO sso_links (id, family_id, member_id, provider_id, issuer, subject, email, created_at)
+          VALUES ('google-link', 'family', 'mum', 'google', 'https://accounts.google.com', 'g1', 'mum@gmail.com', 1);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite.prepare("SELECT id, kind, issuer, client_id FROM sso_providers").all(),
+      ).toEqual([
+        { id: "google", kind: "google", issuer: "https://accounts.google.com", client_id: "g" },
+      ]);
+      expect(database.sqlite.prepare("SELECT id, provider_id FROM sso_links").all()).toEqual([
+        { id: "google-link", provider_id: "google" },
+      ]);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id, client_secret_sealed,
+            enabled, created_at, updated_at)
+            VALUES ('facebook', 'family', 'facebook', 'Facebook', 'https://www.facebook.com', 'f', x'00', 1, 0, 0),
+                   ('microsoft', 'family', 'microsoft', 'Microsoft',
+                     'https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0', 'm', x'00', 1, 0, 0);
+        `),
+      ).not.toThrow();
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id, client_secret_sealed,
+            enabled, created_at, updated_at)
+            VALUES ('apple', 'family', 'apple', 'Apple', 'https://appleid.apple.com', 'a', x'00', 1, 0, 0);
+        `),
+      ).toThrow(/CHECK constraint failed/);
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id, client_secret_sealed,
+            enabled, created_at, updated_at)
+            VALUES ('again', 'family', 'oidc', 'Again', 'https://accounts.google.com', 'x', x'00', 1, 0, 0);
+        `),
+      ).toThrow(/UNIQUE constraint failed/);
       database.sqlite.close();
     });
 

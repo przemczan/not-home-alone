@@ -3,7 +3,7 @@
 An admin can set up Google, GitHub and any generic OpenID Connect provider, as
 in not-unreachable; only enabled providers show on the sign-in page.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: roles, permissions and account options](/tasks/a8f5b576-9a21-4017-9323-5fea0d4399ad).
+- **Status:** agreed, 2026-12-12, in [Grilling: roles, permissions and account options](/tasks/a8f5b576-9a21-4017-9323-5fea0d4399ad). Extended by [0029](0029-facebook-and-microsoft-sign-in.md), which adds Facebook and Microsoft.
 
 ## Context
 

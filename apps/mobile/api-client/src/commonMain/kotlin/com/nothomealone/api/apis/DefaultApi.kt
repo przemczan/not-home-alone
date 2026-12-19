@@ -1350,7 +1350,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Changes an SSO provider. Disabling is always allowed; a new issuer while sign-ins are linked is &#x60;sso-issuer-locked&#x60;.
+     * Changes an SSO provider. Disabling is always allowed. While sign-ins are linked, a new issuer (or a Microsoft provider&#39;s new choice of accounts) is &#x60;sso-issuer-locked&#x60;, and a Facebook or Microsoft provider&#39;s new client ID is &#x60;sso-client-id-locked&#x60;, as their subjects are scoped to the client ID.
      * @param providerId The SSO provider&#39;s id.
      * @param changeSsoProviderRequest The provider&#39;s settings; the kind never changes.
      * @return GetSsoProviderSettings200ResponseProvidersInner

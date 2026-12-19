@@ -18,6 +18,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class SignInScreenTest {
     private var signIns = 0
+    private var passkeySignIns = 0
     private var googleSignIns = 0
     private var cancels = 0
     private var changes = 0
@@ -27,6 +28,7 @@ class SignInScreenTest {
 
     private fun ComposeUiTest.show(
         step: SignInStep,
+        passkeySignIn: Boolean = false,
         googleAccountSignIn: Boolean = false,
         notice: SignInNotice? = null,
     ) {
@@ -39,10 +41,12 @@ class SignInScreenTest {
                                 server = testServer,
                                 release = "1.4.2",
                                 step = step,
+                                passkeySignIn = passkeySignIn,
                                 googleAccountSignIn = googleAccountSignIn,
                                 notice = notice,
                             ),
                         onSignIn = { signIns++ },
+                        onSignInWithPasskey = { passkeySignIns++ },
                         onSignInWithGoogle = { googleSignIns++ },
                         onCancelFinishing = { cancels++ },
                         onChangeServer = { changes++ },
@@ -96,6 +100,40 @@ class SignInScreenTest {
             google.performClick()
             assertEquals(1, googleSignIns)
             assertEquals(0, signIns)
+        }
+
+    @Test
+    fun readyHidesPasskeySignInUnlessTheServerTrustsTheApp() =
+        runComposeUiTest {
+            show(SignInStep.Ready)
+
+            onNode(button("Sign in with a passkey")).assertDoesNotExist()
+        }
+
+    @Test
+    fun readyOffersPasskeySignInAboveGoogleAndTheBrowser() =
+        runComposeUiTest {
+            show(SignInStep.Ready, passkeySignIn = true, googleAccountSignIn = true)
+
+            val passkey = onNode(button("Sign in with a passkey")).assertIsDisplayed()
+            val google = onNode(button("Continue with Google")).assertIsDisplayed()
+            val browser = onNode(button("Sign in in your browser")).assertIsDisplayed()
+            assertTrue(passkey.fetchSemanticsNode().boundsInRoot.bottom <= google.fetchSemanticsNode().boundsInRoot.top)
+            assertTrue(google.fetchSemanticsNode().boundsInRoot.bottom <= browser.fetchSemanticsNode().boundsInRoot.top)
+
+            passkey.performClick()
+            assertEquals(1, passkeySignIns)
+            assertEquals(0, googleSignIns)
+            assertEquals(0, signIns)
+        }
+
+    @Test
+    fun readyShowsThatThePasskeySignInWentOnInTheBrowser() =
+        runComposeUiTest {
+            show(SignInStep.Ready, passkeySignIn = true, notice = SignInNotice.PasskeyInBrowser)
+            onNode(
+                hasText("Passkeys can't be used in the app with this server or phone, so your browser opened. Finish signing in there."),
+            ).assertIsDisplayed()
         }
 
     @Test

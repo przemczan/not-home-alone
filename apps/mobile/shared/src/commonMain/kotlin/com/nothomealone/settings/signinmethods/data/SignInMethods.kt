@@ -33,7 +33,30 @@ data class TotpItem(
     val lastUsedAt: Instant?,
 )
 
-enum class SsoProviderKind { Google, GitHub, Oidc }
+/** The kind of an SSO provider; [Oidc] is the generic one, which a kind this build doesn't know reads as. */
+enum class SsoProviderKind {
+    Google,
+    GitHub,
+    Facebook,
+    Microsoft,
+    Oidc,
+    ;
+
+    companion object {
+        /**
+         * The kind the API names: the client reads it as a plain string (apps/mobile/scripts/fix-openapi.ts), as a
+         * later server may add kinds, which show as a generic provider rather than fail the answer.
+         */
+        fun fromApi(kind: String): SsoProviderKind =
+            when (kind) {
+                "google" -> Google
+                "github" -> GitHub
+                "facebook" -> Facebook
+                "microsoft" -> Microsoft
+                else -> Oidc
+            }
+    }
+}
 
 data class SsoLinkItem(
     val id: String,

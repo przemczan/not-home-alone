@@ -544,6 +544,8 @@
         "label": "Choose a provider",
         "google": "Members sign in with their Google account.",
         "github": "Members sign in with their GitHub account.",
+        "facebook": "Members sign in with their Facebook account.",
+        "microsoft": "Members sign in with their Microsoft account, personal or from work or school.",
         "oidc": "Your own provider, such as Zitadel, Authentik, Keycloak or Authelia.",
         "setUp": "Set up",
         "setUpNamed": "Set up {{kind}}"
@@ -570,6 +572,8 @@
       "inUseRemove_one": "{{count}} sign-in is linked to it, so it can't be removed. Turn off Enabled instead.",
       "inUseRemove_other": "{{count}} sign-ins are linked to it, so it can't be removed. Turn off Enabled instead.",
       "issuerLocked": "Sign-ins are linked to it, so its issuer can't change.",
+      "accountsLocked": "Sign-ins are linked to it, so which accounts can sign in can't change.",
+      "clientIdLocked": "Sign-ins are linked to it, so its client ID can't change.",
       "discoveryFailed": "The issuer didn't answer as an OpenID Connect provider. Check that {{issuer}}/.well-known/openid-configuration opens.",
       "forbidden": "Only an admin can change the providers.",
       "confirmNeeded": "Confirm it's you to change the providers.",
@@ -591,10 +595,31 @@
       "kinds": {
         "google": "Google",
         "github": "GitHub",
+        "facebook": "Facebook",
+        "microsoft": "Microsoft",
         "oidc": "OpenID Connect"
+      },
+      "accounts": {
+        "personal": {
+          "label": "Personal accounts",
+          "description": "Outlook.com, Hotmail, Xbox and other personal Microsoft accounts."
+        },
+        "personal-and-work-or-school": {
+          "label": "Personal and work or school accounts",
+          "description": "Personal accounts, and the work or school accounts of any organisation."
+        },
+        "one-organisation": {
+          "label": "One organisation",
+          "description": "Only the work or school accounts of the organisation you name."
+        }
       },
       "fields": {
         "kindFixed": "A provider's kind can't change.",
+        "accounts": "Accounts that can sign in",
+        "tenantId": "Directory (tenant) ID",
+        "tenantIdHint": "On the Overview page of the app registration in Microsoft Entra.",
+        "tenantIdPlaceholder": "00000000-0000-0000-0000-000000000000",
+        "tenantIdInvalid": "Enter the Directory (tenant) ID in the form 00000000-0000-0000-0000-000000000000.",
         "redirectUri": "Callback (redirect) URL",
         "redirectUriHint": "Paste it into the provider exactly as it is.",
         "name": "Name",
@@ -607,6 +632,10 @@
         "issuerInvalid": "Enter an https:// address without a query or fragment.",
         "clientId": "Client ID",
         "clientIdRequired": "Enter the client ID.",
+        "clientIdHint": {
+          "facebook": "The app's App ID.",
+          "microsoft": "The app registration's Application (client) ID."
+        },
         "clientSecret": "Client secret",
         "clientSecretHint": "Stored encrypted and never shown again.",
         "clientSecretSet": "A secret is set. Leave this empty to keep it.",
@@ -625,12 +654,28 @@
           "2": "Paste the callback URL below as its Authorization callback URL.",
           "3": "Copy its client ID, generate a client secret, and enter both under Details."
         },
+        "facebook": {
+          "1": "On Meta for Developers, create an app with the use case “Authenticate and request data from users with Facebook Login”.",
+          "2": "Under Facebook Login › Settings, add the callback URL below as a Valid OAuth Redirect URI.",
+          "3": "In App settings › Basic, copy the App ID and App secret into Details as the client ID and client secret."
+        },
+        "microsoft": {
+          "1": "In the Microsoft Entra admin center, open App registrations and choose New registration.",
+          "2": "Under Supported account types, choose “{{accountTypes}}”, and add the callback URL below as a Web redirect URI.",
+          "3": "Under Certificates & secrets, add a client secret. Enter the Application (client) ID and the secret's value under Details."
+        },
         "oidc": {
           "1": "At your provider, create a web application that uses the authorization code flow and has a client secret (a confidential client).",
           "2": "Add the callback URL below as an allowed redirect URI, and allow the scopes openid, email and profile.",
           "3": "Enter the provider's issuer, the client ID and the client secret under Details."
         },
-        "oidcZitadel": "Using Zitadel? In your project, add a Web application with the authentication method Code."
+        "oidcZitadel": "Using Zitadel? In your project, add a Web application with the authentication method Code.",
+        "microsoftAccountTypes": {
+          "personal": "Personal Microsoft accounts only",
+          "personal-and-work-or-school": "Accounts in any organizational directory and personal Microsoft accounts",
+          "one-organisation": "Accounts in this organizational directory only"
+        },
+        "microsoftConfirmedEmail": "For a work or school account's email to count as confirmed, add the optional claim xms_edov to the ID token under Token configuration."
       }
     }
   },

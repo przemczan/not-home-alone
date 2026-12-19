@@ -8,6 +8,7 @@ import type {
   SsoProviderSettingsService,
   SsoProviderView,
 } from "../../application/sso-providers.ts";
+import { microsoftAccountsOf } from "../../domain/sso.ts";
 import { signedInCaller, ssoLinkBody } from "./bodies.ts";
 import { answeringProblems } from "./problems.ts";
 
@@ -165,6 +166,7 @@ export function createSsoHandlers(services: SsoServices, tools: SsoHandlerTools)
             clientSecret: body.clientSecret,
             enabled: body.enabled,
             ...(body.kind === "oidc" ? { issuer: body.issuer } : {}),
+            ...(body.kind === "microsoft" ? { microsoftAccounts: body.microsoftAccounts } : {}),
           },
           auditOriginOf(context),
         );
@@ -214,6 +216,7 @@ function ssoProviderBody({ provider, linkCount, redirectUri }: SsoProviderView):
     clientSecretSet: provider.clientSecretSealed.length > 0,
     enabled: provider.enabled,
     linkCount,
+    microsoftAccounts: provider.kind === "microsoft" ? microsoftAccountsOf(provider.issuer) : null,
     redirectUri,
     createdAt: provider.createdAt.toISOString(),
     updatedAt: provider.updatedAt.toISOString(),

@@ -5,7 +5,13 @@
  * plain integers, dropping their `default`, turns a parameter's union of strings into one
  * string, as the generator wraps the union in a class that a query string can't hold, and marks
  * an integer whose range goes past 32 bits as `int64`, as the generator types every other
- * integer as a Kotlin `Int`, which can't decode a size over 2 GB.
+ * integer as a Kotlin `Int`, which can't decode a size over 2 GB. It also opens the SSO provider kind
+ * (`google`, `github`, …, `oidc`) into a plain string: the server may add kinds, and the generator's
+ * multiplatform enums fail to decode a value they don't know (its `enumUnknownDefaultCase` option is
+ * ignored by the `multiplatform` library), which would fail the whole answer; the app reads a kind it
+ * doesn't know as a generic provider. And it drops an object schema's object `default`, which the
+ * generator writes into Kotlin as JSON text that doesn't compile; the property then defaults to null,
+ * which kotlinx.serialization leaves out of a request as it does any default.
  *
  * Usage: node apps/mobile/scripts/fix-openapi.ts <input> <output>
  */
@@ -23,7 +29,12 @@ export interface FixCounts {
   readonly integerEnums: number;
   readonly stringUnions: number;
   readonly longIntegers: number;
+  readonly providerKinds: number;
+  readonly objectDefaults: number;
 }
+
+/** The values that mark an enum as the SSO provider kind, whatever kinds it holds besides. */
+const SSO_PROVIDER_KINDS = ["google", "github", "oidc"];
 
 const INT32_MIN = -(2 ** 31);
 const INT32_MAX = 2 ** 31 - 1;
@@ -51,6 +62,16 @@ function isStringUnion(schema: JsonObject): boolean {
     Array.isArray(options) &&
     options.length > 0 &&
     options.every((option) => isObject(option) && option["type"] === "string")
+  );
+}
+
+/** Whether the schema is the SSO provider kind: a string enum holding Google, GitHub and OIDC. */
+function isProviderKind(schema: JsonObject): boolean {
+  const values = schema["enum"];
+  return (
+    schema["type"] === "string" &&
+    Array.isArray(values) &&
+    SSO_PROVIDER_KINDS.every((kind) => values.includes(kind))
   );
 }
 
@@ -95,6 +116,14 @@ function fixNode(node: JsonObject, counts: { -readonly [K in keyof FixCounts]: n
     node["format"] = "int64";
     counts.longIntegers++;
   }
+  if (node["type"] === "object" && isObject(node["default"] ?? null)) {
+    delete node["default"];
+    counts.objectDefaults++;
+  }
+  if (isProviderKind(node)) {
+    delete node["enum"];
+    counts.providerKinds++;
+  }
   const numbers = numberEnum(node);
   if (numbers === null) return;
   if ("default" in node) {
@@ -125,6 +154,8 @@ export function fixOpenApiCounted(document: unknown): { document: unknown; count
     integerEnums: 0,
     stringUnions: 0,
     longIntegers: 0,
+    providerKinds: 0,
+    objectDefaults: 0,
   };
   // A JSON round trip is the deep copy, and what the walk may assume: nothing but JSON values.
   const copy: JsonValue = JSON.parse(JSON.stringify(document));
@@ -146,7 +177,7 @@ function main(): void {
   mkdirSync(path.dirname(path.resolve(output)), { recursive: true });
   writeFileSync(output, `${JSON.stringify(document, null, 2)}\n`);
   console.log(
-    `Fixed ${counts.additionalProperties} additionalProperties, ${counts.defaults} defaults, ${counts.integerEnums} integer enums, ${counts.stringUnions} string unions, ${counts.longIntegers} 64-bit integers.`,
+    `Fixed ${counts.additionalProperties} additionalProperties, ${counts.defaults} defaults, ${counts.integerEnums} integer enums, ${counts.stringUnions} string unions, ${counts.longIntegers} 64-bit integers, ${counts.providerKinds} SSO provider kinds, ${counts.objectDefaults} object defaults.`,
   );
 }
 

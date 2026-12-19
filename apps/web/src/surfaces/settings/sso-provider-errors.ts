@@ -3,8 +3,8 @@ import type { TFunction } from "i18next";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 
 /**
- * What a refused change of the providers says, in the `common` namespace. The issuer's own errors
- * show on its field instead: see `issuerWriteError`.
+ * What a refused change of the providers says, in the `common` namespace. The issuer's and the
+ * client ID's own errors show on their fields instead: see `isFieldError`.
  */
 export function providerWriteError(error: unknown, t: TFunction): string | undefined {
   if (error === null || error === undefined) return undefined;
@@ -22,10 +22,17 @@ export function providerWriteError(error: unknown, t: TFunction): string | undef
   }
 }
 
-/** Whether the server refused the issuer itself, which its field then says. */
-export function isIssuerError(error: unknown): boolean {
+/**
+ * Whether the server refused the issuer (a Microsoft provider's choice of accounts) or the client
+ * ID itself, which its field then says.
+ */
+export function isFieldError(error: unknown): boolean {
   const type = problemTypeOf(error);
-  return type === problemTypes.ssoDiscoveryFailed || type === problemTypes.ssoIssuerLocked;
+  return (
+    type === problemTypes.ssoDiscoveryFailed ||
+    type === problemTypes.ssoIssuerLocked ||
+    type === problemTypes.ssoClientIdLocked
+  );
 }
 
 /** What the issuer field says of a refused issuer, naming the discovery document to check. */
@@ -39,4 +46,18 @@ export function issuerWriteError(error: unknown, issuer: string, t: TFunction): 
     default:
       return undefined;
   }
+}
+
+/** What a Microsoft provider's choice of accounts says when the server kept its issuer. */
+export function accountsWriteError(error: unknown, t: TFunction): string | undefined {
+  return problemTypeOf(error) === problemTypes.ssoIssuerLocked
+    ? t("settings.sso.accountsLocked")
+    : undefined;
+}
+
+/** What the client ID field says when the server kept a Facebook or Microsoft client ID. */
+export function clientIdWriteError(error: unknown, t: TFunction): string | undefined {
+  return problemTypeOf(error) === problemTypes.ssoClientIdLocked
+    ? t("settings.sso.clientIdLocked")
+    : undefined;
 }

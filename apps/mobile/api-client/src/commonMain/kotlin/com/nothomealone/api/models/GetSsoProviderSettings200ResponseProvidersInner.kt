@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.GetSsoProviderSettings200ResponseProvidersInnerMicrosoftAccounts
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -32,13 +33,14 @@ import kotlinx.serialization.encoding.*
  * An SSO provider, set up by an admin.
  *
  * @param id The SSO provider's id.
- * @param kind The kind of provider: Google, GitHub, or any generic OpenID Connect provider.
+ * @param kind The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds.
  * @param name The provider's name.
  * @param issuer The provider's issuer.
  * @param clientId The client ID.
  * @param clientSecretSet Whether a client secret is stored; never the secret.
  * @param enabled Whether members may sign in with it.
- * @param linkCount How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change.
+ * @param linkCount How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change, nor a Facebook or Microsoft provider's client ID.
+ * @param microsoftAccounts
  * @param redirectUri The redirect URI to register with the provider.
  * @param createdAt When the admin added it.
  * @param updatedAt When it last changed.
@@ -50,8 +52,8 @@ data class GetSsoProviderSettings200ResponseProvidersInner (
     /* The SSO provider's id. */
     @SerialName(value = "id") @Required val id: kotlin.String,
 
-    /* The kind of provider: Google, GitHub, or any generic OpenID Connect provider. */
-    @SerialName(value = "kind") @Required val kind: GetSsoProviderSettings200ResponseProvidersInner.Kind,
+    /* The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds. */
+    @SerialName(value = "kind") @Required val kind: kotlin.String,
 
     /* The provider's name. */
     @SerialName(value = "name") @Required val name: kotlin.String,
@@ -68,8 +70,10 @@ data class GetSsoProviderSettings200ResponseProvidersInner (
     /* Whether members may sign in with it. */
     @SerialName(value = "enabled") @Required val enabled: kotlin.Boolean,
 
-    /* How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change. */
+    /* How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change, nor a Facebook or Microsoft provider's client ID. */
     @SerialName(value = "linkCount") @Required val linkCount: kotlin.Long,
+
+    @SerialName(value = "microsoftAccounts") @Required val microsoftAccounts: GetSsoProviderSettings200ResponseProvidersInnerMicrosoftAccounts?,
 
     /* The redirect URI to register with the provider. */
     @SerialName(value = "redirectUri") @Required val redirectUri: kotlin.String,
@@ -82,18 +86,6 @@ data class GetSsoProviderSettings200ResponseProvidersInner (
 
 ) {
 
-    /**
-     * The kind of provider: Google, GitHub, or any generic OpenID Connect provider.
-     *
-     * Values: google,github,oidc
-     */
-    @Serializable
-    enum class Kind(val value: kotlin.String) {
-        @SerialName(value = "google") google("google"),
-        @SerialName(value = "github") github("github"),
-        @SerialName(value = "oidc") oidc("oidc");
-        override fun toString(): kotlin.String = value
-    }
 
 }
 

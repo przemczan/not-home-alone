@@ -35,6 +35,7 @@ import {
   SignInChallengeInvalid,
   SignInFailed,
   SignInThrottled,
+  SsoClientIdLocked,
   SsoIssuerLocked,
   SsoLinkNotFound,
   SsoProviderInUse,
@@ -187,6 +188,11 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof SsoIssuerLocked) {
     return new HttpProblem(409, problemTypes.ssoIssuerLocked, {
       detail: "Sign-ins are linked to this provider, and they match on its issuer.",
+    });
+  }
+  if (error instanceof SsoClientIdLocked) {
+    return new HttpProblem(409, problemTypes.ssoClientIdLocked, {
+      detail: "Sign-ins are linked to this provider, and their identities belong to its client ID.",
     });
   }
   if (error instanceof SsoProviderUnreachable) {

@@ -7,6 +7,7 @@ import {
   type SsoEndpoint,
   type SsoIdentity,
   type SsoProtocol,
+  type SsoProviderKind,
 } from "../modules/accounts/index.ts";
 
 /** Who signs in at the fake provider: its subject, and an email for display. */
@@ -42,6 +43,10 @@ export class FakeSsoProtocol implements SsoProtocol {
   readonly secrets = new Set<string>();
   readonly #requests = new Map<string, SsoAuthorizationRequest & { readonly clientId: string }>();
   readonly #codes = new Map<string, Issued>();
+
+  usesIdToken(kind: SsoProviderKind): boolean {
+    return kind !== "github" && kind !== "facebook";
+  }
 
   async discover(issuer: string): Promise<void> {
     this.discovered.push(issuer);

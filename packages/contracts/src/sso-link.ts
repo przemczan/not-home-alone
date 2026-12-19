@@ -4,10 +4,12 @@ import { z } from "zod";
  * The SSO provider kinds and a member's linked sign-in, apart from the SSO routes (sso.ts), so the
  * sign-in methods list can name them without importing the routes.
  */
-export const ssoProviderKinds = ["google", "github", "oidc"] as const;
+export const ssoProviderKinds = ["google", "github", "facebook", "microsoft", "oidc"] as const;
 export const ssoProviderKindSchema = z
   .enum(ssoProviderKinds)
-  .describe("The kind of provider: Google, GitHub, or any generic OpenID Connect provider.");
+  .describe(
+    "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds.",
+  );
 export type SsoProviderKind = z.infer<typeof ssoProviderKindSchema>;
 
 export const ssoProviderIdSchema = z.uuid().describe("The SSO provider's id.");

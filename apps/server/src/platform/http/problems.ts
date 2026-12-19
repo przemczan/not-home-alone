@@ -47,6 +47,8 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.secondFactorEnrolmentRequired]: "Add a second factor first",
   [problemTypes.ssoProviderInUse]: "The provider has linked sign-ins",
   [problemTypes.ssoIssuerLocked]: "The provider's issuer can't change while sign-ins are linked",
+  [problemTypes.ssoClientIdLocked]:
+    "The provider's client ID can't change while sign-ins are linked",
   [problemTypes.ssoDiscoveryFailed]: "The provider's discovery failed",
   [problemTypes.listArchived]: "The list is archived",
   [problemTypes.pushNotOnSharedDevice]: "Push isn't offered on a shared device",

@@ -47,6 +47,36 @@ function GitHubLogo() {
   );
 }
 
+/** Facebook's "f" in its blue circle, the white "f" kept white in either theme. */
+function FacebookLogo() {
+  /* oxlint-disable nha-design-system/no-raw-style-values -- Facebook's mark keeps Facebook's own colours, in either theme. */
+  return (
+    <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden="true">
+      {/* Behind the mark, so its cut-out "f" shows white rather than the tile. */}
+      <circle cx="12" cy="12" r="11.5" fill="#FFFFFF" />
+      <path
+        fill="#0866FF"
+        d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"
+      />
+    </svg>
+  );
+  /* oxlint-enable nha-design-system/no-raw-style-values */
+}
+
+/** Microsoft's four squares, in Microsoft's own colours. */
+function MicrosoftLogo() {
+  /* oxlint-disable nha-design-system/no-raw-style-values -- Microsoft's mark keeps Microsoft's own colours, in either theme. */
+  return (
+    <svg viewBox="-1 -1 23 23" width={20} height={20} aria-hidden="true">
+      <rect x="0" y="0" width="10" height="10" fill="#F25022" />
+      <rect x="11" y="0" width="10" height="10" fill="#7FBA00" />
+      <rect x="0" y="11" width="10" height="10" fill="#00A4EF" />
+      <rect x="11" y="11" width="10" height="10" fill="#FFB900" />
+    </svg>
+  );
+  /* oxlint-enable nha-design-system/no-raw-style-values */
+}
+
 interface SsoProviderLogoProps {
   readonly kind: SsoProviderKind;
   /** The tile's side: 40px in lists and choices, 36px in the dialog's kind picker. */
@@ -71,6 +101,8 @@ export function SsoProviderLogo({ kind, size = "md" }: SsoProviderLogoProps) {
     >
       {kind === "google" ? <GoogleLogo /> : null}
       {kind === "github" ? <GitHubLogo /> : null}
+      {kind === "facebook" ? <FacebookLogo /> : null}
+      {kind === "microsoft" ? <MicrosoftLogo /> : null}
       {kind === "oidc" ? <Icon name="key-round" size={20} /> : null}
     </span>
   );

@@ -53,6 +53,26 @@ Without `--with-caddy`, the script ends by printing a Caddy and an nginx
 example: the app listens on `127.0.0.1:8470` only, so nothing reaches it until
 a proxy or `tailscale serve` is in front.
 
+## I can't reach it from another machine
+
+"Connection refused" from another machine is expected: the app listens on
+`127.0.0.1` only, on purpose. Members reach it through HTTPS, with
+[Caddy and a domain](reach-it-with-a-domain-caddy.md) or with
+[Tailscale](reach-it-with-tailscale.md), and that is the setup to use.
+
+The listening address is `LISTEN_HOST` in `/etc/nothomealone/config.env`.
+You can set `LISTEN_HOST=0.0.0.0` there to listen on every network interface,
+for example for a proxy on another machine, then run
+`sudo systemctl restart nothomealone`. Know what that gives you:
+
+- **Plain HTTP on your network.** Anyone who reaches the server's port sees
+  the traffic unencrypted, passwords included.
+- **Sign-in can fail.** The session cookie's name starts with `__Host-`, so
+  the browser keeps it only over HTTPS or on `localhost`. At
+  an address such as `http://192.168.1.20:8470` the browser drops it, so
+  members stay signed out.
+  Passkeys work only at the `PUBLIC_ORIGIN` address anyway.
+
 ## The first admin
 
 A fresh install ends by printing a set-up link. Open it in a browser and
