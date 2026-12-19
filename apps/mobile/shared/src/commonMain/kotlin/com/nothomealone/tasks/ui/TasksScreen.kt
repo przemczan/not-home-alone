@@ -164,6 +164,7 @@ fun TasksScreen(
                 TaskSheet(
                     taskId = taskId,
                     actions = viewModel.actions,
+                    navigator = navigator,
                     onDismiss = {
                         opened = null
                         closeLinked()

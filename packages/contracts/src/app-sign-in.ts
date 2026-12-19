@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { signedInSessionSchema } from "./accounts.ts";
+import { passkeyAssertionSchema, passkeyRequestOptionsSchema } from "./passkey-credentials.ts";
 import { defineRoute } from "./route.ts";
 
 /**
@@ -20,6 +21,49 @@ import { defineRoute } from "./route.ts";
 export const appSignInRedirectUris: readonly string[] = [
   "com.notnullsoft.nothomealone:/app-sign-in",
 ];
+
+/** Which of the app's builds an Android app is: one Play, F-Droid and GitHub share, or debug. */
+export type AndroidAppBuild = "release" | "debug";
+
+/** An Android build of the app: its application ID and its signing certificate's SHA-256. */
+export interface AndroidApp {
+  readonly build: AndroidAppBuild;
+  /** The application ID, `.debug` on the debug build (docs/mobile-app/decisions/0021). */
+  readonly packageName: string;
+  /** The signing certificate's SHA-256, as 64 lowercase hex digits. */
+  readonly certificateSha256: string;
+}
+
+/**
+ * The app's Android builds a family's server trusts with its passkeys
+ * (docs/mobile-app/decisions/0025-native-passkeys-on-android.md): it names them in
+ * `/.well-known/assetlinks.json` and accepts their `android:apk-key-hash:` origins. They are fixed
+ * here, never an operator's setting, as `appSignInRedirectUris` are. Play, F-Droid and the APK on
+ * GitHub carry one release certificate (docs/mobile-app/decisions/0024-app-releases.md), which must
+ * equal `apps/mobile/signing/release-certificate.txt`; the debug build's is the committed
+ * `androidApp/debug.keystore`'s, as `keytool -list -v` prints it. `app-sign-in-link.test.ts` checks
+ * both application IDs and the release certificate against the app.
+ */
+export const androidApps: readonly AndroidApp[] = [
+  {
+    build: "release",
+    packageName: "com.notnullsoft.nothomealone",
+    certificateSha256: "e0bb46c2cb6b23d0b7acaeb8edb93f2c3d4cfae3bfa6a853bb6ccc19604b6e8c",
+  },
+  {
+    build: "debug",
+    packageName: "com.notnullsoft.nothomealone.debug",
+    certificateSha256: "0c014b5826ba2ff4118e3efad76afd4f7bcfd88fc4e19c71ebd4327a1a54c7de",
+  },
+];
+
+/**
+ * The builds a server trusts: the release build always, and the debug build only outside
+ * production, as its key is public and any app could be signed with it.
+ */
+export function trustedAndroidApps(options: { readonly production: boolean }): AndroidApp[] {
+  return androidApps.filter((app) => app.build === "release" || !options.production);
+}
 
 /** The only PKCE method accepted (RFC 7636): `plain` would let whoever sees the link swap the code. */
 export const appSignInCodeChallengeMethods = ["S256"] as const;
@@ -145,6 +189,15 @@ export const signInWithGoogleAccountSchema = z
   .describe("The phone Google account's ID token and the nonce it carries.");
 export type SignInWithGoogleAccount = z.infer<typeof signInWithGoogleAccountSchema>;
 
+export const appPasskeyRequestOptionsSchema = z
+  .strictObject({ options: passkeyRequestOptionsSchema })
+  .describe("The options for Credential Manager's passkey request.");
+
+export const signInAppWithPasskeySchema = z
+  .strictObject({ response: passkeyAssertionSchema })
+  .describe("The passkey's answer, as Credential Manager gave it.");
+export type SignInAppWithPasskey = z.infer<typeof signInAppWithPasskeySchema>;
+
 export const appSignInRoutes = {
   issueAppSignInCode: defineRoute({
     method: "post",
@@ -183,6 +236,25 @@ export const appSignInRoutes = {
       "Signs the native app in with a phone Google account's ID token on a new own-device app session; sets no cookie. The token must be signed by Google for the publisher's Web client and carry the unused nonce, and its (issuer, subject) must be linked to a member through the family's enabled Google provider. Every failure is the same `sign-in-failed` and counts against the sign-in limits; a member who must confirm with a second factor is `second-factor-required` and signs in in the browser instead.",
     access: "public",
     request: { body: signInWithGoogleAccountSchema },
+    responses: { 200: appSessionSchema },
+  }),
+  startAppPasskeySignIn: defineRoute({
+    method: "post",
+    path: "/api/v1/app-sign-in/passkey/options",
+    operationId: "startAppPasskeySignIn",
+    description:
+      "Starts signing the native app in with a passkey alone, with no username: answers options any of the instance's passkeys may answer, for 5 minutes. Sets no cookie: `signInAppWithPasskey` finds the challenge in the passkey's answer. Limited per address.",
+    access: "public",
+    responses: { 200: appPasskeyRequestOptionsSchema },
+  }),
+  signInAppWithPasskey: defineRoute({
+    method: "post",
+    path: "/api/v1/app-sign-in/passkey",
+    operationId: "signInAppWithPasskey",
+    description:
+      "Signs the native app in with a passkey, user verified, on a new own-device app session; sets no cookie and never asks for a second step. The answer must come from the instance's origin or one of the app's trusted Android builds, and sign a live challenge `startAppPasskeySignIn` gave. An unknown passkey, a used or expired challenge, a sign count that went back or a disabled member is `sign-in-failed`, which counts against the sign-in limits.",
+    access: "public",
+    request: { body: signInAppWithPasskeySchema },
     responses: { 200: appSessionSchema },
   }),
 } as const;

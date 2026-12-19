@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The notes (design 8.1, 8.2, 8.7 and their empty state 11.5) in light and dark, on a 360 × 780 dp phone, as
+ * The notes (design 8.1, 8.2, 8.7 with and without Send to chat, and their empty state 11.5) in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`: their Content with a fixed state, at a fixed
  * now, in UTC.
  */
@@ -36,6 +36,8 @@ import kotlin.test.fail
 class NotesScreenshotTest {
     private class Scene(
         val content: @Composable (NotesHostState) -> Unit,
+        /** The phone's height in dp, taller for a sheet whose last rows would sit below the fold. */
+        val height: Int = HEIGHT,
         val act: ComposeUiTest.() -> Unit = {},
     )
 
@@ -46,6 +48,8 @@ class NotesScreenshotTest {
                 changes = host.changes,
                 guard = host.guard,
                 snackbar = host.snackbar,
+                navigator = host.navigator,
+                itemActionRouter = host.itemActionRouter,
                 now = NotesStates.NOW,
                 actions = NotesListActions(),
             )
@@ -82,6 +86,8 @@ class NotesScreenshotTest {
                             changes = host.changes,
                             guard = host.guard,
                             snackbar = host.snackbar,
+                            navigator = host.navigator,
+                            itemActionRouter = host.itemActionRouter,
                             now = NotesStates.NOW,
                             actions = NotesListActions(),
                         )
@@ -94,6 +100,12 @@ class NotesScreenshotTest {
                 Scene(notes(NotesStates.listState())) {
                     onNode(hasTestTag("note-card-n2")).performTouchInput { longClick() }
                     waitFor(hasTestTag("note-action-delete"))
+                },
+            // A shared note: chat offers Send to chat on it, after Copy link, on a phone tall enough to show it.
+            "8.7-note-actions-send-to-chat" to
+                Scene(notes(NotesStates.listState()), height = 1100) {
+                    onNode(hasTestTag("note-card-n1")).performTouchInput { longClick() }
+                    waitFor(hasTestTag("note-action-item-action"))
                 },
             "11.5-notes-empty" to Scene(empty(NotesStates.owner)),
             "11.5-notes-empty-view-only" to Scene(empty(NotesStates.viewer)),
@@ -109,7 +121,7 @@ class NotesScreenshotTest {
                 listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
                     val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
                     try {
-                        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+                        runDesktopComposeUiTest(width = WIDTH, height = scene.height) {
                             setContent { NotesHost(FakeNotesRepository(), mode = mode) { scene.content(it) } }
                             waitForIdle()
                             scene.act(this)

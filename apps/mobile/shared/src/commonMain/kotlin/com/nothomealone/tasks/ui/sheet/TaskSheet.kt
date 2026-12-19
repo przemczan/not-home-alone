@@ -29,6 +29,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
 import com.nothomealone.data.api.isNotFound
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.links.StoredLink
+import com.nothomealone.modules.ActionItem
+import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.repeat.repeatSummaryText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_comments_title
@@ -72,6 +75,11 @@ import com.nothomealone.resources.tasks_task_send_back
 import com.nothomealone.resources.tasks_task_sent_back
 import com.nothomealone.resources.tasks_task_share
 import com.nothomealone.resources.tasks_task_undo_done
+import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.itemactions.ItemActionMenuItems
+import com.nothomealone.shell.itemactions.ItemActionRouter
+import com.nothomealone.shell.itemactions.ItemActions
+import com.nothomealone.shell.itemactions.rememberItemActions
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.tasks.data.ChecklistStep
 import com.nothomealone.tasks.data.DeleteScope
@@ -109,12 +117,15 @@ import com.nothomealone.ui.components.MenuItem
 import com.nothomealone.ui.components.OverflowMenu
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
+import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -125,12 +136,14 @@ import org.koin.core.parameter.parametersOf
  * answers the task through [onEdit], for the host to open the form; Comments through [onOpenComments]. A task
  * gone meanwhile, deleted elsewhere or no longer the member's to see, closes the sheet and calls [onGone].
  * A Parent's Approve goes through [actions] too; Send back answers the task through [onSendBack], for the host
- * to ask why.
+ * to ask why. Other modules' actions on the task, such as Send to chat, open their sheets over this one and
+ * show their snackbars on it, so the member stays on the task.
  */
 @Composable
 fun TaskSheet(
     taskId: String,
     actions: TaskActions,
+    navigator: ShellNavigator,
     onDismiss: () -> Unit,
     onEdit: (Task) -> Unit,
     onOpenComments: (Task) -> Unit,
@@ -141,6 +154,8 @@ fun TaskSheet(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val state = rememberBottomSheetState()
     val scope = rememberCoroutineScope()
+    val snackbar = rememberSnackbarHostState()
+    val itemActions = (uiState.task as? LoadState.Content)?.data?.let { rememberTaskItemActions(it, navigator, snackbar) }
     LaunchedEffect(state) { state.show() }
     val currentOnGone by rememberUpdatedState(onGone)
     LaunchedEffect(viewModel) {
@@ -172,8 +187,26 @@ fun TaskSheet(
                 onOpenComments = onOpenComments,
                 onRefresh = viewModel::refresh,
             ),
+        itemActions = itemActions,
+        snackbar = snackbar,
     )
 }
+
+/** The actions other modules offer on [task], under its title; none on a private task. */
+@Composable
+internal fun rememberTaskItemActions(
+    task: Task,
+    navigator: ShellNavigator,
+    snackbar: SnackbarHostState,
+    router: ItemActionRouter = koinInject(),
+): ItemActions =
+    rememberItemActions(
+        item = ActionItem(StoredLink(ModuleKeys.TASKS, task.id), task.title),
+        private = task.private,
+        navigator = navigator,
+        snackbar = snackbar,
+        router = router,
+    )
 
 /** What the task sheet's controls do. */
 class TaskSheetActions(
@@ -193,17 +226,21 @@ class TaskSheetActions(
 
 /**
  * The task as drawn from [uiState], in the sheet [state] moves: its title; its category, priority, points while
- * Rewards is on, Private and Waiting for approval, with the overflow holding Share with the family and Delete as
- * [TaskViewer] allows them; then why a Parent last sent it back, whom it is given to, when it is due, how it
- * repeats, its description, its checklist with how many steps are ticked, and its comments. Edit, and Done or
- * Undo done, sit at the foot, each as allowed; a task waiting for a Parent's approval has Send back and Approve
- * there instead of Done or Undo done. Delete asks first, of a repeating task whether this one only or the whole series (design 11.12).
+ * Rewards is on, Private and Waiting for approval, with the overflow holding Share with the family, the
+ * [itemActions] other modules offer (such as Send to chat) and Delete, each as allowed; then why a Parent last
+ * sent it back, whom it is given to, when it is due, how it repeats, its description, its checklist with how many
+ * steps are ticked, and its comments. Edit, and Done or Undo done, sit at the foot, each as allowed; a task waiting
+ * for a Parent's approval has Send back and Approve there instead of Done or Undo done. Delete asks first, of a
+ * repeating task whether this one only or the whole series (design 11.12). [snackbar]'s snackbars show over the
+ * sheet's foot.
  */
 @Composable
 internal fun TaskSheetContent(
     state: BottomSheetState,
     uiState: TaskUiState,
     actions: TaskSheetActions,
+    itemActions: ItemActions? = null,
+    snackbar: SnackbarHostState? = null,
 ) {
     val task = (uiState.task as? LoadState.Content)?.data
     val viewer = uiState.viewer
@@ -219,6 +256,7 @@ internal fun TaskSheetContent(
         onDismiss = actions.onDismiss,
         title = task?.title,
         footer = footer,
+        snackbar = snackbar,
         modifier = Modifier.testTag("task-sheet"),
     ) {
         when (val loaded = uiState.task) {
@@ -235,11 +273,13 @@ internal fun TaskSheetContent(
                     task = loaded.data,
                     uiState = uiState,
                     actions = actions,
+                    itemActions = itemActions,
                     onDelete = { confirmingDelete = true },
                 )
             }
         }
     }
+    itemActions?.OpenSheet()
     if (task != null) {
         TaskDeleteDialog(
             visible = confirmingDelete,
@@ -264,9 +304,10 @@ private fun TaskDetails(
     task: Task,
     uiState: TaskUiState,
     actions: TaskSheetActions,
+    itemActions: ItemActions?,
     onDelete: () -> Unit,
 ) {
-    TaskBadges(task = task, uiState = uiState, onShare = { actions.onShare(task) }, onDelete = onDelete)
+    TaskBadges(task = task, uiState = uiState, itemActions = itemActions, onShare = { actions.onShare(task) }, onDelete = onDelete)
     val failure = uiState.failure
     if (failure != null) {
         Alert(
@@ -324,11 +365,15 @@ private fun TaskDetails(
     )
 }
 
-/** The category, the priority, the points while Rewards is on, Private for its owner and Waiting for approval, then the overflow. */
+/**
+ * The category, the priority, the points while Rewards is on, Private for its owner and Waiting for approval, then
+ * the overflow while it holds an action.
+ */
 @Composable
 private fun TaskBadges(
     task: Task,
     uiState: TaskUiState,
+    itemActions: ItemActions?,
     onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -355,7 +400,8 @@ private fun TaskBadges(
         }
         val mayShare = viewer.mayShare(task)
         val mayDelete = viewer.mayDelete(task)
-        if (mayShare || mayDelete) {
+        val offered = itemActions?.takeIf { it.menuItems.isNotEmpty() }
+        if (mayShare || offered != null || mayDelete) {
             var expanded by remember { mutableStateOf(false) }
             OverflowMenu(expanded = expanded, onExpandedChange = { expanded = it }, modifier = Modifier.testTag("task-more")) {
                 if (mayShare) {
@@ -370,6 +416,7 @@ private fun TaskBadges(
                         modifier = Modifier.testTag("task-share"),
                     )
                 }
+                if (offered != null) ItemActionMenuItems(offered, onPick = { expanded = false })
                 if (mayDelete) {
                     MenuItem(
                         text = stringResource(Res.string.tasks_task_delete),

@@ -60,10 +60,7 @@ fun eventWhen(
     val startsAt = event.startsAt
     val endsAt = event.endsAt
     if (event.allDay || startsAt == null || endsAt == null) {
-        val first = eventLocalTimeOf(event.start).date
-        val last = eventLocalTimeOf(event.end).date
-        val days = if (first == last) longDate(first) else "${longDate(first)} – ${longDate(last)}"
-        return EventWhen(day = days, times = stringResource(Res.string.calendar_all_day))
+        return EventWhen(day = allDayDates(event), times = stringResource(Res.string.calendar_all_day))
     }
     val start = wallClockIn(startsAt, shownZone)
     val end = wallClockIn(endsAt, shownZone)
@@ -71,6 +68,33 @@ fun eventWhen(
         return EventWhen(day = longDate(start.date), times = "${clockText(start.time)}–${clockText(end.time)}")
     }
     return EventWhen(day = moment(start), times = stringResource(Res.string.calendar_event_mobile_ends, moment(end)))
+}
+
+/**
+ * When [event] is, on one line, as the web's When text: an all-day one's dates alone, a timed one's
+ * "Tuesday 15 December, 16:30–17:30", or "Tuesday 15 December, 22:00 – Wednesday 16 December, 06:00" when it
+ * ends on another day.
+ */
+@Composable
+fun eventWhenLine(
+    event: CalendarEvent,
+    shownZone: TimeZone,
+): String {
+    val startsAt = event.startsAt
+    val endsAt = event.endsAt
+    if (event.allDay || startsAt == null || endsAt == null) return allDayDates(event)
+    val start = wallClockIn(startsAt, shownZone)
+    val end = wallClockIn(endsAt, shownZone)
+    if (start.date == end.date) return "${longDate(start.date)}, ${clockText(start.time)}–${clockText(end.time)}"
+    return "${moment(start)} – ${moment(end)}"
+}
+
+/** An all-day event's dates, the same everywhere: "Tuesday 15 December", or the first and last day. */
+@Composable
+private fun allDayDates(event: CalendarEvent): String {
+    val first = eventLocalTimeOf(event.start).date
+    val last = eventLocalTimeOf(event.end).date
+    return if (first == last) longDate(first) else "${longDate(first)} – ${longDate(last)}"
 }
 
 /** [date] as "Tuesday 15 December", the Today screen's way. */

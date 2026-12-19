@@ -57,6 +57,7 @@ import com.nothomealone.resources.notes_list_load_failed
 import com.nothomealone.resources.notes_list_new_note
 import com.nothomealone.resources.notes_list_offline
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.itemactions.ItemActionRouter
 import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.states.ScreenState
@@ -95,6 +96,7 @@ fun NotesPlaceScreen(
     navigator: ShellNavigator,
     viewModel: NotesListViewModel = koinViewModel(key = "notes-$place") { parametersOf(place) },
     clock: Clock = koinInject(),
+    itemActionRouter: ItemActionRouter = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
@@ -116,6 +118,8 @@ fun NotesPlaceScreen(
         changes = viewModel.changes,
         guard = guard,
         snackbar = snackbar,
+        navigator = navigator,
+        itemActionRouter = itemActionRouter,
         now = clock.now(),
         actions =
             NotesListActions(
@@ -134,7 +138,7 @@ fun NotesPlaceScreen(
  * notes pinned first, each card opening its note and its long-press its actions (8.7). A folder's overflow
  * holds "Rename and colour" and "Delete the folder", which asks first, moves its notes to No folder and goes
  * back. New note, with edit, makes the note in the folder shown; the Archive has none. Offline, every change
- * goes through [guard].
+ * goes through [guard]. Other modules' actions on a note come through [itemActionRouter] and use [navigator].
  */
 @Composable
 internal fun NotesPlaceContent(
@@ -143,6 +147,8 @@ internal fun NotesPlaceContent(
     changes: NoteChanges,
     guard: OfflineGuard,
     snackbar: SnackbarHostState,
+    navigator: ShellNavigator,
+    itemActionRouter: ItemActionRouter,
     now: Instant,
     actions: NotesListActions,
     modifier: Modifier = Modifier,
@@ -201,6 +207,8 @@ internal fun NotesPlaceContent(
             guard = guard,
             noteLink = actions.noteLink,
             snackbar = snackbar,
+            navigator = navigator,
+            itemActionRouter = itemActionRouter,
             onDelete = { changes.delete(it) },
             onHistory = actions.onHistory,
         )

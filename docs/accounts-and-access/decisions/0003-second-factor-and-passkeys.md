@@ -29,6 +29,9 @@ sign-in for a child or a shared tablet.
 - For a member who isn't an admin, a passkey is a sign-in method only. It
   counts as a second factor only for admins, or once the member has an
   authenticator app.
+- The Android app uses the same passkeys natively, through Credential
+  Manager, on a server with a public https domain
+  ([mobile-app 0025](../../mobile-app/decisions/0025-native-passkeys-on-android.md)).
 
 ## Reasons
 

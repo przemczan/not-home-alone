@@ -28,6 +28,7 @@ import com.nothomealone.resources.shopping_list_list_rename
 import com.nothomealone.resources.shopping_list_lists_category_order
 import com.nothomealone.resources.shopping_list_lists_history
 import com.nothomealone.settings.RowDivider
+import com.nothomealone.shell.itemactions.ItemActions
 import com.nothomealone.shoppinglist.data.ShoppingList
 import com.nothomealone.shoppinglist.data.ShoppingPermissions
 import com.nothomealone.ui.components.MenuItem
@@ -39,7 +40,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * One list's overflow (design 6.2, docs/shopping-list/decisions/0005), in groups split by dividers: Rename
- * the list ([onRename] opens its sheet); Pin or Unpin and Share with the family ([onConfirm] asks first);
+ * the list ([onRename] opens its sheet); Pin or Unpin, the [itemActions] other modules offer (such as Send to
+ * chat, on archived lists too, as on the web) and Share with the family ([onConfirm] asks first);
  * Category order and History and favourites, the lists screen's links, for every member; Archive or
  * Restore, and Delete the list (asked first). The list's actions are those of the lists screen's
  * long-press sheet ([hasListActions]), each only when the member may use it, and each needs a connection:
@@ -50,6 +52,7 @@ internal fun ListMenu(
     list: ShoppingList,
     permissions: ShoppingPermissions,
     needsConnection: Boolean,
+    itemActions: ItemActions?,
     actions: ListActions,
     onRename: () -> Unit,
     onConfirm: (ListConfirmation) -> Unit,
@@ -84,6 +87,10 @@ internal fun ListMenu(
                 onClick = closing { actions.onSetPinned(list, !list.pinned) },
             )
         }
+        val offered = itemActions?.menuItems.orEmpty()
+        offered.forEach { item ->
+            ListMenuItem(item.icon, stringResource(item.label), enabled && item.enabled, onClick = closing(item.onSelect))
+        }
         if (!list.archived && permissions.mayShare(list)) {
             ListMenuItem(
                 Res.drawable.ic_share_2,
@@ -92,7 +99,7 @@ internal fun ListMenu(
                 onClick = closing { onConfirm(ListConfirmation.Share(list)) },
             )
         }
-        if (!list.archived && (permissions.mayPin || permissions.mayShare(list))) MenuDivider()
+        if (offered.isNotEmpty() || (!list.archived && (permissions.mayPin || permissions.mayShare(list)))) MenuDivider()
         // Links to the family's screens, so they don't need a connection here.
         ListMenuItem(
             Res.drawable.ic_list_ordered,

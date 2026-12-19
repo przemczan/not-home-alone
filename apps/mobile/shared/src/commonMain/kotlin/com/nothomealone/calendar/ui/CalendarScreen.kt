@@ -139,6 +139,7 @@ fun CalendarScreen(
     EventSheets(
         state = sheets,
         shownZone = uiState.zone.shown,
+        navigator = navigator,
         onOpenComments = { navigator.push(CalendarEventCommentsRoute(it.eventId, it.occurrence)) },
         onAllClosed = {
             if (fromLink) {

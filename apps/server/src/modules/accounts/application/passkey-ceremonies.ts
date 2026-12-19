@@ -6,6 +6,7 @@ import {
   WEBAUTHN_CHALLENGE_LIFETIME_MS,
   type Passkey,
   type WebauthnChallenge,
+  type WebauthnChallengeKey,
   type WebauthnChallengePurpose,
 } from "../domain/sign-in-methods.ts";
 import type { Clock } from "../ports/clock.ts";
@@ -30,7 +31,7 @@ import type {
 /** A WebAuthn user handle is 32 random bytes, never the member's id. */
 const USER_HANDLE_BYTES = 32;
 
-/** A ceremony's options, and the id of its challenge, which the WebAuthn cookie carries. */
+/** A ceremony's options, and the id of its challenge, which a browser's WebAuthn cookie carries. */
 export interface StartedPasskeyCeremony<Options> {
   readonly options: Options;
   readonly challengeId: string;
@@ -105,18 +106,18 @@ export class PasskeyCeremonies {
   }
 
   /**
-   * Uses the live challenge the cookie names, for this purpose, once. Throws `PasskeyFailed` with
+   * Uses the live challenge the key names, for this purpose, once. Throws `PasskeyFailed` with
    * `challenge-invalid` without one: none, expired, used, or for another ceremony.
    */
   use(
     familyId: string,
-    challengeId: string | undefined,
+    key: WebauthnChallengeKey | undefined,
     purpose: WebauthnChallengePurpose,
   ): WebauthnChallenge {
     const challenge =
-      challengeId === undefined
+      key === undefined
         ? undefined
-        : this.#challenges.use(familyId, challengeId, purpose, this.#clock.now());
+        : this.#challenges.use(familyId, key, purpose, this.#clock.now());
     if (challenge === undefined) throw new PasskeyFailed("challenge-invalid");
     return challenge;
   }

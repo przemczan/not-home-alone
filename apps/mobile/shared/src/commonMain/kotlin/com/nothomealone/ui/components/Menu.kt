@@ -161,9 +161,10 @@ fun OverflowMenu(
 }
 
 /**
- * A row of a [Menu], on Unstyled DropdownMenuItem: an optional [icon] and the [text], at least 48 dp
- * high, a button to screen readers. Picking it calls [onClick] and closes the menu. [destructive] draws
- * it in the danger text colour, for an act such as Delete.
+ * A row of a [Menu], on Unstyled DropdownMenuItem: an optional [icon] and the [text], with an optional
+ * [supportingText] under it, such as why it is disabled, at least 48 dp high, a button to screen readers.
+ * Picking it calls [onClick] and closes the menu. [destructive] draws it in the danger text colour, for an
+ * act such as Delete.
  */
 @Composable
 fun MenuScope.MenuItem(
@@ -173,6 +174,7 @@ fun MenuScope.MenuItem(
     icon: DrawableResource? = null,
     destructive: Boolean = false,
     enabled: Boolean = true,
+    supportingText: String? = null,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -212,7 +214,14 @@ fun MenuScope.MenuItem(
             if (icon != null) {
                 Icon(icon = icon, contentDescription = null, tint = iconColor)
             }
-            Text(text = text, style = NhaTheme.typography.body, color = textColor)
+            if (supportingText == null) {
+                Text(text = text, style = NhaTheme.typography.body, color = textColor)
+            } else {
+                Column(modifier = Modifier.padding(vertical = NhaSpacing.space2)) {
+                    Text(text = text, style = NhaTheme.typography.body, color = textColor)
+                    Text(text = supportingText, style = NhaTheme.typography.bodySm, color = colors.mutedForeground)
+                }
+            }
         }
     }
 }

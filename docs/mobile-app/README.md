@@ -34,6 +34,7 @@ app.
 - [0023-sign-in-link-on-the-apps-own-scheme.md](decisions/0023-sign-in-link-on-the-apps-own-scheme.md): the sign-in code returns on the app's own scheme `com.notnullsoft.nothomealone:/app-sign-in`, with no domain to verify, so sign-in works with any server; PKCE keeps a caught code useless.
 - [0024-app-releases.md](decisions/0024-app-releases.md): the app released by hand as `mobile-v<version>`, apart from the server's releases; the version bumped through a pull request (both superseded by installation 0025: one release for both apps); one key for Play, F-Droid and GitHub, with reproducible F-Droid builds and no fallback. The user publishes under their own Play developer account and F-Droid inclusion request, and holds the key, backed up offline.
 - [0025-item-actions-through-the-shell.md](decisions/0025-item-actions-through-the-shell.md): modules 0018 in the app: a module offers an action on other modules' items through `ModuleEntry.itemAction`, the shell routes it with `rememberItemActions`, module access per module lives in `EnabledModules`, and chat's "Send to chat" is a bottom sheet with a plain state holder.
+- [0025-native-passkeys-on-android.md](decisions/0025-native-passkeys-on-android.md): the server trusts the release build (and the debug build outside production) with its passkeys through `/.well-known/assetlinks.json` and `android:apk-key-hash:` origins; the app signs in and confirms natively with Credential Manager when `/api/meta` says `appPasskeys`, and falls back to the Custom Tab otherwise.
 
 ## Research
 

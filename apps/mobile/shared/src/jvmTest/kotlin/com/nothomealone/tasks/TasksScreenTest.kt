@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -16,7 +18,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.calendar.CalendarStates
 import com.nothomealone.calendar.FakeMembersRepository
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.links.StoredLink
+import com.nothomealone.live.FakeNetworkMonitor
+import com.nothomealone.modules.ActionItem
+import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
+import com.nothomealone.shell.itemactions.FakeSendToChat
+import com.nothomealone.shell.itemactions.ItemActionRouter
+import com.nothomealone.shell.itemactions.NoNavigation
+import com.nothomealone.shell.itemactions.fakeItemActionRouter
 import com.nothomealone.tasks.data.DeleteScope
 import com.nothomealone.tasks.data.NextTaskOutcome
 import com.nothomealone.tasks.data.Task
@@ -30,6 +40,7 @@ import com.nothomealone.tasks.ui.TasksViewModel
 import com.nothomealone.tasks.ui.sheet.TaskSheetActions
 import com.nothomealone.tasks.ui.sheet.TaskSheetContent
 import com.nothomealone.tasks.ui.sheet.TaskUiState
+import com.nothomealone.tasks.ui.sheet.rememberTaskItemActions
 import com.nothomealone.tasks.ui.taskRowTag
 import com.nothomealone.tasks.ui.today.TasksTodayCardContent
 import com.nothomealone.tasks.ui.today.TasksTodayUiState
@@ -212,15 +223,22 @@ class TasksScreenTest {
 
     // The sheet's actions, for each member.
 
-    /** [task]'s sheet as [viewer] sees it, its controls answering into [events]. */
+    /**
+     * [task]'s sheet as [viewer] sees it, its controls answering into [events], with the actions [router] offers
+     * on it.
+     */
     private fun ComposeUiTest.showSheet(
         task: Task,
         viewer: TaskViewer,
         events: MutableList<String> = mutableListOf(),
+        router: ItemActionRouter = fakeItemActionRouter(chatOn = false),
     ) {
         setContent {
             CalendarStates.Host {
+                val snackbar = rememberSnackbarHostState()
                 TaskSheetContent(
+                    itemActions = rememberTaskItemActions(task, NoNavigation, snackbar, router),
+                    snackbar = snackbar,
                     state = rememberBottomSheetState(BottomSheetValue.Expanded),
                     uiState =
                         TaskUiState(
@@ -325,6 +343,48 @@ class TasksScreenTest {
             showSheet(task(assigneeId = OTHER, status = TaskStatus.Done, doneBy = OTHER, pointsAdded = 5), viewer = TasksStates.parent)
 
             assertEquals(setOf("edit", "undo-done", "delete"), shownActions())
+        }
+
+    private val sendToChatItem = hasText("Send to chat") and hasRole(Role.Button)
+
+    private fun ComposeUiTest.openOverflow() {
+        onNode(hasTestTag("task-more")).performClick()
+        waitForIdle()
+    }
+
+    @Test
+    fun theOverflowOffersSendToChatWhichOpensOnTheTask() =
+        runDesktopComposeUiTest {
+            val sendToChat = FakeSendToChat()
+            showSheet(task(), viewer = child, router = fakeItemActionRouter(sendToChat))
+            openOverflow()
+
+            onNode(sendToChatItem).assertIsEnabled().performClick()
+
+            waitUntil(timeoutMillis = 5_000) { sendToChat.openedOn.isNotEmpty() }
+            assertEquals(listOf(ActionItem(StoredLink(ModuleKeys.TASKS, "t1"), "Take the bins out")), sendToChat.openedOn)
+        }
+
+    @Test
+    fun aPrivateTaskIsNotOfferedToChat() =
+        runDesktopComposeUiTest {
+            val owner = taskViewer(permission = ModulePermission.Edit)
+            showSheet(task(private = true, ownerId = ME), viewer = owner, router = fakeItemActionRouter())
+            openOverflow()
+
+            onNode(hasTestTag("task-share")).assertExists()
+            onNode(sendToChatItem).assertDoesNotExist()
+        }
+
+    @Test
+    fun offlineSendToChatIsOffAndSaysWhy() =
+        runDesktopComposeUiTest {
+            val offline = FakeNetworkMonitor().apply { network.value = null }
+            showSheet(task(), viewer = child, router = fakeItemActionRouter(network = offline))
+            openOverflow()
+
+            onNode(sendToChatItem).assertIsNotEnabled()
+            onNode(hasText("Needs a connection")).assertExists()
         }
 
     @Test

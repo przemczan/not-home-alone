@@ -37,8 +37,13 @@ export const apiMetaSchema = z
       )
       .describe("The API versions the server speaks, oldest first; a retired one is left out."),
     release: z.string().describe("The server's release, such as `1.4.0`."),
+    appPasskeys: z
+      .boolean()
+      .describe(
+        "Whether the native app may use passkeys natively, through Credential Manager: the server is on https, serves `/.well-known/assetlinks.json` naming the app, accepts the app's passkeys and has `startAppPasskeySignIn`. Left out by an older server; false or left out, the app uses passkeys in the browser.",
+      ),
   })
-  .describe("Which API versions the server speaks, and its release.");
+  .describe("Which API versions the server speaks, its release, and what the app may do with it.");
 
 export type ApiMeta = z.infer<typeof apiMetaSchema>;
 

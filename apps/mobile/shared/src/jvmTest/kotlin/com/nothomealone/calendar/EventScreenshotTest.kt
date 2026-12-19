@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.auth.Family
@@ -30,6 +31,7 @@ import com.nothomealone.calendar.ui.event.EventSheetActions
 import com.nothomealone.calendar.ui.event.EventSheetContent
 import com.nothomealone.calendar.ui.event.EventUiState
 import com.nothomealone.calendar.ui.event.ScopeQuestion
+import com.nothomealone.calendar.ui.event.rememberEventItemActions
 import com.nothomealone.calendar.view.EventDraft
 import com.nothomealone.calendar.view.NewEventStart
 import com.nothomealone.calendar.view.eventDraftOf
@@ -39,8 +41,11 @@ import com.nothomealone.comments.Comment
 import com.nothomealone.comments.CommentsScreen
 import com.nothomealone.comments.CommentsViewModel
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.shell.itemactions.NoNavigation
+import com.nothomealone.shell.itemactions.fakeItemActionRouter
 import com.nothomealone.ui.components.BottomSheetValue
 import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.mentions.mentionToken
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
@@ -63,7 +68,7 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /**
- * An event (design 10.6) with the member's reminders and the sheet that changes them, its Comments row and the
+ * An event (design 10.6) with its overflow holding Send to chat, the member's reminders and the sheet that changes them, its Comments row and the
  * thread it pushes, the event form (10.7) with
  * its reminder chips, and the scope a change of a repeating event asks (10.8) in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`,
  * with [CalendarFixture]'s family and events.
@@ -105,9 +110,15 @@ class EventScreenshotTest {
 
     private val swimmingDraft = eventDraftOf(CalendarFixture.swimming, CalendarFixture.FAMILY_ZONE)
 
+    /** Swimming's sheet; with [sendToChat], chat offers Send to chat on it. */
     @Composable
-    private fun eventScene() {
+    private fun eventScene(sendToChat: Boolean = false) {
+        val snackbar = rememberSnackbarHostState()
+        val zone = TimeZone.of(CalendarFixture.FAMILY_ZONE)
+        val router = remember { fakeItemActionRouter(chatOn = sendToChat) }
         EventSheetContent(
+            itemActions = rememberEventItemActions(CalendarFixture.swimming, zone, NoNavigation, snackbar, router),
+            snackbar = snackbar,
             state = rememberBottomSheetState(BottomSheetValue.Expanded),
             uiState =
                 EventUiState(
@@ -125,6 +136,8 @@ class EventScreenshotTest {
     private val scenes: Map<String, @Composable () -> Unit> =
         mapOf(
             "10.6-event" to { eventScene() },
+            // The overflow with Share and, as chat is on, Send to chat.
+            "10.6-event-menu" to { eventScene(sendToChat = true) },
             // Change on My reminders: the default the member gets, to change up to three.
             "10.6-event-my-reminders" to { eventScene() },
             // Scrolled to the foot of the sheet: Comments, with how many.
@@ -146,6 +159,10 @@ class EventScreenshotTest {
     /** What a scene does once shown, as a tap that opens a sheet. */
     private val acts: Map<String, ComposeUiTest.() -> Unit> =
         mapOf(
+            "10.6-event-menu" to {
+                onNode(hasTestTag("event-more")).performClick()
+                waitFor(hasText("Send to chat"))
+            },
             "10.6-event-my-reminders" to {
                 clickOnUiThread(hasTestTag("my-reminders-change"))
                 waitFor(hasText("Change my reminders"))

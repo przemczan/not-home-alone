@@ -88,6 +88,7 @@ fun UpcomingBirthdaysScreen(
     EventSheets(
         state = sheets,
         shownZone = viewModel.zone,
+        navigator = navigator,
         onOpenComments = { navigator.push(CalendarEventCommentsRoute(it.eventId, it.occurrence)) },
     )
 }

@@ -22,6 +22,13 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.nothomealone.links.StoredLink
+import com.nothomealone.live.FakeNetworkMonitor
+import com.nothomealone.modules.ActionItem
+import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.shell.itemactions.FakeSendToChat
+import com.nothomealone.shell.itemactions.NoNavigation
+import com.nothomealone.shell.itemactions.fakeItemActionRouter
 import com.nothomealone.shoppinglist.data.DroppedChange
 import com.nothomealone.shoppinglist.data.FieldChange
 import com.nothomealone.shoppinglist.data.ItemChanges
@@ -31,6 +38,7 @@ import com.nothomealone.shoppinglist.ui.OutboxStatus
 import com.nothomealone.shoppinglist.ui.ShoppingListActions
 import com.nothomealone.shoppinglist.ui.ShoppingListContent
 import com.nothomealone.shoppinglist.ui.ShoppingListUiState
+import com.nothomealone.shoppinglist.ui.rememberListItemActions
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -45,12 +53,25 @@ class ShoppingListScreenTest {
     private val events = mutableListOf<String>()
     private val quickAdd = hasSetTextAction() and hasContentDescription("Add an item")
 
-    private fun ComposeUiTest.showList(uiState: ShoppingListUiState) {
+    private val sendToChat = FakeSendToChat()
+
+    private fun ComposeUiTest.showList(
+        uiState: ShoppingListUiState,
+        chatOn: Boolean = true,
+        network: FakeNetworkMonitor = FakeNetworkMonitor(),
+    ) {
+        val router = fakeItemActionRouter(sendToChat, chatOn, network)
         setContent {
             NhaTheme {
+                val snackbar = rememberSnackbarHostState()
                 ShoppingListContent(
                     uiState = uiState,
-                    snackbar = rememberSnackbarHostState(),
+                    snackbar = snackbar,
+                    itemActions =
+                        uiState.data
+                            ?.shown
+                            ?.list
+                            ?.let { rememberListItemActions(it, NoNavigation, snackbar, router) },
                     actions =
                         ShoppingListActions(
                             onAdd = { events += "add ${it.name}" },
@@ -92,6 +113,56 @@ class ShoppingListScreenTest {
         onNode(hasScrollToIndexAction()).performScrollToNode(clearBoughtButton)
         return onNode(clearBoughtButton)
     }
+
+    private val sendToChatItem = hasText("Send to chat") and hasRole(Role.Button)
+
+    @Test
+    fun theMenuOffersSendToChatWhichOpensOnTheList() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState())
+            openMenu()
+
+            onNode(sendToChatItem).assertIsEnabled().performClick()
+
+            waitUntil(timeoutMillis = 5_000) { sendToChat.openedOn.isNotEmpty() }
+            assertEquals(listOf(ActionItem(StoredLink(ModuleKeys.SHOPPING_LIST, "l2"), "Weekly shop")), sendToChat.openedOn)
+        }
+
+    @Test
+    fun anArchivedListIsOfferedToChatToo() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(archived = true))
+            openMenu()
+
+            onNode(sendToChatItem).assertIsEnabled()
+        }
+
+    @Test
+    fun aPrivateListIsNotOfferedToChat() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(isPrivate = true))
+            openMenu()
+
+            onNode(sendToChatItem).assertDoesNotExist()
+        }
+
+    @Test
+    fun whileChatIsOffNoListIsOfferedToIt() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(), chatOn = false)
+            openMenu()
+
+            onNode(sendToChatItem).assertDoesNotExist()
+        }
+
+    @Test
+    fun offlineSendToChatIsOff() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(), network = FakeNetworkMonitor().apply { network.value = null })
+            openMenu()
+
+            onNode(sendToChatItem).assertIsNotEnabled()
+        }
 
     private fun ComposeUiTest.openSheet(name: String) {
         onNode(row(name)).performClick()

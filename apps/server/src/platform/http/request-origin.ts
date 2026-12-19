@@ -12,12 +12,16 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  * The native app's sign-in calls, which carry no cookie, no session yet and no browser origin: a
  * page of another site gains nothing by sending them, as only the app holds the PKCE verifier of
  * the code it swaps, and a Google ID token for the publisher's client is the account picker's
- * alone. A nonce it asks for is of no use without such a token.
+ * alone. A nonce it asks for is of no use without such a token. A passkey's answer is signed by
+ * the member's authenticator for the origin that asked, which no page of another site can get
+ * signed for the instance's, and the options it asks for are of no use without one.
  */
 const APP_PATHS: ReadonlySet<string> = new Set([
   appSignInRoutes.exchangeAppSignInCode.path,
   appSignInRoutes.issueGoogleSignInNonce.path,
   appSignInRoutes.signInWithGoogleAccount.path,
+  appSignInRoutes.startAppPasskeySignIn.path,
+  appSignInRoutes.signInAppWithPasskey.path,
 ]);
 
 type Headers = FastifyRequest["headers"];

@@ -35,6 +35,8 @@ import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.platform.MapsLauncher
+import com.nothomealone.shell.itemactions.NoNavigation
+import com.nothomealone.shell.itemactions.fakeItemActionRouter
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
@@ -180,10 +182,12 @@ class EventCommentsTest {
                             eventId = swimming.id,
                             occurrence = swimming.occurrence,
                             shownZone = TimeZone.of(CalendarFixture.FAMILY_ZONE),
+                            navigator = NoNavigation,
                             onDismiss = {},
                             onEdit = {},
                             onOpenComments = { opened++ },
                             viewModel = viewModel,
+                            itemActionRouter = fakeItemActionRouter(),
                         )
                     }
                 }

@@ -19,6 +19,8 @@ import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_item_actions_needs_connection
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.ui.components.MenuItem
+import com.nothomealone.ui.components.MenuScope
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.SnackbarResult
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
@@ -95,6 +98,30 @@ class ItemActions internal constructor(
     /** The open action's sheet; nothing while none is open. */
     @Composable
     fun OpenSheet() = openSheet()
+}
+
+/**
+ * [actions]' rows in an item's anchored menu (an [com.nothomealone.ui.components.OverflowMenu]), each saying
+ * "Needs a connection" under its label while offline. Picking one calls [onPick], such as closing the menu,
+ * then opens its sheet.
+ */
+@Composable
+fun MenuScope.ItemActionMenuItems(
+    actions: ItemActions,
+    onPick: () -> Unit,
+) {
+    actions.menuItems.forEach { item ->
+        MenuItem(
+            text = stringResource(item.label),
+            icon = item.icon,
+            enabled = item.enabled,
+            supportingText = item.supportingText?.let { stringResource(it) },
+            onClick = {
+                onPick()
+                item.onSelect()
+            },
+        )
+    }
 }
 
 /**

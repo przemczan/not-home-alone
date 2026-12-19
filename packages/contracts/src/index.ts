@@ -53,7 +53,9 @@ export {
   type SignInResult,
 } from "./accounts.ts";
 export {
+  androidApps,
   APP_SIGN_IN_STATE_MAX_LENGTH,
+  appPasskeyRequestOptionsSchema,
   appSessionSchema,
   appSignInCodeChallengeMethods,
   appSignInCodeChallengeMethodSchema,
@@ -71,12 +73,17 @@ export {
   issuedAppSignInCodeSchema,
   issuedGoogleSignInNonceSchema,
   publisherGoogleServerClientId,
+  signInAppWithPasskeySchema,
   signInWithGoogleAccountSchema,
+  trustedAndroidApps,
+  type AndroidApp,
+  type AndroidAppBuild,
   type AppSession,
   type ExchangeAppSignInCode,
   type IssueAppSignInCode,
   type IssuedAppSignInCode,
   type IssuedGoogleSignInNonce,
+  type SignInAppWithPasskey,
   type SignInWithGoogleAccount,
 } from "./app-sign-in.ts";
 export {

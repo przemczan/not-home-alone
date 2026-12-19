@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.view.ViewTarget
 import com.nothomealone.shell.OwnViewModelStore
+import com.nothomealone.shell.ShellNavigator
 import kotlinx.datetime.TimeZone
 
 /** Which of a screen's event sheets is open: an event's (design 10.6), the form's (10.7), or neither. */
@@ -82,6 +83,7 @@ private val EventSheetsSaver: Saver<EventSheetsState, List<String>> =
 fun EventSheets(
     state: EventSheetsState,
     shownZone: TimeZone,
+    navigator: ShellNavigator,
     onOpenComments: (ViewTarget.Event) -> Unit,
     onAllClosed: () -> Unit = {},
 ) {
@@ -92,6 +94,7 @@ fun EventSheets(
                     eventId = opened.eventId,
                     occurrence = opened.occurrence,
                     shownZone = shownZone,
+                    navigator = navigator,
                     onDismiss = {
                         state.closeSheet()
                         onAllClosed()

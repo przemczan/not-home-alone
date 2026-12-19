@@ -3,6 +3,7 @@ import type {
   SecondFactor,
   SignInChallenge,
   WebauthnChallenge,
+  WebauthnChallengeKey,
   WebauthnChallengePurpose,
 } from "../domain/sign-in-methods.ts";
 
@@ -57,12 +58,12 @@ export interface RecoveryCodeRepository {
 export interface WebauthnChallengeRepository {
   add(challenge: WebauthnChallenge): void;
   /**
-   * Marks the live challenge with this id and purpose used, and answers it: undefined when there
+   * Marks the live challenge with this key and purpose used, and answers it: undefined when there
    * is none such, or it expired or was used already.
    */
   use(
     familyId: string,
-    challengeId: string,
+    key: WebauthnChallengeKey,
     purpose: WebauthnChallengePurpose,
     now: Date,
   ): WebauthnChallenge | undefined;

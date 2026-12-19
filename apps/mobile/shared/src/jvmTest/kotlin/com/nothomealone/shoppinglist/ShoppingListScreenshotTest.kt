@@ -1,5 +1,6 @@
 package com.nothomealone.shoppinglist
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -11,6 +12,8 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.shell.itemactions.NoNavigation
+import com.nothomealone.shell.itemactions.fakeItemActionRouter
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.ItemUnit
 import com.nothomealone.shoppinglist.ui.OutboxStatus
@@ -20,6 +23,7 @@ import com.nothomealone.shoppinglist.ui.ShoppingListUiState
 import com.nothomealone.shoppinglist.ui.ShoppingModeContent
 import com.nothomealone.shoppinglist.ui.ShoppingNotice
 import com.nothomealone.shoppinglist.ui.ShoppingNotices
+import com.nothomealone.shoppinglist.ui.rememberListItemActions
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -34,7 +38,7 @@ import kotlin.test.fail
 
 /**
  * One list (design 6.2, 6.4, 6.5, 6.7; its archived and view-only states, its open Bought group and its
- * overflow as in docs/shopping-list/decisions/0005) and its shopping mode (6.6) in light and dark, on a 360 × 780 dp
+ * overflow as in docs/shopping-list/decisions/0005, with and without Send to chat) and its shopping mode (6.6) in light and dark, on a 360 × 780 dp
  * phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`: [ShoppingListContent] or
  * [ShoppingModeContent] with a fixed state.
  */
@@ -46,8 +50,15 @@ class ShoppingListScreenshotTest {
         val notice: ShoppingNotice? = null,
         /** Shown in shopping mode rather than as the list. */
         val shoppingMode: Boolean = false,
+        /** Chat on, offering Send to chat on the list. */
+        val sendToChat: Boolean = false,
         val act: ComposeUiTest.() -> Unit = {},
     )
+
+    private val openMenu: ComposeUiTest.() -> Unit = {
+        onNode(hasContentDescription("More options") and hasRole(Role.Button)).performClick()
+        waitFor(hasText("Category order"))
+    }
 
     private val bought = setOf("i8", "i9", "i10")
 
@@ -81,11 +92,8 @@ class ShoppingListScreenshotTest {
                 Scene(ShoppingStates.listState(boughtOpen = true)) {
                     onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Clear bought items") and hasRole(Role.Button))
                 },
-            "6.2-list-menu" to
-                Scene(ShoppingStates.listState(boughtOpen = false)) {
-                    onNode(hasContentDescription("More options") and hasRole(Role.Button)).performClick()
-                    waitFor(hasText("Category order"))
-                },
+            "6.2-list-menu" to Scene(ShoppingStates.listState(boughtOpen = false), act = openMenu),
+            "6.2-list-menu-send-to-chat" to Scene(ShoppingStates.listState(boughtOpen = false), sendToChat = true, act = openMenu),
             "6.2-archived" to Scene(ShoppingStates.listState(archived = true, boughtOpen = false)),
             "6.2-view-only" to Scene(ShoppingStates.listState(permissions = ShoppingStates.viewer, boughtOpen = false)),
             "6.4-item-sheet" to
@@ -122,7 +130,22 @@ class ShoppingListScreenshotTest {
                                 if (scene.shoppingMode) {
                                     ShoppingModeContent(uiState = scene.uiState, actions = ShoppingListActions(), snackbar = snackbar)
                                 } else {
-                                    ShoppingListContent(uiState = scene.uiState, actions = ShoppingListActions(), snackbar = snackbar)
+                                    val list =
+                                        scene.uiState.data
+                                            ?.shown
+                                            ?.list
+                                    val itemActions =
+                                        if (scene.sendToChat && list != null) {
+                                            rememberListItemActions(list, NoNavigation, snackbar, remember { fakeItemActionRouter() })
+                                        } else {
+                                            null
+                                        }
+                                    ShoppingListContent(
+                                        uiState = scene.uiState,
+                                        actions = ShoppingListActions(),
+                                        snackbar = snackbar,
+                                        itemActions = itemActions,
+                                    )
                                 }
                             }
                         }

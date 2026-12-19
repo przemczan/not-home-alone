@@ -103,6 +103,12 @@ Set it at install (`--public-origin`), in `/etc/nothomealone/config.env`, or in
   signs in with a password or a sign-in provider instead.
 - **Changing the host name later makes every passkey unusable;** members add
   new ones. Pick a name you'll keep.
+- **The Android app uses passkeys natively here.** The server answers
+  `https://home.example.org/.well-known/assetlinks.json`, which tells Android
+  the NotHomeAlone app may use its passkeys, so the app adds and uses them
+  without opening the browser. The proxy must pass that path through to the
+  server, as the installer's Caddy site and both examples in
+  [`deploy/proxy/`](../../deploy/proxy/) do; there is nothing to set up.
 
 ## Check it works
 

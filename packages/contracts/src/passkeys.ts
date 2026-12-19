@@ -19,8 +19,10 @@ import { addedSecondFactorSchema, secondFactorSchema } from "./sign-in-methods.t
 /**
  * Passkeys (docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md). Every ceremony
  * has two calls: its options, which set the `__Host-nha_webauthn` cookie naming the challenge for 5
- * minutes, and its finish, which uses that challenge once. Passkeys work only at the instance's
- * `PUBLIC_ORIGIN`, whose host name is the relying-party ID.
+ * minutes, and its finish, which uses that challenge once. The native app keeps no cookie: with its
+ * bearer token, the finish finds the challenge the passkey signed in its answer instead
+ * (docs/mobile-app/decisions/0025-native-passkeys-on-android.md). Passkeys work at the instance's
+ * `PUBLIC_ORIGIN`, whose host name is the relying-party ID, and in the app's trusted Android builds.
  */
 
 export const MAX_PASSKEYS_PER_MEMBER = 20;
@@ -97,7 +99,7 @@ export const passkeysRoutes = {
     path: "/api/v1/session/confirm/passkey/options",
     operationId: "startPasskeyConfirm",
     description:
-      "Starts confirming the signed-in member's sign-in with one of their passkeys, and sets the WebAuthn cookie. A member with no passkey is `passkey-failed`.",
+      "Starts confirming the signed-in member's sign-in with one of their passkeys, and sets the WebAuthn cookie; with a bearer token it sets none, and the finish finds the challenge in the passkey's answer. A member with no passkey is `passkey-failed`.",
     access: "member",
     responses: { 200: requestOptionsResponse },
   }),
@@ -118,7 +120,7 @@ export const passkeysRoutes = {
     path: "/api/v1/account/passkeys/options",
     operationId: "startOwnPasskeyRegistration",
     description:
-      "Starts adding a passkey for the caller: answers options that leave out their passkeys already added, and sets the WebAuthn cookie. A member with 20 passkeys is `passkey-failed`.",
+      "Starts adding a passkey for the caller: answers options that leave out their passkeys already added, and sets the WebAuthn cookie; with a bearer token it sets none, and the finish finds the challenge in the passkey's answer. A member with 20 passkeys is `passkey-failed`.",
     access: "member",
     recentSignIn: true,
     responses: { 200: creationOptionsResponse },

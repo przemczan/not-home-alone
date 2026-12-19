@@ -203,6 +203,9 @@ private fun sheetMotion(
  * close button, a tap on the scrim and a swipe down call it instead of closing: a form with unsaved
  * changes asks there whether to discard them. With [closeButton] false the title row has no close button,
  * as on a sheet whose own buttons are the way out, such as the recovery codes' Done.
+ *
+ * Given a [snackbar], its snackbars show over the sheet's foot, for a sheet that stands for an item's
+ * screen, such as a task's: the screen's own snackbar would be under the sheet.
  */
 @Composable
 fun BottomSheet(
@@ -215,6 +218,7 @@ fun BottomSheet(
     closeButton: Boolean = true,
     footer: (@Composable () -> Unit)? = null,
     scrollContent: Boolean = true,
+    snackbar: SnackbarHostState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -269,30 +273,39 @@ fun BottomSheet(
             windowInsets = WindowInsets.statusBars.union(WindowInsets.ime),
         ) {
             Panel(modifier = modifier.fillMaxWidth().then(if (state.fullHeight) Modifier.fillMaxHeight() else Modifier)) {
-                SheetBackHandling(
-                    state = state,
-                    dismissable = dismissable,
-                    onHide = hide,
-                    onBlocked = blocked,
-                ) { backModifier ->
-                    BottomSheetSurface(
-                        title = title,
-                        onClose =
-                            if (!closeButton) {
-                                null
-                            } else if (dismissable) {
-                                hide
-                            } else {
-                                blocked
-                            },
-                        fullHeight = state.fullHeight,
-                        footer = footer,
-                        scrollContent = scrollContent,
-                        bottomInsets = WindowInsets.navigationBars.exclude(WindowInsets.ime).only(WindowInsetsSides.Bottom),
-                        dragHandle = { DragHandle(modifier = Modifier.fillMaxWidth()) { GrabHandle() } },
-                        modifier = backModifier,
-                        content = content,
-                    )
+                val bottomInsets = WindowInsets.navigationBars.exclude(WindowInsets.ime).only(WindowInsetsSides.Bottom)
+                Box {
+                    SheetBackHandling(
+                        state = state,
+                        dismissable = dismissable,
+                        onHide = hide,
+                        onBlocked = blocked,
+                    ) { backModifier ->
+                        BottomSheetSurface(
+                            title = title,
+                            onClose =
+                                if (!closeButton) {
+                                    null
+                                } else if (dismissable) {
+                                    hide
+                                } else {
+                                    blocked
+                                },
+                            fullHeight = state.fullHeight,
+                            footer = footer,
+                            scrollContent = scrollContent,
+                            bottomInsets = bottomInsets,
+                            dragHandle = { DragHandle(modifier = Modifier.fillMaxWidth()) { GrabHandle() } },
+                            modifier = backModifier,
+                            content = content,
+                        )
+                    }
+                    if (snackbar != null) {
+                        SnackbarHost(
+                            state = snackbar,
+                            modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(bottomInsets),
+                        )
+                    }
                 }
             }
         }

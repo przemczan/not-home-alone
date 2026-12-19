@@ -115,8 +115,13 @@ object ShoppingStates {
         items: List<ShownItem> = this.items,
         fromOfflineCopy: Boolean = false,
         archived: Boolean = false,
+        isPrivate: Boolean = false,
     ) = ListScreenData(
-        shown = ShownList(list("l2", "Weekly shop", open = 7, bought = 3, pinned = !archived, archived = archived), items),
+        shown =
+            ShownList(
+                list("l2", "Weekly shop", open = 7, bought = 3, pinned = !archived, isPrivate = isPrivate, archived = archived),
+                items,
+            ),
         fromOfflineCopy = fromOfflineCopy,
     )
 
@@ -130,8 +135,9 @@ object ShoppingStates {
         seenItemIds: Set<String>? = null,
         outbox: OutboxStatus = OutboxStatus(),
         archived: Boolean = false,
+        isPrivate: Boolean = false,
     ) = ShoppingListUiState(
-        list = LoadState.Content(listScreen(items, fromOfflineCopy, archived), LOADED_AT),
+        list = LoadState.Content(listScreen(items, fromOfflineCopy, archived, isPrivate), LOADED_AT),
         categoryOrder = Category.entries,
         suggestions = suggestions,
         permissions = permissions,

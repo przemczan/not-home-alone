@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { appSignInRedirectUris, publisherGoogleServerClientId } from "./app-sign-in.ts";
+import {
+  androidApps,
+  appSignInRedirectUris,
+  publisherGoogleServerClientId,
+  trustedAndroidApps,
+  type AndroidApp,
+  type AndroidAppBuild,
+} from "./app-sign-in.ts";
 
 /**
  * The app link has one source on each side: `appSignInRedirectUris` for the server, the
@@ -80,5 +87,42 @@ describe("the publisher's Google Web client", () => {
     expect(publisherGoogleServerClientId).toMatch(
       /^(?:|[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com)$/,
     );
+  });
+});
+
+function app(build: AndroidAppBuild): AndroidApp | undefined {
+  return androidApps.find((each) => each.build === build);
+}
+
+/**
+ * The Android builds the server trusts with passkeys have one source too: `androidApps`, which must
+ * name the app's own application IDs and its pinned release certificate
+ * (docs/mobile-app/decisions/0025-native-passkeys-on-android.md).
+ */
+describe("the Android builds the server trusts with passkeys", () => {
+  const buildFile = readFileSync(new URL("androidApp/build.gradle.kts", mobile), "utf8");
+  const debugSuffix = /getByName\("debug"\)\s*\{\s*applicationIdSuffix\s*=\s*"([^"]+)"/.exec(
+    buildFile,
+  )?.[1];
+  const releaseCertificate = readFileSync(
+    new URL("signing/release-certificate.txt", mobile),
+    "utf8",
+  ).trim();
+
+  it("are the release build, with the pinned release certificate, and the debug build", () => {
+    expect(androidApps.map((each) => each.build)).toEqual(["release", "debug"]);
+    expect(app("release")?.packageName).toBe(applicationId);
+    expect(app("release")?.certificateSha256).toBe(releaseCertificate);
+    expect(debugSuffix).toBeDefined();
+    expect(app("debug")?.packageName).toBe(`${applicationId ?? ""}${debugSuffix ?? ""}`);
+  });
+
+  it("name each certificate by its SHA-256 in lowercase hex", () => {
+    for (const each of androidApps) expect(each.certificateSha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("leave the debug build out in production, as its key is public", () => {
+    expect(trustedAndroidApps({ production: true })).toEqual([app("release")]);
+    expect(trustedAndroidApps({ production: false })).toEqual(androidApps);
   });
 });

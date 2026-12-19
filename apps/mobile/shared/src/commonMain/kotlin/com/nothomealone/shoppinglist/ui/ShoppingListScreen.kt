@@ -31,6 +31,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
+import com.nothomealone.links.StoredLink
+import com.nothomealone.modules.ActionItem
+import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_archive
 import com.nothomealone.resources.ic_chevron_down
@@ -52,6 +55,9 @@ import com.nothomealone.resources.shopping_list_list_view_only
 import com.nothomealone.resources.shopping_list_lists_open_item_count
 import com.nothomealone.resources.shopping_list_shopping_mode_label
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.itemactions.ItemActionRouter
+import com.nothomealone.shell.itemactions.ItemActions
+import com.nothomealone.shell.itemactions.rememberItemActions
 import com.nothomealone.shoppinglist.CategoryOrderRoute
 import com.nothomealone.shoppinglist.ShoppingHistoryRoute
 import com.nothomealone.shoppinglist.ShoppingModeRoute
@@ -59,6 +65,7 @@ import com.nothomealone.shoppinglist.data.ItemChanges
 import com.nothomealone.shoppinglist.data.ListScreenData
 import com.nothomealone.shoppinglist.data.NewItem
 import com.nothomealone.shoppinglist.data.ShoppingItem
+import com.nothomealone.shoppinglist.data.ShoppingList
 import com.nothomealone.shoppinglist.data.ShownItem
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.Badge
@@ -80,6 +87,7 @@ import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -106,9 +114,15 @@ internal fun ShoppingListScreen(
     SentNotices(sent = viewModel.sent, snackbar = snackbar)
     LaunchedEffect(viewModel) { viewModel.deleted.collect { navigator.back() } }
     DisposableEffect(viewModel) { onDispose(viewModel::onLeave) }
+    val itemActions =
+        uiState.data
+            ?.shown
+            ?.list
+            ?.let { rememberListItemActions(it, navigator, snackbar) }
     ShoppingListContent(
         uiState = uiState,
         snackbar = snackbar,
+        itemActions = itemActions,
         actions =
             ShoppingListActions(
                 onRefresh = viewModel::refresh,
@@ -137,6 +151,22 @@ internal fun ShoppingListScreen(
     )
 }
 
+/** The actions other modules offer on [list], under its name; none on a private list. */
+@Composable
+internal fun rememberListItemActions(
+    list: ShoppingList,
+    navigator: ShellNavigator,
+    snackbar: SnackbarHostState,
+    router: ItemActionRouter = koinInject(),
+): ItemActions =
+    rememberItemActions(
+        item = ActionItem(StoredLink(ModuleKeys.SHOPPING_LIST, list.id), list.name),
+        private = list.isPrivate,
+        navigator = navigator,
+        snackbar = snackbar,
+        router = router,
+    )
+
 /** What one list's controls do: [ShoppingListScreen] wires them; tests pass only those they follow. */
 internal class ShoppingListActions(
     /** Pull to refresh and "Try again". */
@@ -163,7 +193,8 @@ internal class ShoppingListActions(
  * the offline or sending bar, the dropped changes' notice (6.7, 6.8) and the archived bar, in that order;
  * quick add pinned under them for a member who may change the items; the items to buy under their
  * categories in the family's order; then the Bought group, which folds, with "Clear bought items" as its
- * last row while open. A row's checkbox ticks the item, the rest opens the item sheet.
+ * last row while open. A row's checkbox ticks the item, the rest opens the item sheet. The overflow holds the
+ * [itemActions] other modules offer on the list, whose sheets open here.
  */
 @Composable
 internal fun ShoppingListContent(
@@ -171,6 +202,7 @@ internal fun ShoppingListContent(
     actions: ShoppingListActions,
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
+    itemActions: ItemActions? = null,
 ) {
     val scope = rememberCoroutineScope()
     val itemSheet = rememberItemSheetState()
@@ -182,6 +214,7 @@ internal fun ShoppingListContent(
             ListTopBar(
                 uiState = uiState,
                 actions = actions,
+                itemActions = itemActions,
                 onRename = { scope.launch { renameSheet.show() } },
                 onConfirm = { confirming = it },
             )
@@ -226,6 +259,7 @@ internal fun ShoppingListContent(
             onRename = actions.list.onRename,
         )
         ListConfirmationDialogs(confirming = confirming, onClose = { confirming = null }, actions = actions.list)
+        itemActions?.OpenSheet()
     }
 }
 
@@ -233,6 +267,7 @@ internal fun ShoppingListContent(
 private fun ListTopBar(
     uiState: ShoppingListUiState,
     actions: ShoppingListActions,
+    itemActions: ItemActions?,
     onRename: () -> Unit,
     onConfirm: (ListConfirmation) -> Unit,
 ) {
@@ -259,6 +294,7 @@ private fun ListTopBar(
                     list = list,
                     permissions = uiState.permissions,
                     needsConnection = uiState.needsConnection,
+                    itemActions = itemActions,
                     actions = actions.list,
                     onRename = onRename,
                     onConfirm = onConfirm,

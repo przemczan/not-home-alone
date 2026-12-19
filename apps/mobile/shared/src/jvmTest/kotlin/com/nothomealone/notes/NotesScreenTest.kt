@@ -21,8 +21,11 @@ import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.di.AppScope
+import com.nothomealone.links.StoredLink
 import com.nothomealone.live.LiveEvent
 import com.nothomealone.live.LiveEventStream
+import com.nothomealone.modules.ActionItem
+import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.notes.data.NoteFolder
 import com.nothomealone.notes.data.NoteSummary
 import com.nothomealone.notes.data.NotesPermissions
@@ -33,6 +36,7 @@ import com.nothomealone.notes.ui.NoteViewModel
 import com.nothomealone.notes.ui.NotesContent
 import com.nothomealone.notes.ui.NotesListActions
 import com.nothomealone.notes.ui.NotesPlaceContent
+import com.nothomealone.shell.itemactions.FakeSendToChat
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.waitFor
 import io.ktor.http.Headers
@@ -47,19 +51,24 @@ import kotlin.test.assertEquals
 class NotesScreenTest {
     private val repository = FakeNotesRepository()
     private val events = mutableListOf<String>()
+    private lateinit var sendToChat: FakeSendToChat
 
     private fun ComposeUiTest.showNotes(
         permissions: NotesPermissions = NotesStates.owner,
         notes: List<NoteSummary> = NotesStates.notes,
         folders: List<NoteFolder> = NotesStates.folders,
+        chatOn: Boolean = true,
     ) {
         setContent {
-            NotesHost(repository) { host ->
+            NotesHost(repository, chatOn = chatOn) { host ->
+                sendToChat = host.sendToChat
                 NotesContent(
                     uiState = NotesStates.listState(notes = notes, permissions = permissions, folders = folders),
                     changes = host.changes,
                     guard = host.guard,
                     snackbar = host.snackbar,
+                    navigator = host.navigator,
+                    itemActionRouter = host.itemActionRouter,
                     now = NotesStates.NOW,
                     actions =
                         NotesListActions(
@@ -120,6 +129,39 @@ class NotesScreenTest {
             openActions("n3")
 
             assertActions(shown = listOf("pin", "move", "colour", "archive", "copy-link", "delete"), hidden = listOf("share"))
+        }
+
+    @Test
+    fun aSharedNoteOffersSendToChatWhichOpensOnTheNote() =
+        runComposeUiTest {
+            showNotes(notes = listOf(NotesStates.notes[0]))
+            openActions("n1")
+
+            onNode(hasTestTag("note-action-item-action") and hasText("Send to chat"))
+                .performSemanticsAction(SemanticsActions.OnClick)
+
+            waitUntil(timeoutMillis = 5_000) { sendToChat.openedOn.isNotEmpty() }
+            assertEquals(listOf(ActionItem(StoredLink(ModuleKeys.NOTES, "n1"), "Wi-Fi and alarm codes")), sendToChat.openedOn)
+        }
+
+    @Test
+    fun aPrivateNoteIsNotOfferedToChat() =
+        runComposeUiTest {
+            showNotes(notes = listOf(NotesStates.notes[1]))
+
+            openActions("n2")
+
+            assertActions(shown = listOf("copy-link"), hidden = listOf("item-action"))
+        }
+
+    @Test
+    fun whileChatIsOffNoNoteIsOfferedToIt() =
+        runComposeUiTest {
+            showNotes(notes = listOf(NotesStates.notes[0]), chatOn = false)
+
+            openActions("n1")
+
+            assertActions(shown = listOf("copy-link"), hidden = listOf("item-action"))
         }
 
     @Test
@@ -238,6 +280,8 @@ class NotesScreenTest {
                         changes = host.changes,
                         guard = host.guard,
                         snackbar = host.snackbar,
+                        navigator = host.navigator,
+                        itemActionRouter = host.itemActionRouter,
                         now = NotesStates.NOW,
                         actions = NotesListActions(onBack = { events += "back" }),
                     )
@@ -268,6 +312,8 @@ class NotesScreenTest {
                         changes = host.changes,
                         guard = host.guard,
                         snackbar = host.snackbar,
+                        navigator = host.navigator,
+                        itemActionRouter = host.itemActionRouter,
                         noteLink = { "" },
                         onBack = {},
                         onRefresh = {},
@@ -293,6 +339,8 @@ class NotesScreenTest {
                         changes = host.changes,
                         guard = host.guard,
                         snackbar = host.snackbar,
+                        navigator = host.navigator,
+                        itemActionRouter = host.itemActionRouter,
                         noteLink = { "" },
                         onBack = {},
                         onRefresh = {},
@@ -319,6 +367,8 @@ class NotesScreenTest {
                         changes = host.changes,
                         guard = host.guard,
                         snackbar = host.snackbar,
+                        navigator = host.navigator,
+                        itemActionRouter = host.itemActionRouter,
                         noteLink = { "" },
                         onBack = {},
                         onRefresh = {},

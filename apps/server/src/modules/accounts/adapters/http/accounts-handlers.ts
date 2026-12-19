@@ -200,9 +200,7 @@ export function createAccountsHandlers(
         const challengeToken = context.challengeCookie.token;
         if (challengeToken === undefined) throw new SignInChallengeInvalid();
         const answer =
-          body.method === "passkey"
-            ? { ...body, challengeId: takeWebauthnChallenge(context) }
-            : body;
+          body.method === "passkey" ? { ...body, challenge: takeWebauthnChallenge(context) } : body;
         let signedIn: SignedIn;
         try {
           signedIn = await services.verifySecondFactor.execute(
@@ -304,7 +302,7 @@ export function createAccountsHandlers(
         usingSetupLink(context);
         const completed = await services.completeSetup.execute(
           context.familyId,
-          { ...body, webauthnChallengeId: takeWebauthnChallenge(context) },
+          { ...body, webauthnChallenge: takeWebauthnChallenge(context) },
           auditOriginOf(context),
         );
         return {

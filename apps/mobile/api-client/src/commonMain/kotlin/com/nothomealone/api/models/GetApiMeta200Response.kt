@@ -30,10 +30,11 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * Which API versions the server speaks, and its release.
+ * Which API versions the server speaks, its release, and what the app may do with it.
  *
  * @param apiVersions The API versions the server speaks, oldest first; a retired one is left out.
  * @param release The server's release, such as `1.4.0`.
+ * @param appPasskeys Whether the native app may use passkeys natively, through Credential Manager: the server is on https, serves `/.well-known/assetlinks.json` naming the app, accepts the app's passkeys and has `startAppPasskeySignIn`. Left out by an older server; false or left out, the app uses passkeys in the browser.
  */
 @Serializable
 
@@ -43,7 +44,10 @@ data class GetApiMeta200Response (
     @SerialName(value = "apiVersions") @Required val apiVersions: kotlin.collections.List<GetApiMeta200ResponseApiVersionsInner>,
 
     /* The server's release, such as `1.4.0`. */
-    @SerialName(value = "release") @Required val release: kotlin.String
+    @SerialName(value = "release") @Required val release: kotlin.String,
+
+    /* Whether the native app may use passkeys natively, through Credential Manager: the server is on https, serves `/.well-known/assetlinks.json` naming the app, accepts the app's passkeys and has `startAppPasskeySignIn`. Left out by an older server; false or left out, the app uses passkeys in the browser. */
+    @SerialName(value = "appPasskeys") @Required val appPasskeys: kotlin.Boolean
 
 ) {
 

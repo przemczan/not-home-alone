@@ -25,6 +25,7 @@ import type {
   StartSetupPasskey,
 } from "../../application/passkeys.ts";
 import type { SignedIn } from "../../application/session-starter.ts";
+import type { WebauthnChallengeKey } from "../../domain/sign-in-methods.ts";
 import { signedInCaller } from "./bodies.ts";
 import { answeringProblems } from "./problems.ts";
 import { secondFactorBody } from "./sign-in-methods-handlers.ts";
@@ -52,30 +53,73 @@ export interface PasskeysHandlerTools {
 }
 
 /**
- * The challenge id a ceremony's finish uses, from the WebAuthn cookie, which it clears: the
+ * The challenge a browser's ceremony finish uses, from the WebAuthn cookie, which it clears: the
  * challenge works once, whatever the finish answers.
  */
-export function takeWebauthnChallenge(context: RequestContext): string | undefined {
+export function takeWebauthnChallenge(context: RequestContext): WebauthnChallengeKey | undefined {
   const { challengeId } = context.webauthnCookie;
-  if (challengeId !== undefined) context.webauthnCookie.clear();
-  return challengeId;
+  if (challengeId === undefined) return undefined;
+  context.webauthnCookie.clear();
+  return { challengeId };
 }
 
-/** Sets the WebAuthn cookie to a registration's challenge, and answers its options. */
+/**
+ * The challenge a passkey signed, from its answer's client data: how the native app, which keeps
+ * no cookie, names it (docs/mobile-app/decisions/0025-native-passkeys-on-android.md). Undefined
+ * when the client data isn't the JSON WebAuthn makes.
+ */
+export function signedWebauthnChallenge(response: {
+  readonly response: { readonly clientDataJSON: string };
+}): WebauthnChallengeKey | undefined {
+  try {
+    const clientData: unknown = JSON.parse(
+      Buffer.from(response.response.clientDataJSON, "base64url").toString("utf8"),
+    );
+    const challenge =
+      typeof clientData === "object" && clientData !== null && "challenge" in clientData
+        ? clientData.challenge
+        : undefined;
+    return typeof challenge === "string" && challenge !== ""
+      ? { signedChallenge: challenge }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The challenge a finish answers: the app's by its bearer token, a browser's by its cookie. */
+function webauthnChallengeOf(
+  context: RequestContext,
+  response: { readonly response: { readonly clientDataJSON: string } },
+): WebauthnChallengeKey | undefined {
+  return context.transport === "bearer"
+    ? signedWebauthnChallenge(response)
+    : takeWebauthnChallenge(context);
+}
+
+/**
+ * Keeps a started ceremony's challenge for a browser's finish in the WebAuthn cookie. The app, by
+ * its bearer token, gets none: its finish names the challenge its passkey signed.
+ */
+function keepWebauthnChallenge(context: RequestContext, challengeId: string): void {
+  if (context.transport !== "bearer") context.webauthnCookie.set(challengeId);
+}
+
+/** Keeps a registration's challenge for its finish, and answers its options. */
 function creationOptionsAnswer(
   context: RequestContext,
   started: StartedPasskeyRegistration,
 ): { status: 200; body: { options: PasskeyCreationOptions } } {
-  context.webauthnCookie.set(started.challengeId);
+  keepWebauthnChallenge(context, started.challengeId);
   return { status: 200, body: { options: passkeyCreationOptionsSchema.parse(started.options) } };
 }
 
-/** Sets the WebAuthn cookie to a sign-in's or confirmation's challenge, and answers its options. */
+/** Keeps a sign-in's or confirmation's challenge for its finish, and answers its options. */
 function requestOptionsAnswer(
   context: RequestContext,
   started: StartedPasskeyAssertion,
 ): { status: 200; body: { options: PasskeyRequestOptions } } {
-  context.webauthnCookie.set(started.challengeId);
+  keepWebauthnChallenge(context, started.challengeId);
   return { status: 200, body: { options: passkeyRequestOptionsSchema.parse(started.options) } };
 }
 
@@ -95,11 +139,13 @@ export function createPasskeysHandlers(
       ),
     ),
 
+    // The browser's sign-in, by its cookie alone: the app signs in at `signInAppWithPasskey`, as a
+    // session started here would end the app's and answer no token.
     ...handle(passkeysRoutes.signInWithPasskey, ({ body }, context) =>
       answeringProblems(async () => {
         const signedIn = await services.signInWithPasskey.execute(
           context.familyId,
-          { response: body.response, challengeId: takeWebauthnChallenge(context) },
+          { response: body.response, challenge: takeWebauthnChallenge(context) },
           { sharedDevice: body.sharedDevice, origin: auditOriginOf(context) },
         );
         return { status: 200, body: startSession(context, signedIn) };
@@ -131,7 +177,7 @@ export function createPasskeysHandlers(
       answeringProblems(async () => {
         const signedIn = await services.confirmSignInWithPasskey.execute(
           signedInCaller(context),
-          { response: body.response, challengeId: takeWebauthnChallenge(context) },
+          { response: body.response, challenge: webauthnChallengeOf(context, body.response) },
           auditOriginOf(context),
         );
         return { status: 200, body: startSession(context, signedIn) };
@@ -154,7 +200,7 @@ export function createPasskeysHandlers(
           {
             response: body.response,
             name: body.name,
-            challengeId: takeWebauthnChallenge(context),
+            challenge: webauthnChallengeOf(context, body.response),
           },
           auditOriginOf(context),
         );

@@ -46,18 +46,42 @@ describe("SqliteWebauthnChallengeRepository", () => {
     const { familyId, clock, challenges, add } = setup();
     const added = add({ memberId: "ola", userHandle: Buffer.alloc(32, 1) });
 
-    const used = challenges.use(familyId, added.id, "sign-in", clock.now());
+    const used = challenges.use(familyId, { challengeId: added.id }, "sign-in", clock.now());
     expect(used).toEqual({ ...added, usedAt: clock.now() });
-    expect(challenges.use(familyId, added.id, "sign-in", clock.now())).toBeUndefined();
+    expect(
+      challenges.use(familyId, { challengeId: added.id }, "sign-in", clock.now()),
+    ).toBeUndefined();
+  });
+
+  it("finds a challenge by the challenge itself, as the app names it, once", () => {
+    const { familyId, clock, challenges, add } = setup();
+    const added = add();
+
+    const key = { signedChallenge: added.challenge };
+    expect(challenges.use(familyId, { signedChallenge: "another" }, "sign-in", clock.now())).toBe(
+      undefined,
+    );
+    expect(challenges.use(familyId, key, "register", clock.now())).toBeUndefined();
+    expect(challenges.use(familyId, key, "sign-in", clock.now())).toEqual({
+      ...added,
+      usedAt: clock.now(),
+    });
+    expect(challenges.use(familyId, key, "sign-in", clock.now())).toBeUndefined();
   });
 
   it("answers none for another purpose or another family, and leaves it usable", () => {
     const { familyId, clock, challenges, add } = setup();
     const added = add({ purpose: "register" });
 
-    expect(challenges.use(familyId, added.id, "sign-in", clock.now())).toBeUndefined();
-    expect(challenges.use("another-family", added.id, "register", clock.now())).toBeUndefined();
-    expect(challenges.use(familyId, added.id, "register", clock.now())).toBeDefined();
+    expect(
+      challenges.use(familyId, { challengeId: added.id }, "sign-in", clock.now()),
+    ).toBeUndefined();
+    expect(
+      challenges.use("another-family", { challengeId: added.id }, "register", clock.now()),
+    ).toBeUndefined();
+    expect(
+      challenges.use(familyId, { challengeId: added.id }, "register", clock.now()),
+    ).toBeDefined();
   });
 
   it("lives 5 minutes, the very moment excluded", () => {
@@ -66,9 +90,13 @@ describe("SqliteWebauthnChallengeRepository", () => {
     const late = add();
 
     clock.advance({ ms: WEBAUTHN_CHALLENGE_LIFETIME_MS - 1 });
-    expect(challenges.use(familyId, early.id, "sign-in", clock.now())).toBeDefined();
+    expect(
+      challenges.use(familyId, { challengeId: early.id }, "sign-in", clock.now()),
+    ).toBeDefined();
     clock.advance({ ms: 1 });
-    expect(challenges.use(familyId, late.id, "sign-in", clock.now())).toBeUndefined();
+    expect(
+      challenges.use(familyId, { challengeId: late.id }, "sign-in", clock.now()),
+    ).toBeUndefined();
   });
 
   it("sweeps the challenges used or expired, and a member's own", () => {
@@ -77,11 +105,15 @@ describe("SqliteWebauthnChallengeRepository", () => {
     add({ expiresAt: clock.now() });
     const live = add();
     const members = add({ memberId: "ola" });
-    challenges.use(familyId, used.id, "sign-in", clock.now());
+    challenges.use(familyId, { challengeId: used.id }, "sign-in", clock.now());
 
     expect(challenges.removeExpired(familyId, clock.now())).toBe(2);
     challenges.removeAllForMember(familyId, "ola");
-    expect(challenges.use(familyId, members.id, "sign-in", clock.now())).toBeUndefined();
-    expect(challenges.use(familyId, live.id, "sign-in", clock.now())).toBeDefined();
+    expect(
+      challenges.use(familyId, { challengeId: members.id }, "sign-in", clock.now()),
+    ).toBeUndefined();
+    expect(
+      challenges.use(familyId, { challengeId: live.id }, "sign-in", clock.now()),
+    ).toBeDefined();
   });
 });

@@ -32,6 +32,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
+import com.nothomealone.links.StoredLink
+import com.nothomealone.modules.ActionItem
+import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.notes.data.NoteColour
 import com.nothomealone.notes.data.NoteDetails
 import com.nothomealone.notes.data.NoteFolder
@@ -78,6 +81,10 @@ import com.nothomealone.resources.notes_folders_new_title
 import com.nothomealone.resources.notes_history_open
 import com.nothomealone.resources.notes_share_label
 import com.nothomealone.resources.notes_untitled
+import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.itemactions.ItemActionRouter
+import com.nothomealone.shell.itemactions.ItemActions
+import com.nothomealone.shell.itemactions.rememberItemActions
 import com.nothomealone.shell.memberColor
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.states.offlineDisabled
@@ -128,6 +135,14 @@ internal class NoteActionsState(
         scope.launch { actionsSheet.hide() }
     }
 
+    /** Hides the actions sheet, then calls [action], such as opening another module's sheet: one sheet at a time. */
+    fun hideThen(action: () -> Unit) {
+        scope.launch {
+            actionsSheet.hide()
+            action()
+        }
+    }
+
     /** Hides [from], then opens [to]: one sheet at a time (docs/mobile-app/decisions/0015). */
     fun switchTo(
         from: BottomSheetState,
@@ -157,13 +172,14 @@ internal fun rememberNoteActionsState(): NoteActionsState {
  * (not for an archived note), Move to folder with the folder it is in, Colour (with [NotesPermissions.canRecolour]),
  * the "Share with the family" switch (its owner only), Add checklist (when [onAddChecklist] is given, for an open
  * note with no items), History (when [onHistory] is given), Archive or
- * Unarchive, Copy link, which copies [noteLink] of the note, and Delete the note (with
+ * Unarchive, Copy link, which copies [noteLink] of the note, the actions other modules offer on a shared note
+ * through [itemActionRouter] (such as Send to chat), and Delete the note (with
  * [NotesPermissions.canDelete]), which asks first and then calls [onDelete]; the caller deletes it with
  * [NoteChanges.delete], as the open note leaves its screen after. Move to folder opens its own sheet, whose
- * New folder makes a folder and files the note in it; Colour opens the colours and No colour. Every change is
- * made through [changes], and while offline [guard] shows its snackbar instead. Rows are tagged
- * `note-action-pin`, `-move`, `-colour`, `-share`, `-add-checklist`, `-history`, `-archive`, `-copy-link` and
- * `-delete`.
+ * New folder makes a folder and files the note in it; Colour opens the colours and No colour; another module's
+ * action opens its sheet, whose snackbars show on [snackbar]. Every change is made through [changes], and while
+ * offline [guard] shows its snackbar instead. Rows are tagged `note-action-pin`, `-move`, `-colour`, `-share`,
+ * `-add-checklist`, `-history`, `-archive`, `-copy-link`, `-item-action` and `-delete`.
  */
 @Composable
 internal fun NoteActionsSheet(
@@ -174,6 +190,8 @@ internal fun NoteActionsSheet(
     guard: OfflineGuard,
     noteLink: (NoteDetails) -> String,
     snackbar: SnackbarHostState,
+    navigator: ShellNavigator,
+    itemActionRouter: ItemActionRouter,
     onDelete: (NoteDetails) -> Unit,
     onHistory: ((NoteDetails) -> Unit)?,
     onAddChecklist: (() -> Unit)? = null,
@@ -181,6 +199,16 @@ internal fun NoteActionsSheet(
     val note = state.note
     val offline by guard.isOffline.collectAsState()
     val title = note?.title?.ifBlank { null } ?: stringResource(Res.string.notes_untitled)
+    val itemActions =
+        note?.let {
+            rememberItemActions(
+                item = ActionItem(StoredLink(ModuleKeys.NOTES, it.id), title),
+                private = !it.shared,
+                navigator = navigator,
+                snackbar = snackbar,
+                router = itemActionRouter,
+            )
+        }
     BottomSheet(
         state = state.actionsSheet,
         onDismiss = {},
@@ -197,11 +225,13 @@ internal fun NoteActionsSheet(
                 offline = offline,
                 noteLink = noteLink,
                 snackbar = snackbar,
+                itemActions = itemActions,
                 onHistory = onHistory,
                 onAddChecklist = onAddChecklist,
             )
         }
     }
+    itemActions?.OpenSheet()
     MoveToFolderSheet(
         state = state.moveSheet,
         folders = folders,
@@ -250,6 +280,7 @@ private fun NoteActionRows(
     offline: Boolean,
     noteLink: (NoteDetails) -> String,
     snackbar: SnackbarHostState,
+    itemActions: ItemActions?,
     onHistory: ((NoteDetails) -> Unit)?,
     onAddChecklist: (() -> Unit)?,
 ) {
@@ -329,6 +360,15 @@ private fun NoteActionRows(
                 }
             },
         )
+        itemActions?.menuItems?.forEach { item ->
+            NoteActionRow(
+                icon = item.icon,
+                title = stringResource(item.label),
+                tag = "note-action-item-action",
+                offline = offline || !item.enabled,
+                onClick = { guard.guard { state.hideThen(item.onSelect) } },
+            )
+        }
         if (permissions.canDelete(note)) {
             NoteActionRow(
                 icon = Res.drawable.ic_trash_2,

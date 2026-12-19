@@ -14,7 +14,7 @@ import {
 } from "../domain/member.ts";
 import { passwordRejections } from "../domain/password-rules.ts";
 import { nextColour } from "../domain/profile.ts";
-import type { WebauthnChallenge } from "../domain/sign-in-methods.ts";
+import type { WebauthnChallenge, WebauthnChallengeKey } from "../domain/sign-in-methods.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { FamilyDetails, FamilyProfile } from "../ports/family-profile.ts";
@@ -64,7 +64,7 @@ export interface SetupDetails {
     | { readonly passkey: NewPasskeyAnswer }
     | undefined;
   /** The WebAuthn challenge `StartSetupPasskey` stored, as its cookie names it. */
-  readonly webauthnChallengeId?: string | undefined;
+  readonly webauthnChallenge?: WebauthnChallengeKey | undefined;
 }
 
 /** The member set up and signed in, with an admin's recovery codes, shown only this once. */
@@ -275,7 +275,7 @@ export class CompleteSetup {
     if (answer === undefined) return null;
     const challenge: WebauthnChallenge = this.#passkeys.use(
       familyId,
-      details.webauthnChallengeId,
+      details.webauthnChallenge,
       "setup",
     );
     if (challenge.setupLinkId !== usable.link.id) throw new PasskeyFailed("challenge-invalid");

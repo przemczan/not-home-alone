@@ -5,6 +5,7 @@ import {
   isModuleRoute,
   publisherGoogleServerClientId,
   routeTable,
+  trustedAndroidApps,
   type ApiVersion,
   type RouteDefinition,
 } from "@nothomealone/contracts";
@@ -45,6 +46,7 @@ import {
   ApiVersionLifecycle,
   registerApiVersionLifecycle,
 } from "./platform/http/api-version-lifecycle.ts";
+import { registerAssetLinks } from "./platform/http/asset-links.ts";
 import { SessionEndedHook } from "./platform/http/caller.ts";
 import { frameworkErrorHandler, registerErrorHandler } from "./platform/http/error-handler.ts";
 import { registerJsonBodyParser } from "./platform/http/json-body.ts";
@@ -244,6 +246,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   await app.register(fastifyCookie);
   const clock = deps.clock ?? systemClock;
   const origin = instanceOrigin(config);
+  const androidAppsTrusted = trustedAndroidApps({ production: config.production });
   const sessionEnded = deps.sessionEnded ?? new SessionEndedHook();
   const auditLog = new AuditLog({ db: deps.db.db, familyId: deps.familyId, clock });
   const securitySettings = new SecuritySettings({ db: deps.db.db, familyId: deps.familyId, clock });
@@ -425,6 +428,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
     avatarProcessor: deps.avatarProcessor ?? new SharpAvatarProcessor(mediaSlot, images),
     ...(deps.passkeyVerifier === undefined ? {} : { passkeyVerifier: deps.passkeyVerifier }),
+    trustedAndroidApps: androidAppsTrusted,
     allowedAppRedirectUris: deps.allowedAppRedirectUris ?? appSignInRedirectUris,
     googleIdTokenVerifier: deps.googleIdTokenVerifier,
     googleServerClientId: deps.googleServerClientId ?? publisherGoogleServerClientId,
@@ -600,6 +604,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         release: deps.release,
         apiVersions,
         openApiFile: await loadOpenApiFile(openApiFiles.v1),
+        appPasskeys: new URL(origin).protocol === "https:",
       }),
       ...accounts.handlers,
       ...modules.handlers,
@@ -665,6 +670,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     registerRoutes(app, deps.extraRoutes.table, deps.extraRoutes.handlers, { clock });
   }
 
+  registerAssetLinks(app, androidAppsTrusted);
   if (deps.webRoot !== undefined) await registerStaticWeb(app, deps.webRoot);
   registerNotFound(app, { web: deps.webRoot !== undefined });
   return app;

@@ -39,7 +39,20 @@ describe("the app", () => {
     expect(apiMetaSchema.parse(response.json())).toEqual({
       apiVersions: [{ version: "v1" }],
       release: "0.0.0-test",
+      appPasskeys: false,
     });
+  });
+
+  it("lets the app use passkeys natively only on an https origin", async () => {
+    const onHttps = await buildTestApp({
+      config: loadConfig({ PUBLIC_ORIGIN: "https://home.example.org" }),
+    });
+    try {
+      const response = await onHttps.app.inject({ method: "GET", url: "/api/meta" });
+      expect(apiMetaSchema.parse(response.json()).appPasskeys).toBe(true);
+    } finally {
+      await onHttps.close();
+    }
   });
 
   it("serves the committed OpenAPI file byte for byte, signed out", async () => {

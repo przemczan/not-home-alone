@@ -53,6 +53,7 @@ import com.nothomealone.resources.notes_note_no_longer_shared
 import com.nothomealone.resources.notes_note_unknown_member
 import com.nothomealone.resources.notes_untitled
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.itemactions.ItemActionRouter
 import com.nothomealone.states.NotAvailableScreen
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.states.ScreenState
@@ -72,6 +73,7 @@ import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -86,6 +88,7 @@ fun NoteScreen(
     noteId: String,
     navigator: ShellNavigator,
     viewModel: NoteViewModel = koinViewModel(key = "note-$noteId") { parametersOf(noteId) },
+    itemActionRouter: ItemActionRouter = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val editingState by viewModel.editing.state.collectAsStateWithLifecycle()
@@ -111,6 +114,8 @@ fun NoteScreen(
         changes = viewModel.changes,
         guard = guard,
         snackbar = snackbar,
+        navigator = navigator,
+        itemActionRouter = itemActionRouter,
         noteLink = rememberNoteLink(),
         onBack = leave,
         onRefresh = viewModel::refresh,
@@ -156,7 +161,8 @@ fun NoteScreen(
  * The note as drawn from [uiState]: the top bar with back, [status], whether it is shared or private, and
  * More, which opens its actions (8.7) as a card's long-press does; under it [body]. A note that went while
  * open says why, with All notes back; one the member may not open (not found), also one loaded before and
- * deleted or made private since, is [NotAvailableScreen].
+ * deleted or made private since, is [NotAvailableScreen]. Other modules' actions on the note come through
+ * [itemActionRouter] and use [navigator].
  */
 @Composable
 internal fun NoteScreenContent(
@@ -164,6 +170,8 @@ internal fun NoteScreenContent(
     changes: NoteChanges,
     guard: OfflineGuard,
     snackbar: SnackbarHostState,
+    navigator: ShellNavigator,
+    itemActionRouter: ItemActionRouter,
     noteLink: (NoteDetails) -> String,
     onBack: () -> Unit,
     onRefresh: suspend () -> Unit,
@@ -229,6 +237,8 @@ internal fun NoteScreenContent(
             guard = guard,
             noteLink = noteLink,
             snackbar = snackbar,
+            navigator = navigator,
+            itemActionRouter = itemActionRouter,
             onDelete = { (it as? Note)?.let(onDelete) },
             onHistory = onHistory,
             onAddChecklist = onAddChecklist,

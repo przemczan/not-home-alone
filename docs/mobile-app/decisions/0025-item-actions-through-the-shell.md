@@ -76,7 +76,20 @@ and the action goes while chat is switched off or out of the member's reach
 - The open sheet is kept in `remember`, so it closes on a configuration
   change such as rotation.
 - Each item module adds `menuItems` to its ⋯ menu and draws `OpenSheet()`
-  on its item's screen.
+  on its item's screen. An anchored dropdown menu, such as the task sheet's
+  and the event sheet's ⋯, draws them with `ItemActionMenuItems`.
+- Each module maps its item to the `ActionItem` in one
+  `remember<Item>ItemActions` helper (`rememberListItemActions`,
+  `rememberTaskItemActions`, `rememberEventItemActions`; notes in its
+  actions sheet), which its screen and its tests share. A repeating event
+  passes the opened occurrence's When as the suggested text.
+- On Tasks and Calendar the item is itself a bottom sheet: the action's
+  sheet stacks over it, and its snackbar shows on the item sheet, through
+  `BottomSheet`'s `snackbar`, since the screen's own would be under it.
+- Notes and Shopping list keep one sheet at a time: the item's actions sheet
+  or menu closes before the action's sheet opens, and the snackbar shows on
+  the screen. The Notes `Content` composables take the navigator and the
+  router for this.
 
 ## Alternatives rejected
 

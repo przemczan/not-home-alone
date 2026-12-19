@@ -1,6 +1,10 @@
 import { and, eq, gt, isNotNull, isNull, lte, or } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
-import type { WebauthnChallenge, WebauthnChallengePurpose } from "../../domain/sign-in-methods.ts";
+import type {
+  WebauthnChallenge,
+  WebauthnChallengeKey,
+  WebauthnChallengePurpose,
+} from "../../domain/sign-in-methods.ts";
 import type { WebauthnChallengeRepository } from "../../ports/second-factor-repository.ts";
 import { webauthnChallenges } from "./schema.ts";
 
@@ -17,7 +21,7 @@ export class SqliteWebauthnChallengeRepository implements WebauthnChallengeRepos
 
   use(
     familyId: string,
-    challengeId: string,
+    key: WebauthnChallengeKey,
     purpose: WebauthnChallengePurpose,
     now: Date,
   ): WebauthnChallenge | undefined {
@@ -28,7 +32,9 @@ export class SqliteWebauthnChallengeRepository implements WebauthnChallengeRepos
       .where(
         and(
           eq(webauthnChallenges.familyId, familyId),
-          eq(webauthnChallenges.id, challengeId),
+          "challengeId" in key
+            ? eq(webauthnChallenges.id, key.challengeId)
+            : eq(webauthnChallenges.challenge, key.signedChallenge),
           eq(webauthnChallenges.purpose, purpose),
           isNull(webauthnChallenges.usedAt),
           gt(webauthnChallenges.expiresAt, now),

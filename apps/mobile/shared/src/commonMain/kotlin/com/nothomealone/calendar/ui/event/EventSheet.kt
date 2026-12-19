@@ -30,11 +30,15 @@ import com.nothomealone.calendar.ui.components.ScopeAction
 import com.nothomealone.calendar.ui.components.ScopeDialog
 import com.nothomealone.calendar.ui.components.categoryName
 import com.nothomealone.calendar.ui.components.eventWhen
+import com.nothomealone.calendar.ui.components.eventWhenLine
 import com.nothomealone.calendar.view.asksScope
 import com.nothomealone.calendar.view.deleteScopes
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.links.StoredLink
 import com.nothomealone.members.Member
+import com.nothomealone.modules.ActionItem
+import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.repeat.repeatSummaryText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_event_action_failed
@@ -74,6 +78,11 @@ import com.nothomealone.resources.ic_share_2
 import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.ic_users
 import com.nothomealone.resources.mobile_states_try_again
+import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.itemactions.ItemActionMenuItems
+import com.nothomealone.shell.itemactions.ItemActionRouter
+import com.nothomealone.shell.itemactions.ItemActions
+import com.nothomealone.shell.itemactions.rememberItemActions
 import com.nothomealone.shell.memberColor
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.Alert
@@ -95,7 +104,9 @@ import com.nothomealone.ui.components.MenuItem
 import com.nothomealone.ui.components.OverflowMenu
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
+import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.launch
@@ -103,6 +114,7 @@ import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -110,20 +122,27 @@ import org.koin.core.parameter.parametersOf
  * Design 10.6: one event at [occurrence], in a sheet over the calendar: [EventSheetContent] wired to
  * [viewModel]. It opens as it is composed, and [onDismiss] follows once it closed however it was, a delete
  * included. Edit answers the event through [onEdit], for the host to open the form; Comments asks the host
- * through [onOpenComments] to push the occurrence's thread.
+ * through [onOpenComments] to push the occurrence's thread. Other modules' actions on the event, such as Send to
+ * chat, open their sheets over this one and show their snackbars on it, so the member stays on the event; a
+ * repeating event's starts with the opened occurrence's When, as on the web.
  */
 @Composable
 fun EventSheet(
     eventId: String,
     occurrence: String?,
     shownZone: TimeZone,
+    navigator: ShellNavigator,
     onDismiss: () -> Unit,
     onEdit: (CalendarEvent) -> Unit,
     onOpenComments: () -> Unit,
     viewModel: EventViewModel = koinViewModel(key = "event-$eventId-${occurrence ?: "-"}") { parametersOf(eventId, occurrence) },
+    itemActionRouter: ItemActionRouter = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val state = rememberBottomSheetState()
+    val snackbar = rememberSnackbarHostState()
+    val itemActions =
+        (uiState.event as? LoadState.Content)?.data?.let { rememberEventItemActions(it, shownZone, navigator, snackbar, itemActionRouter) }
     LaunchedEffect(state) { state.show() }
     LaunchedEffect(viewModel) { viewModel.deleted.collect { state.hide() } }
     EventSheetContent(
@@ -142,6 +161,30 @@ fun EventSheet(
                 onResetReminders = viewModel::onResetReminders,
                 onOpenComments = onOpenComments,
             ),
+        itemActions = itemActions,
+        snackbar = snackbar,
+    )
+}
+
+/**
+ * The actions other modules offer on [event], under its title; none on a private event. A repeating event's
+ * start with the opened occurrence's When in [shownZone], as on the web.
+ */
+@Composable
+internal fun rememberEventItemActions(
+    event: CalendarEvent,
+    shownZone: TimeZone,
+    navigator: ShellNavigator,
+    snackbar: SnackbarHostState,
+    router: ItemActionRouter = koinInject(),
+): ItemActions {
+    val suggestedText = event.repeat?.let { eventWhenLine(event, shownZone) }
+    return rememberItemActions(
+        item = ActionItem(StoredLink(ModuleKeys.CALENDAR, event.id), event.title, suggestedText),
+        private = event.private,
+        navigator = navigator,
+        snackbar = snackbar,
+        router = router,
     )
 }
 
@@ -167,8 +210,9 @@ class EventSheetActions(
  * the wall clock of [shownZone], the repeat in words, the place, which opens the maps app, who takes part, a
  * Birthday's year of birth, the member's own reminders ([MyRemindersRow]), the description and Comments with how
  * many there are. Delete and Edit sit at the foot, each as [CalendarPermissions] allow it; the overflow holds Share,
- * for the member's own private event.
- * Delete asks first: of a repeating event, which occurrences ([ScopeDialog]).
+ * for the member's own private event, then the [itemActions] other modules offer (such as Send to chat).
+ * Delete asks first: of a repeating event, which occurrences ([ScopeDialog]). [snackbar]'s snackbars show over the
+ * sheet's foot.
  */
 @Composable
 internal fun EventSheetContent(
@@ -176,6 +220,8 @@ internal fun EventSheetContent(
     uiState: EventUiState,
     shownZone: TimeZone,
     actions: EventSheetActions,
+    itemActions: ItemActions? = null,
+    snackbar: SnackbarHostState? = null,
 ) {
     val event = (uiState.event as? LoadState.Content)?.data
     val permissions = uiState.permissions
@@ -186,13 +232,14 @@ internal fun EventSheetContent(
         } else {
             null
         }
-    BottomSheet(state = state, onDismiss = actions.onDismiss, title = event?.title, footer = footer) {
+    BottomSheet(state = state, onDismiss = actions.onDismiss, title = event?.title, footer = footer, snackbar = snackbar) {
         when (val loaded = uiState.event) {
             LoadState.Loading -> EventSkeleton()
             is LoadState.Error -> EventLoadError(cause = loaded.cause, state = state, onRetry = actions.onRefresh)
-            is LoadState.Content -> EventDetails(loaded.data, uiState, shownZone, actions)
+            is LoadState.Content -> EventDetails(loaded.data, uiState, shownZone, actions, itemActions)
         }
     }
+    itemActions?.OpenSheet()
     if (event != null) {
         DeleteQuestion(
             visible = confirmingDelete,
@@ -213,8 +260,9 @@ private fun EventDetails(
     uiState: EventUiState,
     shownZone: TimeZone,
     actions: EventSheetActions,
+    itemActions: ItemActions?,
 ) {
-    EventBadges(event = event, uiState = uiState, onShare = { actions.onShare(event) })
+    EventBadges(event = event, uiState = uiState, itemActions = itemActions, onShare = { actions.onShare(event) })
     uiState.notice?.let { notice ->
         Alert(
             text = stringResource(noticeText(notice)),
@@ -262,11 +310,15 @@ private fun EventDetails(
     )
 }
 
-/** The category, in the colour of who the event belongs to, Private for its owner, and the overflow with Share. */
+/**
+ * The category, in the colour of who the event belongs to, Private for its owner, and the overflow while it holds
+ * Share or another module's action.
+ */
 @Composable
 private fun EventBadges(
     event: CalendarEvent,
     uiState: EventUiState,
+    itemActions: ItemActions?,
     onShare: () -> Unit,
 ) {
     val firstMember = (event.participants.firstOrNull()?.memberId ?: event.ownerId).let { id -> uiState.members.find { it.id == id } }
@@ -280,19 +332,24 @@ private fun EventBadges(
             Badge(text = stringResource(Res.string.calendar_event_private), icon = Res.drawable.ic_lock)
         }
         Spacer(modifier = Modifier.weight(1f))
-        if (uiState.permissions.mayShare(event)) {
+        val mayShare = uiState.permissions.mayShare(event)
+        val offered = itemActions?.takeIf { it.menuItems.isNotEmpty() }
+        if (mayShare || offered != null) {
             var expanded by remember { mutableStateOf(false) }
             OverflowMenu(expanded = expanded, onExpandedChange = { expanded = it }, modifier = Modifier.testTag("event-more")) {
-                MenuItem(
-                    text = stringResource(Res.string.calendar_event_share),
-                    icon = Res.drawable.ic_share_2,
-                    enabled = uiState.pending == null,
-                    onClick = {
-                        expanded = false
-                        onShare()
-                    },
-                    modifier = Modifier.testTag("event-share"),
-                )
+                if (mayShare) {
+                    MenuItem(
+                        text = stringResource(Res.string.calendar_event_share),
+                        icon = Res.drawable.ic_share_2,
+                        enabled = uiState.pending == null,
+                        onClick = {
+                            expanded = false
+                            onShare()
+                        },
+                        modifier = Modifier.testTag("event-share"),
+                    )
+                }
+                if (offered != null) ItemActionMenuItems(offered, onPick = { expanded = false })
             }
         } else {
             // The overflow's height, so the badges sit alike with or without it.

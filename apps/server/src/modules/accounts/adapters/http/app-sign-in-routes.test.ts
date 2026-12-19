@@ -554,23 +554,186 @@ describe("renewing an app session", () => {
     const { token } = await signedInApp(mum);
     family.clock.advance({ minutes: 11 });
 
+    // As the app asks: a bearer token, no cookie, no Origin, no `x-nha-request`.
     const started = await request("POST", "/api/v1/session/confirm/passkey/options", {
       bearer: token,
+      fromPages: false,
     });
     expect(started.statusCode, started.body).toBe(200);
-    const webauthnCookie = started.cookies
-      .map((cookie) => `${cookie.name}=${cookie.value}`)
-      .join("; ");
+    expect(started.headers["set-cookie"]).toBeUndefined();
     const { challenge } = started.json<{ options: { challenge: string } }>().options;
     const confirmed = await request("POST", "/api/v1/session/confirm/passkey", {
       bearer: token,
-      cookie: webauthnCookie,
+      fromPages: false,
       payload: { response: fakeAssertion("cred-mum", challenge, 1) },
     });
 
     expect(confirmed.statusCode, confirmed.body).toBe(200);
-    expect(confirmed.cookies.find((cookie) => cookie.name === SESSION_COOKIE)).toBeUndefined();
+    expect(confirmed.headers["set-cookie"]).toBeUndefined();
     expect((await sessionsOf({ bearer: token })).statusCode).toBe(200);
+  });
+
+  it("confirms only with the challenge it was given for its own session", async () => {
+    const mum = await family.makeSignedInMember({ role: "parent" });
+    expect((await passkeyAdded(mum, "cred-mum")).statusCode).toBe(201);
+    const { token } = await signedInApp(mum);
+    const { token: otherToken } = await signedInApp(mum);
+    family.clock.advance({ minutes: 11 });
+
+    const started = await request("POST", "/api/v1/session/confirm/passkey/options", {
+      bearer: otherToken,
+      fromPages: false,
+    });
+    const { challenge } = started.json<{ options: { challenge: string } }>().options;
+    const confirmed = await request("POST", "/api/v1/session/confirm/passkey", {
+      bearer: token,
+      fromPages: false,
+      payload: { response: fakeAssertion("cred-mum", challenge, 1) },
+    });
+
+    expectProblem(confirmed, 401, problemTypes.signInFailed);
+  });
+});
+
+describe("adding a passkey from the app", () => {
+  it("registers it with a bearer token and no cookie, keeping the token", async () => {
+    const mum = await family.makeSignedInMember({ role: "parent" });
+    const { token } = await signedInApp(mum);
+
+    const started = await request("POST", "/api/v1/account/passkeys/options", {
+      bearer: token,
+      fromPages: false,
+    });
+    expect(started.statusCode, started.body).toBe(200);
+    expect(started.headers["set-cookie"]).toBeUndefined();
+    const { challenge } = started.json<{ options: { challenge: string } }>().options;
+    const added = await request("POST", "/api/v1/account/passkeys", {
+      bearer: token,
+      fromPages: false,
+      payload: { response: fakeRegistration("cred-phone", challenge), name: "Phone" },
+    });
+
+    expect(added.statusCode, added.body).toBe(201);
+    expect(added.headers["set-cookie"]).toBeUndefined();
+    expect((await sessionsOf({ bearer: token })).statusCode).toBe(200);
+    const listed = await request("GET", "/api/v1/account/sign-in-methods", { bearer: token });
+    expect(JSON.stringify(listed.json())).toContain("Phone");
+  });
+
+  it("refuses a challenge given to another member", async () => {
+    const mum = await family.makeSignedInMember({ role: "parent", username: "mum" });
+    const dad = await family.makeSignedInMember({ role: "parent", username: "dad" });
+    const { token } = await signedInApp(mum);
+    const { token: dadsToken } = await signedInApp(dad);
+
+    const started = await request("POST", "/api/v1/account/passkeys/options", {
+      bearer: dadsToken,
+      fromPages: false,
+    });
+    const { challenge } = started.json<{ options: { challenge: string } }>().options;
+    const added = await request("POST", "/api/v1/account/passkeys", {
+      bearer: token,
+      fromPages: false,
+      payload: { response: fakeRegistration("cred-phone", challenge), name: "Phone" },
+    });
+
+    expectProblem(added, 422, problemTypes.passkeyFailed);
+  });
+});
+
+/** The app's request for passkey sign-in options, as the app makes it: answers their challenge. */
+async function appPasskeyChallenge(): Promise<string> {
+  const started = await request("POST", "/api/v1/app-sign-in/passkey/options", {
+    fromPages: false,
+  });
+  expect(started.statusCode, started.body).toBe(200);
+  expect(started.headers["set-cookie"]).toBeUndefined();
+  return started.json<{ options: { challenge: string } }>().options.challenge;
+}
+
+/** The app's passkey sign-in, as the app makes it. */
+function signInAppWithPasskey(
+  credentialId: string,
+  challenge: string,
+  signCount: number,
+): Promise<LightMyRequestResponse> {
+  return request("POST", "/api/v1/app-sign-in/passkey", {
+    fromPages: false,
+    payload: { response: fakeAssertion(credentialId, challenge, signCount) },
+  });
+}
+
+describe("signing the app in with a passkey", () => {
+  it("answers a bearer token on a new own-device app session, setting no cookie", async () => {
+    const mum = await family.makeSignedInMember({ role: "parent" });
+    expect((await passkeyAdded(mum, "cred-mum")).statusCode).toBe(201);
+
+    const response = await signInAppWithPasskey("cred-mum", await appPasskeyChallenge(), 1);
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.headers["set-cookie"]).toBeUndefined();
+    const { token, session } = response.json<AppSession>();
+    expect(session).toMatchObject({ member: { id: mum.member.id }, sharedDevice: false });
+    expect(
+      family.database.sqlite
+        .prepare<[string], Record<string, unknown>>(
+          "SELECT client, shared_device FROM sessions WHERE id = ?",
+        )
+        .get(sessionIdOf(token)),
+    ).toEqual({ client: "app", shared_device: 0 });
+    expect(lastAuditEntry(family, "sign-in.succeeded")).toMatchObject({
+      targetMemberId: mum.member.id,
+      outcome: "succeeded",
+    });
+    expect(JSON.stringify(auditEntries(family))).not.toContain(token);
+    expect((await sessionsOf({ bearer: token, fromPages: false })).statusCode).toBe(200);
+  });
+
+  it("refuses a used or unknown challenge with sign-in-failed", async () => {
+    const mum = await family.makeSignedInMember({ role: "parent" });
+    expect((await passkeyAdded(mum, "cred-mum")).statusCode).toBe(201);
+    const challenge = await appPasskeyChallenge();
+    expect((await signInAppWithPasskey("cred-mum", challenge, 1)).statusCode).toBe(200);
+
+    expectProblem(
+      await signInAppWithPasskey("cred-mum", challenge, 2),
+      401,
+      problemTypes.signInFailed,
+    );
+    expectProblem(
+      await signInAppWithPasskey("cred-mum", Buffer.from("never-given").toString("base64url"), 3),
+      401,
+      problemTypes.signInFailed,
+    );
+  });
+
+  it("refuses a disabled member", async () => {
+    const mum = await family.makeSignedInMember({ role: "parent" });
+    expect((await passkeyAdded(mum, "cred-mum")).statusCode).toBe(201);
+    family.database.sqlite
+      .prepare("UPDATE members SET disabled_at = ? WHERE id = ?")
+      .run(family.clock.now().getTime(), mum.member.id);
+
+    expectProblem(
+      await signInAppWithPasskey("cred-mum", await appPasskeyChallenge(), 1),
+      401,
+      problemTypes.signInFailed,
+    );
+  });
+
+  it("is refused at the browser's passkey sign-in, which names its challenge by cookie alone", async () => {
+    const mum = await family.makeSignedInMember({ role: "parent" });
+    expect((await passkeyAdded(mum, "cred-mum")).statusCode).toBe(201);
+    const { token } = await signedInApp(mum);
+
+    const response = await request("POST", "/api/v1/session/passkey", {
+      bearer: token,
+      fromPages: false,
+      payload: { response: fakeAssertion("cred-mum", await appPasskeyChallenge(), 1) },
+    });
+
+    expectProblem(response, 401, problemTypes.signInFailed);
+    expect((await sessionsOf({ bearer: token, fromPages: false })).statusCode).toBe(200);
   });
 });
 

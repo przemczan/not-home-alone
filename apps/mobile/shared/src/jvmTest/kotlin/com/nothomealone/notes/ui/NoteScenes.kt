@@ -73,6 +73,8 @@ internal fun NoteScene(
         changes = host.changes,
         guard = guard,
         snackbar = host.snackbar,
+        navigator = host.navigator,
+        itemActionRouter = host.itemActionRouter,
         noteLink = { "" },
         onBack = onBack,
         onRefresh = {},

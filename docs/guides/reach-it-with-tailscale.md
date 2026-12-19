@@ -64,6 +64,13 @@ makes every passkey unusable:** members then sign in with their password or a
 sign-in provider and add new passkeys. Opening the app at any other address,
 such as the server's LAN or Tailscale IP, works without passkeys.
 
+The Android app uses passkeys through the browser here: Android lets an app
+use a server's passkeys natively only after Google checks the server's
+`/.well-known/assetlinks.json`, and Google can't reach a tailnet. The app
+notices and opens the browser for passkeys, as before. For native passkeys
+in the app, give the server a public domain
+([Reach it with a domain](reach-it-with-a-domain-caddy.md)).
+
 ## Members
 
 Each member installs Tailscale on their phone (and computer) and signs in.

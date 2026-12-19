@@ -9,9 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.auth.Family
 import com.nothomealone.auth.MemberRole
@@ -27,6 +31,8 @@ import com.nothomealone.comments.FakeCommentsSource
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
+import com.nothomealone.shell.itemactions.NoNavigation
+import com.nothomealone.shell.itemactions.fakeItemActionRouter
 import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.data.TaskView
 import com.nothomealone.tasks.ui.SendBackOutcome
@@ -38,6 +44,7 @@ import com.nothomealone.tasks.ui.WellDoneSheetContent
 import com.nothomealone.tasks.ui.sheet.TaskSheetActions
 import com.nothomealone.tasks.ui.sheet.TaskSheetContent
 import com.nothomealone.tasks.ui.sheet.TaskUiState
+import com.nothomealone.tasks.ui.sheet.rememberTaskItemActions
 import com.nothomealone.tasks.ui.today.TasksTodayCardContent
 import com.nothomealone.tasks.ui.today.TasksTodayUiState
 import com.nothomealone.ui.components.BottomSheetValue
@@ -47,6 +54,7 @@ import com.nothomealone.ui.mentions.mentionToken
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
+import com.nothomealone.waitFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -62,7 +70,7 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /**
- * Tasks (designs 9.1, 9.2, 9.6), a Parent's tasks waiting for approval and Send back (9.4), a Child's Done! sheet
+ * Tasks (designs 9.1, 9.2 with its overflow holding Send to chat, 9.6), a Parent's tasks waiting for approval and Send back (9.4), a Child's Done! sheet
  * (9.7), its empty My tasks (11.6), a task ticked with Undo (11.11) and its card on Today
  * (3.1) in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`,
  * with [TasksStates]' family on Monday 21 December 2026.
@@ -93,23 +101,42 @@ class TasksScreenshotTest {
     /** Ticked on the card a moment ago: it stays, struck through, while its snackbar shows. */
     private val watered = ticked.copy(id = "plants", title = "Water the plants", dueTime = null)
 
+    /** The bins' sheet over the list, as a Parent sees it; with [sendToChat], chat offers Send to chat on it. */
+    @Composable
+    private fun taskScene(sendToChat: Boolean = false) {
+        list(TasksStates.state())
+        val snackbar = rememberSnackbarHostState()
+        val router = remember { fakeItemActionRouter(chatOn = sendToChat) }
+        TaskSheetContent(
+            state = rememberBottomSheetState(BottomSheetValue.Expanded),
+            uiState =
+                TaskUiState(
+                    task = LoadState.Content(TasksStates.bins, FakeTasksRepository.LOADED_AT),
+                    members = TasksStates.members.associateBy { it.id },
+                    commentCount = 3,
+                    viewer = TasksStates.parent,
+                ),
+            actions = TaskSheetActions(),
+            itemActions = rememberTaskItemActions(TasksStates.bins, NoNavigation, snackbar, router),
+            snackbar = snackbar,
+        )
+    }
+
+    /** What a scene does once shown, as a tap that opens a menu. */
+    private val acts: Map<String, ComposeUiTest.() -> Unit> =
+        mapOf(
+            "9.2-task-menu" to {
+                onNode(hasTestTag("task-more")).performClick()
+                waitFor(hasText("Send to chat"))
+            },
+        )
+
     private val scenes: Map<String, @Composable () -> Unit> =
         mapOf(
             "9.1-tasks" to { list(TasksStates.state()) },
-            "9.2-task" to {
-                list(TasksStates.state())
-                TaskSheetContent(
-                    state = rememberBottomSheetState(BottomSheetValue.Expanded),
-                    uiState =
-                        TaskUiState(
-                            task = LoadState.Content(TasksStates.bins, FakeTasksRepository.LOADED_AT),
-                            members = TasksStates.members.associateBy { it.id },
-                            commentCount = 3,
-                            viewer = TasksStates.parent,
-                        ),
-                    actions = TaskSheetActions(),
-                )
-            },
+            "9.2-task" to { taskScene() },
+            // The overflow with Delete and, as chat is on, Send to chat.
+            "9.2-task-menu" to { taskScene(sendToChat = true) },
             "9.4-tasks-waiting" to { list(TasksStates.state(waitingOnly = true)) },
             "9.4-tasks-send-back" to {
                 list(TasksStates.state(waitingOnly = true))
@@ -218,6 +245,8 @@ class TasksScreenshotTest {
                                 Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) { scene() }
                             }
                         }
+                        waitForIdle()
+                        acts[key]?.invoke(this)
                         waitForIdle()
                         // A sheet is a popup, a root of its own over the screen's: the last root shows both.
                         onAllNodes(isRoot()).onLast().captureRoboImage(path)

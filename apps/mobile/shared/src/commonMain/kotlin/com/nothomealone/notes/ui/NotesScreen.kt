@@ -75,6 +75,7 @@ import com.nothomealone.resources.notes_list_search
 import com.nothomealone.resources.notes_list_title
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.TabRootTopBar
+import com.nothomealone.shell.itemactions.ItemActionRouter
 import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.states.ScreenState
@@ -107,6 +108,7 @@ fun NotesScreen(
     navigator: ShellNavigator,
     viewModel: NotesListViewModel = koinViewModel(key = "notes-all") { parametersOf(NotesPlace.All) },
     clock: Clock = koinInject(),
+    itemActionRouter: ItemActionRouter = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
@@ -117,6 +119,8 @@ fun NotesScreen(
         changes = viewModel.changes,
         guard = guard,
         snackbar = snackbar,
+        navigator = navigator,
+        itemActionRouter = itemActionRouter,
         now = clock.now(),
         actions =
             NotesListActions(
@@ -160,7 +164,8 @@ private fun routeOf(place: NotesPlace): Any =
  * sideways, with No folder, Archive and New folder at its end, then the pinned notes and the others, each card
  * opening its note and its long-press its actions (8.7). Search filters the loaded notes on the phone. With
  * edit, New checklist in the top bar and the New note button; with no notes yet, the empty state (11.5).
- * Offline (11.9), every change goes through [guard], which says why it can't be made.
+ * Offline (11.9), every change goes through [guard], which says why it can't be made. Other modules' actions on
+ * a note come through [itemActionRouter] and use [navigator].
  */
 @Composable
 internal fun NotesContent(
@@ -168,6 +173,8 @@ internal fun NotesContent(
     changes: NoteChanges,
     guard: OfflineGuard,
     snackbar: SnackbarHostState,
+    navigator: ShellNavigator,
+    itemActionRouter: ItemActionRouter,
     now: Instant,
     actions: NotesListActions,
     modifier: Modifier = Modifier,
@@ -282,6 +289,8 @@ internal fun NotesContent(
             guard = guard,
             noteLink = actions.noteLink,
             snackbar = snackbar,
+            navigator = navigator,
+            itemActionRouter = itemActionRouter,
             onDelete = { changes.delete(it) },
             onHistory = actions.onHistory,
         )

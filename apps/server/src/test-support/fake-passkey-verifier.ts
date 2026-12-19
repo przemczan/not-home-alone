@@ -29,6 +29,25 @@ function fromBase64url(text: string): string {
   return Buffer.from(text, "base64url").toString("utf8");
 }
 
+/** Client data as WebAuthn makes it, base64url JSON, holding the challenge it was made for. */
+function clientDataJson(type: "webauthn.create" | "webauthn.get", challenge: string): string {
+  return base64url(JSON.stringify({ type, challenge, origin: "http://localhost" }));
+}
+
+/** The challenge client data holds; undefined for anything else. */
+function challengeOf(clientDataJSON: string): string | undefined {
+  try {
+    const clientData: unknown = JSON.parse(fromBase64url(clientDataJSON));
+    const challenge =
+      typeof clientData === "object" && clientData !== null && "challenge" in clientData
+        ? clientData.challenge
+        : undefined;
+    return typeof challenge === "string" ? challenge : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The public key the fake stores for a credential, so an assertion is checked against it. */
 function publicKeyOf(credentialId: string): Buffer {
   return Buffer.from(`public-key:${credentialId}`, "utf8");
@@ -36,14 +55,17 @@ function publicKeyOf(credentialId: string): Buffer {
 
 /**
  * What a browser would answer `navigator.credentials.create()` with, for the fake: the client data
- * holds the challenge alone.
+ * holds the challenge.
  */
 export function fakeRegistration(credentialId: string, challenge: string): RegistrationBody {
   return {
     id: credentialId,
     rawId: credentialId,
     type: "public-key",
-    response: { clientDataJSON: base64url(challenge), attestationObject: base64url("none") },
+    response: {
+      clientDataJSON: clientDataJson("webauthn.create", challenge),
+      attestationObject: base64url("none"),
+    },
   };
 }
 
@@ -62,7 +84,7 @@ export function fakeAssertion(
     rawId: credentialId,
     type: "public-key",
     response: {
-      clientDataJSON: base64url(challenge),
+      clientDataJSON: clientDataJson("webauthn.get", challenge),
       authenticatorData: base64url(String(signCount)),
       signature: options.forged === true ? base64url("forged") : GOOD_SIGNATURE,
     },
@@ -113,7 +135,7 @@ export class FakePasskeyVerifier implements PasskeyVerifier {
     response: PasskeyRegistration,
     expectedChallenge: string,
   ): Promise<VerifiedPasskey> {
-    if (fromBase64url(response.response.clientDataJSON) !== expectedChallenge) {
+    if (challengeOf(response.response.clientDataJSON) !== expectedChallenge) {
       return Promise.reject(new PasskeyVerificationFailedError("Another challenge"));
     }
     return Promise.resolve({
@@ -148,7 +170,7 @@ export class FakePasskeyVerifier implements PasskeyVerifier {
     passkey: StoredPasskey,
   ): Promise<VerifiedAssertion> {
     if (
-      fromBase64url(response.response.clientDataJSON) !== expectedChallenge ||
+      challengeOf(response.response.clientDataJSON) !== expectedChallenge ||
       response.response.signature !== GOOD_SIGNATURE ||
       !passkey.publicKey.equals(publicKeyOf(response.id))
     ) {
