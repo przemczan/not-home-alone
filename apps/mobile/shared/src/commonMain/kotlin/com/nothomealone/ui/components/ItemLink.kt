@@ -41,14 +41,15 @@ import org.jetbrains.compose.resources.DrawableResource
  * A link to another module's item, as the design system's ItemLink: an icon tile, the item's [title], its
  * module's name and a chevron, the whole card one button as wide as it may grow. [onLongClick] lets a
  * long-press reach what the card sits in, such as a message's actions, which the card's own click handling
- * would otherwise swallow.
+ * would otherwise swallow. With [onClick] null it is a preview of what is sent, as in Send to chat: no
+ * chevron, nothing to tap.
  */
 @Composable
 fun ItemLink(
     title: String,
     moduleName: String,
     icon: DrawableResource,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -64,12 +65,18 @@ fun ItemLink(
                 .nhaFocusRing(interactionSource, shape)
                 .background(if (pressed) colors.accentPressed else colors.card, shape)
                 .border(NhaBorderWidth.borderWidth, if (pressed) colors.borderStrong else colors.border, shape)
-                .combinedClickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    role = Role.Button,
-                    onLongClick = onLongClick,
-                    onClick = onClick,
+                .then(
+                    if (onClick == null) {
+                        Modifier
+                    } else {
+                        Modifier.combinedClickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onLongClick = onLongClick,
+                            onClick = onClick,
+                        )
+                    },
                 ).padding(horizontal = NhaSpacing.space3, vertical = NhaSpacing.space2),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2Point5),
         verticalAlignment = Alignment.CenterVertically,
@@ -96,7 +103,9 @@ fun ItemLink(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Icon(icon = Res.drawable.ic_chevron_right, contentDescription = null, size = NhaSpacing.space4, tint = colors.subtleForeground)
+        if (onClick != null) {
+            Icon(icon = Res.drawable.ic_chevron_right, contentDescription = null, size = NhaSpacing.space4, tint = colors.subtleForeground)
+        }
     }
 }
 

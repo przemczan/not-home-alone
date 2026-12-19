@@ -7,12 +7,14 @@ import com.nothomealone.api.models.EditChatMessageRequest
 import com.nothomealone.api.models.MarkChatConversationReadRequest
 import com.nothomealone.api.models.OpenChatDirectMessageRequest
 import com.nothomealone.api.models.PostChatMessageRequest
+import com.nothomealone.api.models.PostChatMessageRequestLink
 import com.nothomealone.api.models.RenameChatConversationRequest
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
+import com.nothomealone.links.StoredLink
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModuleKeys
@@ -96,14 +98,16 @@ interface ChatRepository {
     suspend fun leaveConversation(conversationId: String)
 
     /**
-     * Posts [text], mentions as tokens, with the uploaded files of [fileIds] in their order, as a reply to
-     * [replyToId] when given. The text may be empty when there are files.
+     * Posts [text], mentions as tokens, with the uploaded files of [fileIds] in their order and the [link] to
+     * another module's item, as a reply to [replyToId] when given. The text may be empty when there are files
+     * or a link.
      */
     suspend fun postMessage(
         conversationId: String,
         text: String,
         replyToId: String?,
         fileIds: List<String> = emptyList(),
+        link: StoredLink? = null,
     ): Message
 
     suspend fun editMessage(
@@ -335,12 +339,18 @@ class ApiChatRepository(
         text: String,
         replyToId: String?,
         fileIds: List<String>,
+        link: StoredLink?,
     ): Message =
         signedInApi
             .api()
             .postChatMessage(
                 conversationId,
-                PostChatMessageRequest(text = text, fileIds = fileIds.ifEmpty { null }, replyToId = replyToId),
+                PostChatMessageRequest(
+                    text = text,
+                    fileIds = fileIds.ifEmpty { null },
+                    replyToId = replyToId,
+                    link = link?.let { PostChatMessageRequestLink(module = it.module, itemId = it.itemId) },
+                ),
             ).body()
             .toMessage(origin())
             .also { invalidateMessages(conversationId) }

@@ -3,8 +3,6 @@ package com.nothomealone.chat.ui.share
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +22,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,9 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,9 +52,7 @@ import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationRow
 import com.nothomealone.chat.data.conversationRowsOf
 import com.nothomealone.chat.ui.ChatNotices
-import com.nothomealone.chat.ui.ConversationIcon
 import com.nothomealone.chat.ui.components.fileKindIcon
-import com.nothomealone.chat.ui.conversationTitle
 import com.nothomealone.chat.upload.formatBytes
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.resources.Res
@@ -82,7 +75,6 @@ import com.nothomealone.resources.ic_file_text
 import com.nothomealone.resources.ic_files
 import com.nothomealone.resources.ic_send
 import com.nothomealone.resources.ic_x
-import com.nothomealone.settings.RadioMark
 import com.nothomealone.settings.SettingsSectionHeader
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.ScreenState
@@ -102,7 +94,6 @@ import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
-import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -250,10 +241,10 @@ private fun ConversationChoices(
     onSelect: (String) -> Unit,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize().selectableGroup()) {
-        item(key = "start") { Hairline() }
+        item(key = "start") { ChoicesHairline() }
         itemsIndexed(rows, key = { _, row -> row.conversation.id }) { index, row ->
             Column(modifier = Modifier.background(NhaTheme.colors.card)) {
-                if (index > 0) InsetDivider()
+                if (index > 0) ChoicesInsetDivider()
                 ConversationChoice(
                     row = row,
                     selected = row.conversation.id == selected,
@@ -261,52 +252,7 @@ private fun ConversationChoices(
                 )
             }
         }
-        item(key = "end") { Hairline() }
-    }
-}
-
-@Composable
-private fun ConversationChoice(
-    row: ConversationRow,
-    selected: Boolean,
-    onSelect: () -> Unit,
-) {
-    val colors = NhaTheme.colors
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = NhaSpacing.space14)
-                .nhaFocusRing(interactionSource, RectangleShape)
-                .selectable(
-                    selected = selected,
-                    interactionSource = interactionSource,
-                    indication = null,
-                    role = Role.RadioButton,
-                    onClick = onSelect,
-                ).background(
-                    when {
-                        pressed -> colors.accentPressed
-                        selected -> colors.rowSelected
-                        else -> colors.card
-                    },
-                ).padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space4),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ConversationIcon(kind = row.conversation.kind, partner = row.partner)
-        Text(
-            text = conversationTitle(row),
-            style = NhaTheme.typography.body,
-            fontWeight = NhaFontWeight.weightMedium,
-            color = colors.foreground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        RadioMark(selected = selected)
+        item(key = "end") { ChoicesHairline() }
     }
 }
 
@@ -491,25 +437,6 @@ private fun ConversationsSkeleton() {
             }
         }
     }
-}
-
-/** The surface's edge above the first row and under the last. */
-@Composable
-private fun Hairline() {
-    Box(modifier = Modifier.fillMaxWidth().height(NhaBorderWidth.borderWidth).background(NhaTheme.colors.border))
-}
-
-/** A hairline from where the rows' text starts: the row's padding, the 40 dp icon and the gap after it. */
-@Composable
-private fun InsetDivider() {
-    Box(
-        modifier =
-            Modifier
-                .padding(start = NhaSpacing.space18)
-                .fillMaxWidth()
-                .height(NhaBorderWidth.borderWidth)
-                .background(NhaTheme.colors.borderSubtle),
-    )
 }
 
 /** The design's 72 × 54 preview. */

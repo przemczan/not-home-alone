@@ -14,7 +14,8 @@ import org.jetbrains.compose.resources.StringResource
  * One of the server's modules in the app (docs/mobile-app/decisions/0009 and 0013). Each module registers
  * its own in Koin, `single { … } bind ModuleEntry::class`, and plugs into the shell without changing it:
  * its tab, its screens, the live events it listens to and what they invalidate, its count, its Today
- * card and its banner. The shell shows a module only while it is on with a permission other than none.
+ * card, its banner and the action it offers on other modules' items. The shell shows a module only while
+ * it is on with a permission other than none.
  *
  * Until a module has screens in the app, a [ComingSoonModule] stands in for it, registered on its own line
  * in [placeholderModules]. The shell keeps one entry per [key], and an entry that isn't a
@@ -62,6 +63,13 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
 
     /** The module's own settings at the top of its group in Settings › Notifications; null for none. */
     val notificationSettings: NotificationSettingsSection? get() = null
+
+    /**
+     * The action the module offers on other modules' items, such as chat's "Send to chat"; null for none. The
+     * shell shows it in their menus only while the module is open to the member with its [ItemActionSlot.needs]
+     * (docs/mobile-app/decisions/0025).
+     */
+    val itemAction: ItemActionSlot? get() = null
 
     /**
      * The web path the module's pages are under, `/<key>` by default, as the web app has them. A link under

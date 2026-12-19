@@ -13,6 +13,7 @@ import com.nothomealone.chat.data.TypingThrottle
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.ui.ConversationViewModel
 import com.nothomealone.chat.ui.ConversationsViewModel
+import com.nothomealone.chat.ui.sendtochat.SendToChatAction
 import com.nothomealone.chat.ui.share.SendToViewModel
 import com.nothomealone.chat.ui.share.chatAccessOf
 import com.nothomealone.chat.upload.TusUploadQueue
@@ -23,6 +24,7 @@ import com.nothomealone.links.AppLink
 import com.nothomealone.live.LiveEventStream
 import com.nothomealone.live.LiveProtocol
 import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.ItemActionSlot
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
@@ -32,6 +34,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_name
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.itemactions.ItemActionRouter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -57,13 +60,14 @@ object ChatEvents {
 }
 
 /**
- * Chat in the shell (design 7): its tab with the member's unread count, its screens, and what each live
- * event loads again, as the web's chat-surface.tsx maps them. The app's invalidations are by event type,
- * not by conversation, so an event loads again every conversation's key of its kind that a screen shows;
- * one nobody shows loads when it is next shown.
+ * Chat in the shell (design 7): its tab with the member's unread count, its screens, "Send to chat" on other
+ * modules' items, and what each live event loads again, as the web's chat-surface.tsx maps them. The app's
+ * invalidations are by event type, not by conversation, so an event loads again every conversation's key of
+ * its kind that a screen shows; one nobody shows loads when it is next shown.
  */
 class ChatModuleEntry(
     repository: ChatRepository,
+    sendToChat: SendToChatAction,
 ) : ModuleEntry {
     override val key: String = ModuleKeys.CHAT
 
@@ -74,6 +78,8 @@ class ChatModuleEntry(
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = chatGraph(navigator)
 
     override val unreadCount: Flow<Int> = repository.unreadCount
+
+    override val itemAction: ItemActionSlot = sendToChat
 
     override val invalidations: Map<String, Set<String>> =
         listOf(ChatEvents.CONVERSATION_SHOWN, ChatEvents.CONVERSATION_CHANGED, ChatEvents.CONVERSATION_HIDDEN).associateWith {
@@ -103,7 +109,8 @@ class ChatModuleEntry(
 
 val chatModule: Module =
     module {
-        single { ChatModuleEntry(get()) } bind ModuleEntry::class
+        single { SendToChatAction(get(), get<EnabledModules>().accessOf(ModuleKeys.CHAT), get<ItemActionRouter>().online) }
+        single { ChatModuleEntry(get(), get()) } bind ModuleEntry::class
         single { ChatDrafts() } bind SignOutCleaner::class
         single {
             val scope = get<AppScope>()

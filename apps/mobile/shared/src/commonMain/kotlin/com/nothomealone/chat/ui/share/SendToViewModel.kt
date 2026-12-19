@@ -251,7 +251,7 @@ class SendToViewModel(
 }
 
 /** The conversations the member may post in, in the list's order: none is closed or read only. */
-private fun postable(state: LoadState<List<Conversation>>): LoadState<List<Conversation>> =
+internal fun postable(state: LoadState<List<Conversation>>): LoadState<List<Conversation>> =
     when (state) {
         is LoadState.Content -> state.copy(data = orderConversations(state.data.filter { it.can.post && !it.closed }))
         is LoadState.Error, LoadState.Loading -> state

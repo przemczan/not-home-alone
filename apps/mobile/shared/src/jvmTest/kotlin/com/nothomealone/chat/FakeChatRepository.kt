@@ -13,6 +13,7 @@ import com.nothomealone.chat.data.Reaction
 import com.nothomealone.chat.data.ReadPosition
 import com.nothomealone.chat.data.ReplyQuote
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.links.StoredLink
 import com.nothomealone.members.Member
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -163,9 +164,11 @@ class FakeChatRepository(
         text: String,
         replyToId: String?,
         fileIds: List<String>,
+        link: StoredLink?,
     ): Message {
         val files = if (fileIds.isEmpty()) "" else " files=${fileIds.joinToString(",")}"
-        change("postMessage $conversationId $text${replyToId?.let { " reply=$it" }.orEmpty()}$files")
+        val linked = link?.let { " link=${it.module}/${it.itemId}" }.orEmpty()
+        change("postMessage $conversationId $text${replyToId?.let { " reply=$it" }.orEmpty()}$files$linked")
         val author = viewerIdState.value.orEmpty()
         val replyTo =
             replyToId?.let { id ->

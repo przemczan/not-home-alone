@@ -11,8 +11,10 @@ import com.nothomealone.chat.data.conversationRowsOf
 import com.nothomealone.chat.data.orderConversations
 import com.nothomealone.chat.data.otherMembers
 import com.nothomealone.chat.data.unreadLabel
+import com.nothomealone.chat.ui.sendtochat.SendToChatAction
 import com.nothomealone.ui.mentions.mentionToken
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,7 +50,7 @@ class ConversationListModelTest {
     fun theChatTabsBadgeIsTheRepositorysTotal() =
         runTest {
             val repository = FakeChatRepository()
-            val entry = ChatModuleEntry(repository)
+            val entry = ChatModuleEntry(repository, SendToChatAction(repository, flowOf(null), flowOf(true)))
             // The design's list: General's 1 and Jan's birthday's 2.
             assertEquals(3, entry.unreadCount.first())
 
