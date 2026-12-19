@@ -15,6 +15,9 @@ every setting are in [deploy/container/README.md](../../deploy/container/README.
 The container uses the host's network and the app listens on `127.0.0.1`
 only (port `8470` unless you set `LISTEN_PORT`). Nothing reaches it until
 Caddy or `tailscale serve` is in front, the same as for the script install.
+"Connection refused" from another machine is expected; why, and what
+listening on `0.0.0.0` would cost, is in
+[the script install guide](install-with-the-script.md#i-cant-reach-it-from-another-machine).
 
 ## Install
 

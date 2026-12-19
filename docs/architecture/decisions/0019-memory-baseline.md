@@ -128,11 +128,13 @@ The release's unit runs unchanged. The container adds one drop-in,
 
 - `Environment=LISTEN_HOST=0.0.0.0`, so the host reaches the server through
   the published port. A real Pi keeps `127.0.0.1`.
-- `RestrictAddressFamilies=AF_NETLINK`, added to the unit's list. Listening
-  on `0.0.0.0`, Fastify lists the network interfaces over netlink to log
-  them, and the unit's list refuses it, so the server stops at start. This
-  doesn't happen at the shipped `127.0.0.1`. Anyone who sets `LISTEN_HOST`
-  to `0.0.0.0` meets it, which the installation part should handle.
+- `RestrictAddressFamilies=AF_NETLINK`, added to the unit's list, at the
+  time of the run. Listening on `0.0.0.0`, Fastify lists the network
+  interfaces over netlink to log them, and the unit's list refused it, so
+  the server stopped at start. Since then the release's unit allows
+  `AF_NETLINK` itself, because anyone who sets `LISTEN_HOST` to `0.0.0.0`
+  met the same crash (Fastify has no option to skip the listing), and the
+  drop-in no longer carries this line.
 - `Environment=NODE_OPTIONS=--report-on-signal --report-signal=SIGUSR2 --report-exclude-network --report-directory=/var/lib/nothomealone/reports`,
   for the heap figures. Without `--report-exclude-network`, each report
   looked up every socket's endpoint by reverse DNS on the main thread and
