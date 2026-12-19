@@ -158,6 +158,35 @@ class BottomBarTest {
         }
 
     @Test
+    fun theLabelSizeDoesNotChangeWithTheSelectedTab() =
+        runComposeUiTest {
+            var selectedLabel by mutableStateOf("Today")
+            setContent {
+                WithFontScale(2f) {
+                    NhaTheme {
+                        BottomBar(modifier = Modifier.width(phoneWidth), windowInsets = noInsets) {
+                            fiveTabs.forEach { (label, icon) ->
+                                BottomBarTab(selected = label == selectedLabel, onClick = {}, icon = icon, label = label)
+                            }
+                        }
+                    }
+                }
+            }
+
+            fun labelHeights() =
+                fiveTabs.map { (label, _) -> onNodeWithText(label, useUnmergedTree = true).getUnclippedBoundsInRoot().height }
+
+            val heights =
+                fiveTabs.map { (label, _) ->
+                    selectedLabel = label
+                    waitForIdle()
+                    labelHeights()
+                }
+
+            heights.forEach { assertEquals(heights.first(), it, "The labels' heights change with the selected tab: $heights") }
+        }
+
+    @Test
     fun itPadsTheNavigationBarInset() =
         runComposeUiTest {
             setContent { NhaTheme { Bar(WindowInsets(bottom = NhaSpacing.space6)) } }

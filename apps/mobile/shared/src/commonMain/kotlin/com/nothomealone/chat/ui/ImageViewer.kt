@@ -246,10 +246,12 @@ private fun ZoomablePage(
             thumbnailState is AsyncImagePainter.State.Success -> thumbnail
             else -> null
         }
+    // Both copies are drawn fitted to the screen, so the display copy takes the thumbnail's place exactly and
+    // the zoom's base stays 1. Drawn at their own sizes instead, the zoom learnt the display copy's size a frame
+    // after drawing it, and for that frame scaled it up as far as the much smaller thumbnail: a flash of it.
     val shownSize = shown?.intrinsicSize
     LaunchedEffect(shownSize) {
-        // Drawn at its own size, centred; the zoomable state's Fit, its default, scales it to the screen.
-        if (shownSize != null) zoomState.setContentLocation(ZoomableContentLocation.scaledInsideAndCenterAligned(shownSize))
+        if (shownSize != null) zoomState.setContentLocation(ZoomableContentLocation.scaledToFitAndCenterAligned(shownSize))
     }
     val zoomed = (zoomState.zoomFraction ?: 0f) > 0f
     Box(
@@ -265,7 +267,7 @@ private fun ZoomablePage(
         contentAlignment = Alignment.Center,
     ) {
         if (shown != null) {
-            Image(painter = shown, contentDescription = file.name, contentScale = ContentScale.Inside, modifier = Modifier.fillMaxSize())
+            Image(painter = shown, contentDescription = file.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         }
         when (displayState) {
             is AsyncImagePainter.State.Error -> {

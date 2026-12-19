@@ -8,13 +8,17 @@ import com.nothomealone.shoppinglist.offline.OutboxEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -49,6 +53,10 @@ val OutboxEntity.outboxKind: OutboxKind get() = OutboxKind.of(kind)
  * tick, untick and edit goes in here, online or not, and shows at once through [shownList]. The
  * [OutboxSender] sends them in order. Each has a UUID made on the phone, sent as its `Idempotency-Key`; an
  * add's is the new item's id too, as the server knows a repeated add by the item's id.
+ *
+ * A sent change keeps showing until its list loads again with it, and a tick or untick put in online shows
+ * as being saved rather than made ([OverlayState]), so an item moves once, when the server has it, rather
+ * than as the change, then as the list still had it, then as the server has it.
  */
 class Outbox(
     private val dao: OutboxDao,
@@ -56,6 +64,12 @@ class Outbox(
     private val clock: Clock = Clock.System,
 ) : QueuedChangesCounter {
     private val enqueuedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The ticks and unticks being saved, by change id. */
+    private val savingChangeIds = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The changes sent since the lists last loaded again after a pass. */
+    private val sentEntries = MutableStateFlow<List<OutboxEntity>>(emptyList())
 
     /** Fires each time a change is put in, so the sender sends it at once. */
     val enqueued: SharedFlow<Unit> = enqueuedFlow.asSharedFlow()
@@ -67,6 +81,24 @@ class Outbox(
             .map { memberIdOf(it) }
             .distinctUntilChanged()
             .flatMapLatest { memberId -> if (memberId == null) flowOf(emptyList()) else dao.observe(memberId) }
+
+    /** The member's changes as the lists show them ([shownList]): those sent but not yet loaded back, then those waiting. */
+    val shown: Flow<List<OverlayChange>> =
+        combine(pending, sentEntries, savingChangeIds) { waiting, sent, saving ->
+            val memberId = memberIdOf(session.value)
+            val sentSequences = sent.map { it.sequence }.toSet()
+            (sent.filter { it.memberId == memberId } + waiting.filter { it.sequence !in sentSequences })
+                .sortedBy { it.sequence }
+                .map { entry ->
+                    val state =
+                        when {
+                            entry.changeId in saving -> OverlayState.Saving
+                            entry.sequence in sentSequences -> OverlayState.Sent
+                            else -> OverlayState.Waiting
+                        }
+                    OverlayChange(entry, state)
+                }
+        }.distinctUntilChanged()
 
     /** How many of the member's changes wait to be sent. */
     val count: Flow<Int> = pending.map { it.size }.distinctUntilChanged()
@@ -92,14 +124,21 @@ class Outbox(
         return changeId
     }
 
-    /** Puts in a tick of [item] as bought, or an untick. */
+    /**
+     * Puts in a tick of [item] as bought, or an untick. [online], it is sent at once, so it shows as being saved
+     * until then; offline it shows as made, waiting.
+     */
     suspend fun setBought(
         listId: String,
         item: ShoppingItem,
         bought: Boolean,
+        online: Boolean = false,
     ) {
         val kind = if (bought) OutboxKind.Tick else OutboxKind.Untick
-        put(entry(kind, newChangeId(), listId, item.id, item.name, payload = null))
+        val entry = entry(kind, newChangeId(), listId, item.id, item.name, payload = null)
+        // Before it is put in, so it never shows as made first.
+        if (online) savingChangeIds.update { it + entry.changeId }
+        put(entry)
     }
 
     /** Puts in an edit of [item]; nothing when [changes] change nothing. */
@@ -111,6 +150,26 @@ class Outbox(
         if (changes.isEmpty) return
         val name = changes.name.or(item.name)
         put(entry(OutboxKind.Edit, newChangeId(), listId, item.id, name, changes.toPayload().toString()))
+    }
+
+    /** [entry] was applied: it keeps showing until [forgetSent], once its list has loaded again. */
+    internal fun markSent(entry: OutboxEntity) = sentEntries.update { it + entry }
+
+    /** The lists the changes sent since [forgetSent] are on. */
+    internal fun sentListIds(): Set<String> = sentEntries.value.mapTo(mutableSetOf()) { it.listId }
+
+    /** The lists loaded again with what was sent: those changes come off them. */
+    internal fun forgetSent() {
+        val sent = sentEntries.getAndUpdate { emptyList() }
+        savingChangeIds.update { saving -> saving - sent.mapTo(mutableSetOf()) { it.changeId } }
+    }
+
+    /** The change [changeId] was dropped: it shows as being saved no more. */
+    internal fun stopSaving(changeId: String) = savingChangeIds.update { it - changeId }
+
+    /** A pass left changes unsent: the ticks and unticks being saved show as made instead, waiting or sent. */
+    internal fun stopSavingAll() {
+        savingChangeIds.value = emptySet()
     }
 
     private suspend fun put(entry: OutboxEntity) {

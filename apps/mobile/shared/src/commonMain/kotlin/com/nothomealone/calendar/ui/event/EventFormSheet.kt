@@ -35,7 +35,7 @@ import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.EventScope
 import com.nothomealone.calendar.data.ReminderChoice
-import com.nothomealone.calendar.ui.components.ReminderChips
+import com.nothomealone.calendar.ui.components.ReminderPicker
 import com.nothomealone.calendar.ui.components.ScopeAction
 import com.nothomealone.calendar.ui.components.ScopeDialog
 import com.nothomealone.calendar.ui.components.categoryName
@@ -59,13 +59,14 @@ import com.nothomealone.resources.calendar_form_category
 import com.nothomealone.resources.calendar_form_create
 import com.nothomealone.resources.calendar_form_description
 import com.nothomealone.resources.calendar_form_edit_title
-import com.nothomealone.resources.calendar_form_end_time
 import com.nothomealone.resources.calendar_form_ends_before_start
 import com.nothomealone.resources.calendar_form_mobile_discard
 import com.nothomealone.resources.calendar_form_mobile_discard_body
 import com.nothomealone.resources.calendar_form_mobile_discard_title
+import com.nothomealone.resources.calendar_form_mobile_end_time
 import com.nothomealone.resources.calendar_form_mobile_ends
 import com.nothomealone.resources.calendar_form_mobile_keep_editing
+import com.nothomealone.resources.calendar_form_mobile_start_time
 import com.nothomealone.resources.calendar_form_mobile_starts
 import com.nothomealone.resources.calendar_form_needs_title
 import com.nothomealone.resources.calendar_form_new_title
@@ -78,7 +79,6 @@ import com.nothomealone.resources.calendar_form_private_hint
 import com.nothomealone.resources.calendar_form_repeat_not_on_start
 import com.nothomealone.resources.calendar_form_save
 import com.nothomealone.resources.calendar_form_save_failed
-import com.nothomealone.resources.calendar_form_start_time
 import com.nothomealone.resources.calendar_form_time_zone
 import com.nothomealone.resources.calendar_form_title
 import com.nothomealone.resources.calendar_reminders_mine_title
@@ -219,9 +219,12 @@ internal fun EventFormContent(
             ParticipantsField(uiState = uiState, onDraftChange = actions.onDraftChange)
             if (uiState.isNew) {
                 // Only the member's own: everyone else taking part gets their own default.
-                Field(label = stringResource(Res.string.calendar_reminders_mine_title)) {
-                    ReminderChips(kind = uiState.reminderKind, chosen = uiState.reminders, onChosenChange = actions.onRemindersChange)
-                }
+                ReminderPicker(
+                    label = stringResource(Res.string.calendar_reminders_mine_title),
+                    kind = uiState.reminderKind,
+                    chosen = uiState.reminders,
+                    onChosenChange = actions.onRemindersChange,
+                )
             }
             PlaceField(initial = draft.place, onDraftChange = actions.onDraftChange)
             CategoryField(draft = draft, isNew = uiState.isNew, onDraftChange = actions.onDraftChange)
@@ -337,7 +340,7 @@ private fun WhenFields(
         )
         if (!draft.allDay) {
             TimeField(
-                label = stringResource(Res.string.calendar_form_start_time),
+                label = stringResource(Res.string.calendar_form_mobile_start_time),
                 time = draft.startTime,
                 onTimeChange = { time -> onDraftChange { withStart(time = time) } },
                 modifier = Modifier.weight(1f),
@@ -355,7 +358,7 @@ private fun WhenFields(
         )
         if (!draft.allDay) {
             TimeField(
-                label = stringResource(Res.string.calendar_form_end_time),
+                label = stringResource(Res.string.calendar_form_mobile_end_time),
                 time = draft.endTime,
                 onTimeChange = { time -> onDraftChange { copy(endTime = time) } },
                 modifier = Modifier.weight(1f),

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -69,6 +70,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.fail
 
 // The signed-in shell on the desktop JVM, with the app's real modules and the server answered by a
 // MockEngine, as in AppTest. Shopping and Tasks are test modules here, which replace their placeholders and,
@@ -218,6 +220,47 @@ class ShellTest {
 
             waitFor(heading("Weekly shop"))
         }
+
+    @Test
+    fun theBarGoesAndComesBackInTheFrameItsTabRootDoes() =
+        runComposeUiTest {
+            openTheShell()
+            waitFor(tab("Shopping"))
+            clickOnUiThread(tab("Shopping"))
+            waitFor(button("Open Weekly shop"))
+            val root = heading("Test lists")
+            val pushed = heading("Weekly shop")
+            // Frame by frame: a bar that went or came a frame early would resize the screen still shown.
+            mainClock.autoAdvance = false
+
+            clickOnUiThread(button("Open Weekly shop"))
+            stepUntilShownAlone(pushed, other = root)
+            runOnUiThread { back.press() }
+            stepUntilShownAlone(root, other = pushed)
+        }
+
+    /**
+     * Advances the clock a frame at a time until [screen] shows without [other], checking at each frame that
+     * only one of them shows that the bar shows under the tab root and not under the pushed screen.
+     */
+    private fun ComposeUiTest.stepUntilShownAlone(
+        screen: SemanticsMatcher,
+        other: SemanticsMatcher,
+    ) {
+        val root = heading("Test lists")
+        repeat(MAX_FRAMES) { frame ->
+            mainClock.advanceTimeByFrame()
+            val screenShown = shows(screen)
+            val otherShown = shows(other)
+            if (screenShown != otherShown) {
+                assertEquals(shows(root), shows(tab("Shopping")), "Frame $frame: the bar doesn't follow the screen shown")
+            }
+            if (screenShown && !otherShown) return
+        }
+        fail("${screen.description} didn't show alone within $MAX_FRAMES frames")
+    }
+
+    private fun ComposeUiTest.shows(matcher: SemanticsMatcher) = onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun openingTheShownTabAgainPopsToItsRoot() =
@@ -443,6 +486,11 @@ class ShellTest {
 
             waitUntil(timeoutMillis = 5_000) { onAllNodes(banner).fetchSemanticsNodes().isEmpty() }
         }
+
+    private companion object {
+        /** Far more frames than a cut between two screens takes. */
+        const val MAX_FRAMES = 60
+    }
 }
 
 @Serializable

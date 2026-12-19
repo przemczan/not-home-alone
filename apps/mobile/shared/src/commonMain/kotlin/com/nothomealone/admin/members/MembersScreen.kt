@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -91,7 +94,7 @@ import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.Dialog
 import com.nothomealone.ui.components.DialogAction
 import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.ExtendedFab
+import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
 import com.nothomealone.ui.components.SnackbarHost
@@ -232,7 +235,8 @@ internal fun MembersContent(
         )
         if (uiState.showsChips) TabChips(uiState = uiState, onTabChosen = actions.onTabChosen)
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            val bottomRoom = if (uiState.showsFab) FAB_ROOM else NhaSpacing.space4
+            val navigationBarRoom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val bottomRoom = (if (uiState.showsFab) FAB_ROOM else NhaSpacing.space4) + navigationBarRoom
             when (uiState.shownTab) {
                 MembersTab.Members -> MembersTabContent(uiState, actions, bottomRoom, timeZone)
                 MembersTab.Invitations -> InvitationsTabContent(uiState, actions, bottomRoom, timeZone)
@@ -243,14 +247,14 @@ internal fun MembersContent(
                     targetValue = if (snackbar.currentSnackbar != null) SNACKBAR_ROOM else 0.dp,
                     animationSpec = if (NhaTheme.reducedMotion) snap() else tween(NhaDuration.durationBase, easing = NhaEasing.easeOut),
                 )
-                ExtendedFab(
+                Fab(
                     icon = Res.drawable.ic_user_plus,
-                    text = stringResource(Res.string.accounts_members_add_action),
+                    contentDescription = stringResource(Res.string.accounts_members_add_action),
                     onClick = { actions.onAddMember(null) },
                     modifier =
                         Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(bottom = lift)
+                            .padding(bottom = lift + navigationBarRoom)
                             .padding(NhaSpacing.space4)
                             .testTag("members-fab"),
                 )

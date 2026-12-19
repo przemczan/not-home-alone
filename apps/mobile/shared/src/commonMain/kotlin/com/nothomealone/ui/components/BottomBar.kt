@@ -174,7 +174,7 @@ fun RowScope.BottomBarTab(
     badge: (@Composable () -> Unit)? = null,
 ) {
     if (LocalBottomBarProbe.current) {
-        BottomBarTabProbe(label = label, selected = selected, modifier = modifier)
+        BottomBarTabProbe(label = label, modifier = modifier)
         return
     }
     val colors = NhaTheme.colors
@@ -238,19 +238,23 @@ private fun BottomBarLabel(
 }
 
 // What a tab needs across, its pill or its label at full size with its gap, while its BottomBar
-// finds the labels' size. It holds no text, so the bar's semantics hold each label once.
+// finds the labels' size. The label is measured semibold, as when selected, so which tab is selected
+// doesn't change the size of them all. It holds no text, so the bar's semantics hold each label once.
 @Composable
 private fun RowScope.BottomBarTabProbe(
     label: String,
-    selected: Boolean,
     modifier: Modifier,
 ) {
     val textMeasurer = rememberTextMeasurer()
     val labelWidth =
         with(LocalDensity.current) {
             textMeasurer
-                .measure(text = label, style = bottomBarLabelStyle(selected, NhaFontSize.textSm), maxLines = 1, softWrap = false)
-                .size
+                .measure(
+                    text = label,
+                    style = bottomBarLabelStyle(selected = true, fontSize = NhaFontSize.textSm),
+                    maxLines = 1,
+                    softWrap = false,
+                ).size
                 .width
                 .toDp()
         }

@@ -3,24 +3,45 @@ package com.nothomealone.shoppinglist.data
 import com.nothomealone.shoppinglist.offline.OutboxEntity
 import kotlin.time.Instant
 
+/** Where one of the member's changes stands, as the lists show it ([shownList]). */
+enum class OverlayState {
+    /** Waits in the outbox, as offline or with the server unreachable: shown as made, dashed with the clock. */
+    Waiting,
+
+    /**
+     * A tick or untick being sent now: the item stays as the server has it, a spinner in its checkbox, and moves
+     * once the list loads again with it, so it moves once.
+     */
+    Saving,
+
+    /** Sent, kept until the list loads again with it, so the item never shows as it was meanwhile: shown as made. */
+    Sent,
+}
+
+/** One of the member's changes on top of the server's list. */
+data class OverlayChange(
+    val entry: OutboxEntity,
+    val state: OverlayState,
+)
+
 /**
- * The list with the member's waiting changes applied, in the order they were made (live-updates 0007, as
- * the web's overlay): an add makes a new item unless the server already has it, a tick or untick sets who
- * bought it, and an edit changes its fields. The server's order stays for its items: not bought first,
- * then bought; an item added here comes after the server's unbought items, one unticked here after those
- * the server has to buy, and one ticked here first among the bought, last ticked first. The list's counts
- * follow the waiting changes too, as the server's would.
+ * The list with the member's changes applied, in the order they were made (live-updates 0007, as the web's
+ * overlay): an add makes a new item unless the server already has it, a tick or untick sets who bought it,
+ * and an edit changes its fields; a tick or untick [OverlayState.Saving] only marks its item. The server's
+ * order stays for its items: not bought first, then bought; an item added here comes after the server's
+ * unbought items, one unticked here after those the server has to buy, and one ticked here first among the
+ * bought, last ticked first. The list's counts follow the changes too, as the server's would.
  */
 fun shownList(
     details: ListDetails,
-    pending: List<OutboxEntity>,
+    changes: List<OverlayChange>,
 ): ShownList {
     val fromServer = details.items.associateBy { it.id }
     val shown = LinkedHashMap<String, ShownItem>()
     details.items.forEach { shown[it.id] = ShownItem(it, waiting = false) }
-    pending
-        .filter { it.listId == details.list.id }
-        .forEach { entry -> applyEntry(shown, entry) }
+    changes
+        .filter { it.entry.listId == details.list.id }
+        .forEach { change -> applyChange(shown, change) }
 
     val items =
         shown.values
@@ -30,17 +51,24 @@ fun shownList(
     return ShownList(list = details.list.withCountsOf(items.map { it.item }, details.items), items = items)
 }
 
-private fun applyEntry(
+private fun applyChange(
     shown: MutableMap<String, ShownItem>,
-    entry: OutboxEntity,
+    change: OverlayChange,
 ) {
+    val entry = change.entry
     val current = shown[entry.itemId]
     if (entry.outboxKind == OutboxKind.Add) {
-        if (current == null) shown[entry.itemId] = ShownItem(addedItem(entry), waiting = true)
+        if (current == null) shown[entry.itemId] = ShownItem(addedItem(entry), waiting = change.state == OverlayState.Waiting)
         return
     }
-    val next = current?.let { changed(it.item, entry) } ?: return
-    shown[entry.itemId] = ShownItem(next, waiting = true)
+    if (current == null) return
+    val next = changed(current.item, entry) ?: return
+    shown[entry.itemId] =
+        when (change.state) {
+            OverlayState.Waiting -> current.copy(item = next, waiting = true)
+            OverlayState.Saving -> current.copy(saving = true)
+            OverlayState.Sent -> current.copy(item = next)
+        }
 }
 
 private fun addedItem(entry: OutboxEntity): ShoppingItem {

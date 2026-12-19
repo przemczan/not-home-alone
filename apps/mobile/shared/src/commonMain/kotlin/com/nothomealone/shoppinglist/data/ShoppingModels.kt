@@ -89,11 +89,13 @@ data class ListDetails(
     val items: List<ShoppingItem>,
 )
 
-/** An item as shown: the server's, with the member's changes still in the outbox on top. */
+/** An item as shown: the server's, with the member's changes not yet loaded back from it on top ([shownList]). */
 data class ShownItem(
     val item: ShoppingItem,
     /** Whether a change of this member to it still waits to be sent: the dashed checkbox and the clock. */
     val waiting: Boolean,
+    /** Whether the member's tick or untick of it is being saved: a spinner in place of the checkbox, the item where it was. */
+    val saving: Boolean = false,
 )
 
 /** A list as shown, its items in the server's order with the waiting changes placed in it ([shownList]). */

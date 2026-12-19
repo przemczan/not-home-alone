@@ -52,7 +52,8 @@
     "newBadge": "Nowe",
     "title": "Lista zakupów",
     "loading": "Wczytywanie listy",
-    "emptyTitle": "Nic do kupienia"
+    "emptyTitle": "Nic do kupienia",
+    "saving": "Zapisywanie: {{name}}…"
   },
   "listMenu": {
     "label": "Opcje listy",
@@ -233,7 +234,8 @@
     "unstarNamed": "Usuń z ulubionych: {{name}}"
   },
   "suggestions": {
-    "favourite": "Ulubione"
+    "favourite": "Ulubione",
+    "label": "Podpowiedzi"
   },
   "errors": {
     "listArchived": "Ta lista jest zarchiwizowana. Przywróć ją, aby coś w niej zmienić.",

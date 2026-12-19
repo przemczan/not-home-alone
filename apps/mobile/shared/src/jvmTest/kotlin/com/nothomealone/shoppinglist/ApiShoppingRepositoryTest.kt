@@ -10,19 +10,23 @@ import com.nothomealone.shoppinglist.data.NeedsConnectionException
 import com.nothomealone.shoppinglist.data.NewItem
 import com.nothomealone.shoppinglist.data.SendOutcome
 import com.nothomealone.shoppinglist.data.ShoppingQueries
+import com.nothomealone.shoppinglist.data.ShownItem
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class ApiShoppingRepositoryTest {
     private val directory = Files.createTempDirectory("api-shopping-repository-test")
@@ -106,8 +110,13 @@ class ApiShoppingRepositoryTest {
             assertIs<NeedsConnectionException>(assertIs<LoadState.Error>(list).cause)
         }
 
+    private fun LoadState<ListScreenData>.milk(): ShownItem =
+        assertIs<LoadState.Content<ListScreenData>>(this)
+            .data.shown.items
+            .single()
+
     @Test
-    fun aTickShowsAtOnceAsWaiting() =
+    fun offlineATickShowsAtOnceAsWaiting() =
         runTest {
             val fixture = fixture()
             val repository = fixture.repository()
@@ -115,11 +124,8 @@ class ApiShoppingRepositoryTest {
             repository.list("l1").test {
                 // The list and the outbox load apart, so Loading may show once or not at all.
                 val first = awaitItem()
-                val loaded = if (first is LoadState.Loading) awaitItem() else first
-                val milk =
-                    assertIs<LoadState.Content<ListScreenData>>(loaded)
-                        .data.shown.items
-                        .single()
+                val milk = (if (first is LoadState.Loading) awaitItem() else first).milk()
+                fixture.network.network.value = null
 
                 repository.setBought("l1", milk.item, bought = true)
 
@@ -132,6 +138,52 @@ class ApiShoppingRepositoryTest {
                         .item.boughtBy,
                 )
                 assertEquals(1, shown.list.boughtItemCount)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun onlineATickShowsAsSavingThenMovesOnceTheServerHasIt() =
+        runTest {
+            val fixture = fixture()
+            var boughtBy: String? = null
+            fixture.signedIn.handler = { request ->
+                when ("${request.method.value} ${request.url.encodedPath}") {
+                    "GET /api/v1/shopping-list/lists/l1" -> {
+                        respondJson("""{"list":${listJson()},"items":[${itemJson(boughtBy = boughtBy)}]}""")
+                    }
+
+                    "PUT /api/v1/shopping-list/items/i1/bought" -> {
+                        boughtBy = "m1"
+                        respondJson(itemJson(boughtBy = boughtBy))
+                    }
+
+                    else -> {
+                        respond("", HttpStatusCode.NotFound)
+                    }
+                }
+            }
+            val repository = fixture.repository()
+
+            repository.list("l1").test {
+                val first = awaitItem()
+                val milk = (if (first is LoadState.Loading) awaitItem() else first).milk()
+
+                repository.setBought("l1", milk.item, bought = true)
+                var shown = awaitItem().milk()
+                assertEquals(true, shown.saving)
+                assertEquals(null, shown.item.boughtBy)
+
+                // On a dispatcher with real time, so the sender waits for the list to load again as on a phone.
+                assertEquals(SendOutcome.Sent, withContext(Dispatchers.Default) { fixture.sender.pass() })
+
+                while (shown.saving) {
+                    shown = awaitItem().milk()
+                    // From the spinner straight to bought: never back as not bought meanwhile.
+                    assertTrue(shown.saving || shown.item.bought, "Milk showed as not bought after its tick was sent")
+                }
+                assertEquals("m1", shown.item.boughtBy)
+                assertEquals(false, shown.waiting)
                 cancelAndIgnoreRemainingEvents()
             }
         }

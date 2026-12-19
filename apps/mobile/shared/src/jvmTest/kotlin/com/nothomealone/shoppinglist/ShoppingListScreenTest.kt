@@ -12,9 +12,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -29,12 +31,15 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.shell.itemactions.FakeSendToChat
 import com.nothomealone.shell.itemactions.NoNavigation
 import com.nothomealone.shell.itemactions.fakeItemActionRouter
+import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.DroppedChange
 import com.nothomealone.shoppinglist.data.FieldChange
 import com.nothomealone.shoppinglist.data.ItemChanges
 import com.nothomealone.shoppinglist.data.OutboxSending
+import com.nothomealone.shoppinglist.data.Suggestion
 import com.nothomealone.shoppinglist.ui.ListActions
 import com.nothomealone.shoppinglist.ui.OutboxStatus
+import com.nothomealone.shoppinglist.ui.QUICK_ADD_SUGGESTIONS_TAG
 import com.nothomealone.shoppinglist.ui.ShoppingListActions
 import com.nothomealone.shoppinglist.ui.ShoppingListContent
 import com.nothomealone.shoppinglist.ui.ShoppingListUiState
@@ -189,6 +194,68 @@ class ShoppingListScreenTest {
             waitForIdle()
             assertEquals(listOf("add Cheese", "add Milk"), events)
             onNode(quickAdd).assertIsFocused()
+        }
+
+    private val suggestionsShown = hasTestTag(QUICK_ADD_SUGGESTIONS_TAG)
+
+    @Test
+    fun theFavouritesDropDownOverTheListWithoutMovingIt() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState())
+            val tomatoesTop = onNode(row("Tomatoes")).fetchSemanticsNode().boundsInRoot.top
+
+            onNode(quickAdd).performClick()
+            waitFor(suggestionsShown)
+
+            onNode(hasAnyAncestor(suggestionsShown) and hasText("Milk") and hasRole(Role.Button)).assertExists()
+            onNode(hasAnyAncestor(suggestionsShown) and hasText("Coffee") and hasRole(Role.Button)).assertExists()
+            assertEquals(tomatoesTop, onNode(row("Tomatoes")).fetchSemanticsNode().boundsInRoot.top)
+        }
+
+    @Test
+    fun atMostFiveFavouritesAreSuggested() =
+        runComposeUiTest {
+            val favourites = (1..8).map { Suggestion("Favourite $it", null, "f$it", Category.Other, null, null, 0, null) }
+            showList(ShoppingStates.listState().copy(suggestions = favourites))
+
+            onNode(quickAdd).performClick()
+            waitFor(suggestionsShown)
+
+            onAllNodes(hasAnyAncestor(suggestionsShown) and hasRole(Role.Button)).assertCountEquals(5)
+            onNode(hasText("Favourite 6")).assertDoesNotExist()
+        }
+
+    @Test
+    fun aTapOutsideHidesTheSuggestionsUntilQuickAddIsTappedOrTheTextChanges() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState())
+
+            onNode(quickAdd).performClick()
+            waitFor(suggestionsShown)
+            onNode(hasText("7 items to buy")).performClick()
+            waitForIdle()
+
+            onNode(suggestionsShown).assertDoesNotExist()
+            onNode(quickAdd).assertIsFocused()
+            onNode(quickAdd).performClick()
+            waitFor(suggestionsShown)
+
+            onNode(hasText("7 items to buy")).performClick()
+            waitForIdle()
+            onNode(suggestionsShown).assertDoesNotExist()
+            onNode(quickAdd).performTextInput("mil")
+            waitFor(suggestionsShown)
+        }
+
+    @Test
+    fun anItemWhoseTickIsBeingSavedShowsASpinnerInPlaceOfItsCheckbox() =
+        runComposeUiTest {
+            val items = ShoppingStates.items.map { if (it.item.name == "Milk") it.copy(saving = true) else it }
+            showList(ShoppingStates.listState(items = items))
+
+            onNode(hasContentDescription("Saving Milk…")).assertExists()
+            onNode(checkbox("Milk")).assertDoesNotExist()
+            onNode(row("Milk") and hasText("Waiting to be sent")).assertDoesNotExist()
         }
 
     @Test

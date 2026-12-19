@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -258,7 +261,13 @@ internal fun UpdatesContent(
                 RefreshableLists(onRefresh = actions.onRefresh) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().testTag("updates-list"),
-                        contentPadding = PaddingValues(NhaSpacing.space4),
+                        contentPadding =
+                            PaddingValues(
+                                start = NhaSpacing.space4,
+                                top = NhaSpacing.space4,
+                                end = NhaSpacing.space4,
+                                bottom = NhaSpacing.space4 + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                            ),
                         verticalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
                     ) {
                         val leadsWithRun = card is UpdateCard.Progress || card is UpdateCard.Result

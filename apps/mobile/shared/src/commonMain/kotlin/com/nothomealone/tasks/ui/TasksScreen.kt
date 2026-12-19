@@ -90,7 +90,7 @@ import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Chip
 import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.ExtendedFab
+import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.Skeleton
@@ -283,9 +283,9 @@ internal fun TasksContent(
                     targetValue = if (snackbar.currentSnackbar != null) SNACKBAR_ROOM else 0.dp,
                     animationSpec = if (NhaTheme.reducedMotion) snap() else tween(NhaDuration.durationBase, easing = NhaEasing.easeOut),
                 )
-                ExtendedFab(
+                Fab(
                     icon = Res.drawable.ic_plus,
-                    text = stringResource(Res.string.tasks_list_new_task),
+                    contentDescription = stringResource(Res.string.tasks_list_new_task),
                     onClick = actions.onNewTask,
                     modifier =
                         Modifier

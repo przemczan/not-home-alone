@@ -179,6 +179,32 @@ class ShoppingListViewModelTest {
             assertEquals(listOf("setBought l2 i1 true", "setBought l2 i1 false"), repository.calls)
         }
 
+    @Test
+    fun anItemWhoseTickIsBeingSavedStaysAmongTheItemsToBuy() =
+        runTest {
+            val model = model()
+            val tomatoes = ShoppingStates.items[0]
+
+            model.onSetBought(tomatoes.item, bought = true)
+            // The repository's answer while the tick is sent: Tomatoes as they were, with a spinner.
+            val saving = tomatoes.copy(saving = true)
+            repository.listState.value =
+                LoadState.Content(ShoppingStates.listScreen(listOf(saving) + ShoppingStates.items.drop(1)), LOADED_AT)
+
+            val state =
+                model.uiState.first {
+                    it.data!!
+                        .shown.items
+                        .first()
+                        .saving
+                }
+            val toBuy = state.groups(state.data!!).toBuy.flatMap { group -> group.items.map { it.item.id } }
+            assertTrue("i1" in toBuy)
+            assertEquals(bought, model.shownBought())
+            assertEquals(7, state.groups(state.data!!).toBuy.sumOf { it.items.size })
+            assertEquals(listOf("setBought l2 i1 true"), repository.calls)
+        }
+
     /** Weekly shop with [added] after its items, as when another member adds them meanwhile. */
     private fun addToTheList(vararg added: ShownItem) {
         repository.listState.value = LoadState.Content(ShoppingStates.listScreen(ShoppingStates.items + added), LOADED_AT)

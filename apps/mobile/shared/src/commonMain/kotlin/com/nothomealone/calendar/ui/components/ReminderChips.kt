@@ -42,12 +42,21 @@ fun ReminderChips(
                 )
             }
         }
-        chosen.filterIsInstance<ReminderChoice.Day>().forEach { day ->
-            TimeField(
-                label = reminderChoiceLabel(day),
-                time = day.time,
-                onTimeChange = { time -> onChosenChange(chosen.map { if (it == day) day.copy(time = time) else it }) },
-            )
-        }
+        ReminderDayTimes(chosen = chosen, onChosenChange = onChosenChange)
+    }
+}
+
+/** Each chosen all-day reminder's own time, as a field that opens the time picker. */
+@Composable
+internal fun ReminderDayTimes(
+    chosen: List<ReminderChoice>,
+    onChosenChange: (List<ReminderChoice>) -> Unit,
+) {
+    chosen.filterIsInstance<ReminderChoice.Day>().forEach { day ->
+        TimeField(
+            label = reminderChoiceLabel(day),
+            time = day.time,
+            onTimeChange = { time -> onChosenChange(chosen.map { if (it == day) day.copy(time = time) else it }) },
+        )
     }
 }

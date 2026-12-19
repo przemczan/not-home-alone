@@ -79,6 +79,7 @@ object ShoppingStates {
         addedBy: String = "m1",
         bought: Boolean = false,
         waiting: Boolean = false,
+        saving: Boolean = false,
     ) = ShownItem(
         item =
             ShoppingItem(
@@ -94,6 +95,7 @@ object ShoppingStates {
                 boughtAt = if (bought) Instant.parse("2026-12-16T08:14:00Z") else null,
             ),
         waiting = waiting,
+        saving = saving,
     )
 
     /** Weekly shop as on design 6.2: Butter was changed offline and waits to be sent; three items are bought. */

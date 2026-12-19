@@ -47,7 +47,7 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.ExtendedFab
+import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonCircle
 import com.nothomealone.ui.components.SkeletonGroup
@@ -129,9 +129,9 @@ internal fun UpcomingBirthdaysContent(
                 }
             }
             if (uiState.permissions.mayEdit) {
-                ExtendedFab(
+                Fab(
                     icon = Res.drawable.ic_plus,
-                    text = stringResource(Res.string.calendar_birthdays_add),
+                    contentDescription = stringResource(Res.string.calendar_birthdays_add),
                     onClick = onAdd,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(NhaSpacing.space4).testTag("birthdays-add"),
                 )

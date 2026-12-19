@@ -1018,8 +1018,11 @@
   <string name="calendar_form_mobile_discard">Odrzuć</string>
   <string name="calendar_form_mobile_discard_body">Zmiany w tym wydarzeniu nie są jeszcze zapisane.</string>
   <string name="calendar_form_mobile_discard_title">Odrzucić zmiany?</string>
+  <string name="calendar_form_mobile_end_time">Do godziny</string>
   <string name="calendar_form_mobile_ends">Koniec</string>
   <string name="calendar_form_mobile_keep_editing">Edytuj dalej</string>
+  <string name="calendar_form_mobile_reminders_done">Gotowe</string>
+  <string name="calendar_form_mobile_start_time">Od godziny</string>
   <string name="calendar_form_mobile_starts">Początek</string>
   <string name="calendar_form_needs_end">Wybierz, kiedy wydarzenie się kończy.</string>
   <string name="calendar_form_needs_start">Wybierz, kiedy wydarzenie się zaczyna.</string>
@@ -3210,6 +3213,7 @@
   <string name="shopping_list_list_new_badge">Nowe</string>
   <string name="shopping_list_list_not_found">Nie ma takiej listy.</string>
   <string name="shopping_list_list_rename">Zmień nazwę listy</string>
+  <string name="shopping_list_list_saving">Zapisywanie: %1$s…</string>
   <string name="shopping_list_list_title">Lista zakupów</string>
   <string name="shopping_list_list_unknown_member">osobę, której nie ma już w rodzinie</string>
   <string name="shopping_list_list_view_only">Tylko podgląd</string>
@@ -3291,6 +3295,7 @@
   <string name="shopping_list_states_slow">To trwa dłużej niż zwykle.</string>
   <string name="shopping_list_states_try_again">Spróbuj ponownie</string>
   <string name="shopping_list_suggestions_favourite">Ulubione</string>
+  <string name="shopping_list_suggestions_label">Podpowiedzi</string>
   <string name="shopping_list_summary">Czego rodzina potrzebuje ze sklepu.</string>
   <plurals name="shopping_list_today_items_on">
     <item quantity="one">%1$d pozycja na liście %2$s</item>

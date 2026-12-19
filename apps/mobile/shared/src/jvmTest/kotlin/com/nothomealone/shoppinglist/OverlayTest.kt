@@ -8,8 +8,11 @@ import com.nothomealone.shoppinglist.data.ListDetails
 import com.nothomealone.shoppinglist.data.NewItem
 import com.nothomealone.shoppinglist.data.OfflineJson
 import com.nothomealone.shoppinglist.data.OutboxKind
+import com.nothomealone.shoppinglist.data.OverlayChange
+import com.nothomealone.shoppinglist.data.OverlayState
 import com.nothomealone.shoppinglist.data.ShoppingItem
 import com.nothomealone.shoppinglist.data.ShoppingList
+import com.nothomealone.shoppinglist.data.ShownList
 import com.nothomealone.shoppinglist.data.shownList
 import com.nothomealone.shoppinglist.data.toPayload
 import com.nothomealone.shoppinglist.data.toRequest
@@ -80,9 +83,15 @@ class OverlayTest {
         item: NewItem,
     ) = entry(OutboxKind.Add, id, payload = OfflineJson.encodeToString(item.toRequest(id)))
 
+    /** [details] with [waiting] in the outbox, as offline. */
+    private fun shownWaiting(
+        details: ListDetails,
+        waiting: List<OutboxEntity>,
+    ): ShownList = shownList(details, waiting.map { OverlayChange(it, OverlayState.Waiting) })
+
     @Test
     fun withNothingWaitingTheListIsTheServers() {
-        val shown = shownList(details, emptyList())
+        val shown = shownWaiting(details, emptyList())
 
         assertEquals(listOf("a", "b", "c", "d"), shown.items.map { it.item.id })
         assertEquals(false, shown.items.any { it.waiting })
@@ -91,7 +100,7 @@ class OverlayTest {
 
     @Test
     fun anAddComesAfterTheServersUnboughtItemsWithItsDefaults() {
-        val shown = shownList(details, listOf(add("n1", NewItem("  Bread ", note = " "))))
+        val shown = shownWaiting(details, listOf(add("n1", NewItem("  Bread ", note = " "))))
 
         assertEquals(listOf("a", "b", "n1", "c", "d"), shown.items.map { it.item.id })
         val bread = shown.items[2]
@@ -106,7 +115,7 @@ class OverlayTest {
 
     @Test
     fun anAddTheServerAlreadyHasAddsNothing() {
-        val shown = shownList(details, listOf(add("a", NewItem("Again"))))
+        val shown = shownWaiting(details, listOf(add("a", NewItem("Again"))))
 
         assertEquals(listOf("a", "b", "c", "d"), shown.items.map { it.item.id })
         assertEquals("a", shown.items[0].item.name)
@@ -115,7 +124,7 @@ class OverlayTest {
     @Test
     fun aTickHereGoesFirstAmongTheBoughtLastTickedFirst() {
         val shown =
-            shownList(
+            shownWaiting(
                 details,
                 listOf(
                     entry(OutboxKind.Tick, "a", at = "2026-12-16T10:00:00Z"),
@@ -131,7 +140,7 @@ class OverlayTest {
 
     @Test
     fun aTickOnABoughtItemKeepsTheFirstBuyer() {
-        val shown = shownList(details, listOf(entry(OutboxKind.Tick, "c")))
+        val shown = shownWaiting(details, listOf(entry(OutboxKind.Tick, "c")))
 
         val c = shown.items.single { it.item.id == "c" }
         assertEquals("m2", c.item.boughtBy)
@@ -140,7 +149,7 @@ class OverlayTest {
 
     @Test
     fun anUntickHereComesAfterThoseToBuy() {
-        val shown = shownList(details, listOf(entry(OutboxKind.Untick, "d"), add("n1", NewItem("Bread"))))
+        val shown = shownWaiting(details, listOf(entry(OutboxKind.Untick, "d"), add("n1", NewItem("Bread"))))
 
         assertEquals(listOf("a", "b", "d", "n1", "c"), shown.items.map { it.item.id })
         assertEquals(null, shown.items[2].item.boughtBy)
@@ -154,7 +163,7 @@ class OverlayTest {
         val changes = ItemChanges(name = FieldChange.Set(" Oat milk "), unit = FieldChange.Set(null))
         val edit = entry(OutboxKind.Edit, "a", payload = changes.toPayload().toString())
 
-        val shown = shownList(withNote, listOf(edit)).items.single()
+        val shown = shownWaiting(withNote, listOf(edit)).items.single()
 
         assertEquals("Oat milk", shown.item.name)
         assertEquals(null, shown.item.unit)
@@ -164,8 +173,38 @@ class OverlayTest {
 
     @Test
     fun anotherListsChangesAreLeftOut() {
-        val shown = shownList(details, listOf(entry(OutboxKind.Tick, "a", listId = "l2")))
+        val shown = shownWaiting(details, listOf(entry(OutboxKind.Tick, "a", listId = "l2")))
 
         assertEquals(false, shown.items.any { it.waiting })
+    }
+
+    @Test
+    fun aTickBeingSavedLeavesTheItemWhereItIsWithASpinner() {
+        val shown = shownList(details, listOf(OverlayChange(entry(OutboxKind.Tick, "a"), OverlayState.Saving)))
+
+        assertEquals(listOf("a", "b", "c", "d"), shown.items.map { it.item.id })
+        val a = shown.items.first()
+        assertEquals(true, a.saving)
+        assertEquals(false, a.waiting)
+        assertEquals(null, a.item.boughtBy)
+        assertEquals(2, shown.list.openItemCount)
+    }
+
+    @Test
+    fun aTickBeingSavedThatTheServerHasShowsNoSpinner() {
+        val shown = shownList(details, listOf(OverlayChange(entry(OutboxKind.Tick, "c"), OverlayState.Saving)))
+
+        assertEquals(false, shown.items.single { it.item.id == "c" }.saving)
+    }
+
+    @Test
+    fun aSentTickShowsAsMadeWithoutWaitingUntilTheListLoadsAgain() {
+        val shown = shownList(details, listOf(OverlayChange(entry(OutboxKind.Tick, "a"), OverlayState.Sent)))
+
+        assertEquals(listOf("b", "a", "c", "d"), shown.items.map { it.item.id })
+        val a = shown.items[1]
+        assertEquals("m1", a.item.boughtBy)
+        assertEquals(false, a.waiting)
+        assertEquals(false, a.saving)
     }
 }
