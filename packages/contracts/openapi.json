@@ -56815,6 +56815,16 @@
                     "noticeShown": {
                       "type": "boolean",
                       "description": "Whether the app showed the one-time notice that the caller's sharing started."
+                    },
+                    "historyDays": {
+                      "anyOf": [
+                        { "type": "number", "const": 0 },
+                        { "type": "number", "const": 1 },
+                        { "type": "number", "const": 7 },
+                        { "type": "number", "const": 14 },
+                        { "type": "number", "const": 30 }
+                      ],
+                      "description": "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only."
                     }
                   },
                   "required": [
@@ -56823,7 +56833,8 @@
                     "stopped",
                     "temporaryShares",
                     "checkInRecipients",
-                    "noticeShown"
+                    "noticeShown",
+                    "historyDays"
                   ],
                   "additionalProperties": false,
                   "description": "The caller's own sharing settings (docs/location/spec.md#who-sees-whom)."
@@ -57029,6 +57040,16 @@
                     "noticeShown": {
                       "type": "boolean",
                       "description": "Whether the app showed the one-time notice that the caller's sharing started."
+                    },
+                    "historyDays": {
+                      "anyOf": [
+                        { "type": "number", "const": 0 },
+                        { "type": "number", "const": 1 },
+                        { "type": "number", "const": 7 },
+                        { "type": "number", "const": 14 },
+                        { "type": "number", "const": 30 }
+                      ],
+                      "description": "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only."
                     }
                   },
                   "required": [
@@ -57037,7 +57058,8 @@
                     "stopped",
                     "temporaryShares",
                     "checkInRecipients",
-                    "noticeShown"
+                    "noticeShown",
+                    "historyDays"
                   ],
                   "additionalProperties": false,
                   "description": "The caller's sharing settings now."
@@ -57340,6 +57362,86 @@
       }
     },
     "/api/v1/location/members/{childId}/control": {
+      "get": {
+        "operationId": "getLocationControl",
+        "description": "Gives a Child's \"Decides about their own location\"; Parents only. A caller who isn't a Parent, or a member who isn't a Child, is `forbidden`; an unknown or removed member is `not-found`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "description": "A member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A member's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Child's setting now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "decidesOwnLocation": {
+                      "type": "boolean",
+                      "description": "Whether the Child decides about their own location from now on."
+                    }
+                  },
+                  "required": ["decidesOwnLocation"],
+                  "additionalProperties": false,
+                  "description": "The Child's setting now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "operationId": "setLocationControl",
         "description": "Sets a Child's \"Decides about their own location\"; Parents only. Handing it over keeps the Child sharing with every Parent until they change it, and tells every other Parent; taking it back tells the Child and every other Parent. A caller who isn't a Parent, or a member who isn't a Child, is `forbidden`; an unknown or removed member is `not-found`.",

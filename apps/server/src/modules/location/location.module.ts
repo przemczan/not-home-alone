@@ -39,7 +39,7 @@ import { FamilySharing } from "./application/family-sharing.ts";
 import { GetLocationSharing } from "./application/get-location-sharing.ts";
 import { LocationOffWatch } from "./application/location-off.ts";
 import { MarkLocationNoticeShown } from "./application/mark-location-notice-shown.ts";
-import { SetLocationControl } from "./application/set-location-control.ts";
+import { GetLocationControl, SetLocationControl } from "./application/set-location-control.ts";
 import { SetPhoneState, UploadPositions } from "./application/sharing-from-the-phone.ts";
 import { LocationSettings } from "./application/location-settings.ts";
 import { GetLocationMap, GetLocationTile } from "./application/the-map-source.ts";
@@ -95,6 +95,7 @@ export function createLocationModule(
   const transactions = new SqliteTransactionRunner(platform.database.sqlite);
   const changes = new LiveLocationChanges(platform.liveEvents);
   const sharing = new FamilySharing({ members, settings, temporaryShares, periods });
+  const familySettings = new SqliteLocationSettingsRepository(platform.database.db);
   const changing = {
     members,
     settings,
@@ -107,7 +108,6 @@ export function createLocationModule(
   const notifications = new PlatformLocationNotifications(platform.notifications);
   const positions = new SqlitePositionRepository(platform.database.db);
   const phoneStates = new SqlitePhoneStateRepository(platform.database.db);
-  const familySettings = new SqliteLocationSettingsRepository(platform.database.db);
   const families = new SqliteFamilies(platform.database.db);
   const watching = new Watching();
   const locationOff = new LocationOffWatch({
@@ -176,11 +176,17 @@ export function createLocationModule(
     // docs/location/spec.md, Permissions: a Parent and a Child both start with edit.
     roleDefaults: { parent: "edit", child: "edit" },
     routes: locationRouteHandlers({
-      getLocationSharing: new GetLocationSharing({ members, sharing, clock: platform.clock }),
-      changeLocationSharing: new ChangeLocationSharing(changing),
+      getLocationSharing: new GetLocationSharing({
+        members,
+        sharing,
+        familySettings,
+        clock: platform.clock,
+      }),
+      changeLocationSharing: new ChangeLocationSharing({ ...changing, familySettings }),
       createTemporaryShare: new CreateTemporaryShare(changing),
       deleteTemporaryShare: new DeleteTemporaryShare(changing),
       markLocationNoticeShown: new MarkLocationNoticeShown(changing),
+      getLocationControl: new GetLocationControl({ members, sharing }),
       setLocationControl: new SetLocationControl({ ...changing, notifications }),
       uploadLocationPositions: new UploadPositions(fromThePhone),
       setLocationPhoneState: new SetPhoneState(fromThePhone),

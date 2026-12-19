@@ -1,0 +1,93 @@
+import {
+  LOCATION_MODULE_KEY,
+  locationEvents,
+  memberHiddenEvent,
+  memberShownEvent,
+  positionChangedEvent,
+  type LiveEvent,
+} from "@nothomealone/contracts";
+import type { QueryKey } from "@tanstack/react-query";
+import { createRoute } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { locationHistoryQueryKey, locationMembersQueryKey } from "../../api/location.ts";
+import type { WebSurface } from "../../shell/surfaces.ts";
+import { HistoryPage } from "./history-page.tsx";
+import { LocationSettingsPage } from "./location-settings-page.tsx";
+import { MapPage } from "./map-page.tsx";
+import {
+  validateHistorySearch,
+  validateMapSearch,
+  type HistorySearch,
+  type MapSearch,
+} from "./paths.ts";
+import { SharingPage } from "./sharing-page.tsx";
+import { LocationTodayCard } from "./today-card.tsx";
+
+/**
+ * A member's position or the state the viewer is shown of them changed: the map, and that member's
+ * history, of any day. Events carry ids only, so the screens refetch. A malformed event refetches
+ * the map and every history rather than a made-up key.
+ */
+function memberQueries(definition: (typeof locationEvents)[number]) {
+  return (event: LiveEvent): readonly QueryKey[] => {
+    const parsed = definition.schema.safeParse(event);
+    return parsed.success
+      ? [locationMembersQueryKey, [...locationHistoryQueryKey, parsed.data.memberId]]
+      : [locationMembersQueryKey, locationHistoryQueryKey];
+  };
+}
+
+/**
+ * Location: the family map at `/location?member=…`, a member's history at
+ * `/location/members/<id>/history?day=…`, the member's own sharing at `/location/sharing`, and the
+ * family's settings, an admin's, at `/location/settings`.
+ */
+export const locationSurface: WebSurface = {
+  key: LOCATION_MODULE_KEY,
+  navLabelKey: `${LOCATION_MODULE_KEY}:name`,
+  summaryKey: `${LOCATION_MODULE_KEY}:summary`,
+  navIcon: "map-pin",
+  routes: (parent) => {
+    const mapRoute = createRoute({
+      getParentRoute: () => parent,
+      path: "/",
+      validateSearch: validateMapSearch,
+      component: MapRoute,
+    });
+    // Return types given, so the routes' types don't depend on the components reading them.
+    function MapRoute(): ReactNode {
+      // Typed here, as the router's types know the platform's routes alone.
+      const search: MapSearch = mapRoute.useSearch();
+      return <MapPage memberId={search.member} />;
+    }
+    const historyRoute = createRoute({
+      getParentRoute: () => parent,
+      path: "members/$memberId/history",
+      validateSearch: validateHistorySearch,
+      component: HistoryRoute,
+    });
+    function HistoryRoute(): ReactNode {
+      const { memberId } = historyRoute.useParams();
+      const search: HistorySearch = historyRoute.useSearch();
+      const id: string = memberId;
+      return <HistoryPage key={id} memberId={id} day={search.day} />;
+    }
+    return [
+      mapRoute,
+      historyRoute,
+      createRoute({ getParentRoute: () => parent, path: "sharing", component: SharingPage }),
+      createRoute({
+        getParentRoute: () => parent,
+        path: "settings",
+        component: LocationSettingsPage,
+      }),
+    ];
+  },
+  todayCard: LocationTodayCard,
+  settingsScreen: LocationSettingsPage,
+  liveQueries: {
+    [positionChangedEvent.type]: memberQueries(positionChangedEvent),
+    [memberShownEvent.type]: memberQueries(memberShownEvent),
+    [memberHiddenEvent.type]: memberQueries(memberHiddenEvent),
+  },
+};

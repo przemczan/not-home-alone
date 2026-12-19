@@ -1,10 +1,6 @@
 import { z } from "zod";
 import { binary, defineRoute, noContent } from "../route.ts";
-import { LOCATION_MODULE_KEY } from "./routes.ts";
-
-/** How many days of positions a family may keep (docs/location/data.md#history); 0 keeps the newest only. */
-export const historyDayChoices = [0, 1, 7, 14, 30] as const;
-export type HistoryDays = (typeof historyDayChoices)[number];
+import { historyDaysSchema, LOCATION_MODULE_KEY } from "./routes.ts";
 
 /**
  * How detailed a region of the map file is (docs/location/maps.md#the-map-file): `zoom-12` stops
@@ -132,9 +128,7 @@ export type MapDownload = z.infer<typeof mapDownloadSchema>;
 
 export const locationSettingsSchema = z
   .strictObject({
-    historyDays: z
-      .union(historyDayChoices.map((days) => z.literal(days)))
-      .describe("How many days of positions are kept; 0 keeps the newest only."),
+    historyDays: historyDaysSchema,
     mapFile: mapFileSchema.nullable().describe("The map file; null until one is downloaded."),
     hostedMap: hostedMapSchema,
     download: mapDownloadSchema

@@ -60,6 +60,8 @@ const knownLayouts: Readonly<Record<string, string>> = {
 const knownHeaders: Readonly<Record<string, string>> = {
   "surfaces/rewards/rewards-parts.tsx":
     "RewardsHeader, the one header of Rewards and Points, with their tabs",
+  "surfaces/location/location-header.tsx":
+    "LocationHeader, the one header of the map and sharing, with their tabs",
 };
 
 /** Pages without PageLayout, which render SignedOutCard in the standalone signed-out frame. */
@@ -220,7 +222,9 @@ describe("every route page renders PageLayout and PageHeader", () => {
 const formsAllowed: Readonly<Record<string, string>> = {
   "shell/signed-out-card.tsx": "the signed-out cards' form: sign-in, setup, join and new password",
   "shell/profile/profile-form.tsx": "Account › Profile's Details card, which saves on its own",
-  "surfaces/settings/settings-form-section.tsx": "a Settings card that saves on its own",
+  "shell/settings-form-section.tsx": "a Settings card that saves on its own",
+  "surfaces/location/map-file-sections.tsx":
+    "the map area picker in Location settings, which measures the area on Enter",
   "surfaces/account/notification-settings-sections.tsx":
     "the Quiet hours card, which saves on its own",
   "surfaces/calendar/reminder-settings-section.tsx":

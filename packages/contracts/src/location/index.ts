@@ -7,7 +7,6 @@ export {
 } from "./events.ts";
 export {
   changeLocationSettingsSchema,
-  historyDayChoices,
   hostedMapProviders,
   hostedMapSchema,
   locationMapRoutes,
@@ -23,7 +22,6 @@ export {
   mapSizeSchema,
   mapSources,
   type ChangeLocationSettings,
-  type HistoryDays,
   type HostedMap,
   type HostedMapProvider,
   type LocationMap,
@@ -40,6 +38,8 @@ export {
 export {
   changeLocationSharingSchema,
   createTemporaryShareSchema,
+  historyDayChoices,
+  historyDaysSchema,
   historyPositionSchema,
   latestPositionSchema,
   LOCATION_MEMBER_LIST_MAX,
@@ -64,6 +64,7 @@ export {
   uploadPositionsSchema,
   type ChangeLocationSharing,
   type CreateTemporaryShare,
+  type HistoryDays,
   type HistoryPosition,
   type LatestPosition,
   type LocationMember,

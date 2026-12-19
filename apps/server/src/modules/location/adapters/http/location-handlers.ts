@@ -29,7 +29,10 @@ import type {
 import type { MapDownloadState } from "../../application/map-downloads.ts";
 import type { MarkLocationNoticeShown } from "../../application/mark-location-notice-shown.ts";
 import type { OwnSharing } from "../../application/own-sharing.ts";
-import type { SetLocationControl } from "../../application/set-location-control.ts";
+import type {
+  GetLocationControl,
+  SetLocationControl,
+} from "../../application/set-location-control.ts";
 import type { SetPhoneState, UploadPositions } from "../../application/sharing-from-the-phone.ts";
 import type { GetLocationMap, GetLocationTile } from "../../application/the-map-source.ts";
 import type {
@@ -55,6 +58,7 @@ export interface LocationServices {
   readonly createTemporaryShare: CreateTemporaryShare;
   readonly deleteTemporaryShare: DeleteTemporaryShare;
   readonly markLocationNoticeShown: MarkLocationNoticeShown;
+  readonly getLocationControl: GetLocationControl;
   readonly setLocationControl: SetLocationControl;
   readonly uploadLocationPositions: UploadPositions;
   readonly setLocationPhoneState: SetPhoneState;
@@ -118,6 +122,14 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
         services.markLocationNoticeShown.execute(actorOf(context));
         return { status: 204 };
       }),
+    ),
+    moduleRoute(locationRoutes.getLocationControl, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          decidesOwnLocation: services.getLocationControl.execute(actorOf(context), params.childId),
+        },
+      })),
     ),
     moduleRoute(locationRoutes.setLocationControl, async ({ params, body }, context) =>
       answeringProblems(async () => {
@@ -308,6 +320,7 @@ function sharingBody(sharing: OwnSharing): LocationSharingBody {
       ? {}
       : { decidesOwnLocation: sharing.decidesOwnLocation }),
     noticeShown: sharing.noticeShown,
+    historyDays: historyDaysOf(sharing.historyDays),
   };
 }
 

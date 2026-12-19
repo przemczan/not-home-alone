@@ -27,9 +27,9 @@ import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { AdminGate } from "../../shell/admin-gate.tsx";
 import { memberName } from "../../shell/member-name.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
-import { SettingsFormSection } from "./settings-form-section.tsx";
+import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
 import { SettingsLayout } from "./settings-layout.tsx";
-import { SettingsLoadState } from "./settings-load-state.tsx";
+import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 import {
   formatBytesToRead,
   formatSize,

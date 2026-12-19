@@ -17,7 +17,7 @@ import { AdminGate } from "../../shell/admin-gate.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { goingOffWith, requiredOff } from "./module-requirements.ts";
 import { SettingsLayout } from "./settings-layout.tsx";
-import { SettingsLoadState } from "./settings-load-state.tsx";
+import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /** Settings › Modules: an admin switches each module on or off for the whole family. */
 export function ModulesSettingsPage() {

@@ -1,5 +1,392 @@
 {
   "name": "Lokalizacja",
+  "summary": "Gdzie jest rodzina, na własnej mapie.",
+  "map": {
+    "sharingWithYou": "Udostępniają Ci",
+    "onMap_one": "{{count}} osoba na mapie",
+    "onMap_few": "{{count}} osoby na mapie",
+    "onMap_many": "{{count}} osób na mapie",
+    "onMap_other": "{{count}} osoby na mapie",
+    "notOnMap": "Poza mapą",
+    "loading": "Wczytywanie osób, które Ci udostępniają",
+    "loadFailed": "Nie udało się wczytać osób, które Ci udostępniają.",
+    "markerOff": "Lokalizacja wyłączona · {{time}}",
+    "empty": {
+      "title": "Nikt jeszcze nie udostępnia Ci swojej lokalizacji",
+      "body": "Gdy ktoś z rodziny zacznie Ci udostępniać lokalizację, pojawi się tutaj i na mapie.",
+      "share": "Udostępnij moją lokalizację"
+    },
+    "card": {
+      "back": "Wróć do listy",
+      "updated": "Zaktualizowano {{ago}} · {{time}}",
+      "lastSeen": "Ostatnia pozycja {{ago}} · {{time}}",
+      "accuracy": "Dokładność",
+      "battery": "Bateria",
+      "history": "Historia",
+      "historyDays_one": "{{count}} dzień",
+      "historyDays_few": "{{count}} dni",
+      "historyDays_many": "{{count}} dni",
+      "historyDays_other": "{{count}} dnia",
+      "newestOnly": "Tylko najnowsza",
+      "openHistory": "Historia",
+      "accuracyNote": "Dokładność mówi, jak daleko od znacznika może być prawdziwe miejsce.",
+      "off": {
+        "title": "{{name}} ma wyłączoną lokalizację",
+        "body": "Telefon osoby {{name}} przestał wysyłać lokalizację. Każdy Rodzic został powiadomiony.",
+        "lastSeen": "Ostatnia pozycja o {{time}}."
+      }
+    },
+    "view": {
+      "label": "Mapa rodziny",
+      "loading": "Wczytywanie mapy",
+      "loadFailed": "Nie udało się wczytać mapy."
+    },
+    "controls": {
+      "zoomIn": "Przybliż",
+      "zoomOut": "Oddal",
+      "showEveryone": "Pokaż wszystkich"
+    },
+    "setUp": {
+      "title": "Skonfiguruj mapę rodziny",
+      "body": "Wybierz obszar, który obejmie mapa, na przykład swoje miasto albo kraj. Mapa jest przechowywana na Waszym własnym serwerze.",
+      "action": "Skonfiguruj mapę"
+    },
+    "notSetUp": {
+      "title": "Mapa nie jest jeszcze skonfigurowana",
+      "body": "Obszar mapy wybiera administrator."
+    }
+  },
+  "history": {
+    "title": "Historia: {{name}}",
+    "titleUnknown": "Historia",
+    "backToMap": "Mapa",
+    "dayBefore": "Poprzedni dzień",
+    "dayAfter": "Następny dzień",
+    "today": "Dzisiaj, {{date}}",
+    "yesterday": "Wczoraj, {{date}}",
+    "kept_one": "Historia jest przechowywana {{count}} dzień.",
+    "kept_few": "Historia jest przechowywana {{count}} dni.",
+    "kept_many": "Historia jest przechowywana {{count}} dni.",
+    "kept_other": "Historia jest przechowywana {{count}} dnia.",
+    "keptNewestOnly": "Przechowywana jest tylko najnowsza pozycja.",
+    "timeline": "Oś czasu",
+    "newest": "Najnowsza pozycja",
+    "firstToday": "Pierwsza pozycja dzisiaj",
+    "first": "Pierwsza pozycja",
+    "stopped": "Postój",
+    "movingAgain": "Znowu w ruchu",
+    "gap": "Nieudostępniane Ci od {{from}} do {{to}}",
+    "footNote": "Czas, gdy lokalizacja osoby {{name}} nie była Ci udostępniana, nie jest pokazywany.",
+    "none": "Brak pozycji tego dnia.",
+    "loading": "Wczytywanie historii",
+    "loadFailed": "Nie udało się wczytać historii.",
+    "notShared": "{{name}} nie udostępnia Ci teraz lokalizacji.",
+    "notSharedUnnamed": "Ta osoba nie udostępnia Ci teraz lokalizacji."
+  },
+  "sharing": {
+    "loading": "Wczytywanie udostępniania",
+    "loadFailed": "Nie udało się wczytać udostępniania.",
+    "retry": "Spróbuj ponownie",
+    "webHelper": "Twoją lokalizację wysyła telefon z Androidem. Ta przeglądarka nigdy tego nie robi.",
+    "status": {
+      "sharingWith": "Udostępniasz: {{names}}",
+      "sharingWithNobody": "Nikomu nie udostępniasz lokalizacji",
+      "sharingWithNobodyBody": "Włącz kogoś w sekcji „Kto cię widzi”, aby mu udostępnić.",
+      "youDecide": "O swojej lokalizacji decydujesz ty.",
+      "paused": "Wstrzymane do {{time}}",
+      "pausedBody_one": "{{names}} widzi „Wstrzymane do {{time}}”. Udostępnianie wznowi się wtedy samo.",
+      "pausedBody_few": "{{names}} widzą „Wstrzymane do {{time}}”. Udostępnianie wznowi się wtedy samo.",
+      "pausedBody_many": "{{names}} widzą „Wstrzymane do {{time}}”. Udostępnianie wznowi się wtedy samo.",
+      "pausedBody_other": "{{names}} widzą „Wstrzymane do {{time}}”. Udostępnianie wznowi się wtedy samo.",
+      "pausedBodyNobody": "Udostępnianie wznowi się wtedy samo.",
+      "stopped": "Nie udostępniasz lokalizacji",
+      "stoppedBody_one": "{{names}} widzi „Nie udostępnia”. Telefon nie zapisuje pozycji.",
+      "stoppedBody_few": "{{names}} widzą „Nie udostępnia”. Telefon nie zapisuje pozycji.",
+      "stoppedBody_many": "{{names}} widzą „Nie udostępnia”. Telefon nie zapisuje pozycji.",
+      "stoppedBody_other": "{{names}} widzą „Nie udostępnia”. Telefon nie zapisuje pozycji.",
+      "stoppedBodyNobody": "Telefon nie zapisuje pozycji.",
+      "withParents": "Udostępniasz lokalizację rodzicom",
+      "withParentsBody_one": "{{names}} widzi, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon z Androidem.",
+      "withParentsBody_few": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon z Androidem.",
+      "withParentsBody_many": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon z Androidem.",
+      "withParentsBody_other": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon z Androidem.",
+      "withParentsBodyNobody": "Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon z Androidem.",
+      "controlInfo": "Gdy wstrzymasz lub zatrzymasz udostępnianie, rodzice zobaczą „Wstrzymane do …” albo „Nie udostępnia”, nigdy nic.",
+      "viewOnly": "Widzisz mapę bez udostępniania",
+      "viewOnlyBody": "Masz uprawnienie do podglądu Lokalizacji, więc twoja lokalizacja nie jest udostępniana. Może to zmienić rodzic lub administrator."
+    },
+    "pause": "Wstrzymaj",
+    "resume": "Wznów udostępnianie",
+    "stop": "Zatrzymaj udostępnianie",
+    "shareAgain": "Udostępniaj ponownie",
+    "stoppedToast": "Zatrzymano udostępnianie",
+    "stoppedToastBody_one": "{{names}} widzi „Nie udostępnia”.",
+    "stoppedToastBody_few": "{{names}} widzą „Nie udostępnia”.",
+    "stoppedToastBody_many": "{{names}} widzą „Nie udostępnia”.",
+    "stoppedToastBody_other": "{{names}} widzą „Nie udostępnia”.",
+    "undo": "Cofnij",
+    "pauseDialog": {
+      "title": "Wstrzymaj udostępnianie",
+      "description_one": "{{names}} zobaczy „Wstrzymane do …” zamiast miejsca, w którym jesteś. Do tego czasu nie będzie powiadomień o miejscach dotyczących ciebie.",
+      "description_few": "{{names}} zobaczą „Wstrzymane do …” zamiast miejsca, w którym jesteś. Do tego czasu nie będzie powiadomień o miejscach dotyczących ciebie.",
+      "description_many": "{{names}} zobaczą „Wstrzymane do …” zamiast miejsca, w którym jesteś. Do tego czasu nie będzie powiadomień o miejscach dotyczących ciebie.",
+      "description_other": "{{names}} zobaczą „Wstrzymane do …” zamiast miejsca, w którym jesteś. Do tego czasu nie będzie powiadomień o miejscach dotyczących ciebie.",
+      "descriptionNobody": "Kto cię widzi, zobaczy „Wstrzymane do …” zamiast miejsca, w którym jesteś. Do tego czasu nie będzie powiadomień o miejscach dotyczących ciebie.",
+      "length": "Na jak długo",
+      "hour": "Na 1 godzinę",
+      "hourUntil": "Do {{time}}",
+      "untilTime": "Do określonej godziny",
+      "time": "Godzina",
+      "invalidTime": "Wpisz godzinę, np. 18:00.",
+      "confirm": "Wstrzymaj do {{time}}",
+      "cancel": "Anuluj",
+      "close": "Zamknij"
+    },
+    "whoSees": {
+      "title": "Kto cię widzi",
+      "description": "Domyślnie wyłączone dla wszystkich. Osoba, której wyłączysz udostępnianie, zobaczy „Nie udostępnia”.",
+      "titleStopped": "Kto cię widzi, gdy udostępniasz",
+      "descriptionStopped": "Zostaje tak, jak ustawisz.",
+      "otherChildren": "Inne dzieci",
+      "otherChildrenDescription": "Wybierz, czy one też mają cię widzieć. Domyślnie wyłączone.",
+      "nobody": "W rodzinie nie ma jeszcze nikogo innego.",
+      "noOtherChildren": "W rodzinie nie ma innych dzieci."
+    },
+    "temporary": {
+      "title": "Udostępnij na jakiś czas",
+      "description": "Pozwól komuś widzieć cię przez określony czas, oprócz osób powyżej.",
+      "until": "Do {{time}}",
+      "untilStopped": "Do czasu, aż zakończysz",
+      "end": "Zakończ",
+      "endLabel": "Zakończ udostępnianie: {{names}}",
+      "open": "Udostępnij lokalizację na jakiś czas"
+    },
+    "temporaryDialog": {
+      "title": "Udostępnij lokalizację na jakiś czas",
+      "description": "Do końca tego czasu widzą cię na mapie, w historii i w powiadomieniach o miejscach.",
+      "with": "Komu",
+      "alreadySee_one": "{{names}} już cię widzi.",
+      "alreadySee_few": "{{names}} już cię widzą.",
+      "alreadySee_many": "{{names}} już cię widzą.",
+      "alreadySee_other": "{{names}} już cię widzą.",
+      "everyoneSees": "Wszyscy w rodzinie już cię widzą.",
+      "pickSomeone": "Wybierz, komu udostępnić.",
+      "for": "Na jak długo",
+      "hour": "1 godzina",
+      "untilTime": "Do godziny",
+      "untilStopped": "Aż zakończę",
+      "until": "Do",
+      "confirm": "Udostępnij: {{names}}",
+      "confirmNobody": "Udostępnij",
+      "cancel": "Anuluj",
+      "close": "Zamknij"
+    },
+    "checkIns": {
+      "title": "Meldunki",
+      "description": "Kto dostaje twoje meldunki, chyba że wybierzesz inne osoby."
+    },
+    "history": {
+      "title": "Twoja historia",
+      "kept_one": "Przechowywana {{count}} dzień, jak ustawił administrator rodziny.",
+      "kept_few": "Przechowywana {{count}} dni, jak ustawił administrator rodziny.",
+      "kept_many": "Przechowywana {{count}} dni, jak ustawił administrator rodziny.",
+      "kept_other": "Przechowywana {{count}} dnia, jak ustawił administrator rodziny.",
+      "keptNewestOnly": "Przechowywana jest tylko twoja najnowsza pozycja, jak ustawił administrator rodziny.",
+      "delete": "Usuń moją historię",
+      "deleted": "Twoja historia lokalizacji została usunięta."
+    },
+    "deleteDialog": {
+      "title": "Usunąć historię lokalizacji?",
+      "body": "Usuniesz wszystkie zapisane pozycje, także najnowszą, więc nikt nie zobaczy twoich dawnych pozycji. Tego nie da się cofnąć.",
+      "backups": "Kopie zapasowe przechowują usunięte pozycje do 7 dni, a kopie sprzed aktualizacji do czasu, aż zastąpią je 3 nowsze aktualizacje.",
+      "cancel": "Anuluj",
+      "confirm": "Usuń historię",
+      "close": "Zamknij"
+    },
+    "errors": {
+      "sharedDevice": "Ta przeglądarka jest zalogowana jako urządzenie współdzielone, więc nie może włączyć udostępniania ani dodać nikogo nowego.",
+      "memberNotAllowed": "Ktoś z wybranych nie ma już dostępu do Lokalizacji. Wybierz ponownie.",
+      "childWithoutControl": "Decyduje o tym rodzic, więc nie możesz wstrzymać ani zatrzymać udostępniania."
+    }
+  },
+  "tabs": {
+    "map": "Mapa",
+    "sharing": "Udostępnianie"
+  },
+  "states": {
+    "justNow": "Przed chwilą",
+    "minutesAgo_one": "{{count}} min temu",
+    "minutesAgo_few": "{{count}} min temu",
+    "minutesAgo_many": "{{count}} min temu",
+    "minutesAgo_other": "{{count}} min temu",
+    "hoursAgo_one": "{{count}} godz. temu",
+    "hoursAgo_few": "{{count}} godz. temu",
+    "hoursAgo_many": "{{count}} godz. temu",
+    "hoursAgo_other": "{{count}} godz. temu",
+    "atPlace": "{{place}}",
+    "near": "w pobliżu: {{near}}",
+    "unnamedPlace": "To miejsce nie ma nazwy",
+    "paused": "Wstrzymane",
+    "pausedUntil": "Wstrzymane do {{time}}",
+    "notSharing": "Nie udostępnia",
+    "locationOff": "Lokalizacja wyłączona",
+    "noPositionYet": "Jeszcze bez pozycji",
+    "lastSeen": "Ostatnia pozycja {{ago}}",
+    "battery": "Bateria",
+    "batteryPercent": "{{percent}}%"
+  },
+  "settings": {
+    "open": "Ustawienia lokalizacji"
+  },
+  "adminSettings": {
+    "title": "Ustawienia lokalizacji",
+    "intro": "Jak długo rodzina przechowuje historię i jaką mapę wszyscy widzą. Zmieniać je mogą tylko administratorzy.",
+    "back": "Wróć do mapy",
+    "loadFailed": "Nie udało się wczytać ustawień lokalizacji.",
+    "forbidden": "Ustawienia lokalizacji może zmienić tylko administrator.",
+    "invalid": "Serwer nie przyjął tych ustawień. Sprawdź je i spróbuj ponownie.",
+    "history": {
+      "title": "Historia",
+      "description": "Starsze pozycje są usuwane co godzinę. Najnowsza pozycja każdej osoby zostaje, więc mapa nadal pokaże, kiedy była widziana ostatnio.",
+      "label": "Przechowuj historię przez",
+      "newestOnly": "Tylko najnowsza pozycja",
+      "days_one": "{{count}} dzień",
+      "days_few": "{{count}} dni",
+      "days_many": "{{count}} dni",
+      "days_other": "{{count}} dnia",
+      "saved": "Zapisano ustawienie historii."
+    },
+    "mapFile": {
+      "title": "Plik mapy",
+      "description": "Mapa jest rysowana z pliku na serwerze rodziny, więc nikt spoza rodziny nie widzi, gdzie zaglądają domownicy. Kopie zapasowe go pomijają: po przywróceniu pobierz go ponownie.",
+      "none": "Nie ma jeszcze pliku mapy. Wybierz obszar poniżej, zmierz go i pobierz.",
+      "area": "Obszar",
+      "size": "Rozmiar",
+      "buildDate": "Dane mapy z dnia",
+      "downloadedAt": "Pobrano"
+    },
+    "area": {
+      "box": "Prostokąt od {{west}}; {{south}} do {{east}}; {{north}}",
+      "inDetail": "{{region}}, {{detail}}",
+      "withWorld": "{{area}}, ze światem w tle",
+      "worldOnly": "Świat w małej szczegółowości",
+      "detail": {
+        "zoom12": "zoom 12",
+        "full": "pełna szczegółowość"
+      },
+      "regionLabel": "Obszar ze szczegółami",
+      "kinds": {
+        "box": {
+          "label": "Miasto lub okolica",
+          "description": "Prostokąt wyznaczony przez krawędzie, około 100 MB."
+        },
+        "country": {
+          "label": "Kraj",
+          "description": "Około 0,5 GB przy zoomie 12; około 4 GB w pełnej szczegółowości dla Polski."
+        },
+        "none": {
+          "label": "Bez obszaru ze szczegółami",
+          "description": "Tylko świat, w małej szczegółowości."
+        }
+      },
+      "edges": {
+        "west": "Krawędź zachodnia",
+        "south": "Krawędź południowa",
+        "east": "Krawędź wschodnia",
+        "north": "Krawędź północna"
+      },
+      "boxHint": "W stopniach, np. 20,85; 52,10; 21,27; 52,37 dla Warszawy. Po drugiej stronie 180. południka krawędź wschodnia jest mniejsza od zachodniej.",
+      "countryLabel": "Kod kraju",
+      "countryHint": "Dwie litery, np. PL.",
+      "countryNamed": "{{country}}",
+      "detailLabel": "Szczegółowość",
+      "detailOptions": {
+        "zoom12": "Zoom 12, bez małych ulic z bliska",
+        "full": "Pełna szczegółowość"
+      },
+      "world": "Dodaj świat w tle",
+      "worldDescription": "Cały świat przy zoomie 0–8, około 566 MB.",
+      "errors": {
+        "notANumber": "Wpisz liczbę stopni, np. 21,01.",
+        "longitudeRange": "Wpisz liczbę od -180 do 180.",
+        "latitudeRange": "Wpisz liczbę od -85,05 do 85,05.",
+        "northBelowSouth": "Krawędź północna musi leżeć wyżej niż południowa.",
+        "countryCode": "Wpisz dwuliterowy kod kraju, np. PL.",
+        "nothingPicked": "Wybierz obszar ze szczegółami, świat albo jedno i drugie."
+      }
+    },
+    "download": {
+      "title": "Pobierz mapę",
+      "description": "Wybierz obszar mapy i zmierz go, aby zobaczyć rozmiar przed pobraniem. Obecny plik mapy działa, dopóki nowy nie zostanie pobrany i sprawdzony.",
+      "measure": "Zmierz",
+      "start": "Pobierz",
+      "size": "Rozmiar pliku mapy",
+      "buildDate": "Dane mapy z dnia",
+      "freeSpace": "Wolne miejsce teraz",
+      "reserve": "Zostawiane na przesyłane pliki",
+      "running": "Pobieranie nowego pliku mapy: {{area}}",
+      "runningNote": "Trwa pobieranie mapy. Postęp widać w sekcji Plik mapy.",
+      "progressLabel": "Pobieranie mapy",
+      "progress": "{{done}} z {{total}}",
+      "keepsServing": "{{progress}}. Obecny plik mapy działa, dopóki ten się nie pobierze.",
+      "failed": {
+        "title": "Pobieranie mapy zostało przerwane",
+        "notEnoughSpace": "Zabrakło wolnego miejsca.",
+        "sourceUnavailable": "Nie udało się połączyć ze źródłem mapy.",
+        "sourceChanged": "Źródło mapy zmieniło się w trakcie pobierania. Zmierz obszar i pobierz go ponownie.",
+        "checkFailed": "Pobrany plik nie przeszedł sprawdzenia.",
+        "when": "Przerwano {{time}}. Obszar: {{area}}. Poprzedni plik mapy, jeśli był, nadal działa."
+      },
+      "errors": {
+        "sourceUnavailable": "Źródło mapy jest nieosiągalne albo nie ma mapy dla tej wersji aplikacji. Spróbuj później.",
+        "notEnoughSpace": "Za mało wolnego miejsca: po pobraniu zostałoby mniej niż miejsce zostawiane na przesyłane pliki.",
+        "running": "Pobieranie mapy już trwa. Poczekaj, aż się skończy.",
+        "areaRefused": "Nie ma mapy dla tego obszaru. Sprawdź kod kraju albo krawędzie prostokąta."
+      }
+    },
+    "hosted": {
+      "title": "Mapa z serwisu zewnętrznego",
+      "description": "Zamiast z pliku mapy rodziny mapa może pochodzić od dostawcy map.",
+      "sourceLabel": "Skąd pochodzi mapa",
+      "sources": {
+        "mapFile": {
+          "label": "Plik mapy rodziny",
+          "description": "Nikt spoza rodziny nie widzi, gdzie zaglądają domownicy."
+        },
+        "openfreemap": {
+          "label": "OpenFreeMap",
+          "description": "Bez klucza."
+        },
+        "maptiler": {
+          "label": "MapTiler",
+          "description": "Wymaga własnego klucza rodziny."
+        },
+        "stadia": {
+          "label": "Stadia Maps",
+          "description": "Wymaga własnego klucza rodziny."
+        }
+      },
+      "apiKey": "Klucz API",
+      "apiKeyHint": "Klucz z konta rodziny w {{provider}}.",
+      "apiKeyMissing": "Wpisz klucz z konta rodziny w {{provider}}.",
+      "googleMaps": "Mapy Google w aplikacji z Google Play",
+      "googleMapsDescription": "Aplikacja na Androida z Google Play pokazuje Mapy Google. Aplikacja webowa i aplikacja z F-Droid zostają przy mapie wybranej powyżej.",
+      "warningTitle": "Dostawca widzi, gdzie zaglądają domownicy",
+      "warning": "Dostawca widzi, jakie obszary oglądają domownicy, także to, gdzie jest dziecko, gdy rodzic otwiera jego pozycję. Obowiązują oznaczenia autorstwa i warunki dostawcy.",
+      "saved": "Zapisano źródło mapy."
+    }
+  },
+  "today": {
+    "title": "Kto gdzie jest",
+    "emptyTitle": "Nikt jeszcze nie udostępnia ci swojej lokalizacji",
+    "emptyBody": "Udostępnij swoją i poproś rodzinę, żeby w aplikacji udostępniła swoje.",
+    "share": "Udostępnij moją lokalizację",
+    "unknownMember": "Ktoś",
+    "more_one": "Jeszcze {{count}} osoba na mapie",
+    "more_few": "Jeszcze {{count}} osoby na mapie",
+    "more_many": "Jeszcze {{count}} osób na mapie",
+    "more_other": "Jeszcze {{count}} osoby na mapie"
+  },
   "notifications": {
     "controlHandedOver": {
       "title": "{{childName}} decyduje o swojej lokalizacji",
@@ -18,6 +405,33 @@
       "locationOffBody": "W telefonie dziecka {{childName}} wyłączono lokalizację",
       "permissionRevokedBody": "Telefon dziecka {{childName}} nie pozwala już aplikacji korzystać z lokalizacji",
       "settingsLabel": "Lokalizacja dziecka się wyłącza"
+    }
+  },
+  "control": {
+    "title": "Decyduje o swojej lokalizacji",
+    "description": "Włączone: {{name}} wybiera, komu udostępniać lokalizację, i może wstrzymać lub zatrzymać udostępnianie. Rodzice widzą wtedy „Wstrzymane do …” albo „Nie udostępnia”, nigdy nic. Wyłączone: {{name}} udostępnia lokalizację każdemu Rodzicowi.",
+    "loadFailed": "Nie udało się sprawdzić, czy {{name}} decyduje o swojej lokalizacji.",
+    "turnedOn": "{{name}} decyduje teraz o swojej lokalizacji",
+    "turnedOff": "{{name}} nie decyduje już o swojej lokalizacji",
+    "told_one": "Powiadomiono: {{names}}.",
+    "told_few": "Powiadomiono: {{names}}.",
+    "told_many": "Powiadomiono: {{names}}.",
+    "told_other": "Powiadomiono: {{names}}.",
+    "history": {
+      "title": "Historia lokalizacji",
+      "childDecides": "Dopóki {{name}} decyduje, tylko {{name}} może ją usunąć.",
+      "kept_one": "Przechowywana {{count}} dzień. Usunięcie jej trafia do dziennika zdarzeń.",
+      "kept_few": "Przechowywana {{count}} dni. Usunięcie jej trafia do dziennika zdarzeń.",
+      "kept_many": "Przechowywana {{count}} dni. Usunięcie jej trafia do dziennika zdarzeń.",
+      "kept_other": "Przechowywana {{count}} dnia. Usunięcie jej trafia do dziennika zdarzeń.",
+      "keptNewestOnly": "Przechowywana jest tylko najnowsza pozycja. Usunięcie jej trafia do dziennika zdarzeń.",
+      "recorded": "Usunięcie jej trafia do dziennika zdarzeń.",
+      "delete": "Usuń historię lokalizacji osoby {{name}}",
+      "deleted": "Historia lokalizacji osoby {{name}} została usunięta."
+    },
+    "deleteDialog": {
+      "title": "Usunąć historię lokalizacji osoby {{name}}?",
+      "body": "Usuniesz wszystkie pozycje zapisane dla osoby {{name}}, także najnowszą, więc nikt nie zobaczy dawnych pozycji tej osoby. Tego nie da się cofnąć."
     }
   }
 }

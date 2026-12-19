@@ -48,6 +48,10 @@ interface TodayCardFrameProps {
   /** What the empty state says, such as "Nothing on today". */
   readonly emptyTitle: string;
   readonly emptyIcon?: IconName;
+  /** A line under the empty state's title, such as what to do about it. */
+  readonly emptyDescription?: string;
+  /** A button under the empty state, such as a way to start. */
+  readonly emptyAction?: ReactNode;
   /** A line under the header while there is something to say, such as the calendar's zone. */
   readonly note?: ReactNode;
   /** A link at the foot of a ready card, such as "3 more" or "Show all". */
@@ -70,6 +74,8 @@ export function TodayCardFrame({
   retrying = false,
   emptyTitle,
   emptyIcon = module.icon,
+  emptyDescription,
+  emptyAction,
   note,
   footer,
   children,
@@ -107,7 +113,13 @@ export function TodayCardFrame({
           onRetry={onRetry}
         />
       ) : state === "empty" ? (
-        <EmptyState icon={emptyIcon} title={emptyTitle} compact />
+        <EmptyState
+          icon={emptyIcon}
+          title={emptyTitle}
+          description={emptyDescription}
+          action={emptyAction}
+          compact
+        />
       ) : (
         children
       )}

@@ -120,6 +120,7 @@ import com.nothomealone.api.models.GetFileSettings200Response
 import com.nothomealone.api.models.GetHealth200Response
 import com.nothomealone.api.models.GetHealthDefaultResponse
 import com.nothomealone.api.models.GetInstance200Response
+import com.nothomealone.api.models.GetLocationControl200Response
 import com.nothomealone.api.models.GetLocationHistory200Response
 import com.nothomealone.api.models.GetLocationMap200Response
 import com.nothomealone.api.models.GetLocationSettings200Response
@@ -3536,6 +3537,39 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Gives a Child&#39;s \&quot;Decides about their own location\&quot;; Parents only. A caller who isn&#39;t a Parent, or a member who isn&#39;t a Child, is &#x60;forbidden&#x60;; an unknown or removed member is &#x60;not-found&#x60;.
+     * @param childId A member&#39;s id.
+     * @return GetLocationControl200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getLocationControl(childId: kotlin.String): HttpResponse<GetLocationControl200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/members/{childId}/control".replace("{" + "childId" + "}", "$childId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(

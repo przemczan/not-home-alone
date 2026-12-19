@@ -36,6 +36,9 @@ interface AllowedUrl {
   readonly reason: string;
 }
 
+/** The web build's lazy MapLibre chunks: the map and its worker. */
+const MAPLIBRE_SCRIPT = /^assets\/maplibre-[\w-]+\.js$/;
+
 const ALLOWED_URLS: readonly AllowedUrl[] = [
   {
     url: "http://www.w3.org/2000/svg",
@@ -152,6 +155,44 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
     files: /\.js$/,
     reason:
       "The install script's one-liner Settings › Updates shows the admin to copy and run on the server: text, never fetched by the browser.",
+  },
+  {
+    url: "https://github.com/maplibre/maplibre-gl-js/blob/",
+    files: MAPLIBRE_SCRIPT,
+    reason: "MapLibre GL JS's licence banner comment: text, never fetched.",
+  },
+  {
+    url: "https://github.com/mapbox/mapbox-gl-js/issues/2907",
+    files: MAPLIBRE_SCRIPT,
+    reason: "The link in MapLibre's too-many-glyphs console warning: text, never fetched.",
+  },
+  {
+    url: "https://wiki.openstreetmap.org/wiki/This_map_requires_WebGL",
+    files: MAPLIBRE_SCRIPT,
+    reason: "The link in MapLibre's no-WebGL error message: text, never fetched.",
+  },
+  {
+    url: "http://www.w3.org/1999/xhtml",
+    files: MAPLIBRE_SCRIPT,
+    reason: "The XHTML namespace MapLibre's HTML sanitiser compares elements with: never fetched.",
+  },
+  {
+    url: "https://maplibre.invalid/",
+    files: MAPLIBRE_SCRIPT,
+    reason:
+      "MapLibre's HTML sanitiser's placeholder base for new URL() (a reserved .invalid name): never fetched.",
+  },
+  {
+    url: "https://maplibre.org/",
+    files: MAPLIBRE_SCRIPT,
+    reason:
+      "The address of MapLibre's logo and attribution link, opened only when the member follows it: never fetched.",
+  },
+  {
+    url: "http://www.w3.org/2000/svg",
+    files: /^assets\/maplibre-[\w-]+\.css$/,
+    reason:
+      "The SVG namespace (xmlns) of the data: URI icons in MapLibre's control styles: an identifier never fetched.",
   },
   {
     url: "https://tailwindcss.com",

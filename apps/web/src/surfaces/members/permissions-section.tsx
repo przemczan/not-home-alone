@@ -1,4 +1,11 @@
-import { permissions, type MemberModulePermission, type Permission } from "@nothomealone/contracts";
+import {
+  LOCATION_MODULE_KEY,
+  permissions,
+  type Member,
+  type MemberModulePermission,
+  type Permission,
+  type SignedInMember,
+} from "@nothomealone/contracts";
 import {
   Alert,
   Badge,
@@ -7,7 +14,7 @@ import {
   SegmentedControl,
   useToast,
 } from "@nothomealone/design-system";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useMemberPermissions,
@@ -15,6 +22,8 @@ import {
   type PermissionChanges,
 } from "../../api/member-permissions.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
+import { useModuleOn } from "../../shell/use-module-on.ts";
+import { LocationControl } from "./location-control.tsx";
 import { actionError, MemberCard } from "./member-section-parts.tsx";
 import type { MemberSectionProps } from "./member-sections.tsx";
 
@@ -26,7 +35,7 @@ function isPermission(value: string): value is Permission {
  * The member's permission on each module: edit, view or none, starting from their role's default.
  * The viewer changes any of them, then saves the changed ones at once.
  */
-export function PermissionsSection({ member, surfaces }: MemberSectionProps) {
+export function PermissionsSection({ viewer, member, surfaces }: MemberSectionProps) {
   const { t } = useTranslation("accounts");
   const loaded = useMemberPermissions(member.id);
   return (
@@ -46,7 +55,8 @@ export function PermissionsSection({ member, surfaces }: MemberSectionProps) {
       ) : null}
       {loaded.isSuccess ? (
         <PermissionsForm
-          memberId={member.id}
+          viewer={viewer}
+          member={member}
           modules={loaded.data.permissions}
           surfaces={surfaces}
         />
@@ -56,17 +66,25 @@ export function PermissionsSection({ member, surfaces }: MemberSectionProps) {
 }
 
 function PermissionsForm({
-  memberId,
+  viewer,
+  member,
   modules,
   surfaces,
 }: {
-  readonly memberId: string;
+  readonly viewer: SignedInMember;
+  readonly member: Member;
   readonly modules: readonly MemberModulePermission[];
   readonly surfaces: readonly WebSurface[];
 }) {
   const { t } = useTranslation("accounts");
   const toast = useToast();
-  const setPermissions = useSetMemberPermissions(memberId);
+  const setPermissions = useSetMemberPermissions(member.id);
+  // A Parent decides whether a Child decides about their own location, while Location is theirs to use.
+  const locationOn = useModuleOn(LOCATION_MODULE_KEY);
+  const locationControl =
+    locationOn && viewer.role === "parent" && member.role === "child" ? (
+      <LocationControl viewer={viewer} child={member} />
+    ) : null;
   // What the viewer picked, by module; a module left out shows what the server has.
   const [draft, setDraft] = useState<PermissionChanges>({});
 
@@ -120,7 +138,9 @@ function PermissionsForm({
           onPick={(permission) => {
             pick(module.key, permission);
           }}
-        />
+        >
+          {module.key === LOCATION_MODULE_KEY ? locationControl : null}
+        </ModulePermission>
       ))}
       <div className="flex min-w-0 flex-col gap-3 bg-muted px-4 py-3">
         {error === undefined ? null : <Alert tone="danger">{error}</Alert>}
@@ -137,17 +157,22 @@ function PermissionsForm({
   );
 }
 
-/** One module's row: its name, the edit / view / none choice, its role's default and the way back to it. */
+/**
+ * One module's row: its name, the edit / view / none choice, its role's default and the way back to
+ * it, then any of the module's own settings for the member.
+ */
 function ModulePermission({
   name,
   value,
   roleDefault,
   onPick,
+  children,
 }: {
   readonly name: string;
   readonly value: Permission;
   readonly roleDefault: Permission;
   readonly onPick: (permission: Permission) => void;
+  readonly children?: ReactNode;
 }) {
   const { t } = useTranslation("accounts");
   const nameId = useId();
@@ -206,6 +231,7 @@ function ModulePermission({
           permission: t(`member.permissions.levels.${roleDefault}`),
         })}
       </p>
+      {children}
     </div>
   );
 }

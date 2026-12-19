@@ -1,0 +1,75 @@
+import type { LocationMap, MemberColour } from "@nothomealone/contracts";
+import type { IconName } from "@nothomealone/design-system";
+import type { MapOptions } from "maplibre-gl";
+
+/** A member's marker: a pin with their avatar in their colour, and a ring for the accuracy. */
+export interface MapMarker {
+  readonly id: string;
+  readonly name: string;
+  readonly colour: MemberColour;
+  readonly avatarUrl?: string | undefined;
+  readonly longitude: number;
+  readonly latitude: number;
+  readonly accuracyM: number;
+  /**
+   * Greyed, with a flag saying why: a phone that stopped sending ("3 h ago"), or a Child's
+   * location off ("Location off · 14:02").
+   */
+  readonly faded?: { readonly icon: IconName; readonly label: string } | undefined;
+}
+
+/** A member's path for a day, oldest first, drawn in their colour. */
+export interface MapPath {
+  readonly colour: MemberColour;
+  /** `[longitude, latitude]` pairs. */
+  readonly coordinates: readonly (readonly [number, number])[];
+}
+
+/** A style document as MapLibre takes it. */
+type StyleDocument = Exclude<MapOptions["style"], string | undefined>;
+
+/** The style MapLibre draws: a hosted provider's by URL, or the document the server built. */
+export type MapLibreStyle = string | StyleDocument;
+
+/** Whether a document has what every MapLibre style has: version 8, its sources and its layers. */
+function isStyleDocument(document: unknown): document is StyleDocument {
+  return (
+    typeof document === "object" &&
+    document !== null &&
+    "version" in document &&
+    document.version === 8 &&
+    "sources" in document &&
+    typeof document.sources === "object" &&
+    document.sources !== null &&
+    "layers" in document &&
+    Array.isArray(document.layers)
+  );
+}
+
+/**
+ * The style of a map ready to draw, as MapLibre takes it; undefined for a document that isn't a
+ * MapLibre style, which the contract can't promise, as it only says it is an object.
+ */
+export function mapLibreStyleOf(
+  style: NonNullable<LocationMap["style"]>,
+): MapLibreStyle | undefined {
+  if ("url" in style) return style.url;
+  return isStyleDocument(style.document) ? style.document : undefined;
+}
+
+export interface MapViewProps {
+  readonly mapStyle: MapLibreStyle;
+  /** The attribution the map's answer gives, as HTML with links ("© OpenStreetMap"). */
+  readonly attribution: string;
+  readonly markers: readonly MapMarker[];
+  /** A day's path, framed whole rather than the marker picked. */
+  readonly path?: MapPath | undefined;
+  /** What the path is of, such as its day: a new key frames the map again. */
+  readonly frameKey?: string | undefined;
+  /** The marker emphasised, and brought into view when the pick changes. */
+  readonly selectedId?: string | undefined;
+  /** A marker was clicked; without it the markers are only shown. */
+  readonly onSelect?: ((id: string) => void) | undefined;
+  /** Names the map for screen readers. */
+  readonly label: string;
+}

@@ -26,7 +26,7 @@ import { useFormatMoment } from "../../shell/format-moment.ts";
 import { formatSize } from "../../shell/units.ts";
 import { backupTargetCommand, restoreCommand } from "./backup-commands.ts";
 import { SettingsLayout } from "./settings-layout.tsx";
-import { SettingsLoadState } from "./settings-load-state.tsx";
+import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /**
  * Settings › Backups (docs/installation/decisions/0015-backups-screen.md): whether backups work,

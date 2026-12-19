@@ -11,9 +11,9 @@ import { useChangeFamilySettings, useFamilySettings } from "../../api/family-set
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { AdminGate } from "../../shell/admin-gate.tsx";
 import { timeZoneOptions } from "../../shell/time-zones.ts";
-import { SettingsFormSection } from "./settings-form-section.tsx";
+import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
 import { SettingsLayout } from "./settings-layout.tsx";
-import { SettingsLoadState } from "./settings-load-state.tsx";
+import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /**
  * Settings › Family: an admin names the family (product decision 0016) and sets its time zone

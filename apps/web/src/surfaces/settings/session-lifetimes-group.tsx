@@ -14,8 +14,8 @@ import {
   parseHoursAndMinutes,
   type LifetimeCheck,
 } from "./session-lifetimes-form.ts";
-import { SettingsFormSection } from "./settings-form-section.tsx";
-import { SettingsLoadState } from "./settings-load-state.tsx";
+import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
+import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /** Settings › Sign-in › Session lifetimes, loaded on its own. */
 export function SessionLifetimesGroup() {

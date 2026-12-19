@@ -4,6 +4,14 @@ import { defineRoute, noContent } from "../route.ts";
 /** The module's key, which its routes, events and translation namespace carry. */
 export const LOCATION_MODULE_KEY = "location";
 
+/** How many days of positions a family may keep (docs/location/data.md#history); 0 keeps the newest only. */
+export const historyDayChoices = [0, 1, 7, 14, 30] as const;
+export type HistoryDays = (typeof historyDayChoices)[number];
+
+export const historyDaysSchema = z
+  .union(historyDayChoices.map((days) => z.literal(days)))
+  .describe("How many days of positions are kept; 0 keeps the newest only.");
+
 /** The most members one list of the sharing settings names, well above a family's size. */
 export const LOCATION_MEMBER_LIST_MAX = 100;
 
@@ -54,6 +62,9 @@ export const locationSharingSchema = z
     noticeShown: z
       .boolean()
       .describe("Whether the app showed the one-time notice that the caller's sharing started."),
+    historyDays: historyDaysSchema.describe(
+      "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only.",
+    ),
   })
   .describe("The caller's own sharing settings (docs/location/spec.md#who-sees-whom).");
 export type LocationSharing = z.infer<typeof locationSharingSchema>;
@@ -300,6 +311,17 @@ export const locationRoutes = {
     access: "edit",
     appOnly: true,
     responses: { 204: noContent("The notice is recorded as shown.") },
+  }),
+  getLocationControl: defineRoute({
+    method: "get",
+    path: "/api/v1/location/members/:childId/control",
+    operationId: "getLocationControl",
+    description:
+      "Gives a Child's \"Decides about their own location\"; Parents only. A caller who isn't a Parent, or a member who isn't a Child, is `forbidden`; an unknown or removed member is `not-found`.",
+    module: LOCATION_MODULE_KEY,
+    access: "view",
+    request: { params: z.strictObject({ childId: locationMemberIdSchema }) },
+    responses: { 200: locationControlSchema.describe("The Child's setting now.") },
   }),
   setLocationControl: defineRoute({
     method: "put",

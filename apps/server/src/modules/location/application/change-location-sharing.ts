@@ -8,6 +8,7 @@ import {
 import type { Clock } from "../ports/clock.ts";
 import type { LocationChanges } from "../ports/location-changes.ts";
 import type { Members } from "../ports/members.ts";
+import type { LocationSettingsRepository } from "../ports/position-repository.ts";
 import type {
   SharingSettingsRepository,
   TemporaryShareRepository,
@@ -33,6 +34,7 @@ export class ChangeLocationSharing {
   readonly #sharing: FamilySharing;
   readonly #transactions: TransactionRunner;
   readonly #changes: LocationChanges;
+  readonly #familySettings: LocationSettingsRepository;
   readonly #clock: Clock;
 
   constructor(dependencies: {
@@ -42,6 +44,7 @@ export class ChangeLocationSharing {
     readonly sharing: FamilySharing;
     readonly transactions: TransactionRunner;
     readonly changes: LocationChanges;
+    readonly familySettings: LocationSettingsRepository;
     readonly clock: Clock;
   }) {
     this.#members = dependencies.members;
@@ -50,6 +53,7 @@ export class ChangeLocationSharing {
     this.#sharing = dependencies.sharing;
     this.#transactions = dependencies.transactions;
     this.#changes = dependencies.changes;
+    this.#familySettings = dependencies.familySettings;
     this.#clock = dependencies.clock;
   }
 
@@ -63,11 +67,21 @@ export class ChangeLocationSharing {
     const { result, shown } = this.#transactions.run(() =>
       this.#sharing.change(actor.familyId, actor.memberId, now, () => {
         const member = memberOf(this.#members, actor);
-        const shareWith = allowedViewerIds(this.#members, member, change.shareWith);
-        const checkInRecipients = allowedViewerIds(this.#members, member, change.checkInRecipients);
         this.#temporaryShares.deleteEnded(actor.familyId, actor.memberId, now);
         const snapshot = this.#sharing.read(actor.familyId);
         const before = snapshot.sharingOf(actor.memberId);
+        const shareWith = allowedViewerIds(
+          this.#members,
+          member,
+          change.shareWith,
+          before.settings.chosenViewerIds,
+        );
+        const checkInRecipients = allowedViewerIds(
+          this.#members,
+          member,
+          change.checkInRecipients,
+          before.settings.checkInRecipientIds,
+        );
         const withoutControl = isChildWithoutControl(member, before.settings);
         const pausedUntil = change.stopped
           ? null
@@ -90,7 +104,7 @@ export class ChangeLocationSharing {
           throw new SharedDevice();
         }
         this.#settings.save(actor.familyId, settings);
-        return ownSharingOf(member, after, now);
+        return ownSharingOf(member, after, this.#familySettings.historyDays(actor.familyId), now);
       }),
     );
     publish(this.#changes, shown);

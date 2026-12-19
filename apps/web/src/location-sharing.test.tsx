@@ -1,0 +1,524 @@
+import {
+  changeLocationSharingSchema,
+  createTemporaryShareSchema,
+  problemTypes,
+  type LocationSharing,
+  type Member,
+  type Permission,
+} from "@nothomealone/contracts";
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { locationSurface } from "./surfaces/location/location-surface.tsx";
+import { problem, renderApp, signedInAs, stubApi, type ApiRoutes } from "./test-app.tsx";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const ANNA = "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e";
+const TOMEK = "1c7a5e2f-3d4b-4c6d-9e0f-1a2b3c4d5e6f";
+const EWA = "2d8b6f30-4e5c-4d7e-8f10-2b3c4d5e6f70";
+const JAN = "3e9c7041-5f6d-4e8f-9021-3c4d5e6f7081";
+const OLA = "4fad8152-6071-4f90-a132-4d5e6f708192";
+const SHARE_ID = "50be9263-7182-4a01-b243-5e6f708192a3";
+const SHARING = "/api/v1/location/sharing";
+const HOUR_MS = 60 * 60 * 1000;
+
+function member(id: string, displayName: string, role: Member["role"]): Member {
+  return {
+    id,
+    username: displayName.toLowerCase(),
+    displayName,
+    role,
+    isAdmin: id === ANNA,
+    state: "active",
+    colour: "teal",
+    avatarUrl: null,
+    birthday: null,
+  };
+}
+
+const members: readonly Member[] = [
+  member(ANNA, "Anna", "parent"),
+  member(TOMEK, "Tomek", "parent"),
+  member(EWA, "Ewa", "parent"),
+  member(JAN, "Jan", "child"),
+  member(OLA, "Ola", "child"),
+];
+
+const sharing = (overrides: Partial<LocationSharing> = {}): LocationSharing => ({
+  shareWith: [TOMEK, EWA],
+  pausedUntil: null,
+  stopped: false,
+  temporaryShares: [],
+  checkInRecipients: [TOMEK],
+  noticeShown: true,
+  historyDays: 7,
+  ...overrides,
+});
+
+const ola = {
+  id: OLA,
+  username: "ola",
+  displayName: "Ola",
+  role: "child",
+  isAdmin: false,
+} as const;
+const jan = {
+  id: JAN,
+  username: "jan",
+  displayName: "Jan",
+  role: "child",
+  isAdmin: false,
+} as const;
+
+/**
+ * The server: the member's sharing, kept as each PUT and temporary share leaves it, on top of the
+ * platform's routes.
+ */
+function locationApi(
+  initial: LocationSharing,
+  {
+    session = signedInAs(),
+    permission = "edit",
+    routes = {},
+  }: {
+    readonly session?: ReturnType<typeof signedInAs>;
+    readonly permission?: Permission;
+    readonly routes?: ApiRoutes;
+  } = {},
+) {
+  let current = initial;
+  return stubApi({
+    "GET /api/v1/session": () => session,
+    "GET /api/v1/modules": () => ({
+      modules: [{ key: "location", on: true, requires: [], permission }],
+    }),
+    "GET /api/v1/members": () => ({ members }),
+    [`GET ${SHARING}`]: () => current,
+    [`PUT ${SHARING}`]: (call) => {
+      current = { ...current, ...changeLocationSharingSchema.parse(call.body) };
+      return current;
+    },
+    "POST /api/v1/location/temporary-shares": (call) => {
+      const body = createTemporaryShareSchema.parse(call.body);
+      const share = { id: SHARE_ID, ...body, from: new Date().toISOString() };
+      current = { ...current, temporaryShares: [...current.temporaryShares, share] };
+      return Response.json(share, { status: 201 });
+    },
+    [`DELETE /api/v1/location/temporary-shares/${SHARE_ID}`]: () => {
+      current = { ...current, temporaryShares: [] };
+      return new Response(null, { status: 204 });
+    },
+    [`DELETE /api/v1/location/members/${ANNA}/history`]: () => new Response(null, { status: 204 }),
+    ...routes,
+  });
+}
+
+function puts(calls: ReturnType<typeof stubApi>) {
+  return calls.filter((call) => call.method === "PUT" && call.path === SHARING).map((c) => c.body);
+}
+
+function notifications() {
+  return within(screen.getByRole("region", { name: "Notifications" }));
+}
+
+function card(name: string) {
+  return within(screen.getByRole("region", { name }));
+}
+
+function openSharing() {
+  return renderApp("/location/sharing", [locationSurface]);
+}
+
+describe("the Sharing tab", () => {
+  it("says whom a Parent shares with, and lets them choose who sees them", async () => {
+    const calls = locationApi(sharing());
+    const { user } = openSharing();
+
+    expect(
+      await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Your Android phone sends your location. This browser never does."),
+    ).toBeVisible();
+    const whoSees = card("Who sees you");
+    expect(whoSees.queryByRole("switch", { name: "Anna" })).toBeNull();
+    expect(whoSees.getByRole("switch", { name: "Tomek" })).toBeChecked();
+    expect(whoSees.getByRole("switch", { name: "Ewa" })).toBeChecked();
+    expect(whoSees.getByRole("switch", { name: "Jan" })).not.toBeChecked();
+    expect(whoSees.getAllByText("Child")).toHaveLength(2);
+
+    await user.click(whoSees.getByRole("switch", { name: "Jan" }));
+
+    await waitFor(() => {
+      expect(card("Who sees you").getByRole("switch", { name: "Jan" })).toBeChecked();
+    });
+    expect(puts(calls)).toEqual([
+      {
+        shareWith: [TOMEK, EWA, JAN],
+        pausedUntil: null,
+        stopped: false,
+        checkInRecipients: [TOMEK],
+      },
+    ]);
+    expect(
+      screen.getByRole("heading", { name: "You're sharing with Tomek, Ewa, and Jan" }),
+    ).toBeVisible();
+  });
+
+  it("says a member shares with nobody, with nothing to pause", async () => {
+    locationApi(sharing({ shareWith: [] }));
+    openSharing();
+
+    expect(
+      await screen.findByRole("heading", { name: "You're not sharing with anyone" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Stop sharing" })).toBeNull();
+  });
+
+  it("says until when sharing is paused, and resumes it early", async () => {
+    const until = new Date(Date.now() + 2 * HOUR_MS);
+    const time = new Intl.DateTimeFormat("en", { timeStyle: "short" }).format(until);
+    const calls = locationApi(sharing({ pausedUntil: until.toISOString() }));
+    const { user } = openSharing();
+
+    // Two hours on may be tomorrow, said with its day; the time is in it either way.
+    const heading = await screen.findByRole("heading", { name: /^Paused until / });
+    expect(heading).toHaveTextContent(time);
+    expect(
+      screen.getByText(/Tomek and Ewa see "Paused until .*"\. Sharing starts again/),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Resume sharing" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
+    ).toBeVisible();
+    expect(puts(calls)).toEqual([
+      { shareWith: [TOMEK, EWA], pausedUntil: null, stopped: false, checkInRecipients: [TOMEK] },
+    ]);
+  });
+
+  it("keeps whom a member chose while stopped, and shares again", async () => {
+    const calls = locationApi(sharing({ stopped: true }));
+    const { user } = openSharing();
+
+    expect(await screen.findByRole("heading", { name: "You're not sharing" })).toBeVisible();
+    expect(
+      screen.getByText('Tomek and Ewa see "Not sharing". Your phone takes no positions.'),
+    ).toBeVisible();
+    const whoSees = card("Who sees you when you share");
+    expect(whoSees.getByText("Kept as you set it.")).toBeVisible();
+    expect(whoSees.getByRole("switch", { name: "Tomek" })).toBeChecked();
+    expect(whoSees.getByRole("switch", { name: "Tomek" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Share again" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
+    ).toBeVisible();
+    expect(puts(calls)).toEqual([
+      { shareWith: [TOMEK, EWA], pausedUntil: null, stopped: false, checkInRecipients: [TOMEK] },
+    ]);
+  });
+
+  it("stops sharing at once, and Undo shares again", async () => {
+    const calls = locationApi(sharing());
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("button", { name: "Stop sharing" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await notifications().findByText("You stopped sharing")).toBeVisible();
+    expect(notifications().getByText('Tomek and Ewa see "Not sharing".')).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "You're not sharing" })).toBeVisible();
+
+    await user.click(notifications().getByRole("button", { name: "Undo" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
+    ).toBeVisible();
+    expect(puts(calls)).toEqual([
+      { shareWith: [TOMEK, EWA], pausedUntil: null, stopped: true, checkInRecipients: [TOMEK] },
+      { shareWith: [TOMEK, EWA], pausedUntil: null, stopped: false, checkInRecipients: [TOMEK] },
+    ]);
+  });
+
+  it("keeps a change made after stopping when Undo shares again", async () => {
+    const calls = locationApi(sharing());
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("button", { name: "Stop sharing" }));
+    expect(await screen.findByRole("heading", { name: "You're not sharing" })).toBeVisible();
+    await user.click(
+      within(screen.getByRole("group", { name: "Check-ins" })).getByRole("button", { name: "Ewa" }),
+    );
+    await waitFor(() => {
+      expect(puts(calls)).toHaveLength(2);
+    });
+    await user.click(notifications().getByRole("button", { name: "Undo" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
+    ).toBeVisible();
+    expect(puts(calls).at(-1)).toEqual({
+      shareWith: [TOMEK, EWA],
+      pausedUntil: null,
+      stopped: false,
+      checkInRecipients: [TOMEK, EWA],
+    });
+  });
+
+  it("pauses for an hour", async () => {
+    const calls = locationApi(sharing());
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("button", { name: "Pause" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
+    expect(
+      dialog.getByText(
+        'Tomek and Ewa see "Paused until …" instead of where you are. Place alerts about you stop until then.',
+      ),
+    ).toBeVisible();
+    expect(dialog.getByRole("radio", { name: /For 1 hour/ })).toBeChecked();
+    const before = Date.now();
+    await user.click(dialog.getByRole("button", { name: /^Pause until / }));
+
+    expect(await screen.findByRole("heading", { name: /^Paused until / })).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const body = changeLocationSharingSchema.parse(puts(calls)[0]);
+    const until = new Date(body.pausedUntil ?? "").getTime();
+    expect(until).toBeGreaterThanOrEqual(before + HOUR_MS - 5_000);
+    expect(until).toBeLessThanOrEqual(Date.now() + HOUR_MS);
+  });
+
+  it("pauses until a time, the button saying it", async () => {
+    const calls = locationApi(sharing());
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("button", { name: "Pause" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
+    await user.click(dialog.getByRole("radio", { name: "Until a time" }));
+    const time = dialog.getByLabelText("Time");
+    await user.clear(time);
+    await user.type(time, "18:30");
+    const confirm = dialog.getByRole("button", { name: /^Pause until / });
+    const sixThirty = new Intl.DateTimeFormat("en", { timeStyle: "short" }).format(
+      new Date(2026, 0, 1, 18, 30),
+    );
+    expect(confirm).toHaveTextContent(sixThirty);
+    await user.click(confirm);
+
+    await waitFor(() => {
+      expect(puts(calls)).toHaveLength(1);
+    });
+    const body = changeLocationSharingSchema.parse(puts(calls)[0]);
+    const until = new Date(body.pausedUntil ?? "");
+    expect([until.getHours(), until.getMinutes()]).toEqual([18, 30]);
+    expect(until.getTime()).toBeGreaterThan(Date.now());
+    expect(until.getTime()).toBeLessThanOrEqual(Date.now() + 24 * HOUR_MS);
+  });
+
+  it("shares for a while with members not seeing the member yet, and ends it", async () => {
+    const calls = locationApi(sharing());
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("button", { name: "Share my location for a while" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Share my location for a while" }),
+    );
+    expect(dialog.getByText("Tomek and Ewa already see you.")).toBeVisible();
+    const chips = within(dialog.getByRole("group", { name: "With" }));
+    expect(chips.queryByRole("button", { name: "Tomek" })).toBeNull();
+    expect(chips.getByRole("button", { name: "Ola" })).toHaveAttribute("aria-pressed", "false");
+    await user.click(chips.getByRole("button", { name: "Jan" }));
+    expect(chips.getByRole("button", { name: "Jan" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(dialog.getByRole("radio", { name: "Until I stop" }));
+    await user.click(dialog.getByRole("button", { name: "Share with Jan" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    const posted = calls.find((call) => call.method === "POST");
+    expect(posted?.body).toEqual({ memberIds: [JAN], until: null });
+    const shares = card("Share for a while");
+    expect(await shares.findByText("Until you stop")).toBeVisible();
+
+    await user.click(shares.getByRole("button", { name: "End sharing with Jan" }));
+
+    await waitFor(() => {
+      expect(card("Share for a while").queryByText("Until you stop")).toBeNull();
+    });
+    expect(calls.some((call) => call.method === "DELETE")).toBe(true);
+  });
+
+  it("asks for someone to share with before sharing for a while", async () => {
+    const calls = locationApi(sharing());
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("button", { name: "Share my location for a while" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Share my location for a while" }),
+    );
+    await user.click(dialog.getByRole("button", { name: "Share" }));
+
+    expect(dialog.getByRole("alert")).toHaveTextContent("Pick someone to share with.");
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("picks whom check-ins go to", async () => {
+    const calls = locationApi(sharing());
+    const { user } = openSharing();
+
+    const chips = within(await screen.findByRole("group", { name: "Check-ins" }));
+    expect(chips.getByRole("button", { name: "Tomek" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(chips.getByRole("button", { name: "Ola" }));
+
+    await waitFor(() => {
+      expect(puts(calls)).toEqual([
+        {
+          shareWith: [TOMEK, EWA],
+          pausedUntil: null,
+          stopped: false,
+          checkInRecipients: [TOMEK, OLA],
+        },
+      ]);
+    });
+  });
+
+  it.each([
+    { historyDays: 7, kept: "Kept 7 days, as an admin set for the family." },
+    { historyDays: 1, kept: "Kept 1 day, as an admin set for the family." },
+    { historyDays: 0, kept: "Only your newest position is kept, as an admin set for the family." },
+  ] as const)(
+    "says how long the family keeps the history: $historyDays days",
+    async ({ historyDays, kept }) => {
+      locationApi(sharing({ historyDays }));
+      openSharing();
+
+      await screen.findByRole("button", { name: "Delete my history" });
+      expect(card("Your history").getByText(kept)).toBeVisible();
+    },
+  );
+
+  it("deletes the member's own history once confirmed", async () => {
+    const calls = locationApi(sharing());
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("button", { name: "Delete my history" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Delete your location history?" }),
+    );
+    expect(
+      dialog.getByText(
+        "This deletes every position kept for you, your newest one too, so nobody sees where you were. It can't be undone.",
+      ),
+    ).toBeVisible();
+    expect(dialog.getByText(/^Backups keep deleted positions for up to 7 days/)).toBeVisible();
+    await user.click(dialog.getByRole("button", { name: "Delete history" }));
+
+    expect(await notifications().findByText("Your location history is deleted.")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      calls.some(
+        (call) =>
+          call.method === "DELETE" && call.path === `/api/v1/location/members/${ANNA}/history`,
+      ),
+    ).toBe(true);
+  });
+
+  it("cancels deleting the history", async () => {
+    const calls = locationApi(sharing());
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("button", { name: "Delete my history" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Delete your location history?" }),
+    );
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+  });
+
+  it("says why a change was refused", async () => {
+    locationApi(sharing(), {
+      routes: { [`PUT ${SHARING}`]: () => problem(problemTypes.sharedDevice, 403) },
+    });
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("switch", { name: "Jan" }));
+
+    expect(
+      await notifications().findByText(
+        "This browser is signed in as a shared device, so it can't switch sharing on or add anyone.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("switch", { name: "Jan" })).not.toBeChecked();
+  });
+
+  it("tells a Child without control that they share with their parents", async () => {
+    const calls = locationApi(sharing({ shareWith: [], decidesOwnLocation: false }), {
+      session: signedInAs(ola),
+    });
+    const { user } = openSharing();
+
+    expect(
+      await screen.findByRole("heading", { name: "You share with your parents" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Anna, Tomek, and Ewa see where you are. A parent decides this for you, so you can't pause or stop it here. Your Android phone sends your location.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Stop sharing" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Share for a while" })).toBeNull();
+    const children = card("Other children");
+    expect(
+      children.getByText("Choose whether they see you too. Off until you choose."),
+    ).toBeVisible();
+    expect(children.getAllByRole("switch")).toHaveLength(1);
+
+    await user.click(children.getByRole("switch", { name: "Jan" }));
+
+    await waitFor(() => {
+      expect(puts(calls)).toEqual([
+        { shareWith: [JAN], pausedUntil: null, stopped: false, checkInRecipients: [TOMEK] },
+      ]);
+    });
+  });
+
+  it("reminds a Child with control what their parents see", async () => {
+    locationApi(sharing({ shareWith: [ANNA, OLA], decidesOwnLocation: true }), {
+      session: signedInAs(jan),
+    });
+    openSharing();
+
+    expect(
+      await screen.findByRole("heading", { name: "You're sharing with Anna and Ola" }),
+    ).toBeVisible();
+    expect(screen.getByText(/You decide about your location\./)).toBeVisible();
+    expect(
+      screen.getByText(
+        'When you pause or stop, your parents see "Paused until …" or "Not sharing", never nothing.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Pause" })).toBeVisible();
+    expect(card("Who sees you").getAllByRole("switch")).toHaveLength(4);
+  });
+
+  it("shows a member with view only that they don't share, and their history", async () => {
+    locationApi(sharing({ shareWith: [] }), { permission: "view" });
+    openSharing();
+
+    expect(
+      await screen.findByRole("heading", { name: "You see the map without sharing" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Who sees you" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Check-ins" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete my history" })).toBeVisible();
+  });
+});

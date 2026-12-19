@@ -279,6 +279,7 @@ it("is the app's registered surface, after the calendar and before tasks", () =>
     "tasks",
     "rewards",
     "notes",
+    "location",
   ]);
   expect(surfaces).toContain(chatSurface);
   expect(chatSurface.navIcon).toBe("message-circle");

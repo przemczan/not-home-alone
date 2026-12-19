@@ -251,6 +251,23 @@ class SettingsScreenTest {
             assertEquals(listOf("open https://spdx.org/licenses/Apache-2.0.html"), events)
         }
 
+    @Test
+    fun theDataLicencesOpenTheirPages() =
+        runComposeUiTest {
+            setContent {
+                NhaTheme {
+                    DataLicencesContent(onBack = {}, onOpen = { events += "open $it" })
+                }
+            }
+            waitForIdle()
+
+            onNode(hasText("Map data under the Open Database License (ODbL)")).assertExists()
+            onNode(hasText("© OpenStreetMap contributors") and hasRole(Role.Button)).performClick()
+            onNode(hasText("Protomaps") and hasRole(Role.Button)).performClick()
+
+            assertEquals(listOf("open https://www.openstreetmap.org/copyright", "open https://protomaps.com"), events)
+        }
+
     private fun ComposeUiTest.showAbout(uiState: AboutUiState) {
         setContent {
             NhaTheme {

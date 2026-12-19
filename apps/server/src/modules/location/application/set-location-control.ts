@@ -51,15 +51,7 @@ export class SetLocationControl {
    * nothing and tells no one.
    */
   async execute(actor: Actor, childId: string, decidesOwnLocation: boolean): Promise<void> {
-    const parent = memberOf(this.#members, actor);
-    if (parent.role !== "parent") {
-      throw new ControlNotAllowed("Only a Parent decides who decides about a Child's location.");
-    }
-    const child = this.#members.find(childId);
-    if (child === undefined) throw new LocationMemberNotFound();
-    if (child.role !== "child") {
-      throw new ControlNotAllowed("Only a Child's location is decided about by a Parent.");
-    }
+    const { parent, child } = parentAndChild(this.#members, actor, childId);
     const now = this.#clock.now();
     const { result: changed, shown } = this.#transactions.run(() =>
       this.#sharing.change(actor.familyId, childId, now, () => {
@@ -79,6 +71,44 @@ export class SetLocationControl {
     if (decidesOwnLocation) await this.#notifications.controlHandedOver(change);
     else await this.#notifications.controlTakenBack(change);
   }
+}
+
+/** Reads a Child's "Decides about their own location", for a Parent. */
+export class GetLocationControl {
+  readonly #members: Members;
+  readonly #sharing: FamilySharing;
+
+  constructor(dependencies: { readonly members: Members; readonly sharing: FamilySharing }) {
+    this.#members = dependencies.members;
+    this.#sharing = dependencies.sharing;
+  }
+
+  /** Throws as `SetLocationControl` does, for the same callers and members. */
+  execute(actor: Actor, childId: string): boolean {
+    parentAndChild(this.#members, actor, childId);
+    return this.#sharing.read(actor.familyId).sharingOf(childId).settings.decidesOwnLocation;
+  }
+}
+
+/**
+ * The caller, a Parent, and the Child named. Throws `ControlNotAllowed` for a caller who isn't a
+ * Parent or a member who isn't a Child, and `LocationMemberNotFound` for an unknown or removed one.
+ */
+function parentAndChild(
+  members: Members,
+  actor: Actor,
+  childId: string,
+): { readonly parent: NamedLocationMember; readonly child: NamedLocationMember } {
+  const parent = memberOf(members, actor);
+  if (parent.role !== "parent") {
+    throw new ControlNotAllowed("Only a Parent decides who decides about a Child's location.");
+  }
+  const child = members.find(childId);
+  if (child === undefined) throw new LocationMemberNotFound();
+  if (child.role !== "child") {
+    throw new ControlNotAllowed("Only a Child's location is decided about by a Parent.");
+  }
+  return { parent, child };
 }
 
 /** The Child goes on sharing with every Parent who sees them now, until they change it. */

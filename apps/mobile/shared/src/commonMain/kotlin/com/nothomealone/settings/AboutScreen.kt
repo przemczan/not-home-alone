@@ -45,6 +45,7 @@ import com.nothomealone.resources.accounts_settings_mobile_builds_apk
 import com.nothomealone.resources.accounts_settings_mobile_builds_fdroid
 import com.nothomealone.resources.accounts_settings_mobile_builds_play
 import com.nothomealone.resources.accounts_settings_mobile_check_for_updates
+import com.nothomealone.resources.accounts_settings_mobile_data_licences
 import com.nothomealone.resources.accounts_settings_mobile_licences
 import com.nothomealone.resources.accounts_settings_mobile_server_release
 import com.nothomealone.resources.accounts_settings_mobile_up_to_date
@@ -52,6 +53,7 @@ import com.nothomealone.resources.accounts_settings_mobile_updates_through_fdroi
 import com.nothomealone.resources.accounts_settings_mobile_updates_through_play
 import com.nothomealone.resources.common_server_unreachable
 import com.nothomealone.resources.common_settings_sections_updates
+import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.ic_scroll_text
 import com.nothomealone.resources.mobile_newer_app_text
 import com.nothomealone.resources.mobile_newer_app_update
@@ -119,6 +121,7 @@ internal fun AboutScreen(
                 onBack = navigator::back,
                 onCheckForUpdates = viewModel::onCheckForUpdates,
                 onOpenLicences = { navigator.push(LicencesRoute) },
+                onOpenDataLicences = { navigator.push(DataLicencesRoute) },
                 onCopy = { text ->
                     scope.launch {
                         clipboard.setClipEntry(plainTextClipEntry(text))
@@ -134,6 +137,7 @@ internal class AboutActions(
     val onBack: () -> Unit = {},
     val onCheckForUpdates: () -> Unit = {},
     val onOpenLicences: () -> Unit = {},
+    val onOpenDataLicences: () -> Unit = {},
     /** A long-press on a value: copies it. */
     val onCopy: (String) -> Unit = {},
 )
@@ -185,6 +189,13 @@ internal fun AboutContent(
                         leading = { Icon(icon = Res.drawable.ic_scroll_text, contentDescription = null) },
                         trailing = { ListRowChevron() },
                         onClick = actions.onOpenLicences,
+                    )
+                    RowDivider()
+                    ListRow(
+                        title = stringResource(Res.string.accounts_settings_mobile_data_licences),
+                        leading = { Icon(icon = Res.drawable.ic_globe, contentDescription = null) },
+                        trailing = { ListRowChevron() },
+                        onClick = actions.onOpenDataLicences,
                     )
                 }
             }

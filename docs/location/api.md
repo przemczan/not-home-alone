@@ -83,21 +83,23 @@ unless the platform has them.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `GET /api/v1/location/sharing` | view | → `{ shareWith, pausedUntil, stopped, temporaryShares, checkInRecipients, decidesOwnLocation?, noticeShown }` |
+| `GET /api/v1/location/sharing` | view | → `{ shareWith, pausedUntil, stopped, temporaryShares, checkInRecipients, decidesOwnLocation?, noticeShown, historyDays }` |
 | `PUT /api/v1/location/sharing` | edit | `{ shareWith, pausedUntil, stopped, checkInRecipients }` → 200, the same shape |
 | `POST /api/v1/location/temporary-shares` | edit | `{ memberIds, until }` (`until` empty for "until I stop") → 201 |
 | `DELETE /api/v1/location/temporary-shares/:shareId` | edit | → 204 |
 | `POST /api/v1/location/sharing/notice-shown` | edit, app only | → 204 |
+| `GET /api/v1/location/members/:childId/control` | view, Parent | → `{ decidesOwnLocation }` |
 | `PUT /api/v1/location/members/:childId/control` | view, Parent | `{ decidesOwnLocation }` → 204 |
 
 - A Child without control may change only `shareWith` among other Children and
   `checkInRecipients`; pausing or stopping is 403 `child-without-control`
   ([0002](decisions/0002-child-control-and-consent.md#decision)).
 - `shareWith`, a temporary share's `memberIds` and `checkInRecipients` take
-  only members with view or edit; others are 422.
+  only members with view or edit; others are 422. A member the list already
+  names stays in it when set to none, so the settings as read save again.
 - A session signed in as a shared device can't switch sharing on: 403
   `shared-device` ([android.md](android.md#the-location-service)).
-- `control` on a member who isn't a Child, or by a Child, is 403 `forbidden`.
+- `control`, read or set, on a member who isn't a Child, or by a Child, is 403 `forbidden`.
 
 **Check-ins**
 

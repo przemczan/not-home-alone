@@ -12,9 +12,9 @@ import { useChangeSecuritySettings, useSecuritySettings } from "../../api/securi
 import { AdminGate } from "../../shell/admin-gate.tsx";
 import { checkWholeNumber, securitySaveError } from "./security-settings-form.ts";
 import { SessionLifetimesGroup } from "./session-lifetimes-group.tsx";
-import { SettingsFormSection } from "./settings-form-section.tsx";
+import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
 import { SettingsLayout } from "./settings-layout.tsx";
-import { SettingsLoadState } from "./settings-load-state.tsx";
+import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 import { SsoProvidersGroup } from "./sso-providers-group.tsx";
 
 interface SignInSettingsPageProps {

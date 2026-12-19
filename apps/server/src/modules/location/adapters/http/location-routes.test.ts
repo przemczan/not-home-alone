@@ -61,6 +61,10 @@ const calls = {
     url: `/api/v1/location/temporary-shares/${shareId}`,
   }),
   markNoticeShown: (): Call => ({ method: "POST", url: "/api/v1/location/sharing/notice-shown" }),
+  getControl: (childId: string): Call => ({
+    method: "GET",
+    url: `/api/v1/location/members/${childId}/control`,
+  }),
   setControl: (childId: string, decidesOwnLocation: boolean): Call => ({
     method: "PUT",
     url: `/api/v1/location/members/${childId}/control`,
@@ -126,6 +130,7 @@ describe("GET /api/v1/location/sharing", () => {
       temporaryShares: [],
       checkInRecipients: [],
       noticeShown: false,
+      historyDays: 7,
     };
     expect(await sharingOf(family, parent)).toEqual(defaults);
     expect(await sharingOf(family, child)).toEqual({ ...defaults, decidesOwnLocation: false });
@@ -158,6 +163,7 @@ describe("PUT /api/v1/location/sharing", () => {
       temporaryShares: [],
       checkInRecipients: [viewer.member.id, other.member.id],
       noticeShown: false,
+      historyDays: 7,
     });
     expect(await sharingOf(family, parent)).toEqual(saved);
     expect(family.published).toEqual([
@@ -212,6 +218,21 @@ describe("PUT /api/v1/location/sharing", () => {
     );
   });
 
+  it("keeps a member already named who was set to none, so the settings as read save again", async () => {
+    const family = await locationFamily();
+    const parent = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const viewer = await family.makeSignedInMember({ role: "parent" });
+    const named = { shareWith: [viewer.member.id], checkInRecipients: [viewer.member.id] };
+    await expectStatus(call(family, parent, calls.changeSharing(named)), 200);
+    await setPermission(family, parent, viewer, "none");
+
+    const stopped = await answered<LocationSharing>(
+      call(family, parent, calls.changeSharing({ ...named, stopped: true })),
+    );
+
+    expect(stopped).toEqual(expect.objectContaining({ ...named, stopped: true }));
+  });
+
   it("refuses a Child without control a pause or stop, and leaves the Parents out of shareWith", async () => {
     const family = await locationFamily();
     const parent = await family.makeSignedInMember({ role: "parent", isAdmin: true });
@@ -247,6 +268,7 @@ describe("PUT /api/v1/location/sharing", () => {
       checkInRecipients: [parent.member.id],
       decidesOwnLocation: false,
       noticeShown: false,
+      historyDays: 7,
     });
   });
 
@@ -425,6 +447,40 @@ async function controlFamily(): Promise<{
   const child = await family.makeSignedInMember({ role: "child", displayName: "Ola" });
   return { family, parent, otherParent, child };
 }
+
+describe("GET /api/v1/location/members/:childId/control", () => {
+  it("answers a Parent whether the Child decides, as set", async () => {
+    const { family, parent, otherParent, child } = await controlFamily();
+
+    expect(await answered(call(family, parent, calls.getControl(child.member.id)))).toEqual({
+      decidesOwnLocation: false,
+    });
+    await expectStatus(call(family, parent, calls.setControl(child.member.id, true)), 204);
+    expect(await answered(call(family, otherParent, calls.getControl(child.member.id)))).toEqual({
+      decidesOwnLocation: true,
+    });
+  });
+
+  it("is for a Parent, about a Child who is a member", async () => {
+    const { family, parent, otherParent, child } = await controlFamily();
+
+    expectProblem(
+      await call(family, child, calls.getControl(child.member.id)),
+      403,
+      problemTypes.forbidden,
+    );
+    expectProblem(
+      await call(family, parent, calls.getControl(otherParent.member.id)),
+      403,
+      problemTypes.forbidden,
+    );
+    expectProblem(
+      await call(family, parent, calls.getControl(randomUUID())),
+      404,
+      problemTypes.notFound,
+    );
+  });
+});
 
 describe("PUT /api/v1/location/members/:childId/control", () => {
   it("is for a Parent, about a Child who is a member", async () => {

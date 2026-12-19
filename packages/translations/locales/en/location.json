@@ -1,5 +1,364 @@
 {
   "name": "Location",
+  "summary": "Where your family is, on a map of your own.",
+  "map": {
+    "sharingWithYou": "Sharing with you",
+    "onMap_one": "{{count}} on the map",
+    "onMap_other": "{{count}} on the map",
+    "notOnMap": "Not on the map",
+    "loading": "Loading who shares with you",
+    "loadFailed": "Who shares with you couldn't be loaded.",
+    "markerOff": "Location off · {{time}}",
+    "empty": {
+      "title": "Nobody shares their location with you yet",
+      "body": "When someone in the family shares with you, they show here and on the map.",
+      "share": "Share my location"
+    },
+    "card": {
+      "back": "Back to the list",
+      "updated": "Updated {{ago}} · {{time}}",
+      "lastSeen": "Last seen {{ago}} · {{time}}",
+      "accuracy": "Accuracy",
+      "battery": "Battery",
+      "history": "History",
+      "historyDays_one": "{{count}} day",
+      "historyDays_other": "{{count}} days",
+      "newestOnly": "Newest only",
+      "openHistory": "History",
+      "accuracyNote": "Accuracy is how far the real spot may be from the marker.",
+      "off": {
+        "title": "{{name}}'s location is off",
+        "body": "{{name}}'s phone stopped sending its location. Every Parent was told.",
+        "lastSeen": "Last seen at {{time}}."
+      }
+    },
+    "view": {
+      "label": "Family map",
+      "loading": "Loading the map",
+      "loadFailed": "The map couldn't be loaded."
+    },
+    "controls": {
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "showEveryone": "Show everyone"
+    },
+    "setUp": {
+      "title": "Set up the family's map",
+      "body": "Pick the area the map covers, such as your city or your country. The map is kept on your own server.",
+      "action": "Set up the map"
+    },
+    "notSetUp": {
+      "title": "The map isn't set up yet",
+      "body": "An admin picks the area it covers."
+    }
+  },
+  "history": {
+    "title": "{{name}}'s history",
+    "titleUnknown": "History",
+    "backToMap": "Map",
+    "dayBefore": "Day before",
+    "dayAfter": "Day after",
+    "today": "Today, {{date}}",
+    "yesterday": "Yesterday, {{date}}",
+    "kept_one": "History is kept {{count}} day.",
+    "kept_other": "History is kept {{count}} days.",
+    "keptNewestOnly": "Only the newest position is kept.",
+    "timeline": "Timeline",
+    "newest": "Newest position",
+    "firstToday": "First position today",
+    "first": "First position",
+    "stopped": "Stopped",
+    "movingAgain": "Moving again",
+    "gap": "Not shared with you {{from}} to {{to}}",
+    "footNote": "Times {{name}} didn't share with you aren't shown.",
+    "none": "No positions on this day.",
+    "loading": "Loading the history",
+    "loadFailed": "The history couldn't be loaded.",
+    "notShared": "{{name}} doesn't share their location with you now.",
+    "notSharedUnnamed": "This member doesn't share their location with you now."
+  },
+  "sharing": {
+    "loading": "Loading your sharing",
+    "loadFailed": "Your sharing couldn't be loaded.",
+    "retry": "Try again",
+    "webHelper": "Your Android phone sends your location. This browser never does.",
+    "status": {
+      "sharingWith": "You're sharing with {{names}}",
+      "sharingWithNobody": "You're not sharing with anyone",
+      "sharingWithNobodyBody": "Turn someone on under \"Who sees you\" to share with them.",
+      "youDecide": "You decide about your location.",
+      "paused": "Paused until {{time}}",
+      "pausedBody_one": "{{names}} sees \"Paused until {{time}}\". Sharing starts again by itself then.",
+      "pausedBody_other": "{{names}} see \"Paused until {{time}}\". Sharing starts again by itself then.",
+      "pausedBodyNobody": "Sharing starts again by itself then.",
+      "stopped": "You're not sharing",
+      "stoppedBody_one": "{{names}} sees \"Not sharing\". Your phone takes no positions.",
+      "stoppedBody_other": "{{names}} see \"Not sharing\". Your phone takes no positions.",
+      "stoppedBodyNobody": "Your phone takes no positions.",
+      "withParents": "You share with your parents",
+      "withParentsBody_one": "{{names}} sees where you are. A parent decides this for you, so you can't pause or stop it here. Your Android phone sends your location.",
+      "withParentsBody_other": "{{names}} see where you are. A parent decides this for you, so you can't pause or stop it here. Your Android phone sends your location.",
+      "withParentsBodyNobody": "A parent decides this for you, so you can't pause or stop it here. Your Android phone sends your location.",
+      "controlInfo": "When you pause or stop, your parents see \"Paused until …\" or \"Not sharing\", never nothing.",
+      "viewOnly": "You see the map without sharing",
+      "viewOnlyBody": "Your permission on Location is view, so your location isn't shared. A Parent or an admin can change it."
+    },
+    "pause": "Pause",
+    "resume": "Resume sharing",
+    "stop": "Stop sharing",
+    "shareAgain": "Share again",
+    "stoppedToast": "You stopped sharing",
+    "stoppedToastBody_one": "{{names}} sees \"Not sharing\".",
+    "stoppedToastBody_other": "{{names}} see \"Not sharing\".",
+    "undo": "Undo",
+    "pauseDialog": {
+      "title": "Pause sharing",
+      "description_one": "{{names}} sees \"Paused until …\" instead of where you are. Place alerts about you stop until then.",
+      "description_other": "{{names}} see \"Paused until …\" instead of where you are. Place alerts about you stop until then.",
+      "descriptionNobody": "Whoever sees you sees \"Paused until …\" instead of where you are. Place alerts about you stop until then.",
+      "length": "How long",
+      "hour": "For 1 hour",
+      "hourUntil": "Until {{time}}",
+      "untilTime": "Until a time",
+      "time": "Time",
+      "invalidTime": "Enter a time, such as 18:00.",
+      "confirm": "Pause until {{time}}",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "whoSees": {
+      "title": "Who sees you",
+      "description": "Off for everyone until you choose. Someone you turn off sees \"Not sharing\".",
+      "titleStopped": "Who sees you when you share",
+      "descriptionStopped": "Kept as you set it.",
+      "otherChildren": "Other children",
+      "otherChildrenDescription": "Choose whether they see you too. Off until you choose.",
+      "nobody": "Nobody else in the family yet.",
+      "noOtherChildren": "No other children in the family."
+    },
+    "temporary": {
+      "title": "Share for a while",
+      "description": "Let someone see you for a set time, on top of the above.",
+      "until": "Until {{time}}",
+      "untilStopped": "Until you stop",
+      "end": "End",
+      "endLabel": "End sharing with {{names}}",
+      "open": "Share my location for a while"
+    },
+    "temporaryDialog": {
+      "title": "Share my location for a while",
+      "description": "They see you on the map, in history and in place alerts until it ends.",
+      "with": "With",
+      "alreadySee_one": "{{names}} already sees you.",
+      "alreadySee_other": "{{names}} already see you.",
+      "everyoneSees": "Everyone in the family already sees you.",
+      "pickSomeone": "Pick someone to share with.",
+      "for": "For",
+      "hour": "1 hour",
+      "untilTime": "Until a time",
+      "untilStopped": "Until I stop",
+      "until": "Until",
+      "confirm": "Share with {{names}}",
+      "confirmNobody": "Share",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "checkIns": {
+      "title": "Check-ins",
+      "description": "Who gets your check-ins, unless you pick others."
+    },
+    "history": {
+      "title": "Your history",
+      "kept_one": "Kept {{count}} day, as an admin set for the family.",
+      "kept_other": "Kept {{count}} days, as an admin set for the family.",
+      "keptNewestOnly": "Only your newest position is kept, as an admin set for the family.",
+      "delete": "Delete my history",
+      "deleted": "Your location history is deleted."
+    },
+    "deleteDialog": {
+      "title": "Delete your location history?",
+      "body": "This deletes every position kept for you, your newest one too, so nobody sees where you were. It can't be undone.",
+      "backups": "Backups keep deleted positions for up to 7 days, and backups made before an update until 3 newer updates replace them.",
+      "cancel": "Cancel",
+      "confirm": "Delete history",
+      "close": "Close"
+    },
+    "errors": {
+      "sharedDevice": "This browser is signed in as a shared device, so it can't switch sharing on or add anyone.",
+      "memberNotAllowed": "Someone picked can't use Location any more. Pick again.",
+      "childWithoutControl": "A parent decides this for you, so you can't pause or stop it."
+    }
+  },
+  "tabs": {
+    "map": "Map",
+    "sharing": "Sharing"
+  },
+  "states": {
+    "justNow": "Just now",
+    "minutesAgo_one": "{{count}} min ago",
+    "minutesAgo_other": "{{count}} min ago",
+    "hoursAgo_one": "{{count}} h ago",
+    "hoursAgo_other": "{{count}} h ago",
+    "atPlace": "At {{place}}",
+    "near": "near {{near}}",
+    "unnamedPlace": "No place name here",
+    "paused": "Paused",
+    "pausedUntil": "Paused until {{time}}",
+    "notSharing": "Not sharing",
+    "locationOff": "Location off",
+    "noPositionYet": "No position yet",
+    "lastSeen": "Last seen {{ago}}",
+    "battery": "Battery",
+    "batteryPercent": "{{percent}}%"
+  },
+  "settings": {
+    "open": "Location settings"
+  },
+  "adminSettings": {
+    "title": "Location settings",
+    "intro": "How long the family's history is kept, and the map everyone sees. Only admins can change these.",
+    "back": "Back to the map",
+    "loadFailed": "Couldn't load the Location settings.",
+    "forbidden": "Only an admin can change the Location settings.",
+    "invalid": "The server didn't accept these settings. Check them and try again.",
+    "history": {
+      "title": "History",
+      "description": "Positions older than this are deleted every hour. Each member's newest position stays, so the map can still say when they were last seen.",
+      "label": "Keep history for",
+      "newestOnly": "Newest position only",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "saved": "History setting saved."
+    },
+    "mapFile": {
+      "title": "Map file",
+      "description": "The map is drawn from a file on the family's server, so nobody outside the family sees where members look. Backups leave it out: after a restore, download it again.",
+      "none": "No map file yet. Pick an area below, measure it and download it.",
+      "area": "Area",
+      "size": "Size",
+      "buildDate": "Map data from",
+      "downloadedAt": "Downloaded"
+    },
+    "area": {
+      "box": "The box from {{west}}, {{south}} to {{east}}, {{north}}",
+      "inDetail": "{{region}} at {{detail}}",
+      "withWorld": "{{area}}, with the world for context",
+      "worldOnly": "The world at low detail",
+      "detail": {
+        "zoom12": "zoom 12",
+        "full": "full detail"
+      },
+      "regionLabel": "Area in detail",
+      "kinds": {
+        "box": {
+          "label": "A city or area",
+          "description": "A box drawn by its edges, about 100 MB."
+        },
+        "country": {
+          "label": "A country",
+          "description": "About 0.5 GB at zoom 12; about 4 GB at full detail for Poland."
+        },
+        "none": {
+          "label": "No area in detail",
+          "description": "The world alone, at low detail."
+        }
+      },
+      "edges": {
+        "west": "West edge",
+        "south": "South edge",
+        "east": "East edge",
+        "north": "North edge"
+      },
+      "boxHint": "In degrees, such as 20.85, 52.10, 21.27, 52.37 for Warsaw. Across the 180th meridian, the east edge is less than the west.",
+      "countryLabel": "Country code",
+      "countryHint": "Two letters, such as PL.",
+      "countryNamed": "{{country}}",
+      "detailLabel": "Detail",
+      "detailOptions": {
+        "zoom12": "Zoom 12, small streets missing up close",
+        "full": "Full detail"
+      },
+      "world": "Add the world for context",
+      "worldDescription": "The whole world at zoom 0–8, about 566 MB.",
+      "errors": {
+        "notANumber": "Enter a number of degrees, such as 21.01.",
+        "longitudeRange": "Enter a number from -180 to 180.",
+        "latitudeRange": "Enter a number from -85.05 to 85.05.",
+        "northBelowSouth": "The north edge must be above the south edge.",
+        "countryCode": "Enter a two-letter country code, such as PL.",
+        "nothingPicked": "Pick an area in detail, the world, or both."
+      }
+    },
+    "download": {
+      "title": "Download a map",
+      "description": "Pick the area the map shows, and measure it to see its size before downloading. The map file in use keeps working until the new one is downloaded and checked.",
+      "measure": "Measure",
+      "start": "Download",
+      "size": "Map file size",
+      "buildDate": "Map data from",
+      "freeSpace": "Free space now",
+      "reserve": "Kept free for uploads",
+      "running": "Downloading a new map file: {{area}}",
+      "runningNote": "A map download is running. Its progress shows under Map file.",
+      "progressLabel": "Map download",
+      "progress": "{{done}} of {{total}}",
+      "keepsServing": "{{progress}}. The map file in use keeps working until this one is done.",
+      "failed": {
+        "title": "The map download stopped",
+        "notEnoughSpace": "There wasn't enough free space left.",
+        "sourceUnavailable": "The map source couldn't be reached.",
+        "sourceChanged": "The map source changed during the download. Measure the area and download it again.",
+        "checkFailed": "The downloaded file failed its check.",
+        "when": "It stopped on {{time}}. Area: {{area}}. The map file before it, if any, keeps working."
+      },
+      "errors": {
+        "sourceUnavailable": "The map source can't be reached, or has no map for this version of the app. Try again later.",
+        "notEnoughSpace": "There isn't enough free space: this download would leave less than the space kept free for uploads.",
+        "running": "A map download is already running. Wait for it to finish.",
+        "areaRefused": "There's no map for this area. Check the country code or the box's edges."
+      }
+    },
+    "hosted": {
+      "title": "Hosted map",
+      "description": "Instead of the family's map file, the map can come from a map provider.",
+      "sourceLabel": "Where the map comes from",
+      "sources": {
+        "mapFile": {
+          "label": "The family's map file",
+          "description": "Nobody outside the family sees where members look."
+        },
+        "openfreemap": {
+          "label": "OpenFreeMap",
+          "description": "No key needed."
+        },
+        "maptiler": {
+          "label": "MapTiler",
+          "description": "Needs the family's own key."
+        },
+        "stadia": {
+          "label": "Stadia Maps",
+          "description": "Needs the family's own key."
+        }
+      },
+      "apiKey": "API key",
+      "apiKeyHint": "The key from the family's {{provider}} account.",
+      "apiKeyMissing": "Enter the key from the family's {{provider}} account.",
+      "googleMaps": "Google Maps in the Google Play app",
+      "googleMapsDescription": "The Android app from Google Play shows Google Maps. The web app and the F-Droid app keep the map above.",
+      "warningTitle": "The provider sees where members look",
+      "warning": "The provider sees which areas members look at, including where a Child is when a Parent opens their position. The provider's attribution and terms apply.",
+      "saved": "Map source saved."
+    }
+  },
+  "today": {
+    "title": "Who is where",
+    "emptyTitle": "Nobody shares their location with you yet",
+    "emptyBody": "Share yours, and ask your family to share theirs in the app.",
+    "share": "Share my location",
+    "unknownMember": "Someone",
+    "more_one": "{{count}} more on the map",
+    "more_other": "{{count}} more on the map"
+  },
   "notifications": {
     "controlHandedOver": {
       "title": "{{childName}} decides about their own location",
@@ -18,6 +377,29 @@
       "locationOffBody": "Location is switched off on {{childName}}'s phone",
       "permissionRevokedBody": "{{childName}}'s phone no longer lets the app use location",
       "settingsLabel": "A Child's location goes off"
+    }
+  },
+  "control": {
+    "title": "Decides about their own location",
+    "description": "On: {{name}} chooses whom to share with, and may pause or stop. Parents then see \"Paused until …\" or \"Not sharing\", never nothing. Off: {{name}} shares with every Parent.",
+    "loadFailed": "Couldn't load whether {{name}} decides about their own location.",
+    "turnedOn": "{{name}} now decides about their own location",
+    "turnedOff": "{{name}} no longer decides about their own location",
+    "told_one": "{{names}} was told.",
+    "told_other": "{{names}} were told.",
+    "history": {
+      "title": "Location history",
+      "childDecides": "Only {{name}} can delete it while {{name}} decides.",
+      "kept_one": "Kept {{count}} day. Deleting it is recorded in the audit log.",
+      "kept_other": "Kept {{count}} days. Deleting it is recorded in the audit log.",
+      "keptNewestOnly": "Only the newest position is kept. Deleting it is recorded in the audit log.",
+      "recorded": "Deleting it is recorded in the audit log.",
+      "delete": "Delete {{name}}'s location history",
+      "deleted": "{{name}}'s location history is deleted."
+    },
+    "deleteDialog": {
+      "title": "Delete {{name}}'s location history?",
+      "body": "This deletes every position kept for {{name}}, the newest one too, so nobody sees where {{name}} was. It can't be undone."
     }
   }
 }

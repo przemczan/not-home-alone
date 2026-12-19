@@ -38,9 +38,9 @@ import {
 import { AdminGate } from "../../shell/admin-gate.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
-import { SettingsFormSection } from "./settings-form-section.tsx";
+import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
 import { SettingsLayout } from "./settings-layout.tsx";
-import { SettingsLoadState } from "./settings-load-state.tsx";
+import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /**
  * Settings › Email (docs/installation/decisions/0024-smtp-settings.md): an admin sets the mail

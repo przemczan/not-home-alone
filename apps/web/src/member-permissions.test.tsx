@@ -1,4 +1,11 @@
-import { problemTypes, type Member, type MemberPermissions } from "@nothomealone/contracts";
+import {
+  locationControlSchema,
+  problemTypes,
+  type HistoryDays,
+  type LocationSharing,
+  type Member,
+  type MemberPermissions,
+} from "@nothomealone/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WebSurface } from "./shell/surfaces.ts";
@@ -220,5 +227,190 @@ describe("a member's permissions", () => {
     renderApp(permissionsTab(ola), [shoppingList]);
 
     expect(await screen.findByText("Couldn't load the permissions. Try again.")).toBeVisible();
+  });
+});
+
+const location: WebSurface = {
+  key: "location",
+  navLabelKey: "location:name",
+  navIcon: "map-pin",
+  routes: () => [],
+};
+
+const controlUrl = (member: Member) => `/api/v1/location/members/${member.id}/control`;
+
+/** The family with Location on: Ola's control as given, kept as each PUT leaves it. */
+function locationApi({
+  decides = false,
+  historyDays = 7,
+  locationOn = true,
+  routes = {},
+}: {
+  readonly decides?: boolean;
+  readonly historyDays?: HistoryDays;
+  readonly locationOn?: boolean;
+  readonly routes?: ApiRoutes;
+} = {}) {
+  let decidesOwnLocation = decides;
+  const sharing: LocationSharing = {
+    shareWith: [],
+    pausedUntil: null,
+    stopped: false,
+    temporaryShares: [],
+    checkInRecipients: [],
+    noticeShown: true,
+    historyDays,
+  };
+  return familyApi({
+    "GET /api/v1/modules": () => ({
+      modules: [{ key: "location", on: locationOn, requires: [], permission: "edit" }],
+    }),
+    [`GET ${permissionsUrl(ola)}`]: () => ({
+      permissions: [
+        { key: "location", permission: "edit", roleDefault: "edit", overridden: false },
+      ],
+    }),
+    [`GET ${permissionsUrl(piotr)}`]: () => ({
+      permissions: [
+        { key: "location", permission: "edit", roleDefault: "edit", overridden: false },
+      ],
+    }),
+    "GET /api/v1/location/sharing": () => sharing,
+    [`GET ${controlUrl(ola)}`]: () => ({ decidesOwnLocation }),
+    [`PUT ${controlUrl(ola)}`]: (call) => {
+      ({ decidesOwnLocation } = locationControlSchema.parse(call.body));
+      return new Response(null, { status: 204 });
+    },
+    [`DELETE /api/v1/location/members/${ola.id}/history`]: () =>
+      new Response(null, { status: 204 }),
+    ...routes,
+  });
+}
+
+function toasts() {
+  return within(screen.getByRole("region", { name: "Notifications" }));
+}
+
+describe("a Child's location, on their Permissions tab", () => {
+  it("shows whether the Child decides, and hands it over at once, telling the other Parents", async () => {
+    const calls = locationApi();
+    const { user } = renderApp(permissionsTab(ola), [location]);
+
+    const row = await moduleRow("Location");
+    const control = await row.findByRole("switch", { name: "Decides about their own location" });
+    expect(control).not.toBeChecked();
+    expect(control).toHaveAccessibleDescription(
+      'On: Ola chooses whom to share with, and may pause or stop. Parents then see "Paused until …" or "Not sharing", never nothing. Off: Ola shares with every Parent.',
+    );
+    expect(
+      await row.findByText("Kept 7 days. Deleting it is recorded in the audit log."),
+    ).toBeVisible();
+    expect(row.getByRole("button", { name: "Delete Ola's location history" })).toBeEnabled();
+
+    await user.click(control);
+    expect(await toasts().findByText("Ola now decides about their own location")).toBeVisible();
+    expect(toasts().getByText("Anna was told.")).toBeVisible();
+    expect(
+      calls
+        .filter((call) => call.method === "PUT" && call.path === controlUrl(ola))
+        .map((call) => call.body),
+    ).toEqual([{ decidesOwnLocation: true }]);
+    await waitFor(() => {
+      expect(control).toBeChecked();
+    });
+    // Ola's history is now Ola's alone to delete.
+    expect(row.getByText("Only Ola can delete it while Ola decides.")).toBeVisible();
+    expect(row.getByRole("button", { name: "Delete Ola's location history" })).toBeDisabled();
+    // A switch, not a change to save.
+    expect(screen.getByRole("button", { name: "Save permissions" })).toBeDisabled();
+  });
+
+  it("takes it back, telling the Child and the other Parents", async () => {
+    const calls = locationApi({ decides: true });
+    const { user } = renderApp(permissionsTab(ola), [location]);
+
+    const row = await moduleRow("Location");
+    const control = await row.findByRole("switch", { name: "Decides about their own location" });
+    expect(control).toBeChecked();
+    expect(row.getByText("Only Ola can delete it while Ola decides.")).toBeVisible();
+    expect(row.getByRole("button", { name: "Delete Ola's location history" })).toBeDisabled();
+
+    await user.click(control);
+    expect(
+      await toasts().findByText("Ola no longer decides about their own location"),
+    ).toBeVisible();
+    expect(toasts().getByText("Ola and Anna were told.")).toBeVisible();
+    expect(calls.filter((call) => call.method === "PUT").map((call) => call.body)).toEqual([
+      { decidesOwnLocation: false },
+    ]);
+  });
+
+  it("says when the switch couldn't be changed", async () => {
+    locationApi({
+      routes: { [`PUT ${controlUrl(ola)}`]: () => problem(problemTypes.forbidden, 403) },
+    });
+    const { user } = renderApp(permissionsTab(ola), [location]);
+
+    const row = await moduleRow("Location");
+    await user.click(await row.findByRole("switch", { name: "Decides about their own location" }));
+    expect(await toasts().findByText("You can't make this change for this member.")).toBeVisible();
+    expect(row.getByRole("switch", { name: "Decides about their own location" })).not.toBeChecked();
+  });
+
+  it.each([
+    { historyDays: 1, kept: "Kept 1 day. Deleting it is recorded in the audit log." },
+    {
+      historyDays: 0,
+      kept: "Only the newest position is kept. Deleting it is recorded in the audit log.",
+    },
+  ] as const)("says the days kept: $historyDays", async ({ historyDays, kept }) => {
+    locationApi({ historyDays });
+    renderApp(permissionsTab(ola), [location]);
+
+    const row = await moduleRow("Location");
+    expect(await row.findByText(kept)).toBeVisible();
+  });
+
+  it("deletes the Child's history once confirmed", async () => {
+    const calls = locationApi();
+    const { user } = renderApp(permissionsTab(ola), [location]);
+
+    const row = await moduleRow("Location");
+    await user.click(await row.findByRole("button", { name: "Delete Ola's location history" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Delete Ola's location history?" }),
+    );
+    expect(
+      dialog.getByText(
+        "This deletes every position kept for Ola, the newest one too, so nobody sees where Ola was. It can't be undone.",
+      ),
+    ).toBeVisible();
+    expect(dialog.getByText(/^Backups keep deleted positions for up to 7 days/)).toBeVisible();
+    await user.click(dialog.getByRole("button", { name: "Delete history" }));
+
+    expect(await toasts().findByText("Ola's location history is deleted.")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual([
+      `/api/v1/location/members/${ola.id}/history`,
+    ]);
+  });
+
+  it("isn't there for a Parent, nor asked for", async () => {
+    const calls = locationApi({ routes: { "GET /api/v1/session": asAnna } });
+    renderApp(permissionsTab(piotr), [location]);
+
+    expect(await moduleRow("Location")).toBeDefined();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByText("Location history")).toBeNull();
+    expect(calls.some((call) => call.path.endsWith("/control"))).toBe(false);
+  });
+
+  it("isn't there while Location is off", async () => {
+    const calls = locationApi({ locationOn: false });
+    renderApp(permissionsTab(ola), [location]);
+
+    expect(await moduleRow("Location")).toBeDefined();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(calls.some((call) => call.path.endsWith("/control"))).toBe(false);
   });
 });

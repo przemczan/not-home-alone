@@ -49,6 +49,10 @@ data object AboutRoute
 @Serializable
 data object LicencesRoute
 
+/** About › Data licences. */
+@Serializable
+data object DataLicencesRoute
+
 /** The member's settings, as the shell's Settings entry (design 5.1–5.7). */
 object SettingsScreenEntry : AccountScreenEntry {
     override val key: String = AccountScreenKeys.SETTINGS
@@ -73,6 +77,7 @@ object SettingsScreenEntry : AccountScreenEntry {
         composable<SignInMethodsRoute> { SignInMethodsScreen(navigator = navigator) }
         composable<AboutRoute> { AboutScreen(navigator = navigator) }
         composable<LicencesRoute> { LicencesScreen(navigator = navigator) }
+        composable<DataLicencesRoute> { DataLicencesScreen(navigator = navigator) }
         with(AdminScreens) { graph(navigator) }
     }
 }

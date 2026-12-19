@@ -41,7 +41,7 @@ import {
   updateFromUiOn,
 } from "./update-commands.ts";
 import { SettingsLayout } from "./settings-layout.tsx";
-import { SettingsLoadState } from "./settings-load-state.tsx";
+import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /**
  * Settings › Updates (docs/installation/decisions/0014-updates-screen.md): the release running, the

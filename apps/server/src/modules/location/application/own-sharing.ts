@@ -20,11 +20,14 @@ export interface OwnSharing {
   /** For a Child only. */
   readonly decidesOwnLocation?: boolean;
   readonly noticeShown: boolean;
+  /** How many days of positions the family keeps. */
+  readonly historyDays: number;
 }
 
 export function ownSharingOf(
   member: LocationMember,
   sharing: MemberSharing,
+  historyDays: number,
   now: Date,
 ): OwnSharing {
   const { settings } = sharing;
@@ -38,6 +41,7 @@ export function ownSharingOf(
     checkInRecipients: settings.checkInRecipientIds,
     ...(member.role === "child" ? { decidesOwnLocation: settings.decidesOwnLocation } : {}),
     noticeShown: settings.noticeShownAt !== null,
+    historyDays,
   };
 }
 
@@ -50,15 +54,19 @@ export function memberOf(members: Members, actor: Actor): NamedLocationMember {
 
 /**
  * The ids, once each, after checking every one names a member the caller may share with: known,
- * not removed, with view or edit, and not the caller.
+ * not removed, with view or edit, and not the caller. Ids in `alreadyNamed`, the list as saved, are
+ * kept unchecked: a member set to none stays named, to see the caller again once set back, and
+ * sending the list back as read mustn't be refused for them.
  */
 export function allowedViewerIds(
   members: Members,
   sharer: LocationMember,
   memberIds: readonly string[],
+  alreadyNamed: readonly string[] = [],
 ): readonly string[] {
   const unique = [...new Set(memberIds)];
   const refused = unique.filter((memberId) => {
+    if (alreadyNamed.includes(memberId)) return false;
     const viewer = members.find(memberId);
     return viewer === undefined || !isEligibleViewer(sharer, viewer);
   });

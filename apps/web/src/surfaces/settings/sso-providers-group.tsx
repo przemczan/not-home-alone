@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRemoveSsoProvider, useSsoProviderSettings } from "../../api/sso.ts";
-import { SettingsLoadState } from "./settings-load-state.tsx";
+import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 import { SsoProviderChoices } from "./sso-provider-choices.tsx";
 import { SsoProviderDialog, type ProviderEditing } from "./sso-provider-dialog.tsx";
 import { providerWriteError } from "./sso-provider-errors.ts";
