@@ -18,22 +18,30 @@ integration sessions. Each fact links its ADR.
   60 s); per account, a 15-minute lock after 20 in an hour. The overall API limit (600 a minute)
   is keyed by session once signed in. The calendar's iCal feed has its own
   ([0022](decisions/0022-ical-feed-rate-limit.md)).
-- **SSO providers** ([0002](decisions/0002-sso-providers.md)): Google, GitHub
-  and generic OIDC, any number of each, set up by an admin.
+- **SSO providers** ([0002](decisions/0002-sso-providers.md),
+  [0029](decisions/0029-facebook-and-microsoft-sign-in.md)): Google, GitHub,
+  Facebook, Microsoft and generic OIDC, any number of each, set up by an admin.
   - **Set-up:** in **Settings › Sign-in › Providers**: kind (fixed once
     added), name (the button's words), a generic provider's issuer, client ID,
     write-only client secret sealed with the instance's secret key, and an
-    enabled switch. The dialog shows the redirect URI to register,
+    enabled switch; a Microsoft provider's accounts (personal, personal and
+    work or school, or one organisation by its tenant ID), which set its
+    issuer. The dialog shows the redirect URI to register,
     `<PUBLIC_ORIGIN>/api/v1/sso/<provider id>/callback`, before saving. A
     generic issuer is checked by discovery and must name itself exactly;
     it is `https://`, or a loopback `http://` outside production for a test
-    provider. One provider per issuer. Every change needs a recent sign-in.
+    provider. One provider per issuer, and a Microsoft provider for personal
+    and work or school accounts is the family's only Microsoft provider.
+    Every change needs a recent sign-in.
   - **Enabled:** only enabled providers show on the sign-in, join and confirm
     pages; a disabled one signs no one in, and its links wait. A provider with
-    linked sign-ins can be disabled, not removed, and its issuer can't change.
+    linked sign-ins can be disabled, not removed, and its issuer can't change,
+    nor a Facebook or Microsoft provider's client ID or Microsoft accounts.
   - **Matching:** on (issuer, subject) only, never by email; each sign-in refreshes the link's email and verified
     flag ([0027](decisions/0027-confirmed-email.md)); GitHub's subject
-    is the account's numeric id. With no public sign-up, an identity no member
+    is the account's numeric id, Facebook's and Microsoft's are scoped to
+    the client ID. A Microsoft provider for every tenant takes a token only
+    when its issuer is the template with the token's own `tid` filled in. With no public sign-up, an identity no member
     has linked is refused, saying the same as any other failed SSO sign-in.
   - **The round trip:** authorization code with PKCE S256, state and nonce,
     the ID token's signature checked; a 10-minute, single-use flow in the

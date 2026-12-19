@@ -5,6 +5,7 @@ import { normalizeDisplayName, normalizeUsername, type Member } from "../domain/
 import { hasEnded, type SessionLifetimes } from "../domain/session.ts";
 import {
   isInstancePath,
+  isIssuerOfProvider,
   linkEmailOf,
   SSO_FLOW_LIFETIME_MS,
   withError,
@@ -210,8 +211,7 @@ export class StartSsoFlow {
     const id = randomUUID();
     const codeVerifier = randomToken();
     const state = randomToken();
-    // GitHub has no ID token for a nonce to be in.
-    const nonce = provider.kind === "github" ? null : randomToken();
+    const nonce = protocol.usesIdToken(provider.kind) ? randomToken() : null;
     let url: URL;
     try {
       url = await protocol.authorizationUrl(endpoint, {
@@ -337,7 +337,7 @@ export class CompleteSsoFlow {
       if (error instanceof SsoExchangeFailedError) return fail(flow, "provider-error");
       throw error;
     }
-    if (identity.issuer !== known.issuer || identity.subject === "") {
+    if (!isIssuerOfProvider(known.issuer, identity.issuer) || identity.subject === "") {
       return fail(flow, "provider-error");
     }
     return { flow, provider: known, identity };
@@ -358,7 +358,7 @@ export class CompleteSsoFlow {
       };
       return this.#failed(flow, failure, origin);
     }
-    links.markUsed(flow.familyId, link.id, clock.now(), linkEmailOf(provider.kind, identity));
+    links.markUsed(flow.familyId, link.id, clock.now(), linkEmailOf(identity));
     if (challenges.isRequiredFor(member)) {
       // The code step finishes it, as after a password; it records the sign-in then.
       const started = challenges.start(member, flow.sharedDevice, provider.id);
@@ -436,7 +436,7 @@ export class CompleteSsoFlow {
     // A new token as for a confirmed password, so a token seen before can't use the renewal.
     const { token, tokenHash } = renewalToken(session, tokens);
     sessions.renew(flow.familyId, session.id, tokenHash, now);
-    links.markUsed(flow.familyId, link.id, now, linkEmailOf(provider.kind, identity));
+    links.markUsed(flow.familyId, link.id, now, linkEmailOf(identity));
     this.#recordConfirmation(flow, provider.id, "succeeded", origin);
     const renewed = { ...session, tokenHash, recentSignInAt: now, lastUsedAt: now };
     return { location: back, signedIn: signedInWith(renewed, member, token, lifetimes(), now) };
@@ -579,7 +579,7 @@ function newLink(member: Member, provider: SsoProvider, identity: SsoIdentity, n
     providerId: provider.id,
     issuer: identity.issuer,
     subject: identity.subject,
-    ...linkEmailOf(provider.kind, identity),
+    ...linkEmailOf(identity),
     createdAt: now,
     lastUsedAt: null,
   };

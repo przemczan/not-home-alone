@@ -42,15 +42,27 @@ class ApiSignInMethodsRepositoryTest {
         directory.toFile().deleteRecursively()
     }
 
-    private fun methodsJson(secondStepRequired: Boolean) =
+    private val googleLinkJson =
         """
+        {"kind":"sso","link":{"id":"l-1","providerId":"p-google","providerKind":"google","providerName":"Google",
+          "providerEnabled":false,"email":"anna@example.com","emailVerified":true,
+          "createdAt":"2026-10-01T10:00:00.000Z","lastUsedAt":null}}
+        """.trimIndent()
+
+    /** A linked sign-in with a provider of [kind], as the server answers it. */
+    private fun linkJson(kind: String) =
+        """{"kind":"sso","link":{"id":"l-$kind","providerId":"p-$kind","providerKind":"$kind","providerName":"$kind",""" +
+            """"providerEnabled":true,"email":null,"emailVerified":false,"createdAt":"2026-10-01T10:00:00.000Z","lastUsedAt":null}}"""
+
+    private fun methodsJson(
+        secondStepRequired: Boolean,
+        links: List<String> = listOf(googleLinkJson),
+    ) = """
         {"methods":[
           {"kind":"password"},
           {"kind":"passkey","passkey":{"id":"pk-1","kind":"passkey","name":"Pixel 8",
             "createdAt":"2026-11-01T10:00:00.000Z","lastUsedAt":"2026-12-15T08:00:00.000Z"}},
-          {"kind":"sso","link":{"id":"l-1","providerId":"p-google","providerKind":"google","providerName":"Google",
-            "providerEnabled":false,"email":"anna@example.com","emailVerified":true,
-            "createdAt":"2026-10-01T10:00:00.000Z","lastUsedAt":null}}
+          ${links.joinToString(",")}
          ],
          "secondFactors":[
           {"id":"pk-1","kind":"passkey","name":"Pixel 8","createdAt":"2026-11-01T10:00:00.000Z","lastUsedAt":"2026-12-15T08:00:00.000Z"},
@@ -90,11 +102,21 @@ class ApiSignInMethodsRepositoryTest {
         fixture: SignedInFixture,
         secondStepRequired: Boolean = true,
         passkeys: NativePasskeys = nativePasskeys(),
+        links: List<String> = listOf(googleLinkJson),
     ): ApiSignInMethodsRepository {
         fixture.handler = { request ->
             when ("${request.method.value} ${request.url.encodedPath}") {
                 "GET /api/v1/account/sign-in-methods" -> {
-                    respond(methodsJson(secondStepRequired), headers = fixture.jsonHeaders)
+                    respond(methodsJson(secondStepRequired, links), headers = fixture.jsonHeaders)
+                }
+
+                "GET /api/v1/sso/providers" -> {
+                    respond(
+                        """{"providers":[{"id":"p-facebook","kind":"facebook","name":"Facebook"},""" +
+                            """{"id":"p-microsoft","kind":"microsoft","name":"Microsoft"},""" +
+                            """{"id":"p-later","kind":"some-future-kind","name":"Later"}]}""",
+                        headers = fixture.jsonHeaders,
+                    )
                 }
 
                 "DELETE /api/v1/account/second-factors/totp-1", "DELETE /api/v1/account/password" -> {
@@ -178,6 +200,34 @@ class ApiSignInMethodsRepositoryTest {
                 assertEquals(3, methods.signInMethodCount)
                 assertEquals(2, methods.secondFactorCount)
             }
+        }
+
+    @Test
+    fun readsFacebookMicrosoftAndALinkOfAKindItDoesNotKnowAsAGenericProvider() =
+        runTest {
+            val links = listOf(linkJson("facebook"), linkJson("microsoft"), linkJson("some-future-kind"))
+            val repository = repository(SignedInFixture(backgroundScope, directory), links = links)
+
+            val methods = assertIs<LoadState.Content<SignInMethods>>(repository.methods.first { it !is LoadState.Loading }).data
+            assertEquals(
+                listOf(SsoProviderKind.Facebook, SsoProviderKind.Microsoft, SsoProviderKind.Oidc),
+                methods.linkedSignIns.map { it.providerKind },
+            )
+        }
+
+    @Test
+    fun readsTheProvidersToLinkWithAKindItDoesNotKnowAsAGenericProvider() =
+        runTest {
+            val repository = repository(SignedInFixture(backgroundScope, directory))
+
+            assertEquals(
+                listOf(
+                    SsoProvider("p-facebook", SsoProviderKind.Facebook, "Facebook"),
+                    SsoProvider("p-microsoft", SsoProviderKind.Microsoft, "Microsoft"),
+                    SsoProvider("p-later", SsoProviderKind.Oidc, "Later"),
+                ),
+                assertIs<LoadState.Content<List<SsoProvider>>>(repository.providers.first { it !is LoadState.Loading }).data,
+            )
         }
 
     @Test

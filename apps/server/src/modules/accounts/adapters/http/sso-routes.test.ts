@@ -534,6 +534,319 @@ describe("Settings › Sign-in: SSO providers", () => {
   });
 });
 
+const TENANT = "11111111-1111-4111-8111-111111111111";
+const OTHER_TENANT = "22222222-2222-4222-8222-222222222222";
+const MS_LOGIN = "https://login.microsoftonline.com";
+const PERSONAL_ISSUER = `${MS_LOGIN}/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0`;
+const TEMPLATE_ISSUER = `${MS_LOGIN}/{tenantid}/v2.0`;
+
+function addMicrosoft(
+  admin: SignedInTestMember,
+  microsoftAccounts?: Record<string, unknown>,
+): Promise<SsoProvider> {
+  return addProvider(admin, {
+    kind: "microsoft",
+    name: "Microsoft",
+    issuer: undefined,
+    clientId: "ms-client",
+    ...(microsoftAccounts === undefined ? {} : { microsoftAccounts }),
+  });
+}
+
+describe("Settings › Sign-in: Facebook and Microsoft providers", () => {
+  it("gives Facebook its fixed issuer, without discovery, and no Microsoft accounts", async () => {
+    const facebook = await addProvider(await makeAdmin(), {
+      kind: "facebook",
+      name: "Facebook",
+      issuer: undefined,
+      clientId: "fb-app",
+    });
+
+    expect(facebook).toMatchObject({
+      kind: "facebook",
+      issuer: "https://www.facebook.com",
+      clientId: "fb-app",
+      microsoftAccounts: null,
+    });
+    expect(fake.discovered).toEqual([]);
+  });
+
+  it("gives a Microsoft provider the issuer of each choice of accounts, without discovery", async () => {
+    const admin = await makeAdmin();
+    // Each is removed before the next, as a family's Microsoft providers may not overlap.
+    const addAndRemove = async (microsoftAccounts?: Record<string, unknown>) => {
+      const added = await addMicrosoft(admin, microsoftAccounts);
+      const removed = await send(
+        "DELETE",
+        `/api/v1/settings/sso-providers/${added.id}`,
+        undefined,
+        {
+          cookie: admin.cookie,
+        },
+      );
+      expect(removed.statusCode).toBe(204);
+      return added;
+    };
+
+    const byDefault = await addAndRemove();
+    const everyone = await addAndRemove({ choice: "personal-and-work-or-school", tenantId: null });
+    const organisation = await addAndRemove({
+      choice: "one-organisation",
+      tenantId: TENANT.toUpperCase(),
+    });
+    const personal = await addAndRemove({ choice: "personal", tenantId: null });
+
+    expect(byDefault).toMatchObject({
+      issuer: PERSONAL_ISSUER,
+      microsoftAccounts: { choice: "personal", tenantId: null },
+    });
+    expect(personal).toMatchObject({
+      issuer: PERSONAL_ISSUER,
+      microsoftAccounts: { choice: "personal", tenantId: null },
+    });
+    expect(everyone).toMatchObject({
+      issuer: TEMPLATE_ISSUER,
+      microsoftAccounts: { choice: "personal-and-work-or-school", tenantId: null },
+    });
+    expect(organisation).toMatchObject({
+      issuer: `${MS_LOGIN}/${TENANT}/v2.0`,
+      microsoftAccounts: { choice: "one-organisation", tenantId: TENANT },
+    });
+    expect(fake.discovered).toEqual([]);
+  });
+
+  it("keeps a family's Microsoft providers from vouching for the same accounts", async () => {
+    const admin = await makeAdmin();
+    const personal = await addMicrosoft(admin);
+    const organisation = await addMicrosoft(admin, {
+      choice: "one-organisation",
+      tenantId: TENANT,
+    });
+    const { newProviderId } = (
+      await send("GET", "/api/v1/settings/sso-providers", undefined, { cookie: admin.cookie })
+    ).json<SsoProvidersSettings>();
+
+    const everyone = await send(
+      "POST",
+      "/api/v1/settings/sso-providers",
+      {
+        id: newProviderId,
+        kind: "microsoft",
+        name: "Everyone",
+        clientId: "ms-client",
+        clientSecret: CLIENT_SECRET,
+        enabled: true,
+        microsoftAccounts: { choice: "personal-and-work-or-school", tenantId: null },
+      },
+      { cookie: admin.cookie },
+    );
+    const organisationToEveryone = await changeProvider(admin, organisation, {
+      microsoftAccounts: { choice: "personal-and-work-or-school", tenantId: null },
+    });
+    const organisationToPersonal = await changeProvider(admin, organisation, {
+      microsoftAccounts: { choice: "personal", tenantId: null },
+    });
+    const organisationToAnother = await changeProvider(admin, organisation, {
+      microsoftAccounts: { choice: "one-organisation", tenantId: OTHER_TENANT },
+    });
+
+    expectProblem(everyone, 422, problemTypes.validationFailed);
+    expectProblem(organisationToEveryone, 422, problemTypes.validationFailed);
+    expectProblem(organisationToPersonal, 422, problemTypes.validationFailed);
+    expect(organisationToAnother.statusCode, organisationToAnother.body).toBe(200);
+    expect(personal.issuer).toBe(PERSONAL_ISSUER);
+  });
+
+  it("needs a tenant ID for one organisation only", async () => {
+    const admin = await makeAdmin();
+    const { newProviderId } = (
+      await send("GET", "/api/v1/settings/sso-providers", undefined, { cookie: admin.cookie })
+    ).json<SsoProvidersSettings>();
+    const add = (microsoftAccounts: Record<string, unknown>) =>
+      send(
+        "POST",
+        "/api/v1/settings/sso-providers",
+        {
+          id: newProviderId,
+          kind: "microsoft",
+          name: "Microsoft",
+          clientId: "ms-client",
+          clientSecret: CLIENT_SECRET,
+          enabled: true,
+          microsoftAccounts,
+        },
+        { cookie: admin.cookie },
+      );
+
+    expectProblem(
+      await add({ choice: "one-organisation", tenantId: null }),
+      400,
+      problemTypes.validationFailed,
+    );
+    expectProblem(
+      await add({ choice: "personal", tenantId: TENANT }),
+      400,
+      problemTypes.validationFailed,
+    );
+    expectProblem(
+      await add({ choice: "one-organisation", tenantId: "contoso.onmicrosoft.com" }),
+      400,
+      problemTypes.validationFailed,
+    );
+    expect(sqlCount("SELECT count(*) AS n FROM sso_providers")).toBe(0);
+  });
+
+  it("changes a Microsoft provider's accounts while no one is linked, and locks them once someone is", async () => {
+    const admin = await makeAdmin();
+    const provider = await addMicrosoft(admin);
+
+    const changed = await changeProvider(admin, provider, {
+      microsoftAccounts: { choice: "one-organisation", tenantId: TENANT },
+    });
+    expect(changed.statusCode, changed.body).toBe(200);
+    expect(changed.json()).toMatchObject({
+      issuer: `${MS_LOGIN}/${TENANT}/v2.0`,
+      microsoftAccounts: { choice: "one-organisation", tenantId: TENANT },
+    });
+    expect(lastAuditEntry(family, "sso-provider.changed").details).toMatchObject({
+      fields: ["issuer"],
+    });
+    expect(fake.discovered).toEqual([]);
+
+    await linkedChild(changed.json<SsoProvider>(), { subject: "kid-1" });
+    const locked = await changeProvider(admin, changed.json<SsoProvider>(), {
+      microsoftAccounts: { choice: "personal-and-work-or-school", tenantId: null },
+    });
+    const same = await changeProvider(admin, changed.json<SsoProvider>(), {
+      microsoftAccounts: { choice: "one-organisation", tenantId: TENANT },
+    });
+
+    expectProblem(locked, 409, problemTypes.ssoIssuerLocked);
+    expect(same.statusCode, same.body).toBe(200);
+  });
+
+  it("refuses Microsoft accounts for another kind, and a new issuer for Facebook or Microsoft", async () => {
+    const admin = await makeAdmin();
+    const oidc = await addProvider(admin);
+    const microsoft = await addMicrosoft(admin);
+    const facebook = await addProvider(admin, { kind: "facebook", issuer: undefined });
+
+    const accountsOfOidc = await changeProvider(admin, oidc, {
+      microsoftAccounts: { choice: "personal", tenantId: null },
+    });
+    const microsoftIssuer = await changeProvider(admin, microsoft, {
+      issuer: "https://id.example.net",
+    });
+    const facebookIssuer = await changeProvider(admin, facebook, {
+      issuer: "https://id.example.net",
+    });
+
+    expectProblem(accountsOfOidc, 422, problemTypes.validationFailed);
+    expectProblem(microsoftIssuer, 422, problemTypes.validationFailed);
+    expectProblem(facebookIssuer, 422, problemTypes.validationFailed);
+  });
+
+  it("locks a Facebook or Microsoft provider's client ID while sign-ins are linked, never another kind's", async () => {
+    const admin = await makeAdmin();
+    const facebook = await addProvider(admin, {
+      kind: "facebook",
+      issuer: undefined,
+      clientId: "fb-app",
+    });
+    const microsoft = await addMicrosoft(admin);
+    const unlinked = await addMicrosoft(admin, { choice: "one-organisation", tenantId: TENANT });
+    const google = await addProvider(admin, { kind: "google", issuer: undefined });
+    const github = await addProvider(admin, { kind: "github", issuer: undefined });
+    const oidc = await addProvider(admin);
+    for (const provider of [facebook, microsoft, google, github, oidc]) {
+      await linkedChild(provider, { subject: `kid-of-${provider.id}` });
+    }
+
+    for (const provider of [facebook, microsoft]) {
+      const response = await changeProvider(admin, provider, { clientId: "another-client" });
+      expectProblem(response, 409, problemTypes.ssoClientIdLocked);
+      const disabled = await changeProvider(admin, provider, { enabled: false });
+      expect(disabled.statusCode, disabled.body).toBe(200);
+    }
+    for (const provider of [unlinked, google, github, oidc]) {
+      const response = await changeProvider(admin, provider, { clientId: "another-client" });
+      expect(response.statusCode, response.body).toBe(200);
+      expect(response.json()).toMatchObject({ clientId: "another-client" });
+    }
+  });
+
+  it("sends a nonce to Microsoft, which has an ID token, and none to Facebook", async () => {
+    const admin = await makeAdmin();
+    const facebook = await addProvider(admin, { kind: "facebook", issuer: undefined });
+    const microsoft = await addMicrosoft(admin);
+
+    expect(new URL((await startSignIn(facebook.id)).url).searchParams.get("nonce")).toBeNull();
+    expect(new URL((await startSignIn(microsoft.id)).url).searchParams.get("nonce")).not.toBeNull();
+  });
+
+  it("signs in through a provider open to every tenant on the tenant's own issuer", async () => {
+    const admin = await makeAdmin();
+    const provider = await addMicrosoft(admin, {
+      choice: "personal-and-work-or-school",
+      tenantId: null,
+    });
+    const tenantIssuer = `${MS_LOGIN}/${TENANT}/v2.0`;
+    const child = await linkedChild(provider, {
+      subject: "kid-ms",
+      issuer: tenantIssuer,
+      email: "kid@school.example",
+    });
+
+    expect(
+      family.database.sqlite.prepare<[], { issuer: string }>("SELECT issuer FROM sso_links").get()
+        ?.issuer,
+    ).toBe(tenantIssuer);
+    const signedIn = await signInWith(provider.id, { subject: "kid-ms", issuer: tenantIssuer });
+    expectRedirect(signedIn, "/");
+    expect(lastAuditEntry(family, "sign-in.succeeded")).toMatchObject({
+      targetMemberId: child.member.id,
+    });
+
+    // The same subject at another tenant is another identity.
+    const otherTenant = await signInWith(provider.id, {
+      subject: "kid-ms",
+      issuer: `${MS_LOGIN}/${OTHER_TENANT}/v2.0`,
+    });
+    expectRedirect(otherTenant, SIGN_IN_FAILED);
+    // An issuer that isn't a tenant's of Microsoft's is the provider's error.
+    const foreign = await signInWith(provider.id, {
+      subject: "kid-ms",
+      issuer: "https://login.example.org/11111111-1111-4111-8111-111111111111/v2.0",
+    });
+    expectRedirect(foreign, SIGN_IN_FAILED);
+    expect(failureReasons().slice(-2)).toEqual(["unknown-identity", "provider-error"]);
+  });
+
+  it("refuses a tenant's issuer at a provider of one organisation or personal accounts", async () => {
+    const admin = await makeAdmin();
+    const personal = await addMicrosoft(admin);
+    const child = await family.makeSignedInMember({ role: "child" });
+    const start = await started(
+      await send(
+        "POST",
+        "/api/v1/account/sso-links/start",
+        { providerId: personal.id },
+        {
+          cookie: child.cookie,
+        },
+      ),
+    );
+
+    const response = await roundTrip(personal.id, start, {
+      subject: "kid-ms",
+      issuer: `${MS_LOGIN}/${TENANT}/v2.0`,
+    });
+
+    expect(response.statusCode).toBe(303);
+    expect(ownLinks(await ownMethods(child))).toEqual([]);
+  });
+});
+
 describe("GET /api/v1/sso/providers", () => {
   it("answers anyone the enabled providers only", async () => {
     const admin = await makeAdmin();
@@ -890,14 +1203,17 @@ describe("linking an SSO sign-in", () => {
     });
   });
 
-  it("marks the link's email verified only when the provider says so, and Google's always", async () => {
+  it("marks the link's email verified only when the provider says so, Google's too", async () => {
     const admin = await makeAdmin();
     const oidc = await addProvider(admin);
     const google = await addProvider(admin, { kind: "google", issuer: undefined });
     const child = await family.makeSignedInMember({ role: "child" });
+    const other = await family.makeSignedInMember({ role: "child" });
 
     await link(child, oidc.id, { subject: "kid-1", email: "Kid@Example.org", emailVerified: true });
-    await link(child, google.id, { subject: "kid-g", email: "kid@gmail.com" });
+    await link(child, google.id, { subject: "kid-g", email: "kid@gmail.com", emailVerified: true });
+    // Google's email counts only as its claim says, as any provider's does.
+    await link(other, google.id, { subject: "other-g", email: "other@example.org" });
 
     expect(
       ownLinks(await ownMethods(child)).map((each) => [
@@ -911,6 +1227,10 @@ describe("linking an SSO sign-in", () => {
         [google.id, "kid@gmail.com", true],
       ]),
     );
+    expect(ownLinks(await ownMethods(other))[0]).toMatchObject({
+      email: "other@example.org",
+      emailVerified: false,
+    });
   });
 
   it("refuses an identity linked to anyone already", async () => {

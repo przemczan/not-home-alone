@@ -32,7 +32,12 @@ types unions as `JsonElement` and doesn't compile; ogen wasn't run
   {}` where `properties` exist, drop defaults on number enums, turn
   integer enums into plain integers, and mark an integer whose range goes
   past 32 bits (Zod's safe-integer bound, sizes in bytes) as `int64`, so it
-  is a `Long`: as an `Int` a size over 2 GB fails to decode. It may also
+  is a `Long`: as an `Int` a size over 2 GB fails to decode. It also turns
+  the SSO provider kind enums into plain strings, so a kind a later server
+  adds reads as a generic provider instead of failing the answer
+  ([accounts 0029](../../accounts-and-access/decisions/0029-facebook-and-microsoft-sign-in.md)),
+  and drops an object schema's object `default`, which the generator would
+  write into Kotlin as raw JSON. It may also
   hoist unions into `components` for readable names. The generated code is never edited.
 - **Committed:** the generated models and API (not its Gradle files) live in
   the `api-client` KMP module and are committed. Building the app needs no

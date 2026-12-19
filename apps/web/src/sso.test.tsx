@@ -215,6 +215,7 @@ const googleProvider: SsoProvider = {
   clientSecretSet: true,
   enabled: true,
   linkCount: 2,
+  microsoftAccounts: null,
   redirectUri: `https://home.example/api/v1/sso/${google.id}/callback`,
   createdAt: "2026-12-01T08:00:00.000Z",
   updatedAt: "2026-12-01T08:00:00.000Z",
@@ -228,10 +229,26 @@ const authentik: SsoProvider = {
   clientSecretSet: true,
   enabled: false,
   linkCount: 0,
+  microsoftAccounts: null,
   redirectUri: "https://home.example/api/v1/sso/9c4f6d5e-7a8b-4c9d-8e0f-2a3b4c5d6e7f/callback",
   createdAt: "2026-12-02T08:00:00.000Z",
   updatedAt: "2026-12-02T08:00:00.000Z",
 };
+const microsoftProvider: SsoProvider = {
+  id: "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e",
+  kind: "microsoft",
+  name: "Microsoft",
+  issuer: "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+  clientId: "6731de76-14a6-49ae-97bc-6eba6914391e",
+  clientSecretSet: true,
+  enabled: true,
+  linkCount: 0,
+  microsoftAccounts: { choice: "personal", tenantId: null },
+  redirectUri: "https://home.example/api/v1/sso/5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e/callback",
+  createdAt: "2026-12-03T08:00:00.000Z",
+  updatedAt: "2026-12-03T08:00:00.000Z",
+};
+const tenantId = "72f988bf-86f1-41af-91ab-2d7cd011db47";
 const newProviderId = "0d5a7e6f-8b9c-4d0e-9f1a-3b4c5d6e7f80";
 const providerSettings: SsoProvidersSettings = {
   providers: [googleProvider, authentik],
@@ -240,7 +257,7 @@ const providerSettings: SsoProvidersSettings = {
 };
 
 describe("Settings › Sign-in › Sign-in providers", () => {
-  it("offers the three kinds while there is none, each a link that opens its dialog", async () => {
+  it("offers the kinds while there is none, each a link that opens its dialog", async () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs(),
       [`GET ${providersUrl}`]: () => ({ ...providerSettings, providers: [] }),
@@ -258,6 +275,14 @@ describe("Settings › Sign-in › Sign-in providers", () => {
     expect(within(choices).getByRole("link", { name: "Set up GitHub" })).toHaveAttribute(
       "href",
       "/settings/sign-in?add=github",
+    );
+    expect(within(choices).getByRole("link", { name: "Set up Facebook" })).toHaveAttribute(
+      "href",
+      "/settings/sign-in?add=facebook",
+    );
+    expect(within(choices).getByRole("link", { name: "Set up Microsoft" })).toHaveAttribute(
+      "href",
+      "/settings/sign-in?add=microsoft",
     );
     const oidc = within(choices).getByRole("link", { name: "Set up OpenID Connect" });
     expect(oidc).toHaveAttribute("href", "/settings/sign-in?add=oidc");
@@ -326,7 +351,7 @@ describe("Settings › Sign-in › Sign-in providers", () => {
       "GET /api/v1/session": () => signedInAs(),
       [`GET ${providersUrl}`]: () => providerSettings,
     });
-    renderApp("/settings/sign-in?add=facebook");
+    renderApp("/settings/sign-in?add=apple");
 
     expect(await screen.findByRole("list", { name: "Sign-in providers" })).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -415,6 +440,195 @@ describe("Settings › Sign-in › Sign-in providers", () => {
       clientSecret: "s3cret",
       enabled: true,
     });
+  });
+
+  it("adds a Facebook provider with its App ID and App secret", async () => {
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => providerSettings,
+      [`POST ${providersUrl}`]: () =>
+        Response.json(
+          { ...googleProvider, kind: "facebook", name: "Facebook", linkCount: 0 },
+          { status: 201 },
+        ),
+    });
+    const { user } = renderApp("/settings/sign-in?add=facebook");
+
+    const dialog = await screen.findByRole("dialog", { name: "Add a sign-in provider" });
+    expect(within(dialog).getByRole("radio", { name: "Facebook" })).toBeChecked();
+    expect(within(dialog).getByRole("group", { name: "Set it up at Facebook" })).toBeVisible();
+    expect(within(dialog).getByText(/Valid OAuth Redirect URI/)).toBeVisible();
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("Facebook");
+    expect(
+      within(dialog).queryByRole("radiogroup", { name: "Accounts that can sign in" }),
+    ).toBeNull();
+    const clientId = within(dialog).getByLabelText("Client ID");
+    expect(clientId).toHaveAccessibleDescription("The app's App ID.");
+    await user.type(clientId, "1234567890123456");
+    await user.type(within(dialog).getByLabelText("Client secret"), "app-s3cret");
+    await user.click(within(dialog).getByRole("button", { name: "Add provider" }));
+
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Facebook added.")).toBeVisible();
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      id: newProviderId,
+      kind: "facebook",
+      name: "Facebook",
+      clientId: "1234567890123456",
+      clientSecret: "app-s3cret",
+      enabled: true,
+    });
+  });
+
+  it("adds a Microsoft provider for one organisation, asking for its tenant ID", async () => {
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => providerSettings,
+      [`POST ${providersUrl}`]: () => Response.json(microsoftProvider, { status: 201 }),
+    });
+    const { user } = renderApp("/settings/sign-in");
+
+    await user.click(await screen.findByRole("button", { name: "Add provider" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a sign-in provider" });
+    await user.click(within(dialog).getByRole("radio", { name: "Microsoft" }));
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("Microsoft");
+    const accounts = within(dialog).getByRole("radiogroup", { name: "Accounts that can sign in" });
+    expect(within(accounts).getByRole("radio", { name: "Personal accounts" })).toBeChecked();
+    expect(within(dialog).getByText(/“Personal Microsoft accounts only”/)).toBeVisible();
+    expect(within(dialog).queryByLabelText("Directory (tenant) ID")).toBeNull();
+    expect(within(dialog).queryByText(/xms_edov/)).toBeNull();
+
+    await user.click(within(accounts).getByRole("radio", { name: "One organisation" }));
+    expect(
+      within(dialog).getByText(/“Accounts in this organizational directory only”/),
+    ).toBeVisible();
+    expect(within(dialog).getByText(/optional claim xms_edov/)).toBeVisible();
+    // Pasted, as an admin copies them from the Entra admin center: typing a GUID key by key is slow.
+    await user.click(within(dialog).getByLabelText("Client ID"));
+    await user.paste("6731de76-14a6-49ae-97bc-6eba6914391e");
+    await user.type(within(dialog).getByLabelText("Client secret"), "s3cret");
+    const tenant = within(dialog).getByLabelText("Directory (tenant) ID");
+    await user.type(tenant, "contoso");
+    await user.click(within(dialog).getByRole("button", { name: "Add provider" }));
+    expect(tenant).toHaveAccessibleDescription(
+      "Enter the Directory (tenant) ID in the form 00000000-0000-0000-0000-000000000000.",
+    );
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+
+    await user.clear(tenant);
+    await user.paste(` ${tenantId.toUpperCase()} `);
+    await user.click(within(dialog).getByRole("button", { name: "Add provider" }));
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Microsoft added.")).toBeVisible();
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      id: newProviderId,
+      kind: "microsoft",
+      name: "Microsoft",
+      microsoftAccounts: { choice: "one-organisation", tenantId },
+      clientId: "6731de76-14a6-49ae-97bc-6eba6914391e",
+      clientSecret: "s3cret",
+      enabled: true,
+    });
+  });
+
+  it("sends a Microsoft provider's choice of accounts only when it changed", async () => {
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => ({ ...providerSettings, providers: [microsoftProvider] }),
+      [`PUT ${providersUrl}/${microsoftProvider.id}`]: () => microsoftProvider,
+    });
+    const { user } = renderApp("/settings/sign-in");
+
+    await user.click(await screen.findByRole("button", { name: "Edit Microsoft" }));
+    let dialog = await screen.findByRole("dialog", { name: "Edit Microsoft" });
+    expect(within(dialog).getByRole("radio", { name: "Personal accounts" })).toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Microsoft saved.")).toBeVisible();
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
+      name: "Microsoft",
+      clientId: microsoftProvider.clientId,
+      enabled: true,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Edit Microsoft" }));
+    dialog = await screen.findByRole("dialog", { name: "Edit Microsoft" });
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Personal and work or school accounts" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await vi.waitFor(() => {
+      expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2);
+    });
+    expect(calls.filter((call) => call.method === "PUT").at(-1)?.body).toEqual({
+      name: "Microsoft",
+      clientId: microsoftProvider.clientId,
+      enabled: true,
+      microsoftAccounts: { choice: "personal-and-work-or-school", tenantId: null },
+    });
+  });
+
+  it("locks a Microsoft provider's accounts and client ID while sign-ins are linked", async () => {
+    const linked: SsoProvider = {
+      ...microsoftProvider,
+      linkCount: 3,
+      microsoftAccounts: { choice: "one-organisation", tenantId },
+    };
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => ({ ...providerSettings, providers: [linked] }),
+    });
+    const { user } = renderApp("/settings/sign-in");
+
+    await user.click(await screen.findByRole("button", { name: "Edit Microsoft" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Microsoft" });
+    const accounts = within(dialog).getByRole("radiogroup", { name: "Accounts that can sign in" });
+    expect(accounts).toHaveAccessibleDescription(
+      "Sign-ins are linked to it, so which accounts can sign in can't change.",
+    );
+    expect(within(accounts).getByRole("radio", { name: "One organisation" })).toBeChecked();
+    for (const radio of within(accounts).getAllByRole("radio")) expect(radio).toBeDisabled();
+    const tenant = within(dialog).getByLabelText("Directory (tenant) ID");
+    expect(tenant).toHaveValue(tenantId);
+    expect(tenant).toBeDisabled();
+    const clientId = within(dialog).getByLabelText("Client ID");
+    expect(clientId).toBeDisabled();
+    expect(clientId).toHaveAccessibleDescription(
+      "Sign-ins are linked to it, so its client ID can't change.",
+    );
+  });
+
+  it("says on the client ID field when the server kept a Facebook client ID", async () => {
+    const facebook: SsoProvider = {
+      ...microsoftProvider,
+      kind: "facebook",
+      name: "Facebook",
+      issuer: "https://www.facebook.com",
+      clientId: "1234567890123456",
+      microsoftAccounts: null,
+    };
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => ({ ...providerSettings, providers: [facebook] }),
+      // A sign-in was linked to it since the page loaded.
+      [`PUT ${providersUrl}/${facebook.id}`]: () => problem(problemTypes.ssoClientIdLocked, 409),
+    });
+    const { user } = renderApp("/settings/sign-in");
+
+    await user.click(await screen.findByRole("button", { name: "Edit Facebook" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Facebook" });
+    const clientId = within(dialog).getByLabelText("Client ID");
+    expect(clientId).toBeEnabled();
+    await user.clear(clientId);
+    await user.type(clientId, "6543210987654321");
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await vi.waitFor(() => {
+      expect(clientId).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(clientId).toHaveAccessibleDescription(
+      "Sign-ins are linked to it, so its client ID can't change.",
+    );
+    expect(within(dialog).queryByRole("alert")).toBeNull();
   });
 
   it("keeps the stored secret when the field is left empty, and turns a provider off", async () => {
@@ -719,7 +933,9 @@ describe("a member's linked sign-ins", () => {
 
     const section = await screen.findByRole("region", { name: "Linked sign-ins" });
     expect(await within(section).findByText("No sign-in providers yet")).toBeVisible();
-    expect(within(section).getByText(/^Set up Google, GitHub or your own/)).toBeVisible();
+    expect(
+      within(section).getByText(/^Set up Google, GitHub, Facebook, Microsoft or your own/),
+    ).toBeVisible();
     await user.click(within(section).getByRole("link", { name: "Set up a provider" }));
 
     expect(router.state.location.pathname).toBe("/settings/sign-in");

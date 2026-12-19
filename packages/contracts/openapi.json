@@ -3951,8 +3951,8 @@
                                   },
                                   "providerKind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "oidc"],
-                                    "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                                    "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                                   },
                                   "providerName": {
                                     "type": "string",
@@ -6185,8 +6185,8 @@
                           },
                           "kind": {
                             "type": "string",
-                            "enum": ["google", "github", "oidc"],
-                            "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                            "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                            "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                           },
                           "name": { "type": "string", "description": "The provider's name." }
                         },
@@ -6877,8 +6877,8 @@
                           },
                           "providerKind": {
                             "type": "string",
-                            "enum": ["google", "github", "oidc"],
-                            "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                            "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                            "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                           },
                           "providerName": {
                             "type": "string",
@@ -7082,8 +7082,8 @@
                           },
                           "kind": {
                             "type": "string",
-                            "enum": ["google", "github", "oidc"],
-                            "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                            "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                            "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                           },
                           "name": { "type": "string", "description": "The provider's name." },
                           "issuer": { "type": "string", "description": "The provider's issuer." },
@@ -7100,7 +7100,41 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991,
-                            "description": "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change."
+                            "description": "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change, nor a Facebook or Microsoft provider's client ID."
+                          },
+                          "microsoftAccounts": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "choice": {
+                                    "type": "string",
+                                    "enum": [
+                                      "personal",
+                                      "personal-and-work-or-school",
+                                      "one-organisation"
+                                    ],
+                                    "description": "`personal`: personal Microsoft accounts only. `personal-and-work-or-school`: personal accounts and any organisation's work or school accounts. `one-organisation`: the work or school accounts of the organisation `tenantId` names."
+                                  },
+                                  "tenantId": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                                        "description": "The organisation's Directory (tenant) ID in Microsoft Entra, a GUID."
+                                      },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "The organisation's Directory (tenant) ID for `one-organisation`; null otherwise."
+                                  }
+                                },
+                                "required": ["choice", "tenantId"],
+                                "additionalProperties": false,
+                                "description": "Which Microsoft accounts may sign in. It sets the provider's issuer, so it can't change while sign-ins are linked."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Which Microsoft accounts may sign in, for a Microsoft provider; null for others."
                           },
                           "redirectUri": {
                             "type": "string",
@@ -7129,6 +7163,7 @@
                           "clientSecretSet",
                           "enabled",
                           "linkCount",
+                          "microsoftAccounts",
                           "redirectUri",
                           "createdAt",
                           "updatedAt"
@@ -7293,6 +7328,109 @@
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                         "description": "The `newProviderId` the settings answered."
                       },
+                      "kind": { "type": "string", "const": "facebook", "description": "Facebook." },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "description": "The provider's name, as the sign-in page's button shows it, 1–60 characters."
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "description": "The client ID the provider issued for this instance."
+                      },
+                      "enabled": {
+                        "type": "boolean",
+                        "description": "Whether members may sign in with it."
+                      },
+                      "clientSecret": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "description": "The client secret the provider issued; write-only, stored sealed, never answered."
+                      }
+                    },
+                    "required": ["id", "kind", "name", "clientId", "enabled", "clientSecret"],
+                    "additionalProperties": false,
+                    "description": "A Facebook provider, its client ID the app ID and its secret the app secret; its issuer is Facebook's."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "The `newProviderId` the settings answered."
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "microsoft",
+                        "description": "Microsoft."
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "description": "The provider's name, as the sign-in page's button shows it, 1–60 characters."
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "description": "The client ID the provider issued for this instance."
+                      },
+                      "enabled": {
+                        "type": "boolean",
+                        "description": "Whether members may sign in with it."
+                      },
+                      "microsoftAccounts": {
+                        "default": { "choice": "personal", "tenantId": null },
+                        "description": "Which Microsoft accounts may sign in; personal accounts only when left out.",
+                        "type": "object",
+                        "properties": {
+                          "choice": {
+                            "type": "string",
+                            "enum": ["personal", "personal-and-work-or-school", "one-organisation"],
+                            "description": "`personal`: personal Microsoft accounts only. `personal-and-work-or-school`: personal accounts and any organisation's work or school accounts. `one-organisation`: the work or school accounts of the organisation `tenantId` names."
+                          },
+                          "tenantId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                                "description": "The organisation's Directory (tenant) ID in Microsoft Entra, a GUID."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The organisation's Directory (tenant) ID for `one-organisation`; null otherwise."
+                          }
+                        },
+                        "required": ["choice", "tenantId"],
+                        "additionalProperties": false
+                      },
+                      "clientSecret": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "description": "The client secret the provider issued; write-only, stored sealed, never answered."
+                      }
+                    },
+                    "required": ["id", "kind", "name", "clientId", "enabled", "clientSecret"],
+                    "additionalProperties": false,
+                    "description": "A Microsoft provider, its client ID the app registration's Application (client) ID; its issuer follows `microsoftAccounts`."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "The `newProviderId` the settings answered."
+                      },
                       "kind": {
                         "type": "string",
                         "const": "oidc",
@@ -7361,8 +7499,8 @@
                     },
                     "kind": {
                       "type": "string",
-                      "enum": ["google", "github", "oidc"],
-                      "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                      "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                      "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                     },
                     "name": { "type": "string", "description": "The provider's name." },
                     "issuer": { "type": "string", "description": "The provider's issuer." },
@@ -7379,7 +7517,41 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991,
-                      "description": "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change."
+                      "description": "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change, nor a Facebook or Microsoft provider's client ID."
+                    },
+                    "microsoftAccounts": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "choice": {
+                              "type": "string",
+                              "enum": [
+                                "personal",
+                                "personal-and-work-or-school",
+                                "one-organisation"
+                              ],
+                              "description": "`personal`: personal Microsoft accounts only. `personal-and-work-or-school`: personal accounts and any organisation's work or school accounts. `one-organisation`: the work or school accounts of the organisation `tenantId` names."
+                            },
+                            "tenantId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                                  "description": "The organisation's Directory (tenant) ID in Microsoft Entra, a GUID."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "The organisation's Directory (tenant) ID for `one-organisation`; null otherwise."
+                            }
+                          },
+                          "required": ["choice", "tenantId"],
+                          "additionalProperties": false,
+                          "description": "Which Microsoft accounts may sign in. It sets the provider's issuer, so it can't change while sign-ins are linked."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Which Microsoft accounts may sign in, for a Microsoft provider; null for others."
                     },
                     "redirectUri": {
                       "type": "string",
@@ -7408,6 +7580,7 @@
                     "clientSecretSet",
                     "enabled",
                     "linkCount",
+                    "microsoftAccounts",
                     "redirectUri",
                     "createdAt",
                     "updatedAt"
@@ -7462,7 +7635,7 @@
     "/api/v1/settings/sso-providers/{providerId}": {
       "put": {
         "operationId": "changeSsoProvider",
-        "description": "Changes an SSO provider. Disabling is always allowed; a new issuer while sign-ins are linked is `sso-issuer-locked`.",
+        "description": "Changes an SSO provider. Disabling is always allowed. While sign-ins are linked, a new issuer (or a Microsoft provider's new choice of accounts) is `sso-issuer-locked`, and a Facebook or Microsoft provider's new client ID is `sso-client-id-locked`, as their subjects are scoped to the client ID.",
         "x-access": "admin",
         "x-recent-sign-in": true,
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -7505,10 +7678,34 @@
                     "description": "Whether members may sign in with it."
                   },
                   "issuer": {
-                    "description": "A generic OIDC provider's new issuer, checked by discovery; left out, it stays. Google's and GitHub's never change.",
+                    "description": "A generic OIDC provider's new issuer, checked by discovery; left out, it stays. The other kinds' issuers never change this way.",
                     "type": "string",
                     "maxLength": 512,
                     "format": "uri"
+                  },
+                  "microsoftAccounts": {
+                    "description": "A Microsoft provider's new choice of accounts, which changes its issuer; left out, it stays. Only for a Microsoft provider.",
+                    "type": "object",
+                    "properties": {
+                      "choice": {
+                        "type": "string",
+                        "enum": ["personal", "personal-and-work-or-school", "one-organisation"],
+                        "description": "`personal`: personal Microsoft accounts only. `personal-and-work-or-school`: personal accounts and any organisation's work or school accounts. `one-organisation`: the work or school accounts of the organisation `tenantId` names."
+                      },
+                      "tenantId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                            "description": "The organisation's Directory (tenant) ID in Microsoft Entra, a GUID."
+                          },
+                          { "type": "null" }
+                        ],
+                        "description": "The organisation's Directory (tenant) ID for `one-organisation`; null otherwise."
+                      }
+                    },
+                    "required": ["choice", "tenantId"],
+                    "additionalProperties": false
                   },
                   "clientSecret": {
                     "description": "A new client secret; left out, the stored one stays.",
@@ -7540,8 +7737,8 @@
                     },
                     "kind": {
                       "type": "string",
-                      "enum": ["google", "github", "oidc"],
-                      "description": "The kind of provider: Google, GitHub, or any generic OpenID Connect provider."
+                      "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                      "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                     },
                     "name": { "type": "string", "description": "The provider's name." },
                     "issuer": { "type": "string", "description": "The provider's issuer." },
@@ -7558,7 +7755,41 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991,
-                      "description": "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change."
+                      "description": "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change, nor a Facebook or Microsoft provider's client ID."
+                    },
+                    "microsoftAccounts": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "choice": {
+                              "type": "string",
+                              "enum": [
+                                "personal",
+                                "personal-and-work-or-school",
+                                "one-organisation"
+                              ],
+                              "description": "`personal`: personal Microsoft accounts only. `personal-and-work-or-school`: personal accounts and any organisation's work or school accounts. `one-organisation`: the work or school accounts of the organisation `tenantId` names."
+                            },
+                            "tenantId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                                  "description": "The organisation's Directory (tenant) ID in Microsoft Entra, a GUID."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "The organisation's Directory (tenant) ID for `one-organisation`; null otherwise."
+                            }
+                          },
+                          "required": ["choice", "tenantId"],
+                          "additionalProperties": false,
+                          "description": "Which Microsoft accounts may sign in. It sets the provider's issuer, so it can't change while sign-ins are linked."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Which Microsoft accounts may sign in, for a Microsoft provider; null for others."
                     },
                     "redirectUri": {
                       "type": "string",
@@ -7587,6 +7818,7 @@
                     "clientSecretSet",
                     "enabled",
                     "linkCount",
+                    "microsoftAccounts",
                     "redirectUri",
                     "createdAt",
                     "updatedAt"
@@ -18823,7 +19055,7 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "oidc"],
+                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
                                     "description": "The kind of provider."
                                   },
                                   "name": {
@@ -18908,7 +19140,7 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "oidc"],
+                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
                                     "description": "The kind of provider."
                                   },
                                   "name": {
@@ -19008,7 +19240,7 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "oidc"],
+                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
                                     "description": "The kind of provider."
                                   },
                                   "name": {
@@ -23146,7 +23378,7 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "oidc"],
+                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
                                     "description": "The kind of provider."
                                   },
                                   "name": {
@@ -23231,7 +23463,7 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "oidc"],
+                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
                                     "description": "The kind of provider."
                                   },
                                   "name": {
@@ -23331,7 +23563,7 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "oidc"],
+                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
                                     "description": "The kind of provider."
                                   },
                                   "name": {

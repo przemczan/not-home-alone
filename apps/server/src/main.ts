@@ -5,7 +5,7 @@ import type { FastifyInstance } from "fastify";
 import type { DestinationStream } from "pino";
 import { buildApp } from "./app.ts";
 import { modules } from "./modules.ts";
-import { JoseGoogleIdTokenVerifier, OpenidClientSsoProtocol } from "./modules/accounts/index.ts";
+import { JoseGoogleIdTokenVerifier, SsoProtocolByKind } from "./modules/accounts/index.ts";
 import { systemClock } from "./platform/clock.ts";
 import { ConfigError, loadConfig } from "./platform/config.ts";
 import { prepareDatabase } from "./platform/database/migrate.ts";
@@ -100,7 +100,7 @@ export async function startServer(
       files,
       modules,
       secretKey,
-      ssoProtocol: new OpenidClientSsoProtocol({
+      ssoProtocol: new SsoProtocolByKind({
         clock: systemClock,
         allowLoopbackHttp: !config.production,
       }),

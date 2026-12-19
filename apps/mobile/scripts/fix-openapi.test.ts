@@ -95,6 +95,35 @@ describe("fixOpenApi", () => {
     expect(fixOpenApi(document)).toEqual(document);
   });
 
+  it("opens the SSO provider kind into a plain string, anywhere, keeping its description", () => {
+    expect(
+      fixOpenApi({
+        kind: {
+          type: "string",
+          enum: ["google", "github", "facebook", "microsoft", "oidc"],
+          description: "The kind of provider.",
+        },
+      }),
+    ).toEqual({ kind: { type: "string", description: "The kind of provider." } });
+  });
+
+  it("leaves a one-kind enum, as an add request's branch holds, alone", () => {
+    const document = { kind: { type: "string", enum: ["microsoft"], description: "Microsoft." } };
+    expect(fixOpenApi(document)).toEqual(document);
+  });
+
+  it("drops an object schema's object default, anywhere", () => {
+    expect(
+      fixOpenApi({
+        accounts: {
+          type: "object",
+          default: { choice: "personal", tenantId: null },
+          properties: { choice: { type: "string" } },
+        },
+      }),
+    ).toEqual({ accounts: { type: "object", properties: { choice: { type: "string" } } } });
+  });
+
   it("returns a copy and leaves the input unchanged", () => {
     const document = { enum: [1, 2], type: "number" };
     const fixed = fixOpenApi(document);

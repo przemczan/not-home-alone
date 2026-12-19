@@ -6,11 +6,12 @@ export {
 } from "./accounts.module.ts";
 export { SharpAvatarProcessor } from "./adapters/images/sharp-avatar-processor.ts";
 export { JoseGoogleIdTokenVerifier } from "./adapters/sso/jose-google-id-token-verifier.ts";
-export { OpenidClientSsoProtocol } from "./adapters/sso/openid-client-protocol.ts";
+export { SsoProtocolByKind } from "./adapters/sso/sso-protocol-by-kind.ts";
 export type { IssuedSetupLink } from "./application/issue-first-admin-setup-link.ts";
 export type { ListMembers } from "./application/list-members.ts";
 export { AdminAlreadyExists, NotAnAdmin } from "./domain/errors.ts";
 export type { Member, Role } from "./domain/member.ts";
+export type { SsoProviderKind } from "./domain/sso.ts";
 export { memberTimeZone } from "./domain/time-zone.ts";
 export type { AdminResetAlert, AdminResetAlertRequest } from "./ports/admin-reset-alert.ts";
 export type { AvatarProcessor } from "./ports/avatar-processor.ts";

@@ -98,6 +98,11 @@ export const problemTypes = {
   ssoProviderInUse: "/problems/sso-provider-in-use",
   /** The SSO provider has linked sign-ins, so its issuer can't change. */
   ssoIssuerLocked: "/problems/sso-issuer-locked",
+  /**
+   * The SSO provider has linked sign-ins and its subjects are scoped to its client ID (Facebook,
+   * Microsoft), so its client ID can't change.
+   */
+  ssoClientIdLocked: "/problems/sso-client-id-locked",
   /** Discovery at the issuer failed, or its document names another issuer. */
   ssoDiscoveryFailed: "/problems/sso-discovery-failed",
   /** The app link isn't one the server sends app sign-in codes to (`appSignInRedirectUris`). */

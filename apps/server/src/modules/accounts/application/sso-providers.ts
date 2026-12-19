@@ -1,16 +1,22 @@
 import { randomUUID } from "node:crypto";
 import {
+  SsoClientIdLocked,
   SsoIssuerLocked,
   SsoProviderInUse,
   SsoProviderInvalid,
   SsoProviderNotFound,
 } from "../domain/errors.ts";
 import {
-  fixedIssuerOf,
   googleAccountSignInProvider,
+  isIssuerGiven,
+  isSubjectScopedToClient,
+  issuerOfChange,
+  issuerOfNewProvider,
   issuerRefusal,
+  issuersOverlap,
   maySetUpSso,
   ssoRedirectUri,
+  type MicrosoftAccounts,
   type SsoProvider,
   type SsoProviderKind,
 } from "../domain/sso.ts";
@@ -44,8 +50,10 @@ export interface NewSsoProvider {
   readonly id: string;
   readonly kind: SsoProviderKind;
   readonly name: string;
-  /** A generic OIDC provider's; Google's and GitHub's are fixed. */
+  /** A generic OIDC provider's; the other kinds' are fixed or follow their Microsoft accounts. */
   readonly issuer?: string;
+  /** A Microsoft provider's; personal accounts when left out. */
+  readonly microsoftAccounts?: MicrosoftAccounts;
   readonly clientId: string;
   readonly clientSecret: string;
   readonly enabled: boolean;
@@ -56,6 +64,7 @@ export interface SsoProviderChange {
   readonly clientId: string;
   readonly enabled: boolean;
   readonly issuer?: string | undefined;
+  readonly microsoftAccounts?: MicrosoftAccounts | undefined;
   readonly clientSecret?: string | undefined;
 }
 
@@ -120,8 +129,9 @@ interface ProviderSettingsDependencies {
 /**
  * An admin's SSO providers in Settings › Sign-in (docs/accounts-and-access/decisions/0002-sso-providers.md):
  * listing, adding, changing and removing them. A client secret is write-only, sealed with the
- * instance's secret key. While sign-ins are linked to a provider, it can't be removed and its
- * issuer can't change; it can always be disabled.
+ * instance's secret key. While sign-ins are linked to a provider, it can't be removed, its issuer
+ * can't change, nor its client ID when its subjects are scoped to it (0029); it can always be
+ * disabled.
  */
 export class SsoProviderSettingsService {
   readonly #providers: SsoProviderRepository;
@@ -164,10 +174,10 @@ export class SsoProviderSettingsService {
     if (this.#providers.idExists(details.id)) {
       throw new SsoProviderInvalid("The provider's id is used already. Reload and try again.");
     }
-    const issuer = fixedIssuerOf(details.kind) ?? details.issuer;
+    const issuer = issuerOfNewProvider(details.kind, details);
     if (issuer === undefined) throw new SsoProviderInvalid("A generic provider needs an issuer.");
     this.#assertIssuerFree(actor.familyId, issuer, null);
-    if (details.kind === "oidc") await this.#discover(issuer);
+    if (isIssuerGiven(details.kind)) await this.#discover(issuer);
 
     return this.#transactions.run(() => {
       this.#assertIssuerFree(actor.familyId, issuer, null);
@@ -192,6 +202,7 @@ export class SsoProviderSettingsService {
 
   /**
    * Throws `SsoProviderNotFound`, `SsoIssuerLocked` for a new issuer while sign-ins are linked,
+   * `SsoClientIdLocked` for a new client ID while they are and its subjects are scoped to it,
    * `SsoProviderInvalid` and `SsoDiscoveryFailedError` as {@link add} does.
    */
   async change(
@@ -203,11 +214,11 @@ export class SsoProviderSettingsService {
     assertAllowed(actor, maySetUpSso);
     assertRecentSignIn(actor, this.#clock.now());
     const current = this.#find(actor.familyId, providerId);
-    const newIssuer = this.#newIssuerOf(current, change.issuer);
+    const newIssuer = this.#newIssuerOf(current, change);
     if (newIssuer !== null) {
       this.#assertIssuerUnlocked(current);
       this.#assertIssuerFree(actor.familyId, newIssuer, current.id);
-      await this.#discover(newIssuer);
+      if (isIssuerGiven(current.kind)) await this.#discover(newIssuer);
     }
 
     return this.#transactions.run(() => {
@@ -229,6 +240,7 @@ export class SsoProviderSettingsService {
         fields.push("issuer");
       }
       if (clientId !== provider.clientId) {
+        this.#assertClientIdUnlocked(provider);
         update.clientId = clientId;
         fields.push("clientId");
       }
@@ -269,28 +281,40 @@ export class SsoProviderSettingsService {
     return provider;
   }
 
-  /** The issuer the change gives a generic provider, or null when it keeps its own. */
-  #newIssuerOf(provider: SsoProvider, issuer: string | undefined): string | null {
-    if (issuer === undefined || issuer === provider.issuer) return null;
-    if (provider.kind !== "oidc") {
-      throw new SsoProviderInvalid("Google's and GitHub's issuers never change.");
-    }
-    return issuer;
+  /** The issuer the change gives the provider, or null when it keeps its own. */
+  #newIssuerOf(provider: SsoProvider, change: SsoProviderChange): string | null {
+    const changed = issuerOfChange(provider, change);
+    if ("refusal" in changed) throw new SsoProviderInvalid(changed.refusal);
+    return changed.issuer === provider.issuer ? null : changed.issuer;
   }
 
   #assertIssuerUnlocked(provider: SsoProvider): void {
-    if (this.#links.countForProvider(provider.familyId, provider.id) > 0) {
-      throw new SsoIssuerLocked();
+    if (this.#hasLinks(provider)) throw new SsoIssuerLocked();
+  }
+
+  #assertClientIdUnlocked(provider: SsoProvider): void {
+    if (isSubjectScopedToClient(provider.kind) && this.#hasLinks(provider)) {
+      throw new SsoClientIdLocked();
     }
+  }
+
+  #hasLinks(provider: SsoProvider): boolean {
+    return this.#links.countForProvider(provider.familyId, provider.id) > 0;
   }
 
   #assertIssuerFree(familyId: string, issuer: string, exceptProviderId: string | null): void {
     const refusal = issuerRefusal(issuer, { allowLoopbackHttp: this.#allowLoopbackIssuer });
     if (refusal !== null) throw new SsoProviderInvalid(refusal);
-    const other = this.#providers.findByIssuer(familyId, issuer);
-    if (other !== undefined && other.id !== exceptProviderId) {
+    const other = this.#providers
+      .list(familyId)
+      .find((each) => each.id !== exceptProviderId && issuersOverlap(each.issuer, issuer));
+    if (other === undefined) return;
+    if (other.issuer === issuer) {
       throw new SsoProviderInvalid(`The provider “${other.name}” has this issuer already.`);
     }
+    throw new SsoProviderInvalid(
+      `The provider “${other.name}” lets some of the same Microsoft accounts sign in already.`,
+    );
   }
 
   async #discover(issuer: string): Promise<void> {

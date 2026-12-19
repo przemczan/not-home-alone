@@ -1,4 +1,5 @@
 import type { EmailSendingFailure } from "../domain/errors.ts";
+import type { SsoProviderKind } from "../domain/sso.ts";
 
 /** Where a request came from, as the audit log records it. */
 export interface AuditOrigin {
@@ -46,7 +47,7 @@ export type SsoProviderField = "name" | "issuer" | "clientId" | "clientSecret" |
 
 interface SsoProviderDetails {
   readonly providerId: string;
-  readonly kind: "google" | "github" | "oidc";
+  readonly kind: SsoProviderKind;
   readonly name: string;
 }
 

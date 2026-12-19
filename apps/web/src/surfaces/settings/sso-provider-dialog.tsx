@@ -1,9 +1,13 @@
 import {
+  microsoftAccountChoices,
+  microsoftTenantIdSchema,
   ssoIssuerSchema,
   ssoProviderKinds,
   ssoProviderNameSchema,
   type AddSsoProvider,
   type ChangeSsoProvider,
+  type MicrosoftAccountChoice,
+  type MicrosoftAccounts,
   type SsoProvider,
   type SsoProviderKind,
   type SsoProvidersSettings,
@@ -20,6 +24,7 @@ import {
   PasswordInput,
   RadioGroup,
   Switch,
+  cn,
   useToast,
 } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
@@ -27,7 +32,13 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAddSsoProvider, useChangeSsoProvider } from "../../api/sso.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
-import { isIssuerError, issuerWriteError, providerWriteError } from "./sso-provider-errors.ts";
+import {
+  accountsWriteError,
+  clientIdWriteError,
+  isFieldError,
+  issuerWriteError,
+  providerWriteError,
+} from "./sso-provider-errors.ts";
 import { SsoProviderLogo } from "./sso-provider-logo.tsx";
 
 /** The provider being added, of the kind chosen first, or the one being changed. */
@@ -52,6 +63,18 @@ function kindOf(value: string): SsoProviderKind {
   return ssoProviderKinds.find((kind) => kind === value) ?? "google";
 }
 
+function accountChoiceOf(value: string): MicrosoftAccountChoice {
+  return microsoftAccountChoices.find((choice) => choice === value) ?? "personal";
+}
+
+/** A new Microsoft provider lets personal accounts sign in, as the server's default does. */
+const personalAccounts: MicrosoftAccounts = { choice: "personal", tenantId: null };
+
+/** The kinds whose sign-ins are scoped to the client ID, so it can't change while any are linked. */
+function clientIdScoped(kind: SsoProviderKind): kind is "facebook" | "microsoft" {
+  return kind === "facebook" || kind === "microsoft";
+}
+
 interface SsoProviderDialogProps {
   readonly editing: ProviderEditing;
   readonly settings: SsoProvidersSettings;
@@ -62,10 +85,11 @@ interface SsoProviderDialogProps {
 }
 
 /**
- * Adds a provider or changes one, in the order the admin works: its kind (fixed once added), how
- * to set it up at the provider with the callback URL to paste there, then its details (name, a
- * generic one's issuer, the client ID and the write-only client secret, which an empty field keeps
- * as it is) and whether it is enabled. A provider with no linked sign-ins can be removed here too.
+ * Adds a provider or changes one, in the order the admin works: its kind (fixed once added) and a
+ * Microsoft one's choice of accounts, how to set it up at the provider with the callback URL to
+ * paste there, then its details (name, a generic one's issuer, the client ID and the write-only
+ * client secret, which an empty field keeps as it is) and whether it is enabled. A provider with
+ * no linked sign-ins can be removed here too.
  */
 export function SsoProviderDialog({
   editing,
@@ -84,6 +108,9 @@ export function SsoProviderDialog({
   const [kind, setKind] = useState<SsoProviderKind>(firstKind);
   const [name, setName] = useState(() => provider?.name ?? defaultNameOf(firstKind, t));
   const [issuer, setIssuer] = useState(provider?.kind === "oidc" ? provider.issuer : "");
+  const firstAccounts = provider?.microsoftAccounts ?? personalAccounts;
+  const [accountChoice, setAccountChoice] = useState(firstAccounts.choice);
+  const [tenantId, setTenantId] = useState(firstAccounts.tenantId ?? "");
   const [clientId, setClientId] = useState(provider?.clientId ?? "");
   const [clientSecret, setClientSecret] = useState("");
   const [enabled, setEnabled] = useState(provider?.enabled ?? true);
@@ -92,11 +119,16 @@ export function SsoProviderDialog({
 
   const nameValid = ssoProviderNameSchema.safeParse(name).success;
   const issuerValid = kind !== "oidc" || isIssuer(issuer.trim());
+  const tenant = microsoftTenantIdSchema.safeParse(tenantId);
+  const tenantIdValid =
+    kind !== "microsoft" || accountChoice !== "one-organisation" || tenant.success;
   const clientIdValid = clientId.trim() !== "";
   // The stored secret stays when the field is left empty.
   const clientSecretValid = provider !== undefined || clientSecret !== "";
-  // A provider with linked sign-ins keeps its issuer, as the server says too.
+  // A provider with linked sign-ins keeps its issuer (a Microsoft one's choice of accounts), and a
+  // Facebook or Microsoft one its client ID, as the server says too.
   const issuerLocked = provider !== undefined && provider.linkCount > 0;
+  const clientIdLocked = issuerLocked && clientIdScoped(kind);
   // The URL belongs to the provider's id, which a kind change keeps.
   const redirectUri = provider?.redirectUri ?? settings.newRedirectUri;
 
@@ -120,14 +152,23 @@ export function SsoProviderDialog({
 
   function submit() {
     setChecked(true);
-    if (!nameValid || !issuerValid || !clientIdValid || !clientSecretValid) return;
+    if (!nameValid || !issuerValid || !tenantIdValid || !clientIdValid || !clientSecretValid) {
+      return;
+    }
     const fields = { name: name.trim(), clientId: clientId.trim(), enabled };
+    // Checked above: one organisation has a valid tenant ID.
+    const microsoftAccounts: MicrosoftAccounts = {
+      choice: accountChoice,
+      tenantId: accountChoice === "one-organisation" && tenant.success ? tenant.data : null,
+    };
     if (provider === undefined) {
       const id = settings.newProviderId;
       const body: AddSsoProvider =
         kind === "oidc"
           ? { id, kind, ...fields, issuer: issuer.trim(), clientSecret }
-          : { id, kind, ...fields, clientSecret };
+          : kind === "microsoft"
+            ? { id, kind, ...fields, microsoftAccounts, clientSecret }
+            : { id, kind, ...fields, clientSecret };
       add.mutate(body, {
         onSuccess: () => {
           done(t("settings.sso.added", { name: fields.name }));
@@ -139,6 +180,9 @@ export function SsoProviderDialog({
       ...fields,
       ...(clientSecret === "" ? {} : { clientSecret }),
       ...(kind === "oidc" && issuer.trim() !== provider.issuer ? { issuer: issuer.trim() } : {}),
+      ...(kind === "microsoft" && !sameAccounts(microsoftAccounts, provider.microsoftAccounts)
+        ? { microsoftAccounts }
+        : {}),
     };
     change.mutate(
       { providerId: provider.id, change: body },
@@ -154,7 +198,7 @@ export function SsoProviderDialog({
     checked && !issuerValid
       ? t("settings.sso.fields.issuerInvalid")
       : issuerWriteError(save.error, issuer, t);
-  const formError = isIssuerError(save.error) ? undefined : providerWriteError(save.error, t);
+  const formError = isFieldError(save.error) ? undefined : providerWriteError(save.error, t);
 
   return (
     <FormDialog
@@ -187,8 +231,25 @@ export function SsoProviderDialog({
         ) : (
           <FixedKind kind={kind} />
         )}
+        {kind === "microsoft" ? (
+          <MicrosoftAccountsFields
+            choice={accountChoice}
+            tenantId={tenantId}
+            locked={issuerLocked}
+            choiceError={accountsWriteError(save.error, t)}
+            tenantIdError={
+              checked && !tenantIdValid ? t("settings.sso.fields.tenantIdInvalid") : undefined
+            }
+            onChoice={(choice) => {
+              edit(setAccountChoice, choice);
+            }}
+            onTenantId={(value) => {
+              edit(setTenantId, value);
+            }}
+          />
+        ) : null}
       </FieldGroup>
-      <SetUpSteps kind={kind} redirectUri={redirectUri} />
+      <SetUpSteps kind={kind} accountChoice={accountChoice} redirectUri={redirectUri} />
       <FieldGroup legend={t("settings.sso.groups.details")}>
         <Field
           label={t("settings.sso.fields.name")}
@@ -233,12 +294,25 @@ export function SsoProviderDialog({
         ) : null}
         <Field
           label={t("settings.sso.fields.clientId")}
-          error={checked && !clientIdValid ? t("settings.sso.fields.clientIdRequired") : undefined}
+          hint={
+            clientIdLocked
+              ? t("settings.sso.clientIdLocked")
+              : clientIdScoped(kind)
+                ? t(`settings.sso.fields.clientIdHint.${kind}`)
+                : undefined
+          }
+          error={
+            checked && !clientIdValid
+              ? t("settings.sso.fields.clientIdRequired")
+              : clientIdWriteError(save.error, t)
+          }
         >
           <Input
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
+            iconLeft={clientIdLocked ? <Icon name="lock" size={14} /> : undefined}
+            disabled={clientIdLocked}
             value={clientId}
             onChange={(event) => {
               edit(setClientId, event.target.value);
@@ -282,7 +356,7 @@ export function SsoProviderDialog({
   );
 }
 
-/** The kinds as three radio options, each with its logo. */
+/** The kinds as radio options, each with its logo. */
 function KindPicker({
   kind,
   onChange,
@@ -312,6 +386,91 @@ function KindPicker({
   );
 }
 
+/** Whether a Microsoft provider's choice of accounts is the one it has. */
+function sameAccounts(accounts: MicrosoftAccounts, stored: MicrosoftAccounts | null): boolean {
+  return accounts.choice === stored?.choice && accounts.tenantId === stored.tenantId;
+}
+
+/**
+ * Which Microsoft accounts may sign in, and for one organisation its Directory (tenant) ID. While
+ * sign-ins are linked, both are locked, as the choice sets the provider's issuer.
+ */
+function MicrosoftAccountsFields({
+  choice,
+  tenantId,
+  locked,
+  choiceError,
+  tenantIdError,
+  onChoice,
+  onTenantId,
+}: {
+  readonly choice: MicrosoftAccountChoice;
+  readonly tenantId: string;
+  readonly locked: boolean;
+  /** The server's word on the choice, which replaces the lock's. */
+  readonly choiceError: string | undefined;
+  readonly tenantIdError: string | undefined;
+  readonly onChoice: (choice: MicrosoftAccountChoice) => void;
+  readonly onTenantId: (tenantId: string) => void;
+}) {
+  const { t } = useTranslation();
+  const messageId = useId();
+  const message = choiceError ?? (locked ? t("settings.sso.accountsLocked") : undefined);
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <RadioGroup
+          label={t("settings.sso.fields.accounts")}
+          value={choice}
+          disabled={locked}
+          aria-describedby={message === undefined ? undefined : messageId}
+          aria-invalid={choiceError === undefined ? undefined : true}
+          onChange={(value) => {
+            onChoice(accountChoiceOf(value));
+          }}
+          options={microsoftAccountChoices.map((value) => ({
+            value,
+            label: t(`settings.sso.accounts.${value}.label`),
+            description: t(`settings.sso.accounts.${value}.description`),
+          }))}
+        />
+        {message === undefined ? null : (
+          <p
+            id={messageId}
+            className={cn(
+              "m-0 flex gap-1.5 type-caption",
+              choiceError === undefined ? "text-subtle-foreground" : "text-destructive-text",
+            )}
+          >
+            {locked ? <Icon name="lock" size={14} className="mt-px flex-none" /> : null}
+            <span className="min-w-0">{message}</span>
+          </p>
+        )}
+      </div>
+      {choice === "one-organisation" ? (
+        <Field
+          label={t("settings.sso.fields.tenantId")}
+          hint={t("settings.sso.fields.tenantIdHint")}
+          error={tenantIdError}
+        >
+          <Input
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder={t("settings.sso.fields.tenantIdPlaceholder")}
+            iconLeft={locked ? <Icon name="lock" size={14} /> : undefined}
+            value={tenantId}
+            disabled={locked}
+            onChange={(event) => {
+              onTenantId(event.target.value);
+            }}
+          />
+        </Field>
+      ) : null}
+    </div>
+  );
+}
+
 /** A provider's kind once added, which can't change. */
 function FixedKind({ kind }: { readonly kind: SsoProviderKind }) {
   const { t } = useTranslation();
@@ -331,9 +490,12 @@ function FixedKind({ kind }: { readonly kind: SsoProviderKind }) {
 /** How to set the kind up at the provider, and the callback URL to paste there. */
 function SetUpSteps({
   kind,
+  accountChoice,
   redirectUri,
 }: {
   readonly kind: SsoProviderKind;
+  /** A Microsoft provider's choice of accounts, which its app registration has to match. */
+  readonly accountChoice: MicrosoftAccountChoice;
   readonly redirectUri: string;
 }) {
   const { t } = useTranslation();
@@ -356,15 +518,17 @@ function SetUpSteps({
             >
               {step}
             </span>
-            <span className="min-w-0">{t(`settings.sso.steps.${kind}.${step}`)}</span>
+            <span className="min-w-0">
+              {t(`settings.sso.steps.${kind}.${step}`, {
+                accountTypes: t(`settings.sso.steps.microsoftAccountTypes.${accountChoice}`),
+              })}
+            </span>
           </li>
         ))}
       </ol>
-      {kind === "oidc" ? (
-        <p className="m-0 flex gap-2 rounded-md bg-muted px-3 py-2 type-body-sm text-muted-foreground">
-          <Icon name="info" size={16} className="mt-0.5 flex-none" />
-          <span className="min-w-0">{t("settings.sso.steps.oidcZitadel")}</span>
-        </p>
+      {kind === "oidc" ? <SetUpNote>{t("settings.sso.steps.oidcZitadel")}</SetUpNote> : null}
+      {kind === "microsoft" && accountChoice !== "personal" ? (
+        <SetUpNote>{t("settings.sso.steps.microsoftConfirmedEmail")}</SetUpNote>
       ) : null}
       <div className="flex min-w-0 flex-col gap-1.5">
         <CopyField
@@ -385,6 +549,16 @@ function SetUpSteps({
       </div>
       {copyFailed ? <Alert tone="danger">{t("settings.sso.copyFailed")}</Alert> : null}
     </FieldGroup>
+  );
+}
+
+/** A tip under the set-up steps. */
+function SetUpNote({ children }: { readonly children: string }) {
+  return (
+    <p className="m-0 flex gap-2 rounded-md bg-muted px-3 py-2 type-body-sm text-muted-foreground">
+      <Icon name="info" size={16} className="mt-0.5 flex-none" />
+      <span className="min-w-0">{children}</span>
+    </p>
   );
 }
 

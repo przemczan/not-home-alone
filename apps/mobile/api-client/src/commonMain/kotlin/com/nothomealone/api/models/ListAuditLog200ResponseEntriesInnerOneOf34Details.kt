@@ -43,25 +43,13 @@ data class ListAuditLog200ResponseEntriesInnerOneOf34Details (
     @SerialName(value = "providerId") @Required val providerId: kotlin.String,
 
     /* The kind of provider. */
-    @SerialName(value = "kind") @Required val kind: ListAuditLog200ResponseEntriesInnerOneOf34Details.Kind,
+    @SerialName(value = "kind") @Required val kind: kotlin.String,
 
     /* The provider's name. */
     @SerialName(value = "name") @Required val name: kotlin.String
 
 ) {
 
-    /**
-     * The kind of provider.
-     *
-     * Values: google,github,oidc
-     */
-    @Serializable
-    enum class Kind(val value: kotlin.String) {
-        @SerialName(value = "google") google("google"),
-        @SerialName(value = "github") github("github"),
-        @SerialName(value = "oidc") oidc("oidc");
-        override fun toString(): kotlin.String = value
-    }
 
 }
 

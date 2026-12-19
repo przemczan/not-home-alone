@@ -2,22 +2,153 @@ import type { MemberAdder } from "./member.ts";
 import { normalizeEmail } from "./profile.ts";
 
 /**
- * docs/accounts-and-access/decisions/0002-sso-providers.md: signing in with Google, GitHub or a
- * generic OpenID Connect provider. A sign-in matches only the provider's (issuer, subject), never an
- * email.
+ * docs/accounts-and-access/decisions/0002-sso-providers.md and
+ * docs/accounts-and-access/decisions/0029-facebook-and-microsoft-sign-in.md: signing in with
+ * Google, GitHub, Facebook, Microsoft or a generic OpenID Connect provider. A sign-in matches only
+ * the provider's (issuer, subject), never an email.
  */
-export const ssoProviderKinds = ["google", "github", "oidc"] as const;
+export const ssoProviderKinds = ["google", "github", "facebook", "microsoft", "oidc"] as const;
 export type SsoProviderKind = (typeof ssoProviderKinds)[number];
 
 /** The issuers of the kinds that aren't generic, which never change. */
 export const GOOGLE_ISSUER = "https://accounts.google.com";
 export const GITHUB_ISSUER = "https://github.com";
+export const FACEBOOK_ISSUER = "https://www.facebook.com";
 
-/** The issuer a kind always has; a generic OIDC provider's is the admin's to give. */
+/**
+ * The issuer a kind always has; a generic OIDC provider's is the admin's to give, and a Microsoft
+ * provider's follows its accounts ({@link microsoftIssuerOf}).
+ */
 export function fixedIssuerOf(kind: SsoProviderKind): string | null {
   if (kind === "google") return GOOGLE_ISSUER;
   if (kind === "github") return GITHUB_ISSUER;
+  if (kind === "facebook") return FACEBOOK_ISSUER;
   return null;
+}
+
+/** Whether the admin gives the kind's issuer, which discovery then checks: a generic provider's. */
+export function isIssuerGiven(kind: SsoProviderKind): boolean {
+  return kind === "oidc";
+}
+
+/**
+ * Whether the kind's subjects are scoped to the app registration, so a new client ID would orphan
+ * every linked sign-in: its client ID can't change while any are linked (0029).
+ */
+export function isSubjectScopedToClient(kind: SsoProviderKind): boolean {
+  return kind === "facebook" || kind === "microsoft";
+}
+
+const MICROSOFT_LOGIN = "https://login.microsoftonline.com";
+
+/** The tenant of every personal Microsoft account. */
+export const MICROSOFT_CONSUMERS_TENANT_ID = "9188040d-6c67-4c5b-b112-36a304b66dad";
+
+/**
+ * The issuer of a Microsoft provider open to every tenant, as Microsoft's own discovery names it:
+ * a token's issuer must be it with the token's own `tid` in place of `{tenantid}`, never just any
+ * issuer of its shape.
+ */
+export const MICROSOFT_TENANT_ISSUER_TEMPLATE = `${MICROSOFT_LOGIN}/{tenantid}/v2.0`;
+
+export type MicrosoftAccountChoice =
+  "personal" | "personal-and-work-or-school" | "one-organisation";
+
+/** Which Microsoft accounts may sign in; the tenant ID is set for one organisation only. */
+export interface MicrosoftAccounts {
+  readonly choice: MicrosoftAccountChoice;
+  readonly tenantId: string | null;
+}
+
+/** The issuer of one Microsoft tenant's tokens. */
+export function microsoftTenantIssuer(tenantId: string): string {
+  return MICROSOFT_TENANT_ISSUER_TEMPLATE.replace("{tenantid}", tenantId);
+}
+
+/** The issuer a Microsoft provider has for its accounts; the provider stores only this. */
+export function microsoftIssuerOf(accounts: MicrosoftAccounts): string {
+  if (accounts.choice === "personal") return microsoftTenantIssuer(MICROSOFT_CONSUMERS_TENANT_ID);
+  if (accounts.choice === "personal-and-work-or-school") return MICROSOFT_TENANT_ISSUER_TEMPLATE;
+  if (accounts.tenantId === null) throw new Error("One organisation needs its tenant ID");
+  return microsoftTenantIssuer(accounts.tenantId);
+}
+
+const MICROSOFT_TENANT_ISSUER = /^https:\/\/login\.microsoftonline\.com\/([0-9a-f-]{36})\/v2\.0$/;
+
+/** The accounts a Microsoft provider's stored issuer lets sign in, or null for another issuer. */
+export function microsoftAccountsOf(issuer: string): MicrosoftAccounts | null {
+  if (issuer === MICROSOFT_TENANT_ISSUER_TEMPLATE) {
+    return { choice: "personal-and-work-or-school", tenantId: null };
+  }
+  const tenantId = MICROSOFT_TENANT_ISSUER.exec(issuer)?.[1];
+  if (tenantId === undefined) return null;
+  return tenantId === MICROSOFT_CONSUMERS_TENANT_ID
+    ? { choice: "personal", tenantId: null }
+    : { choice: "one-organisation", tenantId };
+}
+
+/**
+ * The issuer a new provider has, or undefined when what it needs wasn't given: a kind's fixed one,
+ * a Microsoft provider's for its accounts, or the generic provider's own.
+ */
+export function issuerOfNewProvider(
+  kind: SsoProviderKind,
+  given: { readonly issuer?: string | undefined; readonly microsoftAccounts?: MicrosoftAccounts },
+): string | undefined {
+  const fixed = fixedIssuerOf(kind);
+  if (fixed !== null) return fixed;
+  if (kind === "microsoft") {
+    return microsoftIssuerOf(given.microsoftAccounts ?? { choice: "personal", tenantId: null });
+  }
+  return given.issuer;
+}
+
+/**
+ * The issuer a change gives the provider, the one it has when the change keeps it, or a refusal:
+ * only a generic provider's issuer is given, and only a Microsoft provider's accounts.
+ */
+export function issuerOfChange(
+  provider: Pick<SsoProvider, "kind" | "issuer">,
+  change: {
+    readonly issuer?: string | undefined;
+    readonly microsoftAccounts?: MicrosoftAccounts | undefined;
+  },
+): { readonly issuer: string } | { readonly refusal: string } {
+  if (change.microsoftAccounts !== undefined) {
+    if (provider.kind !== "microsoft")
+      return { refusal: "Only a Microsoft provider has accounts to choose." };
+    return { issuer: microsoftIssuerOf(change.microsoftAccounts) };
+  }
+  if (change.issuer === undefined || change.issuer === provider.issuer) {
+    return { issuer: provider.issuer };
+  }
+  if (!isIssuerGiven(provider.kind)) {
+    return { refusal: "Only a generic provider's issuer can be given." };
+  }
+  return { issuer: change.issuer };
+}
+
+/**
+ * Whether an identity's issuer may be the provider's: the provider's own, or, for a Microsoft
+ * provider open to every tenant, a tenant's issuer of the template's shape. This is the second line
+ * only: the protocol accepts a token's issuer only when it is the template with the token's own
+ * `tid` filled in.
+ */
+export function isIssuerOfProvider(providerIssuer: string, identityIssuer: string): boolean {
+  if (identityIssuer === providerIssuer) return true;
+  return (
+    providerIssuer === MICROSOFT_TENANT_ISSUER_TEMPLATE &&
+    MICROSOFT_TENANT_ISSUER.test(identityIssuer)
+  );
+}
+
+/**
+ * Whether two providers' issuers would vouch for the same identities: the same issuer, or a
+ * Microsoft provider open to every tenant beside another Microsoft one. A family's providers never
+ * overlap, so a link belongs to one provider, which alone can sign it in.
+ */
+export function issuersOverlap(issuer: string, otherIssuer: string): boolean {
+  return isIssuerOfProvider(issuer, otherIssuer) || isIssuerOfProvider(otherIssuer, issuer);
 }
 
 /** What a round trip to a provider is for. */
@@ -29,7 +160,11 @@ export interface SsoProvider {
   readonly familyId: string;
   readonly kind: SsoProviderKind;
   readonly name: string;
-  /** Exactly as discovery answers it; links match on it, so it never changes while any exist. */
+  /**
+   * Exactly as discovery answers it; links match on it, so it never changes while any exist. A
+   * Microsoft provider open to every tenant has {@link MICROSOFT_TENANT_ISSUER_TEMPLATE}, and its
+   * links each tenant's own issuer.
+   */
   readonly issuer: string;
   readonly clientId: string;
   /** Sealed with the instance's secret key, for the provider's id; never answered. */
@@ -79,17 +214,16 @@ export interface SsoLinkEmail {
 }
 
 /**
- * The email a provider vouched for, and whether it counts as verified: Google verifies every
- * account's email, GitHub and generic OpenID Connect providers say so themselves
- * (docs/accounts-and-access/decisions/0027-confirmed-email.md).
+ * The email a provider vouched for, and whether it counts as verified, as the protocol counted it
+ * for the provider (docs/accounts-and-access/decisions/0027-confirmed-email.md).
  */
-export function linkEmailOf(
-  kind: SsoProviderKind,
-  identity: { readonly email?: string; readonly emailVerified?: boolean },
-): SsoLinkEmail {
+export function linkEmailOf(identity: {
+  readonly email?: string;
+  readonly emailVerified?: boolean;
+}): SsoLinkEmail {
   const email = identity.email === undefined ? "" : normalizeEmail(identity.email);
   if (email === "") return { email: null, emailVerified: false };
-  return { email, emailVerified: kind === "google" || identity.emailVerified === true };
+  return { email, emailVerified: identity.emailVerified === true };
 }
 
 /** A link with what the member sees of its provider. */
@@ -117,7 +251,7 @@ export interface SsoFlow {
   readonly joinDisplayName: string | null;
   /** The PKCE code verifier, sealed for the flow's id. */
   readonly codeVerifierSealed: Buffer;
-  /** Null for GitHub, which has no ID token. */
+  /** Null for a provider with no ID token, such as GitHub's. */
   readonly nonce: string | null;
   readonly state: string;
   readonly sharedDevice: boolean;

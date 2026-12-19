@@ -29,14 +29,13 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A generic OIDC provider, checked by discovery at its issuer.
+ * A Facebook provider, its client ID the app ID and its secret the app secret; its issuer is Facebook's.
  *
  * @param id The `newProviderId` the settings answered.
- * @param kind A generic OpenID Connect provider.
+ * @param kind Facebook.
  * @param name The provider's name, as the sign-in page's button shows it, 1–60 characters.
  * @param clientId The client ID the provider issued for this instance.
  * @param enabled Whether members may sign in with it.
- * @param issuer The provider's issuer, exactly as its discovery document names it: an `https://` URL with no query or fragment.
  * @param clientSecret The client secret the provider issued; write-only, stored sealed, never answered.
  */
 @Serializable
@@ -46,7 +45,7 @@ data class AddSsoProviderRequestOneOf2 (
     /* The `newProviderId` the settings answered. */
     @SerialName(value = "id") @Required val id: kotlin.String,
 
-    /* A generic OpenID Connect provider. */
+    /* Facebook. */
     @SerialName(value = "kind") @Required val kind: AddSsoProviderRequestOneOf2.Kind,
 
     /* The provider's name, as the sign-in page's button shows it, 1–60 characters. */
@@ -58,22 +57,19 @@ data class AddSsoProviderRequestOneOf2 (
     /* Whether members may sign in with it. */
     @SerialName(value = "enabled") @Required val enabled: kotlin.Boolean,
 
-    /* The provider's issuer, exactly as its discovery document names it: an `https://` URL with no query or fragment. */
-    @SerialName(value = "issuer") @Required val issuer: kotlin.String,
-
     /* The client secret the provider issued; write-only, stored sealed, never answered. */
     @SerialName(value = "clientSecret") @Required val clientSecret: kotlin.String
 
 ) {
 
     /**
-     * A generic OpenID Connect provider.
+     * Facebook.
      *
-     * Values: oidc
+     * Values: facebook
      */
     @Serializable
     enum class Kind(val value: kotlin.String) {
-        @SerialName(value = "oidc") oidc("oidc");
+        @SerialName(value = "facebook") facebook("facebook");
         override fun toString(): kotlin.String = value
     }
 

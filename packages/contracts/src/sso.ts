@@ -19,21 +19,69 @@ export {
 } from "./sso-link.ts";
 
 /**
- * SSO sign-in with Google, GitHub and generic OpenID Connect
- * (docs/accounts-and-access/decisions/0002-sso-providers.md). A sign-in matches only on the
- * provider's (issuer, subject), never on an email.
+ * SSO sign-in with Google, GitHub, Facebook, Microsoft and generic OpenID Connect
+ * (docs/accounts-and-access/decisions/0002-sso-providers.md,
+ * docs/accounts-and-access/decisions/0029-facebook-and-microsoft-sign-in.md). A sign-in matches
+ * only on the provider's (issuer, subject), never on an email.
  */
 
 /** The fixed issuers of the providers that aren't generic. */
 export const GOOGLE_ISSUER = "https://accounts.google.com";
 export const GITHUB_ISSUER = "https://github.com";
+export const FACEBOOK_ISSUER = "https://www.facebook.com";
 
-/** The issuer a kind always has; a generic OIDC provider's is the admin's to give. */
+/**
+ * The issuer a kind always has; a generic OIDC provider's is the admin's to give, and a Microsoft
+ * provider's follows the accounts it lets sign in.
+ */
 export function fixedIssuerOf(kind: SsoProviderKind): string | null {
   if (kind === "google") return GOOGLE_ISSUER;
   if (kind === "github") return GITHUB_ISSUER;
+  if (kind === "facebook") return FACEBOOK_ISSUER;
   return null;
 }
+
+/**
+ * Which Microsoft accounts may sign in with a Microsoft provider: personal accounts only,
+ * personal and work or school accounts, or the accounts of one organisation (its tenant).
+ */
+export const microsoftAccountChoices = [
+  "personal",
+  "personal-and-work-or-school",
+  "one-organisation",
+] as const;
+export type MicrosoftAccountChoice = (typeof microsoftAccountChoices)[number];
+
+/** A Microsoft Entra tenant ID, the organisation's Directory (tenant) ID: a GUID. */
+export const microsoftTenantIdSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    "A tenant ID is the organisation's Directory (tenant) ID, a GUID",
+  )
+  .describe("The organisation's Directory (tenant) ID in Microsoft Entra, a GUID.");
+
+export const microsoftAccountsSchema = z
+  .strictObject({
+    choice: z
+      .enum(microsoftAccountChoices)
+      .describe(
+        "`personal`: personal Microsoft accounts only. `personal-and-work-or-school`: personal accounts and any organisation's work or school accounts. `one-organisation`: the work or school accounts of the organisation `tenantId` names.",
+      ),
+    tenantId: microsoftTenantIdSchema
+      .nullable()
+      .describe("The organisation's Directory (tenant) ID for `one-organisation`; null otherwise."),
+  })
+  .refine((accounts) => (accounts.choice === "one-organisation") === (accounts.tenantId !== null), {
+    message: "A tenant ID is given for one organisation only",
+    path: ["tenantId"],
+  })
+  .describe(
+    "Which Microsoft accounts may sign in. It sets the provider's issuer, so it can't change while sign-ins are linked.",
+  );
+export type MicrosoftAccounts = z.infer<typeof microsoftAccountsSchema>;
 
 /** What a round trip to a provider is for. */
 export const ssoFlowPurposes = ["sign-in", "link", "confirm", "join"] as const;
@@ -135,8 +183,11 @@ export const ssoProviderSchema = z
       .int()
       .nonnegative()
       .describe(
-        "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change.",
+        "How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change, nor a Facebook or Microsoft provider's client ID.",
       ),
+    microsoftAccounts: microsoftAccountsSchema
+      .nullable()
+      .describe("Which Microsoft accounts may sign in, for a Microsoft provider; null for others."),
     redirectUri: z.url().describe("The redirect URI to register with the provider."),
     createdAt: z.iso.datetime().describe("When the admin added it."),
     updatedAt: z.iso.datetime().describe("When it last changed."),
@@ -184,6 +235,29 @@ export const addSsoProviderSchema = z
     z
       .strictObject({
         id: ssoProviderIdSchema.describe("The `newProviderId` the settings answered."),
+        kind: z.literal("facebook").describe("Facebook."),
+        ...providerFields,
+        clientSecret: clientSecretSchema,
+      })
+      .describe(
+        "A Facebook provider, its client ID the app ID and its secret the app secret; its issuer is Facebook's.",
+      ),
+    z
+      .strictObject({
+        id: ssoProviderIdSchema.describe("The `newProviderId` the settings answered."),
+        kind: z.literal("microsoft").describe("Microsoft."),
+        ...providerFields,
+        microsoftAccounts: microsoftAccountsSchema
+          .default({ choice: "personal", tenantId: null })
+          .describe("Which Microsoft accounts may sign in; personal accounts only when left out."),
+        clientSecret: clientSecretSchema,
+      })
+      .describe(
+        "A Microsoft provider, its client ID the app registration's Application (client) ID; its issuer follows `microsoftAccounts`.",
+      ),
+    z
+      .strictObject({
+        id: ssoProviderIdSchema.describe("The `newProviderId` the settings answered."),
         kind: z.literal("oidc").describe("A generic OpenID Connect provider."),
         ...providerFields,
         issuer: ssoIssuerSchema,
@@ -200,7 +274,12 @@ export const changeSsoProviderSchema = z
     issuer: ssoIssuerSchema
       .optional()
       .describe(
-        "A generic OIDC provider's new issuer, checked by discovery; left out, it stays. Google's and GitHub's never change.",
+        "A generic OIDC provider's new issuer, checked by discovery; left out, it stays. The other kinds' issuers never change this way.",
+      ),
+    microsoftAccounts: microsoftAccountsSchema
+      .optional()
+      .describe(
+        "A Microsoft provider's new choice of accounts, which changes its issuer; left out, it stays. Only for a Microsoft provider.",
       ),
     clientSecret: clientSecretSchema
       .optional()
@@ -401,7 +480,7 @@ export const ssoRoutes = {
     path: "/api/v1/settings/sso-providers/:providerId",
     operationId: "changeSsoProvider",
     description:
-      "Changes an SSO provider. Disabling is always allowed; a new issuer while sign-ins are linked is `sso-issuer-locked`.",
+      "Changes an SSO provider. Disabling is always allowed. While sign-ins are linked, a new issuer (or a Microsoft provider's new choice of accounts) is `sso-issuer-locked`, and a Facebook or Microsoft provider's new client ID is `sso-client-id-locked`, as their subjects are scoped to the client ID.",
     access: "admin",
     recentSignIn: true,
     request: { params: providerParamsSchema, body: changeSsoProviderSchema },

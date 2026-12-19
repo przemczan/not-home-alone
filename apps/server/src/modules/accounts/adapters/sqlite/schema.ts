@@ -351,7 +351,7 @@ export const ssoProviders = sqliteTable(
     familyId: text("family_id")
       .notNull()
       .references(() => families.id),
-    kind: text("kind", { enum: ["google", "github", "oidc"] }).notNull(),
+    kind: text("kind", { enum: ["google", "github", "facebook", "microsoft", "oidc"] }).notNull(),
     name: text("name").notNull(),
     /** Exactly as discovery answers it; links match on it, so it never changes while any exist. */
     issuer: text("issuer").notNull(),
@@ -364,7 +364,10 @@ export const ssoProviders = sqliteTable(
   },
   (table) => [
     uniqueIndex("sso_providers_family_issuer_unique").on(table.familyId, table.issuer),
-    check("sso_providers_kind_check", sql`${table.kind} IN ('google', 'github', 'oidc')`),
+    check(
+      "sso_providers_kind_check",
+      sql`${table.kind} IN ('google', 'github', 'facebook', 'microsoft', 'oidc')`,
+    ),
   ],
 );
 

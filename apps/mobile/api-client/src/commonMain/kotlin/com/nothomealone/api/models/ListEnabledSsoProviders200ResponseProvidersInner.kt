@@ -32,7 +32,7 @@ import kotlinx.serialization.encoding.*
  * An enabled SSO provider.
  *
  * @param id The SSO provider's id.
- * @param kind The kind of provider: Google, GitHub, or any generic OpenID Connect provider.
+ * @param kind The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds.
  * @param name The provider's name.
  */
 @Serializable
@@ -42,26 +42,14 @@ data class ListEnabledSsoProviders200ResponseProvidersInner (
     /* The SSO provider's id. */
     @SerialName(value = "id") @Required val id: kotlin.String,
 
-    /* The kind of provider: Google, GitHub, or any generic OpenID Connect provider. */
-    @SerialName(value = "kind") @Required val kind: ListEnabledSsoProviders200ResponseProvidersInner.Kind,
+    /* The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds. */
+    @SerialName(value = "kind") @Required val kind: kotlin.String,
 
     /* The provider's name. */
     @SerialName(value = "name") @Required val name: kotlin.String
 
 ) {
 
-    /**
-     * The kind of provider: Google, GitHub, or any generic OpenID Connect provider.
-     *
-     * Values: google,github,oidc
-     */
-    @Serializable
-    enum class Kind(val value: kotlin.String) {
-        @SerialName(value = "google") google("google"),
-        @SerialName(value = "github") github("github"),
-        @SerialName(value = "oidc") oidc("oidc");
-        override fun toString(): kotlin.String = value
-    }
 
 }
 

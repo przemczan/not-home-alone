@@ -6,9 +6,9 @@ import { useTranslation } from "react-i18next";
 import { SsoProviderLogo } from "./sso-provider-logo.tsx";
 
 /**
- * What the providers' card shows with none yet: why it's empty, then the three kinds, each a link
- * to `?add=<kind>`, which opens the add dialog with that kind chosen. Being links, they open in a
- * new tab too. Three columns from 768px, rows below.
+ * What the providers' card shows with none yet: why it's empty, then the kinds, each a link to
+ * `?add=<kind>`, which opens the add dialog with that kind chosen. Being links, they open in a new
+ * tab too. Three columns from 768px, rows below.
  */
 export function SsoProviderChoices() {
   const { t } = useTranslation();

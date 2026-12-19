@@ -6,12 +6,17 @@ import type { SsoProviderKind } from "../domain/sso.ts";
  * (docs/accounts-and-access/decisions/0027-confirmed-email.md).
  */
 export interface SsoIdentity {
+  /**
+   * The issuer that vouched for it: the provider's own, or for a Microsoft provider open to every
+   * tenant, the tenant's issuer the token was checked against. Links store it as it is.
+   */
   readonly issuer: string;
   readonly subject: string;
   readonly email?: string;
   /**
-   * Whether the provider marked `email` verified: OpenID Connect's `email_verified` claim, or
-   * GitHub's primary verified address; left out counts as not.
+   * Whether `email` counts as verified for the provider, as each adapter decides it (0027, 0029):
+   * OpenID Connect's `email_verified` claim, GitHub's primary verified address, never Facebook's,
+   * and Microsoft's for personal accounts or `xms_edov`; left out counts as not.
    */
   readonly emailVerified?: boolean;
   readonly name?: string;
@@ -28,7 +33,7 @@ export interface SsoEndpoint {
 export interface SsoAuthorizationRequest {
   readonly redirectUri: string;
   readonly state: string;
-  /** Null for GitHub, which has no ID token. */
+  /** Null for a provider with no ID token ({@link SsoProtocol.usesIdToken}). */
   readonly nonce: string | null;
   /** The PKCE S256 challenge of the flow's code verifier. */
   readonly codeChallenge: string;
@@ -55,10 +60,13 @@ export class SsoExchangeFailedError extends Error {
 }
 
 /**
- * OpenID Connect (Google and generic) and GitHub's OAuth 2: discovery, the authorization code with
- * PKCE S256, and the ID token's signature, issuer, audience, times and nonce.
+ * Signing in at a provider: OpenID Connect (Google, Microsoft and generic), and OAuth 2 with the
+ * provider's own API for GitHub and Facebook. Discovery, the authorization code with PKCE S256, and
+ * for an ID token its signature, issuer, audience, times and nonce.
  */
 export interface SsoProtocol {
+  /** Whether the kind's providers answer an ID token, so a flow sends a nonce for it to hold. */
+  usesIdToken(kind: SsoProviderKind): boolean;
   /** Throws {@link SsoDiscoveryFailedError} unless discovery at `issuer` answers exactly it. */
   discover(issuer: string): Promise<void>;
   authorizationUrl(provider: SsoEndpoint, request: SsoAuthorizationRequest): Promise<URL>;

@@ -210,12 +210,7 @@ export class SignInWithGoogleAccount {
     }
     if (this.#challenges.isRequiredFor(member)) throw new SecondFactorRequired();
     return this.#transactions.run(() => {
-      this.#links.markUsed(
-        familyId,
-        link.id,
-        this.#clock.now(),
-        linkEmailOf(provider.kind, identity),
-      );
+      this.#links.markUsed(familyId, link.id, this.#clock.now(), linkEmailOf(identity));
       const signedIn = this.#starter.start(member, { sharedDevice: false, client: "app", origin });
       this.#audit.record({
         type: "sign-in.succeeded",

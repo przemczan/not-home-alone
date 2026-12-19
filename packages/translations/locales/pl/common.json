@@ -552,6 +552,8 @@
         "label": "Wybierz dostawcę",
         "google": "Członkowie rodziny logują się kontem Google.",
         "github": "Członkowie rodziny logują się kontem GitHub.",
+        "facebook": "Członkowie rodziny logują się kontem na Facebooku.",
+        "microsoft": "Członkowie rodziny logują się kontem Microsoft: osobistym albo służbowym lub szkolnym.",
         "oidc": "Twój własny dostawca, np. Zitadel, Authentik, Keycloak lub Authelia.",
         "setUp": "Skonfiguruj",
         "setUpNamed": "Skonfiguruj {{kind}}"
@@ -582,6 +584,8 @@
       "inUseRemove_many": "Jest z nim połączonych {{count}} logowań, więc nie można go usunąć. Zamiast tego wyłącz opcję Włączony.",
       "inUseRemove_other": "Jest z nim połączone {{count}} logowania, więc nie można go usunąć. Zamiast tego wyłącz opcję Włączony.",
       "issuerLocked": "Są z nim połączone logowania, więc nie można zmienić jego wystawcy.",
+      "accountsLocked": "Są z nim połączone logowania, więc nie można zmienić, które konta mogą się logować.",
+      "clientIdLocked": "Są z nim połączone logowania, więc nie można zmienić jego identyfikatora klienta.",
       "discoveryFailed": "Wystawca nie odpowiedział jak dostawca OpenID Connect. Sprawdź, czy otwiera się {{issuer}}/.well-known/openid-configuration.",
       "forbidden": "Tylko administrator może zmieniać dostawców.",
       "confirmNeeded": "Potwierdź, że to Ty, aby zmienić dostawców.",
@@ -603,10 +607,31 @@
       "kinds": {
         "google": "Google",
         "github": "GitHub",
+        "facebook": "Facebook",
+        "microsoft": "Microsoft",
         "oidc": "OpenID Connect"
+      },
+      "accounts": {
+        "personal": {
+          "label": "Konta osobiste",
+          "description": "Outlook.com, Hotmail, Xbox i inne osobiste konta Microsoft."
+        },
+        "personal-and-work-or-school": {
+          "label": "Konta osobiste oraz służbowe lub szkolne",
+          "description": "Konta osobiste oraz konta służbowe lub szkolne dowolnej organizacji."
+        },
+        "one-organisation": {
+          "label": "Jedna organizacja",
+          "description": "Tylko konta służbowe lub szkolne organizacji, którą wskażesz."
+        }
       },
       "fields": {
         "kindFixed": "Rodzaju dostawcy nie można zmienić.",
+        "accounts": "Konta, które mogą się logować",
+        "tenantId": "Identyfikator katalogu (dzierżawy)",
+        "tenantIdHint": "Znajdziesz go na stronie Przegląd rejestracji aplikacji w Microsoft Entra.",
+        "tenantIdPlaceholder": "00000000-0000-0000-0000-000000000000",
+        "tenantIdInvalid": "Wpisz identyfikator katalogu (dzierżawy) w postaci 00000000-0000-0000-0000-000000000000.",
         "redirectUri": "Adres zwrotny (przekierowania)",
         "redirectUriHint": "Wklej go u dostawcy dokładnie w tej postaci.",
         "name": "Nazwa",
@@ -619,6 +644,10 @@
         "issuerInvalid": "Wpisz adres https:// bez zapytania i fragmentu.",
         "clientId": "Identyfikator klienta",
         "clientIdRequired": "Wpisz identyfikator klienta.",
+        "clientIdHint": {
+          "facebook": "Identyfikator aplikacji (App ID).",
+          "microsoft": "Identyfikator aplikacji (klienta) z rejestracji aplikacji."
+        },
         "clientSecret": "Sekret klienta",
         "clientSecretHint": "Przechowywany w zaszyfrowanej postaci i nigdy więcej nie pokazywany.",
         "clientSecretSet": "Sekret jest ustawiony. Zostaw to pole puste, aby go zachować.",
@@ -637,12 +666,28 @@
           "2": "Wklej poniższy adres zwrotny jako jej Authorization callback URL.",
           "3": "Skopiuj identyfikator klienta, wygeneruj sekret klienta i wpisz oba w sekcji Szczegóły."
         },
+        "facebook": {
+          "1": "W Meta for Developers utwórz aplikację z przypadkiem użycia „Authenticate and request data from users with Facebook Login”.",
+          "2": "W sekcji Facebook Login › Settings dodaj poniższy adres zwrotny jako Valid OAuth Redirect URI.",
+          "3": "W sekcji App settings › Basic skopiuj App ID i App secret do sekcji Szczegóły jako identyfikator i sekret klienta."
+        },
+        "microsoft": {
+          "1": "W centrum administracyjnym Microsoft Entra otwórz Rejestracje aplikacji i wybierz Nowa rejestracja.",
+          "2": "W sekcji Obsługiwane typy kont wybierz „{{accountTypes}}” i dodaj poniższy adres zwrotny jako identyfikator URI przekierowania typu Web.",
+          "3": "W sekcji Certyfikaty i wpisy tajne dodaj klucz tajny klienta. Wpisz identyfikator aplikacji (klienta) i wartość klucza tajnego w sekcji Szczegóły."
+        },
         "oidc": {
           "1": "U swojego dostawcy utwórz aplikację internetową, która używa przepływu kodu autoryzacji (authorization code flow) i ma sekret klienta (klient poufny).",
           "2": "Dodaj poniższy adres zwrotny jako dozwolony adres przekierowania (redirect URI) i zezwól na zakresy openid, email i profile.",
           "3": "Wpisz wystawcę dostawcy, identyfikator klienta i sekret klienta w sekcji Szczegóły."
         },
-        "oidcZitadel": "Używasz Zitadel? W swoim projekcie dodaj aplikację typu Web z metodą uwierzytelniania Code."
+        "oidcZitadel": "Używasz Zitadel? W swoim projekcie dodaj aplikację typu Web z metodą uwierzytelniania Code.",
+        "microsoftAccountTypes": {
+          "personal": "Tylko osobiste konta Microsoft",
+          "personal-and-work-or-school": "Konta w dowolnym katalogu organizacyjnym i osobiste konta Microsoft",
+          "one-organisation": "Tylko konta w tym katalogu organizacyjnym"
+        },
+        "microsoftConfirmedEmail": "Aby adres e-mail konta służbowego lub szkolnego liczył się jako potwierdzony, dodaj w sekcji Konfiguracja tokenu opcjonalne oświadczenie xms_edov do tokenu identyfikatora."
       }
     }
   },

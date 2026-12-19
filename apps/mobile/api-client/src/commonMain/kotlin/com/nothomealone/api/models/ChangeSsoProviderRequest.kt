@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ChangeSsoProviderRequestMicrosoftAccounts
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -34,7 +35,8 @@ import kotlinx.serialization.encoding.*
  * @param name The provider's name, as the sign-in page's button shows it, 1–60 characters.
  * @param clientId The client ID the provider issued for this instance.
  * @param enabled Whether members may sign in with it.
- * @param issuer A generic OIDC provider's new issuer, checked by discovery; left out, it stays. Google's and GitHub's never change.
+ * @param issuer A generic OIDC provider's new issuer, checked by discovery; left out, it stays. The other kinds' issuers never change this way.
+ * @param microsoftAccounts
  * @param clientSecret A new client secret; left out, the stored one stays.
  */
 @Serializable
@@ -50,8 +52,10 @@ data class ChangeSsoProviderRequest (
     /* Whether members may sign in with it. */
     @SerialName(value = "enabled") @Required val enabled: kotlin.Boolean,
 
-    /* A generic OIDC provider's new issuer, checked by discovery; left out, it stays. Google's and GitHub's never change. */
+    /* A generic OIDC provider's new issuer, checked by discovery; left out, it stays. The other kinds' issuers never change this way. */
     @SerialName(value = "issuer") val issuer: kotlin.String? = null,
+
+    @SerialName(value = "microsoftAccounts") val microsoftAccounts: ChangeSsoProviderRequestMicrosoftAccounts? = null,
 
     /* A new client secret; left out, the stored one stays. */
     @SerialName(value = "clientSecret") val clientSecret: kotlin.String? = null

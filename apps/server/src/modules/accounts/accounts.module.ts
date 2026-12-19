@@ -243,6 +243,7 @@ export interface AccountsModuleDependencies {
 
 /** The protocol of a composition that signs no one in with SSO. */
 const unavailableSsoProtocol: SsoProtocol = {
+  usesIdToken: () => false,
   discover: () => Promise.reject(new SsoDiscoveryFailedError("SSO isn't available here")),
   authorizationUrl: () => Promise.reject(new SsoDiscoveryFailedError("SSO isn't available here")),
   exchange: () => Promise.reject(new SsoExchangeFailedError("SSO isn't available here")),

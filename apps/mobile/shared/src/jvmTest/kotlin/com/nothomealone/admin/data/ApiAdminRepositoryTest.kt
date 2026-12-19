@@ -467,6 +467,28 @@ class ApiAdminRepositoryTest {
         }
 
     @Test
+    fun readsFacebookMicrosoftAndAKindItDoesNotKnowAsAGenericProvider() =
+        runTest {
+            val repository = repository()
+
+            fun link(
+                kind: String,
+                name: String,
+            ) = """{"id":"l-$kind","providerId":"p-$kind","providerKind":"$kind","providerName":"$name",
+                   "providerEnabled":true,"email":null,"emailVerified":false,
+                   "createdAt":"2026-10-01T10:00:00.000Z","lastUsedAt":null}"""
+            answer(
+                "GET /api/v1/members/m2/sso-links",
+                """{"links":[${link("facebook", "Facebook")},${link("microsoft", "Microsoft")},${link("some-future-kind", "Later")}]}""",
+            )
+
+            assertEquals(
+                listOf(SsoProviderKind.Facebook, SsoProviderKind.Microsoft, SsoProviderKind.Oidc),
+                repository.memberSsoLinks("m2").loaded().map { it.providerKind },
+            )
+        }
+
+    @Test
     fun pullToRefreshLoadsAMembersPermissionsAndLinkedSignInsAgain() =
         runTest {
             val repository = repository()
