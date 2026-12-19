@@ -277,8 +277,9 @@ class ApiAdminRepositoryTest {
                 answer("POST /api/v1/invitations/i1/send-email", issuedJson(status))
                 val issued = assertIs<RecentSignInResult.Done<IssuedInvitation>>(repository.sendInvitationEmail("i1")).value
                 assertEquals(expected, issued.email)
+                // Each resend's reload gets its turn before the next: reloads queued together load once.
+                runCurrent()
             }
-            runCurrent()
             assertEquals(6, invitations.value)
         }
 
