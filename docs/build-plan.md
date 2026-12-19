@@ -3,9 +3,8 @@
 The build is split into 14 parts, in the order they're built. Each part
 becomes one follow-up Initiative, captured as an Idea in The Office; part 14,
 Location, is built by the Initiative that specified it, in sub-parts of one
-Task each. The
-walking skeleton comes first and proves the module contract and the memory
-budget with code that stays.
+Task each. The walking skeleton comes first and proves the module contract
+and the memory budget with code that stays.
 
 Sizes are rough: **S** is one Task, **M** a few, **L** several. Each part
 cites the docs it builds by path. A part's Initiative reads them, and does not

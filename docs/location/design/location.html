@@ -290,9 +290,9 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
 .sw { width: 44px; height: 26px; border-radius: var(--r-full); border: 1.5px solid var(--nha-input); background: var(--nha-card); position: relative; flex: none; }
 .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: var(--nha-input); }
 .sw.on { background: var(--nha-indicator); border-color: var(--nha-indicator); }
-.sw.on::after { left: 21px; background: #ffffff; }
+.sw.on::after { left: 21px; background: var(--nha-brand-foreground); }
 .sw.off-dis { opacity: .5; }
-.cb { width: 22px; height: 22px; border-radius: var(--r-xs); border: 1.5px solid var(--nha-input); background: var(--nha-card); flex: none; display: grid; place-items: center; color: #fff; }
+.cb { width: 22px; height: 22px; border-radius: var(--r-xs); border: 1.5px solid var(--nha-input); background: var(--nha-card); flex: none; display: grid; place-items: center; color: var(--nha-brand-foreground); }
 .cb.on { background: var(--nha-brand); border-color: var(--nha-brand); }
 .cb .i { width: 16px; height: 16px; stroke-width: 3; }
 .rd { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--nha-input); flex: none; position: relative; background: var(--nha-card); }
@@ -480,7 +480,7 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
 .slider .track { position: relative; height: 24px; }
 .slider .track::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 4px; border-radius: 2px; background: var(--nha-secondary); }
 .slider .fill { position: absolute; left: 0; top: 10px; height: 4px; border-radius: 2px; background: var(--nha-indicator); }
-.slider .knob { position: absolute; top: 0; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #fff; border: 2px solid var(--nha-indicator); box-shadow: var(--nha-shadow-md); }
+.slider .knob { position: absolute; top: 0; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: var(--nha-brand-foreground); border: 2px solid var(--nha-indicator); box-shadow: var(--nha-shadow-md); }
 .slider .ends { display: flex; justify-content: space-between; font: 400 14px/1 var(--font-sans); color: var(--nha-subtle-foreground); }
 
 .alert-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; }
@@ -519,7 +519,7 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
 .checklist .t { flex: 1; display: grid; gap: 2px; }
 .checklist .t b { font: 500 16px/1.3 var(--font-sans); }
 .checklist .t span { font: 400 14px/1.4 var(--font-sans); color: var(--nha-muted-foreground); }
-.checklist .done { width: 24px; height: 24px; border-radius: 50%; background: var(--nha-success); color: #fff; display: grid; place-items: center; flex: none; }
+.checklist .done { width: 24px; height: 24px; border-radius: 50%; background: var(--nha-success); color: var(--nha-brand-foreground); display: grid; place-items: center; flex: none; }
 .checklist .done .i { width: 16px; height: 16px; stroke-width: 3; }
 .checklist .todo { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--nha-input); flex: none; }
 
@@ -1608,7 +1608,7 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
 <article class="screen" id="s-ob-location">
   <h3><span class="num">6.1</span> Step 1: location</h3>
   <div class="note">
-    <p>When a member switches sharing on (or a Child without control first opens the app with sharing set), the app explains why it needs location, then Android asks for precise and approximate location in one request. Approximate only still shares, as 6.6 shows.</p>
+    <p>When a member switches sharing on (or a Child without control first opens the app with sharing set), the app explains why it needs location, then Android asks for precise and approximate location in one request. Approximate only still shares, as 6.6 shows. A Child without control gets its own explainer: they share with every Parent and can't pause, so it says that instead of "Only the people you choose".</p>
     <p class="refs">Implements <a href="../android.md#permissions-in-steps">android › Permissions, in steps</a> and <a href="../decisions/0003-android-collection.md">0003</a>.</p>
   </div>
   <template data-kind="phone" data-only="android" data-chrome="none" data-status="on-bg" data-cap="Our explainer">
@@ -1623,6 +1623,20 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
         <div><i data-i="bell"></i><span><b>Always in sight</b>A notification shows while your location is shared.</span></div>
       </div>
       <div class="ob-foot"><span class="btn btn-primary">Continue</span><span class="btn btn-ghost">Not now</span></div>
+    </div>
+  </template>
+  <template data-kind="phone" data-only="android" data-chrome="none" data-status="on-bg" data-cap="Our explainer, for a Child without control">
+    <div class="ob">
+      <div class="step">Step 1 of 4<div class="bars"><span class="on"></span><span></span><span></span><span></span></div></div>
+      <div class="art"><i data-i="map-pin"></i></div>
+      <h1>Share your location with your family</h1>
+      <p class="lead">NotHomeAlone needs your location to show you on the family map. Android asks for it next.</p>
+      <div class="pts">
+        <div><i data-i="users"></i><span><b>Your Parents see where you are</b>Your Parents decide this for now, and can let you decide later.</span></div>
+        <div><i data-i="lock"></i><span><b>Other Children only if you choose</b>Each is off until you turn them on.</span></div>
+        <div><i data-i="bell"></i><span><b>Always in sight</b>A notification shows while your location is shared.</span></div>
+      </div>
+      <div class="ob-foot"><span class="btn btn-primary">Continue</span></div>
     </div>
   </template>
   <template data-kind="phone" data-only="android" data-chrome="none" data-status="on-bg" data-cap="Android asks">
@@ -1753,7 +1767,7 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
 <article class="screen" id="s-may-stop">
   <h3><span class="num">6.5</span> Sharing may stop</h3>
   <div class="note">
-    <p>Whatever is missing shows on Anna's own phone, never silently: a banner over the map names the first thing, and the Sharing tab lists each one with a Fix button that opens the right Android screen. Only what is missing is listed; all four are drawn here. Battery Saver can't be changed by the app, so its Fix opens Android's Battery Saver settings. Location switched off also reaches the server as phone state, so the people Anna shares with see "Location off" (2.1).</p>
+    <p>Whatever is missing shows on Anna's own phone, never silently: a banner over the map names the first thing, and the Sharing tab lists each one with a Fix button that opens the right Android screen. Only what is missing is listed; all four are drawn here. Battery Saver can't be changed by the app, so its Fix opens Android's Battery Saver settings. Location switched off also reaches the server as phone state; for a Child without control, Parents then see "Location off" (2.1), while anyone else, Anna included, simply goes stale.</p>
     <p class="refs">Implements <a href="../android.md#permissions-in-steps">android › Permissions, in steps</a> and <a href="../decisions/0003-android-collection.md">0003</a>.</p>
   </div>
   <template data-kind="phone" data-only="android" data-title="Location" data-tabs="Map,Places,Sharing" data-tab="Map" data-cap="The map">
@@ -1838,7 +1852,7 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
       <div class="ntf"><div class="hd"><span class="app-icon s20"><i data-i="house-heart"></i></span>NotHomeAlone · now</div><b>Ola arrived at School</b></div>
       <div class="ntf"><div class="hd"><span class="app-icon s20"><i data-i="house-heart"></i></span>NotHomeAlone · 4 min</div><b>Tomek checked in: I'm on my way</b><p>near Puławska</p><div class="acts"><span>Show on map</span></div></div>
       <div class="ntf"><div class="hd"><span class="app-icon s20"><i data-i="house-heart"></i></span>NotHomeAlone · 12 min</div><b>Jan left Home</b></div>
-      <div class="ntf"><div class="hd"><span class="app-icon s20"><i data-i="house-heart"></i></span>NotHomeAlone · 40 min</div><b>Ola's location is off</b><p>Location was switched off on Ola's phone. Last seen at School, 13:52.</p></div>
+      <div class="ntf"><div class="hd"><span class="app-icon s20"><i data-i="house-heart"></i></span>NotHomeAlone · 33 min</div><b>Ola's location is off</b><p>Location was switched off on Ola's phone. Last seen at School, 14:02.</p></div>
       <div class="ntf"><div class="hd"><span class="app-icon s20"><i data-i="house-heart"></i></span>NotHomeAlone · 1 h</div><b>Tomek let Jan decide about their own location</b><p>Jan now chooses whom they share with.</p></div>
     </div>
   </template>

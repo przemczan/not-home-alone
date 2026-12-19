@@ -46,7 +46,8 @@ and its migrations run at start whether the module is on or off
 **Places** ([0009](decisions/0009-places-and-alerts.md#decision)):
 
 - `location_places`: `id`, `family_id`, `name`, `latitude`, `longitude`,
-  `radius_m` (an integer, 50–1000, 150 by default), `created_by`, `created_at`, `updated_at`.
+  `radius_m` (an integer, 50–1000, 150 by default), `created_by`,
+  `created_at`, `updated_at`.
 - `location_place_alerts`: (`member_id` who is told, `place_id`,
   `subject_member_id` they are told about, `on_arrive`, `on_leave`).
 - `location_place_presence`: (`member_id`, `place_id`, `since`), the places a

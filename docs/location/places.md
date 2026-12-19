@@ -7,10 +7,9 @@ Chat and Calendar.
 From [0009](decisions/0009-places-and-alerts.md#decision):
 
 - A place is the family's: a name, a point dropped as a pin
-  ([maps.md](maps.md#place-names)) and a radius, set per place when
-  adding it, 150 m by default, from 50 m to 1 km
-  ([0009](decisions/0009-places-and-alerts.md#decision)). Every member with view or edit sees it on the map, in search and
-  through links. There are no private places.
+  ([maps.md](maps.md#place-names)) and a radius, set per place when adding
+  it, 150 m by default, from 50 m to 1 km. Every member with view or edit sees
+  it on the map, in search and through links. There are no private places.
 - Any member with edit adds or changes a place; deleting it is for its
   creator, a Parent or an admin
   ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)).

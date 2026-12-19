@@ -58,8 +58,10 @@ first, retries with backoff, and keeps at most 10,000 positions.
   - 422 (the request as a whole is malformed): the batch is dropped and the
     error logged, so one bad request can't block the queue;
   - 401: sending stops until the member signs in again;
-  - 403 (the member no longer has edit, or the module is off): the queue is
-    cleared and the service stops;
+  - 403 (the member no longer has edit) or 404 `module-switched-off` (the
+    module is off, as the platform answers
+    [modules 0003](../../modules/decisions/0003-switching-at-run-time.md)):
+    the queue is cleared and the service stops;
   - a network error, a timeout or 5xx: retry.
 - **Retries:** back off from 15 seconds, doubling, up to 5 minutes, with
   jitter. A connection coming back sends at once.
