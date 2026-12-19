@@ -89,7 +89,7 @@ what the apps keep free, on by default and common to all of them:
 
 NotHomeAlone runs on one family's own server, with an Android app in Play
 and F-Droid builds and no third party
-([spec](../spec.md#constraints-from-earlier-decisions)).
+([spec](../spec.md#goal)).
 
 Worth having:
 

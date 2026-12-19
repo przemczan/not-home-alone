@@ -4,7 +4,12 @@ The Location module: members share where they are, so a Parent sees where
 the kids are on a map in the web app and the Android app, with every location
 kept on the family's own server.
 
-- [spec.md](spec.md): the goal, what other apps do, what the module contract and earlier decisions already fix, and what is not decided yet.
+- [spec.md](spec.md): the goal, the module contract, permissions and role defaults, who sees whom, the features, places and alerts, the Today card, notifications, settings, and what comes later.
+- [places.md](places.md): the family's places, who adds and deletes them, the arrive and leave alerts each member picks, how the server checks them, search, the link target, and links with Chat and Calendar.
+- [data.md](data.md): the tables, how long history is kept, who deletes it, a removed member, a switched-off module, and backups.
+- [api.md](api.md): the routes with who may call them, their requests, answers and errors, the live-update events, watching and "locate now".
+- [maps.md](maps.md): the map file and its area, the hosted map, the map libraries, place names without a geocoder, attribution, and the map prototypes.
+- [android.md](android.md): the location source per flavor, the location service, its modes, the permission steps, the offline queue, "locate now" on the phone, and what is measured on real phones.
 
 ## Decisions
 
@@ -40,7 +45,11 @@ kept on the family's own server.
 
 ## Open questions
 
-None at the moment. The answers come together in [Location: complete spec and build plan](/tasks/5b201a92-bcdd-461e-86bd-896a35b4b139), and the screens in [Location: screen design for the web app and the Android app](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
+None for the spec. The screens, and the check-in texts offered, come with [Location: screen design for the web app and the Android app](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
+
+## Later
+
+Each needs its own decision first; the list is in [spec.md › Later and never](spec.md#later-and-never).
 
 ## Answered questions
 
@@ -57,6 +66,9 @@ None at the moment. The answers come together in [Location: complete spec and bu
 
 - What the first version includes: the live map, places with arrive and leave alerts, history, battery level, check-ins, SOS, and the module's role defaults and contract parts. (Grilling)
   **Answered:** the map with battery level, places with arrive and leave alerts, history of the times someone shared with you, "Share my location for a while" and check-ins; SOS, precision levels and other extras later; driving reports and public links never; edit for both roles, a Today card, places in search and as link targets, and no required module, in [0008](decisions/0008-first-version-and-later.md) and [0009](decisions/0009-places-and-alerts.md), by [Grilling: Location features for the first version](/tasks/c249b8d6-dd44-4bbd-8b6e-65f26d5ff42c), from [Research: features of family location apps](/tasks/c4bb14e3-55de-448d-a9ab-f3a4737e01e3).
+
+- The gaps the ADRs left for the build: how long without a position counts as a Child's location going off, a place's radius, whether a Child without control shares with other Children before choosing, and whom a Child shares with when handed control. (Grilling)
+  **Answered:** 2 hours, added to [0002](decisions/0002-child-control-and-consent.md#decision); set per place, 150 m by default, 50 m to 1 km, added to [0009](decisions/0009-places-and-alerts.md#decision); no, off until chosen, added to [0001](decisions/0001-family-map-and-who-shares.md#decision); every Parent, as before, until the Child changes it, added to 0002; by [Location: complete spec and build plan](/tasks/5b201a92-bcdd-461e-86bd-896a35b4b139).
 
 ## Handed to the build
 

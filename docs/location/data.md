@@ -1,0 +1,113 @@
+# Location data
+
+What the Location module stores on the server, how long history is kept, who
+deletes it, and what backups hold. Every table has a non-null `family_id`,
+filtered by the repositories ([architecture 0010](../architecture/decisions/0010-family-key.md)),
+and its migrations run at start whether the module is on or off
+([module contract](../modules/spec.md#the-module-contract)).
+
+## Tables
+
+**Positions** ([0006](decisions/0006-storage-and-retention.md#decision)):
+
+- `location_positions`, the history: `id` (the phone's UUID, the primary key,
+  so a resent position is ignored), `family_id`, `member_id`, `recorded_at`
+  (when the phone took the fix), `received_at`, `latitude` and `longitude`
+  (degrees, as the phone gave them), `accuracy_m`, `mode` (`still`, `moving`
+  or `live`) and `battery_percent`
+  ([0008](decisions/0008-first-version-and-later.md#decision)). Index on
+  (`family_id`, `member_id`, `recorded_at`).
+- `location_latest`, one row per member: the same fields for their newest
+  position. The map and the Today card read it. An upload updates it only
+  with a newer `recorded_at`.
+
+**Sharing**, tables of their own as 0006 leaves to the build:
+
+- `location_sharing`, one row per member who ever opened the module: paused
+  until, stopped, "Decides about their own location" for a Child, when the
+  one-time notice was shown, the default check-in recipients, and the newest
+  state the phone reported (location off, permission revoked) with when.
+- `location_sharing_choices`: (`member_id`, `viewer_id`) for each member a
+  Parent, or a Child with control, chose to share with, and each other Child a
+  Child without control chose.
+- `location_temporary_shares`: "Share my location for a while": the member,
+  the viewers, the start and the end (none for "until I stop").
+- `location_sharing_periods`: (`member_id`, `viewer_id`, `from`, `to`), written
+  whenever whom a member shares with changes, by every rule in
+  [Who sees whom](spec.md#who-sees-whom); `to` is empty while it lasts. A
+  change bounded in time is written whole when it is set: a temporary share
+  with an end writes its period with that `to`, and a pause until a set time
+  closes the open period and writes the next one from that time. No job
+  closes or opens a period when its time comes. History and alerts read it,
+  so a viewer sees only times the member shared with them
+  ([0008](decisions/0008-first-version-and-later.md#decision)). Index on
+  (`family_id`, `member_id`, `viewer_id`, `from`).
+
+**Places** ([0009](decisions/0009-places-and-alerts.md#decision)):
+
+- `location_places`: `id`, `family_id`, `name`, `latitude`, `longitude`,
+  `radius_m` (an integer, 50–1000, 150 by default), `created_by`, `created_at`, `updated_at`.
+- `location_place_alerts`: (`member_id` who is told, `place_id`,
+  `subject_member_id` they are told about, `on_arrive`, `on_leave`).
+- `location_place_presence`: (`member_id`, `place_id`, `since`), the places a
+  member is inside now, so the server tells an arrival and a leave apart.
+
+**Family settings,** set by admins: history days, the map area and the hosted
+map with its key ([maps.md](maps.md)).
+
+**Size:** about 100–200 positions a member a day at the starting intervals, so
+a family of five keeps a few thousand rows for 7 days, a few MB
+([0006](decisions/0006-storage-and-retention.md#decision)).
+
+## History
+
+From [0006](decisions/0006-storage-and-retention.md#decision):
+
+- **Kept 7 days by default.** An admin sets none (newest position only), 1, 7,
+  14 or 30 days. With none, an upload updates only `location_latest`.
+- **Purge:** an hourly chore deletes positions older than the setting, by
+  `recorded_at`, and sharing periods that ended before it. It runs while the
+  module is switched off too.
+- **The newest position stays** in `location_latest` past the setting, so the
+  map can say "Last seen 9 days ago", until a newer position, a deletion or
+  the member's removal replaces it.
+- **Late positions** older than the setting are not stored when they arrive
+  from a queue.
+
+## Who deletes history
+
+- **A member** deletes their own history, all of it, the newest position
+  included.
+- **A Parent** deletes a Child's while the Child has no control of their own
+  location; it is recorded in the audit log
+  ([accounts 0015](../accounts-and-access/decisions/0015-audit-log.md)).
+- **Nobody else,** admin included.
+- The deletion screen says that backups keep deleted positions for up to 7
+  days, and pre-update backups until 3 newer updates replace them.
+
+## A removed member
+
+The member-removed handler ([modules 0012](../modules/decisions/0012-removed-member-handler.md))
+deletes the member's positions, their newest position, their sharing rows,
+choices, temporary shares and sharing periods (as sharer and as viewer), the
+alerts they chose and the alerts about them, and their place presence. A
+position is personal, never a shared item kept under their name
+([0006](decisions/0006-storage-and-retention.md#decision)). Places they
+created are shared items: they stay, under the name marked removed.
+
+## A switched-off module
+
+Positions and places stay, hidden; the purge keeps running. The delete-data
+handler deletes every Location table when an admin deletes the module's data
+([modules 0006](../modules/decisions/0006-data-of-a-switched-off-module.md),
+[0006](decisions/0006-storage-and-retention.md#decision)).
+
+## Backups
+
+- Every table is in the database, which every backup copies
+  ([architecture 0009](../architecture/decisions/0009-backups-cover-files.md)),
+  history included.
+- A restore brings back positions older than the setting; the next purge
+  deletes them.
+- The map file in `<data>/maps/` is left out of backups
+  ([maps.md](maps.md#the-map-file)).

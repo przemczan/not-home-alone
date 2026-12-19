@@ -51,6 +51,9 @@ Location needs its own rule for that.
     permission to view or none. The role defaults are left to
     [Grilling: Location features for the first version](/tasks/c249b8d6-dd44-4bbd-8b6e-65f26d5ff42c).
 
+- **Added 2026-12-19:** a Child without control shares with no other Child
+  until they choose to. Answered by the CTO in Auto mode on [Location: complete spec and build plan](/tasks/5b201a92-bcdd-461e-86bd-896a35b4b139).
+
 ## Reasons
 
 - Option 3 answers both halves of the Idea: Parents' certainty while a Child

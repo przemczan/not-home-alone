@@ -67,7 +67,7 @@ first, retries with backoff, and keeps at most 10,000 positions.
   mobile app signed in with
   ([accounts 0016](../../accounts-and-access/decisions/0016-mobile-app-sign-in.md)),
   never a cookie session; the web app doesn't share
-  ([spec](../spec.md#constraints-from-earlier-decisions)).
+  ([spec](../spec.md#who-sees-whom)).
 
 ## Reasons
 

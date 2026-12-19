@@ -34,6 +34,9 @@ about someone who doesn't share with them now, and a pause sends no alert.
   ([modules 0011](../../modules/decisions/0011-edit-and-delete-default.md)).
 - There are no private places.
 
+- **Added 2026-12-19:** a place's radius is set per place when adding it,
+  150 m by default, from 50 m to 1 km. Answered by the CTO in Auto mode on [Location: complete spec and build plan](/tasks/5b201a92-bcdd-461e-86bd-896a35b4b139).
+
 **Who gets alerts.**
 
 - Each member chooses, per place and per person who shares with them,

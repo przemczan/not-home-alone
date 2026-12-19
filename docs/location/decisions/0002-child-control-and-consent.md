@@ -54,6 +54,11 @@ hands each Child control when ready. This ADR settles that control.
   so it is private from anyone they don't share with, Parents and admins
   included, as accounts 0012 says for private items.
 
+- **Added 2026-12-19:** 2 hours without a new position counts as a Child's
+  location going off; the phone reporting location off or the permission
+  revoked counts at once. When control is handed over, the Child goes on
+  sharing with every Parent until they change it. Answered by the CTO in Auto mode on [Location: complete spec and build plan](/tasks/5b201a92-bcdd-461e-86bd-896a35b4b139).
+
 ## Reasons
 
 - Parents of a young Child get the certainty the Idea asks for: no pause, and

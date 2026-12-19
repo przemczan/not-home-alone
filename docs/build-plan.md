@@ -1,7 +1,9 @@
 # Build plan
 
-The build is split into 13 parts, in the order they're built. Each part
-becomes one follow-up Initiative, captured as an Idea in The Office. The
+The build is split into 14 parts, in the order they're built. Each part
+becomes one follow-up Initiative, captured as an Idea in The Office; part 14,
+Location, is built by the Initiative that specified it, in sub-parts of one
+Task each. The
 walking skeleton comes first and proves the module contract and the memory
 budget with code that stays.
 
@@ -13,7 +15,7 @@ restate them. The CTO agreed this split and order on the
 
 **Running alongside each other:** after part 1, parts 2, 3 and 13 can run at
 the same time. After part 4, parts 5, 6 and 7 can. After part 5, parts 8, 9,
-10 and 12 can too.
+10 and 12 can too, and part 14 can start beside them.
 
 ## 1. Walking skeleton
 
@@ -218,6 +220,147 @@ It holds:
 
 **Waits for:** 1. **Size:** S. **Idea:** [API lifecycle and OpenAPI publishing](/work/ideas?idea=2501709b-b47a-4071-bc1f-8b14a27ad325).
 
+## 14. Location
+
+**Outcome:** the Location module: members see, on one family map in the web
+app and the Android app, everyone who shares with them, with places and their
+alerts, history, "Share my location for a while", check-ins and "locate now".
+The Android app shares in the background in the `play` and `fdroid` builds,
+and every position stays on the family's server. It is built in the
+sub-parts below, each the size of one Task.
+
+**Cites:** [location/spec.md](location/spec.md), [location/places.md](location/places.md), [location/data.md](location/data.md), [location/api.md](location/api.md), [location/maps.md](location/maps.md), [location/android.md](location/android.md); [location ADRs](location/README.md#decisions); the screens from [Location: screen design for the web app and the Android app](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
+
+**Waits for:** 4 and 5 to start; 12 for 14.3, 11 for 14.4, 8 and 10 for
+14.9; the screen design for the screens. Mobile sign-in
+([accounts 0016](accounts-and-access/decisions/0016-mobile-app-sign-in.md))
+and the app's push
+([notifications 0008](notifications/decisions/0008-mobile-app-push.md)),
+which 14.5 and 14.7 need, are built in `apps/mobile` by the
+[Native mobile app](/work/initiatives/0f0fec75-8c9f-4a67-8fba-62a9203f5480)
+Initiative, done. **Size:** L. **Initiative:** [Geolocation](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959).
+
+**Running alongside each other:** after 14.1, 14.2 and 14.3 can run at the
+same time. After 14.2, 14.5 can; after 14.2 and 14.3, 14.4. After 14.3 and
+14.5, 14.6 can. After 14.4 and 14.6, 14.7, 14.8 and 14.10 can.
+
+### 14.1 Module, tables and who sees whom
+
+**Outcome:** the `location` module definition and every migration; the
+app-only access level in the route table; the sharing, temporary share and
+Child control routes; sharing periods; the
+member-removed and delete-data handlers; the `control-handed-over` and
+`control-taken-back` notifications; and the `member-shown` and
+`member-hidden` events. No screens.
+
+**Cites:** [location/spec.md](location/spec.md), [location/data.md](location/data.md), [location/api.md › Who may call](location/api.md#who-may-call) and [› Sharing settings](location/api.md#routes); [location 0001](location/decisions/0001-family-map-and-who-shares.md), [0002](location/decisions/0002-child-control-and-consent.md), [0006](location/decisions/0006-storage-and-retention.md); [modules/spec.md](modules/spec.md#the-module-contract).
+
+**Waits for:** 4, 5. **Size:** S.
+
+### 14.2 Positions and history
+
+**Outcome:** the positions upload with `watched` and `sharing`; the phone
+state; the members, history, watching and delete-history routes; the history
+purge; the `position-changed` event; the `child-location-off` notification
+with its 2-hour check on part 5's reminder timer; and the Today card's server
+side. No screens.
+
+**Cites:** [location/api.md](location/api.md) (sharing from the phone, the map, live-update events and watching), [location/data.md › History](location/data.md#history); [location 0002](location/decisions/0002-child-control-and-consent.md), [0004](location/decisions/0004-sending-and-offline-queue.md), [0006](location/decisions/0006-storage-and-retention.md), [0007](location/decisions/0007-live-position-and-locate-now.md); [notifications/spec.md › Reminders](notifications/spec.md#reminders).
+
+**Waits for:** 14.1. **Size:** S.
+
+### 14.3 Map file and map settings on the server
+
+**Outcome:** the map file in `<data>/maps/`, left out of backups and counted
+in the free space alert; the admin command and the settings routes that pick
+the area and download it; the tiles route; the style, fonts and sprites in
+the release; the hosted map setting with its CSP origins; and place names
+from the tiles. It starts with the prototypes 0005 names: where the extract
+comes from and how the `pmtiles` binary ships, merging the world with a
+country, and place names from the tiles, each with its fallback.
+
+**Cites:** [location/maps.md](location/maps.md); [location 0005](location/decisions/0005-maps-and-place-names.md); [installation 0007](installation/decisions/0007-backups.md), [0017](installation/decisions/0017-free-space-alert.md), [0023](installation/decisions/0023-bundled-ffmpeg.md).
+
+**Waits for:** 14.1, 12. **Size:** S.
+
+### 14.4 Web map and sharing settings
+
+**Outcome:** the web map with MapLibre GL JS 6 on the map's route: each member
+who shares with you, their state, battery and place name, history by day;
+the sharing settings, pause and "Share my location for a while"; "Decides
+about their own location" on a Child's page; the admin's history and map
+settings screen; the Today card; and the "Data licences" entry in About.
+
+**Cites:** [location/spec.md](location/spec.md), [location/api.md](location/api.md), [location/maps.md](location/maps.md#map-libraries); the screen design; [modules/spec.md › Today cards](modules/spec.md#today-cards).
+
+**Waits for:** 14.2, 14.3, 2, 11, the screen design. **Size:** S.
+
+### 14.5 Android collection, the service and the offline queue
+
+**Outcome:** `LocationSource` with its `play` and `fdroid` implementations;
+the `location` foreground service with its still, moving and live modes, its
+notification and the one-time notice; the Room queue and batched uploads with
+retries; the phone state; and battery and fix quality measured per mode on a
+Pixel, a Samsung and a Xiaomi, with the values tuned.
+
+**Cites:** [location/android.md](location/android.md) (all but Permissions and Locate now); [location 0003](location/decisions/0003-android-collection.md), [0004](location/decisions/0004-sending-and-offline-queue.md); [mobile-app 0006](mobile-app/decisions/0006-secure-storage-cache-offline.md), [0011](mobile-app/decisions/0011-play-and-fdroid-flavors.md).
+
+**Waits for:** 14.2. **Size:** S.
+
+### 14.6 Android map and permission onboarding
+
+**Outcome:** the `FamilyMap` composable with MapLibre Compose, the Google
+Maps version in `play`, the map screen with history, the sharing settings in
+the app, and the permission steps with the phone-maker checklist and "Sharing
+may stop". It starts with 0005's prototype of MapLibre Compose sending the
+session with each tile request, and the Google Maps key question.
+
+**Cites:** [location/android.md › Permissions, in steps](location/android.md#permissions-in-steps), [location/maps.md](location/maps.md); [location 0003](location/decisions/0003-android-collection.md), [0005](location/decisions/0005-maps-and-place-names.md); the screen design.
+
+**Waits for:** 14.3, 14.5, the screen design. **Size:** S.
+
+### 14.7 "Locate now"
+
+**Outcome:** the locate route with its limit and `no-phone-to-reach`; the push
+with `action: "locate"` and its silent channel; the phone switching to live
+mode or starting the service; "Locating…" and "No answer yet" on both maps;
+and the push paths tested on real phones, with the tap as the fallback.
+
+**Cites:** [location/api.md › Locate now](location/api.md#locate-now), [location/android.md › Locate now](location/android.md#locate-now); [location 0007](location/decisions/0007-live-position-and-locate-now.md); [notifications 0008](notifications/decisions/0008-mobile-app-push.md).
+
+**Waits for:** 14.4, 14.5. **Size:** S.
+
+### 14.8 Places and alerts
+
+**Outcome:** places added by a pin and their routes; presence and the
+`arrived` and `left` notifications, checked on the server and following
+sharing; the alerts each member picks; places in search, as a link target and
+as place names; and the places screens on the web and in the app.
+
+**Cites:** [location/places.md](location/places.md), [location/api.md](location/api.md#routes), [location/data.md](location/data.md#tables); [location 0009](location/decisions/0009-places-and-alerts.md); [modules 0008](modules/decisions/0008-links-between-modules.md), [0011](modules/decisions/0011-edit-and-delete-default.md).
+
+**Waits for:** 14.4, 14.6. **Size:** S.
+
+### 14.9 Check-ins and links with Chat and Calendar
+
+**Outcome:** check-ins from the app with the `check-in` notification and the
+post to chat; "Send to chat" on a place; and a Calendar event's place linking
+to a family place.
+
+**Cites:** [location/spec.md › Features](location/spec.md#features), [location/api.md](location/api.md#routes); [location 0008](location/decisions/0008-first-version-and-later.md); [chat/spec.md › Send to chat](chat/spec.md#send-to-chat); [calendar/spec.md](calendar/spec.md); [modules 0018](modules/decisions/0018-item-actions-through-the-shell.md).
+
+**Waits for:** 14.8, 8, 10. **Size:** S.
+
+### 14.10 Play submission
+
+**Outcome:** the `play` build accepted with background location: the
+declarations, the disclosure screen, the video, the privacy policy, and the
+monitoring-app rules checked against location 0001.
+
+**Cites:** [location/android.md › For the build](location/android.md#for-the-build); [location 0003 › For the build](location/decisions/0003-android-collection.md#for-the-build).
+
+**Waits for:** 14.5, 14.6. **Size:** S.
+
 ## Left for later
 
 These are not build parts. A later Initiative picks each one up:
@@ -226,7 +369,9 @@ These are not build parts. A later Initiative picks each one up:
   ([notifications 0008](notifications/decisions/0008-mobile-app-push.md)),
   [architecture/spec.md › The mobile app](architecture/spec.md#the-mobile-app)
   and [live-updates/spec.md › The mobile app](live-updates/spec.md#the-mobile-app).
-  Its foundations are decided in [mobile-app](mobile-app/README.md).
+  Its foundations are decided in [mobile-app](mobile-app/README.md). Picked
+  up by the [Native mobile app](/work/initiatives/0f0fec75-8c9f-4a67-8fba-62a9203f5480)
+  Initiative, done.
 - **Webhooks and Home Assistant**
   ([architecture 0018](architecture/decisions/0018-webhooks-and-home-assistant-later.md)).
 - **Integration sessions**

@@ -1,0 +1,170 @@
+# Location API
+
+The Location routes and live-update events, declared as zod schemas in
+`packages/contracts/src/location/`, so the Android app gets them from the
+OpenAPI file ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md)).
+Errors are `application/problem+json`; the problem types named here are new
+unless the platform has them.
+
+## Who may call
+
+- **Access** is the module permission each route needs (`view` or `edit`),
+  checked by the route gate; none answers 403 `module-permission-too-low`, and
+  a switched-off module 404 `module-switched-off`
+  ([modules spec](../modules/spec.md#permissions-and-items),
+  [switching](../modules/spec.md#switching-a-module-on-or-off)).
+- **"Shares with you"** below is [Who sees whom](spec.md#who-sees-whom) now;
+  a member who doesn't answers 403 `not-shared-with-you`.
+- **App only:** the routes marked so (positions, phone state, the notice
+  shown and check-ins) accept only a session the mobile app signed in with,
+  never a cookie session
+  ([accounts 0016](../accounts-and-access/decisions/0016-mobile-app-sign-in.md),
+  [0004](decisions/0004-sending-and-offline-queue.md#decision)); any other
+  answers 403 `mobile-app-only`. With four routes needing it, the check is an
+  access level in the route table, not code in each handler.
+
+## Routes
+
+**Sharing from the phone**
+
+| Route | Access | Request → answer |
+| --- | --- | --- |
+| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing }` |
+| `PUT /api/v1/location/phone-state` | edit, app only | `{ state: "ok" \| "location-off" \| "permission-revoked" }` → 204 |
+
+- **Positions** ([0004](decisions/0004-sending-and-offline-queue.md#decision),
+  [0006](decisions/0006-storage-and-retention.md#decision)): an id already
+  stored is ignored; a position refused on its own (latitude out of range,
+  older than a history setting of 1 day or more) is named in `refused` and
+  the rest stored ([data.md › History](data.md#history)).
+  `watched` is true when an open map shows the member
+  ([Watching](#watching)). `sharing` is `on`, `paused` or `off`, so the phone
+  stops its service when the member paused or stopped elsewhere. A malformed
+  request is 422.
+- **Phone state** is what the phone sees of its own location, sent when it
+  changes; for a Child without control, `location-off` and
+  `permission-revoked` show on the map and notify the Parents
+  ([0002](decisions/0002-child-control-and-consent.md#decision)).
+
+**The map**
+
+| Route | Access | Request → answer |
+| --- | --- | --- |
+| `GET /api/v1/location/members` | view | → `{ members: [{ memberId, state, pausedUntil?, latest? }] }` |
+| `GET /api/v1/location/members/:memberId/history?from=&to=` | view, shares with you | → `{ positions: [{ recordedAt, latitude, longitude, accuracyM }] }` |
+| `PUT /api/v1/location/watching` | view | `{ memberIds }` → 204 |
+| `POST /api/v1/location/members/:memberId/locate` | view, shares with you | → 202 |
+| `DELETE /api/v1/location/members/:memberId/history` | view; the member, or a Parent for a Child without control | → 204 |
+
+- **Members:** each member who shares with the caller, and each whose state
+  the caller is shown ("Paused until …", "Not sharing", location off), by
+  [Who sees whom](spec.md#who-sees-whom). `state` is `sharing`, `paused`,
+  `not-sharing` or `location-off`. `latest` holds `latitude`, `longitude`,
+  `accuracyM`, `recordedAt`, `batteryPercent` and `placeName`: a family
+  place's id and name, or the road and area it lies near, or none
+  ([maps.md](maps.md#place-names)). Only a member who shares with the caller
+  has `latest`.
+- **History:** `from` and `to` are instants; the client sends the bounds of
+  the day it shows. Only positions inside the caller's sharing periods with
+  that member, within the history setting
+  ([data.md](data.md#tables)).
+- **Delete history:** recorded in the audit log when a Parent deletes a
+  Child's; anyone else gets 403 `forbidden`
+  ([data.md](data.md#who-deletes-history)).
+
+**Sharing settings**
+
+| Route | Access | Request → answer |
+| --- | --- | --- |
+| `GET /api/v1/location/sharing` | view | → `{ shareWith, pausedUntil, stopped, temporaryShares, checkInRecipients, decidesOwnLocation?, noticeShown }` |
+| `PUT /api/v1/location/sharing` | edit | `{ shareWith, pausedUntil, stopped, checkInRecipients }` → 200, the same shape |
+| `POST /api/v1/location/temporary-shares` | edit | `{ memberIds, until }` (`until` empty for "until I stop") → 201 |
+| `DELETE /api/v1/location/temporary-shares/:shareId` | edit | → 204 |
+| `POST /api/v1/location/sharing/notice-shown` | edit, app only | → 204 |
+| `PUT /api/v1/location/members/:childId/control` | view, Parent | `{ decidesOwnLocation }` → 204 |
+
+- A Child without control may change only `shareWith` among other Children and
+  `checkInRecipients`; pausing or stopping is 403 `child-without-control`
+  ([0002](decisions/0002-child-control-and-consent.md#decision)).
+- `shareWith`, a temporary share's `memberIds` and `checkInRecipients` take
+  only members with view or edit; others are 422.
+- A session signed in as a shared device can't switch sharing on: 403
+  `shared-device` ([android.md](android.md#the-location-service)).
+- `control` on a member who isn't a Child, or by a Child, is 403 `forbidden`.
+
+**Check-ins**
+
+| Route | Access | Request → answer |
+| --- | --- | --- |
+| `POST /api/v1/location/check-ins` | edit, app only | `{ text, recipientIds, position: { latitude, longitude, accuracyM, recordedAt }, postToChat }` → 201 |
+
+- It sends the `check-in` notification ([spec](spec.md#notifications)) and
+  stores nothing of its own; the notification row keeps the position in its
+  params. `postToChat` while Chat is off is 409 `module-switched-off`.
+
+**Places**
+
+| Route | Access | Request → answer |
+| --- | --- | --- |
+| `GET /api/v1/location/places` | view | → `{ places: [{ id, name, latitude, longitude, radiusM, createdBy }] }` |
+| `POST /api/v1/location/places` | edit | `{ name, latitude, longitude, radiusM }` (50–1000, 150 when left out) → 201, the place |
+| `PATCH /api/v1/location/places/:placeId` | edit | any of the same → 200 |
+| `DELETE /api/v1/location/places/:placeId` | edit; creator, Parent or admin | → 204; others 403 `forbidden` |
+| `GET /api/v1/location/place-alerts` | view | → `{ alerts: [{ placeId, memberId, onArrive, onLeave }] }` |
+| `PUT /api/v1/location/place-alerts` | view | the whole list → 200 |
+
+- An alert about a member who doesn't share with the caller now is kept but
+  sends nothing ([0009](decisions/0009-places-and-alerts.md#decision)).
+
+**The map's source and the family settings** ([maps.md](maps.md))
+
+| Route | Access | Request → answer |
+| --- | --- | --- |
+| `GET /api/v1/location/tiles/:z/:x/:y` | view | → the vector tile; 204 where the file has none; 404 `no-map-file` |
+| `GET /api/v1/location/map` | view | → `{ source, ready, attribution }`, the style the apps load |
+| `GET /api/v1/location/settings` | admin | → `{ historyDays, mapArea, hostedMap, download }` |
+| `PUT /api/v1/location/settings` | admin | `{ historyDays, hostedMap }` → 200 |
+| `POST /api/v1/location/map/download` | admin | `{ area }` → 202; `download` in the settings shows its progress |
+
+## Live-update events
+
+| Event | Fields | Audience | From |
+| --- | --- | --- | --- |
+| `location.position-changed` | `memberId` | the members who may see that member's position now, never everyone with view | [0007](decisions/0007-live-position-and-locate-now.md#decision) |
+| `location.member-shown` | `memberId` | the viewer a member starts sharing with | [0007](decisions/0007-live-position-and-locate-now.md#decision) |
+| `location.member-hidden` | `memberId` | the viewer a member stops sharing with, or pauses for | [0007](decisions/0007-live-position-and-locate-now.md#decision) |
+| `location.place-changed` | `placeId` | everyone with view | places are shared items, live as other modules' ([live-updates 0002](../live-updates/decisions/0002-live-changes-per-module.md)) |
+| `location.place-deleted` | `placeId` | everyone with view | the same |
+
+- `position-changed` goes at most once per upload, when the member's newest
+  position changed. A state change seen by a viewer ("Paused until …", location
+  off) sends that viewer `member-shown` or `member-hidden`, so the map
+  refetches.
+- Events carry ids only; the client refetches
+  ([live-updates spec](../live-updates/spec.md#transport-and-events)). The
+  Today card stays current through the module's `liveQueries`.
+
+## Watching
+
+- An open map sends `PUT /api/v1/location/watching` with the members it
+  shows, again every minute while open. The server keeps it in memory only
+  and forgets a map that stops renewing.
+- An upload by a watched member answers `watched: true`; the phone stays in
+  live mode for 5 more minutes. Opening the map sends no push
+  ([0007](decisions/0007-live-position-and-locate-now.md#decision)).
+
+## Locate now
+
+From [0007](decisions/0007-live-position-and-locate-now.md#decision):
+
+- At most one per asker and member a minute: 429 past it.
+- No `mobile-app` push registration for that member: 409
+  `no-phone-to-reach`, and the map says the position updates when the phone
+  next sends.
+- The push goes through the same `WebPushChannel` and sender, encrypted to
+  the device, with `action: "locate"` added to the push payload
+  ([notifications › Push payload](../notifications/spec.md#push-payload)),
+  high urgency and a TTL of 2 minutes. Its title says who asked.
+- It is not a notification type: no switches, no quiet hours, not in the
+  in-app list, never e-mailed. What the phone does is in
+  [android.md](android.md#locate-now).

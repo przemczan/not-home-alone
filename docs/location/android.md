@@ -1,0 +1,147 @@
+# Location on Android
+
+How the Android app takes and sends positions in the `play` and `fdroid`
+builds, from [0003](decisions/0003-android-collection.md),
+[0004](decisions/0004-sending-and-offline-queue.md) and
+[0007](decisions/0007-live-position-and-locate-now.md). The app supports
+Android 8.0 (API 26) and newer
+([mobile-app 0008](../mobile-app/decisions/0008-minimum-android-version.md)).
+
+## The location source
+
+- `LocationSource` in `shared`'s common code: request updates for a mode, a
+  single fresh fix, and stop. Each fix carries latitude, longitude, accuracy
+  in metres and the time it was taken.
+- **`play`:** the fused provider (`play-services-location`), in
+  `androidApp/src/play/` only.
+- **`fdroid`:** `LocationManager` through `LocationManagerCompat`: the `fused`
+  provider on API 31 and newer; otherwise `gps`, with `network` where the
+  phone has it and `passive` alongside; an explicit `LocationListener` below
+  API 31.
+- Bound per flavor through Koin; `mobile:check` keeps `play-services-location`
+  out of `fdroid` ([mobile-app 0011](../mobile-app/decisions/0011-play-and-fdroid-flavors.md)).
+- The battery level is read with each fix and sent with it
+  ([0008](decisions/0008-first-version-and-later.md#decision)).
+
+## The location service
+
+A `location` foreground service runs while the member shares.
+
+- **Starts:** when the member switches sharing on (or a Child without control
+  first opens the app with sharing set), on `BOOT_COMPLETED` and on
+  `MY_PACKAGE_REPLACED`; the last two need background permission.
+- **Stops:** when the member pauses or stops, signs out, loses edit, or the
+  module is switched off. The app learns the last two from an upload's answer
+  (403, or 404 `module-switched-off`) or from a permissions-changed event; a
+  pause or stop set on another device, from `sharing` in the answer
+  ([api.md](api.md#routes)).
+- **Its notification** says that the member shares and with whom, in a
+  low-importance channel.
+- **Uploads run inside it,** not in a `dataSync` service.
+- **Not on a shared device:** sharing can't be switched on in a session signed
+  in as a shared device
+  ([accounts 0007](../accounts-and-access/decisions/0007-shared-devices.md)).
+- **The one-time notice:** a Child sees, when their sharing first starts, that
+  they share and with whom ([0002](decisions/0002-child-control-and-consent.md#decision));
+  the app records it with `notice-shown`.
+- **Phone state:** the service sends `PUT /api/v1/location/phone-state` when
+  location is switched off or the permission revoked, and when it is back.
+
+## Modes
+
+Starting values, measured on real phones (Pixel, Samsung, Xiaomi) in the build
+and tuned without a new ADR:
+
+| Mode | Accuracy | Interval | Batching | Until |
+| --- | --- | --- | --- | --- |
+| **Still** | Balanced | 15 minutes | fixes up to 60 minutes late | significant motion, or (in `play`) an activity transition to walking or driving |
+| **Moving** | High | 60 seconds, at least 50 m apart | none | positions within 100 m for 5 minutes, or (in `play`) a transition to still |
+| **Live** | High | 10 seconds | none | 5 minutes after the last "locate now" or the last answer saying `watched`, then the mode before |
+
+- Movement is detected with `TYPE_SIGNIFICANT_MOTION` in both builds; a phone
+  without it stays on time-based fixes. In `play`, activity transitions only
+  when the member granted "Physical activity".
+- `fdroid` below API 31 has no batching: still mode asks for one fix every 15
+  minutes from a timer in the service.
+- With approximate location only, the app shares what it gets and says
+  "Approximate location only".
+
+## Permissions, in steps
+
+Each step is explained before it is asked:
+
+1. **Location** when the member switches sharing on: fine and coarse in one
+   request.
+2. **Background** on Android 10 and newer: a screen of our own with Play's
+   required words, naming the setting by
+   `getBackgroundPermissionOptionLabel()`, then Settings. The member may
+   decline.
+3. **Battery optimisation off:** the direct
+   `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` dialog in both builds; if
+   Play's review refuses it, `play` opens the battery settings list instead.
+4. **Unused-app restrictions off** on Android 12 and newer, through
+   `createManageUnusedAppRestrictionsIntent()`.
+5. **A checklist per phone maker** for Xiaomi, Samsung, Huawei, OnePlus, Oppo,
+   realme and Vivo, linking to the right settings screen where one exists.
+6. **"Physical activity"**, in `play` only, optional.
+
+- A member who declines background still shares while a service started in
+  the app runs; sharing doesn't come back after a reboot or a kill, and
+  "locate now" needs a tap.
+- What is missing shows in the app, never silently: background permission,
+  battery optimisation, location switched off, and Battery Saver limiting
+  location (`PowerManager.getLocationPowerSaverMode()`), as "Sharing may
+  stop".
+
+## The offline queue
+
+From [0004](decisions/0004-sending-and-offline-queue.md#decision):
+
+- **`location_queue`** in the app's Room database in `shared`: the position's
+  UUID made on the phone, latitude, longitude, accuracy, the time taken, the
+  mode, and the battery level. Every fix goes in first, connected or not.
+- **Cap:** 10,000 positions; past it the oldest are dropped.
+- **Sign-out** clears it with the rest of Room
+  ([mobile-app 0006](../mobile-app/decisions/0006-secure-storage-cache-offline.md));
+  unsent positions are lost and sharing stops.
+- **When it sends:** as soon as a fix arrives in live mode; every 2 minutes in
+  moving mode; when a batch is delivered in still mode; at once when moving or
+  live mode begins; and when the connection comes back.
+- **How:** `POST /api/v1/location/positions`, at most 100 a request, oldest
+  first, through the generated API client with the bearer session
+  ([mobile-app 0004](../mobile-app/decisions/0004-generated-api-client.md)).
+- **Answers:** 2xx removes the batch (positions in `refused` are logged); 422
+  drops the batch and logs it; 401 stops sending until the member signs in
+  again; 403 (no edit any more), or 404 `module-switched-off`, clears the
+  queue and stops the service, as the platform answers a switched-off module
+  with 404 ([modules spec](../modules/spec.md#switching-a-module-on-or-off)); a
+  network error, a timeout or 5xx retries.
+- **Retries:** back off from 15 seconds, doubling, up to 5 minutes, with
+  jitter; a connection coming back sends at once.
+
+## Locate now
+
+From [0007](decisions/0007-live-position-and-locate-now.md#decision): a push
+with `action: "locate"` shows a short notification, "Anna asked where you
+are", in a silent channel of its own, then:
+
+- the service runs: it switches to live mode;
+- it doesn't, and the member granted background: the app starts the service
+  for live mode and stops it after, unless sharing is on;
+- otherwise: tapping the notification starts it.
+
+An app that predates `action` shows the notification and does nothing else.
+
+## For the build
+
+- Measure battery use and fix quality per mode on real phones, and tune the
+  values above ([0003 › For the build](decisions/0003-android-collection.md#for-the-build)).
+- Test the "locate now" push paths on real phones: FCM's priority through the
+  embedded distributor, the background start exemption, and ntfy's
+  `RAISE_TO_FOREGROUND`; where one fails, the notification's tap starts the
+  service ([0007 › For the build](decisions/0007-live-position-and-locate-now.md#for-the-build)).
+- The Play submission as a Task of its own: the background location and
+  `location` service type declarations, the fine location declaration from
+  2027-01-27, the disclosure screen, the video, the privacy policy, and a
+  check of the monitoring-app rules against
+  [0001](decisions/0001-family-map-and-who-shares.md).

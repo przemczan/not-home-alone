@@ -1,154 +1,211 @@
 # Location spec
 
-Location is a later module for sharing where members are: a Parent sees where
-the kids are on a map, in the web app and the Android app. This first version
-of the spec states only what is known; open questions are in the
-[README](README.md#open-questions).
+The Location module lets members share where they are: each member sees, on
+one family map in the web app and the Android app, everyone who shares with
+them. This file holds the module, who sees whom and the features; the data,
+the API, the maps and the Android app are in the topic files it links.
+
+- [places.md](places.md): places, their arrive and leave alerts, search, links, Chat and Calendar.
+- [data.md](data.md): the tables, how long history is kept, who deletes it, and backups.
+- [api.md](api.md): the routes and the live-update events.
+- [maps.md](maps.md): the map file, the hosted map, the map libraries and place names.
+- [android.md](android.md): collecting, the location service, its modes, permissions, the offline queue and "locate now" on the phone.
 
 ## Goal
 
-- **The need:** "I would like to know where my kids are." Parents want to see
-  where their children are, and an older child may not want to be tracked
+- **The need:** "I would like to know where my kids are", while an older
+  child may not want to be tracked
   ([Idea](/work/ideas?idea=4652d79c-789a-45c0-8c3b-ae613225b214)).
-- **The outcome:** a working Location module. Members see where the kids are
-  (and perhaps each other, if a decision says so) on a map in the web app and
-  the Android app. The Android app shares location in the background, in both
-  the Play and the F-Droid builds. Locations stay on the family's own server
+- **The outcome:** members see where the kids are, and each other by choice,
+  on a map in the web app and the Android app. The Android app shares in the
+  background in both the `play` and the `fdroid` builds. Locations stay on the
+  family's own server
   ([Geolocation Initiative](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959)).
-  Who sees whom is in [Who shares with whom](#who-shares-with-whom).
-- **Out of scope** unless a decision adds it: iOS, and any third-party
-  location service that would send locations off the family's server. An
-  admin may opt in to a hosted map, which then sees the areas members view
-  ([0005](decisions/0005-maps-and-place-names.md)).
-
-## What other apps do
-
-What is known so far, before the research Tasks:
-
-- **familyhub.pl** has a Location module, switched off on the site: a family
-  map, a manual "Share my location", precision levels, safe-zone alerts and
-  history kept for 0–30 days
-  ([familyhub.pl overview](../product/research/familyhub-overview.md#features-outside-the-initial-five)).
-  Its per-member feature access includes location, so a member can be kept
-  out of it ([overview › family and account model](../product/research/familyhub-overview.md#the-family-and-account-model)).
-- **FamilyWall** has location with arrival and departure alerts, in its paid
-  plan ([hosted apps](../product/research/other-apps-hosted.md#familywall)).
-- Of the twelve family-organizer apps compared, only FamilyWall shares where
-  members are, and only in its paid plan. AnyList and Todoist have only
-  reminders tied to a place, six have nothing, and for three it wasn't found
-  ([comparison](../product/research/other-apps-comparison.md#feature-by-app)).
-  It needs a native app with background location and carries a privacy
-  weight ([candidates](../product/research/other-apps-comparison.md#possible-new-modules)).
-- **Dedicated family-location apps** (Life360, Google, Apple and others)
-  and self-hosted trackers are compared in
-  [other-apps-features.md](research/other-apps-features.md), with what is
-  worth having in NotHomeAlone.
-
-## Who shares with whom
-
-- **The sharing model, the family map, Parents' own sharing and what edit,
-  view and none mean:** [0001](decisions/0001-family-map-and-who-shares.md).
-- **A Child's control of their own location, what the Child and Parents are
-  told, and when it is a private item:**
-  [0002](decisions/0002-child-control-and-consent.md).
+- **Out of scope:** iOS; sharing the location of the computer the web app runs
+  on; sending a position to any third party. An admin may opt in to a hosted
+  map, which then sees the areas members look at ([maps.md](maps.md#a-hosted-map)).
+- What other apps do is compared in
+  [research/other-apps-features.md](research/other-apps-features.md).
 
 ## The module
 
-Location is a module like any other: built into every release, switched on or
-off by an admin for the whole instance, and meeting the
-[module contract](../modules/spec.md#the-module-contract). Product planned it
-as a later module, one that needs the native mobile app
-([product 0012](../product/decisions/0012-later-modules.md)).
+Location meets the [module contract](../modules/spec.md#the-module-contract):
+built into every release, switched on or off by an admin for the whole
+instance ([product 0012](../product/decisions/0012-later-modules.md)).
 
-What the contract already fixes:
+| Contract part | Location |
+| --- | --- |
+| Key and name | `location`, its name in the `location` translation namespace, English and Polish |
+| `requires` | none ([0008](decisions/0008-first-version-and-later.md#decision)); "Send to chat" and posting a check-in to chat show only while Chat is on |
+| Role defaults | edit for a Parent and for a Child ([0008](decisions/0008-first-version-and-later.md#decision)) |
+| Routes | [api.md](api.md), in `packages/contracts/src/location/` |
+| Live events | `location.position-changed`, `location.member-shown`, `location.member-hidden`, `location.place-changed`, `location.place-deleted` ([api.md](api.md#live-update-events)) |
+| Notification types | [Notifications](#notifications) |
+| Today card | `who-is-where` ([Today card](#today-card)) |
+| Search | the family's places, by name ([places.md](places.md)) |
+| Link target | a place ([places.md](places.md)) |
+| Item action | none of its own; places take Chat's "Send to chat" |
+| Settings | [Settings](#settings) |
+| Part switches | none ([0008](decisions/0008-first-version-and-later.md#decision)) |
+| Member-removed handler | [data.md](data.md#a-removed-member) |
+| Member change hooks | none |
+| Delete-data handler | [data.md](data.md#a-switched-off-module) |
+| Tables | [data.md](data.md), each with `family_id` |
 
-- **Key and name:** `location`, its name in its own translation namespace in
-  English and Polish.
-- **Permissions:** edit, view or none per member, with a default per role,
-  Parent and Child; the module has no permissions of its own
-  ([modules 0010](../modules/decisions/0010-permissions-and-role-defaults.md)).
-  A Parent sets a Child's, an admin anyone else's
-  ([accounts 0012](../accounts-and-access/decisions/0012-parent-manages-child.md)).
-  None hides the module from that member everywhere
+## Permissions
+
+The module's permission says who shares and who looks, with the three levels
+of [modules 0010](../modules/decisions/0010-permissions-and-role-defaults.md)
+([0001](decisions/0001-family-map-and-who-shares.md#decision)):
+
+- **edit:** the member shares their own location, by the rules below, sees the
+  map, adds and changes places, and checks in;
+- **view:** the member sees whoever shares with them, places and their own
+  alerts, and never shares their own location;
+- **none:** the module is hidden and nothing is shared
   ([modules 0009](../modules/decisions/0009-none-hides-the-module.md)).
-- **Routes and events** in `packages/contracts`, so the Android app gets them
-  from the OpenAPI file; new positions reach open screens as live updates
-  ([live-updates](../live-updates/spec.md)).
-- **Its own tables** with `family_id`, and its migrations
-  ([architecture 0010](../architecture/decisions/0010-family-key.md)).
-  Locations are in the family's database, which backups cover
-  ([architecture 0009](../architecture/decisions/0009-backups-cover-files.md)),
-  history included ([0006](decisions/0006-storage-and-retention.md)).
-- **Member-removed handler** and **delete-data handler**: a removed member's
-  locations and a switched-off module's data are dealt with as the contract
-  says ([modules 0012](../modules/decisions/0012-removed-member-handler.md),
-  [0006](../modules/decisions/0006-data-of-a-switched-off-module.md)).
-- **Notifications**, such as arriving at a place, are notification types of
-  the module, reaching the phone by UnifiedPush ([notifications 0008](../notifications/decisions/0008-mobile-app-push.md)).
 
-The role defaults, the contract parts the module uses and the modules it
-requires are in [First version](#first-version).
+A Parent sets a Child's permission, an admin anyone else's
+([accounts 0012](../accounts-and-access/decisions/0012-parent-manages-child.md)).
+Setting a Child's to view or none is how a Parent stops the Child's sharing.
 
-## Constraints from earlier decisions
+## Who sees whom
 
-- **The family's own server:** a 64-bit server with 2 GB of memory, such as a
-  Raspberry Pi 4 or 5 ([architecture 0001](../architecture/decisions/0001-minimum-target-server.md)),
-  with SQLite ([architecture 0002](../architecture/decisions/0002-sqlite-database.md)).
-  Storing positions and serving maps must fit that budget.
-- **Roles:** Parent and Child, fixed; a flatmate or grandparent is a Parent
-  ([accounts 0009](../accounts-and-access/decisions/0009-roles.md)). A Parent
-  runs a Child's account, but nobody, Parent or admin, reads a Child's
-  private items ([accounts 0012](../accounts-and-access/decisions/0012-parent-manages-child.md)).
-  When a Child's location is a private item is in
-  [0002](decisions/0002-child-control-and-consent.md).
-- **The Android app:** Android 8.0 (API 26) and newer
-  ([mobile-app 0008](../mobile-app/decisions/0008-minimum-android-version.md)),
-  in a `play` and an `fdroid` flavor. The F-Droid build contains no Google
-  libraries ([mobile-app 0011](../mobile-app/decisions/0011-play-and-fdroid-flavors.md)),
-  so Google Play Services' location and maps can be in the `play` flavor only
-  ([F-Droid research](../mobile-app/research/f-droid.md)).
-- **Offline:** today the app edits only the shopping list offline
-  ([mobile-app 0017](../mobile-app/decisions/0017-loading-empty-error-offline.md));
-  positions taken without a connection wait in a queue of their own
-  ([0004](decisions/0004-sending-and-offline-queue.md)).
-- **The web app** shows the map; it does not share the location of the
-  computer it runs on unless a decision adds that.
+One family map: each member sees every member who shares with them now
+([0001](decisions/0001-family-map-and-who-shares.md)). The same rule decides
+the map, the Today card, history, place alerts, live events and "locate now".
 
-## Android: collecting and sending
+**A Parent** ([0001](decisions/0001-family-map-and-who-shares.md#decision)):
 
-- **The location source per flavor, the foreground service, the still,
-  moving and live modes, and the permission flow:**
-  [0003](decisions/0003-android-collection.md).
-- **The offline queue, batched uploads, retries and the queue's cap:**
-  [0004](decisions/0004-sending-and-offline-queue.md).
+- chooses, per member, whom they share with; off by default, so a Parent
+  shares with nobody until they choose;
+- may pause until a set time, or stop; the members they shared with see
+  "Paused until …" or "Not sharing";
+- nobody else, Parent or admin, turns a Parent's sharing on.
 
-## Maps and place names
+**A Child without control** ("Decides about their own location" off, the
+default) ([0002](decisions/0002-child-control-and-consent.md#decision)):
 
-- **Where the map comes from, the areas an admin picks, the hosted opt-in,
-  the map libraries, attribution, and place names without a geocoder:**
-  [0005](decisions/0005-maps-and-place-names.md).
+- shares with every Parent who has view or edit, and can't pause or stop in
+  the app;
+- chooses, per other Child, whether to share with them as well; off until
+  chosen ([0001](decisions/0001-family-map-and-who-shares.md#decision));
+- gets a one-time notice in the Android app when their sharing starts, saying
+  that they share and with whom;
+- when their location goes off (location off in Android, the permission
+  revoked, or no position for 2 hours),
+  the map shows it under the Child and every Parent is notified.
 
-## Storage and retention
+**A Child with control** shares like a Parent: chooses whom, may pause or
+stop. Every Parent sees "Paused until …" or "Not sharing" for them, never
+nothing. Their location is then private from anyone they don't share with,
+Parents and admins included
+([0002](decisions/0002-child-control-and-consent.md#decision),
+[accounts 0012](../accounts-and-access/decisions/0012-parent-manages-child.md)).
 
-- **The tables, how long history is kept, who deletes it, a removed member
-  and a switched-off module, and backups:**
-  [0006](decisions/0006-storage-and-retention.md).
+**"Decides about their own location"** is a setting on a Child's page, for
+Parents. Any Parent turns it on alone, and every other Parent is notified; any
+Parent turns it off alone, and the Child and every other Parent are notified.
+The app never turns it on by itself and prompts at no age
+([0002](decisions/0002-child-control-and-consent.md#decision)). Turned on, the
+Child goes on sharing with every Parent until they change it; turned off, the
+Child shares with every Parent again.
 
-## Live position and "locate now"
+**"Share my location for a while"** ([0008](decisions/0008-first-version-and-later.md#decision)):
+a member with edit picks members with view or edit and a length (1 hour, until
+a time, or until they stop). For that time those members see them as anyone
+they share with: on the map, in history and in place alerts. It only adds;
+it never ends a Child's sharing with Parents.
 
-- **Live events to open maps, watching, and the "locate now" push:**
-  [0007](decisions/0007-live-position-and-locate-now.md).
+**The web app never shares,** and a session signed in as a shared device can't
+switch sharing on ([android.md](android.md#the-location-service)).
 
-## First version
+## Features
 
-- **What ships first, what comes later and what never, the role defaults,
-  Today card, search, link target, links with Chat and Calendar, settings,
-  part switches and required modules:**
-  [0008](decisions/0008-first-version-and-later.md).
-- **Places, who adds and deletes them, who gets arrive and leave alerts, and
-  how alerts follow sharing:** [0009](decisions/0009-places-and-alerts.md).
+The first version ([0008](decisions/0008-first-version-and-later.md#decision)):
 
-## What is not decided yet
+- **The family map:** each member who shares with you, at their newest
+  position, with how long ago, their battery level and their place name
+  ([maps.md](maps.md#place-names)). Members who paused or stopped show their
+  state, and a Child without control whose location went off shows it. A
+  member whose phone stopped sending shows "Last seen …" from the newest
+  position kept ([data.md](data.md#history)).
+- **History:** a viewer picks a day within the family's history setting and
+  sees a member's path, only from times that member shared with the viewer:
+  never a pause, "Not sharing", or sharing with others only.
+- **"Locate now":** a viewer asks a member's phone for a fresh position
+  ([0007](decisions/0007-live-position-and-locate-now.md#decision),
+  [api.md](api.md#locate-now), [android.md](android.md#locate-now)). The map
+  shows "Locating…" until a newer position arrives, then "No answer yet" with
+  the last time seen after 60 seconds.
+- **Places with arrive and leave alerts:** [places.md](places.md).
+- **Check-ins:** a member with edit taps one check-in in the Android app ("I've
+  arrived", "I'm home"); the members they pick, with view or edit, get a
+  notification with the position and its place name. Quiet hours and each
+  member's switches apply. The sender may also post it to the family chat
+  while Chat is on. Check-ins are sent from the Android app, as only the app
+  takes positions ([0004](decisions/0004-sending-and-offline-queue.md#decision)).
+  The check-in texts offered come with the
+  [screen design](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
 
-The screens come with the [screen design Task](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8), and the build
-Tasks once the spec is agreed.
+## Places
+
+Places with arrive and leave alerts, search, the link target and links with
+Chat and Calendar are in [places.md](places.md).
+
+## Today card
+
+`who-is-where`, one card listing each member who shares with you, with their
+place name or "near …", how long ago, and battery. Its empty state invites
+the member to share. It reads `GET /api/v1/location/members`
+([0008](decisions/0008-first-version-and-later.md#decision),
+[modules › Today cards](../modules/spec.md#today-cards)).
+
+## Notifications
+
+The module's notification types, audience `members`, each with its texts in
+the `location` namespace, English and Polish keys named in the build. Quiet
+hours and each member's switches apply to all of them, and they reach the
+phone by push ([notifications 0008](../notifications/decisions/0008-mobile-app-push.md)).
+
+| Type | Goes to | Says | From |
+| --- | --- | --- | --- |
+| `arrived` | each member who chose it for that person and place, while that person shares with them | who arrived at which place | [0009](decisions/0009-places-and-alerts.md) |
+| `left` | the same, for leaving | who left which place | [0009](decisions/0009-places-and-alerts.md) |
+| `check-in` | the members the sender picked | who checked in, the text, and the place name or "near …"; opens the map at the position | [0008](decisions/0008-first-version-and-later.md) |
+| `child-location-off` | every Parent with view or edit, for a Child without control | the Child's location went off and why, if known | [0002](decisions/0002-child-control-and-consent.md) |
+| `control-handed-over` | every other Parent | which Parent let which Child decide about their own location | [0002](decisions/0002-child-control-and-consent.md) |
+| `control-taken-back` | the Child and every other Parent | which Parent took the decision back | [0002](decisions/0002-child-control-and-consent.md) |
+
+- **2 hours without a new position** counts as a Child's location going off;
+  the phone reporting location off or the permission revoked counts at once
+  ([0002](decisions/0002-child-control-and-consent.md#decision)).
+- **"Locate now" is not a notification type:** it is a push of its own,
+  outside quiet hours and the switches, not in the in-app list and never
+  e-mailed ([0007](decisions/0007-live-position-and-locate-now.md#decision)).
+
+## Settings
+
+From [0008](decisions/0008-first-version-and-later.md#decision):
+
+- **Family, set by admins:** how long history is kept
+  ([data.md](data.md#history)); the map area and the hosted map
+  ([maps.md](maps.md)).
+- **Member:** whom they share with, pause, "Share my location for a while",
+  alerts per place and person, and default check-in recipients.
+- **On a Child's page, for Parents:** "Decides about their own location".
+
+## Later and never
+
+**Later**, each needing its own decision first
+([0008](decisions/0008-first-version-and-later.md#decision)): a "Not there in
+time" alert; a low-battery alert; SOS to the family; precision levels; crash
+detection and emergency dispatch; an emergency request that overrides a pause
+or privacy (needs 0001 and 0002 changed first); a member choosing how often
+their phone sends; "Share my location for a while" sent as a chat message;
+address search when adding a place ([0005](decisions/0005-maps-and-place-names.md#decision));
+each member seeing who gets alerts about them ([0009](decisions/0009-places-and-alerts.md));
+and iOS.
+
+**Never:** driving reports and speed alerts; public links for people outside
+the family.

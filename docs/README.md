@@ -43,7 +43,7 @@ later; the design only keeps it possible.
 
 ## Build plan
 
-- [build-plan.md](build-plan.md): the build in 13 parts, in order, each with its outcome, the docs it cites and what it waits for.
+- [build-plan.md](build-plan.md): the build in 14 parts, in order, each with its outcome, the docs it cites and what it waits for.
 
 ## Guides
 
@@ -62,7 +62,13 @@ later; the design only keeps it possible.
 - [tasks](tasks/README.md): the tasks module.
 - [rewards](rewards/README.md): the rewards module: points earned by doing tasks and rewards to spend them on; requires tasks.
 - [calendar](calendar/README.md): the Calendar module and its events.
-- [location](location/README.md): the Location module, sharing where members are on a map; being researched and decided, with its open questions.
+- [location](location/README.md): the Location module, sharing where members are on a map, built as part 14 of the build plan.
+  - [location/spec.md](location/spec.md): the module contract, who sees whom, the features, notifications and settings.
+  - [location/places.md](location/places.md): places and their arrive and leave alerts.
+  - [location/data.md](location/data.md): the tables, history retention and deletion, and backups.
+  - [location/api.md](location/api.md): the routes and the live-update events.
+  - [location/maps.md](location/maps.md): the map file, the hosted map, map libraries and place names.
+  - [location/android.md](location/android.md): collecting and sending positions on Android, and "locate now".
 - [architecture](architecture/README.md): stack and code architecture, from the-office's; an API a future mobile app can use.
 - [design-system](design-system/README.md): the design system, from not-unreachable's, and the logo.
 - [installation](installation/README.md): the install script and the helper service, like not-unreachable's.
