@@ -44,6 +44,12 @@ readonly POLKIT_RULE=/etc/polkit-1/rules.d/50-nothomealone-update.rules
 readonly RELEASE_DOWNLOADS=(SHA256SUMS:16384 SHA256SUMS.sig:4096 install.sh:1048576)
 readonly VERSION_PATTERN='[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?'
 readonly REPOSITORY_PATTERN='^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+# A release's tag, as the bootstrap reads it: v<version> or <version>, or
+# web-<version>_mobile-<app version> for a release of both the server and the mobile app.
+readonly MOBILE_VERSION_PATTERN='[0-9]+\.[0-9]+\.[0-9]+'
+readonly TAG_PATTERN="^(v?$VERSION_PATTERN|web-${VERSION_PATTERN}_mobile-$MOBILE_VERSION_PATTERN)\$"
+# GitHub's API list of releases, newest first, 100 a page, each a few kilobytes.
+readonly MAX_RELEASES_BYTES=16777216
 
 # Every command, by name, and the function that runs it with the command's own arguments. A new
 # command (such as the update helper's) is added here, in the usage below, and nowhere else.
@@ -349,6 +355,63 @@ download_release_files() {
   done
 }
 
+# Prints the latest release's tag, read from where releases/latest redirects to
+# (…/releases/tag/<tag>). Every file is then downloaded from that tag, not from latest/download/,
+# so a release published meanwhile can't mix its files with the ones the helper checked.
+latest_tag() {
+  local repository="$1" location tag=""
+  location="$(curl --proto '=https' --tlsv1.2 -fsS -o /dev/null -w '%{redirect_url}' \
+    "https://github.com/$repository/releases/latest")" ||
+    die "could not ask https://github.com/$repository/releases/latest which release is the latest. Nothing changed."
+  [[ "$location" =~ ^https://github\.com/[^/]+/[^/]+/releases/tag/([^/?#]+)$ ]] && tag="${BASH_REMATCH[1]}"
+  [[ "$tag" =~ $TAG_PATTERN ]] ||
+    die "https://github.com/$repository/releases/latest leads to no release's tag (\"${location:-nowhere}\"). Nothing changed."
+  printf '%s\n' "$tag"
+}
+
+# Prints `<tag> <draft>` for each release in GitHub's JSON list of releases, in its order, as the
+# bootstrap's release_tags does: only the releases' own "tag_name" and "draft" keys match, as a
+# quote inside a string is escaped and the assets have neither key, and a pair is printed once
+# both of a release are read. grep and sed read it, so the host needn't have jq.
+release_tags() {
+  local token tag="" draft=""
+  while IFS= read -r token; do
+    case "$token" in
+      tag_name:*) tag="${token#tag_name:}" ;;
+      draft:*) draft="${token#draft:}" ;;
+    esac
+    if [[ -n "$tag" && -n "$draft" ]]; then
+      printf '%s %s\n' "$tag" "$draft"
+      tag=""
+      draft=""
+    fi
+  done < <(grep -oE '"(tag_name|draft)"[[:space:]]*:[[:space:]]*("([^"\\]|\\.)*"|true|false)' -- "$1" |
+    sed -E 's/^"([a-z_]+)"[[:space:]]*:[[:space:]]*"?/\1:/; s/"$//')
+}
+
+# Prints the tag of the newest release of the version, drafts left out: v<version> as releases
+# were tagged before the mobile app, <version>, or web-<version>_mobile-<app version>. Several
+# releases may carry one server version, one per app version; the newest has the newest app.
+version_tag() {
+  local repository="$1" version="$2" list="$3" url tag draft status=0
+  url="https://api.github.com/repos/$repository/releases?per_page=100"
+  curl --proto '=https' --tlsv1.2 -fsSL --max-filesize "$MAX_RELEASES_BYTES" -o "$list" "$url" ||
+    status=$?
+  ((status != 63)) || die "$url is larger than $MAX_RELEASES_BYTES bytes. Nothing changed."
+  ((status == 0)) || die "could not list the releases at $url. Nothing changed."
+  (($(wc -c <"$list") <= MAX_RELEASES_BYTES)) ||
+    die "$url is larger than $MAX_RELEASES_BYTES bytes. Nothing changed."
+  while read -r tag draft; do
+    [[ "$draft" == false && "$tag" =~ $TAG_PATTERN ]] || continue
+    if [[ "$tag" == "v$version" || "$tag" == "$version" ||
+      ("$tag" == "web-${version}_mobile-"* && "${tag#"web-${version}_mobile-"}" =~ ^$MOBILE_VERSION_PATTERN$) ]]; then
+      printf '%s\n' "$tag"
+      return 0
+    fi
+  done < <(release_tags "$list")
+  die "there is no release of version $version among the 100 newest at https://github.com/$repository/releases. Nothing changed."
+}
+
 # Whether release $1 is newer than the installed $2: by major, minor and patch, then a release
 # after its own prereleases. "latest" never names a prerelease, so two prereleases of one version
 # aren't ordered here.
@@ -375,8 +438,10 @@ remove_update_folder() {
 # The release's install.sh is the one-line installer, which checks the tarball itself. It runs only
 # once the helper found it in a SHA256SUMS signed by a key the installed release pins, and with
 # --version set to the version the helper read there, so it installs exactly the release checked.
+# A release tagged other than v<version> also gets --tag, so install.sh downloads from that same
+# tag; such a release's install.sh knows --tag, while an older v<version> one doesn't need it.
 command_update() {
-  local version="" installed repository url release status=0
+  local version="" installed repository tag url release status=0
   local -a installer_options=()
   while (($# > 0)); do
     case "$1" in
@@ -407,13 +472,15 @@ command_update() {
   [[ "$repository" =~ $REPOSITORY_PATTERN ]] ||
     die "$RELEASE_REPOSITORY_FILE names no repository such as owner/nothomealone. Nothing changed."
 
-  if [[ -n "$version" ]]; then
-    url="https://github.com/$repository/releases/download/v$version"
-  else
-    url="https://github.com/$repository/releases/latest/download"
-  fi
   UPDATE_FOLDER="$(mktemp -d -t nothomealone-update.XXXXXX)"
   trap remove_update_folder EXIT
+  if [[ -n "$version" ]]; then
+    mkdir -- "$UPDATE_FOLDER/list"
+    tag="$(version_tag "$repository" "$version" "$UPDATE_FOLDER/list/releases.json")"
+  else
+    tag="$(latest_tag "$repository")"
+  fi
+  url="https://github.com/$repository/releases/download/$tag"
   printf '==> Checking %s\n' "$url" >&2
   download_release_files "$url" "$UPDATE_FOLDER"
   release="$("$ROOT$NODE" "${NODE_OPTIONS_FIXED[@]}" "$HELPER_MAIN" check-installer "$UPDATE_FOLDER")" ||
@@ -432,7 +499,12 @@ command_update() {
     return 0
   fi
   printf '==> Updating NotHomeAlone from %s to %s\n' "$installed" "$release" >&2
-  bash "$UPDATE_FOLDER/install.sh" --version "$release" "${installer_options[@]}" || status=$?
+  if [[ "$tag" == "v$release" ]]; then
+    bash "$UPDATE_FOLDER/install.sh" --version "$release" "${installer_options[@]}" || status=$?
+  else
+    bash "$UPDATE_FOLDER/install.sh" --tag "$tag" --version "$release" "${installer_options[@]}" ||
+      status=$?
+  fi
   return "$status"
 }
 

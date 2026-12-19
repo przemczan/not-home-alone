@@ -24,6 +24,8 @@ export {
   RELEASE_CHECK_HEADERS,
   RELEASE_CHECK_TIMEOUT_MS,
   ReleaseCheck,
+  versionOfTag,
+  type LatestRelease,
   type ReleaseCheckDependencies,
   type ReleaseCheckOverview,
   type RunningVersion,

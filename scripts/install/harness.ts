@@ -66,7 +66,9 @@ export type ShimmedCommand = (typeof shimmedCommands)[number] | "node";
  * - `pkcheck --version` succeeds, as polkit is installed, unless `SHIM_POLKIT` is `missing`.
  * - `systemd-run` runs its command, after the options, as the shim's own user; an absolute command
  *   is looked up under NOTHOMEALONE_ROOT first.
- * - `curl … -o <file> <url>` copies `SHIM_DOWNLOADS/<url's path>`, or exits 22 when it isn't there.
+ * - `curl … -o <file> <url>` copies `SHIM_DOWNLOADS/<url's path>`, or exits 22 when it isn't there;
+ *   the URL's query is left out of the path. `curl -w '%{redirect_url}' <url>` answers where the URL
+ *   redirects to, read from `SHIM_DOWNLOADS/<url's path>.redirect`, or exits 22 when there is none.
  * - The release's stub `node`: `-e <script>` (the health poll) exits `SHIM_HEALTH_EXIT` (0);
  *   `dist/cli.js setup-link` prints a set-up link; `dist/cli.js backup …` prints a snapshot's
  *   folder; anything else succeeds silently.
@@ -187,16 +189,22 @@ exit "$status"`,
   dnf: "exit 0",
   caddy: "exit 0",
   curl: `
-output=""; url=""
+output=""; url=""; write_out=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -o|--output) output="$2"; shift 2 ;;
+    -w|--write-out) write_out="$2"; shift 2 ;;
     --proto|--max-filesize|--max-time|--retry|-H|--header) shift 2 ;;
     https://*) url="$1"; shift ;;
     *) shift ;;
   esac
 done
-source_file="\${SHIM_DOWNLOADS:-/nonexistent}/\${url#https://*/}"
+path="\${url#https://*/}"
+source_file="\${SHIM_DOWNLOADS:-/nonexistent}/\${path%%[?]*}"
+if [[ "$write_out" == "%{redirect_url}" ]]; then
+  [[ -f "$source_file.redirect" ]] || { echo "curl: (22) The requested URL returned error: 404" >&2; exit 22; }
+  printf '%s' "$(cat "$source_file.redirect")"; exit 0
+fi
 [[ -f "$source_file" ]] || { echo "curl: (22) The requested URL returned error: 404" >&2; exit 22; }
 if [[ -n "$output" ]]; then cp "$source_file" "$output"; else cat "$source_file"; fi
 exit 0`,

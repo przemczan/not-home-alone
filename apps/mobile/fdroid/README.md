@@ -23,9 +23,23 @@ The decisions are in
 [0024](../../../docs/mobile-app/decisions/0024-app-releases.md); the release
 runbook is [releasing.md](../../../docs/mobile-app/releasing.md).
 
+## On hold
+
+Since [installation 0025](../../../docs/installation/decisions/0025-one-release-for-both-apps.md),
+the app ships on one GitHub Release with the server, tagged
+`web-<w>_mobile-<m>`. The `mobile-v<version>` tag is still made, on the
+release commit F-Droid builds from, but no GitHub Release has that tag. So
+the `Binaries` URL, `releases/download/mobile-v%v/nothomealone-%v.apk`, finds
+nothing, and F-Droid can't compare its build with our APK.
+
+The recipe is left as it is. F-Droid releases are out of scope until the user
+decides whether F-Droid signs the app with its own key, which drops
+`Binaries` ([releasing.md](../../../docs/mobile-app/releasing.md#f-droid)).
+Don't submit it until then.
+
 ## Submitting it
 
-Done once by the user, after the first `mobile-v` release is published and the
+Done once by the user, after the first app release is published and the
 real certificate fingerprint is committed.
 
 1. Fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata) on GitLab and
@@ -55,7 +69,8 @@ real certificate fingerprint is committed.
 
 ## Later versions
 
-Nothing to do. Each release tags `mobile-v<version>`; F-Droid's update check
+Once the recipe is in fdroiddata, nothing to do (but see [On hold](#on-hold)).
+Each release that bumps the app tags `mobile-v<version>`; F-Droid's update check
 finds the tag, reads `versionName` and `versionCode` from
 `build.gradle.kts`, adds a build for it, builds it and publishes our APK once
 it matches. It can take some days.
@@ -72,7 +87,7 @@ diffoscope on the two APKs says whether the JDK is the cause.
 
 ## When the builds don't match
 
-The release workflow builds the F-Droid APK twice and stops before signing
+The Release workflow builds the F-Droid APK twice and stops before signing
 unless both are identical, so a release that isn't reproducible never reaches
 F-Droid. If that check fails, or F-Droid's own build doesn't match ours, the
 release stops and F-Droid gets nothing until the cause is fixed

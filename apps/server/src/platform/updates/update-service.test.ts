@@ -34,6 +34,7 @@ import {
 
 const RUNNING = "1.2.0";
 const NEWER = "1.3.0";
+const TAG = "web-1.3.0_mobile-0.4.0";
 const architecture = "x64";
 const memberId = "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e";
 const origin: AuditOrigin = { ip: "192.168.1.20", userAgent: "Firefox" };
@@ -136,7 +137,7 @@ async function writeHelperStatus(
 /** Requests NEWER and waits until the helper is started. */
 async function requestAndStart(machine: Fixture, service: HelperUpdateService) {
   const started = machine.systemctl.started();
-  const run = await service.request({ version: NEWER, memberId, origin });
+  const run = await service.request({ version: NEWER, tag: TAG, memberId, origin });
   await started;
   // The status is read once the start's answer is handled.
   await service.status();
@@ -238,7 +239,7 @@ describe("HelperUpdateService.request", () => {
     const machine = await fixture(machineOptions);
     const service = machine.service(more);
 
-    const refused = service.request({ version: NEWER, memberId, origin });
+    const refused = service.request({ version: NEWER, tag: TAG, memberId, origin });
 
     await expect(refused).rejects.toThrow(UpdateUnavailable);
     await expect(refused).rejects.toMatchObject({ availability });
@@ -249,29 +250,29 @@ describe("HelperUpdateService.request", () => {
     const machine = await fixture();
     await writeFile(machine.paths.switchMarker, "");
 
-    await expect(machine.service().request({ version: NEWER, memberId, origin })).rejects.toThrow(
-      UpdateUnavailable,
-    );
+    await expect(
+      machine.service().request({ version: NEWER, tag: TAG, memberId, origin }),
+    ).rejects.toThrow(UpdateUnavailable);
     expect(machine.systemctl.calls).toEqual([]);
   });
 
   it.each([RUNNING, "1.1.9", "1.2"])("refuses %s as not newer", async (version) => {
     const machine = await fixture();
 
-    await expect(machine.service().request({ version, memberId, origin })).rejects.toThrow(
-      NotNewer,
-    );
+    await expect(
+      machine.service().request({ version, tag: `v${version}`, memberId, origin }),
+    ).rejects.toThrow(NotNewer);
     expect(machine.auditTypes()).toEqual([]);
   });
 
   it("refuses a second run while one is active", async () => {
     const machine = await fixture();
     const service = machine.service({ fetch: hangingFetch });
-    await service.request({ version: NEWER, memberId, origin });
+    await service.request({ version: NEWER, tag: TAG, memberId, origin });
 
-    await expect(service.request({ version: "1.4.0", memberId, origin })).rejects.toThrow(
-      UpdateInProgress,
-    );
+    await expect(
+      service.request({ version: "1.4.0", tag: "v1.4.0", memberId, origin }),
+    ).rejects.toThrow(UpdateInProgress);
     expect(machine.auditTypes()).toEqual(["update.requested"]);
   });
 
@@ -280,8 +281,8 @@ describe("HelperUpdateService.request", () => {
     const service = machine.service({ fetch: hangingFetch });
 
     const results = await Promise.allSettled([
-      service.request({ version: NEWER, memberId, origin }),
-      service.request({ version: "1.4.0", memberId, origin }),
+      service.request({ version: NEWER, tag: TAG, memberId, origin }),
+      service.request({ version: "1.4.0", tag: "v1.4.0", memberId, origin }),
     ]);
 
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
@@ -296,7 +297,7 @@ describe("HelperUpdateService.request", () => {
     const files = new Map(signedRelease(NEWER, architecture, makeSigningKey()));
     const service = machine.service({ fetch: servingRelease(files) });
 
-    await service.request({ version: NEWER, memberId, origin });
+    await service.request({ version: NEWER, tag: TAG, memberId, origin });
 
     await vi.waitFor(async () => {
       expect(await service.status()).toMatchObject({ state: "failed", reason: "bad-signature" });
@@ -546,7 +547,7 @@ describe("HelperUpdateService.status", () => {
   it("fails a run cut off mid-download by a restart", async () => {
     const machine = await fixture();
     const stopped = machine.service({ fetch: hangingFetch });
-    await stopped.request({ version: NEWER, memberId, origin });
+    await stopped.request({ version: NEWER, tag: TAG, memberId, origin });
     // The process dies: nothing more of it runs, and a new server starts on the same database.
     machine.database.db
       .update(updateRuns)
@@ -563,7 +564,7 @@ describe("HelperUpdateService.status", () => {
   it("fails a download stopped with the server", async () => {
     const machine = await fixture();
     const service = machine.service({ fetch: hangingFetch });
-    await service.request({ version: NEWER, memberId, origin });
+    await service.request({ version: NEWER, tag: TAG, memberId, origin });
 
     await service.stop();
 

@@ -151,14 +151,16 @@ server. Then the Settings screens, the alerts to admins and restore.
   `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`
   and `User-Agent: NotHomeAlone`; no cookie or token. Redirects are refused,
   the answer is given up after 15 s and refused past 1 MiB.
-- **The answer:** `tag_name` `vX.Y.Z` or `X.Y.Z`, not a draft or a
+- **The answer:** `tag_name` `web-X.Y.Z_mobile-A.B.C`, whose server
+  version is `X.Y.Z`, or an older release's `vX.Y.Z` or `X.Y.Z`
+  ([0025](decisions/0025-one-release-for-both-apps.md)); not a draft or a
   prerelease, `html_url` under `https://github.com/<owner>/<repo>/releases/`,
   `published_at` a time; `body` is kept as plain text, cut to 20,000
   characters. 404 means no release yet, a good answer with no latest
   release. A failure is `rate-limited` (403 or 429), `network` (no answer,
   a timeout or a redirect) or `bad-answer` (anything else).
 - **Storage:** `release_checks`, one row per family: the latest release's
-  version, URL, notes and publication time (null while there is none),
+  version, tag, URL, notes and publication time (null while there is none),
   `checked_at` (the last good answer), and `failed_at` and `failure`, which
   a good answer clears. A failure keeps the last good answer. Checks that
   overlap, such as the timer's and Check now, share one request.

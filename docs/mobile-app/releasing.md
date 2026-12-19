@@ -2,26 +2,35 @@
 
 How the app is set up for release once, how each release is cut and
 published to Google Play, F-Droid and GitHub, and what to do with the key.
-The decisions are in [0024](decisions/0024-app-releases.md). The server's
-releases are separate: [release signing](../installation/release-signing.md).
+The decisions are in [0024](decisions/0024-app-releases.md) and
+[installation 0025](../installation/decisions/0025-one-release-for-both-apps.md).
+The app is released together with the server, by the same workflow:
+[release signing](../installation/release-signing.md) covers the server's
+side.
 
 Steps marked **(you)** are the user's, as maintainer: they need your
 accounts, your key or your approval.
 
 ## What a release holds
 
-Each GitHub Release `mobile-v<X.Y.Z>` is made on the `main` commit the
-workflow checked, and carries:
+One GitHub Release, tagged `web-<w>_mobile-<X.Y.Z>`, carries both the server
+and the app ([what a release holds](../installation/release-signing.md#what-a-release-holds)).
+The app's files are:
 
 - `nothomealone-<X.Y.Z>.apk`: the signed F-Droid build, to install directly
 - `nothomealone-<X.Y.Z>.aab`: the signed Play bundle
-- `SHA256SUMS`, listing both, and `SHA256SUMS.sig`, signed with the server
-  releases' ed25519 keys
+- `nothomealone-<X.Y.Z>-mapping.txt`: the APK's R8 mapping, to decode a crash trace of that version
 
-Its notes hold the store changelog, the API versions the app speaks and the
-release certificate's SHA-256. It is never GitHub's latest release, which
-stays the newest server release. A server release's notes link to the newest
-app release.
+The release's one `SHA256SUMS` lists them with the server's files, and
+`SHA256SUMS.sig` signs it with the ed25519 release keys. The release is
+always GitHub's latest, and always carries the app: when only the server is
+bumped, the app's files are carried over from the release that holds its
+version.
+
+The notes hold the release certificate's SHA-256 and, for a bumped app, the
+en-US store changelog and the API versions the app speaks. The app's own tag,
+`mobile-v<X.Y.Z>`, is on the release commit: a child of `main`'s HEAD with
+the version's literals and store changelogs, which never lands on `main`.
 
 ## One-time setup
 
@@ -69,13 +78,13 @@ In one pull request into `main`, put that value:
   `apps/mobile/fdroid/com.notnullsoft.nothomealone.yml`.
 
 A test fails when the two differ, and the `sign` job refuses every release
-while the file holds the zeros.
+that bumps the app while the file holds the zeros.
 
 ### 4. Set the signing secrets (you)
 
 The `release-signing` environment already exists for server releases
 ([release signing](../installation/release-signing.md#2-make-the-release-signing-environment)),
-with `main` among its branches and you as required reviewer. Add four
+with `main` as its only branch and you as required reviewer. Add four
 environment secrets to it:
 
 ```sh
@@ -88,32 +97,14 @@ base64 -w0 nothomealone-release.p12
 - `MOBILE_KEY_PASSWORD`: the key's password, the same as the store's for
   PKCS12
 
-### 5. Let Prepare mobile release open its pull requests (you)
-
-**Prepare mobile release** pushes a `mobile-release/<version>` branch and
-opens its bump pull request. A pull request opened with the workflow's own
-token starts no workflow, so its checks wouldn't run. Give it a token of its
-own: a
-[fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)
-with access to this repository only, and the repository permissions
-**Contents: Read and write** and **Pull requests: Read and write**. Save it
-as the repository secret `MOBILE_RELEASE_PR_TOKEN`, and renew it before it
-expires.
-
-Without the secret the workflow still opens the pull request, with its own
-token, and says so in a notice: then start the pull request's checks by
-hand, for example by closing and reopening it. That needs **Settings ›
-Actions › General › Allow GitHub Actions to create and approve pull
-requests** ticked.
-
-### 6. Create the app in Play Console (you)
+### 5. Create the app in Play Console (you)
 
 In [Play Console](https://play.google.com/console), under your own developer
 account, create the app with the package `com.notnullsoft.nothomealone`.
 Fill in what Play asks before a release: the app's access, content rating,
 target audience, data safety and privacy policy.
 
-### 7. Enrol in Play App Signing with our own key (you)
+### 6. Enrol in Play App Signing with our own key (you)
 
 Play must sign with our key, not one it makes, so every store carries the
 same certificate.
@@ -130,7 +121,7 @@ Don't register a separate upload key: our key is both the upload key and
 Play's app-signing key. Check the SHA-256 Play shows for the app-signing key
 against `release-certificate.txt`.
 
-### 8. Give the workflows a Play service account (you)
+### 7. Give the workflows a Play service account (you)
 
 1. In Google Cloud, in a project of yours, turn on the Google Play Android
    Developer API, create a service account and a JSON key for it.
@@ -141,129 +132,163 @@ against `release-certificate.txt`.
    `PLAY_SERVICE_ACCOUNT_JSON` (**Settings › Secrets and variables ›
    Actions**), then delete the file.
 
-### 9. The first upload and Play's testing rules (you)
+### 8. The first upload and Play's testing rules (you)
 
 Play may refuse uploads through its API until the app's first bundle has been
-uploaded by hand. If the workflow's `play` job fails that way, download the signed `.aab` from the first
-`mobile-v` release and upload it by hand to the internal testing track; the
-workflow can upload after that. Until the app is first published, Play also
-accepts only draft releases ("Only releases with status draft may be created
-on draft app"): then run [Mobile publish to Play](#promoting-a-release) with
-the release, `internal` and `draft`, and roll the draft out in Play Console.
+uploaded by hand. If Release's `play` job fails that way, download the
+signed `.aab` from the first release that bumped the app and upload it by
+hand to the internal testing track; the workflows can upload after that.
+Until the app is first published, Play also accepts only draft releases
+("Only releases with status draft may be created on draft app"): then run
+[Publish to Play](#promoting-a-release) with the release, `internal` and
+`draft`, and roll the draft out in Play Console.
 If your developer account must run a closed
 test with testers before production, run it with the alpha track (see
 [Promoting a release](#promoting-a-release)).
 
-### 10. Register the release key for Google Sign-In (you)
+### 9. Register the release key for Google Sign-In (you)
 
 Register the key's SHA-1 once, in an Android OAuth client for
 `com.notnullsoft.nothomealone`. With one key, it covers both the builds Play
 signs and the ones you upload
 ([google-sign-in README](../../apps/mobile/google-sign-in/README.md)).
 
-### 11. Submit the F-Droid recipe (you)
+### 10. Submit the F-Droid recipe (you)
 
-After the first release, open a merge request to fdroiddata with
+On hold: see [F-Droid](#f-droid) below. When F-Droid releases go ahead, open
+a merge request to fdroiddata with
 `apps/mobile/fdroid/com.notnullsoft.nothomealone.yml`, `OWNER` replaced with
 the repository's GitHub owner. The steps are in
 [apps/mobile/fdroid/README.md](../../apps/mobile/fdroid/README.md).
 
 ## Each release
 
-### 1. Prepare the release
+The app is released by the **Release** workflow
+(`.github/workflows/release.yml`), together with the server. The server's
+side, the jobs it shares and what to do when one fails are in
+[release signing](../installation/release-signing.md#cutting-a-release).
 
-Open **Actions › Prepare mobile release › Run workflow** on `main`.
-semantic-release works out the next version from the Conventional Commits
-that touched `apps/mobile`, `packages/contracts` or `packages/translations`
-since the last `mobile-v` tag: a breaking change makes a major release, a
-`feat` a minor one, a `fix` or `perf` a patch. Commits that touch only the
-server, the web app or the docs don't count, and with no commit that calls
-for a release, the workflow ends with a notice and opens nothing. The
-version starts from the newer of the last `mobile-v` tag and the version in
-`build.gradle.kts`, so it is never below either: before the first release,
-or while a merged bump waits for its release, it starts from
-`build.gradle.kts`.
+### 1. The version
 
-The workflow then runs `pnpm mobile:bump <version>`. It writes `versionName`
-and `versionCode` into `apps/mobile/androidApp/build.gradle.kts`, with
-`versionCode = major × 10000 + minor × 100 + patch`, and refuses a version
-that isn't higher. It drafts
-`apps/mobile/fastlane/metadata/android/{en-US,pl-PL}/changelogs/<versionCode>.txt`
-from the same commits. The workflow opens both as the pull request
-`chore(mobile): release <version>` from the branch
-`mobile-release/<version>`.
+Release works out the app's version from its own tags and commits
+(`scripts/release/app-versions.ts`). It reads the Conventional Commits that
+touched `apps/mobile`, `packages/contracts` or `packages/translations` since
+the last `mobile-v` tag: a breaking change makes a major release, a `feat` a
+minor one, a `fix` or `perf` a patch. Commits that touch only the server,
+the web app or the docs don't count. With no commit that calls for one, the
+app isn't bumped: the release carries its files over from the release that
+holds its version, and nothing goes to Play or F-Droid. Before the first
+release, the version starts from the literals in `build.gradle.kts`.
 
-On that pull request, edit the drafts into what a member should read, at
-most 500 characters each, then merge it like any other change. The
-workflows never push to `main`; the version is whatever `main` holds.
+`versionCode` is `major × 10000 + minor × 100 + patch`, so minor and patch
+go up to 99.
 
-`pnpm mobile:bump <version>` still works on a branch of your own, for a
-version you choose. The release checks it all the same (see the next step).
+### 2. The changelogs
 
-### 2. Dry run
+Release has two optional fields, `mobile_changelog_en` and
+`mobile_changelog_pl`: the app's "What's new" text on Play, in English and
+Polish. Each is one line in the form: write `\n` to start a new line. Each
+may be at most 500 characters; a longer one stops the run.
 
-Open **Actions › Mobile release › Run workflow** and leave **Dry run**
-ticked. It runs every check and build, and stops before signing:
+Left empty, a changelog is drafted from the subjects of the app's `feat` and
+`fix` commits since the last `mobile-v` tag, as "New:" and "Fixed:" bullets,
+cut to 500 characters. The Polish draft keeps the commits' English text under
+Polish headings, so give the Polish changelog by hand. A dry run shows the
+en-US changelog in the release's notes, in the run's summary.
 
-- **check:** semantic-release, with the same config as Prepare mobile
-  release (`scripts/release/mobile-release-config.ts`), finds the app's
-  commits since the last `mobile-v` tag. `main`'s version must be above that
-  tag by at least what they call for: a `feat` merged after a patch bump
-  stops the release until it is prepared again. Then `main`'s HEAD must hold
-  the version's literals and both changelogs, `mobile-v<version>` must not
-  exist yet, and the app's API versions must be offered and not retired by
-  the OpenAPI file; then the release tools' tests, `pnpm mobile:check` and
-  the release notes;
-- **build:** the Play bundle and the F-Droid APK, unsigned, and
-  `fdroid scanner` on the APK;
-- **rebuild** and **compare:** the F-Droid APK again on another runner, which
-  must be byte-identical.
+### 3. The release commit
 
-### 3. Release (you)
+For a bumped app, `tools/mobile-release/src/bump.ts` writes `versionName`
+and `versionCode` into `apps/mobile/androidApp/build.gradle.kts` and the
+changelogs into
+`apps/mobile/fastlane/metadata/android/{en-US,pl-PL}/changelogs/<versionCode>.txt`,
+on `main`'s HEAD. Release commits that as `chore(mobile): release
+<version>`, the release commit, and every app job builds from it. The
+`publish` job pushes it as the tag `mobile-v<version>` alone: it never lands
+on `main`.
 
-Run the workflow again from `main`, with **Dry run** unticked. After
-**compare**, the **sign** job waits for you: check the version, then
-**Review deployments › release-signing › Approve**. Then:
+So **`main`'s literals and fastlane changelogs don't follow the releases.**
+They stay at the last version written by hand, and local and debug builds
+show that old `versionName`. Leave them: `bump.ts` refuses a version that
+isn't above them. The released literals and changelogs are at the
+`mobile-v` tags.
+
+### 4. Dry run
+
+Open **Actions › Release › Run workflow** and leave **Dry run** ticked, as it
+is by default. For a bumped app it runs every check and build, and stops
+before signing:
+
+- **Work out the versions:** the version, the API versions the app speaks,
+  which the OpenAPI files must offer and not mark retired, the release
+  commit, and the release's notes;
+- **Check the Android app** (`mobile-check`): the release tools' tests and
+  `pnpm mobile:check`, on the release commit;
+- **Build** (`mobile-build`): the Play bundle and the F-Droid APK, unsigned,
+  and `fdroid scanner` on the APK;
+- **Build again** (`mobile-rebuild`) and **compare** (`mobile-compare`): the
+  F-Droid APK again on another runner, which must be byte-identical.
+
+### 5. Release (you)
+
+Run the workflow again from `main`, with **Dry run** unticked and the same
+changelogs. After every check and build, the **sign** job waits for you:
+check the versions and the notes in the run's summary, then **Review
+deployments › release-signing › Approve**. Then:
 
 - **sign** signs the APK and the bundle, checks both against
   `release-certificate.txt`, checks F-Droid can copy the APK's signature onto
-  its own build, and writes and signs `SHA256SUMS`;
-- **publish** tags the checked commit `mobile-v<version>` and makes the GitHub
-  Release;
-- **play** uploads the bundle to Play's internal track, live, with the store
-  listing's texts and images.
+  its own build, and writes and signs the one `SHA256SUMS` of the release;
+- **publish** pushes `mobile-v<version>` on the release commit and the
+  release's own tag, and makes the GitHub Release;
 
-If a job fails after **sign**, use **Re-run failed jobs**: the tag is made
-only by **publish**, and **play** runs alone.
+Release never sends anything to Play: that is Publish to Play, by hand, below.
 
-### 4. Check the internal track (you)
+If **publish** fails, use **Re-run failed jobs** on that run; a
+new run would find the tags already pushed
+([when a job fails](../installation/release-signing.md#when-a-job-fails)).
 
-Install the release from the internal testing track on a phone, sign in to a
+### 6. Send it to Play and check the internal track (you)
+
+Run Publish to Play (below) with track `internal`, mode `live` and **listing** ticked,
+then install the release from the internal testing track on a phone, sign in to a
 server and look over the main screens. The sign-in return
 ([0023](decisions/0023-sign-in-link-on-the-apps-own-scheme.md)) and Google
 Sign-In are checked only on a real phone.
 
 ### Promoting a release
 
-**Actions › Mobile publish to Play › Run workflow**, with:
+**Actions › Publish to Play › Run workflow**
+(`.github/workflows/publish-to-play.yml`), with:
 
-- **release:** the tag, such as `mobile-v1.2.0`, or empty for the newest app
-  release;
+- **release:** the release's tag, such as `web-1.2.3_mobile-0.4.0`, or an
+  older app release's `mobile-v0.4.0`; empty for the newest release, which
+  always carries the newest app;
 - **track:** `internal`, `alpha` (closed testing), `beta` (open testing) or
   `production`;
 - **mode:** `live` sends it to the track's testers at once, `draft` leaves it
-  for you in Play Console.
+  for you in Play Console;
+- **listing:** also updates the store listing's texts and images from the app's
+  tag; leave it unticked when only the track changes, as when promoting.
 
-It never builds: it downloads the signed bundle from the GitHub Release and
-checks it against the signed `SHA256SUMS`, and a version code Play already
-has is moved, not uploaded again. **Production is always a draft:** set the
+It never builds: it downloads the whole GitHub Release and verifies it
+against its signed `SHA256SUMS`, and a version code Play already has is
+assigned to the track, not uploaded again. Its changelogs are those at the
+app's tag, `mobile-v<version>`. **Production is always a draft:** set the
 notes and rollout and publish it in Play Console **(you)**.
 
 ### F-Droid
 
-Nothing to do. F-Droid's update check finds the `mobile-v` tag, builds the
-`fdroid` flavor from it, and publishes our signed APK once its build matches.
-That can take some days.
+On hold. F-Droid's recipe finds the `mobile-v` tag and builds the `fdroid`
+flavor from it, which still works. But its `Binaries` URL,
+`releases/download/mobile-v%v/nothomealone-%v.apk`, names a GitHub Release
+tagged `mobile-v<version>`, and the APK is now on the combined
+`web-<w>_mobile-<m>` release, so F-Droid can't fetch our signed APK to
+compare. The recipe is left as it is, and F-Droid releases wait for your
+decision **(you)**: whether F-Droid signs the app with its own key, which
+drops `Binaries` but puts a second certificate on members' phones
+([installation 0025](../installation/decisions/0025-one-release-for-both-apps.md)).
+Release still builds the F-Droid APK twice and checks it is reproducible.
 
 ## Secrets
 
@@ -273,10 +298,12 @@ That can take some days.
 | `MOBILE_STORE_PASSWORD`        | `release-signing` environment       | The keystore's password                                  |
 | `MOBILE_KEY_ALIAS`             | `release-signing` environment       | The key's alias                                          |
 | `MOBILE_KEY_PASSWORD`          | `release-signing` environment       | The key's password                                       |
-| `RELEASE_SIGNING_KEY`          | `release-signing` environment       | The ed25519 active key, shared with server releases      |
+| `RELEASE_SIGNING_KEY`          | `release-signing` environment       | The ed25519 active key, which signs the whole release    |
 | `RELEASE_SIGNING_KEY_PREVIOUS` | `release-signing` environment       | The previous ed25519 key, only during a rotation         |
 | `PLAY_SERVICE_ACCOUNT_JSON`    | Repository secret                   | The Play service account's JSON key                      |
-| `MOBILE_RELEASE_PR_TOKEN`      | Repository secret, optional         | Opens the bump pull request so its checks run            |
+
+Publish to Play reads `PLAY_SERVICE_ACCOUNT_JSON`;
+only the `sign` job reads the `release-signing` secrets.
 
 Gradle reads `MOBILE_KEYSTORE_FILE`, `MOBILE_STORE_PASSWORD`,
 `MOBILE_KEY_ALIAS` and `MOBILE_KEY_PASSWORD` from the environment: all four
@@ -285,7 +312,8 @@ fails the build. CI sets none and signs in its own job.
 
 ## Checking a release
 
-Download the release's four files into an empty folder. Then, from a checkout
+Download every file of the release into an empty folder: `verify.ts` wants
+the server's files too, as `SHA256SUMS` lists both apps'. Then, from a checkout
 of the repository with Node 24:
 
 ```sh
@@ -296,7 +324,7 @@ It checks that `SHA256SUMS` lists exactly the folder's files with their
 hashes, and that `SHA256SUMS.sig` verifies against the keys pinned in
 `deploy/keys/release-signing/`. With `openssl` instead, follow
 [checking a release by hand](../installation/release-signing.md#checking-a-release-by-hand),
-the same steps as for a server release.
+the same steps as for the server's files.
 
 Then check the APK's certificate:
 
@@ -319,8 +347,8 @@ gets nothing until it is fixed.
 2. Find what depends on the machine, the time or a cache: a timestamp, a
    path, the order of files, a generated file, a dependency that isn't
    pinned.
-3. Fix it in a pull request into `main`, then run the workflow again with the
-   same version. The version's tag doesn't exist yet, so no bump is needed.
+3. Fix it in a pull request into `main`, then run Release again. Nothing was
+   tagged, so it works out the version again from the app's last tag.
 
 If F-Droid's own build of a published release doesn't match ours, it doesn't
 publish that version. Fix the cause the same way and release a new version.
@@ -356,7 +384,7 @@ documentation of `apksigner`, Play and F-Droid before you start.
    accept exactly one signer, to sign with the lineage and check the new
    certificate.
 4. In Play Console, request an app-signing key upgrade
-   (**App integrity › App signing**), with PEPK as in setup step 7. Read
+   (**App integrity › App signing**), with PEPK as in setup step 6. Read
    Play's help for which installs get the new key.
 5. In one pull request, put the new SHA-256 in `release-certificate.txt` and
    the recipe; then update `AllowedAPKSigningKeys` in fdroiddata, and make

@@ -616,7 +616,9 @@ describe("update-recover", () => {
 });
 
 const RELEASE_DIR = "/opt/nothomealone/current";
-const LATEST = "owner/nothomealone/releases/latest/download";
+const RELEASES = "owner/nothomealone/releases";
+const LATEST_CALL = `curl --proto =https --tlsv1.2 -fsS -o /dev/null -w %{redirect_url} https://github.com/${RELEASES}/latest`;
+const LIST_URL = "https://api.github.com/repos/owner/nothomealone/releases?per_page=100";
 /** The downloaded install.sh: logs how it was run, then exits with SHIM_INSTALLER_EXIT (0). */
 const INSTALLER =
   'printf \'install.sh%s\\n\' "$(printf \' %s\' "$@")" >> "$SHIM_LOG"\nexit "${SHIM_INSTALLER_EXIT:-0}"\n';
@@ -630,13 +632,46 @@ function hostForUpdate(installed = "1.2.0"): Sandbox {
   return sandbox;
 }
 
-/** Publishes a release's SHA256SUMS, its signature and install.sh under the URL path. */
-function publish(sandbox: Sandbox, path: string, installer = INSTALLER): void {
-  const folder = join(sandbox.work, "downloads", path);
+/** Publishes the release's SHA256SUMS, its signature and install.sh under download/<tag>/. */
+function publish(sandbox: Sandbox, tag: string, installer = INSTALLER): void {
+  const folder = join(sandbox.work, "downloads", RELEASES, "download", tag);
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, "SHA256SUMS"), "sums\n");
   writeFileSync(join(folder, "SHA256SUMS.sig"), "signature\n");
   writeFileSync(join(folder, "install.sh"), installer);
+}
+
+/** Makes releases/latest redirect to the URL, as GitHub's does to the latest release's tag. */
+function latestLeadsTo(sandbox: Sandbox, location: string): void {
+  const folder = join(sandbox.work, "downloads", RELEASES);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "latest.redirect"), location);
+}
+
+/** Publishes the release under its tag and makes it the latest. */
+function publishLatest(sandbox: Sandbox, tag: string): void {
+  publish(sandbox, tag);
+  latestLeadsTo(sandbox, `https://github.com/${RELEASES}/tag/${tag}`);
+}
+
+/** Writes GitHub's API list of releases, newest first, with the keys the wrapper reads. */
+function listReleases(
+  sandbox: Sandbox,
+  releases: readonly { readonly tag: string; readonly draft?: boolean }[],
+): void {
+  const folder = join(sandbox.work, "downloads/repos/owner/nothomealone");
+  mkdirSync(folder, { recursive: true });
+  const listed = releases.map((release, index) => ({
+    id: index + 1,
+    author: { login: "owner" },
+    tag_name: release.tag,
+    name: release.tag,
+    draft: release.draft ?? false,
+    prerelease: false,
+    assets: [{ name: "install.sh" }],
+    body: `Release notes that quote "tag_name": "v9.9.9".`,
+  }));
+  writeFileSync(join(folder, "releases"), JSON.stringify(listed));
 }
 
 /** Makes the helper's check-installer print the version, or refuse the files with no version. */
@@ -664,7 +699,7 @@ function installerRuns(sandbox: Sandbox): string[] {
 describe("update", () => {
   it("has the helper check the latest release's install.sh, then runs it for that version", () => {
     const sandbox = hostForUpdate();
-    publish(sandbox, LATEST);
+    publishLatest(sandbox, "v1.3.0");
     helperReads(sandbox, "1.3.0");
     const ran = update(sandbox, ["--yes", "--public-origin", "https://home.example.org"]);
     expect(ran.status).toBe(0);
@@ -679,27 +714,97 @@ describe("update", () => {
     ]);
   });
 
-  it("downloads over HTTPS only, from the repository the installed release names", () => {
+  it("downloads over HTTPS only, every file from the latest release's tag", () => {
     const sandbox = hostForUpdate();
-    publish(sandbox, LATEST);
+    publishLatest(sandbox, "v1.3.0");
     helperReads(sandbox, "1.3.0");
     update(sandbox);
     const downloads = callsOf(sandbox, "curl");
-    expect(downloads.map((line) => line.split(" ").at(-1))).toEqual(
+    expect(downloads[0]).toBe(LATEST_CALL);
+    expect(downloads.slice(1).map((line) => line.split(" ").at(-1))).toEqual(
       ["SHA256SUMS", "SHA256SUMS.sig", "install.sh"].map(
-        (name) => `https://github.com/${LATEST}/${name}`,
+        (name) => `https://github.com/${RELEASES}/download/v1.3.0/${name}`,
       ),
     );
     for (const line of downloads) expect(line).toContain("--proto =https");
   });
 
+  it("passes the latest release's combined tag on to its install.sh", () => {
+    const sandbox = hostForUpdate();
+    publishLatest(sandbox, "web-1.3.0_mobile-0.4.0");
+    helperReads(sandbox, "1.3.0");
+    const ran = update(sandbox, ["--yes"]);
+    expect(ran.status).toBe(0);
+    for (const line of callsOf(sandbox, "curl").slice(1)) {
+      expect(line).toContain(`/${RELEASES}/download/web-1.3.0_mobile-0.4.0/`);
+    }
+    expect(installerRuns(sandbox)).toEqual([
+      "install.sh --tag web-1.3.0_mobile-0.4.0 --version 1.3.0 --yes",
+    ]);
+  });
+
+  it.each([
+    ["leads to no tag", `https://github.com/${RELEASES}`],
+    ["leads to a tag that isn't a release's", `https://github.com/${RELEASES}/tag/nightly`],
+  ])("refuses when releases/latest %s, running nothing", (_, location) => {
+    const sandbox = hostForUpdate();
+    latestLeadsTo(sandbox, location);
+    const ran = update(sandbox);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("leads to no release's tag");
+    expect(callsOf(sandbox, "curl")).toEqual([LATEST_CALL]);
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+
   it("installs the version named, a prerelease too", () => {
     const sandbox = hostForUpdate();
-    publish(sandbox, "owner/nothomealone/releases/download/v1.4.0-rc.1");
+    listReleases(sandbox, [{ tag: "v1.4.0" }, { tag: "v1.4.0-rc.1" }]);
+    publish(sandbox, "v1.4.0-rc.1");
     helperReads(sandbox, "1.4.0-rc.1");
     const ran = update(sandbox, ["--version", "1.4.0-rc.1"]);
     expect(ran.status).toBe(0);
+    expect(callsOf(sandbox, "curl")[0]).toMatch(
+      /^curl --proto =https --tlsv1\.2 -fsSL --max-filesize 16777216 -o \S+ /,
+    );
+    expect(callsOf(sandbox, "curl")[0]?.split(" ").at(-1)).toBe(LIST_URL);
     expect(installerRuns(sandbox)).toEqual(["install.sh --version 1.4.0-rc.1"]);
+  });
+
+  it("installs the newest release of the version named, drafts left out", () => {
+    const sandbox = hostForUpdate();
+    listReleases(sandbox, [
+      { tag: "web-1.4.0_mobile-0.5.0", draft: true },
+      { tag: "web-1.4.1_mobile-0.4.1" },
+      { tag: "web-1.4.0_mobile-0.4.1" },
+      { tag: "web-1.4.0_mobile-0.4.0" },
+      { tag: "v1.4.0" },
+    ]);
+    publish(sandbox, "web-1.4.0_mobile-0.4.1");
+    helperReads(sandbox, "1.4.0");
+    const ran = update(sandbox, ["--version", "1.4.0"]);
+    expect(ran.status).toBe(0);
+    expect(installerRuns(sandbox)).toEqual([
+      "install.sh --tag web-1.4.0_mobile-0.4.1 --version 1.4.0",
+    ]);
+  });
+
+  it("refuses a version no release has, running nothing", () => {
+    const sandbox = hostForUpdate();
+    listReleases(sandbox, [{ tag: "v1.4.0", draft: true }, { tag: "web-1.4.0.1_mobile-0.4.0" }]);
+    publish(sandbox, "v1.4.0");
+    const ran = update(sandbox, ["--version", "1.4.0"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("there is no release of version 1.4.0 among the 100 newest");
+    expect(callsOf(sandbox, "curl")).toHaveLength(1);
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+
+  it("refuses a version when the releases can't be listed", () => {
+    const sandbox = hostForUpdate();
+    const ran = update(sandbox, ["--version", "1.4.0"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`could not list the releases at ${LIST_URL}`);
+    expect(readdirSync(join(sandbox.work, "tmp"))).toEqual([]);
   });
 
   it.each([
@@ -710,7 +815,7 @@ describe("update", () => {
     "with %s installed and %s the latest, says it is up to date and runs nothing",
     (installed, latest) => {
       const sandbox = hostForUpdate(installed);
-      publish(sandbox, LATEST);
+      publishLatest(sandbox, `v${latest}`);
       helperReads(sandbox, latest);
       const ran = update(sandbox);
       expect(ran.status).toBe(0);
@@ -723,7 +828,7 @@ describe("update", () => {
 
   it("takes a release as newer than its own prereleases", () => {
     const sandbox = hostForUpdate("1.3.0-rc.2");
-    publish(sandbox, LATEST);
+    publishLatest(sandbox, "v1.3.0");
     helperReads(sandbox, "1.3.0");
     expect(update(sandbox).status).toBe(0);
     expect(installerRuns(sandbox)).toEqual(["install.sh --version 1.3.0"]);
@@ -731,7 +836,8 @@ describe("update", () => {
 
   it("runs nothing when the version named is the installed one", () => {
     const sandbox = hostForUpdate("1.3.0");
-    publish(sandbox, "owner/nothomealone/releases/download/v1.3.0");
+    listReleases(sandbox, [{ tag: "v1.3.0" }]);
+    publish(sandbox, "v1.3.0");
     helperReads(sandbox, "1.3.0");
     const ran = update(sandbox, ["--version", "1.3.0"]);
     expect(ran.status).toBe(0);
@@ -741,7 +847,7 @@ describe("update", () => {
 
   it("never runs an install.sh the helper refuses", () => {
     const sandbox = hostForUpdate();
-    publish(sandbox, LATEST);
+    publishLatest(sandbox, "v1.3.0");
     helperReads(sandbox, null);
     const ran = update(sandbox);
     expect(ran.status).toBe(1);
@@ -752,7 +858,8 @@ describe("update", () => {
 
   it("refuses a release whose SHA256SUMS lists another version than the one named", () => {
     const sandbox = hostForUpdate();
-    publish(sandbox, "owner/nothomealone/releases/download/v1.4.0");
+    listReleases(sandbox, [{ tag: "v1.4.0" }]);
+    publish(sandbox, "v1.4.0");
     helperReads(sandbox, "1.3.0");
     const ran = update(sandbox, ["--version", "1.4.0"]);
     expect(ran.status).toBe(1);
@@ -760,17 +867,28 @@ describe("update", () => {
     expect(installerRuns(sandbox)).toEqual([]);
   });
 
-  it("refuses when a download fails, running nothing", () => {
+  it("refuses when releases/latest can't be asked, running nothing", () => {
     const sandbox = hostForUpdate();
     const ran = update(sandbox);
     expect(ran.status).toBe(1);
-    expect(ran.stderr).toContain(`could not download https://github.com/${LATEST}/SHA256SUMS`);
+    expect(ran.stderr).toContain("which release is the latest");
+    expect(callsOf(sandbox, "node")).toEqual([]);
+  });
+
+  it("refuses when a download fails, running nothing", () => {
+    const sandbox = hostForUpdate();
+    latestLeadsTo(sandbox, `https://github.com/${RELEASES}/tag/v1.3.0`);
+    const ran = update(sandbox);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(
+      `could not download https://github.com/${RELEASES}/download/v1.3.0/SHA256SUMS`,
+    );
     expect(callsOf(sandbox, "node")).toEqual([]);
   });
 
   it("exits with the installer's status and leaves no downloads behind", () => {
     const sandbox = hostForUpdate();
-    publish(sandbox, LATEST);
+    publishLatest(sandbox, "v1.3.0");
     helperReads(sandbox, "1.3.0");
     const ran = wrapper(sandbox, ["update"], {
       SHIM_DOWNLOADS: join(sandbox.work, "downloads"),

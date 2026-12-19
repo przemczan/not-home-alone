@@ -102,6 +102,7 @@ describe("migrate", () => {
         "0052_invitation_email",
         "0053_confirmed_email",
         "0054_notification_email",
+        "0055_release_check_tag",
       ],
       snapshot: undefined,
     });
@@ -223,6 +224,7 @@ describe("migrate", () => {
       "0052_invitation_email",
       "0053_confirmed_email",
       "0054_notification_email",
+      "0055_release_check_tag",
     ]);
     database.sqlite.close();
   });
@@ -1667,6 +1669,36 @@ describe("migrate", () => {
         { member_id: "kid", type: "chat.room-message", in_app: 1, push: 0, email: 0 },
         { member_id: "mum", type: "admin-reset", in_app: 0, push: 1, email: 0 },
       ]);
+      database.sqlite.close();
+    });
+
+    it("keeps a release check answered before the tag was kept, without a tag", async () => {
+      const before = "0055_release_check_tag";
+      const previousRelease = join(root, "before-release-check-tag");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO release_checks (family_id, latest_version, checked_at)
+          VALUES ('family', '1.3.0', 1);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite.prepare("SELECT latest_version, latest_tag FROM release_checks").all(),
+      ).toEqual([{ latest_version: "1.3.0", latest_tag: null }]);
       database.sqlite.close();
     });
 

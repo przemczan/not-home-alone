@@ -33,8 +33,27 @@ export const RELEASE_CHECK_HEADERS: Readonly<Record<string, string>> = {
   "User-Agent": "NotHomeAlone",
 };
 
-/** The tag a release is published under: `vX.Y.Z`, as release.yml tags it, or a bare `X.Y.Z`. */
-const TAG = /^v?(\d+\.\d+\.\d+)$/;
+/**
+ * The tag a release is published under, whose server version is its first `X.Y.Z`: a release
+ * carrying both the server and the Android app is tagged `web-X.Y.Z_mobile-X.Y.Z`; older ones were
+ * tagged `vX.Y.Z`, or a bare `X.Y.Z`. A release that bumps only the app keeps the server's version,
+ * so it is never newer than the server running it.
+ */
+const TAG = /^(?:v?(\d+\.\d+\.\d+)|web-(\d+\.\d+\.\d+)_mobile-\d+\.\d+\.\d+)$/;
+
+/** The server version a release's tag names; undefined when it isn't a release's tag. */
+export function versionOfTag(tag: string): string | undefined {
+  const match = TAG.exec(tag);
+  return match?.[1] ?? match?.[2];
+}
+
+/**
+ * The latest release, with the tag it is published under, which its files are downloaded by: the
+ * tag no longer follows from the version alone.
+ */
+export interface LatestRelease extends Release {
+  readonly tag: string;
+}
 
 export interface ReleaseCheckDependencies {
   readonly db: Db;
@@ -126,7 +145,7 @@ export class ReleaseCheck {
   }
 
   /** The latest release the last good check found; null before one, or when there is none. */
-  latest(): Release | null {
+  latest(): LatestRelease | null {
     return latestOf(this.#row());
   }
 
@@ -142,7 +161,8 @@ export class ReleaseCheck {
         lastFailedAt: row?.failedAt?.toISOString() ?? null,
         failure: row?.failure ?? null,
       },
-      latest,
+      // The tag is how the server downloads the release; the screen has no use for it.
+      latest: latest === null ? null : releaseOf(latest),
       // A build that isn't a release, such as one run from the repository, is never offered one.
       newer: comparable && compareVersions(latest.version, running.version) > 0,
       sameTrack: comparable && composeTrack(latest.version) === composeTrack(running.version),
@@ -151,7 +171,7 @@ export class ReleaseCheck {
 
   async #run(repository: string): Promise<void> {
     const { db, familyId, clock, logger } = this.#dependencies;
-    let latest: Release | null;
+    let latest: LatestRelease | null;
     try {
       latest = await this.#ask(repository);
     } catch (error) {
@@ -167,6 +187,7 @@ export class ReleaseCheck {
     }
     const answer = {
       latestVersion: latest?.version ?? null,
+      latestTag: latest?.tag ?? null,
       latestUrl: latest?.url ?? null,
       latestNotes: latest?.notes ?? null,
       latestPublishedAt: latest === null ? null : new Date(latest.publishedAt),
@@ -182,7 +203,7 @@ export class ReleaseCheck {
   }
 
   /** The latest release, or null when the repository has none yet; throws a {@link CheckFailed}. */
-  async #ask(repository: string): Promise<Release | null> {
+  async #ask(repository: string): Promise<LatestRelease | null> {
     const url = new URL(`/repos/${repository}/releases/latest`, this.#apiOrigin);
     const controller = new AbortController();
     const timer = setTimeout(() => {
@@ -238,7 +259,7 @@ export function composeTrack(version: string): string {
   return major === "0" ? `0.${minor}` : major;
 }
 
-function latestOf(row: ReleaseCheckRow | undefined): Release | null {
+function latestOf(row: ReleaseCheckRow | undefined): LatestRelease | null {
   if (
     row === undefined ||
     row.latestVersion === null ||
@@ -253,7 +274,15 @@ function latestOf(row: ReleaseCheckRow | undefined): Release | null {
     url: row.latestUrl,
     notes: row.latestNotes,
     publishedAt: row.latestPublishedAt.toISOString(),
+    // A check kept before the tag was kept answered a release tagged `v<version>`, as all were then.
+    tag: row.latestTag ?? `v${row.latestVersion}`,
   };
+}
+
+/** The release as the API answers it, without its tag. */
+function releaseOf(latest: LatestRelease): Release {
+  const { version, url, notes, publishedAt } = latest;
+  return { version, url, notes, publishedAt };
 }
 
 /** Reads the body as text, refusing it past {@link RELEASE_ANSWER_MAX_BYTES} or once `signal` aborts. */
@@ -309,8 +338,8 @@ const gitHubReleaseSchema = z.object({
   body: z.string().nullable(),
 });
 
-/** Checks GitHub's answer strictly and makes it a {@link Release}; throws a `bad-answer` {@link CheckFailed}. */
-function parseRelease(text: string, repository: string): Release {
+/** Checks GitHub's answer strictly and makes it a {@link LatestRelease}; throws a `bad-answer` {@link CheckFailed}. */
+function parseRelease(text: string, repository: string): LatestRelease {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -325,7 +354,7 @@ function parseRelease(text: string, repository: string): Release {
     );
   }
   const answer = parsed.data;
-  const version = TAG.exec(answer.tag_name)?.[1];
+  const version = versionOfTag(answer.tag_name);
   if (version === undefined || !releaseVersionSchema.safeParse(version).success) {
     throw new CheckFailed("bad-answer", `${answer.tag_name} is not a release's tag`);
   }
@@ -341,7 +370,7 @@ function parseRelease(text: string, repository: string): Release {
   if (!release.success) {
     throw new CheckFailed("bad-answer", `The release is not valid: ${release.error.message}`);
   }
-  return release.data;
+  return { ...release.data, tag: answer.tag_name };
 }
 
 /**

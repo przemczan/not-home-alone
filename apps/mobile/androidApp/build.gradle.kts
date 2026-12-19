@@ -56,8 +56,9 @@ android {
         applicationId = "com.notnullsoft.nothomealone"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        // Literals, as F-Droid reads them; `pnpm mobile:bump <version>` writes both
-        // (docs/mobile-app/decisions/0024-app-releases.md).
+        // Literals, as F-Droid reads them. Release writes both on the release commit it tags
+        // mobile-v<version>, which never lands on main, so here they lag behind the released app
+        // (docs/installation/decisions/0025-one-release-for-both-apps.md).
         versionCode = 100
         versionName = "0.1.0"
 
@@ -97,6 +98,9 @@ android {
         create("play") {
             dimension = "store"
             buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", "\"$googleServerClientId\"")
+            // The symbol tables of the native libraries go into the bundle, which Play reads to make native
+            // crashes legible; the F-Droid APK has no such files, so it stays as it was.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         }
         create("fdroid") { dimension = "store" }
     }
@@ -107,6 +111,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
             // Nothing of the checkout's git state in the APK, so a rebuild from the tag is identical
             // (F-Droid's reproducible builds, docs/mobile-app/decisions/0011).

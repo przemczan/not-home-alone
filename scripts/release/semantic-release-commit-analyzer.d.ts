@@ -1,9 +1,12 @@
-// @semantic-release/commit-analyzer ships no types; mobile-app-commits.ts calls its one step.
+// @semantic-release/commit-analyzer ships no types; app-versions.ts calls its one step without
+// semantic-release, with only the parts of semantic-release's context it reads.
 declare module "@semantic-release/commit-analyzer" {
-  import type { AnalyzeCommitsContext, ReleaseType } from "semantic-release";
-
   export function analyzeCommits(
     pluginConfig: Record<string, unknown>,
-    context: AnalyzeCommitsContext,
-  ): Promise<ReleaseType | null>;
+    context: {
+      readonly commits: readonly { readonly hash: string; readonly message: string }[];
+      readonly cwd: string;
+      readonly logger: { readonly log: (...messages: unknown[]) => void };
+    },
+  ): Promise<string | null>;
 }

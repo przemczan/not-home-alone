@@ -15,7 +15,8 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
   and verifies nothing.
 - **Options:** `--public-origin URL`, `--language pl|en`, `--with-caddy`,
   `--yes`, `--uninstall [--purge]`, `--apply-update` (the helper's); the
-  one-liner adds `--version X.Y.Z`.
+  one-liner adds `--version X.Y.Z` and `--tag TAG`, the release's tag, such
+  as `web-1.2.3_mobile-0.4.0`, which `nothomealone update` passes.
 
 ## Steps
 

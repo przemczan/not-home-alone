@@ -379,6 +379,9 @@ class ApiAdminRepositoryTest {
 
             assertEquals(MemberProfile(tomek(), "tomek@example.com"), repository.setMemberPhoto("m2", byteArrayOf(1, 2, 3)))
             assertBody("""{"fileId":"file-9"}""", "PUT /api/v1/members/m2/avatar")
+            // Each write's reload gets its turn before the next write: reloads queued together load once.
+            runCurrent()
+            members.first { it == 2 }
             assertEquals(
                 MemberProfile(tomek().copy(avatarUrl = null), "tomek@example.com"),
                 repository.removeMemberPhoto("m2"),
@@ -393,7 +396,7 @@ class ApiAdminRepositoryTest {
                 seen(),
             )
             runCurrent()
-            assertEquals(3, members.value)
+            members.first { it == 3 }
         }
 
     @Test

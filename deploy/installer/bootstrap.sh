@@ -5,7 +5,9 @@
 #   curl -fsSL https://github.com/<owner>/<name>/releases/latest/download/install.sh | sudo bash
 #   curl -fsSL …/install.sh | sudo bash -s -- [--version X.Y.Z] [the installer's options]
 #
-# It downloads the release's SHA256SUMS and SHA256SUMS.sig and goes on only when the signature
+# It first finds the release's tag: a release of both the server and the mobile app is tagged
+# web-<server version>_mobile-<app version>, an older one v<version>. Every file then comes from
+# that one tag. It downloads the release's SHA256SUMS and SHA256SUMS.sig and goes on only when the signature
 # verifies with a release signing key pinned below (docs/installation/decisions/0013-release-signing.md).
 # Then it downloads the tarball for this machine, checks it against SHA256SUMS, unpacks it into a
 # temporary folder and runs the tarball's own installer with every option it doesn't take itself.
@@ -25,7 +27,13 @@ readonly MAX_SIGNATURES_BYTES=4096
 readonly MAX_TARBALL_BYTES=268435456
 readonly MAX_SIGNATURES=4
 readonly VERSION_PATTERN='[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?'
-readonly -a REQUIRED_TOOLS=(curl tar sha256sum mktemp uname openssl base64 id)
+readonly MOBILE_VERSION_PATTERN='[0-9]+\.[0-9]+\.[0-9]+'
+# A release's tag: v<version> or <version>, or web-<version>_mobile-<app version>.
+readonly TAG_PATTERN="^(v?$VERSION_PATTERN|web-${VERSION_PATTERN}_mobile-$MOBILE_VERSION_PATTERN)\$"
+# GitHub's API lists releases newest first, at most 100 a page; each takes a few kilobytes.
+readonly RELEASES_API_URL="https://api.github.com/repos/$REPOSITORY/releases?per_page=100"
+readonly MAX_RELEASES_BYTES=16777216
+readonly -a REQUIRED_TOOLS=(curl tar sha256sum mktemp uname openssl base64 id grep sed)
 
 WORK_DIR=""
 
@@ -39,6 +47,8 @@ upgrades it.
 
 Options of this script:
   --version X.Y.Z       The release to install; the latest when left out.
+  --tag TAG             The release to install by its tag, such as web-1.2.3_mobile-0.4.0, as
+                        nothomealone update passes it; with --version, the tarball must be of it.
   -h, --help            Show this help.
 
 Every other option goes to the release's installer unchanged:
@@ -121,6 +131,58 @@ download() {
   ((status != 63)) || fail "${url##*/} is larger than $cap bytes."
   ((status == 0)) || return "$status"
   (($(wc -c <"$file") <= cap)) || fail "${url##*/} is larger than $cap bytes."
+}
+
+# Prints the latest release's tag, read from where releases/latest redirects to
+# (…/releases/tag/<tag>). Every file is then downloaded from that tag, not from latest/download/,
+# so a release published meanwhile can't swap the tarball for another than SHA256SUMS lists.
+latest_tag() {
+  local location tag=""
+  location="$(curl --proto '=https' --tlsv1.2 -fsS -o /dev/null -w '%{redirect_url}' "$RELEASES_URL/latest")" ||
+    fail "could not ask $RELEASES_URL/latest which release is the latest."
+  [[ "$location" =~ ^https://github\.com/[^/]+/[^/]+/releases/tag/([^/?#]+)$ ]] && tag="${BASH_REMATCH[1]}"
+  [[ "$tag" =~ $TAG_PATTERN ]] ||
+    fail "$RELEASES_URL/latest leads to no release's tag (\"${location:-nowhere}\"); is there a release yet?"
+  printf '%s\n' "$tag"
+}
+
+# Prints `<tag> <draft>` for each release in GitHub's JSON list of releases, in its order. It reads
+# only the releases' own "tag_name" and "draft" keys: a quote inside a string, such as in release
+# notes, is escaped, so no text there matches, and the assets have neither key. Each release holds
+# both once, always in the same order, so a pair is printed once both are read. grep and sed read
+# it, as the systems this runs on needn't have jq.
+release_tags() {
+  local token tag="" draft=""
+  while IFS= read -r token; do
+    case "$token" in
+      tag_name:*) tag="${token#tag_name:}" ;;
+      draft:*) draft="${token#draft:}" ;;
+    esac
+    if [[ -n "$tag" && -n "$draft" ]]; then
+      printf '%s %s\n' "$tag" "$draft"
+      tag=""
+      draft=""
+    fi
+  done < <(grep -oE '"(tag_name|draft)"[[:space:]]*:[[:space:]]*("([^"\\]|\\.)*"|true|false)' -- "$1" |
+    sed -E 's/^"([a-z_]+)"[[:space:]]*:[[:space:]]*"?/\1:/; s/"$//')
+}
+
+# Prints the tag of the newest release of the version, drafts left out: v<version> as releases
+# were tagged before the mobile app, <version>, or web-<version>_mobile-<app version>. Several
+# releases may carry one server version, one per app version; the newest has the newest app.
+version_tag() {
+  local version="$1" list="$2" tag draft
+  download "$RELEASES_API_URL" "$list" "$MAX_RELEASES_BYTES" ||
+    fail "could not list the releases at $RELEASES_API_URL."
+  while read -r tag draft; do
+    [[ "$draft" == false && "$tag" =~ $TAG_PATTERN ]] || continue
+    if [[ "$tag" == "v$version" || "$tag" == "$version" ||
+      ("$tag" == "web-${version}_mobile-"* && "${tag#"web-${version}_mobile-"}" =~ ^$MOBILE_VERSION_PATTERN$) ]]; then
+      printf '%s\n' "$tag"
+      return 0
+    fi
+  done < <(release_tags "$list")
+  fail "there is no release of version $version among the 100 newest at $RELEASES_URL."
 }
 
 # Fails unless the file is non-empty and each of its lines, the last included, ends in a newline and
@@ -257,7 +319,7 @@ remove_work_dir() {
 }
 
 main() {
-  local version="" architecture sums_url listed tarball_version expected name status=0
+  local version="" tag="" architecture release_url listed tarball_version expected name status=0
   local -a installer_options=()
   while (($# > 0)); do
     case "$1" in
@@ -267,6 +329,12 @@ main() {
         shift
         ;;
       --version=*) version="${1#*=}" ;;
+      --tag)
+        (($# >= 2)) || usage_error "--tag needs a release's tag such as web-1.2.3_mobile-0.4.0."
+        tag="$2"
+        shift
+        ;;
+      --tag=*) tag="${1#*=}" ;;
       -h | --help)
         usage
         return 0
@@ -277,6 +345,8 @@ main() {
   done
   [[ -z "$version" || "$version" =~ ^$VERSION_PATTERN$ ]] ||
     usage_error "\"$version\" is not a version such as 1.2.3."
+  [[ -z "$tag" || "$tag" =~ $TAG_PATTERN ]] ||
+    usage_error "\"$tag\" is not a release's tag such as v1.2.3 or web-1.2.3_mobile-0.4.0."
 
   check_rendered
   check_root
@@ -288,15 +358,17 @@ main() {
   trap remove_work_dir EXIT
   mkdir -- "$WORK_DIR/download" "$WORK_DIR/release"
 
-  if [[ -n "$version" ]]; then
-    sums_url="$RELEASES_URL/download/v$version"
-  else
-    sums_url="$RELEASES_URL/latest/download"
+  if [[ -z "$tag" && -n "$version" ]]; then
+    tag="$(version_tag "$version" "$WORK_DIR/download/releases.json")"
+  elif [[ -z "$tag" ]]; then
+    tag="$(latest_tag)"
   fi
-  download "$sums_url/SHA256SUMS" "$WORK_DIR/download/SHA256SUMS" "$MAX_SUMS_BYTES" ||
-    fail "could not download $sums_url/SHA256SUMS."
-  download "$sums_url/SHA256SUMS.sig" "$WORK_DIR/download/SHA256SUMS.sig" "$MAX_SIGNATURES_BYTES" ||
-    fail "could not download $sums_url/SHA256SUMS.sig; a release without a signature can't be installed."
+  release_url="$RELEASES_URL/download/$tag"
+  say "Release $tag"
+  download "$release_url/SHA256SUMS" "$WORK_DIR/download/SHA256SUMS" "$MAX_SUMS_BYTES" ||
+    fail "could not download $release_url/SHA256SUMS."
+  download "$release_url/SHA256SUMS.sig" "$WORK_DIR/download/SHA256SUMS.sig" "$MAX_SIGNATURES_BYTES" ||
+    fail "could not download $release_url/SHA256SUMS.sig; a release without a signature can't be installed."
   verify_signatures "$WORK_DIR/download/SHA256SUMS" "$WORK_DIR/download/SHA256SUMS.sig" \
     "$WORK_DIR/signatures"
   check_sums "$WORK_DIR/download/SHA256SUMS"
@@ -309,7 +381,7 @@ main() {
   name="nothomealone-$tarball_version-linux-$architecture"
 
   say "Downloading NotHomeAlone $tarball_version for linux-$architecture"
-  download "$RELEASES_URL/download/v$tarball_version/$name.tar.gz" \
+  download "$release_url/$name.tar.gz" \
     "$WORK_DIR/download/$name.tar.gz" "$MAX_TARBALL_BYTES" ||
     fail "could not download $name.tar.gz."
   check_tarball_sum "$WORK_DIR/download/$name.tar.gz" "$expected"

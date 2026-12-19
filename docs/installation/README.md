@@ -6,7 +6,7 @@ server: a signed install script with a helper service, or one container image.
 - [spec.md](spec.md): supported systems, install methods and the image, outside access, the first admin and the server commands.
 - [install-script.md](install-script.md): the install script step by step, its paths and units, upgrade and uninstall.
 - [updates-and-backups.md](updates-and-backups.md): the helper service and its privilege boundary, updates and rollback, the release check, backups and restore, the Settings screens and alerts to admins.
-- [release-signing.md](release-signing.md): the maintainer's guide to the signing keys, the `release-signing` environment, cutting and checking a release, and rotating or losing a key.
+- [release-signing.md](release-signing.md): the maintainer's guide to the signing keys, the `release-signing` environment, cutting and checking a release of both apps, and rotating or losing a key.
 
 ## Decisions
 
@@ -34,6 +34,7 @@ server: a signed install script with a helper service, or one container image.
 - [0022-tailscale-guide.md](decisions/0022-tailscale-guide.md): the Tailscale guide uses `tailscale serve` with Tailscale's own certificate.
 - [0023-bundled-ffmpeg.md](decisions/0023-bundled-ffmpeg.md): each release also ships a minimal ffmpeg, built from pinned source.
 - [0024-smtp-settings.md](decisions/0024-smtp-settings.md): SMTP is set in Admin Settings › Email, with the password sealed in the database.
+- [0025-one-release-for-both-apps.md](decisions/0025-one-release-for-both-apps.md): one manual release, tagged `web-<w>_mobile-<m>`, carries both apps' signed files; each app has its own version from its own folders' commits.
 
 ## Research
 

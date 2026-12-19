@@ -43,4 +43,6 @@ both languages have a changelog for the current `versionCode`.
 
 ## Changelogs
 
-`pnpm mobile:bump` writes the changelog files for each new version code.
+The Release workflow writes the changelog files for each new version code, on
+the release commit tagged `mobile-v<version>`; they never land on `main`, so
+the `changelogs/` here stop at the last one written by hand.

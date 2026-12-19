@@ -15,6 +15,7 @@ import {
   FakeSystemctl,
   scriptInstallMachine,
   servingRelease,
+  urlOf,
   type TestMachine,
 } from "../../test-support/update-machine.ts";
 import { AuditLog } from "../audit/audit-log.ts";
@@ -36,16 +37,27 @@ afterEach(async () => {
 
 interface Fixture {
   readonly family: Family;
-  /** Keeps `version` as the latest release, as a good release check would; null for none. */
-  readonly keepLatest: (version: string | null) => void;
+  /**
+   * Keeps `version` as the latest release, as a good release check would; null for none. Without
+   * a tag, as a check kept before the tag was.
+   */
+  readonly keepLatest: (version: string | null, tag?: string) => void;
   readonly machine: TestMachine;
+  /** Every URL the download fetched, in order. */
+  readonly fetched: string[];
   readonly systemctl: FakeSystemctl;
 }
 
 /** Keeps `version` as the family's latest release, as a good release check answer does. */
-function keepLatest(database: Database, familyId: string, version: string | null): void {
+function keepLatest(
+  database: Database,
+  familyId: string,
+  version: string | null,
+  tag: string | null = null,
+): void {
   const answer = {
     latestVersion: version,
+    latestTag: tag,
     latestUrl:
       version === null ? null : `https://github.com/example/nothomealone/releases/tag/v${version}`,
     latestNotes: version === null ? null : "",
@@ -69,13 +81,18 @@ async function fixture(): Promise<Fixture> {
   const familyId = ensureInstanceFamily(database.db);
   const clock = new FakeClock();
   const systemctl = new FakeSystemctl();
+  const serving = servingRelease(signedRelease(NEWER, "x64", machine.key));
+  const fetched: string[] = [];
   const updates = new HelperUpdateService({
     db: database.db,
     auditLog: new AuditLog({ db: database.db, familyId, clock }),
     release: machine.release,
     updateCheck: true,
     paths: machine.paths,
-    fetch: servingRelease(signedRelease(NEWER, "x64", machine.key)),
+    fetch: async (input, init) => {
+      fetched.push(urlOf(input));
+      return serving(input, init);
+    },
     systemctl: systemctl.run,
     clock,
     logger: silentLogger,
@@ -91,10 +108,11 @@ async function fixture(): Promise<Fixture> {
   );
   return {
     family,
-    keepLatest: (version) => {
-      keepLatest(database, familyId, version);
+    keepLatest: (version, tag) => {
+      keepLatest(database, familyId, version, tag);
     },
     machine,
+    fetched,
     systemctl,
   };
 }
@@ -190,6 +208,24 @@ describe("POST /api/v1/updates/install", () => {
       )
       .all();
     expect(requested).toEqual([{ actor_member_id: admin.member.id, ip: expect.any(String) }]);
+  });
+
+  it.each([
+    ["the tag the check kept", "web-1.3.0_mobile-0.4.0", "web-1.3.0_mobile-0.4.0"],
+    ["v<version> for a check kept before the tag was", undefined, "v1.3.0"],
+  ])("downloads the release by %s", async (_name, tag, path) => {
+    const { family, keepLatest: keep, fetched, systemctl } = await fixture();
+    keep(NEWER, tag);
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const started = systemctl.started();
+
+    expect((await install(family, admin.cookie)).statusCode).toBe(202);
+    await started;
+
+    expect(fetched).toHaveLength(3);
+    for (const url of fetched) {
+      expect(new URL(url).pathname).toMatch(new RegExp(`/releases/download/${path}/[^/]+$`));
+    }
   });
 
   it("refuses a second run while one is active", async () => {

@@ -579,6 +579,12 @@ export const releaseChecks = sqliteTable("release_checks", {
     .references(() => families.id),
   /** The latest release's `X.Y.Z`; null while GitHub has no release. */
   latestVersion: text("latest_version"),
+  /**
+   * The tag it is published under, which its files are downloaded by: `web-X.Y.Z_mobile-X.Y.Z`,
+   * or `vX.Y.Z` for an older release. Null for a check kept before the tag was, whose release is
+   * tagged `v<latestVersion>`.
+   */
+  latestTag: text("latest_tag"),
   /** Its page on GitHub, under `https://github.com/<repository>/releases/`. */
   latestUrl: text("latest_url"),
   /** Its notes as plain text, cut to `RELEASE_NOTES_MAX_LENGTH`. */

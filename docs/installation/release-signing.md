@@ -7,27 +7,40 @@ maintainer can do.
 
 ## What a release holds
 
-A release's version comes from its commits (see "Cutting a release"):
-`X.Y.Z` from `main`, or a prerelease such as `1.0.0-rc.1` from `rc`. The
+One release carries both apps: the server and web app, at version `<w>`, and
+the Android app, at version `<m>`
+([0025](decisions/0025-one-release-for-both-apps.md)). Each app's version
+comes from its own commits (see "Cutting a release"), always `X.Y.Z`. The
 root `package.json` keeps `0.0.0`; nothing reads a release's version from it.
 
-Each GitHub Release `v<X.Y.Z>` carries:
+Each GitHub Release is tagged `web-<w>_mobile-<m>`, such as
+`web-1.2.3_mobile-0.4.0`, is titled `NotHomeAlone <w> · app <m>`, and
+carries:
 
-- `nothomealone-<X.Y.Z>-linux-x64.tar.gz` and `nothomealone-<X.Y.Z>-linux-arm64.tar.gz`
+- `nothomealone-<w>-linux-x64.tar.gz` and `nothomealone-<w>-linux-arm64.tar.gz`
 - `openapi-v<n>.json`, the committed OpenAPI file of each API version that
   isn't retired ([architecture 0015](../architecture/decisions/0015-openapi-file-published.md))
 - `install.sh`, the one-line installer, with the repository and the pinned keys
   written into it ([install script](install-script.md))
 - `compose.yaml`, the Compose file for the container install, with
   `image: ghcr.io/<owner>/nothomealone:<tag>`. The tag is the major, `X`, or
-  `0.Y` while the major is 0; a prerelease names its own exact tag
+  `0.Y` while the major is 0
 - `image-digest.txt`, one line: `ghcr.io/<owner>/nothomealone@sha256:<index digest>`
-- `SHA256SUMS`, in `sha256sum`'s format, listing every other file
+- the source tarballs of the bundled ffmpeg and zlib
+  ([0023](decisions/0023-bundled-ffmpeg.md))
+- `nothomealone-<m>.apk` and `nothomealone-<m>.aab`, the signed Android app
+  ([releasing the Android app](../mobile-app/releasing.md))
+- `SHA256SUMS`, in `sha256sum`'s format, listing every other file of both apps
 - `SHA256SUMS.sig`, 1 to 4 lines of `ed25519 <key id> <base64 signature>`,
   each a signature over the exact bytes of `SHA256SUMS`
 
-The image has the tags `X.Y.Z`, `X.Y`, `X` and `latest`; a prerelease gets
-only its own tag. The `publish` job makes them from the signed digest alone,
+Every release carries both apps' files. When only one app has a new version,
+the other's files are carried over from the release that holds its version,
+once that release's own `SHA256SUMS` and signature check out. Its notes say
+which release that is.
+
+The image has the tags `X.Y.Z`, `X.Y`, `X` and `latest`, made only when the
+server is bumped. The `publish` job makes them from the signed digest alone,
 and the Release stays a draft unless every tag resolves to that digest.
 
 A server trusts the public keys in `deploy/keys/release-signing/`, which every
@@ -87,7 +100,7 @@ environment** and name it `release-signing`. Then:
 1. **Required reviewers:** add yourself, so every signing run waits for your
    approval. Leave "Prevent self-review" off if you are the only maintainer.
 2. **Deployment branches and tags:** choose "Selected branches and tags" and
-   add the branches `main` and `rc` only: `main` releases, `rc` prereleases.
+   add the branch `main` only.
 3. **Environment secrets:** add `RELEASE_SIGNING_KEY` and paste the whole of
    `active.pem`, from `-----BEGIN PRIVATE KEY-----` to
    `-----END PRIVATE KEY-----`.
@@ -98,13 +111,13 @@ is ever lost, the backup key takes over (see below).
 ### 3. Set the repository's permissions
 
 - **Settings › Actions › General › Workflow permissions:** choose "Read
-  repository contents and packages permissions". The release workflow asks for
-  `contents: write` in two jobs alone: `version`, which tags the release and
-  opens its draft, and `publish`, which attaches the files and makes it
-  public.
-- **Settings › Rules › Rulesets:** protect `main` and `rc`. Block force
-  pushes and deletion, and let only maintainers push. Don't require a pull
-  request: changes are merged straight into `main`.
+  repository contents and packages permissions". The Release workflow asks
+  for `contents: write` in one job alone, `publish`, which pushes the tags,
+  attaches the files and makes the release public.
+- **Settings › Rules › Rulesets:** protect `main`. Block force pushes and
+  deletion, and let only maintainers push. Don't require a pull request:
+  changes are merged straight into `main`. Release never pushes to `main`;
+  it pushes tags only.
 
 ### 4. Set up the image's package
 
@@ -119,120 +132,154 @@ on GitHub (your profile or organisation, **Packages**):
 3. **Package settings › Manage Actions access:** if the package was created
    some other way, give this repository's Actions write access.
 
-### 5. Turn releases from `main` on, when you want them
-
-Pushes to `main` release nothing until the repository variable
-`STABLE_RELEASES_ENABLED` (**Settings › Secrets and variables › Actions ›
-Variables**) is `true`. Leave it unset until you want the first stable
-release, so prereleases from `rc` can come first (see "The first release").
-
 ## Cutting a release
 
-Releases come from the commits, with
-[semantic-release](https://semantic-release.gitbook.io/) and its
-[`.releaserc.json`](../../.releaserc.json). Write each commit to `main` as a
-[Conventional Commit](https://www.conventionalcommits.org/): since the last
-release, a `fix:` calls for a patch, a `feat:` for a minor version, and a
-`!` after the type or a `BREAKING CHANGE:` footer for a major one. Other
-types, such as `docs:` or `chore:`, release nothing.
+Releases are cut by hand, with the **Release** workflow
+(`.github/workflows/release.yml`); a push releases nothing. Write each commit
+to `main` as a [Conventional Commit](https://www.conventionalcommits.org/):
+since an app's last release, a `fix:` or `perf:` calls for a patch, a `feat:`
+for a minor version, and a `!` after the type or a `BREAKING CHANGE:` footer
+for a major one. Other types, such as `docs:` or `chore:`, release nothing.
 
-The Release workflow runs on every push to `main` and to `rc`:
+Each app counts only the commits that touched its own folders
+([0025](decisions/0025-one-release-for-both-apps.md)):
 
-1. The `version` job runs semantic-release. When the commits since the last
-   release call for none, the run ends there. Otherwise it works out the next
-   version, pushes tag `v<version>` on the pushed commit and opens its GitHub
-   Release as a draft, with notes from the commits. Only maintainers see a
-   draft.
-2. The `build` job lints, type checks, tests, builds both tarballs for that
-   version, adds the OpenAPI files and `install.sh`, and writes `SHA256SUMS`.
-   It holds no secret.
-3. The `image` job builds the image from those tarballs, runs the Compose smoke
-   test, pushes it by digest alone (no tags), writes `image-digest.txt` and
-   `compose.yaml`, and writes `SHA256SUMS` again to list them.
-4. The `sign` job waits for you. Open the run, check the version the
-   `version` job worked out and the draft's notes, then **Review deployments
-   › release-signing › Approve**. The job signs `SHA256SUMS` and verifies the
+- **The Android app:** `apps/mobile`, `packages/contracts` and
+  `packages/translations`.
+- **The server and web app:** everything but `apps/mobile`,
+  `tools/mobile-release` and `docs`.
+
+A change to the contracts or the translations counts for both. Only an app
+whose commits call for a release gets a new version; the other keeps its
+own.
+
+To release, open **Actions › Release › Run workflow** on `main`, untick **Dry
+run** (it is ticked by default). The two changelog fields are the Android
+app's store changelogs; left empty, they are drafted from its commits
+([releasing the Android app](../mobile-app/releasing.md#each-release)). A
+release started from any other branch stops at once. The jobs:
+
+1. **Work out the versions** (`versions`) reads each app's last tag, `v<w>`
+   or `mobile-v<m>`, and the commits since. With nothing to release, the run
+   ends with a notice. Otherwise it prints both versions, the release's
+   title and its notes in the run's summary. For a bumped Android app, it
+   also makes the release commit (see below).
+2. **For a bumped server:** `web-build` lints, type checks, tests, builds both
+   tarballs, and adds the OpenAPI files and `install.sh`. `web-image` builds
+   the image from those tarballs, runs the Compose smoke test, pushes it by
+   digest alone (no tags), and writes `image-digest.txt` and `compose.yaml`.
+   They hold no secret.
+3. **For a bumped Android app:** `mobile-check`, `mobile-build`,
+   `mobile-rebuild` and `mobile-compare` check the app and build it twice,
+   unsigned ([releasing the Android app](../mobile-app/releasing.md#each-release)).
+4. **For an app that isn't bumped:** `carry-over` downloads the release that
+   holds its version, verifies it against its signed `SHA256SUMS` and keeps
+   that app's files.
+5. The `sign` job waits for you. Open the run, check both versions and the
+   notes in the summary, then **Review deployments › release-signing ›
+   Approve**. The job signs a bumped app's APK and bundle, writes one
+   `SHA256SUMS` for every file of both apps, signs it and verifies the
    signature.
-5. The `publish` job verifies again, attaches every file to the draft, makes
-   the image tags from the signed digest and then makes the release public.
+6. The `publish` job verifies again and pushes the tags: `v<w>` on `main`'s
+   HEAD for a bumped server, `mobile-v<m>` on the release commit for a bumped
+   app, and the release's own `web-<w>_mobile-<m>`. It attaches every file to
+   a draft, makes the image tags from the signed digest for a bumped server,
+   and then makes the release public and GitHub's latest.
 
-Before you approve, edit the draft's notes on the Releases page if they need
-more than the commits say, such as naming an API version the release retires
-([architecture 0013](../architecture/decisions/0013-api-version-lifetime.md)).
-The `publish` job keeps what you wrote.
+   Release sends nothing to Play: run Publish to Play by hand
+   ([releasing the Android app](../mobile-app/releasing.md#5-release-you)).
 
-### Releases and prereleases
+The release commit is a child of `main`'s HEAD with the app's new
+`versionName` and `versionCode` and its store changelogs. It is pushed only
+as tags, never to `main`, so `main`'s literals and changelogs stay behind the
+released app.
 
-- **From `main`:** a release such as `1.2.3`, once `STABLE_RELEASES_ENABLED`
-  is `true`. Its image gets the tags `1.2.3`, `1.2`, `1` and `latest`.
-- **From `rc`:** a prerelease of the next version, such as `1.3.0-rc.1`, then
-  `1.3.0-rc.2` for the next push that calls for a release. GitHub marks it a
-  prerelease, which never becomes the latest release, and its image gets only
-  its own tag, such as `1.3.0-rc.1`.
+The notes come from the commits. When they need more, such as naming an API
+version the release retires
+([architecture 0013](../architecture/decisions/0013-api-version-lifetime.md)),
+edit them on the Releases page once the release is public.
 
-The one-line installer's `releases/latest` URL never reaches a prerelease.
-Install one from its own release, naming its version:
+### Versions
+
+Each app's version is `X.Y.Z`, with no prereleases. A bumped server's image
+gets the tags `X.Y.Z`, `X.Y`, `X` and `latest`; a release that bumps only
+the app makes no image tags, and the server's stay as they were.
+
+A server reads the server's version from the release's tag, the `<w>` of
+`web-<w>_mobile-<m>`. A release that bumps only the app keeps that version,
+so no server is offered it as an update.
+
+To install a given server version, name it; the installer finds the newest
+release that carries it:
 
 ```sh
-curl -fsSL https://github.com/OWNER/nothomealone/releases/download/v1.0.0-rc.1/install.sh \
-  | sudo bash -s -- --version 1.0.0-rc.1
+curl -fsSL https://github.com/OWNER/nothomealone/releases/latest/download/install.sh \
+  | sudo bash -s -- --version 1.2.3
 ```
-
-To cut a prerelease, bring `rc` up to the commit on `main` you want to try:
-
-```sh
-git push origin origin/main:rc
-```
-
-Prereleases go ahead whatever `STABLE_RELEASES_ENABLED` says. While you try
-prereleases of a version, set `STABLE_RELEASES_ENABLED` to `false`, so a push
-to `main` doesn't release that version before you are done. Set it back to
-`true` when you are: the next push to `main` releases it, or run the workflow
-by hand on `main` with **Dry run** unticked.
 
 ### The first release
 
-semantic-release has no setting for the first version: with no release yet,
-`main` would make `1.0.0`, and `rc` makes `1.0.0-rc.1`. To start with
-`1.0.0-rc.1`:
+With no `v` tag yet, the server's first version is `1.0.0`. With no
+`mobile-v` tag yet, the app's first version is the one in
+`apps/mobile/androidApp/build.gradle.kts`, raised by what its commits call
+for. An app whose commits call for nothing and that was never released stops
+the run.
 
-1. Leave `STABLE_RELEASES_ENABLED` unset, so `main` releases nothing.
-2. Push `main` to `rc` as above. The run releases `1.0.0-rc.1`, with the
-   image tag `1.0.0-rc.1`; later pushes to `rc` make `1.0.0-rc.2` and on.
-3. When `1.0.0` is ready, set `STABLE_RELEASES_ENABLED` to `true` and push to
-   `main`, or run the workflow by hand on `main` with **Dry run** unticked.
-   `main` reads no prerelease tags, so it releases `1.0.0`.
+An app released before the two were combined keeps its version: its last
+`v<w>` or `mobile-v<m>` tag counts, and its files are carried over from that
+release.
+
+### Servers from before the combined releases
+
+A server on a release from before the combined releases reads only
+`v<version>` tags. It can't read a `web-<w>_mobile-<m>` tag, so its release
+check fails and Settings offers no update. Update each such server once by
+hand, with the one-line installer of the new release:
+
+```sh
+curl -fsSL https://github.com/OWNER/nothomealone/releases/latest/download/install.sh | sudo bash
+```
+
+It installs the latest release, keeping the config, the key and the data,
+as an update does. To install a given version, add `-s -- --version X.Y.Z`
+as above. After that, Settings and `sudo nothomealone update` find later
+releases by themselves. The first combined release says this in its notes.
+
+A container install updates as before, with `docker compose pull` and
+`docker compose up -d`: the image tags don't change.
 
 ### A dry run
 
-Open **Actions › Release › Run workflow**, pick the branch and leave **Dry
-run** ticked. The `version` job prints the version and the notes the commits
-call for, and the `build` job checks and builds the tarballs for it. Nothing
-is tagged, pushed or published, and nothing waits for your approval. A dry run
-works whatever `STABLE_RELEASES_ENABLED` says.
+Open **Actions › Release › Run workflow** and leave **Dry run** ticked. A dry
+run can start from any branch, but it always works on `main`. It works out
+both versions, makes the release commit, writes the notes, runs every check
+and build of a bumped app, and carries over the other app's files. It skips
+the image's smoke test and push, and stops before signing. Nothing is tagged,
+pushed or published, and nothing waits for your approval.
 
 ### When a job fails
 
-A failed run has already made the tag and the draft. Fix the cause and use
-**Re-run failed jobs** on that run: running the workflow again finds the tag
-already made and releases nothing.
+Nothing is tagged before `publish`, and nothing is public before its last
+step.
 
-- **`build` or `image` fails** (a check, the smoke test or the push): nothing
-  was signed or published. A digest that was already pushed stays untagged
-  and harmless.
-- **You reject the signing:** the digest the `image` job pushed stays in the
+- **A job before `sign` fails** (a check, a build, the smoke test, the push
+  or a carry-over): nothing was signed or published. A digest that was
+  already pushed stays untagged and harmless. Fix the cause and run Release
+  again; it works out the versions again, the fix's commit included.
+- **You reject the signing:** the digest `web-image` pushed stays in the
   package, untagged. Delete it from the package's page, under its versions
-  (**Package settings**, or the package's version list). To give the version
-  up, delete the draft on the Releases page and its tag
-  (`git push origin :refs/tags/v<version>`); the next push that calls for a
-  release makes it again.
-- **`publish` fails before the release is public,** such as when a tag doesn't
-  resolve to the signed digest: the release stays a draft. Read the job's log
-  and re-run it. It attaches the files again, and tags it already moved point
-  at the signed digest only, so the re-run moves them again.
-- **The cause needs a new commit,** such as a failing test: give the version
-  up as above, then push the fix. The next run releases the version again,
-  from the fixed commit.
+  (**Package settings**, or the package's version list).
+- **`publish` fails,** such as when a tag doesn't resolve to the signed
+  digest: the release stays a draft, and some tags may be pushed already. Use
+  **Re-run failed jobs** on that run, within 7 days, while its artifacts are
+  kept. The re-run accepts the tags it already pushed, attaches the files
+  again and moves the image tags again. Don't start a new run instead: it
+  would find the new tags and work out other versions.
+- **To give a failed `publish` up,** delete the draft on the Releases page
+  and each tag it pushed, such as
+  `git push origin :refs/tags/web-<w>_mobile-<m> :refs/tags/v<w> :refs/tags/mobile-v<m>`
+  when both apps were bumped.
+  The next run makes the versions again.
 
 ## Checking a release by hand
 

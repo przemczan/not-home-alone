@@ -1,0 +1,95 @@
+# Puts an Android app release made by Release onto a Google Play track (docs/mobile-app/releasing.md).
+# Never builds: the bundle is the signed one on that GitHub Release, checked against its signed
+# SHA256SUMS, and a version code Play already has is assigned to the track, not uploaded again. The
+# changelogs and listing are those of the app's own tag, mobile-v<version>, the release commit.
+# Production only ever gets a draft: its notes, rollout and publishing happen in Play Console.
+# Every action is pinned to a commit, its version in a comment.
+name: Publish to Play
+run-name: Publish ${{ inputs.release || 'the newest release' }} to ${{ inputs.track }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "A release's tag, such as web-1.2.3_mobile-0.4.0, or an older mobile-v0.4.0. Empty: the newest release"
+        required: false
+        type: string
+      track:
+        description: "internal = internal testing, alpha = closed testing, beta = open testing"
+        required: true
+        type: choice
+        options: [internal, alpha, beta, production]
+      mode:
+        description: "live = out to the track's testers now, draft = you publish it in Play Console. Production is always a draft"
+        required: true
+        type: choice
+        options: [live, draft]
+      listing:
+        description: "Also update the store listing's texts and images from the app's tag"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-to-play
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    name: Publish to Play
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Find the release
+        id: release
+        env:
+          REQUESTED: ${{ inputs.release }}
+        run: |
+          tag=${REQUESTED:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)}
+          if [[ "$tag" =~ ^web-[0-9]+\.[0-9]+\.[0-9]+_mobile-([0-9]+\.[0-9]+\.[0-9]+)$ ]] \
+            || [[ "$tag" =~ ^mobile-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            version=${BASH_REMATCH[1]}
+          else
+            echo "::error::'$tag' is not a release tag such as web-1.2.3_mobile-0.4.0 or mobile-v0.4.0"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/mobile-v${{ steps.release.outputs.version }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      # The whole release: verify.ts checks SHA256SUMS lists exactly the folder's files.
+      - name: Download the release
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if ! gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist/release; then
+            echo "::error::$TAG has no GitHub Release. Is it made by Release?"
+            exit 1
+          fi
+      - name: Verify
+        run: node scripts/release/verify.ts dist/release
+      - name: Publish
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          VERSION: ${{ steps.release.outputs.version }}
+          TRACK: ${{ inputs.track }}
+          MODE: ${{ inputs.mode }}
+          LISTING: ${{ inputs.listing }}
+        run: |
+          args=(--release "mobile-v$VERSION" --aab "dist/release/nothomealone-$VERSION.aab" --track "$TRACK" --mode "$MODE")
+          if [[ "$LISTING" == "true" ]]; then args+=(--listing); fi
+          node tools/mobile-release/src/publish-play.ts "${args[@]}"

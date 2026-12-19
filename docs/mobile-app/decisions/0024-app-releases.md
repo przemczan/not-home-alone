@@ -8,7 +8,13 @@ once its own build of the same commit matches it byte for byte.
 
 - **Status:** accepted, 2026-12-17, by the user. Amended 2026-12-18:
   semantic-release works out the version; the bump still lands by pull
-  request.
+  request. The separate app release, its own workflows, the bump pull
+  request, `MOBILE_RELEASE_PR_TOKEN` and the version from semantic-release
+  are superseded by
+  [installation 0025](../../installation/decisions/0025-one-release-for-both-apps.md),
+  2026-12-18: one release carries both apps, and the app's version literals
+  land on a release commit off `main`. The key, signing, reproducible builds
+  and the version code still stand.
 
 ## Context
 
@@ -86,9 +92,9 @@ key any more.
   `SHA256SUMS` and signs it with the server releases' ed25519 scheme and keys.
   The keystore is decoded into the runner's temporary folder and deleted when
   the step ends.
-- **Play:** the workflow puts the bundle on the internal track.
-  `.github/workflows/mobile-publish-play.yml` moves a release to another track
-  by hand; production only ever gets a draft, published in Play Console.
+- **Play:** the release workflow sends nothing to Play. Publish to Play
+  (`.github/workflows/publish-to-play.yml`) puts the signed bundle on a track by
+  hand; production only ever gets a draft, published in Play Console.
 - **The offline backup:** the keystore and its passwords are kept offline in
   two places the user holds, as the ed25519 backup key is. The user publishes
   under their own Play developer account and F-Droid inclusion request, and

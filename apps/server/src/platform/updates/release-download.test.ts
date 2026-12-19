@@ -20,6 +20,7 @@ import {
 
 const repository = "family-apps/nothomealone";
 const version = "1.3.0";
+const tag = "web-1.3.0_mobile-0.4.0";
 const architecture = "x64";
 const names = releaseFileNames(version, architecture);
 
@@ -53,6 +54,7 @@ async function fixture(): Promise<Fixture> {
       downloadRelease({
         repository,
         version,
+        tag,
         architecture,
         folder,
         keysFolder,
@@ -102,9 +104,12 @@ async function filesIn(folder: string): Promise<string[]> {
 }
 
 describe("releaseFileUrl", () => {
-  it("names the release page's download for the tag v<version>", () => {
-    expect(releaseFileUrl(repository, version, names.sums).href).toBe(
-      "https://github.com/family-apps/nothomealone/releases/download/v1.3.0/SHA256SUMS",
+  it.each([
+    ["web-1.3.0_mobile-0.4.0", "web-1.3.0_mobile-0.4.0"],
+    ["v1.3.0", "v1.3.0"],
+  ])("names the release page's download under the tag %s", (releaseTag, path) => {
+    expect(releaseFileUrl(repository, releaseTag, names.sums).href).toBe(
+      `https://github.com/family-apps/nothomealone/releases/download/${path}/SHA256SUMS`,
     );
   });
 });
@@ -124,7 +129,7 @@ describe("downloadRelease", () => {
     }
     expect(fetched).toEqual(
       [names.sums, names.signatures, names.tarball].flatMap((name) => [
-        `https://github.com/${repository}/releases/download/v${version}/${name}`,
+        `https://github.com/${repository}/releases/download/${tag}/${name}`,
         `https://objects.githubusercontent.com/assets/${name}`,
       ]),
     );

@@ -40,16 +40,17 @@ flavors, so flavors live in `androidApp`
     `com.google.android.play`, `com.google.mlkit`,
     `com.google.android.datatransport`, `com.google.android.ump` or
     `com.google.android.libraries`;
-  - CI's release of the app runs `fdroid scanner --exit-code` on the
+  - CI's release of the app runs `fdroid scanner` on the
     `fdroid` APK.
 - **F-Droid's needs:** AGP's dependency metadata is off in `fdroid`;
   `versionCode` and `versionName` are literals in `androidApp`; store texts
   sit in `apps/mobile/fastlane/metadata/android/`.
 - **Release tags:** an app release is tagged `mobile-v<versionName>`, and
   F-Droid's recipe checks only those (`UpdateCheckMode: Tags ^mobile-v`).
-  The server's releases already take `v<version>`
-  ([`.releaserc.json`](../../../.releaserc.json)), so a plain `v` tag would
-  let F-Droid build the app at a server release.
+  The server's releases already take `v<version>` (then set in
+  `.releaserc.json`, since removed by
+  [installation 0025](../../installation/decisions/0025-one-release-for-both-apps.md)),
+  so a plain `v` tag would let F-Droid build the app at a server release.
 - **Signing:** builds aim to be reproducible, so F-Droid can publish our own
   signed APK and one key covers F-Droid, Play and a direct download.
 - **Push:** whatever the notifications domain decides must work in `fdroid`
