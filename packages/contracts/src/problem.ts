@@ -252,6 +252,11 @@ export const problemTypes = {
    * anyone new (docs/location/android.md#the-location-service). Answered with 403.
    */
   sharedDevice: "/problems/shared-device",
+  /**
+   * The member doesn't share their location with the caller now, so their history isn't the
+   * caller's to see (docs/location/api.md#who-may-call). Answered with 403.
+   */
+  notSharedWithYou: "/problems/not-shared-with-you",
 } as const;
 
 /**

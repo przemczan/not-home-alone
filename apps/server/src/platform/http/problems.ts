@@ -89,6 +89,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.locationMemberNotAllowed]: "The location can't be shared with this member",
   [problemTypes.childWithoutControl]: "A Child without control can't pause or stop sharing",
   [problemTypes.sharedDevice]: "Sharing can't be switched on from a shared device",
+  [problemTypes.notSharedWithYou]: "This member doesn't share their location with you",
 };
 
 export interface ProblemDetails {

@@ -118,6 +118,7 @@ import com.nothomealone.api.models.GetFileSettings200Response
 import com.nothomealone.api.models.GetHealth200Response
 import com.nothomealone.api.models.GetHealthDefaultResponse
 import com.nothomealone.api.models.GetInstance200Response
+import com.nothomealone.api.models.GetLocationHistory200Response
 import com.nothomealone.api.models.GetLocationSharing200Response
 import com.nothomealone.api.models.GetMemberPermissions200Response
 import com.nothomealone.api.models.GetMyCalendarFeedLink200Response
@@ -167,6 +168,7 @@ import com.nothomealone.api.models.ListChatReadPositions200Response
 import com.nothomealone.api.models.ListChecklistItems200Response
 import com.nothomealone.api.models.ListEnabledSsoProviders200Response
 import com.nothomealone.api.models.ListInvitations200Response
+import com.nothomealone.api.models.ListLocationMembers200Response
 import com.nothomealone.api.models.ListMemberSsoLinks200Response
 import com.nothomealone.api.models.ListMembers200Response
 import com.nothomealone.api.models.ListMembers200ResponseMembersInner
@@ -214,6 +216,8 @@ import com.nothomealone.api.models.SendBackTaskRequest
 import com.nothomealone.api.models.SendTestEmailRequest
 import com.nothomealone.api.models.SetCalendarReminderSettings200Response
 import com.nothomealone.api.models.SetLocationControlRequest
+import com.nothomealone.api.models.SetLocationPhoneStateRequest
+import com.nothomealone.api.models.SetLocationWatchingRequest
 import com.nothomealone.api.models.SetMemberAdminRequest
 import com.nothomealone.api.models.SetMemberDisabledRequest
 import com.nothomealone.api.models.SetMemberPermissions200Response
@@ -254,6 +258,8 @@ import com.nothomealone.api.models.UndoTaskDone200Response
 import com.nothomealone.api.models.UpdateMemberProfileRequest
 import com.nothomealone.api.models.UpdateOwnProfile200Response
 import com.nothomealone.api.models.UpdateOwnProfileRequest
+import com.nothomealone.api.models.UploadLocationPositions200Response
+import com.nothomealone.api.models.UploadLocationPositionsRequest
 import com.nothomealone.api.models.UseLinkedEmailRequest
 import com.nothomealone.api.models.VerifySecondFactorRequest
 
@@ -2290,6 +2296,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Deletes all of a member&#39;s positions, the newest included. Only the member themselves, or a Parent for a Child without control, which the audit log records; anyone else is &#x60;forbidden&#x60;. An unknown or removed member is &#x60;not-found&#x60;.
+     * @param memberId A member&#39;s id.
+     * @return void
+     */
+    open suspend fun deleteLocationHistory(memberId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/location/members/{memberId}/history".replace("{" + "memberId" + "}", "$memberId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Deletes a note for good, with no bin: by its owner, or by a Parent or an admin when it is shared.
      * @param noteId The note&#39;s id.
      * @return void
@@ -3427,6 +3465,43 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Gives a member&#39;s positions between two instants, only from the times they shared with the caller and within the family&#39;s history, oldest first; the caller&#39;s own are all theirs. A member who doesn&#39;t share with the caller now is &#x60;not-shared-with-you&#x60;; &#x60;to&#x60; not after &#x60;from&#x60; is &#x60;validation-failed&#x60;.
+     * @param memberId A member&#39;s id.
+     * @param from The first instant, such as the start of a day.
+     * @param to The instant it ends before, after &#x60;from&#x60;.
+     * @return GetLocationHistory200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getLocationHistory(memberId: kotlin.String, from: kotlin.time.Instant, to: kotlin.time.Instant): HttpResponse<GetLocationHistory200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        from?.apply { localVariableQuery["from"] = listOf("$from") }
+        to?.apply { localVariableQuery["to"] = listOf("$to") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/members/{memberId}/history".replace("{" + "memberId" + "}", "$memberId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(
@@ -4704,7 +4779,10 @@ open class DefaultApi : ApiClient {
         updatePeriodRequested("update.requested"),
         
         @SerialName(value = "update.finished")
-        updatePeriodFinished("update.finished");
+        updatePeriodFinished("update.finished"),
+        
+        @SerialName(value = "location.history-deleted")
+        locationPeriodHistoryMinusDeleted("location.history-deleted");
         
         override fun toString(): kotlin.String = value
     }
@@ -4768,7 +4846,10 @@ open class DefaultApi : ApiClient {
         admin("admin"),
         
         @SerialName(value = "update")
-        update("update");
+        update("update"),
+        
+        @SerialName(value = "location")
+        location("location");
         
         override fun toString(): kotlin.String = value
     }
@@ -5210,6 +5291,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/invitations",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Lists the members on the caller&#39;s map: each who shares with them, with their newest position, and each whose state they are shown (\&quot;Paused until …\&quot;, \&quot;Not sharing\&quot;, location off).
+     * @return ListLocationMembers200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listLocationMembers(): HttpResponse<ListLocationMembers200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/members",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -7191,6 +7304,70 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Records what the phone sees of its own location, sent when it changes; only the mobile app calls it. For a Child without control, &#x60;location-off&#x60; and &#x60;permission-revoked&#x60; show on the map and tell every Parent who sees them.
+     * @param setLocationPhoneStateRequest The phone&#39;s state.
+     * @return void
+     */
+    open suspend fun setLocationPhoneState(setLocationPhoneStateRequest: SetLocationPhoneStateRequest): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = setLocationPhoneStateRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/phone-state",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Tells the server which members an open map shows, again every minute while it is open; a map that stops renewing is forgotten. A member&#39;s phone stays live while a map that may see them watches.
+     * @param setLocationWatchingRequest What the map shows.
+     * @return void
+     */
+    open suspend fun setLocationWatching(setLocationWatchingRequest: SetLocationWatchingRequest): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = setLocationWatchingRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/watching",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Marks or unmarks a Parent as admin. Unmarking the last admin is &#x60;last-admin&#x60;. Admins only.
      * @param memberId The member&#39;s id.
      * @param setMemberAdminRequest The admin mark.
@@ -8961,6 +9138,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PATCH,
             "/api/v1/account/profile",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Stores a batch of the phone&#39;s positions; only the mobile app calls it. A position whose id is already stored is ignored, and one refused on its own is named in &#x60;refused&#x60; with why, while the rest are stored. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere.
+     * @param uploadLocationPositionsRequest A batch of the phone&#39;s queue.
+     * @return UploadLocationPositions200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun uploadLocationPositions(uploadLocationPositionsRequest: UploadLocationPositionsRequest): HttpResponse<UploadLocationPositions200Response> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = uploadLocationPositionsRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/positions",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

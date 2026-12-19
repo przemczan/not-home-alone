@@ -1,4 +1,4 @@
-import { LOCATION_MODULE_KEY, locationEvents } from "@nothomealone/contracts";
+import { LOCATION_MODULE_KEY, locationEvents, locationRoutes } from "@nothomealone/contracts";
 import {
   noFilesToRemove,
   type ModuleDefinition,
@@ -6,17 +6,27 @@ import {
   type ModuleNotificationType,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { PlatformLocationAudit } from "./adapters/audit/platform-location-audit.ts";
 import { locationRouteHandlers } from "./adapters/http/location-handlers.ts";
 import { LiveLocationChanges } from "./adapters/live-updates/live-location-changes.ts";
 import {
+  CHILD_LOCATION_OFF,
   CONTROL_HANDED_OVER,
   CONTROL_TAKEN_BACK,
   PlatformLocationNotifications,
+  PlatformLocationOffReminders,
 } from "./adapters/notifications/platform-location-notifications.ts";
 import {
   deleteLocationData,
   deleteRemovedMembersLocation,
 } from "./adapters/sqlite/location-data.ts";
+import {
+  SqliteFamilies,
+  SqliteLocationSettingsRepository,
+  SqlitePhoneStateRepository,
+  SqlitePlaceRepository,
+} from "./adapters/sqlite/sqlite-location-family-repositories.ts";
+import { SqlitePositionRepository } from "./adapters/sqlite/sqlite-position-repository.ts";
 import { SqliteSharingPeriodRepository } from "./adapters/sqlite/sqlite-sharing-period-repository.ts";
 import { SqliteSharingSettingsRepository } from "./adapters/sqlite/sqlite-sharing-settings-repository.ts";
 import { SqliteTemporaryShareRepository } from "./adapters/sqlite/sqlite-temporary-share-repository.ts";
@@ -24,15 +34,25 @@ import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-ru
 import { ChangeLocationSharing } from "./application/change-location-sharing.ts";
 import { FamilySharing } from "./application/family-sharing.ts";
 import { GetLocationSharing } from "./application/get-location-sharing.ts";
+import { LocationOffWatch } from "./application/location-off.ts";
 import { MarkLocationNoticeShown } from "./application/mark-location-notice-shown.ts";
 import { SetLocationControl } from "./application/set-location-control.ts";
+import { SetPhoneState, UploadPositions } from "./application/sharing-from-the-phone.ts";
 import { CreateTemporaryShare, DeleteTemporaryShare } from "./application/temporary-shares.ts";
+import {
+  DeleteLocationHistory,
+  GetLocationHistory,
+  ListLocationMembers,
+  PurgeHistory,
+  SetLocationWatching,
+} from "./application/the-map.ts";
+import { Watching } from "./application/watching.ts";
 import type { Members, NamedLocationMember } from "./ports/members.ts";
 
 /**
  * The composition root of location: the family map's sharing, who sees whom, and a Child's
- * "Decides about their own location" (docs/location/spec.md). Positions, history, the map and
- * places come with the later parts of build-plan 14.
+ * "Decides about their own location", positions, history and the members on the map
+ * (docs/location/spec.md). The map file and places come with the later parts of build-plan 14.
  */
 export function createLocationModule(platform: ModulePlatform): ModuleDefinition {
   const members: Members = {
@@ -69,6 +89,42 @@ export function createLocationModule(platform: ModulePlatform): ModuleDefinition
     changes,
     clock: platform.clock,
   };
+  const notifications = new PlatformLocationNotifications(platform.notifications);
+  const positions = new SqlitePositionRepository(platform.database.db);
+  const phoneStates = new SqlitePhoneStateRepository(platform.database.db);
+  const familySettings = new SqliteLocationSettingsRepository(platform.database.db);
+  const families = new SqliteFamilies(platform.database.db);
+  const watching = new Watching();
+  const locationOff = new LocationOffWatch({
+    members,
+    sharing,
+    positions,
+    phoneStates,
+    families,
+    reminders: new PlatformLocationOffReminders(platform),
+    clock: platform.clock,
+  });
+  const fromThePhone = {
+    members,
+    sharing,
+    positions,
+    phoneStates,
+    settings: familySettings,
+    locationOff,
+    watching,
+    transactions,
+    changes,
+    notifications,
+    clock: platform.clock,
+  };
+  const purge = new PurgeHistory({
+    families,
+    positions,
+    periods,
+    settings: familySettings,
+    transactions,
+    clock: platform.clock,
+  });
 
   return {
     key: LOCATION_MODULE_KEY,
@@ -81,16 +137,49 @@ export function createLocationModule(platform: ModulePlatform): ModuleDefinition
       createTemporaryShare: new CreateTemporaryShare(changing),
       deleteTemporaryShare: new DeleteTemporaryShare(changing),
       markLocationNoticeShown: new MarkLocationNoticeShown(changing),
-      setLocationControl: new SetLocationControl({
-        ...changing,
-        notifications: new PlatformLocationNotifications(platform.notifications),
+      setLocationControl: new SetLocationControl({ ...changing, notifications }),
+      uploadLocationPositions: new UploadPositions(fromThePhone),
+      setLocationPhoneState: new SetPhoneState(fromThePhone),
+      listLocationMembers: new ListLocationMembers({
+        members,
+        sharing,
+        positions,
+        phoneStates,
+        places: new SqlitePlaceRepository(platform.database.db),
+        clock: platform.clock,
+      }),
+      getLocationHistory: new GetLocationHistory({
+        members,
+        sharing,
+        positions,
+        periods,
+        settings: familySettings,
+        clock: platform.clock,
+      }),
+      setLocationWatching: new SetLocationWatching({ watching, clock: platform.clock }),
+      deleteLocationHistory: new DeleteLocationHistory({
+        members,
+        sharing,
+        positions,
+        locationOff,
+        audit: new PlatformLocationAudit(platform.audit),
+        transactions,
+        changes,
+        clock: platform.clock,
       }),
     }),
     eventTypes: locationEvents,
     notificationTypes: [
       notificationType(CONTROL_HANDED_OVER, "controlHandedOver"),
       notificationType(CONTROL_TAKEN_BACK, "controlTakenBack"),
+      {
+        ...notificationType(CHILD_LOCATION_OFF, "childLocationOff"),
+        // Asked at delivery and when the 2-hour reminder comes: told only while it still holds.
+        itemVisibleTo: (childId, recipient) => locationOff.stillOff(childId, recipient.memberId),
+      },
     ],
+    todayCards: [{ key: "who-is-where", reads: [locationRoutes.listLocationMembers] }],
+    hourlyChores: [{ name: "location history purge", run: () => purge.run() }],
     // A position is personal, never a shared item kept under their name: everything of the
     // member's goes, as sharer and as viewer; the places they created stay
     // (docs/location/data.md#a-removed-member).

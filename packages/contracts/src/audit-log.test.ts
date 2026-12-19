@@ -83,6 +83,7 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
     result: "rolled-back",
     reason: "unhealthy",
   },
+  "location.history-deleted": {},
 };
 
 function entryOf(type: string, details: unknown): unknown {

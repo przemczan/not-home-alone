@@ -1,0 +1,294 @@
+import {
+  HistoryDeletionNotAllowed,
+  InvalidHistoryRange,
+  LocationMemberNotFound,
+  NotSharedWithYou,
+} from "../domain/errors.ts";
+import { placeContaining, type Place } from "../domain/place-names.ts";
+import {
+  historyStart,
+  locationOffReason,
+  type MemberLocationState,
+  type Position,
+} from "../domain/positions.ts";
+import {
+  isChildWithoutControl,
+  sharingViewerIds,
+  type SharingInterval,
+} from "../domain/who-sees-whom.ts";
+import type { Clock } from "../ports/clock.ts";
+import type { RequestOrigin, LocationAudit } from "../ports/location-audit.ts";
+import type { LocationChanges } from "../ports/location-changes.ts";
+import type { Members } from "../ports/members.ts";
+import type {
+  Families,
+  LocationSettingsRepository,
+  PhoneStateRepository,
+  PlaceRepository,
+  PositionRepository,
+} from "../ports/position-repository.ts";
+import type { SharingPeriodRepository } from "../ports/sharing-repository.ts";
+import type { TransactionRunner } from "../ports/transaction-runner.ts";
+import type { Actor } from "./actor.ts";
+import type { FamilySharing } from "./family-sharing.ts";
+import { isWatchedForLocationOff, type LocationOffWatch } from "./location-off.ts";
+import { memberOf } from "./own-sharing.ts";
+import type { Watching } from "./watching.ts";
+
+/** A member on the caller's map: their state, and their newest position while they share. */
+export interface MemberOnMap {
+  readonly memberId: string;
+  readonly state: MemberLocationState;
+  /** While `paused`. */
+  readonly pausedUntil?: Date;
+  /** While they share with the caller, once they sent a position. */
+  readonly latest?: { readonly position: Position; readonly place: Place | undefined };
+}
+
+/**
+ * The members on the caller's map (docs/location/api.md#routes): each whose state the caller is
+ * shown, by who sees whom; a Child without control whose location is off shows `location-off`.
+ */
+export class ListLocationMembers {
+  readonly #members: Members;
+  readonly #sharing: FamilySharing;
+  readonly #positions: PositionRepository;
+  readonly #phoneStates: PhoneStateRepository;
+  readonly #places: PlaceRepository;
+  readonly #clock: Clock;
+
+  constructor(dependencies: {
+    readonly members: Members;
+    readonly sharing: FamilySharing;
+    readonly positions: PositionRepository;
+    readonly phoneStates: PhoneStateRepository;
+    readonly places: PlaceRepository;
+    readonly clock: Clock;
+  }) {
+    this.#members = dependencies.members;
+    this.#sharing = dependencies.sharing;
+    this.#positions = dependencies.positions;
+    this.#phoneStates = dependencies.phoneStates;
+    this.#places = dependencies.places;
+    this.#clock = dependencies.clock;
+  }
+
+  execute(actor: Actor): readonly MemberOnMap[] {
+    const now = this.#clock.now();
+    const caller = memberOf(this.#members, actor);
+    const snapshot = this.#sharing.read(actor.familyId);
+    const latest = new Map(
+      this.#positions.listLatest(actor.familyId).map((position) => [position.memberId, position]),
+    );
+    const phoneStates = this.#phoneStates.list(actor.familyId);
+    const places = this.#places.list(actor.familyId);
+    const onMap: MemberOnMap[] = [];
+    for (const member of snapshot.members) {
+      if (member.memberId === caller.memberId) continue;
+      const shown = this.#sharing.shownOf(snapshot, member.memberId, now).get(caller.memberId);
+      if (shown === undefined) continue;
+      if (shown.kind === "paused") {
+        onMap.push({ memberId: member.memberId, state: "paused", pausedUntil: shown.until });
+        continue;
+      }
+      if (shown.kind === "not-sharing") {
+        onMap.push({ memberId: member.memberId, state: "not-sharing" });
+        continue;
+      }
+      const position = latest.get(member.memberId);
+      const off =
+        isWatchedForLocationOff(member, snapshot.sharingOf(member.memberId)) &&
+        locationOffReason(position, phoneStates.get(member.memberId) ?? null, now) !== null;
+      onMap.push({
+        memberId: member.memberId,
+        state: off ? "location-off" : "sharing",
+        ...(position === undefined
+          ? {}
+          : { latest: { position, place: placeContaining(position, places) } }),
+      });
+    }
+    return onMap;
+  }
+}
+
+/**
+ * A member's path between two instants (docs/location/api.md#routes): only from the times they
+ * shared with the caller and within the family's history. The caller's own path is all theirs.
+ */
+export class GetLocationHistory {
+  readonly #members: Members;
+  readonly #sharing: FamilySharing;
+  readonly #positions: PositionRepository;
+  readonly #periods: SharingPeriodRepository;
+  readonly #settings: LocationSettingsRepository;
+  readonly #clock: Clock;
+
+  constructor(dependencies: {
+    readonly members: Members;
+    readonly sharing: FamilySharing;
+    readonly positions: PositionRepository;
+    readonly periods: SharingPeriodRepository;
+    readonly settings: LocationSettingsRepository;
+    readonly clock: Clock;
+  }) {
+    this.#members = dependencies.members;
+    this.#sharing = dependencies.sharing;
+    this.#positions = dependencies.positions;
+    this.#periods = dependencies.periods;
+    this.#settings = dependencies.settings;
+    this.#clock = dependencies.clock;
+  }
+
+  /**
+   * Throws `InvalidHistoryRange` when `to` isn't after `from`, `LocationMemberNotFound` for an
+   * unknown or removed member, and `NotSharedWithYou` for one who doesn't share with the caller now.
+   */
+  execute(actor: Actor, memberId: string, from: Date, to: Date): readonly Position[] {
+    if (to <= from) throw new InvalidHistoryRange();
+    const now = this.#clock.now();
+    if (this.#members.find(memberId) === undefined) throw new LocationMemberNotFound();
+    const start = historyStart(now, this.#settings.historyDays(actor.familyId));
+    const rangeStart = from > start ? from : start;
+    const intervals = this.#intervalsSeen(actor, memberId, rangeStart, to, now);
+    if (rangeStart >= to) return [];
+    return this.#positions
+      .listBetween(actor.familyId, memberId, rangeStart, to)
+      .filter((position) => intervals.some((interval) => covers(interval, position.recordedAt)));
+  }
+
+  #intervalsSeen(
+    actor: Actor,
+    memberId: string,
+    from: Date,
+    to: Date,
+    now: Date,
+  ): readonly SharingInterval[] {
+    if (memberId === actor.memberId) return [{ from, to: null }];
+    const shown = this.#sharing
+      .shownOf(this.#sharing.read(actor.familyId), memberId, now)
+      .get(actor.memberId);
+    if (shown?.kind !== "sharing") throw new NotSharedWithYou();
+    if (from >= to) return [];
+    return this.#periods.listBetween(actor.familyId, memberId, actor.memberId, from, to);
+  }
+}
+
+function covers(interval: SharingInterval, moment: Date): boolean {
+  return interval.from <= moment && (interval.to === null || moment < interval.to);
+}
+
+/** Keeps what the caller's open map shows (docs/location/api.md#watching). */
+export class SetLocationWatching {
+  readonly #watching: Watching;
+  readonly #clock: Clock;
+
+  constructor(dependencies: { readonly watching: Watching; readonly clock: Clock }) {
+    this.#watching = dependencies.watching;
+    this.#clock = dependencies.clock;
+  }
+
+  execute(actor: Actor, sessionId: string, memberIds: readonly string[]): void {
+    this.#watching.watch(sessionId, actor, memberIds, this.#clock.now());
+  }
+}
+
+/**
+ * Deletes all of a member's positions, the newest included (docs/location/data.md#who-deletes-history):
+ * the member themselves, or a Parent for a Child without control, which the audit log records.
+ */
+export class DeleteLocationHistory {
+  readonly #members: Members;
+  readonly #sharing: FamilySharing;
+  readonly #positions: PositionRepository;
+  readonly #locationOff: LocationOffWatch;
+  readonly #audit: LocationAudit;
+  readonly #transactions: TransactionRunner;
+  readonly #changes: LocationChanges;
+  readonly #clock: Clock;
+
+  constructor(dependencies: {
+    readonly members: Members;
+    readonly sharing: FamilySharing;
+    readonly positions: PositionRepository;
+    readonly locationOff: LocationOffWatch;
+    readonly audit: LocationAudit;
+    readonly transactions: TransactionRunner;
+    readonly changes: LocationChanges;
+    readonly clock: Clock;
+  }) {
+    this.#members = dependencies.members;
+    this.#sharing = dependencies.sharing;
+    this.#positions = dependencies.positions;
+    this.#locationOff = dependencies.locationOff;
+    this.#audit = dependencies.audit;
+    this.#transactions = dependencies.transactions;
+    this.#changes = dependencies.changes;
+    this.#clock = dependencies.clock;
+  }
+
+  /**
+   * Throws `LocationMemberNotFound` for an unknown or removed member and
+   * `HistoryDeletionNotAllowed` for anyone but the member or a Parent of a Child without control.
+   */
+  execute(actor: Actor, memberId: string, origin: RequestOrigin): void {
+    const now = this.#clock.now();
+    const viewerIds = this.#transactions.run(() => {
+      const caller = memberOf(this.#members, actor);
+      const member = this.#members.find(memberId);
+      if (member === undefined) throw new LocationMemberNotFound();
+      const snapshot = this.#sharing.read(actor.familyId);
+      const sharing = snapshot.sharingOf(memberId);
+      const own = memberId === caller.memberId;
+      const byParent =
+        !own && caller.role === "parent" && isChildWithoutControl(member, sharing.settings);
+      if (!own && !byParent) throw new HistoryDeletionNotAllowed();
+      this.#positions.deleteAllOf(actor.familyId, memberId);
+      this.#locationOff.forget(memberId);
+      if (byParent) {
+        this.#audit.childHistoryDeleted({ parentId: caller.memberId, childId: memberId, origin });
+      }
+      return sharingViewerIds(member, sharing, snapshot.members, now);
+    });
+    this.#changes.positionChanged(viewerIds, memberId);
+  }
+}
+
+/**
+ * The hourly purge (docs/location/data.md#history): deletes each family's positions older than its
+ * history setting and the sharing periods that ended before it. It runs while the module is off too.
+ */
+export class PurgeHistory {
+  readonly #families: Pick<Families, "ids">;
+  readonly #positions: PositionRepository;
+  readonly #periods: SharingPeriodRepository;
+  readonly #settings: LocationSettingsRepository;
+  readonly #transactions: TransactionRunner;
+  readonly #clock: Clock;
+
+  constructor(dependencies: {
+    readonly families: Pick<Families, "ids">;
+    readonly positions: PositionRepository;
+    readonly periods: SharingPeriodRepository;
+    readonly settings: LocationSettingsRepository;
+    readonly transactions: TransactionRunner;
+    readonly clock: Clock;
+  }) {
+    this.#families = dependencies.families;
+    this.#positions = dependencies.positions;
+    this.#periods = dependencies.periods;
+    this.#settings = dependencies.settings;
+    this.#transactions = dependencies.transactions;
+    this.#clock = dependencies.clock;
+  }
+
+  run(): void {
+    const now = this.#clock.now();
+    for (const familyId of this.#families.ids()) {
+      this.#transactions.run(() => {
+        const start = historyStart(now, this.#settings.historyDays(familyId));
+        this.#positions.deleteTakenBefore(familyId, start);
+        this.#periods.deleteEndedBefore(familyId, start);
+      });
+    }
+  }
+}

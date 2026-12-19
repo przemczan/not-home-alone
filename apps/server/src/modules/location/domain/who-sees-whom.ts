@@ -144,6 +144,27 @@ export function sharingViewerIds(
   return viewers;
 }
 
+/** Whether the member shares from the phone now, as the phone hears it. */
+export type OwnSharingState = "on" | "paused" | "off";
+
+/**
+ * `paused` while a pause holds, `off` when they can't share, stopped, or nobody sees them now, so
+ * the phone stops its service; `on` otherwise. A Child without control can't pause or stop.
+ */
+export function ownSharingState(
+  sharer: LocationMember,
+  sharing: MemberSharing,
+  family: readonly LocationMember[],
+  now: Date,
+): OwnSharingState {
+  if (!canShare(sharer)) return "off";
+  if (!isChildWithoutControl(sharer, sharing.settings)) {
+    if (sharing.settings.stopped) return "off";
+    if (activePause(sharing.settings, now) !== null) return "paused";
+  }
+  return sharingViewerIds(sharer, sharing, family, now).size > 0 ? "on" : "off";
+}
+
 /**
  * Whether the change lets anyone see the member's position who doesn't now, or who wasn't to once a
  * pause ends, which a shared device may not do (docs/location/android.md#the-location-service).

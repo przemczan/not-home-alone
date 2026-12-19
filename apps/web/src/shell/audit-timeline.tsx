@@ -58,6 +58,8 @@ function iconOf(entry: AuditEntry): IconName {
     case "update.requested":
     case "update.finished":
       return "refresh-cw";
+    case "location.history-deleted":
+      return "trash-2";
     case "second-factor.added":
     case "second-factor.removed":
     case "passkey.renamed":

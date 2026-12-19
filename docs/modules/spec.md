@@ -73,6 +73,14 @@ platform's ports, and its web surface; it never imports a module's internals.
   `permissionChanged`, when it works something out from who may see what
   ([0014](decisions/0014-member-change-hooks.md)).
 - [ ] **Delete-data handler** ([0006](decisions/0006-data-of-a-switched-off-module.md)).
+- [ ] **Hourly chores**, when the module does work of its own on a schedule,
+  such as deleting what is past its time: `hourlyChores`, each
+  `{ name, run }`, run with the platform's chores every hour whether the
+  module is on or off.
+- [ ] **Audit events**, only for the few its spec names, such as a Parent
+  deleting a Child's location history: recorded through the platform's
+  `audit` port, in the transaction of the change, with their types and
+  details in the contracts' audit log.
 
 **Web surface (registered under the same key)**
 

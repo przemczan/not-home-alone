@@ -37,9 +37,12 @@ unless the platform has them.
 
 - **Positions** ([0004](decisions/0004-sending-and-offline-queue.md#decision),
   [0006](decisions/0006-storage-and-retention.md#decision)): an id already
-  stored is ignored; a position refused on its own (latitude out of range,
-  older than a history setting of 1 day or more) is named in `refused` and
-  the rest stored ([data.md › History](data.md#history)).
+  stored is ignored; a position refused on its own is named in `refused` with
+  its reason and the rest stored: `latitude-out-of-range`,
+  `longitude-out-of-range`, `too-old` (older than a history setting of 1 day
+  or more, [data.md › History](data.md#history)) or `from-the-future` (more
+  than 5 minutes ahead of the server's clock). While the member doesn't
+  share, every position is refused as `not-sharing`.
   `watched` is true when an open map shows the member
   ([Watching](#watching)). `sharing` is `on`, `paused` or `off`, so the phone
   stops its service when the member paused or stopped elsewhere. A malformed
@@ -70,7 +73,8 @@ unless the platform has them.
 - **History:** `from` and `to` are instants; the client sends the bounds of
   the day it shows. Only positions inside the caller's sharing periods with
   that member, within the history setting
-  ([data.md](data.md#tables)).
+  ([data.md](data.md#tables)). The caller's own history is all theirs, within
+  the history setting.
 - **Delete history:** recorded in the audit log when a Parent deletes a
   Child's; anyone else gets 403 `forbidden`
   ([data.md](data.md#who-deletes-history)).
@@ -142,7 +146,9 @@ unless the platform has them.
 - `position-changed` goes at most once per upload, when the member's newest
   position changed. A state change seen by a viewer ("Paused until …", location
   off) sends that viewer `member-shown` or `member-hidden`, so the map
-  refetches.
+  refetches. As built, 2 hours without a position sends no event, as nothing
+  runs at that moment but the `child-location-off` reminder: the map shows
+  location off on its next fetch.
 - Events carry ids only; the client refetches
   ([live-updates spec](../live-updates/spec.md#transport-and-events)). The
   Today card stays current through the module's `liveQueries`.
@@ -150,9 +156,11 @@ unless the platform has them.
 ## Watching
 
 - An open map sends `PUT /api/v1/location/watching` with the members it
-  shows, again every minute while open. The server keeps it in memory only
-  and forgets a map that stops renewing.
-- An upload by a watched member answers `watched: true`; the phone stays in
+  shows, again every minute while open. The server keeps it in memory only,
+  one per session, for 2 minutes a renewal, and forgets a map that stops
+  renewing. An empty list forgets it at once.
+- An upload by a member an open map shows, of a viewer who may see that
+  member now, answers `watched: true`; the phone stays in
   live mode for 5 more minutes. Opening the map sends no push
   ([0007](decisions/0007-live-position-and-locate-now.md#decision)).
 

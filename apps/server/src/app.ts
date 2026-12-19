@@ -308,6 +308,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       },
     },
     email: { sender: email.sender, layout: email.layout },
+    audit: auditLog,
     reminders: {
       replaceForItem: (tx, replacement) => {
         startedNotifications().reminders.replaceForItem(tx, replacement);
@@ -491,6 +492,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       { name: "free space", run: () => freeSpaceWatch.check() },
       // Unlinks held back by a backup the `backup` command took, which can't tell this process.
       { name: "pending file unlinks", run: () => deps.files.unlinkPending() },
+      ...modules.registry.all().flatMap((module) => module.hourlyChores ?? []),
     ],
     logger: deps.logger,
   });

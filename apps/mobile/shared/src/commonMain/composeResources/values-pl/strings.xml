@@ -16,6 +16,7 @@
   <string name="accounts_audit_areas_admin">Wszystkie resety administratorów</string>
   <string name="accounts_audit_areas_app_sign_in">Wszystkie zdarzenia logowania w aplikacji</string>
   <string name="accounts_audit_areas_invitation">Wszystkie zdarzenia zaproszeń</string>
+  <string name="accounts_audit_areas_location">Wszystkie usunięcia historii lokalizacji</string>
   <string name="accounts_audit_areas_member">Wszystkie zmiany członków</string>
   <string name="accounts_audit_areas_module">Wszystkie przełączenia modułów</string>
   <string name="accounts_audit_areas_passkey">Wszystkie zmiany nazw kluczy dostępu</string>
@@ -170,6 +171,7 @@
   <string name="accounts_audit_events_invitation_created">Utworzono zaproszenie</string>
   <string name="accounts_audit_events_invitation_emailed">Wysłano zaproszenie e-mailem</string>
   <string name="accounts_audit_events_invitation_revoked">Cofnięto zaproszenie</string>
+  <string name="accounts_audit_events_location_history_deleted">Usunięto historię lokalizacji</string>
   <string name="accounts_audit_events_member_added">Dodano członka</string>
   <string name="accounts_audit_events_member_admin_marked">Nadano uprawnienia administratora</string>
   <string name="accounts_audit_events_member_admin_unmarked">Odebrano uprawnienia administratora</string>
@@ -2207,6 +2209,11 @@
   <string name="email_test_subject">Testowy e-mail z NotHomeAlone</string>
   <string name="email_test_why">Administrator wysłał go z Ustawień › E-mail.</string>
   <string name="location_name">Lokalizacja</string>
+  <string name="location_notifications_child_location_off_body">Telefon dziecka %1$s nie wysłał pozycji od 2 godzin</string>
+  <string name="location_notifications_child_location_off_location_off_body">W telefonie dziecka %1$s wyłączono lokalizację</string>
+  <string name="location_notifications_child_location_off_permission_revoked_body">Telefon dziecka %1$s nie pozwala już aplikacji korzystać z lokalizacji</string>
+  <string name="location_notifications_child_location_off_settings_label">Lokalizacja dziecka się wyłącza</string>
+  <string name="location_notifications_child_location_off_title">Lokalizacja dziecka %1$s jest wyłączona</string>
   <string name="location_notifications_control_handed_over_body">%1$s pozwala dziecku %2$s decydować o swojej lokalizacji</string>
   <string name="location_notifications_control_handed_over_settings_label">Dziecko decyduje o swojej lokalizacji</string>
   <string name="location_notifications_control_handed_over_title">%1$s decyduje o swojej lokalizacji</string>

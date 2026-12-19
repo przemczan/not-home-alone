@@ -5,9 +5,11 @@ import type {
   ResolvedLink,
   StoredLink,
 } from "@nothomealone/contracts";
+import type { AuditLog } from "../audit/audit-log.ts";
 import type { Clock } from "../clock.ts";
 import type { Database, Db } from "../database/open.ts";
 import type { Email } from "../email/index.ts";
+import type { HourlyChore } from "../hourly-chores.ts";
 import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
 import type { LiveEvents } from "../live-updates/live-events.ts";
 import type { ModuleMedia } from "../media/module-media.ts";
@@ -288,6 +290,11 @@ export interface ModuleDefinition {
   readonly partSwitches?: readonly ModulePartSwitch[];
   /** The files the module keeps, for a module that stores files. */
   readonly files?: ModuleFiles;
+  /**
+   * Work the module does on its own every hour, such as deleting what is past its time, run with
+   * the platform's chores whether the module is on or off.
+   */
+  readonly hourlyChores?: readonly HourlyChore[];
 }
 
 /** A member of the family as a module sees them: never a removed one. */
@@ -399,6 +406,11 @@ export interface ModulePlatform {
   readonly email: Email;
   /** Stores and removes the module's reminders, in the transaction of the change they follow. */
   readonly reminders: ModuleReminders;
+  /**
+   * Records an event in the family's security audit log, for the few a module's spec names, such
+   * as a Parent deleting a Child's location history; inside a transaction, it is part of it.
+   */
+  readonly audit: Pick<AuditLog, "record">;
   /** Reads the time zones a module's wall-clock dates are in. */
   readonly timeZones: ModuleTimeZones;
   /** Reads the family's members, their roles and their module permissions. */

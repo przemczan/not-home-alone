@@ -135,6 +135,7 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
+      audit: { record: () => undefined },
       instanceOrigin: "http://localhost:3000",
       modules: { isOn: () => true },
       links: unusedLinks,

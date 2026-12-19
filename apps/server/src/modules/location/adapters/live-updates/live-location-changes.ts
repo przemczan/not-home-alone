@@ -1,6 +1,7 @@
 import {
   memberHiddenEvent,
   memberShownEvent,
+  positionChangedEvent,
   type LocationLiveEvent,
 } from "@nothomealone/contracts";
 import type { LiveEvents, PublishOptions } from "../../../../platform/live-updates/live-events.ts";
@@ -25,5 +26,14 @@ export class LiveLocationChanges implements LocationChanges {
 
   memberHidden(viewerId: string, memberId: string): void {
     this.#events.publish({ type: memberHiddenEvent.type, memberId }, onlyViewer(viewerId));
+  }
+
+  positionChanged(viewerIds: Iterable<string>, memberId: string): void {
+    const memberIds = [...viewerIds];
+    if (memberIds.length === 0) return;
+    this.#events.publish(
+      { type: positionChangedEvent.type, memberId },
+      { audience: { kind: "members", memberIds } },
+    );
   }
 }

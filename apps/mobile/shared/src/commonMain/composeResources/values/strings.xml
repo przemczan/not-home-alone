@@ -16,6 +16,7 @@
   <string name="accounts_audit_areas_admin">All admin resets</string>
   <string name="accounts_audit_areas_app_sign_in">All app sign-in events</string>
   <string name="accounts_audit_areas_invitation">All invitation events</string>
+  <string name="accounts_audit_areas_location">All location history deletions</string>
   <string name="accounts_audit_areas_member">All member changes</string>
   <string name="accounts_audit_areas_module">All module switches</string>
   <string name="accounts_audit_areas_passkey">All passkey renames</string>
@@ -158,6 +159,7 @@
   <string name="accounts_audit_events_invitation_created">Invitation created</string>
   <string name="accounts_audit_events_invitation_emailed">Invitation emailed</string>
   <string name="accounts_audit_events_invitation_revoked">Invitation revoked</string>
+  <string name="accounts_audit_events_location_history_deleted">Location history deleted</string>
   <string name="accounts_audit_events_member_added">Member added</string>
   <string name="accounts_audit_events_member_admin_marked">Made admin</string>
   <string name="accounts_audit_events_member_admin_unmarked">No longer admin</string>
@@ -2119,6 +2121,11 @@
   <string name="email_test_subject">Test email from NotHomeAlone</string>
   <string name="email_test_why">An admin sent it from Settings › Email.</string>
   <string name="location_name">Location</string>
+  <string name="location_notifications_child_location_off_body">No position from %1$s's phone for 2 hours</string>
+  <string name="location_notifications_child_location_off_location_off_body">Location is switched off on %1$s's phone</string>
+  <string name="location_notifications_child_location_off_permission_revoked_body">%1$s's phone no longer lets the app use location</string>
+  <string name="location_notifications_child_location_off_settings_label">A Child's location goes off</string>
+  <string name="location_notifications_child_location_off_title">%1$s's location is off</string>
   <string name="location_notifications_control_handed_over_body">%1$s let %2$s decide about their own location</string>
   <string name="location_notifications_control_handed_over_settings_label">A Child decides about their own location</string>
   <string name="location_notifications_control_handed_over_title">%1$s decides about their own location</string>

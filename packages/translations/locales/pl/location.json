@@ -11,6 +11,13 @@
       "body": "{{parentName}} znowu decyduje o lokalizacji dziecka {{childName}}",
       "childBody": "{{parentName}} znowu decyduje o twojej lokalizacji",
       "settingsLabel": "Rodzic przejmuje decyzję z powrotem"
+    },
+    "childLocationOff": {
+      "title": "Lokalizacja dziecka {{childName}} jest wyłączona",
+      "body": "Telefon dziecka {{childName}} nie wysłał pozycji od 2 godzin",
+      "locationOffBody": "W telefonie dziecka {{childName}} wyłączono lokalizację",
+      "permissionRevokedBody": "Telefon dziecka {{childName}} nie pozwala już aplikacji korzystać z lokalizacji",
+      "settingsLabel": "Lokalizacja dziecka się wyłącza"
     }
   }
 }

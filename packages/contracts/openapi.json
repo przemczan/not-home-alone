@@ -16091,7 +16091,8 @@
                 "settings.changed",
                 "admin.reset",
                 "update.requested",
-                "update.finished"
+                "update.finished",
+                "location.history-deleted"
               ],
               "description": "The event's type."
             }
@@ -16122,7 +16123,8 @@
                 "module",
                 "settings",
                 "admin",
-                "update"
+                "update",
+                "location"
               ]
             }
           },
@@ -20429,6 +20431,76 @@
                             ],
                             "additionalProperties": false,
                             "description": "A update.finished entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "location.history-deleted",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false,
+                                "description": "A Parent deleted the location history of a Child who doesn't decide about their own location (docs/location/data.md#who-deletes-history)."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A location.history-deleted entry."
                           }
                         ],
                         "description": "One security event."
@@ -24752,6 +24824,76 @@
                             ],
                             "additionalProperties": false,
                             "description": "A update.finished entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "location.history-deleted",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": false,
+                                "description": "A Parent deleted the location history of a Child who doesn't decide about their own location (docs/location/data.md#who-deletes-history)."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A location.history-deleted entry."
                           }
                         ],
                         "description": "One security event."
@@ -57240,6 +57382,681 @@
         },
         "responses": {
           "204": { "description": "The setting is as asked." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/positions": {
+      "post": {
+        "operationId": "uploadLocationPositions",
+        "description": "Stores a batch of the phone's positions; only the mobile app calls it. A position whose id is already stored is ignored, and one refused on its own is named in `refused` with why, while the rest are stored. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere.",
+        "x-module": "location",
+        "x-access": "edit",
+        "x-app-only": true,
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "A batch of the phone's queue.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "positions": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The position's id, made on the phone, so a position sent again is ignored."
+                        },
+                        "recordedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When the phone took the fix."
+                        },
+                        "latitude": {
+                          "type": "number",
+                          "description": "Degrees, as the phone gave them; one out of range is refused on its own."
+                        },
+                        "longitude": {
+                          "type": "number",
+                          "description": "Degrees, as the phone gave them; one out of range is refused on its own."
+                        },
+                        "accuracyM": {
+                          "type": "number",
+                          "minimum": 0,
+                          "description": "The fix's accuracy radius, in metres."
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": ["still", "moving", "live"],
+                          "description": "The mode the phone took the fix in."
+                        },
+                        "batteryPercent": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 100 },
+                            { "type": "null" }
+                          ],
+                          "description": "The phone's battery level then; null when the phone can't tell."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "recordedAt",
+                        "latitude",
+                        "longitude",
+                        "accuracyM",
+                        "mode",
+                        "batteryPercent"
+                      ],
+                      "additionalProperties": false,
+                      "description": "One fix from the phone's queue."
+                    },
+                    "description": "The positions, oldest first."
+                  }
+                },
+                "required": ["positions"],
+                "additionalProperties": false,
+                "description": "A batch of the phone's queue."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What became of the upload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "refused": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The position's id, made on the phone, so a position sent again is ignored."
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "latitude-out-of-range",
+                              "longitude-out-of-range",
+                              "too-old",
+                              "from-the-future",
+                              "not-sharing"
+                            ],
+                            "description": "Why it wasn't stored."
+                          }
+                        },
+                        "required": ["id", "reason"],
+                        "additionalProperties": false,
+                        "description": "A position refused on its own."
+                      },
+                      "description": "The positions not stored, each with why; the others were stored or known."
+                    },
+                    "watched": {
+                      "type": "boolean",
+                      "description": "Whether an open map shows the member, so the phone stays live 5 more minutes."
+                    },
+                    "sharing": {
+                      "type": "string",
+                      "enum": ["on", "paused", "off"],
+                      "description": "Whether the member shares now."
+                    }
+                  },
+                  "required": ["refused", "watched", "sharing"],
+                  "additionalProperties": false,
+                  "description": "What became of the upload."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/phone-state": {
+      "put": {
+        "operationId": "setLocationPhoneState",
+        "description": "Records what the phone sees of its own location, sent when it changes; only the mobile app calls it. For a Child without control, `location-off` and `permission-revoked` show on the map and tell every Parent who sees them.",
+        "x-module": "location",
+        "x-access": "edit",
+        "x-app-only": true,
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The phone's state.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": ["ok", "location-off", "permission-revoked"],
+                    "description": "What the phone sees now."
+                  }
+                },
+                "required": ["state"],
+                "additionalProperties": false,
+                "description": "The phone's state."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "The state is recorded." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/members": {
+      "get": {
+        "operationId": "listLocationMembers",
+        "description": "Lists the members on the caller's map: each who shares with them, with their newest position, and each whose state they are shown (\"Paused until …\", \"Not sharing\", location off).",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "The caller's map.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A member's id."
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": ["sharing", "paused", "not-sharing", "location-off"],
+                            "description": "What the caller is shown of the member."
+                          },
+                          "pausedUntil": {
+                            "description": "Until when, while `paused`.",
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "latest": {
+                            "description": "Only for a member who shares with the caller, once they sent a position.",
+                            "type": "object",
+                            "properties": {
+                              "latitude": { "type": "number", "description": "Degrees." },
+                              "longitude": { "type": "number", "description": "Degrees." },
+                              "accuracyM": {
+                                "type": "number",
+                                "description": "The accuracy radius, in metres."
+                              },
+                              "recordedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When the phone took the fix."
+                              },
+                              "batteryPercent": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "The phone's battery level then."
+                              },
+                              "placeName": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "place",
+                                        "description": "A family place the position lies in."
+                                      },
+                                      "placeId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "description": "The place's id."
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The place's name."
+                                      }
+                                    },
+                                    "required": ["kind", "placeId", "name"],
+                                    "additionalProperties": false,
+                                    "description": "Where the position lies, by name (docs/location/maps.md#place-names)."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "The family place it lies in; null when none."
+                              }
+                            },
+                            "required": [
+                              "latitude",
+                              "longitude",
+                              "accuracyM",
+                              "recordedAt",
+                              "batteryPercent",
+                              "placeName"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": ["memberId", "state"],
+                        "additionalProperties": false,
+                        "description": "A member on the caller's map."
+                      },
+                      "description": "The members, in no particular order."
+                    }
+                  },
+                  "required": ["members"],
+                  "additionalProperties": false,
+                  "description": "The caller's map."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/members/{memberId}/history": {
+      "get": {
+        "operationId": "getLocationHistory",
+        "description": "Gives a member's positions between two instants, only from the times they shared with the caller and within the family's history, oldest first; the caller's own are all theirs. A member who doesn't share with the caller now is `not-shared-with-you`; `to` not after `from` is `validation-failed`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "A member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A member's id."
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "The first instant, such as the start of a day.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "description": "The first instant, such as the start of a day."
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "The instant it ends before, after `from`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "description": "The instant it ends before, after `from`."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The member's path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "positions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "recordedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the phone took the fix."
+                          },
+                          "latitude": { "type": "number", "description": "Degrees." },
+                          "longitude": { "type": "number", "description": "Degrees." },
+                          "accuracyM": {
+                            "type": "number",
+                            "description": "The accuracy radius, in metres."
+                          }
+                        },
+                        "required": ["recordedAt", "latitude", "longitude", "accuracyM"],
+                        "additionalProperties": false,
+                        "description": "A position of the member's path."
+                      },
+                      "description": "The positions, oldest first."
+                    }
+                  },
+                  "required": ["positions"],
+                  "additionalProperties": false,
+                  "description": "The member's path."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLocationHistory",
+        "description": "Deletes all of a member's positions, the newest included. Only the member themselves, or a Parent for a Child without control, which the audit log records; anyone else is `forbidden`. An unknown or removed member is `not-found`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "A member's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A member's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The history is deleted." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/watching": {
+      "put": {
+        "operationId": "setLocationWatching",
+        "description": "Tells the server which members an open map shows, again every minute while it is open; a map that stops renewing is forgotten. A member's phone stays live while a map that may see them watches.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "What the map shows.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "memberIds": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A member's id."
+                    },
+                    "description": "The members the map shows."
+                  }
+                },
+                "required": ["memberIds"],
+                "additionalProperties": false,
+                "description": "What the map shows."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Kept for the next minutes." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {

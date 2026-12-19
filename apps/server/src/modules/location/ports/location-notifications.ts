@@ -8,10 +8,36 @@ export interface ControlChange {
   readonly otherParentIds: readonly string[];
 }
 
+/** A Child without control whose phone reported their location off, for the Parents who see them. */
+export interface ChildLocationOff {
+  readonly childId: string;
+  readonly childName: string;
+  readonly reason: "location-off" | "permission-revoked";
+  readonly parentIds: readonly string[];
+}
+
 /** The module's notifications (docs/location/spec.md#notifications). */
 export interface LocationNotifications {
   /** Tells the other Parents that the Parent let the Child decide about their own location. */
   controlHandedOver(change: ControlChange): Promise<void>;
   /** Tells the other Parents, and the Child in their own words, that the Parent took it back. */
   controlTakenBack(change: ControlChange): Promise<void>;
+  /** Tells the Parents at once that the Child's phone reported their location off. */
+  childLocationOff(off: ChildLocationOff): Promise<void>;
+}
+
+/**
+ * The `child-location-off` reminder of each Child without control, which tells the Parents once 2
+ * hours pass without a new position. Writes go through the caller's transaction.
+ */
+export interface LocationOffReminders {
+  /** Replaces the Child's reminder with one for these Parents at `moment`; none for no Parents. */
+  remindAt(reminder: {
+    readonly childId: string;
+    readonly childName: string;
+    readonly parentIds: readonly string[];
+    readonly moment: Date;
+  }): void;
+  /** Removes the Child's reminder, if any. */
+  cancel(childId: string): void;
 }

@@ -18,7 +18,15 @@ export const memberHiddenEvent = defineLiveEvent("location.member-hidden", {
   memberId: locationMemberIdSchema,
 });
 
+/**
+ * The member's newest position changed, or was deleted with their history. Only the members who
+ * may see that member's position now hear it, at most once per upload; the map refetches.
+ */
+export const positionChangedEvent = defineLiveEvent("location.position-changed", {
+  memberId: locationMemberIdSchema,
+});
+
 /** Every live event of Location; they carry ids only. */
-export const locationEvents = [memberShownEvent, memberHiddenEvent] as const;
+export const locationEvents = [memberShownEvent, memberHiddenEvent, positionChangedEvent] as const;
 
 export type LocationLiveEvent = LiveEventPayload<(typeof locationEvents)[number]>;

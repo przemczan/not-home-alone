@@ -478,6 +478,9 @@
       "update": {
         "requested": "Update requested",
         "finished": "Update finished"
+      },
+      "location": {
+        "history-deleted": "Location history deleted"
       }
     },
     "areas": {
@@ -496,7 +499,8 @@
       "recovery-codes": "All new recovery codes",
       "recovery-code": "All recovery codes used",
       "passkey": "All passkey renames",
-      "update": "All updates"
+      "update": "All updates",
+      "location": "All location history deletions"
     },
     "outcomes": {
       "succeeded": "Succeeded",

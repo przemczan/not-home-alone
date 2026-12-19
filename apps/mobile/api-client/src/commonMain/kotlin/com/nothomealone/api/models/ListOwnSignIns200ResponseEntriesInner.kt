@@ -63,7 +63,7 @@ import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf42
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf43
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf44
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf45
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf45Details
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf46
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf5
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf6
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf7
@@ -140,6 +140,7 @@ data class ListOwnSignIns200ResponseEntriesInner(var actualInstance: Any? = null
                 is ListAuditLog200ResponseEntriesInnerOneOf43 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf43.serializer(), instance)
                 is ListAuditLog200ResponseEntriesInnerOneOf44 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf44.serializer(), instance)
                 is ListAuditLog200ResponseEntriesInnerOneOf45 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf45.serializer(), instance)
+                is ListAuditLog200ResponseEntriesInnerOneOf46 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf46.serializer(), instance)
                 null -> jsonEncoder.encodeJsonElement(JsonNull)
                 else -> throw SerializationException("Unknown type in actualInstance: ${instance::class}")
             }
@@ -426,6 +427,12 @@ data class ListOwnSignIns200ResponseEntriesInner(var actualInstance: Any? = null
                 return ListOwnSignIns200ResponseEntriesInner(actualInstance = instance)
             } catch (e: Exception) {
                 errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf45: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf46>(jsonElement)
+                return ListOwnSignIns200ResponseEntriesInner(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf46: ${e.message}")
             }
 
             throw SerializationException("Cannot deserialize ListOwnSignIns200ResponseEntriesInner. Tried: ${errorMessages.joinToString(", ")}")

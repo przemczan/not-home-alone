@@ -2,80 +2,35 @@ import { randomUUID } from "node:crypto";
 import {
   LOCATION_MODULE_KEY,
   memberShownEvent,
-  problemMediaType,
   problemTypes,
   type LocationSharing,
-  type NotificationPage,
-  type ProblemType,
   type TemporaryShare,
 } from "@nothomealone/contracts";
 import { and, eq, isNull } from "drizzle-orm";
-import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  makeFamily,
   MEMBER_PASSWORD,
   sessionCookieHeader,
   sessionTokenOf,
   type Family,
   type SignedInTestMember,
 } from "../../../../../test/support/members.ts";
-import { modules as instanceModules } from "../../../../modules.ts";
-import type {
-  LiveEventFields,
-  PublishOptions,
-} from "../../../../platform/live-updates/live-events.ts";
-import type { ModuleFactory } from "../../../../platform/modules/index.ts";
 import { apiHeaders } from "../../../../test-support/test-app.ts";
-import { locationModule } from "../../index.ts";
 import { locationSharingPeriods } from "../sqlite/schema.ts";
+import {
+  answered,
+  call,
+  closeLocationFamilies,
+  expectProblem,
+  expectStatus,
+  locationFamily,
+  locationNotificationsOf,
+  type Call,
+  type LocationFamily,
+  type Sender,
+} from "./location-routes.fixtures.ts";
 
-interface Published {
-  readonly event: LiveEventFields;
-  readonly options: PublishOptions;
-}
-
-interface LocationFamily extends Family {
-  /** Every event the module published, in order, as it gave them to the platform's port. */
-  readonly published: Published[];
-}
-
-const families: Family[] = [];
-
-afterEach(async () => {
-  await Promise.all(families.splice(0).map(async (family) => family.close()));
-});
-
-/** A family whose location module records what it publishes. */
-async function locationFamily(): Promise<LocationFamily> {
-  const published: Published[] = [];
-  const recording: ModuleFactory = (platform) =>
-    locationModule({
-      ...platform,
-      liveEvents: {
-        publish(event, options) {
-          published.push({ event, options });
-          platform.liveEvents.publish(event, options);
-        },
-      },
-    });
-  const others = instanceModules.filter((module) => module !== locationModule);
-  const family = await makeFamily({ modules: [...others, recording] });
-  families.push(family);
-  return { ...family, published };
-}
-
-function expectProblem(response: InjectResponse, status: number, type: ProblemType): void {
-  expect(response.statusCode, response.body).toBe(status);
-  expect(response.headers["content-type"]).toContain(problemMediaType);
-  expect(response.json<{ type: string }>().type).toBe(type);
-}
-
-interface Call {
-  readonly method: "GET" | "POST" | "PUT" | "DELETE";
-  readonly url: string;
-  readonly payload?: object;
-}
+afterEach(closeLocationFamilies);
 
 interface SharingChange {
   readonly shareWith?: readonly string[];
@@ -113,32 +68,6 @@ const calls = {
   }),
 };
 
-/** Who sends a call: a member's browser session, or a session's cookie, or the app's token. */
-type Sender = SignedInTestMember | { readonly cookie: string } | { readonly bearer: string };
-
-async function call(family: Family, sender: Sender, request: Call): Promise<InjectResponse> {
-  return family.app.inject({
-    method: request.method,
-    url: request.url,
-    headers:
-      "bearer" in sender
-        ? { authorization: `Bearer ${sender.bearer}` }
-        : { ...apiHeaders, cookie: sender.cookie },
-    ...(request.payload === undefined ? {} : { payload: request.payload }),
-  });
-}
-
-async function answered<Body>(response: Promise<InjectResponse>, status = 200): Promise<Body> {
-  const answer = await response;
-  expect(answer.statusCode, answer.body).toBe(status);
-  return answer.json<Body>();
-}
-
-async function expectStatus(response: Promise<InjectResponse>, status: number): Promise<void> {
-  const answer = await response;
-  expect(answer.statusCode, answer.body).toBe(status);
-}
-
 async function sharingOf(family: Family, member: Sender): Promise<LocationSharing> {
   return answered<LocationSharing>(call(family, member, calls.getSharing()));
 }
@@ -173,16 +102,6 @@ async function signInOnSharedDevice(
   });
   expect(response.statusCode, response.body).toBe(200);
   return { cookie: sessionCookieHeader(sessionTokenOf(response) ?? "") };
-}
-
-async function locationNotificationsOf(
-  family: Family,
-  member: SignedInTestMember,
-): Promise<NotificationPage["notifications"]> {
-  const page = await answered<NotificationPage>(
-    call(family, member, { method: "GET", url: "/api/v1/notifications" }),
-  );
-  return page.notifications.filter((each) => each.moduleKey === LOCATION_MODULE_KEY);
 }
 
 /** An hour after the family's fake clock, which stands still. */

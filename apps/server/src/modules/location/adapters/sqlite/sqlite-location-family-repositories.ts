@@ -1,0 +1,131 @@
+import { eq, sql } from "drizzle-orm";
+import { phoneStates, type PhoneState } from "@nothomealone/contracts";
+import type { Db } from "../../../../platform/database/open.ts";
+import { families } from "../../../../platform/database/schema.ts";
+import type { Place } from "../../domain/place-names.ts";
+import type { PhoneStateReport } from "../../domain/positions.ts";
+import type {
+  Families,
+  LocationSettingsRepository,
+  PhoneStateRepository,
+  PlaceRepository,
+} from "../../ports/position-repository.ts";
+import { locationPlaces, locationSettings, locationSharing } from "./schema.ts";
+
+/** The history an admin's family keeps until they set another (docs/location/data.md#history). */
+export const DEFAULT_HISTORY_DAYS = 7;
+
+/** Every query filters by `family_id`, so no call reads or changes another family's rows. */
+export class SqlitePhoneStateRepository implements PhoneStateRepository {
+  readonly #db: Db;
+
+  constructor(db: Db) {
+    this.#db = db;
+  }
+
+  find(familyId: string, memberId: string): PhoneStateReport | null {
+    return this.list(familyId).get(memberId) ?? null;
+  }
+
+  list(familyId: string): ReadonlyMap<string, PhoneStateReport> {
+    const reports = new Map<string, PhoneStateReport>();
+    const rows = this.#db
+      .select({
+        memberId: locationSharing.memberId,
+        state: locationSharing.phoneState,
+        at: locationSharing.phoneStateAt,
+      })
+      .from(locationSharing)
+      .where(eq(locationSharing.familyId, familyId))
+      .all();
+    for (const row of rows) {
+      if (row.state === null || row.at === null || !isPhoneState(row.state)) continue;
+      reports.set(row.memberId, { state: row.state, at: row.at });
+    }
+    return reports;
+  }
+
+  save(familyId: string, memberId: string, report: PhoneStateReport): void {
+    // A member whose phone reports before they ever opened the module gets the default settings.
+    const values = { phoneState: report.state, phoneStateAt: report.at };
+    this.#db
+      .insert(locationSharing)
+      .values({ familyId, memberId, ...values })
+      .onConflictDoUpdate({
+        target: [locationSharing.familyId, locationSharing.memberId],
+        set: values,
+      })
+      .run();
+  }
+}
+
+function isPhoneState(value: string): value is PhoneState {
+  return (phoneStates as readonly string[]).includes(value);
+}
+
+export class SqlitePlaceRepository implements PlaceRepository {
+  readonly #db: Db;
+
+  constructor(db: Db) {
+    this.#db = db;
+  }
+
+  list(familyId: string): readonly Place[] {
+    return this.#db
+      .select({
+        id: locationPlaces.id,
+        name: locationPlaces.name,
+        latitude: locationPlaces.latitude,
+        longitude: locationPlaces.longitude,
+        radiusM: locationPlaces.radiusM,
+      })
+      .from(locationPlaces)
+      .where(eq(locationPlaces.familyId, familyId))
+      .all();
+  }
+}
+
+export class SqliteLocationSettingsRepository implements LocationSettingsRepository {
+  readonly #db: Db;
+
+  constructor(db: Db) {
+    this.#db = db;
+  }
+
+  historyDays(familyId: string): number {
+    const row = this.#db
+      .select({ historyDays: locationSettings.historyDays })
+      .from(locationSettings)
+      .where(eq(locationSettings.familyId, familyId))
+      .get();
+    return row?.historyDays ?? DEFAULT_HISTORY_DAYS;
+  }
+}
+
+/**
+ * The platform's `families` and accounts' `members` tables, read by name: accounts owns the latter,
+ * and this module reaches accounts only through its index.ts.
+ */
+export class SqliteFamilies implements Families {
+  readonly #db: Db;
+
+  constructor(db: Db) {
+    this.#db = db;
+  }
+
+  ids(): readonly string[] {
+    return this.#db
+      .select({ id: families.id })
+      .from(families)
+      .all()
+      .map((row) => row.id);
+  }
+
+  familyOf(memberId: string): string | undefined {
+    return this.#db
+      .select({ id: families.id })
+      .from(families)
+      .where(sql`${families.id} = (SELECT family_id FROM members WHERE id = ${memberId})`)
+      .get()?.id;
+  }
+}

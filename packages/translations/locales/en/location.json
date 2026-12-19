@@ -11,6 +11,13 @@
       "body": "{{parentName}} took back the decision about {{childName}}'s location",
       "childBody": "{{parentName}} decides about your location again",
       "settingsLabel": "A Parent takes the decision back"
+    },
+    "childLocationOff": {
+      "title": "{{childName}}'s location is off",
+      "body": "No position from {{childName}}'s phone for 2 hours",
+      "locationOffBody": "Location is switched off on {{childName}}'s phone",
+      "permissionRevokedBody": "{{childName}}'s phone no longer lets the app use location",
+      "settingsLabel": "A Child's location goes off"
     }
   }
 }

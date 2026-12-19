@@ -484,6 +484,9 @@
       "update": {
         "requested": "Zlecono aktualizację",
         "finished": "Zakończono aktualizację"
+      },
+      "location": {
+        "history-deleted": "Usunięto historię lokalizacji"
       }
     },
     "areas": {
@@ -502,7 +505,8 @@
       "recovery-codes": "Wszystkie nowe kody odzyskiwania",
       "recovery-code": "Wszystkie użyte kody odzyskiwania",
       "passkey": "Wszystkie zmiany nazw kluczy dostępu",
-      "update": "Wszystkie aktualizacje"
+      "update": "Wszystkie aktualizacje",
+      "location": "Wszystkie usunięcia historii lokalizacji"
     },
     "outcomes": {
       "succeeded": "Powodzenie",

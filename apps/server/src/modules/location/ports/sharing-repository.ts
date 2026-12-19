@@ -1,5 +1,5 @@
 import type { SharingPeriod, SharingPeriodChanges } from "../domain/sharing-periods.ts";
-import type { SharingSettings, TemporaryShare } from "../domain/who-sees-whom.ts";
+import type { SharingInterval, SharingSettings, TemporaryShare } from "../domain/who-sees-whom.ts";
 
 /**
  * The members' sharing settings: `location_sharing` with `location_sharing_choices`. A member with
@@ -33,4 +33,14 @@ export interface SharingPeriodRepository {
   listCurrentAndComing(familyId: string, memberId: string, now: Date): readonly SharingPeriod[];
   /** Applies the planned writes to the member's periods. */
   apply(familyId: string, memberId: string, changes: SharingPeriodChanges): void;
+  /** When the member shared with the viewer, in periods that overlap `from` up to before `to`. */
+  listBetween(
+    familyId: string,
+    memberId: string,
+    viewerId: string,
+    from: Date,
+    to: Date,
+  ): readonly SharingInterval[];
+  /** Deletes the family's periods that ended before `before`. */
+  deleteEndedBefore(familyId: string, before: Date): void;
 }

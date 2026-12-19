@@ -41,3 +41,26 @@ export class LocationMemberNotFound extends LocationError {
 
 /** Only a Parent sets a Child's "Decides about their own location", and only a Child's. */
 export class ControlNotAllowed extends LocationError {}
+
+/** The member doesn't share their location with the caller now, so their history isn't theirs to see. */
+export class NotSharedWithYou extends LocationError {
+  constructor() {
+    super("This member doesn't share their location with you now.");
+  }
+}
+
+/** Only the member themselves, or a Parent for a Child without control, deletes their history. */
+export class HistoryDeletionNotAllowed extends LocationError {
+  constructor() {
+    super(
+      "Only the member themselves, or a Parent for a Child who doesn't decide about their own location, deletes their history.",
+    );
+  }
+}
+
+/** A history range whose end isn't after its start. */
+export class InvalidHistoryRange extends LocationError {
+  constructor() {
+    super("`to` must be after `from`.");
+  }
+}

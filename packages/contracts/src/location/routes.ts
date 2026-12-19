@@ -92,7 +92,146 @@ export const locationControlSchema = z
   })
   .describe('A Child\'s "Decides about their own location".');
 
-/** The Location module's routes that 14.1 builds: the sharing settings (docs/location/api.md#routes). */
+/** The most positions one upload carries (docs/location/decisions/0004-sending-and-offline-queue.md). */
+export const LOCATION_UPLOAD_MAX = 100;
+
+export const positionIdSchema = z
+  .uuid()
+  .describe("The position's id, made on the phone, so a position sent again is ignored.");
+
+export const positionModes = ["still", "moving", "live"] as const;
+export type PositionMode = (typeof positionModes)[number];
+
+export const uploadedPositionSchema = z
+  .strictObject({
+    id: positionIdSchema,
+    recordedAt: z.iso.datetime().describe("When the phone took the fix."),
+    latitude: z
+      .number()
+      .describe("Degrees, as the phone gave them; one out of range is refused on its own."),
+    longitude: z
+      .number()
+      .describe("Degrees, as the phone gave them; one out of range is refused on its own."),
+    accuracyM: z.number().nonnegative().describe("The fix's accuracy radius, in metres."),
+    mode: z.enum(positionModes).describe("The mode the phone took the fix in."),
+    batteryPercent: z
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .nullable()
+      .describe("The phone's battery level then; null when the phone can't tell."),
+  })
+  .describe("One fix from the phone's queue.");
+export type UploadedPosition = z.infer<typeof uploadedPositionSchema>;
+
+/**
+ * Why a position of an upload wasn't stored, while the rest were: a coordinate out of range, older
+ * than the family's history, more than a few minutes ahead of the server's clock, or taken while
+ * the member doesn't share.
+ */
+export const positionRefusals = [
+  "latitude-out-of-range",
+  "longitude-out-of-range",
+  "too-old",
+  "from-the-future",
+  "not-sharing",
+] as const;
+export type PositionRefusal = (typeof positionRefusals)[number];
+
+/**
+ * Whether the member shares from the phone now: `on`, `paused` until a set time, or `off`, stopped
+ * or sharing with nobody, so the phone stops its service.
+ */
+export const ownSharingStates = ["on", "paused", "off"] as const;
+export type OwnSharingState = (typeof ownSharingStates)[number];
+
+export const uploadPositionsSchema = z
+  .strictObject({
+    positions: z
+      .array(uploadedPositionSchema)
+      .min(1)
+      .max(LOCATION_UPLOAD_MAX)
+      .describe("The positions, oldest first."),
+  })
+  .describe("A batch of the phone's queue.");
+
+export const uploadPositionsResultSchema = z
+  .strictObject({
+    refused: z
+      .array(
+        z
+          .strictObject({
+            id: positionIdSchema,
+            reason: z.enum(positionRefusals).describe("Why it wasn't stored."),
+          })
+          .describe("A position refused on its own."),
+      )
+      .describe("The positions not stored, each with why; the others were stored or known."),
+    watched: z
+      .boolean()
+      .describe("Whether an open map shows the member, so the phone stays live 5 more minutes."),
+    sharing: z.enum(ownSharingStates).describe("Whether the member shares now."),
+  })
+  .describe("What became of the upload.");
+export type UploadPositionsResult = z.infer<typeof uploadPositionsResultSchema>;
+
+/** What the phone sees of its own location. */
+export const phoneStates = ["ok", "location-off", "permission-revoked"] as const;
+export type PhoneState = (typeof phoneStates)[number];
+
+/** What the caller is shown of a member on the map. */
+export const memberLocationStates = ["sharing", "paused", "not-sharing", "location-off"] as const;
+export type MemberLocationState = (typeof memberLocationStates)[number];
+
+export const positionPlaceNameSchema = z
+  .strictObject({
+    kind: z.literal("place").describe("A family place the position lies in."),
+    placeId: z.uuid().describe("The place's id."),
+    name: z.string().describe("The place's name."),
+  })
+  .describe("Where the position lies, by name (docs/location/maps.md#place-names).");
+export type PositionPlaceName = z.infer<typeof positionPlaceNameSchema>;
+
+export const latestPositionSchema = z
+  .strictObject({
+    latitude: z.number().describe("Degrees."),
+    longitude: z.number().describe("Degrees."),
+    accuracyM: z.number().describe("The accuracy radius, in metres."),
+    recordedAt: z.iso.datetime().describe("When the phone took the fix."),
+    batteryPercent: z.number().int().nullable().describe("The phone's battery level then."),
+    placeName: positionPlaceNameSchema
+      .nullable()
+      .describe("The family place it lies in; null when none."),
+  })
+  .describe("The member's newest position, kept past the family's history.");
+export type LatestPosition = z.infer<typeof latestPositionSchema>;
+
+export const locationMemberSchema = z
+  .strictObject({
+    memberId: locationMemberIdSchema,
+    state: z.enum(memberLocationStates).describe("What the caller is shown of the member."),
+    pausedUntil: z.iso.datetime().optional().describe("Until when, while `paused`."),
+    latest: latestPositionSchema
+      .optional()
+      .describe("Only for a member who shares with the caller, once they sent a position."),
+  })
+  .describe("A member on the caller's map.");
+export type LocationMember = z.infer<typeof locationMemberSchema>;
+
+export const historyPositionSchema = z
+  .strictObject({
+    recordedAt: z.iso.datetime().describe("When the phone took the fix."),
+    latitude: z.number().describe("Degrees."),
+    longitude: z.number().describe("Degrees."),
+    accuracyM: z.number().describe("The accuracy radius, in metres."),
+  })
+  .describe("A position of the member's path.");
+export type HistoryPosition = z.infer<typeof historyPositionSchema>;
+
+const memberParamsSchema = z.strictObject({ memberId: locationMemberIdSchema });
+
+/** The Location module's routes (docs/location/api.md#routes). */
 export const locationRoutes = {
   getLocationSharing: defineRoute({
     method: "get",
@@ -161,5 +300,100 @@ export const locationRoutes = {
       body: locationControlSchema,
     },
     responses: { 204: noContent("The setting is as asked.") },
+  }),
+  uploadLocationPositions: defineRoute({
+    method: "post",
+    path: "/api/v1/location/positions",
+    operationId: "uploadLocationPositions",
+    description:
+      "Stores a batch of the phone's positions; only the mobile app calls it. A position whose id is already stored is ignored, and one refused on its own is named in `refused` with why, while the rest are stored. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere.",
+    module: LOCATION_MODULE_KEY,
+    access: "edit",
+    appOnly: true,
+    request: { body: uploadPositionsSchema },
+    responses: { 200: uploadPositionsResultSchema },
+  }),
+  setLocationPhoneState: defineRoute({
+    method: "put",
+    path: "/api/v1/location/phone-state",
+    operationId: "setLocationPhoneState",
+    description:
+      "Records what the phone sees of its own location, sent when it changes; only the mobile app calls it. For a Child without control, `location-off` and `permission-revoked` show on the map and tell every Parent who sees them.",
+    module: LOCATION_MODULE_KEY,
+    access: "edit",
+    appOnly: true,
+    request: {
+      body: z
+        .strictObject({ state: z.enum(phoneStates).describe("What the phone sees now.") })
+        .describe("The phone's state."),
+    },
+    responses: { 204: noContent("The state is recorded.") },
+  }),
+  listLocationMembers: defineRoute({
+    method: "get",
+    path: "/api/v1/location/members",
+    operationId: "listLocationMembers",
+    description:
+      'Lists the members on the caller\'s map: each who shares with them, with their newest position, and each whose state they are shown ("Paused until …", "Not sharing", location off).',
+    module: LOCATION_MODULE_KEY,
+    access: "view",
+    responses: {
+      200: z
+        .strictObject({
+          members: z.array(locationMemberSchema).describe("The members, in no particular order."),
+        })
+        .describe("The caller's map."),
+    },
+  }),
+  getLocationHistory: defineRoute({
+    method: "get",
+    path: "/api/v1/location/members/:memberId/history",
+    operationId: "getLocationHistory",
+    description:
+      "Gives a member's positions between two instants, only from the times they shared with the caller and within the family's history, oldest first; the caller's own are all theirs. A member who doesn't share with the caller now is `not-shared-with-you`; `to` not after `from` is `validation-failed`.",
+    module: LOCATION_MODULE_KEY,
+    access: "view",
+    request: {
+      params: memberParamsSchema,
+      query: z
+        .strictObject({
+          from: z.iso.datetime().describe("The first instant, such as the start of a day."),
+          to: z.iso.datetime().describe("The instant it ends before, after `from`."),
+        })
+        .describe("The range."),
+    },
+    responses: {
+      200: z
+        .strictObject({
+          positions: z.array(historyPositionSchema).describe("The positions, oldest first."),
+        })
+        .describe("The member's path."),
+    },
+  }),
+  setLocationWatching: defineRoute({
+    method: "put",
+    path: "/api/v1/location/watching",
+    operationId: "setLocationWatching",
+    description:
+      "Tells the server which members an open map shows, again every minute while it is open; a map that stops renewing is forgotten. A member's phone stays live while a map that may see them watches.",
+    module: LOCATION_MODULE_KEY,
+    access: "view",
+    request: {
+      body: z
+        .strictObject({ memberIds: memberListSchema.describe("The members the map shows.") })
+        .describe("What the map shows."),
+    },
+    responses: { 204: noContent("Kept for the next minutes.") },
+  }),
+  deleteLocationHistory: defineRoute({
+    method: "delete",
+    path: "/api/v1/location/members/:memberId/history",
+    operationId: "deleteLocationHistory",
+    description:
+      "Deletes all of a member's positions, the newest included. Only the member themselves, or a Parent for a Child without control, which the audit log records; anyone else is `forbidden`. An unknown or removed member is `not-found`.",
+    module: LOCATION_MODULE_KEY,
+    access: "view",
+    request: { params: memberParamsSchema },
+    responses: { 204: noContent("The history is deleted.") },
   }),
 } as const;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addsViewers,
   defaultSharingSettings,
+  ownSharingState,
   plannedSharing,
   sharingViewerIds,
   shownChanges,
@@ -237,5 +238,47 @@ describe("shown changes", () => {
         new Map([["dad", { kind: "paused", until: new Date(inAnHour) }]]),
       ),
     ).toEqual(new Map());
+  });
+});
+
+describe("own sharing state", () => {
+  it("is on while someone sees the member", () => {
+    expect(ownSharingState(ola, sharingOf(ola), family, now)).toBe("on");
+    expect(ownSharingState(mum, sharingOf(mum, { chosenViewerIds: ["dad"] }), family, now)).toBe(
+      "on",
+    );
+  });
+
+  it("is off while nobody sees them, they stopped, or they can't share", () => {
+    expect(ownSharingState(mum, sharingOf(mum), family, now)).toBe("off");
+    expect(
+      ownSharingState(
+        mum,
+        sharingOf(mum, { chosenViewerIds: ["dad"], stopped: true }),
+        family,
+        now,
+      ),
+    ).toBe("off");
+    expect(ownSharingState(dad, sharingOf(dad, { chosenViewerIds: ["mum"] }), family, now)).toBe(
+      "off",
+    );
+  });
+
+  it("is paused while a pause holds, whether or not anyone would see them", () => {
+    expect(ownSharingState(mum, sharingOf(mum, { pausedUntil: inAnHour }), family, now)).toBe(
+      "paused",
+    );
+    expect(
+      ownSharingState(
+        mum,
+        sharingOf(mum, { chosenViewerIds: ["dad"], pausedUntil: anHourAgo }),
+        family,
+        now,
+      ),
+    ).toBe("on");
+  });
+
+  it("ignores a pause or stop left on a Child without control", () => {
+    expect(ownSharingState(ola, sharingOf(ola, { stopped: true }), family, now)).toBe("on");
   });
 });

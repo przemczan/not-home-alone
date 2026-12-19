@@ -4,4 +4,6 @@ export interface LocationChanges {
   memberShown(viewerId: string, memberId: string): void;
   /** The member no longer shows their position, or anything, to the viewer. */
   memberHidden(viewerId: string, memberId: string): void;
+  /** The member's newest position changed, or went with their history, for these viewers alone. */
+  positionChanged(viewerIds: Iterable<string>, memberId: string): void;
 }

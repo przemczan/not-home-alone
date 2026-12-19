@@ -61,6 +61,7 @@ export const auditEventTypes = [
   "admin.reset",
   "update.requested",
   "update.finished",
+  "location.history-deleted",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
 
@@ -88,6 +89,7 @@ export const auditEventAreas = [
   "settings",
   "admin",
   "update",
+  "location",
 ] as const satisfies readonly [AuditEventArea, ...AuditEventArea[]];
 
 /** Whether an event type belongs to an area: its own name, or its part before the dot. */
@@ -641,6 +643,9 @@ export const auditEventSchemas = {
         .describe("Why it didn't succeed, as a reason code; null once it succeeded."),
     })
     .describe("An update from Settings ended."),
+  "location.history-deleted": noDetails.describe(
+    "A Parent deleted the location history of a Child who doesn't decide about their own location (docs/location/data.md#who-deletes-history).",
+  ),
 } as const satisfies Record<AuditEventType, z.ZodType>;
 
 /** An event's type and details, as {@link auditEventSchemas} has them. */

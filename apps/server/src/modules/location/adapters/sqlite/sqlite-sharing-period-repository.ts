@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import type { SharingPeriod, SharingPeriodChanges } from "../../domain/sharing-periods.ts";
+import type { SharingInterval } from "../../domain/who-sees-whom.ts";
 import type { SharingPeriodRepository } from "../../ports/sharing-repository.ts";
 import { locationSharingPeriods } from "./schema.ts";
 
@@ -76,5 +77,41 @@ export class SqliteSharingPeriodRepository implements SharingPeriodRepository {
         )
         .run();
     }
+  }
+
+  listBetween(
+    familyId: string,
+    memberId: string,
+    viewerId: string,
+    from: Date,
+    to: Date,
+  ): readonly SharingInterval[] {
+    return this.#db
+      .select({ from: locationSharingPeriods.startedAt, to: locationSharingPeriods.endedAt })
+      .from(locationSharingPeriods)
+      .where(
+        and(
+          eq(locationSharingPeriods.familyId, familyId),
+          eq(locationSharingPeriods.memberId, memberId),
+          eq(locationSharingPeriods.viewerId, viewerId),
+          lt(locationSharingPeriods.startedAt, to),
+          or(isNull(locationSharingPeriods.endedAt), gt(locationSharingPeriods.endedAt, from)),
+        ),
+      )
+      .orderBy(asc(locationSharingPeriods.startedAt))
+      .all();
+  }
+
+  deleteEndedBefore(familyId: string, before: Date): void {
+    this.#db
+      .delete(locationSharingPeriods)
+      .where(
+        and(
+          eq(locationSharingPeriods.familyId, familyId),
+          isNotNull(locationSharingPeriods.endedAt),
+          lt(locationSharingPeriods.endedAt, before),
+        ),
+      )
+      .run();
   }
 }
