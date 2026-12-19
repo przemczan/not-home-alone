@@ -6,6 +6,7 @@ import com.nothomealone.api.infrastructure.RequestConfig
 import com.nothomealone.api.infrastructure.RequestMethod
 import com.nothomealone.api.infrastructure.wrap
 import com.nothomealone.api.models.AddOwnTotp201Response
+import com.nothomealone.api.models.ExchangeAppSignInCode200Response
 import com.nothomealone.api.models.SignIn200ResponseOneOf
 import io.ktor.client.HttpClient
 import io.ktor.client.statement.bodyAsText
@@ -52,14 +53,26 @@ internal class PasskeysApi(
             buildJsonObject { put("response", Json.parseToJsonElement(authenticationJson)) },
         ).wrap()
 
+    /** `POST /api/v1/app-sign-in/passkey/options`, signed out: the request options for signing the app in. */
+    suspend fun appSignInRequestOptions(): String = startAppPasskeySignIn().optionsJson()
+
+    /** `POST /api/v1/app-sign-in/passkey`, signed out: signs the app in with [authenticationJson] for a bearer token. */
+    suspend fun signInAppWithPasskey(authenticationJson: String): HttpResponse<ExchangeAppSignInCode200Response> =
+        send(
+            "/api/v1/app-sign-in/passkey",
+            buildJsonObject { put("response", Json.parseToJsonElement(authenticationJson)) },
+            signedIn = false,
+        ).wrap()
+
     private suspend fun send(
         path: String,
         body: JsonObject,
+        signedIn: Boolean = true,
     ): io.ktor.client.statement.HttpResponse =
         jsonRequest(
-            RequestConfig<Any?>(RequestMethod.POST, path, requiresAuthentication = true),
+            RequestConfig<Any?>(RequestMethod.POST, path, requiresAuthentication = signedIn),
             TextContent(body.toString(), ContentType.Application.Json),
-            listOf("sessionCookie", "bearer"),
+            if (signedIn) listOf("sessionCookie", "bearer") else emptyList(),
         )
 }
 

@@ -58,7 +58,9 @@ and behaves.
   sign-in screen when there is an address but no token, and the signed-in app
   otherwise ([0016](decisions/0016-sign-in-from-the-server-address.md)); the
   Play build can also sign in with the phone's Google account
-  ([accounts 0026](../accounts-and-access/decisions/0026-phone-google-account-sign-in.md)).
+  ([accounts 0026](../accounts-and-access/decisions/0026-phone-google-account-sign-in.md)),
+  and both builds with a passkey where the server trusts the app (see
+  Passkeys in the app below).
 - Signing in gives a bearer token, kept in the `SecureStore`
   ([architecture 0007](../architecture/decisions/0007-mobile-app-authentication.md)).
 
@@ -272,7 +274,11 @@ The account security, admin and server admin screens
   flavors; the Play build adds Play services' provider for Android 13 and
   older). The member closing the prompt changes nothing; any other failure
   (no provider, asset links not verified, no passkey on hand) hands off to
-  the same Custom Tab as before. "Add passkey" (13.14) sends
+  the same Custom Tab as before. "Sign in with a passkey" on the sign-in
+  screen (1.3) sends `app-sign-in/passkey/options` and `app-sign-in/passkey`
+  signed out, and keeps the bearer token it answers as the browser sign-in
+  does; when it can't work in the app, the browser sign-in opens by itself
+  with a line saying why. "Add passkey" (13.14) sends
   `account/passkeys/options` and `account/passkeys`, then reloads the list;
   "Use a passkey" on Confirm it's you (13.6, 13.7) sends
   `session/confirm/passkey/options` and `session/confirm/passkey`. The

@@ -2347,6 +2347,8 @@
   <string name="mobile_sign_in_start_intro">Sign in to NotHomeAlone on your family's server.</string>
   <string name="mobile_sign_in_start_no_google_account">There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser.</string>
   <string name="mobile_sign_in_start_open_browser">Sign in in your browser</string>
+  <string name="mobile_sign_in_start_passkey">Sign in with a passkey</string>
+  <string name="mobile_sign_in_start_passkey_in_browser">Passkeys can't be used in the app with this server or phone, so your browser opened. Finish signing in there.</string>
   <string name="mobile_sign_in_start_release">NotHomeAlone %1$s</string>
   <string name="mobile_sign_in_start_second_factor">Your account needs a second step. Finish signing in in your browser.</string>
   <string name="mobile_sign_in_start_title">Sign in</string>

@@ -756,8 +756,9 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
     <p class="tags"><span>Edge-to-edge</span><span>Custom Tab</span><span>System back</span></p>
     <p>The server answered the check, so its card shows the address and its release; the family's name isn't known yet, as the meta endpoint gives nothing about the family. “Change” and system back return to 1.1 with the address filled in.</p>
     <p>“Sign in in your browser” makes the app's PKCE pair and opens the server's own sign-in page in a Custom Tab (1.4), or in the default browser when it has no Custom Tabs. Every sign-in method of the web works there, passkeys and password managers included, and the app never sees the password.</p>
-    <p><b>New strings:</b> “Sign in”, “Sign in to NotHomeAlone on your family's server.”, “NotHomeAlone {{version}}”, “Change”, “Sign in in your browser”, “Your browser opens the sign-in page, so your passkeys and saved passwords work as usual.”</p>
-    <p class="docs">Implements <a href="../decisions/0016-sign-in-from-the-server-address.md">mobile-app 0016</a>, <a href="../../accounts-and-access/decisions/0016-mobile-app-sign-in.md">accounts 0016</a>.</p>
+    <p>“Sign in with a passkey” shows only when the server trusts the app with its passkeys (<code>appPasskeys</code> in <code>/api/meta</code>, <a href="../decisions/0025-native-passkeys-on-android.md">0025</a>), above “Continue with Google” when that is offered too. It opens Credential Manager's own passkey sheet, with no username to type, then 1.5 while the passkey's answer is swapped for the bearer token. A passkey is the whole sign-in, so it never asks for a second step. Closing the sheet returns here with nothing changed. When Credential Manager can't do it (the phone has no passkey provider, or the server is reached only on a LAN or Tailscale, whose asset links Google can't verify), the browser sign-in opens by itself and this screen shows, in an info Alert under the server's card: “Passkeys can't be used in the app with this server or phone, so your browser opened. Finish signing in there.”</p>
+    <p><b>New strings:</b> “Sign in”, “Sign in to NotHomeAlone on your family's server.”, “NotHomeAlone {{version}}”, “Change”, “Sign in with a passkey”, “Passkeys can't be used in the app with this server or phone, so your browser opened. Finish signing in there.”, “Sign in in your browser”, “Your browser opens the sign-in page, so your passkeys and saved passwords work as usual.”</p>
+    <p class="docs">Implements <a href="../decisions/0016-sign-in-from-the-server-address.md">mobile-app 0016</a>, <a href="../decisions/0025-native-passkeys-on-android.md">mobile-app 0025</a>, <a href="../../accounts-and-access/decisions/0016-mobile-app-sign-in.md">accounts 0016</a>.</p>
   </aside></div>
   <template><div class="app">
     <div class="content"><div class="pad stack g24" style="padding-top:76px">
@@ -771,6 +772,7 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
       </div>
     </div></div>
     <div class="stack g12" style="flex:none;padding:8px 16px 40px">
+      <button class="btn secondary block"><i data-i="fingerprint-pattern" class="s20"></i>Sign in with a passkey</button>
       <button class="btn accent block">Sign in in your browser<i data-i="external-link" class="s20"></i></button>
       <p class="hint center">Your browser opens the sign-in page, so your passkeys and saved passwords work as usual.</p>
     </div>
@@ -805,8 +807,8 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
   <h3><span class="num">1.5</span> Finishing sign-in</h3>
   <div class="screen-b"><div class="pair"></div><aside class="note">
     <p class="tags"><span>Edge-to-edge</span><span>App link</span><span>System back</span></p>
-    <p>The app link brought the one-time code back and the Custom Tab has closed. The app swaps the code, with its PKCE verifier, for its bearer token, keeps the token encrypted by its Android Keystore key, then loads the profile and the family's modules and opens Today. It usually takes about a second.</p>
-    <p>System back cancels and returns to 1.3. A code that expired (it lives about 60 seconds), was used already or doesn't match the verifier shows 1.6.</p>
+    <p>The app link brought the one-time code back and the Custom Tab has closed. The app swaps the code, with its PKCE verifier, for its bearer token, keeps the token encrypted by its Android Keystore key, then loads the profile and the family's modules and opens Today. It usually takes about a second. After “Sign in with a passkey”, the same screen shows once the passkey sheet answered: the app sends the passkey's answer to <code>POST /api/v1/app-sign-in/passkey</code> for its bearer token, and everything after is the same, the notification ask on Today (0020) included.</p>
+    <p>System back cancels and returns to 1.3. A code that expired (it lives about 60 seconds), was used already or doesn't match the verifier shows 1.6, and so does a passkey the server refuses.</p>
     <p><b>New strings:</b> “Finishing sign-in…”, “Linking this phone to {{address}}.”</p>
     <p class="docs">Implements <a href="../../accounts-and-access/decisions/0016-mobile-app-sign-in.md">accounts 0016</a>, <a href="../../architecture/decisions/0007-mobile-app-authentication.md">architecture 0007</a>, <a href="../decisions/0006-secure-storage-cache-offline.md">mobile-app 0006</a>.</p>
   </aside></div>
@@ -821,7 +823,7 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
   <h3><span class="num">1.6</span> Sign-in failed</h3>
   <div class="screen-b"><div class="pair"></div><aside class="note">
     <p class="tags"><span>Edge-to-edge</span><span>System back</span></p>
-    <p>The browser came back without a usable code: the member closed the tab, the code expired or was already used, or the server refused the swap. The wording stays the same for all of them, because the member's next step is the same. “Try again” starts a fresh sign-in with a new PKCE pair and opens the tab again; “Change server” and system back return to 1.1.</p>
+    <p>The browser came back without a usable code: the member closed the tab, the code expired or was already used, or the server refused the swap or the passkey. The wording stays the same for all of them, because the member's next step is the same. “Try again” starts a fresh sign-in with a new PKCE pair and opens the tab again; “Change server” and system back return to 1.1.</p>
     <p>A wrong password or a locked account never reaches this screen: the web's sign-in page explains those itself, in the tab.</p>
     <p><b>New strings:</b> “Couldn't sign in”, “Signing in took too long, or it was cancelled in the browser. Try again.”, “Change server”.</p>
     <p class="docs">Implements <a href="../../accounts-and-access/decisions/0016-mobile-app-sign-in.md">accounts 0016</a>, <a href="../decisions/0017-loading-empty-error-offline.md">mobile-app 0017</a>.</p>

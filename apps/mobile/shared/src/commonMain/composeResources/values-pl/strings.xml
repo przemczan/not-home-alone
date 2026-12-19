@@ -2437,6 +2437,8 @@
   <string name="mobile_sign_in_start_intro">Zaloguj się do NotHomeAlone na serwerze Twojej rodziny.</string>
   <string name="mobile_sign_in_start_no_google_account">Na tym telefonie nie ma konta Google. Dodaj je w ustawieniach telefonu albo zaloguj się w przeglądarce.</string>
   <string name="mobile_sign_in_start_open_browser">Zaloguj się w przeglądarce</string>
+  <string name="mobile_sign_in_start_passkey">Zaloguj się kluczem dostępu</string>
+  <string name="mobile_sign_in_start_passkey_in_browser">Na tym serwerze lub telefonie klucze dostępu nie działają w aplikacji, więc otworzyła się przeglądarka. Dokończ tam logowanie.</string>
   <string name="mobile_sign_in_start_release">NotHomeAlone %1$s</string>
   <string name="mobile_sign_in_start_second_factor">Twoje konto wymaga drugiego kroku. Dokończ logowanie w przeglądarce.</string>
   <string name="mobile_sign_in_start_title">Zaloguj się</string>

@@ -18,7 +18,7 @@ class NativePasskeys(
     private val prompt: PasskeyPrompt,
     private val serverMeta: StateFlow<ApiMeta?>,
 ) {
-    /** Whether the signed-in server's passkeys are offered in the app; false, the buttons carry the arrow out. */
+    /** Whether the server's passkeys are offered in the app, signed in or out; false, the buttons carry the arrow out. */
     val isOffered: Boolean get() = serverMeta.value.offersAppPasskeys()
 
     /** [isOffered] as it changes, such as when `/api/meta` is read again. */

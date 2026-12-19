@@ -23,20 +23,23 @@ import kotlinx.serialization.json.Json
 /** Where the sign-in on a confirmed server stands. */
 enum class SignInStep {
     /**
-     * Design 1.3: the server's card, "Continue with Google" when offered and "Sign in in your browser";
-     * also while the browser or the account picker is open.
+     * Design 1.3: the server's card, "Sign in with a passkey" and "Continue with Google" when offered, and
+     * "Sign in in your browser"; also while the browser, the passkey prompt or the account picker is open.
      */
     Ready,
 
-    /** Design 1.5: the code came back, or an account was picked, and is being swapped. */
+    /** Design 1.5: the code came back, or a passkey or an account was picked, and is being swapped. */
     Finishing,
 
     /** Design 1.6: the same words whatever went wrong. */
     Failed,
 }
 
-/** A line design 1.3 shows after "Continue with Google" didn't sign in. */
+/** A line design 1.3 shows after "Sign in with a passkey" or "Continue with Google" didn't sign in. */
 enum class SignInNotice {
+    /** Passkeys can't work in the app with this server or phone; the browser sign-in opens instead. */
+    PasskeyInBrowser,
+
     /** The account needs a second factor; the browser sign-in opens for it. */
     SecondFactorRequired,
 
@@ -49,6 +52,8 @@ data class SignInUiState(
     /** The server's release from `/api/meta`, null until a check answered. */
     val release: String?,
     val step: SignInStep,
+    /** Whether 1.3 offers "Sign in with a passkey": the server trusts the app with its passkeys. */
+    val passkeySignIn: Boolean = false,
     /** Whether 1.3 offers "Continue with Google": this build can, and the server allows it. */
     val googleAccountSignIn: Boolean = false,
     val notice: SignInNotice? = null,
@@ -56,8 +61,9 @@ data class SignInUiState(
 
 /**
  * Design 1.3 to 1.6: opens the server's `/app-sign-in` in the browser with a new PKCE pair, reads the
- * code the app link brings back, and swaps it (accounts-and-access 0016, architecture 0007). On the Play
- * build, "Continue with Google" signs in with the phone's Google account instead, when the server offers it.
+ * code the app link brings back, and swaps it (accounts-and-access 0016, architecture 0007). "Sign in with a
+ * passkey" signs in with Credential Manager instead when the server trusts the app (mobile-app 0025), and on
+ * the Play build "Continue with Google" with the phone's Google account, when the server offers it.
  */
 class SignInViewModel(
     private val savedState: SavedStateHandle,
@@ -82,8 +88,14 @@ class SignInViewModel(
 
     /** Null once the session has no server to sign in to, as the app then shows design 1.1 instead. */
     val uiState: StateFlow<SignInUiState?> =
-        combine(authRepository.session, versionGate.meta, step, googleAccountSignIn, notice) { session, meta, step, google, notice ->
-            (session as? SessionState.SignedOut)?.let { SignInUiState(it.server, meta?.release, step, google, notice) }
+        combine(
+            authRepository.session,
+            versionGate.meta,
+            step,
+            combine(authRepository.offersPasskeySignIn, googleAccountSignIn, ::Pair),
+            notice,
+        ) { session, meta, step, (passkey, google), notice ->
+            (session as? SessionState.SignedOut)?.let { SignInUiState(it.server, meta?.release, step, passkey, google, notice) }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
@@ -132,6 +144,39 @@ class SignInViewModel(
                     }
 
                     GoogleAccountSignInResult.Failed -> {
+                        step.value = SignInStep.Failed
+                    }
+                }
+            }
+    }
+
+    /**
+     * "Sign in with a passkey": the system's passkey prompt, then design 1.5 while the token is swapped.
+     * Closing the prompt returns to 1.3 as it was; when passkeys can't work in the app, the browser sign-in
+     * opens on its own, so the member is never stuck.
+     */
+    fun onSignInWithPasskey() {
+        val server = signedOutServer() ?: return
+        if (finishing?.isActive == true) return
+        notice.value = null
+        pending = null
+        step.value = SignInStep.Ready
+        finishing =
+            viewModelScope.launch {
+                val result = authRepository.signInWithPasskey(server, onPasskeyChosen = { step.value = SignInStep.Finishing })
+                when (result) {
+                    PasskeySignInResult.SignedIn -> {}
+
+                    PasskeySignInResult.Cancelled -> {
+                        step.value = SignInStep.Ready
+                    }
+
+                    PasskeySignInResult.HandOff -> {
+                        onSignIn()
+                        notice.value = SignInNotice.PasskeyInBrowser
+                    }
+
+                    PasskeySignInResult.Failed -> {
                         step.value = SignInStep.Failed
                     }
                 }

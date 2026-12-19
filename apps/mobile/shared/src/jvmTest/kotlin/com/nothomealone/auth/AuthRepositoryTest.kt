@@ -3,6 +3,9 @@ package com.nothomealone.auth
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import com.nothomealone.auth.passkeys.FakePasskeyPrompt
+import com.nothomealone.auth.passkeys.NativePasskeys
+import com.nothomealone.auth.passkeys.PasskeyPromptResult
 import com.nothomealone.data.api.TokenProvider
 import com.nothomealone.data.api.problemJsonHeaders
 import com.nothomealone.data.api.testApiClient
@@ -22,6 +25,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -61,6 +65,9 @@ class AuthRepositoryTest {
         directory.toFile().deleteRecursively()
     }
 
+    private val passkeyPrompt = FakePasskeyPrompt()
+    private val serverMeta = MutableStateFlow<ApiMeta?>(ApiMeta(listOf(ApiMetaVersion("v1")), release = "1.0.0", appPasskeys = true))
+
     private fun TestScope.setUp(phone: PhoneAccountSignIn = PhoneAccountSignIn.Unavailable) {
         dataStore =
             PreferenceDataStoreFactory.createWithPath(scope = backgroundScope) {
@@ -85,6 +92,7 @@ class AuthRepositoryTest {
                 signOutCleaners = { listOf(tokens, SignOutCleaner { cleaned++ }) },
                 queuedChangesCounters = { counters },
                 phoneAccountSignIn = phone,
+                nativePasskeys = NativePasskeys(passkeyPrompt, serverMeta),
             )
         repository = created
     }
@@ -600,7 +608,142 @@ class AuthRepositoryTest {
             assertEquals(emptyList(), requests)
         }
 
+    private fun passkeySignIn(
+        passkeyAnswer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = {
+            json("""{"token":"tok-p","session":${session()}}""")
+        },
+    ) {
+        handler = { request ->
+            when ("${request.method.value} ${request.url.encodedPath}") {
+                "POST /api/v1/app-sign-in/passkey/options" -> json("""{"options":$PASSKEY_OPTIONS}""")
+                "POST /api/v1/app-sign-in/passkey" -> passkeyAnswer(request)
+                "GET /api/v1/session" -> json(session())
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+    }
+
+    @Test
+    fun passkeySignInSendsThePasskeysAnswerWholeAndKeepsTheBearerToken() =
+        runTest {
+            setUp()
+            var sent: String? = null
+            passkeySignIn { request ->
+                sent = request.body.toByteArray().decodeToString()
+                json("""{"token":"tok-p","session":${session()}}""")
+            }
+            repository.chooseServer(testServer)
+            var chosen = 0
+
+            val result = repository.signInWithPasskey(testServer, onPasskeyChosen = { chosen++ })
+
+            assertEquals(PasskeySignInResult.SignedIn, result)
+            assertEquals(1, chosen)
+            // The server's options reach the prompt as it wrote them, fields the generated models lack too.
+            assertEquals(listOf(Json.parseToJsonElement(PASSKEY_OPTIONS)), passkeyPrompt.asked.map(Json::parseToJsonElement))
+            assertEquals(
+                listOf("POST /api/v1/app-sign-in/passkey/options", "POST /api/v1/app-sign-in/passkey", "GET /api/v1/session"),
+                requests,
+            )
+            val body = Json.parseToJsonElement(checkNotNull(sent)).jsonObject
+            assertEquals(Json.parseToJsonElement(FakePasskeyPrompt.ANSWER), body["response"])
+            assertEquals(mapOf("bearer_token" to "tok-p"), secure.secrets)
+            assertEquals(testServer, assertIs<SessionState.SignedIn>(repository.session.value).server)
+            assertEquals("home.nowak.family", settings.serverHost())
+        }
+
+    @Test
+    fun aClosedPasskeyPromptSendsNothingMore() =
+        runTest {
+            setUp()
+            passkeyPrompt.answer = PasskeyPromptResult.Cancelled
+            passkeySignIn()
+            repository.chooseServer(testServer)
+
+            assertEquals(PasskeySignInResult.Cancelled, repository.signInWithPasskey(testServer))
+
+            assertEquals(listOf("POST /api/v1/app-sign-in/passkey/options"), requests)
+            assertEquals(SessionState.SignedOut(testServer), repository.session.value)
+        }
+
+    @Test
+    fun aPhoneWherePasskeysCantWorkHandsOffToTheBrowser() =
+        runTest {
+            setUp()
+            passkeyPrompt.answer = PasskeyPromptResult.Unavailable
+            passkeySignIn()
+            repository.chooseServer(testServer)
+
+            assertEquals(PasskeySignInResult.HandOff, repository.signInWithPasskey(testServer))
+
+            assertEquals(listOf("POST /api/v1/app-sign-in/passkey/options"), requests)
+            assertEquals(emptyMap(), secure.secrets)
+        }
+
+    @Test
+    fun aServerThatDoesntTrustTheAppHandsOffWithoutAsking() =
+        runTest {
+            setUp()
+            serverMeta.value = ApiMeta(listOf(ApiMetaVersion("v1")), release = "1.0.0", appPasskeys = false)
+            passkeySignIn()
+            repository.chooseServer(testServer)
+
+            assertEquals(PasskeySignInResult.HandOff, repository.signInWithPasskey(testServer))
+
+            assertEquals(emptyList(), requests)
+            assertEquals(emptyList(), passkeyPrompt.asked)
+        }
+
+    @Test
+    fun noPasskeyOptionsShowNoPrompt() =
+        runTest {
+            setUp()
+            handler = { throw IOException("offline") }
+            repository.chooseServer(testServer)
+
+            assertEquals(PasskeySignInResult.Failed, repository.signInWithPasskey(testServer))
+
+            assertEquals(emptyList(), passkeyPrompt.asked)
+        }
+
+    @Test
+    fun aRefusedPasskeyStoresNothing() =
+        runTest {
+            setUp()
+            passkeySignIn {
+                respond(
+                    """{"type":"/problems/sign-in-failed","title":"Sign-in failed","status":401}""",
+                    HttpStatusCode.Unauthorized,
+                    problemJsonHeaders,
+                )
+            }
+            repository.chooseServer(testServer)
+
+            assertEquals(PasskeySignInResult.Failed, repository.signInWithPasskey(testServer))
+
+            assertEquals(emptyMap(), secure.secrets)
+            assertEquals(SessionState.SignedOut(testServer), repository.session.value)
+        }
+
+    @Test
+    fun passkeySignInIsOfferedOnlyWhenTheServerTrustsTheApp() =
+        runTest {
+            setUp()
+            val offered = mutableListOf<Boolean>()
+            val collecting = launch { repository.offersPasskeySignIn.collect { offered += it } }
+            testScheduler.runCurrent()
+
+            serverMeta.value = ApiMeta(listOf(ApiMetaVersion("v1")), release = "1.0.0", appPasskeys = false)
+            testScheduler.runCurrent()
+            serverMeta.value = null
+            testScheduler.runCurrent()
+            collecting.cancelAndJoin()
+
+            assertEquals(listOf(true, false), offered)
+        }
+
     private companion object {
+        const val PASSKEY_OPTIONS = """{"challenge":"chal-1","rpId":"home.nowak.family","userVerification":"required","timeout":300000}"""
         const val REDIRECT = "com.notnullsoft.nothomealone:/app-sign-in"
     }
 }
