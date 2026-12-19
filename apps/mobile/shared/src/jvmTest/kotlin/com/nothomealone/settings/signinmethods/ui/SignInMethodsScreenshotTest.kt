@@ -25,6 +25,7 @@ import kotlin.test.fail
  * Sign-in methods in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<scene>-<light|dark>.png`:
  * the top of Anna's page (13.1), scrolled on to her passkeys and linked sign-ins (13.4) and to a family with no
  * provider (13.4, empty), the failed load (13.8), Tomek's alert (13.9), and the end of the page with few codes (13.10).
+ * Anna's server trusts the app's passkeys, so her "Add passkey" stays in the app; Tomek's hands off with the arrow.
  */
 @OptIn(ExperimentalTestApi::class)
 class SignInMethodsScreenshotTest {
@@ -48,6 +49,8 @@ class SignInMethodsScreenshotTest {
                         methods = SignInMethodsStates.tomek,
                         providersToLink = emptyList(),
                         banner = SecondStepBanner.AddSecondStep,
+                        // His family's server is on the LAN, so "Add passkey" carries the arrow out to the web.
+                        passkeysInApp = false,
                     ),
                 ),
             "13.10-few-recovery-codes" to

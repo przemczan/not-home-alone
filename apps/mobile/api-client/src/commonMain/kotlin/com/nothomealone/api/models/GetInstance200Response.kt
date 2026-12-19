@@ -32,13 +32,17 @@ import kotlinx.serialization.encoding.*
  * What anyone may know about the instance before signing in.
  *
  * @param defaultLanguage The language the instance was set up in, which a member starts in.
+ * @param demoMode Whether the instance runs in demo mode, for an app store's reviewers: no admin needs a second factor, and every page says it is a demo. The server's `DEMO_MODE` setting, never changed from the app. Always sent; left out only by a server older than demo mode, which never runs in it.
  */
 @Serializable
 
 data class GetInstance200Response (
 
     /* The language the instance was set up in, which a member starts in. */
-    @SerialName(value = "defaultLanguage") @Required val defaultLanguage: GetInstance200Response.DefaultLanguage
+    @SerialName(value = "defaultLanguage") @Required val defaultLanguage: GetInstance200Response.DefaultLanguage,
+
+    /* Whether the instance runs in demo mode, for an app store's reviewers: no admin needs a second factor, and every page says it is a demo. The server's `DEMO_MODE` setting, never changed from the app. Always sent; left out only by a server older than demo mode, which never runs in it. */
+    @SerialName(value = "demoMode") val demoMode: kotlin.Boolean? = null
 
 ) {
 

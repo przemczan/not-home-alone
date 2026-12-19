@@ -42,5 +42,5 @@ val shellModule: Module =
             AccountScreens { scope.getAll<AccountScreenEntry>() }
         }
         single { NotificationsRepository(get(), get()) } bind UnreadNotificationCount::class
-        single { RecentSignIn(get(), get<AuthRepository>().session, get()) } bind RecentSignInRunner::class
+        single { RecentSignIn(get(), get<AuthRepository>().session, get(), get()) } bind RecentSignInRunner::class
     }

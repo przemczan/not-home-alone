@@ -16,7 +16,8 @@ import kotlin.test.fail
 
 /**
  * Confirm it's you in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`:
- * 13.6 after a wrong password, and 13.7 for a member with no password.
+ * 13.6 after a wrong password, and 13.7 for a member with no password; each again with a passkey the app can
+ * use, 13.7's with a linked sign-in the web confirms.
  */
 @OptIn(ExperimentalTestApi::class)
 class ConfirmItsYouScreenshotTest {
@@ -24,6 +25,8 @@ class ConfirmItsYouScreenshotTest {
         mapOf(
             "13.6-confirm-its-you" to ConfirmPrompt(hasPassword = true, otherWays = false, error = ConfirmError.WrongPassword),
             "13.7-confirm-its-you-no-password" to ConfirmPrompt(hasPassword = false, otherWays = true),
+            "13.6-confirm-its-you-passkey" to ConfirmPrompt(hasPassword = true, otherWays = false, passkey = true),
+            "13.7-confirm-its-you-passkey" to ConfirmPrompt(hasPassword = false, otherWays = true, passkey = true),
         )
 
     @Test

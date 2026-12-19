@@ -22,6 +22,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useInstance } from "../../api/instance.ts";
 import { passkeysSupported } from "../../api/passkey-ceremony.ts";
 import {
   useCheckSetupSecondFactor,
@@ -146,6 +147,19 @@ const stepsByPurpose = {
   member: ["password"],
 } as const satisfies Record<SetupLinkDetails["purpose"], readonly [SetupStep, ...SetupStep[]]>;
 
+/**
+ * The link's steps; in demo mode without the admin's second factor, which no admin needs there
+ * (docs/accounts-and-access/decisions/0028-demo-mode.md). Every link's first step is another one.
+ */
+function stepsOf(
+  purpose: SetupLinkDetails["purpose"],
+  demoMode: boolean,
+): readonly [SetupStep, ...SetupStep[]] {
+  const [first, ...rest] = stepsByPurpose[purpose];
+  if (!demoMode) return [first, ...rest];
+  return [first, ...rest.filter((step) => step !== "second-factor")];
+}
+
 /** How an admin proves each sign-in a second time. */
 type SecondStep = "totp" | "passkey";
 
@@ -171,7 +185,8 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
   const createPasskey = useCreateSetupPasskey();
   const revealLabels = usePasswordRevealLabels();
   const [passkeys] = useState(passkeysSupported);
-  const steps: readonly [SetupStep, ...SetupStep[]] = stepsByPurpose[details.purpose];
+  const instance = useInstance();
+  const steps = stepsOf(details.purpose, instance.data?.demoMode === true);
   const [stepIndex, setStepIndex] = useState(0);
   const step = steps[stepIndex] ?? steps[0];
   const lastStep = stepIndex === steps.length - 1;
@@ -563,7 +578,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
     );
   }
 
-  const heading = headingOf(details, step, secondStep, t);
+  const heading = headingOf(details, step, secondStep, secondFactorStep !== -1, t);
 
   if (problemTypeOf(enrolment.error) === problemTypes.setupLinkInvalid) {
     return <Message title={t("setup.invalid.title")} body={t("setup.invalid.body")} />;
@@ -644,11 +659,15 @@ function StepsBar({ index, total, title }: StepsBarProps) {
   );
 }
 
-/** The card's heading and the line under it, for the link's purpose and the step. */
+/**
+ * The card's heading and the line under it, for the link's purpose and the step. An admin's intro
+ * leaves the second factor out when the link enrols none, as in demo mode.
+ */
 function headingOf(
   details: SetupLinkDetails,
   step: SetupStep,
   secondStep: SecondStep,
+  enrolsSecondFactor: boolean,
   t: TFunction<"accounts">,
 ): { readonly title: string; readonly description: string } {
   if (step === "second-factor") {
@@ -659,7 +678,12 @@ function headingOf(
   if (details.purpose === "first-admin") {
     return step === "family"
       ? { title: t("setup.family.title"), description: t("setup.family.intro") }
-      : { title: t("setup.firstAdmin.title"), description: t("setup.firstAdmin.intro") };
+      : {
+          title: t("setup.firstAdmin.title"),
+          description: enrolsSecondFactor
+            ? t("setup.firstAdmin.intro")
+            : t("setup.firstAdmin.introDemo"),
+        };
   }
   if (details.purpose === "member") {
     return {
@@ -669,7 +693,9 @@ function headingOf(
   }
   return {
     title: t("setup.adminReset.title"),
-    description: t("setup.adminReset.intro", { username: details.username }),
+    description: enrolsSecondFactor
+      ? t("setup.adminReset.intro", { username: details.username })
+      : t("setup.adminReset.introDemo", { username: details.username }),
   };
 }
 

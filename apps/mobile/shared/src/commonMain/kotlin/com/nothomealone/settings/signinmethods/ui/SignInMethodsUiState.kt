@@ -25,6 +25,11 @@ data class SignInMethodsUiState(
     val isAdmin: Boolean = false,
     /** The warning alert over the cards (13.9), or null. */
     val banner: SecondStepBanner? = null,
+    /**
+     * "Add passkey" makes the passkey here, with the phone's passkey prompt; false, the server doesn't trust the
+     * app's passkeys, and the button carries the arrow out to the web.
+     */
+    val passkeysInApp: Boolean = false,
     /** "Add app" asked the server for a setup key; its sheet opens once it answers. */
     val startingAuthenticatorApp: Boolean = false,
     /** The banner's "Save your recovery codes" is making them; their sheet opens once they're made. */
@@ -99,6 +104,17 @@ sealed interface SignInMethodsOverlay {
         val canSave: Boolean get() = isValidSecondFactorName(name) && !saving
     }
 
+    /**
+     * "Add a passkey" (13.14), made in the app: its name, then "Create passkey", which opens the phone's passkey
+     * prompt; [adding] while the prompt is open and the server takes the passkey.
+     */
+    data class AddPasskey(
+        val name: String,
+        val adding: Boolean = false,
+    ) : SignInMethodsOverlay {
+        val canAdd: Boolean get() = isValidSecondFactorName(name) && !adding
+    }
+
     /** A dialog that asks before a change (13.10, 13.12), with the target's own words. */
     data class Confirm(
         val target: ConfirmTarget,
@@ -138,6 +154,8 @@ sealed interface SignInMethodsNotice {
     data object PasswordChanged : SignInMethodsNotice
 
     data object PasswordRemoved : SignInMethodsNotice
+
+    data object PasskeyAdded : SignInMethodsNotice
 
     data object PasskeyRenamed : SignInMethodsNotice
 

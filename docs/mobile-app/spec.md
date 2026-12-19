@@ -210,8 +210,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     Tab for Files, Email, Sign-in providers and the Audit log.
   - **Writes that still hand off to the web**, each marked by an arrow out
     ([design › Hand-offs](design/mobile-app.html#handoffs)): adding a
-    passkey, linking a sign-in provider, confirming it's you with a passkey
-    or a linked sign-in, setting up a provider, More settings on the web,
+    passkey on a server that doesn't trust the app's passkeys, linking a
+    sign-in provider, confirming it's you with a linked sign-in, setting up a
+    provider, More settings on the web,
     changing the email from Profile, and the server's updates page from the
     version prompt. Every other write on these screens is made in the app;
     one that needs a recent sign-in asks with the shared Confirm it's you
@@ -261,8 +262,23 @@ The account security, admin and server admin screens
   which keeps the app's token, and runs the write again. A member with no
   password gets "Continue on the web" (13.7), which opens the same change in a
   Custom Tab. Writes waiting at the same time share one sheet. A wrong
-  password there answers 401 `sign-in-failed`, which doesn't sign the app
-  out.
+  password or a refused passkey there answers 401 `sign-in-failed`, which
+  doesn't sign the app out.
+- **Passkeys in the app.** `auth/passkeys/NativePasskeys` is the one place
+  that decides between Credential Manager and the browser
+  ([0025](decisions/0025-native-passkeys-on-android.md)): only when the
+  server's `/api/meta` answers `appPasskeys: true` does it ask the system's
+  prompt (`CredentialManagerPasskeyPrompt`, `androidx.credentials` in both
+  flavors; the Play build adds Play services' provider for Android 13 and
+  older). The member closing the prompt changes nothing; any other failure
+  (no provider, asset links not verified, no passkey on hand) hands off to
+  the same Custom Tab as before. "Add passkey" (13.14) sends
+  `account/passkeys/options` and `account/passkeys`, then reloads the list;
+  "Use a passkey" on Confirm it's you (13.6, 13.7) sends
+  `session/confirm/passkey/options` and `session/confirm/passkey`. The
+  options and the passkey's answer travel as the WebAuthn JSON, unparsed,
+  through `PasskeysApi`, as the generated models name only some of their
+  fields.
 
 ### Components
 

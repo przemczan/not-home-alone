@@ -36,17 +36,18 @@ val BearerAuth =
             if (token != null) request.headers[HttpHeaders.Authorization] = "Bearer $token"
             val call = proceed(request)
             if (token != null && call.response.status == HttpStatusCode.Unauthorized) {
-                val confirming = request.url.encodedPath.endsWith(CONFIRM_SIGN_IN_PATH)
+                val confirming = CONFIRM_SIGN_IN_PATHS.any { request.url.encodedPath.endsWith(it) }
                 // The client keeps the bodies it receives, so the problem is read again when validated.
-                val wrongPassword = confirming && call.response.toApiProblem().type == ProblemTypes.SIGN_IN_FAILED
-                if (!wrongPassword) onUnauthorized()
+                val refused = confirming && call.response.toApiProblem().type == ProblemTypes.SIGN_IN_FAILED
+                if (!refused) onUnauthorized()
             }
             call
         }
     }
 
 /**
- * Confirm it's you answers a wrong password with `401 sign-in-failed` though the token is still good, so
- * that 401 keeps the member signed in; any other 401 there, such as for a session ended elsewhere, signs out.
+ * Confirm it's you answers a wrong password or a refused passkey with `401 sign-in-failed` though the token
+ * is still good, so that 401 keeps the member signed in; any other 401 there, such as for a session ended
+ * elsewhere, signs out.
  */
-private const val CONFIRM_SIGN_IN_PATH = "/api/v1/session/confirm"
+private val CONFIRM_SIGN_IN_PATHS = listOf("/api/v1/session/confirm", "/api/v1/session/confirm/passkey")

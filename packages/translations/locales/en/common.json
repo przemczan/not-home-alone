@@ -22,6 +22,7 @@
   },
   "serverUnreachable": "Can't reach the server. Check your connection and try again.",
   "offline": "Offline",
+  "demoMode": "Demo: this server is for trying out the app. Don't keep real family data here.",
   "nav": {
     "label": "Main",
     "today": "Today",

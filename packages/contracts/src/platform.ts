@@ -13,6 +13,12 @@ export const instanceSchema = z
     defaultLanguage: languageSchema.describe(
       "The language the instance was set up in, which a member starts in.",
     ),
+    demoMode: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the instance runs in demo mode, for an app store's reviewers: no admin needs a second factor, and every page says it is a demo. The server's `DEMO_MODE` setting, never changed from the app. Always sent; left out only by a server older than demo mode, which never runs in it.",
+      ),
   })
   .describe("What anyone may know about the instance before signing in.");
 
@@ -63,7 +69,8 @@ export const platformRoutes = {
     method: "get",
     path: "/api/v1/instance",
     operationId: "getInstance",
-    description: "Answers the instance's default language, which the app shows before sign-in.",
+    description:
+      "Answers the instance's default language, which the app shows before sign-in, and whether it runs in demo mode.",
     access: "public",
     responses: { 200: instanceSchema },
   }),

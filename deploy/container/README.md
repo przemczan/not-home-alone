@@ -40,13 +40,14 @@ You need Docker with the Compose plugin. In a folder of your own, such as
 
 ## Settings in `.env`
 
-| Setting            | Default        | Does                                                                           |
-| ------------------ | -------------- | ------------------------------------------------------------------------------ |
-| `PUBLIC_ORIGIN`    | none, required | The address people use, with `https://`                                        |
-| `LISTEN_PORT`      | `8470`         | The port on 127.0.0.1                                                          |
-| `DEFAULT_LANGUAGE` | the app's      | Language for new accounts                                                      |
-| `LOG_LEVEL`        | the app's      | How much the server logs                                                       |
-| `UPDATE_CHECK`     | on             | `false` stops every request to GitHub, including the check for a newer release |
+| Setting            | Default        | Does                                                                                                    |
+| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_ORIGIN`    | none, required | The address people use, with `https://`                                                                 |
+| `LISTEN_PORT`      | `8470`         | The port on 127.0.0.1                                                                                   |
+| `DEFAULT_LANGUAGE` | the app's      | Language for new accounts                                                                               |
+| `LOG_LEVEL`        | the app's      | How much the server logs                                                                                |
+| `UPDATE_CHECK`     | on             | `false` stops every request to GitHub, including the check for a newer release                          |
+| `DEMO_MODE`        | off            | `true` for a demo server only: no admin needs a second factor ([guide](../../docs/guides/demo-mode.md)) |
 
 After a change, run `docker compose up -d` again.
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SessionState
+import com.nothomealone.auth.passkeys.NativePasskeyResult
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.platform.BrowserLauncher
@@ -43,7 +44,10 @@ import kotlin.time.Clock
 
 /** The web pages Sign-in methods hands off to (the design's hand-off list): the only writes that leave the app. */
 object SignInMethodsWebPaths {
-    /** Account › Sign-in methods, where a passkey is added and a provider linked; also Confirm it's you's "Continue on the web". */
+    /**
+     * Account › Sign-in methods, where a provider is linked, and a passkey added when the app can't make it;
+     * also Confirm it's you's "Continue on the web".
+     */
     const val SIGN_IN_METHODS = "/account/sign-in-methods"
 
     /** Settings › Sign-in, an admin's page, where a provider is set up. */
@@ -55,7 +59,8 @@ object SignInMethodsWebPaths {
  * authenticator apps and recovery codes, and the 13.9 alert while an admin still needs a second step.
  * Every change runs through [recentSignIn], which asks the member to confirm it's them when their last
  * sign-in is too old (13.6, 13.7); once made, the session is read again, so the alert goes by itself.
- * Adding a passkey and linking a provider hand off to the web; the page reloads when the member is back.
+ * A passkey is made with the phone's passkey prompt where the server trusts the app's passkeys, and on the
+ * web otherwise, as a provider is linked; the page reloads when the member is back from a hand-off.
  */
 class SignInMethodsViewModel(
     private val repository: SignInMethodsRepository,
@@ -78,12 +83,18 @@ class SignInMethodsViewModel(
     val notices: Flow<SignInMethodsNotice> = noticeChannel.receiveAsFlow()
 
     val uiState: StateFlow<SignInMethodsUiState> =
-        combine(repository.methods, repository.providers, authRepository.session, overlay, starting) {
+        combine(
+            repository.methods,
+            repository.providers,
+            authRepository.session,
+            overlay,
+            combine(starting, repository.passkeysInApp, ::Pair),
+        ) {
             methods,
             providers,
             session,
             overlay,
-            starting,
+            (starting, passkeysInApp),
             ->
             val member = (session as? SessionState.SignedIn)?.member
             val loaded = (methods as? LoadState.Content)?.data
@@ -95,6 +106,7 @@ class SignInMethodsViewModel(
                 noProvider = loaded != null && enabled != null && loaded.linkedSignIns.isEmpty() && toLink.isEmpty(),
                 isAdmin = member?.isAdmin == true,
                 banner = member?.secondStepBanner(),
+                passkeysInApp = passkeysInApp,
                 startingAuthenticatorApp = starting.authenticatorApp,
                 makingRecoveryCodes = starting.recoveryCodes,
                 overlay = overlay,
@@ -286,8 +298,52 @@ class SignInMethodsViewModel(
         show(SignInMethodsOverlay.Confirm(ConfirmTarget.Passkey(passkey)))
     }
 
-    /** "Add passkey": made on the web, as the app doesn't speak Credential Manager yet. */
-    fun onAddPasskey() = handOff(SignInMethodsWebPaths.SIGN_IN_METHODS)
+    /**
+     * "Add passkey": opens 13.14's sheet named [defaultName] when the phone makes passkeys for this server, and
+     * hands off to the web otherwise.
+     */
+    fun onAddPasskey(defaultName: String) {
+        if (!uiState.value.passkeysInApp) return handOff(SignInMethodsWebPaths.SIGN_IN_METHODS)
+        if (overlay.value != null) return
+        show(SignInMethodsOverlay.AddPasskey(name = defaultName.take(SECOND_FACTOR_NAME_MAX_LENGTH)))
+    }
+
+    fun onAddPasskeyNameChanged(name: String) {
+        updateAddPasskey { it.copy(name = name.take(SECOND_FACTOR_NAME_MAX_LENGTH)) }
+    }
+
+    /**
+     * "Create passkey": the phone's prompt makes it and the server adds it, after a recent sign-in when needed.
+     * The member's first second step goes on to its recovery codes (13.3); a closed prompt leaves the sheet as it
+     * was; and when the phone can't make the passkey after all, the sheet closes and the web takes over.
+     */
+    fun onCreatePasskey() {
+        val sheet = overlay.value as? SignInMethodsOverlay.AddPasskey ?: return
+        if (!sheet.canAdd) return
+        overlay.value = sheet.copy(adding = true)
+        viewModelScope.launch {
+            val result =
+                attempt(onFailure = {
+                    updateAddPasskey { current -> current.copy(adding = false) }
+                    noticeChannel.send(SignInMethodsNotice.Failed(it))
+                }) { repository.addPasskey(sheet.name.trim()) } ?: return@launch
+            when (result) {
+                is NativePasskeyResult.Done -> {
+                    show(result.value.recoveryCodes?.let { SignInMethodsOverlay.RecoveryCodes(it) })
+                    noticeChannel.send(SignInMethodsNotice.PasskeyAdded)
+                }
+
+                NativePasskeyResult.Cancelled -> {
+                    updateAddPasskey { it.copy(adding = false) }
+                }
+
+                NativePasskeyResult.HandOff -> {
+                    show(null)
+                    handOff(SignInMethodsWebPaths.SIGN_IN_METHODS)
+                }
+            }
+        }
+    }
 
     // Linked sign-ins (13.4)
 
@@ -353,6 +409,7 @@ class SignInMethodsViewModel(
                 is SignInMethodsOverlay.AddAuthenticatorApp -> current.adding
                 is SignInMethodsOverlay.Password -> current.saving
                 is SignInMethodsOverlay.Passkey -> current.saving
+                is SignInMethodsOverlay.AddPasskey -> current.adding
                 is SignInMethodsOverlay.Confirm -> current.working
             }
         if (!stays) show(null)
@@ -451,6 +508,10 @@ class SignInMethodsViewModel(
         overlay.update { (it as? SignInMethodsOverlay.AddAuthenticatorApp)?.let(change) ?: it }
     }
 
+    private fun updateAddPasskey(change: (SignInMethodsOverlay.AddPasskey) -> SignInMethodsOverlay.AddPasskey) {
+        overlay.update { (it as? SignInMethodsOverlay.AddPasskey)?.let(change) ?: it }
+    }
+
     private fun watchExpiry(enrolment: TotpEnrolment) {
         expiry?.cancel()
         expiry =
@@ -492,6 +553,7 @@ private fun SignInMethodsOverlay.idle(): SignInMethodsOverlay =
         is SignInMethodsOverlay.AddAuthenticatorApp -> copy(adding = false, restarting = false)
         is SignInMethodsOverlay.Password -> copy(saving = false)
         is SignInMethodsOverlay.Passkey -> copy(saving = false)
+        is SignInMethodsOverlay.AddPasskey -> copy(adding = false)
         is SignInMethodsOverlay.Confirm -> copy(working = false)
         is SignInMethodsOverlay.RecoveryCodes -> this
     }

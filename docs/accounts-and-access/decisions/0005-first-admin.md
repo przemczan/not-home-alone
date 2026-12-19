@@ -3,7 +3,7 @@
 On a fresh install the installer prints a one-time set-up link; whoever opens
 it becomes the first admin. The same command is the last resort for a locked-out admin.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: roles, permissions and account options](/tasks/a8f5b576-9a21-4017-9323-5fea0d4399ad).
+- **Status:** Amended by [0028](0028-demo-mode.md), 2026-12-19: in demo mode no admin needs a second factor. Agreed, 2026-12-12, in [Grilling: roles, permissions and account options](/tasks/a8f5b576-9a21-4017-9323-5fea0d4399ad).
 
 ## Context
 
@@ -25,6 +25,8 @@ How the install works is [installation](../../installation/README.md)'s.
   their recovery codes, and no other admin can help
   ([0010](0010-several-admins.md)), the same server command gives them a way
   back in. Its name and exact form are the installation Grilling's.
+- Exception: on a server in demo mode the set-up link may skip the second
+  factor and the recovery codes ([0028](0028-demo-mode.md)).
 
 ## Reasons
 

@@ -667,6 +667,7 @@
   <string name="accounts_settings_mobile_updates_through_fdroid">Przez F-Droid</string>
   <string name="accounts_settings_mobile_updates_through_play">Przez Google Play</string>
   <string name="accounts_setup_admin_reset_intro">Twoje konto administratora %1$s zostało zresetowane na serwerze. Wybierz nowe hasło i dodaj klucz dostępu lub aplikację uwierzytelniającą, aby znów się zalogować.</string>
+  <string name="accounts_setup_admin_reset_intro_demo">Twoje konto administratora %1$s zostało zresetowane na serwerze. Wybierz nowe hasło, aby znów się zalogować.</string>
   <string name="accounts_setup_admin_reset_submit">Ustaw hasło</string>
   <string name="accounts_setup_admin_reset_title">Ustaw nowe hasło</string>
   <string name="accounts_setup_authenticator_intro">Jako administrator potwierdzasz każde logowanie kodem z aplikacji uwierzytelniającej w telefonie, na przykład Aegis, Google Authenticator albo 1Password. Zeskanuj nią kod QR, a potem wpisz kod, który pokaże.</string>
@@ -683,6 +684,7 @@
   <string name="accounts_setup_family_time_zone_label">Strefa czasowa</string>
   <string name="accounts_setup_family_title">Twoja rodzina</string>
   <string name="accounts_setup_first_admin_intro">Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło. Potem dodasz klucz dostępu lub aplikację uwierzytelniającą, nazwiesz rodzinę i sprawdzisz jej strefę czasową.</string>
+  <string name="accounts_setup_first_admin_intro_demo">Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło. Potem nazwiesz rodzinę i sprawdzisz jej strefę czasową.</string>
   <string name="accounts_setup_first_admin_submit">Załóż konto</string>
   <string name="accounts_setup_first_admin_title">Skonfiguruj NotHomeAlone</string>
   <string name="accounts_setup_invalid_body">Mógł już zostać użyty albo wygasł. Poproś osobę, od której go masz, o nowy. Jeśli pochodzi z instalatora, wygeneruj nowy na serwerze.</string>
@@ -1559,6 +1561,7 @@
   <string name="common_confirm_sign_in_with_passkey">Użyj klucza dostępu</string>
   <string name="common_confirm_sign_in_with_provider">Potwierdź przez %1$s</string>
   <string name="common_confirm_sign_in_wrong_password">To hasło jest nieprawidłowe. Spróbuj ponownie.</string>
+  <string name="common_demo_mode">Wersja demonstracyjna: ten serwer służy do wypróbowania aplikacji. Nie trzymaj tu prawdziwych danych rodziny.</string>
   <string name="common_errors_busy">Serwer jest zajęty. Spróbuj ponownie za chwilę.</string>
   <string name="common_errors_generic">Coś poszło nie tak. Spróbuj ponownie.</string>
   <string name="common_errors_module_permission_too_low">Nie masz do tego uprawnień.</string>

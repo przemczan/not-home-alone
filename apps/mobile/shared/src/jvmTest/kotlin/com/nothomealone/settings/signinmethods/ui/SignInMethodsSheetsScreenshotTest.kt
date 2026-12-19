@@ -46,6 +46,7 @@ class SignInMethodsSheetsScreenshotTest {
             "13.11-rename-passkey" to SignInMethodsOverlay.Passkey(SignInMethodsOverlayStates.pixel, name = "Pixel 8"),
             "13.12-remove-passkey" to SignInMethodsOverlay.Confirm(ConfirmTarget.Passkey(SignInMethodsOverlayStates.pixel)),
             "13.13-authenticator-setup-expired" to SignInMethodsOverlayStates.expired,
+            "13.14-add-passkey" to SignInMethodsOverlay.AddPasskey(name = "Passkey"),
         )
 
     @Test

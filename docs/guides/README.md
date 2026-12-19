@@ -36,6 +36,7 @@ passkeys work only at that address.
 - [reach-it-with-a-domain-caddy.md](reach-it-with-a-domain-caddy.md): HTTPS at your own domain with Caddy, or with your own proxy.
 - [reach-it-with-tailscale.md](reach-it-with-tailscale.md): HTTPS without a domain, with `tailscale serve`.
 - [regain-access.md](regain-access.md): let a locked-out admin back in from the server's shell, with `reset-admin`.
+- [demo-mode.md](demo-mode.md): a separate demo server with `DEMO_MODE`, where an app store's reviewers sign in without a second factor.
 
 ## Reference
 

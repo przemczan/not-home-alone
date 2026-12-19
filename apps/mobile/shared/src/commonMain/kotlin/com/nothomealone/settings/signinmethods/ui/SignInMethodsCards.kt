@@ -54,6 +54,7 @@ import com.nothomealone.resources.accounts_sign_in_methods_linked_title
 import com.nothomealone.resources.accounts_sign_in_methods_linked_unlink
 import com.nothomealone.resources.accounts_sign_in_methods_passkeys_add
 import com.nothomealone.resources.accounts_sign_in_methods_passkeys_body
+import com.nothomealone.resources.accounts_sign_in_methods_passkeys_default_name
 import com.nothomealone.resources.accounts_sign_in_methods_passkeys_only_method
 import com.nothomealone.resources.accounts_sign_in_methods_passkeys_title
 import com.nothomealone.resources.accounts_sign_in_methods_password_body
@@ -191,10 +192,14 @@ internal fun PasswordCard(
     }
 }
 
-/** The passkeys, each opening its sheet (13.11), and "Add passkey", which hands off to the web. */
+/**
+ * The passkeys, each opening its sheet (13.11), and "Add passkey", which opens 13.14's sheet when [inApp], and
+ * otherwise carries the arrow out and hands off to the web.
+ */
 @Composable
 internal fun PasskeysCard(
     methods: SignInMethods,
+    inApp: Boolean,
     actions: SignInMethodsActions,
     dates: MethodDates,
 ) {
@@ -205,14 +210,15 @@ internal fun PasskeysCard(
             methods.signInMethodCount <= 1 -> stringResource(Res.string.accounts_sign_in_methods_passkeys_only_method)
             else -> stringResource(Res.string.accounts_sign_in_methods_last_for_admin)
         }
+    val defaultName = stringResource(Res.string.accounts_sign_in_methods_passkeys_default_name)
     MethodCard(icon = Res.drawable.ic_fingerprint_pattern, title = stringResource(Res.string.accounts_sign_in_methods_passkeys_title)) {
         val addPasskey: @Composable () -> Unit = {
             Button(
                 text = stringResource(Res.string.accounts_sign_in_methods_passkeys_add),
-                onClick = actions.onAddPasskey,
+                onClick = { actions.onAddPasskey(defaultName) },
                 variant = ButtonVariant.Secondary,
                 leadingIcon = Res.drawable.ic_plus,
-                trailingIcon = Res.drawable.ic_external_link,
+                trailingIcon = if (inApp) null else Res.drawable.ic_external_link,
             )
         }
         if (passkeys.isEmpty()) {

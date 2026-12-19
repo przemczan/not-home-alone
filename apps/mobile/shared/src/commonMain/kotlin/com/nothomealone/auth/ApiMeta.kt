@@ -12,6 +12,11 @@ data class ApiMeta(
     val apiVersions: List<ApiMetaVersion>,
     /** The server's release, such as `1.4.2`. */
     val release: String,
+    /**
+     * Whether the server trusts the app's passkeys, so the app makes and offers them through Credential
+     * Manager (docs/mobile-app/decisions/0025); an older server leaves it out.
+     */
+    val appPasskeys: Boolean = false,
 )
 
 @Serializable

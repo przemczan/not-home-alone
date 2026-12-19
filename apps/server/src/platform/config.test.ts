@@ -26,6 +26,7 @@ describe("loadConfig", () => {
       updateCheckApiOrigin: "https://api.github.com",
       updateCheckRepository: undefined,
       ffmpegDir: releaseFfmpegDir(process.execPath),
+      demoMode: false,
     });
   });
 
@@ -42,6 +43,7 @@ describe("loadConfig", () => {
         INSTALL_METHOD: "container",
         UPDATE_CHECK: "false",
         FFMPEG_DIR: "/opt/ffmpeg/bin",
+        DEMO_MODE: "true",
       }),
     ).toEqual({
       dataDir: "/srv/family",
@@ -56,6 +58,7 @@ describe("loadConfig", () => {
       updateCheckApiOrigin: "https://api.github.com",
       updateCheckRepository: undefined,
       ffmpegDir: "/opt/ffmpeg/bin",
+      demoMode: true,
     });
   });
 
@@ -65,10 +68,12 @@ describe("loadConfig", () => {
       DEFAULT_LANGUAGE: "",
       INSTALL_METHOD: "",
       UPDATE_CHECK: "",
+      DEMO_MODE: "",
     });
     expect(config.listenPort).toBe(8470);
     expect(config.installMethod).toBe("script");
     expect(config.updateCheck).toBe(true);
+    expect(config.demoMode).toBe(false);
   });
 
   it("finds the release's ffmpeg beside its Node unless FFMPEG_DIR names a folder", () => {
@@ -117,6 +122,10 @@ describe("loadConfig", () => {
 
   it.each(["no", "0", "False"])("refuses %s as UPDATE_CHECK", (value) => {
     expect(configErrorOf({ UPDATE_CHECK: value }).keys).toEqual(["UPDATE_CHECK"]);
+  });
+
+  it.each(["yes", "1", "True"])("refuses %s as DEMO_MODE", (value) => {
+    expect(configErrorOf({ DEMO_MODE: value }).keys).toEqual(["DEMO_MODE"]);
   });
 
   it("reads the release check's development overrides outside production", () => {

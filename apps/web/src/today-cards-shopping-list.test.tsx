@@ -224,7 +224,7 @@ describe("the shopping list's Today card", () => {
         list(3),
         list(4),
       ]),
-      "GET /api/v1/instance": () => ({ defaultLanguage: "pl" }),
+      "GET /api/v1/instance": () => ({ defaultLanguage: "pl", demoMode: false }),
     });
     render();
 

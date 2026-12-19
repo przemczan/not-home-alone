@@ -647,6 +647,7 @@
   <string name="accounts_settings_mobile_updates_through_fdroid">Through F-Droid</string>
   <string name="accounts_settings_mobile_updates_through_play">Through Google Play</string>
   <string name="accounts_setup_admin_reset_intro">Your admin account %1$s was reset on the server. Choose a new password, then add a passkey or an authenticator app, to sign in again.</string>
+  <string name="accounts_setup_admin_reset_intro_demo">Your admin account %1$s was reset on the server. Choose a new password to sign in again.</string>
   <string name="accounts_setup_admin_reset_submit">Set password</string>
   <string name="accounts_setup_admin_reset_title">Set a new password</string>
   <string name="accounts_setup_authenticator_intro">As an admin, you prove each sign-in with a code from an authenticator app on your phone, such as Aegis, Google Authenticator or 1Password. Scan the QR code with it, then enter the code it shows.</string>
@@ -663,6 +664,7 @@
   <string name="accounts_setup_family_time_zone_label">Time zone</string>
   <string name="accounts_setup_family_title">Your family</string>
   <string name="accounts_setup_first_admin_intro">You're the first member of the family, and its admin. Choose your username, your name and a password. Next, you add a passkey or an authenticator app, name your family and check its time zone.</string>
+  <string name="accounts_setup_first_admin_intro_demo">You're the first member of the family, and its admin. Choose your username, your name and a password. Next, you name your family and check its time zone.</string>
   <string name="accounts_setup_first_admin_submit">Create account</string>
   <string name="accounts_setup_first_admin_title">Set up NotHomeAlone</string>
   <string name="accounts_setup_invalid_body">It may have been used already, or it has expired. Ask whoever gave it to you for a new one. If it came from the installer, print a new one on the server.</string>
@@ -1501,6 +1503,7 @@
   <string name="common_confirm_sign_in_with_passkey">Use a passkey</string>
   <string name="common_confirm_sign_in_with_provider">Confirm with %1$s</string>
   <string name="common_confirm_sign_in_wrong_password">That password is wrong. Try again.</string>
+  <string name="common_demo_mode">Demo: this server is for trying out the app. Don't keep real family data here.</string>
   <string name="common_errors_busy">The server is busy. Try again in a moment.</string>
   <string name="common_errors_generic">Something went wrong. Try again.</string>
   <string name="common_errors_module_permission_too_low">You don't have permission for this.</string>

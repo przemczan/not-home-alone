@@ -153,7 +153,7 @@ export const signedInMemberSchema = z
     secondFactorEnrolmentRequired: z
       .boolean()
       .describe(
-        "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes.",
+        "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them.",
       ),
     recoveryCodesRequired: z
       .boolean()
@@ -247,7 +247,7 @@ const setupSecondFactorSchema = z
       .describe("A passkey the admin enrols as their second factor."),
   ])
   .describe(
-    "The admin's second factor, an authenticator app or a passkey; required for a first-admin or admin-reset link.",
+    "The admin's second factor, an authenticator app or a passkey; required for a first-admin or admin-reset link, except in demo mode (`getInstance`), where it may be left out.",
   );
 
 export const memberStates = ["active", "setup-pending", "disabled", "removed"] as const;
@@ -450,7 +450,7 @@ export const accountsRoutes = {
           secondFactor: setupSecondFactorSchema.optional(),
         })
         .describe(
-          "The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey.",
+          "The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey, except in demo mode, where it may enrol none.",
         ),
     },
     responses: { 200: completedSetupSchema },

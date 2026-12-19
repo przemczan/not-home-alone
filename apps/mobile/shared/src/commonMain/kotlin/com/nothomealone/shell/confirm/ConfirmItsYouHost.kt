@@ -32,16 +32,20 @@ import com.nothomealone.resources.common_confirm_sign_in_confirm
 import com.nothomealone.resources.common_confirm_sign_in_mobile_confirm_on_web
 import com.nothomealone.resources.common_confirm_sign_in_mobile_continue_on_web
 import com.nothomealone.resources.common_confirm_sign_in_mobile_no_password_body
+import com.nothomealone.resources.common_confirm_sign_in_passkey_body
 import com.nothomealone.resources.common_confirm_sign_in_password
 import com.nothomealone.resources.common_confirm_sign_in_password_required
 import com.nothomealone.resources.common_confirm_sign_in_sso_title
 import com.nothomealone.resources.common_confirm_sign_in_title
+import com.nothomealone.resources.common_confirm_sign_in_with_passkey
 import com.nothomealone.resources.common_confirm_sign_in_wrong_password
 import com.nothomealone.resources.common_errors_busy
 import com.nothomealone.resources.common_errors_generic
 import com.nothomealone.resources.common_errors_rate_limited
+import com.nothomealone.resources.common_passkeys_not_accepted
 import com.nothomealone.resources.common_server_unreachable
 import com.nothomealone.resources.ic_external_link
+import com.nothomealone.resources.ic_fingerprint_pattern
 import com.nothomealone.resources.ic_globe
 import com.nothomealone.ui.components.Alert
 import com.nothomealone.ui.components.AlertVariant
@@ -104,6 +108,7 @@ fun ConfirmItsYouHost(
                             if (recentSignIn.prompt.value?.error == ConfirmError.WrongPassword) password.clearText()
                         }
                     },
+                    onUsePasskey = { scope.launch { recentSignIn.confirmWithPasskey() } },
                     onContinueOnWeb = { scope.launch { recentSignIn.continueOnWeb() } },
                     onCancel = { scope.launch { sheet.hide() } },
                     // However it closed: after an answer this cancels nothing, not even a write whose own prompt is
@@ -120,6 +125,7 @@ fun ConfirmItsYouHost(
 /** What the sheet's buttons do; [onDismiss] follows any close, once the sheet is off screen. */
 internal class ConfirmItsYouActions(
     val onConfirm: () -> Unit = {},
+    val onUsePasskey: () -> Unit = {},
     val onContinueOnWeb: () -> Unit = {},
     val onCancel: () -> Unit = {},
     val onDismiss: () -> Unit = {},
@@ -127,8 +133,10 @@ internal class ConfirmItsYouActions(
 
 /**
  * The sheet as drawn: for a member with a password (13.6), the password with its error under it and
- * Cancel beside Confirm, and "Confirm on the web instead" when the web has another way; for one without
- * (13.7), why the web, then "Continue on the web" over Cancel.
+ * Cancel beside Confirm, "Use a passkey" when the app can use one, and "Confirm on the web instead" when
+ * the web has another way; for one without (13.7), "Use a passkey" over "Continue on the web" when the web
+ * has another way, else why the web, then "Continue on the web"; Cancel last. While one way is checked,
+ * its button shows it and the other ways wait.
  */
 @Composable
 internal fun ConfirmItsYouSheet(
@@ -156,18 +164,32 @@ internal fun ConfirmItsYouSheet(
                     Button(
                         text = stringResource(Res.string.common_confirm_sign_in_confirm),
                         onClick = actions.onConfirm,
-                        loading = prompt.confirming,
+                        enabled = prompt.confirming != ConfirmWay.Passkey,
+                        loading = prompt.confirming == ConfirmWay.Password,
                         modifier = Modifier.weight(1f),
                     )
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
-                    Button(
-                        text = stringResource(Res.string.common_confirm_sign_in_mobile_continue_on_web),
-                        onClick = actions.onContinueOnWeb,
-                        trailingIcon = Res.drawable.ic_external_link,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (prompt.passkey) {
+                        Button(
+                            text = stringResource(Res.string.common_confirm_sign_in_with_passkey),
+                            onClick = actions.onUsePasskey,
+                            leadingIcon = Res.drawable.ic_fingerprint_pattern,
+                            loading = prompt.confirming == ConfirmWay.Passkey,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (!prompt.passkey || prompt.otherWays) {
+                        Button(
+                            text = stringResource(Res.string.common_confirm_sign_in_mobile_continue_on_web),
+                            onClick = actions.onContinueOnWeb,
+                            variant = if (prompt.passkey) ButtonVariant.Secondary else ButtonVariant.Primary,
+                            enabled = prompt.confirming == null,
+                            trailingIcon = Res.drawable.ic_external_link,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     Button(
                         text = stringResource(Res.string.common_confirm_sign_in_cancel),
                         onClick = actions.onCancel,
@@ -181,7 +203,7 @@ internal fun ConfirmItsYouSheet(
         if (prompt.hasPassword) {
             PasswordBody(state, prompt, password, actions)
         } else {
-            NoPasswordBody()
+            NoPasswordBody(prompt)
         }
     }
 }
@@ -225,20 +247,24 @@ private fun PasswordBody(
                 modifier = Modifier.focusRequester(focus),
             )
         }
-        val formError =
-            when (prompt.error) {
-                ConfirmError.RateLimited -> Res.string.common_errors_rate_limited
-                ConfirmError.Busy -> Res.string.common_errors_busy
-                ConfirmError.Unreachable -> Res.string.common_server_unreachable
-                ConfirmError.Failed -> Res.string.common_errors_generic
-                else -> null
-            }
-        formError?.let { Alert(text = stringResource(it), variant = AlertVariant.Danger, modifier = Modifier.fillMaxWidth()) }
+        FormError(prompt.error)
+        if (prompt.passkey) {
+            Button(
+                text = stringResource(Res.string.common_confirm_sign_in_with_passkey),
+                onClick = actions.onUsePasskey,
+                variant = ButtonVariant.Secondary,
+                enabled = prompt.confirming != ConfirmWay.Password,
+                leadingIcon = Res.drawable.ic_fingerprint_pattern,
+                loading = prompt.confirming == ConfirmWay.Passkey,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (prompt.otherWays) {
             Button(
                 text = stringResource(Res.string.common_confirm_sign_in_mobile_confirm_on_web),
                 onClick = actions.onContinueOnWeb,
                 variant = ButtonVariant.Ghost,
+                enabled = prompt.confirming == null,
                 trailingIcon = Res.drawable.ic_external_link,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -246,19 +272,48 @@ private fun PasswordBody(
     }
 }
 
+/** Why the web, or with a passkey the app can use, why the passkey and what refused it. */
 @Composable
-private fun NoPasswordBody() {
-    Row(
+private fun NoPasswordBody(prompt: ConfirmPrompt) {
+    Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space5, vertical = NhaSpacing.space2),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
-        verticalAlignment = Alignment.Top,
+        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
     ) {
-        IconTile(icon = Res.drawable.ic_globe, accent = true)
-        Text(
-            text = stringResource(Res.string.common_confirm_sign_in_mobile_no_password_body),
-            style = NhaTheme.typography.body,
-            color = NhaTheme.colors.mutedForeground,
-            modifier = Modifier.weight(1f),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
+            verticalAlignment = Alignment.Top,
+        ) {
+            IconTile(icon = if (prompt.passkey) Res.drawable.ic_fingerprint_pattern else Res.drawable.ic_globe, accent = true)
+            Text(
+                text =
+                    stringResource(
+                        if (prompt.passkey) {
+                            Res.string.common_confirm_sign_in_passkey_body
+                        } else {
+                            Res.string.common_confirm_sign_in_mobile_no_password_body
+                        },
+                    ),
+                style = NhaTheme.typography.body,
+                color = NhaTheme.colors.mutedForeground,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        FormError(prompt.error)
     }
+}
+
+/** An error about the whole sheet rather than the password, such as a refused passkey or a busy server. */
+@Composable
+private fun FormError(error: ConfirmError?) {
+    val text =
+        when (error) {
+            ConfirmError.PasskeyFailed -> Res.string.common_passkeys_not_accepted
+            ConfirmError.RateLimited -> Res.string.common_errors_rate_limited
+            ConfirmError.Busy -> Res.string.common_errors_busy
+            ConfirmError.Unreachable -> Res.string.common_server_unreachable
+            ConfirmError.Failed -> Res.string.common_errors_generic
+            ConfirmError.WrongPassword, ConfirmError.PasswordRequired, null -> null
+        }
+    text?.let { Alert(text = stringResource(it), variant = AlertVariant.Danger, modifier = Modifier.fillMaxWidth()) }
 }

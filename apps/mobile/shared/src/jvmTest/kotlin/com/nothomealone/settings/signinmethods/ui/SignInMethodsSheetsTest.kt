@@ -15,12 +15,14 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.SystemBack
@@ -65,6 +67,10 @@ class SignInMethodsSheetsTest {
                                     },
                                     onAddAuthenticatorApp = { events += "add" },
                                     onRestartAuthenticatorApp = { events += "restart" },
+                                    onAddPasskeyNameChanged = { name ->
+                                        overlay = (overlay as SignInMethodsOverlay.AddPasskey).copy(name = name)
+                                    },
+                                    onCreatePasskey = { events += "create ${(overlay as SignInMethodsOverlay.AddPasskey).name}" },
                                     onRecoveryCodesSavedChanged = { saved ->
                                         overlay = (overlay as SignInMethodsOverlay.RecoveryCodes).copy(saved = saved)
                                     },
@@ -93,6 +99,7 @@ class SignInMethodsSheetsTest {
     private fun titleOf(shown: SignInMethodsOverlay) =
         when (shown) {
             is SignInMethodsOverlay.RecoveryCodes -> "Save your recovery codes"
+            is SignInMethodsOverlay.AddPasskey -> "Add a passkey"
             else -> "Add an authenticator app"
         }
 
@@ -139,6 +146,37 @@ class SignInMethodsSheetsTest {
             onNode(button("Start again")).performClick()
 
             assertEquals(listOf("restart"), events)
+        }
+
+    @Test
+    fun aNewPasskeyIsNamedThenCreated() =
+        runComposeUiTest {
+            show(SignInMethodsOverlay.AddPasskey(name = "Passkey"))
+
+            onNode(hasText("Your device asks for your fingerprint, face or screen lock."), useUnmergedTree = true).assertExists()
+            onNode(hasTestTag("add-passkey-name")).assertIsFocused().performTextReplacement("  ")
+            waitForIdle()
+            onNode(button("Create passkey")).assertIsNotEnabled()
+            onNode(hasTestTag("add-passkey-name")).performTextReplacement("Work phone")
+            waitForIdle()
+            onNode(button("Create passkey")).assertIsEnabled().performClick()
+
+            assertEquals(listOf("create Work phone"), events)
+        }
+
+    @Test
+    fun whileThePromptIsOpenTheSheetWaitsForTheDevice() =
+        runComposeUiTest {
+            show(SignInMethodsOverlay.AddPasskey(name = "Passkey", adding = true))
+
+            onNode(button("Waiting for your device…")).assertIsNotEnabled()
+            onNode(button("Create passkey")).assertDoesNotExist()
+            onNode(button("Cancel")).assertIsNotEnabled()
+            runOnUiThread { back.press() }
+            waitForIdle()
+
+            onNode(hasText("Add a passkey")).assertExists()
+            assertTrue("dismissed" !in events)
         }
 
     @Test

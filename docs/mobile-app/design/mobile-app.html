@@ -3726,9 +3726,9 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
   <table>
     <thead><tr><th>Write</th><th>Where</th><th>Why it stays on the web</th></tr></thead>
     <tbody>
-      <tr><td>Add a passkey</td><td>13.1, 13.4</td><td>A passkey is made by WebAuthn for the server's own domain. The app doesn't speak Credential Manager yet (a separate Idea), so the Custom Tab opens Account › Sign-in methods, where the member adds it. Back in the app, the list reloads.</td></tr>
+      <tr><td>Add a passkey, only where the app can't make it</td><td>13.1, 13.4</td><td>The app makes passkeys with Credential Manager when the server trusts it (<code>appPasskeys</code> in <code>/api/meta</code>, <a href="../decisions/0025-native-passkeys-on-android.md">0025</a>), and “Add passkey” then has no arrow. On a server that doesn't, the button carries the arrow and the Custom Tab opens Account › Sign-in methods, where the member adds it. When Credential Manager can't make it (no passkey provider, or a server reached only on a LAN or Tailscale whose asset links can't be verified), the same Custom Tab opens by itself. Back in the app, the list reloads.</td></tr>
       <tr><td>Link {{provider}}</td><td>13.4</td><td>The provider's sign-in runs in a browser and returns to the server's web origin. The Custom Tab opens Sign-in methods and the link is made there.</td></tr>
-      <tr><td>Confirm it's you with a passkey or a linked sign-in</td><td>13.7</td><td>The same reason. The browser's session is not the app's, so a confirmation there doesn't count for the app: “Continue on the web” opens the page where the change is made, and the member makes it there.</td></tr>
+      <tr><td>Confirm it's you with a linked sign-in, or with a passkey the app can't use</td><td>13.7</td><td>The provider's sign-in returns to the web, and the browser's session is not the app's, so a confirmation there doesn't count for the app: “Continue on the web” opens the page where the change is made, and the member makes it there. A passkey confirms in the app with “Use a passkey” (13.6, 13.7) where the server trusts the app; elsewhere, or when Credential Manager can't use it, the same page opens by itself.</td></tr>
       <tr><td>Set up a provider</td><td>13.4 (empty)</td><td>Settings › Sign-in, an admin page that stays on the web.</td></tr>
       <tr><td>More settings on the web</td><td>5.1</td><td>Files, Email, Sign-in providers and the Audit log stay on the web: they are set once, by an admin at a computer.</td></tr>
       <tr><td>Change the email, or use a linked account's email</td><td>4.1</td><td>Not part of these screens. “Confirm it's you” (13.6) could confirm it in the app, but the native email change isn't designed yet, so Account › Profile opens in a Custom Tab.</td></tr>
@@ -3741,7 +3741,7 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
   <div class="screen-b"><div class="pair"></div><aside class="note">
     <p class="tags"><span>Edge-to-edge</span><span>Pushed screen</span><span>Pull to refresh</span><span>Custom Tab</span></p>
     <p>Pushed from Settings › Sign-in methods. Anna's own ways of signing in, in the web's order: Password, Passkeys, Linked sign-ins, Authenticator apps and Recovery codes (13.4 and 13.10 show the rest of the page). Each card says in one line what it is, then its items and its actions. The Plan listed them in another order; the screen follows the web's, so the two read the same.</p>
-    <p>“Change password” opens 13.5, and the bin removes the password with the web's dialog. It doesn't show while the password is the only way to sign in: “Your password is your only way of signing in, so it can't be removed.” takes its place. Tapping a passkey opens 13.11. “Add passkey” carries the arrow out: it hands off to the web (see the list above). Every change asks for a recent sign-in first with 13.6, which shows only when the last one is more than 10 minutes old. Pull to refresh reloads the page, and so does coming back from a Custom Tab.</p>
+    <p>“Change password” opens 13.5, and the bin removes the password with the web's dialog. It doesn't show while the password is the only way to sign in: “Your password is your only way of signing in, so it can't be removed.” takes its place. Tapping a passkey opens 13.11. “Add passkey” opens 13.14 and makes the passkey in the app; only on a server that doesn't trust the app's passkeys does it carry the arrow out and hand off to the web (see the list above). Every change asks for a recent sign-in first with 13.6, which shows only when the last one is more than 10 minutes old. Pull to refresh reloads the page, and so does coming back from a Custom Tab.</p>
     <p><b>New strings:</b> “Added {{date}} · last used {{moment}}” (the web's “Added … · last used …”, shortened to the date). The rest are the web's.</p>
     <p class="docs">Implements the <a href="../../accounts-and-access/spec.md#sign-in">accounts spec › Sign-in</a>, <a href="../../accounts-and-access/decisions/0001-sign-in-methods.md">accounts 0001</a>, <a href="../../accounts-and-access/decisions/0003-second-factor-and-passkeys.md">accounts 0003</a>, <a href="../spec.md#navigation">spec › Navigation</a>.</p>
   </aside></div>
@@ -3763,7 +3763,7 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
           <div class="row"><div class="grow"><p class="t trunc">Pixel 8</p><p class="s trunc">Added 12 Dec 2026 · last used today</p></div><i data-i="pencil" class="s20 chev"></i></div>
           <div class="row"><div class="grow"><p class="t trunc">Laptop</p><p class="s trunc">Added 3 Nov 2026 · last used 14 Dec</p></div><i data-i="pencil" class="s20 chev"></i></div>
         </div>
-        <div class="sec-card-b" style="padding-top:4px"><div class="btns"><button class="btn secondary"><i data-i="plus" class="s20"></i>Add passkey<i data-i="external-link" class="s18 fg2"></i></button></div></div>
+        <div class="sec-card-b" style="padding-top:4px"><div class="btns"><button class="btn secondary"><i data-i="plus" class="s20"></i>Add passkey</button></div></div>
       </div>
       <div class="card">
         <div class="card-h"><i data-i="link" class="s20 fg2"></i><span class="t-card">Linked sign-ins</span></div>
@@ -3842,7 +3842,7 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
   <div class="screen-b"><div class="pair"></div><aside class="note">
     <p class="tags"><span>Edge-to-edge</span><span>Pushed screen</span><span>Custom Tab</span><span>Dialog</span></p>
     <p>The same page scrolled on. A passkey opens its sheet (13.11), with Rename and Remove. A linked sign-in shows its provider, the email it gave and when it was linked and last used; “Unlink” asks with the web's dialog, “Unlink {{name}}?”, “You can no longer sign in with it. You can link it again later.”, and the snackbar “Sign-in unlinked”. For an admin, the last passkey or authenticator app can't go: the web's “As an admin, you must keep at least one passkey or authenticator app. Add another before removing this one.” replaces Remove.</p>
-    <p>“Add passkey” and “Link GitHub” carry the arrow out: they open Account › Sign-in methods in a Custom Tab (see the list above), and the page reloads when the member comes back. With no provider set up, the card shows the web's empty state, “No sign-in providers yet”, with “Set up a provider” for an admin, which opens Settings › Sign-in on the web, and the member's text, with no button, for anyone else.</p>
+    <p>“Add passkey” opens 13.14, where the member names the passkey and Credential Manager makes it; it falls back to the web as the list above says. “Link GitHub” carries the arrow out: it opens Account › Sign-in methods in a Custom Tab, and the page reloads when the member comes back. With no provider set up, the card shows the web's empty state, “No sign-in providers yet”, with “Set up a provider” for an admin, which opens Settings › Sign-in on the web, and the member's text, with no button, for anyone else.</p>
     <p><b>New strings:</b> none; the web's <code>accounts.passkeys</code>, <code>accounts.ssoLinks</code> and <code>accounts.authenticator</code>.</p>
     <p class="docs">Implements <a href="../../accounts-and-access/decisions/0002-sso-providers.md">accounts 0002</a>, <a href="../../accounts-and-access/decisions/0003-second-factor-and-passkeys.md">accounts 0003</a>.</p>
   </aside></div>
@@ -3856,7 +3856,7 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
           <div class="row"><div class="grow"><p class="t trunc">Pixel 8</p><p class="s trunc">Added 12 Dec 2026 · last used today</p></div><i data-i="pencil" class="s20 chev"></i></div>
           <div class="row"><div class="grow"><p class="t trunc">Laptop</p><p class="s trunc">Added 3 Nov 2026 · last used 14 Dec</p></div><i data-i="pencil" class="s20 chev"></i></div>
         </div>
-        <div class="sec-card-b" style="padding-top:4px"><div class="btns"><button class="btn secondary"><i data-i="plus" class="s20"></i>Add passkey<i data-i="external-link" class="s18 fg2"></i></button></div></div>
+        <div class="sec-card-b" style="padding-top:4px"><div class="btns"><button class="btn secondary"><i data-i="plus" class="s20"></i>Add passkey</button></div></div>
       </div>
       <div class="card">
         <div class="card-h"><i data-i="link" class="s20 fg2"></i><span class="t-card">Linked sign-ins</span></div>
@@ -3932,7 +3932,8 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
     <p class="tags"><span>Shell</span><span>Bottom sheet</span><span>Custom Tab</span><span>System back</span></p>
     <p>The same sheet for a member who has no password and signs in with a passkey or a linked sign-in, as Tomek here, unlinking his Google account. The app can't confirm those itself, and a confirmation in the browser counts for the browser's session, not the app's. So “Continue on the web” opens the page he was on, Account › Sign-in methods here, in a Custom Tab, where the web confirms him its own way and he makes the change there. Back in the app, the screen reloads and shows the change.</p>
     <p>The sheet names what to do so he isn't surprised by the browser: “You have no password, so confirm it on the web and make the change there.” Cancel drops the write. A member with a password who also has a passkey or a linked sign-in sees 13.6, and under its field a ghost “Confirm on the web instead” that does the same as this button. The pages each write opens are listed in the hand-off list above.</p>
-    <p><b>New strings:</b> “You have no password, so confirm it on the web and make the change there.”, “Continue on the web”, “Confirm on the web instead”. The title is the web's “Confirm it's you”.</p>
+    <p><b>With a passkey.</b> Where the server trusts the app's passkeys, a member with a passkey gets “Use a passkey”: a secondary button under the password field on 13.6, and the primary on 13.7, with the web's “To do this, confirm it's you with one of your passkeys.” and “Continue on the web” under it only for a linked sign-in. Credential Manager's prompt opens over the sheet; closing it leaves the sheet as it was, a refused passkey shows the web's “That passkey wasn't accepted. Try again, or use another way.”, and when the app can't use the passkey (no provider, asset links not verified) the page opens in a Custom Tab by itself, as “Continue on the web” does.</p>
+    <p><b>New strings:</b> “You have no password, so confirm it on the web and make the change there.”, “Continue on the web”, “Confirm on the web instead”. The title is the web's “Confirm it's you”; “Use a passkey” and the passkey texts are the web's.</p>
     <p class="docs">Implements <a href="../../accounts-and-access/decisions/0008-session-lifetimes.md">accounts 0008</a>, the <a href="../../accounts-and-access/spec.md#sign-in">accounts spec › Sign-in</a> (Confirming), <a href="../spec.md#navigation">spec › Navigation</a>.</p>
   </aside></div>
   <template><div class="app">
@@ -3999,7 +4000,7 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
       </div>
       <div class="card">
         <div class="card-h"><i data-i="fingerprint-pattern" class="s20 fg2"></i><span class="t-card">Passkeys</span></div>
-        <div class="sec-card-b"><p class="t-sm fg2">Sign in with your device's fingerprint, face or screen lock instead of a password. When signing in asks for a second step, a passkey answers it too.</p><div class="btns"><button class="btn secondary"><i data-i="plus" class="s20"></i>Add passkey<i data-i="external-link" class="s18 fg2"></i></button></div></div>
+        <div class="sec-card-b"><p class="t-sm fg2">Sign in with your device's fingerprint, face or screen lock instead of a password. When signing in asks for a second step, a passkey answers it too.</p><div class="btns"><button class="btn secondary"><i data-i="plus" class="s20"></i>Add passkey</button></div></div>
       </div>
     </div></div>
   </div></template>
@@ -4113,6 +4114,30 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
     </div>
     <div class="sheet-f"><div class="btns"><button class="btn ghost">Cancel</button><button class="btn primary"><i data-i="rotate-cw" class="s20"></i>Start again</button></div></div>
   </div></template>
+</article>
+<article class="screen" id="s-sec-add-passkey">
+  <h3><span class="num">13.14</span> Add a passkey</h3>
+  <div class="screen-b"><div class="pair"></div><aside class="note">
+    <p class="tags"><span>Bottom sheet</span><span>Credential Manager</span><span>Keyboard</span><span>System back</span></p>
+    <p>“Add passkey” on 13.1 and 13.4, where the server trusts the app's passkeys (<a href="../decisions/0025-native-passkeys-on-android.md">0025</a>). The web's dialog as a sheet: “Add a passkey”, its description, and the name field, focused, with “Passkey” filled in. “Create passkey” asks for a recent sign-in first (13.6), then opens Credential Manager's prompt over the app, and says “Waiting for your device…” with its spinner until the prompt answers; meanwhile the sheet can't be closed. Made, the sheet closes with the snackbar “Passkey added.”, or goes on to an admin's first recovery codes (13.3). Closing the prompt leaves the sheet as it was. When Credential Manager can't make the passkey, the sheet closes and Account › Sign-in methods opens in a Custom Tab, as on a server that doesn't trust the app.</p>
+    <p><b>New strings:</b> none; the web's <code>accounts.passkeys</code>.</p>
+    <p class="docs">Implements <a href="../decisions/0025-native-passkeys-on-android.md">mobile-app 0025</a>, <a href="../../accounts-and-access/decisions/0003-second-factor-and-passkeys.md">accounts 0003</a>.</p>
+  </aside></div>
+  <template><div class="app">
+    <header class="tb"><div class="tb-row"><button class="ib fg1" aria-label="Back"><i data-i="arrow-left"></i></button><span class="tb-title">Sign-in methods</span></div></header>
+    <div class="content"><div class="pad"><p class="t-sm fg2">How you sign in, and the second step that proves it's you.</p></div></div>
+  </div>
+  <div class="scrim"></div>
+  <div class="sheet over-kbd">
+    <div class="grab"></div>
+    <div class="sheet-h"><span class="t-sect">Add a passkey</span><button class="ib" aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="sheet-b stack g12">
+      <p class="t-sm fg2">Your device asks for your fingerprint, face or screen lock.</p>
+      <div class="field"><span class="lbl">Name</span><div class="inp focus">Passkey<span class="caret"></span></div><p class="hint">So you can tell your passkeys apart, such as “Laptop”. Up to 60 characters.</p></div>
+    </div>
+    <div class="sheet-f"><div class="btns"><button class="btn ghost">Cancel</button><button class="btn primary">Create passkey</button></div></div>
+  </div>
+  <div class="sec-kbd"><div data-kbd></div></div></template>
 </article>
 </section>
 

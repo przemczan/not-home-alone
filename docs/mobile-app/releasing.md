@@ -161,6 +161,23 @@ a merge request to fdroiddata with
 the repository's GitHub owner. The steps are in
 [apps/mobile/fdroid/README.md](../../apps/mobile/fdroid/README.md).
 
+## Play Console App access
+
+Play's reviewers must be able to sign in. In Play Console › App content ›
+App access, choose **All or some functionality is restricted** and add
+instructions with:
+
+- the demo server's https address, typed on the app's first screen;
+- the reviewer's username and password;
+- that sign-in opens in the browser and needs no second factor, because the
+  server runs in demo mode.
+
+The demo server is a separate one that runs
+[demo mode](../guides/demo-mode.md); never put the family's real server in
+the form. It must run a release whose API version the submitted app speaks
+(the [version prompt](decisions/0018-version-prompt.md)). Keep the server and
+the reviewer's account up while a review is pending.
+
 ## Each release
 
 The app is released by the **Release** workflow

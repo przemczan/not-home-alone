@@ -4,6 +4,8 @@ import com.nothomealone.admin.AdminWebPaths
 import com.nothomealone.auth.Family
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
+import com.nothomealone.auth.passkeys.NativePasskeys
+import com.nothomealone.auth.passkeys.PasskeyPrompt
 import com.nothomealone.auth.signedInSessionJson
 import com.nothomealone.calendar.data.CalendarQueries
 import com.nothomealone.data.api.ApiProblem
@@ -127,7 +129,8 @@ class ApiAdminRepositoryTest {
         fixture.signIn()
         queryCache = QueryCache()
         val signedInApi = SignedInApi(fixture.client, fixture.auth.session)
-        recentSignIn = RecentSignIn(signedInApi, fixture.auth.session, browser)
+        recentSignIn =
+            RecentSignIn(signedInApi, fixture.auth.session, browser, NativePasskeys(PasskeyPrompt.Unavailable, MutableStateFlow(null)))
         val recording =
             object : RecentSignInRunner {
                 override suspend fun <T> run(

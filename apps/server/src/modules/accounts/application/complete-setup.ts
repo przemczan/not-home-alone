@@ -26,6 +26,7 @@ import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import type { SetupLinkRepository } from "../ports/setup-link-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
+import type { AdminEnrolments } from "./admin-enrolments.ts";
 import type { InspectSetupLink, UsableSetupLink } from "./inspect-setup-link.ts";
 import type { PasskeyCeremonies } from "./passkey-ceremonies.ts";
 import type { SecondFactorKeeper } from "./second-factor-keeper.ts";
@@ -58,6 +59,7 @@ export interface SetupDetails {
   /**
    * The second factor a first-admin or admin-reset link enrols: an authenticator app, as
    * `StartSetupSecondFactor` or `CheckSetupSecondFactor` answered it, with its code, or a passkey.
+   * Optional in demo mode, where no admin needs one.
    */
   readonly secondFactor?:
     | { readonly enrolmentToken: string; readonly code: string }
@@ -86,11 +88,15 @@ interface SetupPasskey {
   readonly userHandle: Buffer | null;
 }
 
-/** What the link adds besides the member's password: their passkey, or an admin's second factor. */
+/**
+ * What the link adds besides the member's password: their passkey, an admin's second factor, or
+ * in demo mode none for an admin, which still clears what they had.
+ */
 type SetupAddition =
   | { readonly kind: "member-passkey" }
   | { readonly kind: "admin-totp"; readonly totp: SetupTotp }
   | { readonly kind: "admin-passkey" }
+  | { readonly kind: "admin-none" }
   | null;
 
 interface FirstAdminDetails {
@@ -105,7 +111,8 @@ interface FirstAdminDetails {
  * sessions and any one-time password's change still due; a member may set a passkey instead,
  * which leaves them with no password. Either is then signed in. A first admin and a reset admin
  * enrol an authenticator app or a passkey as well, and get their 10 recovery codes
- * (docs/accounts-and-access/decisions/0005-first-admin.md), in the same transaction. The modules
+ * (docs/accounts-and-access/decisions/0005-first-admin.md), in the same transaction; in demo mode
+ * they may skip it (docs/accounts-and-access/decisions/0028-demo-mode.md). The modules
  * hear of a first admin who joins the family in it too
  * (docs/modules/decisions/0014-member-change-hooks.md).
  */
@@ -125,6 +132,7 @@ export class CompleteSetup {
   readonly #keeper: SecondFactorKeeper;
   readonly #passkeys: PasskeyCeremonies;
   readonly #profilesChanged: MemberProfilesChanged;
+  readonly #adminEnrolments: Pick<AdminEnrolments, "required">;
 
   constructor(dependencies: {
     readonly inspect: InspectSetupLink;
@@ -142,7 +150,9 @@ export class CompleteSetup {
     readonly keeper: SecondFactorKeeper;
     readonly passkeys: PasskeyCeremonies;
     readonly profilesChanged: MemberProfilesChanged;
+    readonly adminEnrolments: Pick<AdminEnrolments, "required">;
   }) {
+    this.#adminEnrolments = dependencies.adminEnrolments;
     this.#passkeys = dependencies.passkeys;
     this.#profilesChanged = dependencies.profilesChanged;
     this.#enrolments = dependencies.enrolments;
@@ -210,7 +220,7 @@ export class CompleteSetup {
   /**
    * What the link adds besides a password, checked before the link is used: a member's passkey
    * instead of their password, exactly one of them; an admin's second factor, required for a
-   * first-admin or admin-reset link, refused for a member's.
+   * first-admin or admin-reset link unless in demo mode, refused for a member's.
    */
   #setupAddition(usable: UsableSetupLink, details: SetupDetails): SetupAddition {
     const { secondFactor } = details;
@@ -229,6 +239,7 @@ export class CompleteSetup {
       );
     }
     if (secondFactor === undefined) {
+      if (!this.#adminEnrolments.required) return { kind: "admin-none" };
       throw new InvalidMemberDetails(
         "An admin enrols an authenticator app or a passkey at set-up.",
       );
@@ -308,6 +319,7 @@ export class CompleteSetup {
     }
     // `reset-admin` removed them already; a factor added since the reset goes too.
     this.#keeper.removeAll(owner);
+    if (addition.kind === "admin-none") return null;
     let added;
     if (addition.kind === "admin-totp") {
       added = this.#keeper.addTotp(owner, {

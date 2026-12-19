@@ -136,6 +136,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "accounts_settings_mobile_type_in_app" to listOf(TextArgument("type")),
         "accounts_settings_mobile_type_push" to listOf(TextArgument("type")),
         "accounts_setup_admin_reset_intro" to listOf(TextArgument("username")),
+        "accounts_setup_admin_reset_intro_demo" to listOf(TextArgument("username")),
         "accounts_setup_family_name_hint" to listOf(TextArgument("max")),
         "accounts_setup_family_name_too_long" to listOf(TextArgument("max")),
         "accounts_setup_member_intro" to listOf(TextArgument("username")),

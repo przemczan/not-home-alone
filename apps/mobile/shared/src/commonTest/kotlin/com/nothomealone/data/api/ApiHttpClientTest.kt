@@ -97,6 +97,25 @@ class ApiHttpClientTest {
         }
 
     @Test
+    fun aRefusedPasskeyToConfirmItsYouKeepsTheSession() =
+        runTest {
+            var unauthorizedCalls = 0
+            val client =
+                testApiClient(onUnauthorized = { unauthorizedCalls++ }) {
+                    respond(
+                        """{"type":"/problems/sign-in-failed","title":"Sign-in failed","status":401}""",
+                        HttpStatusCode.Unauthorized,
+                        problemJsonHeaders,
+                    )
+                }
+
+            val exception = assertFailsWith<ApiProblemException> { client.post("/api/v1/session/confirm/passkey") }
+
+            assertEquals("/problems/sign-in-failed", exception.problem.type)
+            assertEquals(0, unauthorizedCalls)
+        }
+
+    @Test
     fun aSessionEndedElsewhereSignsOutFromConfirmItsYouToo() =
         runTest {
             var unauthorizedCalls = 0

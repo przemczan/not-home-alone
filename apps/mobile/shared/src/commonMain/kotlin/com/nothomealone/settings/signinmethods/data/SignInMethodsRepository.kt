@@ -10,6 +10,9 @@ import com.nothomealone.api.models.GetOwnSignInMethods200ResponseMethodsInnerOne
 import com.nothomealone.api.models.ListEnabledSsoProviders200ResponseProvidersInner
 import com.nothomealone.api.models.RenameOwnPasskeyRequest
 import com.nothomealone.api.models.StartSetupSecondFactor200Response
+import com.nothomealone.auth.passkeys.NativePasskeyResult
+import com.nothomealone.auth.passkeys.NativePasskeys
+import com.nothomealone.auth.passkeys.PasskeysApi
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
@@ -38,6 +41,19 @@ interface SignInMethodsRepository {
         name: String,
     ): AddedAuthenticatorApp
 
+    /**
+     * Whether "Add passkey" makes the passkey in the app, with the phone's passkey prompt; false, it hands off
+     * to the web (docs/mobile-app/decisions/0025-native-passkeys-on-android.md).
+     */
+    val passkeysInApp: Flow<Boolean>
+
+    /**
+     * Makes a passkey named [name] with the phone's prompt and adds it: [NativePasskeyResult.Cancelled] when the
+     * member closed the prompt, [NativePasskeyResult.HandOff] when the app can't make one, and the server's
+     * problems thrown as the other writes'.
+     */
+    suspend fun addPasskey(name: String): NativePasskeyResult<AddedPasskey>
+
     /** Removes an authenticator app or a passkey, both second factors to the server. */
     suspend fun removeSecondFactor(secondFactorId: String)
 
@@ -60,6 +76,7 @@ interface SignInMethodsRepository {
 class ApiSignInMethodsRepository(
     private val queryCache: QueryCache,
     private val signedInApi: SignedInApi,
+    private val nativePasskeys: NativePasskeys,
 ) : SignInMethodsRepository {
     override val methods: Flow<LoadState<SignInMethods>> =
         queryCache.observe(SettingsQueries.SIGN_IN_METHODS) { load() }
@@ -101,6 +118,22 @@ class ApiSignInMethodsRepository(
         val added = signedInApi.api().addOwnTotp(AddOwnTotpRequest(enrolmentToken, code, name)).body()
         changed()
         return AddedAuthenticatorApp(added.secondFactor.toTotpItem(), added.recoveryCodes)
+    }
+
+    override val passkeysInApp: Flow<Boolean> = nativePasskeys.offered
+
+    override suspend fun addPasskey(name: String): NativePasskeyResult<AddedPasskey> {
+        val passkeys = signedInApi.api { origin, client -> PasskeysApi(origin, client) }
+        val result =
+            nativePasskeys.create(
+                start = { passkeys.ownPasskeyCreationOptions() },
+                finish = { registrationJson ->
+                    val added = passkeys.addOwnPasskey(registrationJson, name).body()
+                    AddedPasskey(added.secondFactor.toPasskeyItem(), added.recoveryCodes)
+                },
+            )
+        if (result is NativePasskeyResult.Done) changed()
+        return result
     }
 
     override suspend fun removeSecondFactor(secondFactorId: String) {
@@ -153,7 +186,7 @@ internal fun GetOwnSignInMethods200Response.toSignInMethods(): SignInMethods {
         passkeys =
             secondFactors
                 .filter { it.kind == GetOwnSignInMethods200ResponseMethodsInnerOneOf1Passkey.Kind.passkey }
-                .map { PasskeyItem(it.id, it.name, it.createdAt, it.lastUsedAt) },
+                .map { it.toPasskeyItem() },
         linkedSignIns =
             instances
                 .filterIsInstance<GetOwnSignInMethods200ResponseMethodsInnerOneOf2>()
@@ -169,6 +202,8 @@ internal fun GetOwnSignInMethods200Response.toSignInMethods(): SignInMethods {
 }
 
 private fun GetOwnSignInMethods200ResponseMethodsInnerOneOf1Passkey.toTotpItem() = TotpItem(id, name, createdAt, lastUsedAt)
+
+private fun GetOwnSignInMethods200ResponseMethodsInnerOneOf1Passkey.toPasskeyItem() = PasskeyItem(id, name, createdAt, lastUsedAt)
 
 internal fun GetOwnSignInMethods200ResponseMethodsInnerOneOf2Link.toSsoLinkItem() =
     SsoLinkItem(
