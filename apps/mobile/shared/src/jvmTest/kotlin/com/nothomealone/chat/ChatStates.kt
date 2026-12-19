@@ -18,6 +18,7 @@ import com.nothomealone.chat.data.ReadPosition
 import com.nothomealone.chat.data.ReplyQuote
 import com.nothomealone.chat.ui.ConversationsUiState
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.links.ResolvedLink
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.shell.ShellChrome
@@ -78,7 +79,8 @@ object ChatStates {
         at: String,
         fileCount: Int = 0,
         id: String = "last-$at",
-    ) = LastMessage(id = id, authorId = authorId, text = text, fileCount = fileCount, createdAt = Instant.parse(at))
+        link: ResolvedLink? = null,
+    ) = LastMessage(id = id, authorId = authorId, text = text, fileCount = fileCount, link = link, createdAt = Instant.parse(at))
 
     fun conversation(
         id: String,
@@ -199,6 +201,7 @@ object ChatStates {
         at: String,
         conversationId: String = GENERAL,
         files: List<MessageFile> = emptyList(),
+        link: ResolvedLink? = null,
         replyTo: ReplyQuote? = null,
         reactions: List<Reaction> = emptyList(),
         pinned: PinMark? = null,
@@ -211,6 +214,7 @@ object ChatStates {
         authorId = authorId,
         text = text,
         files = files,
+        link = link,
         createdAt = Instant.parse(at),
         editedAt = editedAt?.let(Instant::parse),
         deletedAt = deletedAt?.let(Instant::parse),
@@ -245,7 +249,16 @@ object ChatStates {
                 ANNA,
                 "Sure, after 16:00",
                 "2026-12-16T09:00:00Z",
-                replyTo = ReplyQuote("g1", TOMEK, "Who's picking up Ola today?", fileCount = 0, firstFileName = null, deleted = false),
+                replyTo =
+                    ReplyQuote(
+                        "g1",
+                        TOMEK,
+                        "Who's picking up Ola today?",
+                        fileCount = 0,
+                        firstFileName = null,
+                        link = null,
+                        deleted = false,
+                    ),
             ),
             message("g6", JAN, "${mentionToken(ANNA)} can Kuba come over after school?", "2026-12-16T09:15:00Z"),
         )

@@ -25,6 +25,7 @@ import com.nothomealone.chat.data.ConversationKind
 import com.nothomealone.chat.data.ConversationRow
 import com.nothomealone.chat.data.RowPreview
 import com.nothomealone.chat.data.UNREAD_SHOWN_MAX
+import com.nothomealone.links.moduleLinkLabel
 import com.nothomealone.members.Member
 import com.nothomealone.notifications.shortWeekday
 import com.nothomealone.resources.Res
@@ -164,12 +165,20 @@ internal fun conversationTitle(row: ConversationRow): String =
 @Composable
 private fun unknownMemberTitle(): String = stringResource(Res.string.chat_unknown_member).replaceFirstChar { it.titlecase() }
 
-/** "Jan: text", "You: text", the file count for files alone, or "No messages yet." before the first. */
+/**
+ * "Jan: text", "You: text", the link's label for a link without text, the file count for files alone, or "No
+ * messages yet." before the first.
+ */
 @Composable
 private fun previewText(preview: RowPreview?): String {
     if (preview == null) return stringResource(Res.string.chat_messages_empty)
+    val link = preview.link
     val body =
-        preview.text.ifEmpty { pluralStringResource(Res.plurals.chat_files_count, preview.fileCount, preview.fileCount) }
+        when {
+            preview.text.isNotEmpty() -> preview.text
+            link != null -> moduleLinkLabel(link)
+            else -> pluralStringResource(Res.plurals.chat_files_count, preview.fileCount, preview.fileCount)
+        }
     return if (preview.authorName == null) {
         stringResource(Res.string.chat_list_preview_own, body)
     } else {

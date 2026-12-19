@@ -1,5 +1,6 @@
 package com.nothomealone.chat.data
 
+import com.nothomealone.links.ResolvedLink
 import kotlin.time.Instant
 
 // Chat as the screens see it (docs/chat/spec.md), mapped from the generated API's models in ChatMapping.kt.
@@ -32,9 +33,11 @@ data class ConversationCan(
 data class LastMessage(
     val id: String,
     val authorId: String,
-    /** The stored text, mentions as `<@memberId>` tokens; empty for files alone. */
+    /** The stored text, mentions as `<@memberId>` tokens; empty for files or a link alone. */
     val text: String,
     val fileCount: Int,
+    /** The item it links to, as the member sees it now; null for none. */
+    val link: ResolvedLink?,
     val createdAt: Instant,
 )
 
@@ -81,6 +84,8 @@ data class ReplyQuote(
     val text: String?,
     val fileCount: Int,
     val firstFileName: String?,
+    /** The item the quoted message links to, as the member sees it now; null for none or once deleted. */
+    val link: ResolvedLink?,
     val deleted: Boolean,
 )
 
@@ -119,9 +124,14 @@ data class Message(
     val id: String,
     val conversationId: String,
     val authorId: String,
-    /** The stored text, mentions as `<@memberId>` tokens ([com.nothomealone.ui.mentions.parseMessageText]). */
+    /**
+     * The stored text, mentions as `<@memberId>` tokens ([com.nothomealone.ui.mentions.parseMessageText]); empty
+     * for files or a link alone.
+     */
     val text: String,
     val files: List<MessageFile>,
+    /** The item it links to, as the member sees it now; null for none or once deleted. */
+    val link: ResolvedLink?,
     val createdAt: Instant,
     val editedAt: Instant?,
     /** Set once deleted: the bubble shows "Message deleted" in its place. */

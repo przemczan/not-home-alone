@@ -97,7 +97,7 @@ class ConversationScreenTest {
                         now = ChatStates.NOW,
                         timeZone = TimeZone.UTC,
                         snackbar = rememberSnackbarHostState(),
-                        actions = conversationActionsOf(model, onBack = { copied += "back" }) { copied += it },
+                        actions = conversationActionsOf(model, onBack = { copied += "back" }, onOpenLink = {}) { copied += it },
                     )
                 }
             }

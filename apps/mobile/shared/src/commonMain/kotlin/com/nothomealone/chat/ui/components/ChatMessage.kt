@@ -58,6 +58,8 @@ import com.nothomealone.chat.data.GroupPosition
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.Reaction
 import com.nothomealone.chat.data.ReplyQuote
+import com.nothomealone.links.ModuleLink
+import com.nothomealone.links.moduleLinkLabel
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_files_count
@@ -106,8 +108,9 @@ import kotlin.math.roundToInt
  * at its edge. The following messages of a group leave the gutter empty; a tap shows their time there.
  *
  * In order: the quote of the message it replies to (a tap calls [onOpenQuote] with its id, to jump to
- * it), the [attachments] the files Task draws, the text with each mention by name ([nameOf]; the
- * viewer's own filled) and "edited". A deleted message shows "Message deleted" alone. Under it, its
+ * it), the item it links to as a card (a tap on one the member may open calls [onOpenLink] with its path),
+ * the [attachments] the files Task draws, the text with each mention by name ([nameOf]; the viewer's own
+ * filled) and "edited". A deleted message shows "Message deleted" alone. Under it, its
  * reactions as chips with their counts, the viewer's own selected; a tap calls [onToggleReaction], while
  * the message may be reacted to. Then, at the end of the line, the avatars of [seenBy], the members
  * whose newest read message this is.
@@ -128,6 +131,7 @@ fun ChatMessage(
     onLongPress: () -> Unit,
     onToggleReaction: (emoji: String) -> Unit,
     onOpenQuote: (messageId: String) -> Unit,
+    onOpenLink: (path: String) -> Unit,
     modifier: Modifier = Modifier,
     onReply: (() -> Unit)? = null,
     seenBy: List<Member> = emptyList(),
@@ -158,6 +162,7 @@ fun ChatMessage(
                 onReply = if (canReply) onReply else null,
                 onToggleReaction = onToggleReaction,
                 onOpenQuote = onOpenQuote,
+                onOpenLink = onOpenLink,
                 attachments = attachments,
             )
         }
@@ -165,7 +170,7 @@ fun ChatMessage(
     }
 }
 
-/** The widest a message's files grow, as the web's 400 px cards and images. */
+/** The widest a message's link and files grow, as the web's 400 px cards and images. */
 private val AttachmentsMaxWidth = 400.dp
 
 /** The widest a reply's quote grows, as the web's. */
@@ -192,6 +197,7 @@ private fun MessageRow(
     onReply: (() -> Unit)?,
     onToggleReaction: (emoji: String) -> Unit,
     onOpenQuote: (messageId: String) -> Unit,
+    onOpenLink: (path: String) -> Unit,
     attachments: (@Composable () -> Unit)?,
 ) {
     val colors = NhaTheme.colors
@@ -264,6 +270,18 @@ private fun MessageRow(
             } else {
                 message.replyTo?.let { quote ->
                     Quote(quote = quote, nameOf = nameOf, onOpen = { onOpenQuote(quote.messageId) }, onLongPress = onLongPress)
+                }
+                message.link?.let { link ->
+                    ModuleLink(
+                        link = link,
+                        onOpen = onOpenLink,
+                        onLongClick = onLongPress,
+                        // Spaced as the files' column, so a link over files sits as one more of them.
+                        modifier =
+                            Modifier
+                                .padding(top = NhaSpacing.space0Point5, bottom = NhaSpacing.space1)
+                                .widthIn(max = AttachmentsMaxWidth),
+                    )
                 }
                 if (attachments != null) {
                     Box(modifier = Modifier.widthIn(max = AttachmentsMaxWidth)) { attachments() }
@@ -462,9 +480,11 @@ private fun quotePreview(
     nameOf: (memberId: String) -> String,
 ): String {
     val text = quote.text
+    val link = quote.link
     return when {
         quote.deleted || text == null -> stringResource(Res.string.chat_messages_deleted)
         text.isNotEmpty() -> plainMessageText(text, nameOf)
+        link != null -> moduleLinkLabel(link)
         quote.fileCount == 1 && quote.firstFileName != null -> quote.firstFileName
         else -> pluralStringResource(Res.plurals.chat_files_count, quote.fileCount, quote.fileCount)
     }

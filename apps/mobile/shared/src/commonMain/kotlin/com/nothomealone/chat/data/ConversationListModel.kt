@@ -1,5 +1,6 @@
 package com.nothomealone.chat.data
 
+import com.nothomealone.links.ResolvedLink
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.ui.mentions.plainMessageText
@@ -20,9 +21,11 @@ fun orderConversations(conversations: List<Conversation>): List<Conversation> {
 data class RowPreview(
     /** The author's name; null when the viewer wrote it, which shows as "You". */
     val authorName: String?,
-    /** The text with each mention as `@Name`; empty for files alone. */
+    /** The text with each mention as `@Name`; empty for files or a link alone. */
     val text: String,
     val fileCount: Int,
+    /** The item the message links to, whose label shows when it has no text; null for none. */
+    val link: ResolvedLink?,
 )
 
 /** One row of the conversation list: the conversation, a direct message's other member, and its latest message. */
@@ -57,6 +60,7 @@ fun conversationRowsOf(
                         // One line: a message's new lines would break the row's single line of preview.
                         text = plainMessageText(last.text, nameOf).replace('\n', ' ').trim(),
                         fileCount = last.fileCount,
+                        link = last.link,
                     )
                 },
         )

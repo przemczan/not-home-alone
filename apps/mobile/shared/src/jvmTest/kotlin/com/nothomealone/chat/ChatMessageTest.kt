@@ -1,5 +1,6 @@
 package com.nothomealone.chat
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -26,6 +27,7 @@ import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.Reaction
 import com.nothomealone.chat.data.ReplyQuote
 import com.nothomealone.chat.ui.components.ChatMessage
+import com.nothomealone.links.LocalLinkedModules
 import com.nothomealone.ui.theme.NhaColors
 import com.nothomealone.ui.theme.NhaTheme
 import kotlin.test.Test
@@ -47,18 +49,21 @@ class ChatMessageTest {
         setContent {
             NhaTheme {
                 colors = NhaTheme.colors
-                ChatMessage(
-                    message = shown,
-                    author = ChatComponentFixture.members.first { it.id == shown.authorId },
-                    viewerId = ANNA,
-                    position = position,
-                    time = "09:15",
-                    nameOf = ChatComponentFixture::nameOf,
-                    onLongPress = { events += "long press" },
-                    onToggleReaction = { events += "toggle $it" },
-                    onOpenQuote = { events += "open $it" },
-                    modifier = Modifier.testTag(ROW),
-                )
+                CompositionLocalProvider(LocalLinkedModules provides MessageLinksFixture.linkedModules) {
+                    ChatMessage(
+                        message = shown,
+                        author = ChatComponentFixture.members.first { it.id == shown.authorId },
+                        viewerId = ANNA,
+                        position = position,
+                        time = "09:15",
+                        nameOf = ChatComponentFixture::nameOf,
+                        onLongPress = { events += "long press" },
+                        onToggleReaction = { events += "toggle $it" },
+                        onOpenQuote = { events += "open $it" },
+                        onOpenLink = { events += "open link $it" },
+                        modifier = Modifier.testTag(ROW),
+                    )
+                }
             }
         }
         waitForIdle()
@@ -79,7 +84,7 @@ class ChatMessageTest {
     @Test
     fun aMentionOfTheViewerIsFilledAndTheQuoteJumpsToTheOriginal() =
         runComposeUiTest {
-            val quoted = ReplyQuote("m0", TOMEK, "Swimming is at 16:30", 0, null, deleted = false)
+            val quoted = ReplyQuote("m0", TOMEK, "Swimming is at 16:30", 0, null, link = null, deleted = false)
             show(
                 message("<@$ANNA> can Kuba come over? Ask <@$TOMEK>", authorId = JAN)
                     .copy(replyTo = quoted, reactions = listOf(Reaction("👍", listOf(ANNA, TOMEK)))),
@@ -112,6 +117,52 @@ class ChatMessageTest {
             ).performClick()
 
             assertEquals(listOf("open m0", "toggle 👍"), events)
+        }
+
+    @Test
+    fun anAvailableLinkIsACardWithItsModuleThatOpensTheItem() =
+        runComposeUiTest {
+            show(message("Here's what to pack", authorId = JAN, link = MessageLinksFixture.note))
+
+            onNode(hasText("Notes"), useUnmergedTree = true).assertExists()
+            onNode(hasText("Pool bag checklist"), useUnmergedTree = true).performClick()
+
+            assertEquals(listOf("open link /notes/n1"), events)
+        }
+
+    @Test
+    fun anItemWithNoTitleShowsAsUntitled() =
+        runComposeUiTest {
+            show(message("", authorId = JAN, link = MessageLinksFixture.note.copy(title = " ")))
+
+            onNode(hasText("Untitled"), useUnmergedTree = true).assertExists()
+        }
+
+    @Test
+    fun aLinkIntoASwitchedOffModuleSaysSoAndOpensNothing() =
+        runComposeUiTest {
+            show(message("", authorId = JAN, link = MessageLinksFixture.switchedOff))
+            onNode(hasText("Shopping is switched off"), useUnmergedTree = true).performClick()
+
+            assertEquals(emptyList(), events)
+        }
+
+    @Test
+    fun aLinkTheViewerCantOpenSaysNotAvailableAndOpensNothing() =
+        runComposeUiTest {
+            show(message("", authorId = JAN, link = MessageLinksFixture.notAvailable))
+            onNode(hasText("Not available"), useUnmergedTree = true).performClick()
+
+            assertEquals(emptyList(), events)
+        }
+
+    @Test
+    fun theQuoteOfALinkAloneShowsItsLabel() =
+        runComposeUiTest {
+            val quoted = ReplyQuote("m0", TOMEK, "", 0, null, link = MessageLinksFixture.switchedOff, deleted = false)
+            show(message("I'll ask", authorId = JAN).copy(replyTo = quoted))
+
+            onNode(hasText("Shopping is switched off"), useUnmergedTree = true).assertExists()
         }
 
     @Test

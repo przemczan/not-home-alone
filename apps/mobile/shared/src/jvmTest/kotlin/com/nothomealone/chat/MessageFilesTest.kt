@@ -197,7 +197,7 @@ class MessageFilesTest {
                         now = ChatStates.NOW,
                         timeZone = TimeZone.UTC,
                         snackbar = snackbar,
-                        actions = conversationActionsOf(model, onBack = {}, onCopy = {}),
+                        actions = conversationActionsOf(model, onBack = {}, onOpenLink = {}, onCopy = {}),
                     )
                 }
             }

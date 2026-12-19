@@ -29,6 +29,8 @@ import com.nothomealone.auth.SessionState
 import com.nothomealone.chat.SendToRoute
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.links.LocalLinkedModules
+import com.nothomealone.links.linkedModulesOf
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModulesOnBackStack
@@ -144,7 +146,8 @@ internal fun SignedInShell(
             onOpenAccount = { scope.launch { accountSheet.show() } },
             banners = { ShellBanners(enabled) },
         )
-    CompositionLocalProvider(LocalShellChrome provides chrome) {
+    val linkedModules = remember(enabledModules) { linkedModulesOf(enabledModules.registered) }
+    CompositionLocalProvider(LocalShellChrome provides chrome, LocalLinkedModules provides linkedModules) {
         Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
             // The bottom bar shows only under a tab's root, so moving to or from one cuts rather than fades.
             val barChangesBetween =

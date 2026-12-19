@@ -2,6 +2,7 @@ package com.nothomealone.chat
 
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageCan
+import com.nothomealone.links.ResolvedLink
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import kotlin.time.Instant
@@ -31,12 +32,14 @@ object ChatComponentFixture {
         text: String,
         authorId: String = TOMEK,
         id: String = "m1",
+        link: ResolvedLink? = null,
     ) = Message(
         id = id,
         conversationId = "c1",
         authorId = authorId,
         text = text,
         files = emptyList(),
+        link = link,
         createdAt = Instant.parse("2026-12-16T08:03:00Z"),
         editedAt = null,
         deletedAt = null,

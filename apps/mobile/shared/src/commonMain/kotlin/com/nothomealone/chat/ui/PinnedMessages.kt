@@ -24,6 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.Pin
+import com.nothomealone.links.ModuleLink
+import com.nothomealone.links.moduleLinkLabel
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_files_count
 import com.nothomealone.resources.chat_list_preview
@@ -99,7 +101,8 @@ internal fun PinnedStrip(
 
 /**
  * The pinned messages in a sheet, the latest first, each by its author: a tap closes it and brings the
- * message into view ([onShow]); Unpin, where the member may, takes it off.
+ * message into view ([onShow]); Unpin, where the member may, takes it off. A pin's link shows in full under
+ * it, outside its button: a tap on one the member may open closes the sheet and opens it ([onOpenLink]).
  */
 @Composable
 internal fun PinnedMessagesSheet(
@@ -108,6 +111,7 @@ internal fun PinnedMessagesSheet(
     nameOf: (String) -> String,
     onShow: (messageId: String) -> Unit,
     onUnpin: (Message) -> Unit,
+    onOpenLink: (path: String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     BottomSheet(state = state, onDismiss = {}, title = stringResource(Res.string.chat_pins_title)) {
@@ -122,6 +126,16 @@ internal fun PinnedMessagesSheet(
                     },
                     onUnpin = if (pin.message.can.pin) ({ onUnpin(pin.message) }) else null,
                 )
+                pin.message.link?.takeUnless { pin.message.deleted }?.let { link ->
+                    ModuleLink(
+                        link = link,
+                        onOpen = { path ->
+                            scope.launch { state.hide() }
+                            onOpenLink(path)
+                        },
+                        modifier = Modifier.padding(start = NhaSpacing.space5, end = NhaSpacing.space5, bottom = NhaSpacing.space2),
+                    )
+                }
             }
         }
     }
@@ -171,14 +185,20 @@ private fun PinRow(
     }
 }
 
-/** A pinned message's text on one line, its file count for files alone, or "Message deleted". */
+/**
+ * A pinned message's text on one line, its link's label for a link without text, its file count for files
+ * alone, or "Message deleted".
+ */
 @Composable
 private fun pinPreview(
     message: Message,
     nameOf: (String) -> String,
-): String =
-    when {
+): String {
+    val link = message.link
+    return when {
         message.deleted -> stringResource(Res.string.chat_messages_deleted)
-        message.text.isEmpty() -> pluralStringResource(Res.plurals.chat_files_count, message.files.size, message.files.size)
-        else -> plainMessageText(message.text, nameOf).replace('\n', ' ')
+        message.text.isNotEmpty() -> plainMessageText(message.text, nameOf).replace('\n', ' ')
+        link != null -> moduleLinkLabel(link)
+        else -> pluralStringResource(Res.plurals.chat_files_count, message.files.size, message.files.size)
     }
+}

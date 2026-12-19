@@ -251,6 +251,7 @@ private fun LiftedMessage(
         onLongPress = {},
         onToggleReaction = {},
         onOpenQuote = {},
+        onOpenLink = {},
         // Its files as the row shows them, so the lifted copy is the same size; it takes no taps of its own.
         attachments =
             if (message.files.isEmpty()) {

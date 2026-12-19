@@ -18,6 +18,7 @@ import com.composeunstyled.Text
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.upload.Upload
+import com.nothomealone.links.moduleLinkLabel
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_composer_attach
@@ -207,14 +208,28 @@ private fun ComposerStrip(
     }
 }
 
-/** A message as one line of a strip: its text with mentions by name, or its files when it has no text. */
+/**
+ * A message as one line of a strip: its text with mentions by name, otherwise its link's label, otherwise its
+ * files.
+ */
 @Composable
 private fun quotedText(
     message: Message,
     nameOf: (memberId: String) -> String,
-): String =
-    if (message.text.isEmpty() && message.files.isNotEmpty()) {
-        message.files.singleOrNull()?.name ?: pluralStringResource(Res.plurals.chat_files_count, message.files.size, message.files.size)
-    } else {
-        plainMessageText(message.text, nameOf)
+): String {
+    val link = message.link
+    return when {
+        message.text.isNotEmpty() || (link == null && message.files.isEmpty()) -> {
+            plainMessageText(message.text, nameOf)
+        }
+
+        link != null -> {
+            moduleLinkLabel(link)
+        }
+
+        else -> {
+            message.files.singleOrNull()?.name
+                ?: pluralStringResource(Res.plurals.chat_files_count, message.files.size, message.files.size)
+        }
     }
+}

@@ -86,7 +86,7 @@ fun ConversationScreen(
         now = viewModel.now(),
         snackbar = snackbar,
         actions =
-            conversationActionsOf(viewModel, onBack = navigator::back) { text ->
+            conversationActionsOf(viewModel, onBack = navigator::back, onOpenLink = navigator::openLink) { text ->
                 scope.launch {
                     clipboard.setClipEntry(plainTextClipEntry(text))
                     // Android 13 and later confirm a copy themselves.
@@ -96,13 +96,18 @@ fun ConversationScreen(
     )
 }
 
-/** The screen's actions on [viewModel]; [onCopy] puts a message's text on the clipboard. */
+/**
+ * The screen's actions on [viewModel]; [onOpenLink] opens a message's linked item over the conversation, and
+ * [onCopy] puts a message's text on the clipboard.
+ */
 internal fun conversationActionsOf(
     viewModel: ConversationViewModel,
     onBack: () -> Unit,
+    onOpenLink: (path: String) -> Unit,
     onCopy: (String) -> Unit,
 ) = ConversationScreenActions(
     onBack = onBack,
+    onOpenLink = onOpenLink,
     onRefresh = viewModel::refresh,
     onLoadOlder = viewModel::loadOlder,
     onValueChange = viewModel::onValueChange,
@@ -126,6 +131,8 @@ internal fun conversationActionsOf(
 /** What the conversation screen's controls do: [ConversationScreen] wires them; tests pass only those they follow. */
 internal class ConversationScreenActions(
     val onBack: () -> Unit = {},
+    /** A tap on a link the member may open, with its path: the item's screen is pushed over the conversation. */
+    val onOpenLink: (path: String) -> Unit = {},
     /** "Try again" on the conversation or its messages. */
     val onRefresh: suspend () -> Unit = {},
     val onLoadOlder: () -> Unit = {},
@@ -301,6 +308,7 @@ private fun ConversationBody(
                         onLoadOlder = actions.onLoadOlder,
                         onOpenImage = onOpenImage,
                         onDownload = actions.onDownload,
+                        onOpenLink = actions.onOpenLink,
                     ),
                 onRetry = actions.onRefresh,
             )
@@ -308,7 +316,14 @@ private fun ConversationBody(
         TypingLine(names = uiState.typing.map(nameOf))
         ComposerArea(conversation, uiState, draft, people, actions)
     }
-    PinnedMessagesSheet(state = pinsSheet, pins = uiState.pins, nameOf = nameOf, onShow = jump::jumpTo, onUnpin = actions.onTogglePin)
+    PinnedMessagesSheet(
+        state = pinsSheet,
+        pins = uiState.pins,
+        nameOf = nameOf,
+        onShow = jump::jumpTo,
+        onUnpin = actions.onTogglePin,
+        onOpenLink = actions.onOpenLink,
+    )
     MessageActionsLayer(
         state = messageActions,
         people = people,

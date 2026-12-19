@@ -70,6 +70,8 @@ internal class MessageRowActions(
     val onOpenImage: (Message, index: Int) -> Unit = { _, _ -> },
     /** A tap on a video or another file: its original is saved. */
     val onDownload: (MessageFile) -> Unit = {},
+    /** A tap on a link the member may open, with its path. */
+    val onOpenLink: (path: String) -> Unit = {},
 )
 
 /** Where the list is: the loaded rows, whether older ones are left, and what is being loaded or lifted. */
@@ -138,6 +140,7 @@ internal fun MessageList(
                         onLongPress = onLongPress,
                         onToggleReaction = { actions.onToggleReaction(message, it) },
                         onOpenQuote = jump::jumpTo,
+                        onOpenLink = actions.onOpenLink,
                         onReply = actions.onReply?.let { reply -> { reply(message) } },
                         seenBy = item.seenBy.mapNotNull(people.byId::get),
                         highlighted = jump.highlighted == message.id,

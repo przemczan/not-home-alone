@@ -62,8 +62,8 @@ class ConversationListModelTest {
         val byId = rows.associateBy { it.conversation.id }
 
         assertEquals(ChatStates.listOrder, rows.map { it.conversation.id })
-        assertEquals(RowPreview("Jan", "@Anna can Kuba come over after school?", 0), byId.getValue(ChatStates.GENERAL).preview)
-        assertEquals(RowPreview(null, "Yes, the red one. See you at 19:00", 0), byId.getValue(ChatStates.DM_TOMEK).preview)
+        assertEquals(RowPreview("Jan", "@Anna can Kuba come over after school?", 0, null), byId.getValue(ChatStates.GENERAL).preview)
+        assertEquals(RowPreview(null, "Yes, the red one. See you at 19:00", 0, null), byId.getValue(ChatStates.DM_TOMEK).preview)
         assertEquals("Tomek", byId.getValue(ChatStates.DM_TOMEK).partner?.displayName)
         assertNull(byId.getValue(ChatStates.PARENTS).partner)
     }
@@ -84,8 +84,8 @@ class ConversationListModelTest {
 
         val rows = conversationRowsOf(conversations, ChatStates.members, ANNA, "someone").associateBy { it.conversation.id }
 
-        assertEquals(RowPreview("Ola", "", 2), rows.getValue("files").preview)
-        assertEquals(RowPreview("someone", "Hi @Jan there", 0), rows.getValue("gone").preview)
+        assertEquals(RowPreview("Ola", "", 2, null), rows.getValue("files").preview)
+        assertEquals(RowPreview("someone", "Hi @Jan there", 0, null), rows.getValue("gone").preview)
         assertNull(rows.getValue("gone").partner)
         assertNull(rows.getValue("new").preview)
     }

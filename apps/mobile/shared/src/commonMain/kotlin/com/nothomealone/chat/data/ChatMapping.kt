@@ -7,6 +7,10 @@ import com.nothomealone.api.models.GetChatConversation200ResponseLastMessage
 import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInner
 import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerCan
 import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessage
+import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLink
+import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf
+import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf1
+import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf2
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInner
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerCan
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerFilesInner
@@ -19,6 +23,7 @@ import com.nothomealone.api.models.OpenChatDirectMessage200Response
 import com.nothomealone.api.models.PostChatMessage201Response
 import com.nothomealone.api.models.PostChatMessage201ResponseFilesInner
 import com.nothomealone.api.models.RenameChatConversation200Response
+import com.nothomealone.links.ResolvedLink
 import kotlin.time.Instant
 
 // The generator gives every route its own copy of a conversation and a message; each maps here to one
@@ -157,10 +162,24 @@ private fun conversationKindOf(value: String): ConversationKind =
     }
 
 private fun ListChatConversations200ResponseConversationsInnerLastMessage.toLastMessage(): LastMessage =
-    LastMessage(id = id, authorId = authorId, text = text, fileCount = fileCount.toInt(), createdAt = createdAt)
+    LastMessage(
+        id = id,
+        authorId = authorId,
+        text = text,
+        fileCount = fileCount.toInt(),
+        link = link?.toResolvedLink(),
+        createdAt = createdAt,
+    )
 
 private fun GetChatConversation200ResponseLastMessage.toLastMessage(): LastMessage =
-    LastMessage(id = requireId(id), authorId = authorId, text = text, fileCount = fileCount.toInt(), createdAt = createdAt)
+    LastMessage(
+        id = requireId(id),
+        authorId = authorId,
+        text = text,
+        fileCount = fileCount.toInt(),
+        link = link?.toResolvedLink(),
+        createdAt = createdAt,
+    )
 
 internal fun ListChatMessages200ResponseMessagesInner.toMessage(origin: String): Message =
     Message(
@@ -169,6 +188,7 @@ internal fun ListChatMessages200ResponseMessagesInner.toMessage(origin: String):
         authorId = authorId,
         text = text,
         files = files.map { it.toMessageFile(origin) },
+        link = link?.toResolvedLink(),
         createdAt = createdAt,
         editedAt = editedAt,
         deletedAt = deletedAt,
@@ -186,6 +206,7 @@ internal fun PostChatMessage201Response.toMessage(origin: String): Message =
         authorId = authorId,
         text = text,
         files = files.map { it.toMessageFile(origin) },
+        link = link?.toResolvedLink(),
         createdAt = createdAt,
         editedAt = editedAt,
         deletedAt = deletedAt,
@@ -203,6 +224,7 @@ internal fun EditChatMessage200Response.toMessage(origin: String): Message =
         authorId = authorId,
         text = text,
         files = files.map { it.toMessageFile(origin) },
+        link = link?.toResolvedLink(),
         createdAt = createdAt,
         editedAt = editedAt,
         deletedAt = deletedAt,
@@ -224,6 +246,7 @@ private fun ListChatPins200ResponsePinsInnerMessage.toMessage(origin: String): M
         authorId = authorId,
         text = text,
         files = files.map { it.toMessageFile(origin) },
+        link = link?.toResolvedLink(),
         createdAt = createdAt,
         editedAt = editedAt,
         deletedAt = deletedAt,
@@ -237,7 +260,7 @@ private fun ListChatPins200ResponsePinsInnerMessage.toMessage(origin: String): M
 internal fun ListChatReadPositions200ResponseReadPositionsInner.toReadPosition(): ReadPosition = ReadPosition(memberId, messageId, readAt)
 
 private fun ListChatMessages200ResponseMessagesInnerReplyTo.toReplyQuote(): ReplyQuote =
-    ReplyQuote(messageId, authorId, text, fileCount.toInt(), firstFileName, deleted)
+    ReplyQuote(messageId, authorId, text, fileCount.toInt(), firstFileName, link?.toResolvedLink(), deleted)
 
 private fun ListChatMessages200ResponseMessagesInnerPinned.toPinMark(): PinMark = PinMark(by, at)
 
@@ -271,6 +294,28 @@ private fun PostChatMessage201ResponseFilesInner.toMessageFile(origin: String): 
         width?.toInt(),
         height?.toInt(),
     )
+
+// Every route's link is the same generated one-of. The spec makes its module required; the generator reads it
+// as nullable, and one missing shows as an unknown module.
+private fun ListChatConversations200ResponseConversationsInnerLastMessageLink.toResolvedLink(): ResolvedLink =
+    when (val link = actualInstance) {
+        is ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf -> {
+            ResolvedLink.available(link.module.orEmpty(), link.itemId, link.title, link.path)
+        }
+
+        is ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf1 -> {
+            ResolvedLink.SwitchedOff(link.module.orEmpty())
+        }
+
+        is ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf2 -> {
+            ResolvedLink.NotAvailable(link.module.orEmpty())
+        }
+
+        // A state this app doesn't know yet is never opened.
+        else -> {
+            ResolvedLink.NotAvailable("")
+        }
+    }
 
 private fun fileKindOf(value: String): MessageFileKind =
     when (value) {

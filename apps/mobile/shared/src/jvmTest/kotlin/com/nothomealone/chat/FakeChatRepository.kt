@@ -176,6 +176,7 @@ class FakeChatRepository(
                         quoted.text,
                         quoted.files.size,
                         quoted.files.firstOrNull()?.name,
+                        quoted.link,
                         quoted.deleted,
                     )
                 }
@@ -192,7 +193,7 @@ class FakeChatRepository(
             )
         updateMessages(conversationId) { it + message }
         updateConversation(conversationId) {
-            it.copy(lastMessageAt = now, lastMessage = LastMessage(message.id, author, text, 0, now))
+            it.copy(lastMessageAt = now, lastMessage = LastMessage(message.id, author, text, 0, null, now))
         }
         return message
     }
