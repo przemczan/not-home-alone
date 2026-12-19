@@ -17,7 +17,9 @@ of the spec states only what is known; open questions are in the
   ([Geolocation Initiative](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959)).
   Who sees whom is in [Who shares with whom](#who-shares-with-whom).
 - **Out of scope** unless a decision adds it: iOS, and any third-party
-  location service that would send locations off the family's server.
+  location service that would send locations off the family's server. An
+  admin may opt in to a hosted map, which then sees the areas members view
+  ([0005](decisions/0005-maps-and-place-names.md)).
 
 ## What other apps do
 
@@ -75,8 +77,8 @@ What the contract already fixes:
 - **Its own tables** with `family_id`, and its migrations
   ([architecture 0010](../architecture/decisions/0010-family-key.md)).
   Locations are in the family's database, which backups cover
-  ([architecture 0009](../architecture/decisions/0009-backups-cover-files.md));
-  whether backups keep location history is part of storage and retention.
+  ([architecture 0009](../architecture/decisions/0009-backups-cover-files.md)),
+  history included ([0006](decisions/0006-storage-and-retention.md)).
 - **Member-removed handler** and **delete-data handler**: a removed member's
   locations and a switched-off module's data are dealt with as the contract
   says ([modules 0012](../modules/decisions/0012-removed-member-handler.md),
@@ -109,15 +111,39 @@ switches), and whether it requires another module.
   ([F-Droid research](../mobile-app/research/f-droid.md)).
 - **Offline:** today the app edits only the shopping list offline
   ([mobile-app 0017](../mobile-app/decisions/0017-loading-empty-error-offline.md));
-  how positions taken without a connection are kept and sent is part of the
-  technical approach.
+  positions taken without a connection wait in a queue of their own
+  ([0004](decisions/0004-sending-and-offline-queue.md)).
 - **The web app** shows the map; it does not share the location of the
   computer it runs on unless a decision adds that.
 
+## Android: collecting and sending
+
+- **The location source per flavor, the foreground service, the still,
+  moving and live modes, and the permission flow:**
+  [0003](decisions/0003-android-collection.md).
+- **The offline queue, batched uploads, retries and the queue's cap:**
+  [0004](decisions/0004-sending-and-offline-queue.md).
+
+## Maps and place names
+
+- **Where the map comes from, the areas an admin picks, the hosted opt-in,
+  the map libraries, attribution, and place names without a geocoder:**
+  [0005](decisions/0005-maps-and-place-names.md).
+
+## Storage and retention
+
+- **The tables, how long history is kept, who deletes it, a removed member
+  and a switched-off module, and backups:**
+  [0006](decisions/0006-storage-and-retention.md).
+
+## Live position and "locate now"
+
+- **Live events to open maps, watching, and the "locate now" push:**
+  [0007](decisions/0007-live-position-and-locate-now.md).
+
 ## What is not decided yet
 
-What the first version includes, Android background location, maps, and
-storage and retention. Each is an open question in the [README](README.md#open-questions),
-with the Task that answers it. The screens come with the
-[screen design Task](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8), and the build
+What the first version includes is an open question in the
+[README](README.md#open-questions), with the Task that answers it. The
+screens come with the [screen design Task](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8), and the build
 Tasks once the spec is agreed.

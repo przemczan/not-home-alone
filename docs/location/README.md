@@ -10,6 +10,11 @@ kept on the family's own server.
 
 - [0001](decisions/0001-family-map-and-who-shares.md): One family map; Children share with every Parent, Parents choose for themselves.
 - [0002](decisions/0002-child-control-and-consent.md): A Parent hands a Child control of their own location; the family is told.
+- [0003](decisions/0003-android-collection.md): A location service per flavor, adaptive modes and a permission flow in steps.
+- [0004](decisions/0004-sending-and-offline-queue.md): Positions wait in a Room queue and are sent in batches.
+- [0005](decisions/0005-maps-and-place-names.md): A map file on the family's server by default, MapLibre in both apps, place names without a geocoder.
+- [0006](decisions/0006-storage-and-retention.md): Positions in two tables, 7 days of history by default, in backups.
+- [0007](decisions/0007-live-position-and-locate-now.md): Positions reach open maps as live events; "locate now" is a push the app acts on.
 
 ## Research
 
@@ -34,9 +39,6 @@ kept on the family's own server.
 ## Open questions
 
 - What the first version includes: the live map, places with arrive and leave alerts, history, battery level, check-ins, SOS, and the module's role defaults and contract parts. Answered by [Grilling: Location features for the first version](/tasks/c249b8d6-dd44-4bbd-8b6e-65f26d5ff42c), from [Research: features of family location apps](/tasks/c4bb14e3-55de-448d-a9ab-f3a4737e01e3). (Grilling)
-- Android background location: how the app shares in the background on Android 8.0 and newer, in both the Play build and the F-Droid build without Google libraries, what Play's background location policy asks, and what it costs in battery. Answered by [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e), from [Research: background location in the Android app (Play and F-Droid)](/tasks/938badc7-18d1-4f6f-a4ca-b499587fcdc8). (Research)
-- Maps for a self-hosted instance: where the web app and the Android app get map tiles and address search without sending locations to a third party, and what that costs the family's server. Answered by [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e), from [Research: maps for a self-hosted instance (web and Android)](/tasks/691f31f5-b8c0-4301-9c34-ab77d88cca60). (Research)
-- Storage and retention: how often positions are stored, how long they are kept, who may delete them, whether backups keep them, and how positions taken offline reach the server. Answered by [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e). (Task)
 
 The answers come together in [Location: complete spec and build plan](/tasks/5b201a92-bcdd-461e-86bd-896a35b4b139), and the screens in [Location: screen design for the web app and the Android app](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
 
@@ -46,7 +48,15 @@ The answers come together in [Location: complete spec and build plan](/tasks/5b2
   **Answered:** one family map; a Child shares with every Parent until handed control, and each Parent chooses whom they share with, in [0001](decisions/0001-family-map-and-who-shares.md), by [Grilling: who shares with whom, and consent for older children](/tasks/6ebd97f8-9f80-46e6-9c56-591e0344a5b6).
 - Consent and control for older children: may a Child pause or stop sharing, from what age or by whose choice, and does a Parent see that they did? (Grilling)
   **Answered:** a Parent hands control to each Child with a per-Child setting, at no set age; before that the Child can't pause, and after it Parents see "Paused" or "Not sharing", in [0002](decisions/0002-child-control-and-consent.md), by the same Grilling.
+- Android background location: how the app shares in the background on Android 8.0 and newer, in both the Play build and the F-Droid build without Google libraries, what Play's background location policy asks, and what it costs in battery. (Research)
+  **Answered:** a `location` foreground service with the fused provider in `play` and `LocationManager` in `fdroid`, still, moving and live modes, and a permission flow in steps, in [0003](decisions/0003-android-collection.md); positions queued in Room and sent in batches, in [0004](decisions/0004-sending-and-offline-queue.md), by [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e).
+- Maps for a self-hosted instance: where the web app and the Android app get map tiles and address search without sending locations to a third party, and what that costs the family's server. (Research)
+  **Answered:** a Protomaps map file on the family's server by default, its area picked by an admin and kept out of backups, a hosted map as an opt-in, MapLibre in both apps, and place names from the family's places and the map file, in [0005](decisions/0005-maps-and-place-names.md), by the same Task.
+- Storage and retention: how often positions are stored, how long they are kept, who may delete them, whether backups keep them, and how positions taken offline reach the server. (Task)
+  **Answered:** history kept 7 days by default, set by an admin from none to 30 days, deleted by the member or by a Parent for a Child without control, and included in backups, in [0006](decisions/0006-storage-and-retention.md); offline positions in [0004](decisions/0004-sending-and-offline-queue.md); live position and "locate now" in [0007](decisions/0007-live-position-and-locate-now.md), by the same Task.
 
 ## Handed to the build
 
-None yet.
+- Prototypes with their fallbacks: MapLibre Compose sending the session with tile requests, place names from the tiles, merging the world map with a country, and where the map extract comes from ([0005](decisions/0005-maps-and-place-names.md#for-the-build)).
+- Battery and fix quality per mode measured on real phones, and the Play submission ([0003](decisions/0003-android-collection.md#for-the-build)).
+- The "locate now" push paths tested on real phones ([0007](decisions/0007-live-position-and-locate-now.md#for-the-build)).
