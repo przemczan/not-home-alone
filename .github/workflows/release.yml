@@ -412,6 +412,9 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist/mobile/rebuilt"
           cp apps/mobile/androidApp/build/outputs/apk/fdroid/release/androidApp-fdroid-release-unsigned.apk \
             "$GITHUB_WORKSPACE/dist/mobile/rebuilt/nothomealone-$VERSION.apk"
+          # R8's mapping of this build too, so a difference in the APK can be traced to what R8 did differently.
+          cp apps/mobile/androidApp/build/outputs/mapping/fdroidRelease/mapping.txt \
+            "$GITHUB_WORKSPACE/dist/mobile/rebuilt/nothomealone-$VERSION-mapping.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mobile-rebuilt
@@ -450,12 +453,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends diffoscope
           diffoscope --text dist/mobile/diffoscope.txt "dist/mobile/unsigned/$apk" "dist/mobile/rebuilt/$apk" || true
+          diff --unified "dist/mobile/unsigned/nothomealone-$VERSION-mapping.txt" \
+            "dist/mobile/rebuilt/nothomealone-$VERSION-mapping.txt" > dist/mobile/mapping.diff || true
           exit 1
       - if: failure() && steps.compare.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mobile-diffoscope
-          path: dist/mobile/diffoscope.txt
+          path: |
+            dist/mobile/diffoscope.txt
+            dist/mobile/mapping.diff
           retention-days: 14
 
   # An app that isn't bumped keeps its version, so the release carries the signed files of the release
