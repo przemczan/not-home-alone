@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.composeunstyled.Text
 import com.nothomealone.notes.NewNoteRoute
 import com.nothomealone.notes.NoteRoute
 import com.nothomealone.notes.ui.checklist.DraftChecklistSection
@@ -46,8 +45,9 @@ import com.nothomealone.notes.ui.editor.NoteEditor
 import com.nothomealone.notes.ui.editor.rememberNoteEditorState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.notes_checklist_default_title
-import com.nothomealone.resources.notes_editor_saving
 import com.nothomealone.resources.notes_list_offline
+import com.nothomealone.resources.notes_new_note_create
+import com.nothomealone.resources.notes_new_note_create_checklist
 import com.nothomealone.resources.notes_note_note_title
 import com.nothomealone.resources.notes_note_save_failed
 import com.nothomealone.resources.notes_note_text
@@ -56,6 +56,7 @@ import com.nothomealone.states.OfflineGuard
 import com.nothomealone.states.rememberOfflineGuard
 import com.nothomealone.ui.components.Alert
 import com.nothomealone.ui.components.AlertVariant
+import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.SnackbarHost
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TopBar
@@ -72,7 +73,8 @@ import org.koin.core.parameter.parametersOf
 /**
  * A new note or checklist (design 8.3): [NewNoteContent] wired to [viewModel]'s draft. Once the draft has
  * content its first save makes the note, which then opens in the draft's place; Back, from the system or the
- * top bar, makes it first ([NewNoteDraft.mayLeave]), and an empty draft makes nothing.
+ * top bar, makes it first ([NewNoteDraft.mayLeave]), and an empty draft makes nothing. Save makes it at once,
+ * without waiting for the pause.
  */
 @Composable
 fun NewNoteScreen(
@@ -99,7 +101,7 @@ fun NewNoteScreen(
 }
 
 /**
- * The draft as drawn: the top bar with back and "Saving…" while the note is being made; the title, the text
+ * The draft as drawn: the top bar with back and Save (a spinner while the note is being made); the title, the text
  * with the format toolbar on the keyboard, and for a checklist its items. A note starts in its title, a
  * checklist in its first item; the fields are off while the note is made, and offline.
  */
@@ -137,14 +139,16 @@ internal fun NewNoteContent(
             title = "",
             navigation = { TopBarBackButton(onClick = onBack) },
             actions = {
-                if (state.making) {
-                    Text(
-                        text = stringResource(Res.string.notes_editor_saving),
-                        style = NhaTheme.typography.bodySm,
-                        color = NhaTheme.colors.subtleForeground,
-                        modifier = Modifier.padding(horizontal = NhaSpacing.space2).testTag("note-save-status"),
-                    )
-                }
+                Button(
+                    text =
+                        stringResource(
+                            if (checklist != null) Res.string.notes_new_note_create_checklist else Res.string.notes_new_note_create,
+                        ),
+                    onClick = draft::save,
+                    enabled = !offline && state.hasContent,
+                    loading = state.making,
+                    modifier = Modifier.padding(end = NhaSpacing.space2).testTag("new-note-save"),
+                )
             },
             modifier = Modifier.fillMaxWidth(),
         )

@@ -193,16 +193,23 @@ class EventFormSheetTest {
 
     private fun chip(text: String): SemanticsMatcher = hasText(text) and hasRole(Role.Checkbox)
 
+    private val remindersField = hasContentDescription("My reminders") and hasRole(Role.Button)
+
     @Test
     fun theRemindersChosenOnANewEventAreSetAsTheMembersOwnOnIt() =
         test(EventFormRequest.New()) { repository ->
             onNode(title).performTextInput("Ice skating")
-            onNode(chip("1 hour before")).assertIsOff()
-            // Taking part, Anna gets her default for a timed event, which the chips start from.
+            onNode(remindersField and hasText("None")).assertExists()
+            // Taking part, Anna gets her default for a timed event, which the field starts from.
             onNode(chip("Anna")).performClick()
             waitForIdle()
+            onNode(remindersField and hasText("1 hour before")).performClick()
+            waitFor(chip("10 minutes before"))
             onNode(chip("1 hour before")).assertIsOn()
+            onNode(chip("5 minutes before")).assertIsOff()
             onNode(chip("10 minutes before")).performClick()
+            onNode(button("Done")).performClick()
+            waitFor(remindersField and hasText("1 hour before, 10 minutes before"))
             onNode(hasTestTag("event-form-save")).performClick()
 
             waitUntil(timeoutMillis = 5_000) { dismissed == 1 }
@@ -217,9 +224,13 @@ class EventFormSheetTest {
         test(EventFormRequest.New()) { repository ->
             onNode(title).performTextInput("Ice skating")
             onNode(chip("Anna")).performClick()
+            waitForIdle()
+            onNode(remindersField).performClick()
+            waitFor(chip("10 minutes before"))
             // Chosen, then taken out again: back to the default.
             onNode(chip("10 minutes before")).performClick()
             onNode(chip("10 minutes before")).performClick()
+            onNode(button("Done")).performClick()
             onNode(hasTestTag("event-form-save")).performClick()
 
             waitUntil(timeoutMillis = 5_000) { dismissed == 1 }

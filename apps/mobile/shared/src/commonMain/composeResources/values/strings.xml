@@ -990,8 +990,11 @@
   <string name="calendar_form_mobile_discard">Discard</string>
   <string name="calendar_form_mobile_discard_body">What you changed in this event isn't saved yet.</string>
   <string name="calendar_form_mobile_discard_title">Discard your changes?</string>
+  <string name="calendar_form_mobile_end_time">End time</string>
   <string name="calendar_form_mobile_ends">Ends</string>
   <string name="calendar_form_mobile_keep_editing">Keep editing</string>
+  <string name="calendar_form_mobile_reminders_done">Done</string>
+  <string name="calendar_form_mobile_start_time">Start time</string>
   <string name="calendar_form_mobile_starts">Starts</string>
   <string name="calendar_form_needs_end">Choose when the event ends.</string>
   <string name="calendar_form_needs_start">Choose when the event starts.</string>
@@ -3042,6 +3045,7 @@
   <string name="shopping_list_list_new_badge">New</string>
   <string name="shopping_list_list_not_found">There is no such list.</string>
   <string name="shopping_list_list_rename">Rename the list</string>
+  <string name="shopping_list_list_saving">Saving %1$s…</string>
   <string name="shopping_list_list_title">Shopping list</string>
   <string name="shopping_list_list_unknown_member">someone no longer in the family</string>
   <string name="shopping_list_list_view_only">View only</string>
@@ -3111,6 +3115,7 @@
   <string name="shopping_list_states_slow">This is taking longer than usual.</string>
   <string name="shopping_list_states_try_again">Try again</string>
   <string name="shopping_list_suggestions_favourite">Favourite</string>
+  <string name="shopping_list_suggestions_label">Suggestions</string>
   <string name="shopping_list_summary">What the family needs from the shop.</string>
   <plurals name="shopping_list_today_items_on">
     <item quantity="one">%1$d item on %2$s</item>

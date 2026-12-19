@@ -48,7 +48,8 @@
     "newBadge": "New",
     "title": "Shopping list",
     "loading": "Loading the list",
-    "emptyTitle": "Nothing to buy"
+    "emptyTitle": "Nothing to buy",
+    "saving": "Saving {{name}}…"
   },
   "listMenu": {
     "label": "List actions",
@@ -210,7 +211,8 @@
     "unstarNamed": "Remove {{name}} from favourites"
   },
   "suggestions": {
-    "favourite": "Favourite"
+    "favourite": "Favourite",
+    "label": "Suggestions"
   },
   "errors": {
     "listArchived": "This list is archived. Restore it to change it.",

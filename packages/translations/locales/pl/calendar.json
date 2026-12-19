@@ -110,7 +110,10 @@
       "discard": "Odrzuć",
       "keepEditing": "Edytuj dalej",
       "starts": "Początek",
-      "ends": "Koniec"
+      "ends": "Koniec",
+      "startTime": "Od godziny",
+      "endTime": "Do godziny",
+      "remindersDone": "Gotowe"
     }
   },
   "event": {

@@ -10,6 +10,7 @@ import com.nothomealone.shoppinglist.data.FieldChange
 import com.nothomealone.shoppinglist.data.ItemChanges
 import com.nothomealone.shoppinglist.data.NeedsConnectionException
 import com.nothomealone.shoppinglist.data.NewItem
+import com.nothomealone.shoppinglist.data.OverlayState
 import com.nothomealone.shoppinglist.data.SendOutcome
 import com.nothomealone.shoppinglist.data.ShoppingItem
 import com.nothomealone.shoppinglist.data.Verdict
@@ -99,6 +100,64 @@ class OutboxSenderTest {
             // A cleared note goes as an explicit null.
             assertEquals(Json.parseToJsonElement("""{"note":null}"""), Json.parseToJsonElement(requests[2].body))
             assertEquals(emptyList(), outbox.entries())
+        }
+
+    @Test
+    fun aTickPutInOnlineShowsAsSavingUntilSent() =
+        runTest {
+            val fixture = fixture()
+            fixture.outbox.setBought("l1", milk, bought = true, online = true)
+
+            assertEquals(
+                listOf(OverlayState.Saving),
+                fixture.outbox.shown
+                    .first()
+                    .map { it.state },
+            )
+            assertEquals(SendOutcome.Sent, fixture.sender.pass())
+
+            // No list is shown, so none waits to load again: the tick comes off at once.
+            assertEquals(emptyList(), fixture.outbox.shown.first())
+        }
+
+    @Test
+    fun aTickThatCantBeSentShowsAsWaitingRatherThanSaving() =
+        runTest {
+            val fixture = fixture()
+            fixture.signedIn.handler = { respondProblem(503, "about:blank") }
+            fixture.outbox.setBought("l1", milk, bought = true, online = true)
+
+            assertEquals(SendOutcome.Unreachable, fixture.sender.pass())
+
+            assertEquals(
+                listOf(OverlayState.Waiting),
+                fixture.outbox.shown
+                    .first()
+                    .map { it.state },
+            )
+        }
+
+    @Test
+    fun aChangeSentBeforeAFailureShowsAsSentUntilAPassLoadsTheListsAgain() =
+        runTest {
+            val fixture = fixture()
+            fixture.signedIn.handler = { request ->
+                if (request.method.value == "DELETE") respondProblem(503, "about:blank") else respondJson(itemJson(boughtBy = "m1"))
+            }
+            fixture.outbox.setBought("l1", milk, bought = true, online = true)
+            fixture.outbox.setBought("l1", milk.copy(id = "i2", boughtBy = "m2"), bought = false, online = true)
+
+            assertEquals(SendOutcome.Unreachable, fixture.sender.pass())
+
+            assertEquals(
+                listOf(OverlayState.Sent, OverlayState.Waiting),
+                fixture.outbox.shown
+                    .first()
+                    .map { it.state },
+            )
+            fixture.signedIn.handler = { respondJson(itemJson()) }
+            assertEquals(SendOutcome.Sent, fixture.sender.pass())
+            assertEquals(emptyList(), fixture.outbox.shown.first())
         }
 
     @Test

@@ -54,7 +54,8 @@ class NeedsConnectionException : IllegalStateException("The shopping list needs 
  * does: now, whenever a change is put in, when the network comes back, and after a failed pass with a
  * backoff. A change the server can never take is dropped and named in the notice, and once an add is
  * dropped every later change to its item goes too. Once a pass has sent anything the shopping list's
- * queries load again, so the screens show what the server made of it.
+ * queries load again, so the screens show what the server made of it; the sent changes keep showing until
+ * then ([Outbox.forgetSent]).
  *
  * The app's root starts it once with [run] (App.kt), beside the live-updates socket.
  */
@@ -130,6 +131,7 @@ class OutboxSender(
                     }
                 }
             catchingUp = outcome != SendOutcome.Sent
+            if (outcome != SendOutcome.Sent) outbox.stopSavingAll()
             outcome
         }
 
@@ -165,9 +167,24 @@ class OutboxSender(
             }
         }
         // The lists load again once they hold what was sent; items dropped show as they are too.
-        if (outcome == SendOutcome.Sent && handledAny) queryCache.invalidate(ShoppingQueries.ROOT)
+        if (outcome == SendOutcome.Sent && handledAny) reloadWithSent()
         if (announced && applied > 0) sentFlow.tryEmit(applied)
         return outcome
+    }
+
+    /**
+     * Has the shopping list's queries load again, and once the lists the sent changes are on have, takes those
+     * changes off them, so their items never show as before meanwhile. It waits only for the lists shown now,
+     * and not for long, as a screen may stop showing one meanwhile.
+     */
+    private suspend fun reloadWithSent() {
+        queryCache.invalidate(ShoppingQueries.ROOT)
+        withTimeoutOrNull(RELOAD_WAIT) {
+            coroutineScope {
+                outbox.sentListIds().forEach { listId -> launch { queryCache.refresh(ShoppingQueries.list(listId)) } }
+            }
+        }
+        outbox.forgetSent()
     }
 
     /** Sends, or drops, one entry; a dropped one never holds up the next. */
@@ -181,6 +198,8 @@ class OutboxSender(
         }
         return try {
             send(entry)
+            // Shown as sent before it leaves the outbox, so its item never shows as before meanwhile.
+            outbox.markSent(entry)
             outboxDao.remove(entry.sequence)
             EntryResult.Applied
         } catch (cancelled: CancellationException) {
@@ -216,6 +235,7 @@ class OutboxSender(
                 droppedAt = clock.now().toEpochMilliseconds(),
             )
         outboxDao.drop(entry, dropped)
+        outbox.stopSaving(entry.changeId)
         if (entry.outboxKind == OutboxKind.Add) droppedAdds += entry.itemId
     }
 
@@ -259,6 +279,9 @@ class OutboxSender(
 
         /** How long the server remembers an applied change's key (shopping-list routes' APPLIED_CHANGE_RETENTION_DAYS). */
         val APPLIED_CHANGE_RETENTION = 30.days
+
+        /** How long a pass waits for the lists shown to load again with what it sent. */
+        val RELOAD_WAIT = 10.seconds
     }
 }
 

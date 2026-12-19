@@ -110,7 +110,10 @@
       "discard": "Discard",
       "keepEditing": "Keep editing",
       "starts": "Starts",
-      "ends": "Ends"
+      "ends": "Ends",
+      "startTime": "Start time",
+      "endTime": "End time",
+      "remindersDone": "Done"
     }
   },
   "event": {

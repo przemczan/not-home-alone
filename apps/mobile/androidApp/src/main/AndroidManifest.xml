@@ -33,10 +33,14 @@
         android:enableOnBackInvokedCallback="true"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- adjustResize: edge to edge, the window keeps its size and the screens pad the keyboard's insets
+             themselves. Left unspecified, the system pans the window up over the keyboard as well, which
+             lifted the chat's composer a second keyboard's height. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|density|uiMode|locale|layoutDirection">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

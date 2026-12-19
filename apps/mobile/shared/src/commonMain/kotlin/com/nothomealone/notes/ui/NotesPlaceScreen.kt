@@ -66,7 +66,7 @@ import com.nothomealone.states.rememberOfflineGuard
 import com.nothomealone.ui.components.Dialog
 import com.nothomealone.ui.components.DialogAction
 import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.ExtendedFab
+import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.MenuItem
 import com.nothomealone.ui.components.OverflowMenu
 import com.nothomealone.ui.components.SnackbarHost
@@ -184,9 +184,9 @@ internal fun NotesPlaceContent(
                     }
                 }
                 if (uiState.permissions.canEdit && place != NotesPlace.Archive) {
-                    ExtendedFab(
+                    Fab(
                         icon = Res.drawable.ic_plus,
-                        text = stringResource(Res.string.notes_list_new_note),
+                        contentDescription = stringResource(Res.string.notes_list_new_note),
                         onClick = { guard.guard(actions.onNewNote) },
                         modifier =
                             Modifier

@@ -25,11 +25,13 @@ data class NewNoteState(
     val making: Boolean = false,
     /** Making the note failed; it is tried again once the member changes something, or on Back. */
     val failed: Boolean = false,
+    /** There is something to make a note of, so Save is on. */
+    val hasContent: Boolean = false,
 )
 
 /**
  * A new note or checklist kept on the phone until it has content (the web's new-note-page.tsx, saved as the
- * open note is, [autosaveDelay] after typing stops rather than from a Save footer). Its first save makes the
+ * open note is, [autosaveDelay] after typing stops, or at once from the screen's Save). Its first save makes the
  * note with the [checklist]'s items, a checklist with no title as [checklistTitle], files it in [folderId]
  * when given, and sends its id on [opened] for the note screen to take the draft's place. A draft with no
  * content makes nothing, on Back too.
@@ -81,7 +83,7 @@ class NewNoteDraft(
     /** The member changed the draft, its checklist's items included; autosave follows once they pause. */
     fun changed() {
         stayedOnce = false
-        mutableState.update { it.copy(failed = false) }
+        mutableState.update { it.copy(failed = false, hasContent = hasContent) }
         autosave?.cancel()
         if (made != null || !hasContent) return
         autosave =
@@ -89,6 +91,12 @@ class NewNoteDraft(
                 delay(autosaveDelay)
                 scope.launch { make() }
             }
+    }
+
+    /** Save: makes the note now, without waiting for the pause; it opens as after an autosave. */
+    fun save() {
+        autosave?.cancel()
+        scope.launch { make() }
     }
 
     /**

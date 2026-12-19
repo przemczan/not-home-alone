@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,7 @@ import com.composeunstyled.UnstyledButton
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_clock
 import com.nothomealone.resources.shopping_list_list_new_badge
+import com.nothomealone.resources.shopping_list_list_saving
 import com.nothomealone.resources.shopping_list_offline_waiting
 import com.nothomealone.shoppinglist.data.ShownItem
 import com.nothomealone.ui.components.Badge
@@ -34,9 +36,11 @@ import com.nothomealone.ui.components.BadgeTone
 import com.nothomealone.ui.components.Checkbox
 import com.nothomealone.ui.components.CheckboxShape
 import com.nothomealone.ui.components.Icon
+import com.nothomealone.ui.components.Spinner
 import com.nothomealone.ui.theme.NhaFontSize
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.minimumTouchTarget
 import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.stringResource
 
@@ -44,8 +48,8 @@ import org.jetbrains.compose.resources.stringResource
  * An item's row (design 6.2, 6.5, 6.7), for the list and shopping mode: the round checkbox in a 48 dp
  * target at its start, dashed while the member's change to the item [ShownItem.waiting] to be sent; then
  * the name, struck through once bought, the amount and the note, and "Waiting to be sent" with the clock.
- * The checkbox ticks the item while [mayTick], and is shown but off otherwise; the rest of the row calls
- * [onOpen], for the item's sheet.
+ * The checkbox ticks the item while [mayTick], and is shown but off otherwise; while the member's tick or
+ * untick [ShownItem.saving] a spinner takes its place. The rest of the row calls [onOpen], for the item's sheet.
  *
  * Shopping mode's rows are [ItemRowSize.Large] (64 dp, 18 sp names), and one is [isNew] for an item another
  * member added since the mode opened: tinted, with "New" at its end (design 6.6).
@@ -70,15 +74,21 @@ internal fun ItemRow(
                 .padding(start = NhaSpacing.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(
-            checked = item.bought,
-            onCheckedChange = onSetBought,
-            label = item.name,
-            shape = CheckboxShape.Round,
-            queued = shown.waiting,
-            enabled = mayTick,
-            showLabel = false,
-        )
+        if (shown.saving) {
+            Box(modifier = Modifier.minimumTouchTarget(), contentAlignment = Alignment.Center) {
+                Spinner(contentDescription = stringResource(Res.string.shopping_list_list_saving, item.name))
+            }
+        } else {
+            Checkbox(
+                checked = item.bought,
+                onCheckedChange = onSetBought,
+                label = item.name,
+                shape = CheckboxShape.Round,
+                queued = shown.waiting,
+                enabled = mayTick,
+                showLabel = false,
+            )
+        }
         ItemRowButton(onClick = onOpen, minHeight = size.minHeight, modifier = Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2), verticalAlignment = Alignment.CenterVertically) {
                 ItemRowText(shown = shown, nameStyle = size.nameStyle(), modifier = Modifier.weight(1f))

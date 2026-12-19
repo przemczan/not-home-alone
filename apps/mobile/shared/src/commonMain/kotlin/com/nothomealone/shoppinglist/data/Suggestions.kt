@@ -1,7 +1,7 @@
 package com.nothomealone.shoppinglist.data
 
 /** How many suggestions the add field shows at most. */
-const val SUGGESTIONS_SHOWN: Int = 8
+const val SUGGESTIONS_SHOWN: Int = 5
 
 /** A name as names are matched: trimmed, whatever the case. */
 fun normaliseName(name: String): String = name.trim().lowercase()

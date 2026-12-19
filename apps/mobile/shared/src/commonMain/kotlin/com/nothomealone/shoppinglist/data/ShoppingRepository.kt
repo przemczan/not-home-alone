@@ -41,7 +41,7 @@ interface ShoppingRepository {
     /** The family's lists the member sees, archived ones too, oldest first, as the server orders them. */
     val lists: Flow<LoadState<ListsScreenData>>
 
-    /** One list with its items, the member's waiting changes on top ([shownList]). */
+    /** One list with its items, the member's changes not yet loaded back on top ([shownList]). */
     fun list(listId: String): Flow<LoadState<ListScreenData>>
 
     /** The family's favourites and history merged by name, in the server's ranking ([suggestionsFor], [favourites], [history]). */
@@ -83,7 +83,7 @@ interface ShoppingRepository {
         item: NewItem,
     ): String
 
-    /** Ticks [item] as bought, or unticks it. */
+    /** Ticks [item] as bought, or unticks it; online, it shows as being saved until the server has it. */
     suspend fun setBought(
         listId: String,
         item: ShoppingItem,
@@ -178,8 +178,8 @@ class ApiShoppingRepository(
     override val droppedChanges: Flow<List<DroppedChange>> = outbox.dropped
 
     override fun list(listId: String): Flow<LoadState<ListScreenData>> =
-        combine(queryCache.observe(ShoppingQueries.list(listId)) { loadList(listId) }, outbox.pending) { state, pending ->
-            state.mapContent { loaded -> ListScreenData(shownList(loaded.details, pending), loaded.fromOfflineCopy) }
+        combine(queryCache.observe(ShoppingQueries.list(listId)) { loadList(listId) }, outbox.shown) { state, changes ->
+            state.mapContent { loaded -> ListScreenData(shownList(loaded.details, changes), loaded.fromOfflineCopy) }
         }
 
     override suspend fun dismissDroppedChanges() = outbox.dismissDropped()
@@ -201,7 +201,7 @@ class ApiShoppingRepository(
         listId: String,
         item: ShoppingItem,
         bought: Boolean,
-    ) = outbox.setBought(listId, item, bought)
+    ) = outbox.setBought(listId, item, bought, online = !offlineState.isOffline)
 
     override suspend fun editItem(
         listId: String,

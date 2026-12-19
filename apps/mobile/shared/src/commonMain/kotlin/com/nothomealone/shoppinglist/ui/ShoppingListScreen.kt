@@ -208,9 +208,16 @@ internal fun ShoppingListContent(
     val itemSheet = rememberItemSheetState()
     val renameSheet = rememberBottomSheetState()
     var confirming by remember { mutableStateOf<ListConfirmation?>(null) }
+    val quickAdd = rememberQuickAddState()
     val data = uiState.data
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(NhaTheme.colors.background)
+                    .hidesQuickAddSuggestionsOnTapOutside(quickAdd),
+        ) {
             ListTopBar(
                 uiState = uiState,
                 actions = actions,
@@ -233,7 +240,7 @@ internal fun ShoppingListContent(
                 )
             }
             if (uiState.mayChangeItems) {
-                QuickAdd(suggestions = uiState.suggestions, onAdd = actions.onAdd, onMoreDetails = itemSheet::openNew)
+                QuickAdd(state = quickAdd, suggestions = uiState.suggestions, onAdd = actions.onAdd, onMoreDetails = itemSheet::openNew)
             }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 ScreenState(

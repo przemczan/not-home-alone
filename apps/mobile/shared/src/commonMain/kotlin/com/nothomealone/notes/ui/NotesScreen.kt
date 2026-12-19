@@ -82,7 +82,7 @@ import com.nothomealone.states.ScreenState
 import com.nothomealone.states.offlineDisabled
 import com.nothomealone.states.rememberOfflineGuard
 import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.ExtendedFab
+import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.Input
 import com.nothomealone.ui.components.SnackbarHost
@@ -266,9 +266,9 @@ internal fun NotesContent(
                     }
                 }
                 if (canEdit) {
-                    ExtendedFab(
+                    Fab(
                         icon = Res.drawable.ic_plus,
-                        text = stringResource(Res.string.notes_list_new_note),
+                        contentDescription = stringResource(Res.string.notes_list_new_note),
                         onClick = { guard.guard(actions.onNewNote) },
                         modifier =
                             Modifier

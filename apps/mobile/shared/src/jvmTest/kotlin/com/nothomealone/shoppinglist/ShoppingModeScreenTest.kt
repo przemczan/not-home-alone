@@ -65,6 +65,17 @@ class ShoppingModeScreenTest {
         onNode(hasScrollToIndexAction()).performScrollToNode(matcher).let { onNode(matcher) }
 
     @Test
+    fun anItemWhoseTickIsBeingSavedShowsASpinnerInPlaceOfItsCheckbox() =
+        runComposeUiTest {
+            val milk = ShoppingStates.items[2].copy(saving = true)
+            showShoppingMode(ShoppingStates.listState(items = ShoppingStates.items.map { if (it.item.id == milk.item.id) milk else it }))
+
+            scrolledTo(hasContentDescription("Saving Milk…")).assertExists()
+            onNode(checkbox("Milk")).assertDoesNotExist()
+            onNode(row("Milk") and hasText("Waiting to be sent")).assertDoesNotExist()
+        }
+
+    @Test
     fun itHasNoQuickAddAndTicksTheItems() =
         runComposeUiTest {
             showShoppingMode(ShoppingStates.listState())

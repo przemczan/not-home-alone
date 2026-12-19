@@ -10,8 +10,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -108,6 +110,7 @@ internal fun SignedInShell(
     val root = screens.firstOrNull()
     val onTabRoot = screens.size == 1
     val onToday = root?.destination?.hasRoute<TodayRoute>() == true
+    val barShown = barShownWith(onTabRoot)
 
     val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
     val tabs = shellTabs(enabled)
@@ -164,7 +167,7 @@ internal fun SignedInShell(
                 popEnterTransition = transitions.enter,
                 popExitTransition = transitions.exit,
             )
-            if (onTabRoot) {
+            if (barShown) {
                 ShellBottomBar(
                     tabs = tabs,
                     root = root,
@@ -205,6 +208,20 @@ private fun ShellBanners(enabled: List<ModuleEntry>) {
     NewerAppBannerSlot()
     OfflineStateBanner()
     enabled.forEach { module -> module.banner?.let { banner -> key(module.key) { banner.Content() } } }
+}
+
+/**
+ * Whether the bottom bar shows, [onTabRoot] taken in step with the NavHost rather than as the back stack
+ * changes. The NavHost starts showing a new back stack's top from a LaunchedEffect, so a frame after the
+ * back stack changed; a bar that went or came in that frame resized the screen still shown, which moved
+ * what it holds at its bottom, such as the conversations' New conversation. Taken from a LaunchedEffect
+ * too, the change lands in the frame the NavHost cuts to the new screen.
+ */
+@Composable
+private fun barShownWith(onTabRoot: Boolean): Boolean {
+    var shown by remember { mutableStateOf(onTabRoot) }
+    LaunchedEffect(onTabRoot) { shown = onTabRoot }
+    return shown
 }
 
 /** Keeps [modulesOnBackStack] to the modules of every tab's back stack, each as it was last shown. */

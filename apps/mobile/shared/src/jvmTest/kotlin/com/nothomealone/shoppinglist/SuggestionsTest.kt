@@ -1,7 +1,6 @@
 package com.nothomealone.shoppinglist
 
 import com.nothomealone.shoppinglist.data.Category
-import com.nothomealone.shoppinglist.data.SUGGESTIONS_SHOWN
 import com.nothomealone.shoppinglist.data.Suggestion
 import com.nothomealone.shoppinglist.data.favouriteNamed
 import com.nothomealone.shoppinglist.data.favourites
@@ -46,10 +45,17 @@ class SuggestionsTest {
     }
 
     @Test
-    fun atMostAFewAreSuggested() {
+    fun atMostFiveAreSuggested() {
         val many = (1..20).map { suggestion("Tea $it") }
 
-        assertEquals(SUGGESTIONS_SHOWN, suggestionsFor(many, "tea").size)
+        assertEquals(listOf("Tea 1", "Tea 2", "Tea 3", "Tea 4", "Tea 5"), suggestionsFor(many, "tea").map { it.name })
+    }
+
+    @Test
+    fun atMostFiveFavouritesAreSuggestedOnAnEmptyField() {
+        val favourites = (1..8).map { suggestion("Favourite $it", favourite = true) }
+
+        assertEquals(5, suggestionsFor(favourites, "").size)
     }
 
     @Test

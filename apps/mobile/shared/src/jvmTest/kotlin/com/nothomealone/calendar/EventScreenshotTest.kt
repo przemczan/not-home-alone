@@ -70,7 +70,7 @@ import kotlin.time.Instant
 /**
  * An event (design 10.6) with its overflow holding Send to chat, the member's reminders and the sheet that changes them, its Comments row and the
  * thread it pushes, the event form (10.7) with
- * its reminder chips, and the scope a change of a repeating event asks (10.8) in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`,
+ * its reminders field, and the scope a change of a repeating event asks (10.8) in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`,
  * with [CalendarFixture]'s family and events.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -146,7 +146,7 @@ class EventScreenshotTest {
             "10.6-event-comments" to { comments() },
             // Anna takes part, so her default for a timed event, 1 hour before, is chosen to start with.
             "10.7-event-form" to { formScene(form(iceSkating, isNew = true, reminders = listOf(ReminderChoice.Timed(60)))) },
-            // Scrolled to My reminders, every time a timed event offers.
+            // Scrolled to My reminders, the field that sums them up.
             "10.7-event-form-reminders" to { formScene(form(iceSkating, isNew = true, reminders = listOf(ReminderChoice.Timed(60)))) },
             "10.7-event-form-edit-repeat" to { formScene(form(swimmingDraft, isNew = false), eventTitle = "Swimming") },
             "10.8-scope" to {
@@ -168,7 +168,7 @@ class EventScreenshotTest {
                 waitFor(hasText("Change my reminders"))
             },
             "10.6-event-comments-row" to { onNode(hasTestTag("event-comments")).performScrollTo() },
-            "10.7-event-form-reminders" to { onNode(hasText("1 week before")).performScrollTo() },
+            "10.7-event-form-reminders" to { onNode(hasText("1 hour before")).performScrollTo() },
         )
 
     /**

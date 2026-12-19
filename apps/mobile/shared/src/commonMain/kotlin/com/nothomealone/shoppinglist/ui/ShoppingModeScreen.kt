@@ -81,9 +81,10 @@ internal fun ShoppingModeScreen(
  * Shopping mode as drawn from [uiState] (design 6.6), for a phone held in one hand: the list's name and
  * the items to buy with "Done shopping", which calls [ShoppingListActions.onBack]; the offline or sending
  * bar (6.7, 6.8); then the items to buy in 64 dp rows under their categories, and the bought ones, with no
- * quick add. A ticked item stays struck through for a moment, then slides into Bought; with reduced motion
- * it moves at once. An item another member added since the mode opened shows "New" until opened or
- * ticked, each of which calls [onSeen]; a row opens the item sheet.
+ * quick add. A ticked item shows a spinner in its checkbox's place while the tick is saved, then stays
+ * struck through for a moment and slides into Bought; with reduced motion it moves at once. An item
+ * another member added since the mode opened shows "New" until opened or ticked, each of which calls
+ * [onSeen]; a row opens the item sheet.
  */
 @Composable
 internal fun ShoppingModeContent(
@@ -186,8 +187,8 @@ private fun LazyListScope.heading(
 }
 
 /**
- * A row's move to its new place, as when its item is ticked into Bought: it waits a moment, struck
- * through, then slides; with reduced motion it moves at once.
+ * A row's move to its new place, as when its tick is saved and its item goes into Bought: it waits a
+ * moment, struck through, then slides; with reduced motion it moves at once.
  */
 @Composable
 private fun LazyItemScope.sliding(): Modifier =
