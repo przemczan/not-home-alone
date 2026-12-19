@@ -1,0 +1,9 @@
+New:
+• Sign in with Facebook and Microsoft
+• Sign in with a passkey natively on the sign-in screen
+• Add a demo mode so app store reviewers can sign in with a password
+• Add a passkey and confirm it's you natively with Credential Manager
+• "Send to chat" in the item menus of Shopping list, Notes, Tasks and Calendar
+• Let the Android app use the server's passkeys natively
+• Route item actions through the shell, with chat's "Send to chat" sheet
+• …
