@@ -41,6 +41,7 @@ import com.nothomealone.resources.accounts_sign_in_methods_linked_unlinked
 import com.nothomealone.resources.accounts_sign_in_methods_load_failed
 import com.nothomealone.resources.accounts_sign_in_methods_loading
 import com.nothomealone.resources.accounts_sign_in_methods_mobile_no_authenticator_app
+import com.nothomealone.resources.accounts_sign_in_methods_passkeys_added
 import com.nothomealone.resources.accounts_sign_in_methods_passkeys_only_method
 import com.nothomealone.resources.accounts_sign_in_methods_passkeys_removed
 import com.nothomealone.resources.accounts_sign_in_methods_passkeys_renamed
@@ -161,6 +162,10 @@ private fun noticeText(notice: SignInMethodsNotice): StringResource =
             Res.string.accounts_sign_in_methods_password_removed
         }
 
+        SignInMethodsNotice.PasskeyAdded -> {
+            Res.string.accounts_sign_in_methods_passkeys_added
+        }
+
         SignInMethodsNotice.PasskeyRenamed -> {
             Res.string.accounts_sign_in_methods_passkeys_renamed
         }
@@ -211,8 +216,8 @@ internal class SignInMethodsActions(
     val onChangePassword: () -> Unit = {},
     val onRemovePassword: () -> Unit = {},
     val onOpenPasskey: (PasskeyItem) -> Unit = {},
-    /** Hands off to the web. */
-    val onAddPasskey: () -> Unit = {},
+    /** With the new passkey's name; hands off to the web when the app can't make it. */
+    val onAddPasskey: (String) -> Unit = {},
     /** Hands off to the web. */
     val onLinkProvider: (SsoProvider) -> Unit = {},
     /** Hands off to the web. */
@@ -309,7 +314,7 @@ private fun Cards(
                 color = NhaTheme.colors.mutedForeground,
             )
             PasswordCard(methods, actions)
-            PasskeysCard(methods, actions, dates)
+            PasskeysCard(methods, inApp = uiState.passkeysInApp, actions = actions, dates = dates)
             LinkedSignInsCard(
                 methods = methods,
                 providersToLink = uiState.providersToLink,

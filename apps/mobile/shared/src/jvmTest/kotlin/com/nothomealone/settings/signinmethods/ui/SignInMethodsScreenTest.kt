@@ -51,7 +51,7 @@ class SignInMethodsScreenTest {
             onChangePassword = { events += "change password" },
             onRemovePassword = { events += "remove password" },
             onOpenPasskey = { events += "open ${it.name}" },
-            onAddPasskey = { events += "add passkey" },
+            onAddPasskey = { events += "add passkey $it" },
             onLinkProvider = { events += "link ${it.name}" },
             onSetUpProvider = { events += "set up provider" },
             onUnlink = { events += "unlink ${it.providerName}" },
@@ -114,7 +114,7 @@ class SignInMethodsScreenTest {
             click(button("Add app"))
             click(button("Make new codes"))
 
-            assertEquals(listOf("add passkey", "link GitHub", "open Pixel 8", "add app Authenticator app", "new codes"), events)
+            assertEquals(listOf("add passkey Passkey", "link GitHub", "open Pixel 8", "add app Authenticator app", "new codes"), events)
         }
 
     @Test

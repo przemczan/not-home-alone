@@ -5,6 +5,9 @@ import com.nothomealone.api.models.GetOwnSignInMethods200ResponseMethodsInnerOne
 import com.nothomealone.api.models.GetOwnSignInMethods200ResponseMethodsInnerOneOf1
 import com.nothomealone.api.models.GetOwnSignInMethods200ResponseMethodsInnerOneOf2
 import com.nothomealone.auth.SessionState
+import com.nothomealone.auth.passkeys.NativePasskeyResult
+import com.nothomealone.auth.passkeys.NativePasskeys
+import com.nothomealone.auth.passkeys.PasskeysApi
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.ProblemTypes
 import com.nothomealone.data.api.SignedInApi
@@ -37,8 +40,10 @@ import kotlinx.coroutines.withContext
  * }
  * ```
  *
- * [run]'s webPath is the web page where the member makes the same change, which "Continue on the web"
- * opens for a member without a password. The write's other failures reach the caller as they were.
+ * The member confirms with their password, or with a passkey through the phone's prompt when the server
+ * trusts the app's passkeys ([NativePasskeys]); otherwise the web confirms for them. [run]'s webPath is the
+ * web page where the member makes the same change, which "Continue on the web" opens, as does a passkey
+ * that can't work in the app. The write's other failures reach the caller as they were.
  *
  * The prompt is drawn once, by [ConfirmItsYouHost] in the signed-in shell, from [prompt]; writes waiting at
  * the same time share it, and each makes its write again once the member confirms.
@@ -47,6 +52,7 @@ class RecentSignIn(
     private val signedInApi: SignedInApi,
     private val session: StateFlow<SessionState>,
     private val browserLauncher: BrowserLauncher,
+    private val nativePasskeys: NativePasskeys,
 ) : RecentSignInRunner {
     private val shown = MutableStateFlow<ConfirmPrompt?>(null)
 
@@ -98,7 +104,9 @@ class RecentSignIn(
         try {
             if (first) {
                 val ways = signInWays()
-                lock.withLock { if (asking === current) shown.value = ConfirmPrompt(ways.hasPassword, ways.otherWays) }
+                lock.withLock {
+                    if (asking === current) shown.value = ConfirmPrompt(ways.hasPassword, ways.otherWays, ways.passkey)
+                }
             }
             return current.answer.await()
         } finally {
@@ -117,9 +125,13 @@ class RecentSignIn(
     private class Ways(
         val hasPassword: Boolean,
         val otherWays: Boolean,
+        val passkey: Boolean,
     )
 
-    /** Whether the member has a password, and another way to confirm on the web; with no answer, a password is asked, as on the web. */
+    /**
+     * Whether the member has a password, a passkey the app can use, and another way to confirm on the web: a
+     * linked sign-in, or a passkey the app can't use. With no answer, a password is asked, as on the web.
+     */
     private suspend fun signInWays(): Ways =
         try {
             val methods =
@@ -129,18 +141,18 @@ class RecentSignIn(
                     .body()
                     .methods
                     .map { it.actualInstance }
+            val hasPasskey = methods.any { it is GetOwnSignInMethods200ResponseMethodsInnerOneOf1 }
+            val passkey = hasPasskey && nativePasskeys.isOffered
+            val linked = methods.any { it is GetOwnSignInMethods200ResponseMethodsInnerOneOf2 && it.link.providerEnabled }
             Ways(
                 hasPassword = methods.any { it is GetOwnSignInMethods200ResponseMethodsInnerOneOf },
-                otherWays =
-                    methods.any {
-                        it is GetOwnSignInMethods200ResponseMethodsInnerOneOf1 ||
-                            (it is GetOwnSignInMethods200ResponseMethodsInnerOneOf2 && it.link.providerEnabled)
-                    },
+                otherWays = linked || (hasPasskey && !passkey),
+                passkey = passkey,
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            Ways(hasPassword = true, otherWays = false)
+            Ways(hasPassword = true, otherWays = false, passkey = false)
         }
 
     /**
@@ -149,37 +161,81 @@ class RecentSignIn(
      */
     suspend fun confirm(password: String) {
         val current = shown.value ?: return
-        if (current.confirming) return
+        if (current.confirming != null) return
         val answering = lock.withLock { asking } ?: return
         if (password.isEmpty()) {
             shown.value = current.copy(error = ConfirmError.PasswordRequired)
             return
         }
-        shown.value = current.copy(confirming = true, error = null)
+        shown.value = current.copy(confirming = ConfirmWay.Password, error = null)
         val error =
             try {
                 // The app session is renewed under the token the app already holds, so the answer is left unread.
                 signedInApi.api().confirmSignIn(ConfirmSignInRequest(password))
                 null
             } catch (cancelled: CancellationException) {
-                shown.update { it?.copy(confirming = false) }
+                shown.update { it?.copy(confirming = null) }
                 throw cancelled
             } catch (problem: ApiProblemException) {
-                when (problem.problem.type) {
-                    ProblemTypes.SIGN_IN_FAILED -> ConfirmError.WrongPassword
-                    RATE_LIMITED -> ConfirmError.RateLimited
-                    BUSY -> ConfirmError.Busy
-                    else -> ConfirmError.Failed
-                }
+                refusal(problem, ConfirmError.WrongPassword)
             } catch (_: Exception) {
                 ConfirmError.Unreachable
             }
         // Cancelled meanwhile, the answer is no longer this prompt's: a later prompt isn't answered by it.
         lock.withLock {
             if (asking !== answering) return
-            if (error == null) finish(Answer.Confirmed) else shown.update { it?.copy(confirming = false, error = error) }
+            if (error == null) finish(Answer.Confirmed) else shown.update { it?.copy(confirming = null, error = error) }
         }
     }
+
+    /**
+     * "Use a passkey": the phone's prompt offers the member's passkeys and the server checks the one they
+     * pick. Taken, the waiting writes are made again and the sheet closes; the prompt closed, the sheet stays
+     * as it was; refused, it stays with its error. A passkey that can't work in the app hands off to the web,
+     * as "Continue on the web" does.
+     */
+    suspend fun confirmWithPasskey() {
+        val current = shown.value ?: return
+        if (current.confirming != null || !current.passkey) return
+        val answering = lock.withLock { asking } ?: return
+        shown.value = current.copy(confirming = ConfirmWay.Passkey, error = null)
+        var error: ConfirmError? = null
+        val ended =
+            try {
+                val passkeys = signedInApi.api { origin, client -> PasskeysApi(origin, client) }
+                // As with the password, the answer is left unread.
+                nativePasskeys.get(start = { passkeys.confirmRequestOptions() }, finish = { passkeys.confirmSignInWithPasskey(it) })
+            } catch (cancelled: CancellationException) {
+                shown.update { it?.copy(confirming = null) }
+                throw cancelled
+            } catch (problem: ApiProblemException) {
+                error = refusal(problem, ConfirmError.PasskeyFailed)
+                null
+            } catch (_: Exception) {
+                error = ConfirmError.Unreachable
+                null
+            }
+        lock.withLock {
+            if (asking !== answering) return
+            when (ended) {
+                is NativePasskeyResult.Done -> finish(Answer.Confirmed)
+                NativePasskeyResult.HandOff -> handOff(answering)
+                NativePasskeyResult.Cancelled, null -> shown.update { it?.copy(confirming = null, error = error) }
+            }
+        }
+    }
+
+    /** The error a refused confirmation shows: [refused] for a wrong password or passkey. */
+    private fun refusal(
+        problem: ApiProblemException,
+        refused: ConfirmError,
+    ): ConfirmError =
+        when (problem.problem.type) {
+            ProblemTypes.SIGN_IN_FAILED -> refused
+            RATE_LIMITED -> ConfirmError.RateLimited
+            BUSY -> ConfirmError.Busy
+            else -> ConfirmError.Failed
+        }
 
     /** The member edits the password: an error about the last one goes. */
     fun passwordEdited() {
@@ -194,11 +250,13 @@ class RecentSignIn(
 
     /** "Continue on the web" or "Confirm on the web instead": the page of the change opens in a Custom Tab. */
     suspend fun continueOnWeb() {
-        lock.withLock {
-            val current = asking ?: return
-            (session.value as? SessionState.SignedIn)?.let { browserLauncher.openInTab(it.server.origin + current.webPath) }
-            finish(Answer.HandedOff)
-        }
+        lock.withLock { handOff(asking ?: return) }
+    }
+
+    // Called holding the lock.
+    private fun handOff(current: Asking) {
+        (session.value as? SessionState.SignedIn)?.let { browserLauncher.openInTab(it.server.origin + current.webPath) }
+        finish(Answer.HandedOff)
     }
 
     /**
@@ -224,23 +282,38 @@ class RecentSignIn(
     }
 }
 
-/** The sheet's state: 13.6 asks for the password, 13.7 sends a member without one to the web. */
+/**
+ * The sheet's state: 13.6 asks for the password, 13.7 has a member without one use their passkey or sends
+ * them to the web.
+ */
 data class ConfirmPrompt(
     val hasPassword: Boolean,
-    /** A passkey or a linked sign-in, which the web can confirm: 13.6 offers "Confirm on the web instead". */
+    /**
+     * A way the web can confirm and the app can't: a linked sign-in, or a passkey when [passkey] is false.
+     * 13.6 offers "Confirm on the web instead", and 13.7 with [passkey] "Continue on the web".
+     */
     val otherWays: Boolean,
-    val confirming: Boolean = false,
+    /** The member has a passkey and the server trusts the app's passkeys: the sheet offers "Use a passkey". */
+    val passkey: Boolean = false,
+    /** The way being checked, whose button shows it's busy while the others wait; null while none is. */
+    val confirming: ConfirmWay? = null,
     val error: ConfirmError? = null,
 )
+
+/** How the member confirms in the app. */
+enum class ConfirmWay { Password, Passkey }
 
 enum class ConfirmError {
     PasswordRequired,
     WrongPassword,
 
+    /** The server refused the passkey: "That passkey wasn't accepted. Try again, or use another way." */
+    PasskeyFailed,
+
     /** Too many tries: "Too many attempts. Wait a minute and try again." */
     RateLimited,
 
-    /** The server is too busy to check a password now: "The server is busy. Try again in a moment." */
+    /** The server is too busy to check a password or passkey now: "The server is busy. Try again in a moment." */
     Busy,
 
     /** The server couldn't be reached. */

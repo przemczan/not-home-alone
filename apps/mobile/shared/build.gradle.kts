@@ -77,6 +77,9 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.exifinterface)
             implementation(libs.androidx.browser)
+            // Passkeys in the app, in both builds: the framework's Credential Manager from Android 14, and Play
+            // services' through the Play build's credentials-play-services-auth before (docs/mobile-app/decisions/0025).
+            implementation(libs.androidx.credentials)
             // ProcessLifecycleOwner: the live-updates socket is open only in the foreground.
             implementation(libs.androidx.lifecycle.process)
             implementation(libs.tink.android)

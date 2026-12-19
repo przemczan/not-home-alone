@@ -80,3 +80,9 @@ data class AddedAuthenticatorApp(
     val app: TotpItem,
     val recoveryCodes: List<String>?,
 )
+
+/** A passkey made in the app, with the codes shown once when it was the member's first second step. */
+data class AddedPasskey(
+    val passkey: PasskeyItem,
+    val recoveryCodes: List<String>?,
+)

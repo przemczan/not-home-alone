@@ -1,6 +1,11 @@
 package com.nothomealone.shell.confirm
 
+import com.nothomealone.auth.ApiMeta
+import com.nothomealone.auth.ApiMetaVersion
 import com.nothomealone.auth.SessionState
+import com.nothomealone.auth.passkeys.NativePasskeys
+import com.nothomealone.auth.passkeys.PasskeyPrompt
+import com.nothomealone.auth.passkeys.PasskeyPromptResult
 import com.nothomealone.auth.signedInSessionJson
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
@@ -26,6 +31,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
@@ -49,6 +55,20 @@ class RecentSignInTest {
             override fun openExternally(url: String) = openInTab(url)
         }
 
+    /** The phone's passkey prompt, which keeps the options it was asked with and answers with [answer]. */
+    private class FakePrompt(
+        private val answer: suspend () -> PasskeyPromptResult,
+    ) : PasskeyPrompt {
+        val asked = mutableListOf<String>()
+
+        override suspend fun create(optionsJson: String): PasskeyPromptResult = PasskeyPromptResult.Unavailable
+
+        override suspend fun get(optionsJson: String): PasskeyPromptResult {
+            asked += optionsJson
+            return answer()
+        }
+    }
+
     private var confirmed = false
 
     /** How many times the write reached the server. */
@@ -63,6 +83,9 @@ class RecentSignInTest {
 
     private suspend fun TestScope.recentSignIn(
         methods: String? = PASSWORD_AND_PASSKEY,
+        /** Whether the server trusts the app's passkeys (`appPasskeys` in `/api/meta`). */
+        appPasskeys: Boolean = false,
+        passkeyPrompt: PasskeyPrompt = PasskeyPrompt.Unavailable,
         confirmAnswer: HttpStatusCode? = null,
         /** The sign-in methods answer once this returns. */
         methodsAnswered: suspend () -> Unit = {},
@@ -126,13 +149,44 @@ class RecentSignInTest {
                     }
                 }
 
+                "POST /api/v1/session/confirm/passkey/options" -> {
+                    respond("""{"options":$REQUEST_OPTIONS}""", headers = fixture.jsonHeaders)
+                }
+
+                "POST /api/v1/session/confirm/passkey" -> {
+                    val passkey =
+                        Json
+                            .parseToJsonElement(fixture.requests.last().body)
+                            .jsonObject["response"]
+                            ?.jsonObject
+                            ?.get("id")
+                            ?.jsonPrimitive
+                            ?.content
+                    if (passkey == "pk-1") {
+                        confirmed = true
+                        respond(signedInSessionJson(), headers = fixture.jsonHeaders)
+                    } else {
+                        respond(
+                            problem("/problems/sign-in-failed", HttpStatusCode.Unauthorized),
+                            HttpStatusCode.Unauthorized,
+                            problemJsonHeaders,
+                        )
+                    }
+                }
+
                 else -> {
                     respond(problem("/problems/not-found", HttpStatusCode.NotFound), HttpStatusCode.NotFound, problemJsonHeaders)
                 }
             }
         }
         fixture.signIn()
-        return RecentSignIn(SignedInApi(fixture.client, fixture.auth.session), fixture.auth.session, browser)
+        val meta = ApiMeta(listOf(ApiMetaVersion("v1")), release = "1.0.0", appPasskeys = appPasskeys)
+        return RecentSignIn(
+            SignedInApi(fixture.client, fixture.auth.session),
+            fixture.auth.session,
+            browser,
+            NativePasskeys(passkeyPrompt, MutableStateFlow(meta)),
+        )
     }
 
     private suspend fun write(path: String = "/api/v1/members"): String =
@@ -373,6 +427,149 @@ class RecentSignInTest {
         }
 
     @Test
+    fun aPasskeyIsOfferedWhenTheMemberHasOneAndTheServerTrustsTheApp() =
+        runTest {
+            val recentSignIn = recentSignIn(appPasskeys = true)
+
+            val result = async { recentSignIn.run("/admin/members") { write() } }
+
+            // The passkey is used here, so the web has no other way for a member without a linked sign-in.
+            assertEquals(ConfirmPrompt(hasPassword = true, otherWays = false, passkey = true), recentSignIn.prompt.first { it != null })
+            recentSignIn.cancel()
+            assertEquals(RecentSignInResult.Cancelled, result.await())
+        }
+
+    @Test
+    fun aServerThatDoesntTrustTheAppLeavesThePasskeyToTheWeb() =
+        runTest {
+            val recentSignIn = recentSignIn(appPasskeys = false)
+
+            val result = async { recentSignIn.run("/admin/members") { write() } }
+
+            assertEquals(ConfirmPrompt(hasPassword = true, otherWays = true, passkey = false), recentSignIn.prompt.first { it != null })
+            recentSignIn.confirmWithPasskey()
+            assertFalse(seen().any { it.startsWith("POST /api/v1/session/confirm/passkey") })
+            recentSignIn.cancel()
+            assertEquals(RecentSignInResult.Cancelled, result.await())
+        }
+
+    @Test
+    fun aMemberWithNoPasskeyIsOfferedNone() =
+        runTest {
+            val recentSignIn = recentSignIn(methods = PASSWORD_ONLY, appPasskeys = true)
+
+            val result = async { recentSignIn.run("/admin/members") { write() } }
+
+            assertEquals(ConfirmPrompt(hasPassword = true, otherWays = false, passkey = false), recentSignIn.prompt.first { it != null })
+            recentSignIn.cancel()
+            assertEquals(RecentSignInResult.Cancelled, result.await())
+        }
+
+    @Test
+    fun aMemberWithNoPasswordUsesTheirPasskeyOrALinkedSignInOnTheWeb() =
+        runTest {
+            val recentSignIn = recentSignIn(methods = PASSKEY_AND_GOOGLE, appPasskeys = true)
+
+            val result = async { recentSignIn.run("/account/sign-in-methods") { write() } }
+
+            assertEquals(ConfirmPrompt(hasPassword = false, otherWays = true, passkey = true), recentSignIn.prompt.first { it != null })
+            recentSignIn.cancel()
+            assertEquals(RecentSignInResult.Cancelled, result.await())
+        }
+
+    @Test
+    fun confirmingWithAPasskeyMakesTheWriteAgain() =
+        runTest {
+            val prompt = FakePrompt { PasskeyPromptResult.Answered(ASSERTION) }
+            val recentSignIn = recentSignIn(appPasskeys = true, passkeyPrompt = prompt)
+
+            val result = async { recentSignIn.run("/admin/members") { write() } }
+            recentSignIn.prompt.first { it != null }
+            recentSignIn.confirmWithPasskey()
+
+            assertEquals(RecentSignInResult.Done("made"), result.await())
+            assertNull(recentSignIn.prompt.value)
+            assertEquals(listOf(REQUEST_OPTIONS), prompt.asked)
+            assertEquals(
+                listOf(
+                    "POST /api/v1/members",
+                    "GET /api/v1/account/sign-in-methods",
+                    "POST /api/v1/session/confirm/passkey/options",
+                    "POST /api/v1/session/confirm/passkey",
+                    "POST /api/v1/members",
+                ),
+                seen(),
+            )
+            // The passkey's answer goes back whole, under `response`.
+            assertEquals(
+                Json.parseToJsonElement(ASSERTION),
+                Json.parseToJsonElement(fixture.requests[3].body).jsonObject["response"],
+            )
+            assertEquals("Bearer tok-1", fixture.requests.last().headers["Authorization"])
+        }
+
+    @Test
+    fun closingThePasskeyPromptKeepsTheSheet() =
+        runTest {
+            val open = CompletableDeferred<Unit>()
+            val closed = CompletableDeferred<Unit>()
+            val prompt =
+                FakePrompt {
+                    open.complete(Unit)
+                    closed.await()
+                    PasskeyPromptResult.Cancelled
+                }
+            val recentSignIn = recentSignIn(appPasskeys = true, passkeyPrompt = prompt)
+
+            val result = async { recentSignIn.run("/admin/members") { write() } }
+            val shown = recentSignIn.prompt.first { it != null }
+            val confirming = async { recentSignIn.confirmWithPasskey() }
+            open.await()
+            assertEquals(ConfirmWay.Passkey, recentSignIn.prompt.value?.confirming)
+            closed.complete(Unit)
+            confirming.await()
+
+            assertEquals(shown, recentSignIn.prompt.value)
+            assertFalse(result.isCompleted)
+            recentSignIn.confirm(PASSWORD)
+            assertEquals(RecentSignInResult.Done("made"), result.await())
+        }
+
+    @Test
+    fun aPasskeyTheAppCantUseContinuesOnTheWeb() =
+        runTest {
+            val prompt = FakePrompt { PasskeyPromptResult.Unavailable }
+            val recentSignIn = recentSignIn(appPasskeys = true, passkeyPrompt = prompt)
+
+            val result = async { recentSignIn.run("/admin/members") { write() } }
+            recentSignIn.prompt.first { it != null }
+            recentSignIn.confirmWithPasskey()
+
+            assertEquals(RecentSignInResult.HandedOff, result.await())
+            assertEquals(listOf("https://home.example/admin/members"), opened)
+            assertNull(recentSignIn.prompt.value)
+            assertFalse(seen().contains("POST /api/v1/session/confirm/passkey"))
+        }
+
+    @Test
+    fun aRefusedPasskeySaysSoAndKeepsTheSession() =
+        runTest {
+            val prompt = FakePrompt { PasskeyPromptResult.Answered(ASSERTION.replace("pk-1", "pk-gone")) }
+            val recentSignIn = recentSignIn(appPasskeys = true, passkeyPrompt = prompt)
+
+            val result = async { recentSignIn.run("/admin/members") { write() } }
+            recentSignIn.prompt.first { it != null }
+            recentSignIn.confirmWithPasskey()
+
+            assertEquals(ConfirmError.PasskeyFailed, recentSignIn.prompt.value?.error)
+            assertNull(recentSignIn.prompt.value?.confirming)
+            assertIs<SessionState.SignedIn>(fixture.auth.session.value)
+            recentSignIn.cancel()
+            assertEquals(RecentSignInResult.Cancelled, result.await())
+            assertEquals(1, writes.value)
+        }
+
+    @Test
     fun otherFailuresReachTheCaller() =
         runTest {
             val recentSignIn = recentSignIn()
@@ -385,6 +582,27 @@ class RecentSignInTest {
 
     private companion object {
         const val PASSWORD = "correct horse battery staple"
+
+        /** `PublicKeyCredentialRequestOptionsJSON`, as the server writes it. */
+        const val REQUEST_OPTIONS = """{"challenge":"Y2hhbGxlbmdl","rpId":"home.example","userVerification":"preferred"}"""
+
+        /** Pixel 8's `AuthenticationResponseJSON`. */
+        const val ASSERTION =
+            """{"id":"pk-1","rawId":"pk-1","type":"public-key","clientExtensionResults":{},"authenticatorAttachment":"platform",
+               "response":{"clientDataJSON":"Y2Q","authenticatorData":"YWQ","signature":"c2ln","userHandle":"bTE"}}"""
+
+        const val PASSWORD_ONLY =
+            """{"methods":[{"kind":"password"}],"secondFactors":[],"recoveryCodesLeft":0,
+               "secondFactorRequired":false,"secondStepRequired":false}"""
+
+        const val PASSKEY_AND_GOOGLE =
+            """{"methods":[{"kind":"passkey","passkey":{"id":"pk-1","kind":"passkey","name":"Pixel 8",
+               "createdAt":"2026-11-01T10:00:00.000Z","lastUsedAt":null}},
+               {"kind":"sso","link":{"id":"l-1","providerId":"p-google","providerKind":"google","providerName":"Google",
+               "providerEnabled":true,"email":"anna@example.com","emailVerified":true,
+               "createdAt":"2026-10-01T10:00:00.000Z","lastUsedAt":null}}],
+               "secondFactors":[{"id":"pk-1","kind":"passkey","name":"Pixel 8","createdAt":"2026-11-01T10:00:00.000Z","lastUsedAt":null}],
+               "recoveryCodesLeft":10,"secondFactorRequired":false,"secondStepRequired":true}"""
 
         const val PASSWORD_AND_PASSKEY =
             """{"methods":[{"kind":"password"},{"kind":"passkey","passkey":{"id":"pk-1","kind":"passkey","name":"Pixel 8",

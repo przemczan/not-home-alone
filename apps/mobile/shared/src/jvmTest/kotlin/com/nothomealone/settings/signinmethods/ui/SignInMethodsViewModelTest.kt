@@ -1,11 +1,13 @@
 package com.nothomealone.settings.signinmethods.ui
 
+import com.nothomealone.auth.passkeys.NativePasskeyResult
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.profile.SignedInFixture
 import com.nothomealone.settings.signinmethods.data.AddedAuthenticatorApp
+import com.nothomealone.settings.signinmethods.data.AddedPasskey
 import com.nothomealone.settings.signinmethods.data.PasskeyItem
 import com.nothomealone.settings.signinmethods.data.PasswordRejection
 import com.nothomealone.settings.signinmethods.data.RecoveryCodesState
@@ -21,6 +23,7 @@ import com.nothomealone.settings.signinmethods.data.TotpItem
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
 import io.ktor.http.Headers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -51,7 +54,10 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** The member's methods in memory: each write goes to [calls], unless [failure] says why the server refuses it. */
+/**
+ * The member's methods in memory: each write goes to [calls], unless [failure] says why the server refuses it.
+ * A passkey is made in the app while [inApp] is true, and the phone's prompt answers as [passkeyPrompt] says.
+ */
 class FakeSignInMethodsRepository(
     initial: SignInMethods,
 ) : SignInMethodsRepository {
@@ -61,10 +67,35 @@ class FakeSignInMethodsRepository(
     var failure: Exception? = null
     var refreshes = 0
     var firstRecoveryCodes: List<String>? = null
+    val inApp = MutableStateFlow(false)
+    var passkeyPrompt: NativePasskeyResult<Unit> = NativePasskeyResult.Done(Unit)
+
+    /** While given and not complete, the prompt is open. */
+    var passkeyPromptOpen: CompletableDeferred<Unit>? = null
     private var enrolments = 0
 
     override val methods = state
     override val providers = providerState
+    override val passkeysInApp = inApp
+
+    override suspend fun addPasskey(name: String): NativePasskeyResult<AddedPasskey> {
+        failure?.let { throw it }
+        passkeyPromptOpen?.await()
+        return when (passkeyPrompt) {
+            is NativePasskeyResult.Done -> {
+                calls += "add passkey $name"
+                NativePasskeyResult.Done(AddedPasskey(PasskeyItem("pk-new", name, LOADED_AT, null), firstRecoveryCodes))
+            }
+
+            NativePasskeyResult.Cancelled -> {
+                NativePasskeyResult.Cancelled
+            }
+
+            NativePasskeyResult.HandOff -> {
+                NativePasskeyResult.HandOff
+            }
+        }
+    }
 
     override suspend fun refresh() {
         refreshes++
@@ -539,11 +570,131 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
+    fun aPasskeyIsMadeInTheAppAndNamedOnItsSheet() =
+        runTest {
+            val model = model()
+            repository.inApp.value = true
+
+            model.onAddPasskey("Passkey")
+            assertEquals(SignInMethodsOverlay.AddPasskey(name = "Passkey"), model.overlay)
+            model.onAddPasskeyNameChanged("  ")
+            assertFalse(assertIs<SignInMethodsOverlay.AddPasskey>(model.overlay).canAdd)
+            model.onAddPasskeyNameChanged("Work phone ")
+            model.onCreatePasskey()
+
+            assertNull(model.overlay)
+            assertEquals(listOf("add passkey Work phone"), repository.calls)
+            assertEquals(listOf<SignInMethodsNotice>(SignInMethodsNotice.PasskeyAdded), notices)
+            assertEquals(listOf("/account/sign-in-methods"), recentSignIn.webPaths)
+            assertTrue(opened.isEmpty())
+            awaitProfileRead()
+        }
+
+    @Test
+    fun theFirstPasskeyGoesOnToItsRecoveryCodes() =
+        runTest {
+            val model = model(methods = anna.copy(passkeys = emptyList(), authenticatorApps = emptyList()))
+            repository.inApp.value = true
+            repository.firstRecoveryCodes = FakeSignInMethodsRepository.CODES
+
+            model.onAddPasskey("Passkey")
+            model.onCreatePasskey()
+
+            assertEquals(FakeSignInMethodsRepository.CODES, assertIs<SignInMethodsOverlay.RecoveryCodes>(model.overlay).codes)
+            assertEquals(listOf<SignInMethodsNotice>(SignInMethodsNotice.PasskeyAdded), notices)
+        }
+
+    @Test
+    fun closingThePasskeyPromptLeavesTheSheetAsItWas() =
+        runTest {
+            val model = model()
+            repository.inApp.value = true
+            repository.passkeyPrompt = NativePasskeyResult.Cancelled
+
+            model.onAddPasskey("Passkey")
+            model.onCreatePasskey()
+
+            assertEquals(SignInMethodsOverlay.AddPasskey(name = "Passkey"), model.overlay)
+            assertTrue(repository.calls.isEmpty())
+            assertTrue(notices.isEmpty())
+            assertTrue(opened.isEmpty())
+            assertTrue(model.onDismiss())
+        }
+
+    @Test
+    fun theSheetStaysWhileThePasskeyIsMade() =
+        runTest {
+            val model = model()
+            repository.inApp.value = true
+            model.onAddPasskey("Passkey")
+            val prompt = CompletableDeferred<Unit>()
+            repository.passkeyPromptOpen = prompt
+
+            model.onCreatePasskey()
+            val adding = assertIs<SignInMethodsOverlay.AddPasskey>(model.overlay)
+            assertTrue(adding.adding)
+            assertFalse(adding.canAdd)
+            assertFalse(model.onDismiss())
+
+            prompt.complete(Unit)
+            runCurrent()
+            assertNull(model.overlay)
+            assertEquals(listOf<SignInMethodsNotice>(SignInMethodsNotice.PasskeyAdded), notices)
+        }
+
+    @Test
+    fun cancellingConfirmItsYouLeavesThePasskeySheetAsItWas() =
+        runTest {
+            val model = model()
+            repository.inApp.value = true
+            model.onAddPasskey("Passkey")
+            recentSignIn.answer = RecentSignInResult.Cancelled
+
+            model.onCreatePasskey()
+
+            assertEquals(SignInMethodsOverlay.AddPasskey(name = "Passkey"), model.overlay)
+            assertTrue(repository.calls.isEmpty())
+        }
+
+    @Test
+    fun aPasskeyThePhoneCantMakeIsAddedOnTheWebInstead() =
+        runTest {
+            val model = model()
+            repository.inApp.value = true
+            repository.passkeyPrompt = NativePasskeyResult.HandOff
+
+            model.onAddPasskey("Passkey")
+            model.onCreatePasskey()
+
+            assertNull(model.overlay)
+            assertEquals(listOf("https://home.example/account/sign-in-methods"), opened)
+            assertTrue(notices.isEmpty())
+            model.onResumed()
+            assertEquals(1, repository.refreshes)
+        }
+
+    @Test
+    fun aPasskeyTheServerRefusesLeavesTheSheetWithASnackbar() =
+        runTest {
+            val model = model()
+            repository.inApp.value = true
+            model.onAddPasskey("Passkey")
+            val refused = problem("/problems/passkey-failed")
+            repository.failure = refused
+
+            model.onCreatePasskey()
+
+            assertEquals(SignInMethodsOverlay.AddPasskey(name = "Passkey"), model.overlay)
+            assertEquals(listOf<SignInMethodsNotice>(SignInMethodsNotice.Failed(refused)), notices)
+        }
+
+    @Test
     fun passkeysAndProvidersAreAddedOnTheWeb() =
         runTest {
             val model = model()
 
-            model.onAddPasskey()
+            model.onAddPasskey("Passkey")
+            assertNull(model.overlay)
             model.onLinkProvider()
             model.onSetUpProvider()
 

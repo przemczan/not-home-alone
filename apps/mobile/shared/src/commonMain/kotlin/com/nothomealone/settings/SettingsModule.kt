@@ -93,6 +93,6 @@ val settingsModule: Module =
         single { ApiSessionsRepository(get(), get()) } bind SessionsRepository::class
         // Ending every session signs this phone out on the phone only: the server's session is gone already.
         viewModel { SessionsViewModel(get(), get()) }
-        single { ApiSignInMethodsRepository(get(), get()) } bind SignInMethodsRepository::class
+        single { ApiSignInMethodsRepository(get(), get(), get()) } bind SignInMethodsRepository::class
         viewModel { SignInMethodsViewModel(get(), get(), get(), get(), get()) }
     }

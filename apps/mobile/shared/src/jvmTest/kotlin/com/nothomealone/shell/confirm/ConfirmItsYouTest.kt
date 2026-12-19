@@ -1,8 +1,15 @@
 package com.nothomealone.shell.confirm
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -12,11 +19,15 @@ import com.nothomealone.auth.Family
 import com.nothomealone.auth.ServerAddress
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
+import com.nothomealone.auth.passkeys.NativePasskeys
+import com.nothomealone.auth.passkeys.PasskeyPrompt
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.problemJsonHeaders
 import com.nothomealone.data.api.testApiClient
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.ui.components.BottomSheetValue
 import com.nothomealone.ui.components.hasRole
+import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
 import io.ktor.client.engine.mock.respond
@@ -94,7 +105,8 @@ class ConfirmItsYouTest {
             override fun openExternally(url: String) = true
         }
 
-    private val recentSignIn = RecentSignIn(SignedInApi(client, session), session, browser)
+    private val recentSignIn =
+        RecentSignIn(SignedInApi(client, session), session, browser, NativePasskeys(PasskeyPrompt.Unavailable, MutableStateFlow(null)))
 
     @AfterTest
     fun cleanUp() {
@@ -144,4 +156,64 @@ class ConfirmItsYouTest {
             assertEquals(RecentSignInResult.Cancelled, runBlocking { result.await() })
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Enter your password.")).fetchSemanticsNodes().isEmpty() }
         }
+
+    @Test
+    fun aMemberWithAPasswordCanUseAPasskeyToo() =
+        runComposeUiTest {
+            val events = mutableListOf<String>()
+            var prompt by mutableStateOf(ConfirmPrompt(hasPassword = true, otherWays = true, passkey = true))
+            setContent { NhaTheme { sheet(prompt, events) } }
+
+            waitFor(hasText("Confirm your password"))
+            onNode(button("Use a passkey")).performClick()
+            assertEquals(listOf("passkey"), events)
+
+            // While the passkey prompt is open, the other ways wait.
+            prompt = prompt.copy(confirming = ConfirmWay.Passkey)
+            waitForIdle()
+            onNode(button("Confirm")).assertIsNotEnabled()
+            onNode(button("Confirm on the web instead")).assertIsNotEnabled()
+            onNode(button("Cancel")).assertIsEnabled()
+
+            prompt = prompt.copy(confirming = null, error = ConfirmError.PasskeyFailed)
+            waitFor(hasText("That passkey wasn't accepted. Try again, or use another way."))
+            onNode(button("Confirm")).assertIsEnabled()
+        }
+
+    @Test
+    fun aMemberWithNoPasswordUsesTheirPasskeyFirst() =
+        runComposeUiTest {
+            val events = mutableListOf<String>()
+            var prompt by mutableStateOf(ConfirmPrompt(hasPassword = false, otherWays = true, passkey = true))
+            setContent { NhaTheme { sheet(prompt, events) } }
+
+            waitFor(hasText("To do this, confirm it's you with one of your passkeys."))
+            onNode(button("Use a passkey")).performClick()
+            onNode(button("Continue on the web")).performClick()
+            assertEquals(listOf("passkey", "web"), events)
+
+            // With no linked sign-in, the web has nothing more to offer.
+            prompt = prompt.copy(otherWays = false)
+            waitForIdle()
+            assertEquals(0, onAllNodes(button("Continue on the web")).fetchSemanticsNodes().size)
+            onNode(button("Use a passkey")).assertIsEnabled()
+        }
+
+    @Composable
+    private fun sheet(
+        prompt: ConfirmPrompt,
+        events: MutableList<String>,
+    ) {
+        ConfirmItsYouSheet(
+            state = rememberBottomSheetState(initialValue = BottomSheetValue.Expanded),
+            prompt = prompt,
+            password = rememberTextFieldState(),
+            actions =
+                ConfirmItsYouActions(
+                    onConfirm = { events += "confirm" },
+                    onUsePasskey = { events += "passkey" },
+                    onContinueOnWeb = { events += "web" },
+                ),
+        )
+    }
 }

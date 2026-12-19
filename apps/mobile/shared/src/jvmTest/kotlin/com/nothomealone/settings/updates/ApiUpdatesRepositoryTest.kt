@@ -2,6 +2,8 @@ package com.nothomealone.settings.updates
 
 import app.cash.turbine.test
 import com.nothomealone.admin.AdminWebPaths
+import com.nothomealone.auth.passkeys.NativePasskeys
+import com.nothomealone.auth.passkeys.PasskeyPrompt
 import com.nothomealone.auth.signedInSessionJson
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
@@ -20,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -101,7 +104,8 @@ class ApiUpdatesRepositoryTest {
         }
         fixture.signIn()
         val signedInApi = SignedInApi(fixture.client, fixture.auth.session)
-        recentSignIn = RecentSignIn(signedInApi, fixture.auth.session, browser)
+        recentSignIn =
+            RecentSignIn(signedInApi, fixture.auth.session, browser, NativePasskeys(PasskeyPrompt.Unavailable, MutableStateFlow(null)))
         val recording =
             object : RecentSignInRunner {
                 override suspend fun <T> run(

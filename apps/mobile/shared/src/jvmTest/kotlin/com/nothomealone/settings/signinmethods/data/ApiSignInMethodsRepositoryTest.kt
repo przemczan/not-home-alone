@@ -1,6 +1,12 @@
 package com.nothomealone.settings.signinmethods.data
 
 import app.cash.turbine.test
+import com.nothomealone.auth.ApiMeta
+import com.nothomealone.auth.ApiMetaVersion
+import com.nothomealone.auth.passkeys.NativePasskeyResult
+import com.nothomealone.auth.passkeys.NativePasskeys
+import com.nothomealone.auth.passkeys.PasskeyPrompt
+import com.nothomealone.auth.passkeys.PasskeyPromptResult
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
@@ -11,14 +17,21 @@ import com.nothomealone.profile.SignedInFixture
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class ApiSignInMethodsRepositoryTest {
@@ -46,9 +59,37 @@ class ApiSignInMethodsRepositoryTest {
          "recoveryCodesLeft":7,"secondFactorRequired":true,"secondStepRequired":$secondStepRequired}
         """.trimIndent()
 
+    /** The phone's passkey prompt, which answers [answer] and keeps the options it was asked with. */
+    private class FakePrompt(
+        private val answer: PasskeyPromptResult,
+    ) : PasskeyPrompt {
+        val asked = mutableListOf<String>()
+
+        override suspend fun create(optionsJson: String): PasskeyPromptResult {
+            asked += optionsJson
+            return answer
+        }
+
+        override suspend fun get(optionsJson: String): PasskeyPromptResult = PasskeyPromptResult.Unavailable
+    }
+
+    private val registrationJson =
+        """{"id":"cred-1","rawId":"cred-1","type":"public-key","response":{"clientDataJSON":"eyJ0Ijoi","attestationObject":"o2Nm",""" +
+            """"transports":["internal","hybrid"]},"clientExtensionResults":{"credProps":{"rk":true}},"authenticatorAttachment":"platform"}"""
+
+    private val creationOptions =
+        """{"challenge":"Y2hhbGxlbmdl","rp":{"id":"home.example","name":"NotHomeAlone"},""" +
+            """"pubKeyCredParams":[{"type":"public-key","alg":-7},{"type":"public-key","alg":-257}],"excludeCredentials":[]}"""
+
+    private fun nativePasskeys(
+        prompt: PasskeyPrompt = PasskeyPrompt.Unavailable,
+        appPasskeys: Boolean = true,
+    ) = NativePasskeys(prompt, MutableStateFlow(ApiMeta(listOf(ApiMetaVersion("v1")), release = "1.0.0", appPasskeys = appPasskeys)))
+
     private suspend fun TestScope.repository(
         fixture: SignedInFixture,
         secondStepRequired: Boolean = true,
+        passkeys: NativePasskeys = nativePasskeys(),
     ): ApiSignInMethodsRepository {
         fixture.handler = { request ->
             when ("${request.method.value} ${request.url.encodedPath}") {
@@ -58,6 +99,19 @@ class ApiSignInMethodsRepositoryTest {
 
                 "DELETE /api/v1/account/second-factors/totp-1", "DELETE /api/v1/account/password" -> {
                     respond("", HttpStatusCode.NoContent)
+                }
+
+                "POST /api/v1/account/passkeys/options" -> {
+                    respond("""{"options":$creationOptions}""", headers = fixture.jsonHeaders)
+                }
+
+                "POST /api/v1/account/passkeys" -> {
+                    respond(
+                        """{"secondFactor":{"id":"pk-2","kind":"passkey","name":"Work phone","createdAt":"2026-12-16T10:00:00.000Z",
+                           "lastUsedAt":null},"recoveryCodes":null}""",
+                        HttpStatusCode.Created,
+                        fixture.jsonHeaders,
+                    )
                 }
 
                 "POST /api/v1/account/second-factors/totp/start" -> {
@@ -79,7 +133,7 @@ class ApiSignInMethodsRepositoryTest {
             }
         }
         fixture.signIn()
-        return ApiSignInMethodsRepository(QueryCache(), SignedInApi(fixture.client, fixture.auth.session))
+        return ApiSignInMethodsRepository(QueryCache(), SignedInApi(fixture.client, fixture.auth.session), passkeys)
     }
 
     @Test
@@ -174,6 +228,48 @@ class ApiSignInMethodsRepositoryTest {
                 ),
                 repository.startAuthenticatorApp(),
             )
+        }
+
+    @Test
+    fun aPasskeyMadeInTheAppIsSentWholeWithItsNameAndTheListLoadsAgain() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val prompt = FakePrompt(PasskeyPromptResult.Answered(registrationJson))
+            val repository = repository(fixture, passkeys = nativePasskeys(prompt))
+
+            var result: NativePasskeyResult<AddedPasskey>? = null
+            repository.methods.test {
+                skipItems(2)
+                result = repository.addPasskey("Work phone")
+                // Added, the list loads again.
+                assertIs<LoadState.Content<SignInMethods>>(awaitItem())
+            }
+
+            assertEquals(
+                NativePasskeyResult.Done(
+                    AddedPasskey(PasskeyItem("pk-2", "Work phone", Instant.parse("2026-12-16T10:00:00Z"), null), recoveryCodes = null),
+                ),
+                result,
+            )
+            assertEquals(listOf(Json.parseToJsonElement(creationOptions)), prompt.asked.map(Json::parseToJsonElement))
+            val added = fixture.requests.single { it.method == "POST" && it.path == "/api/v1/account/passkeys" }
+            val body = Json.parseToJsonElement(added.body).jsonObject
+            assertEquals(Json.parseToJsonElement(registrationJson), body["response"])
+            assertEquals(JsonPrimitive("Work phone"), body["name"])
+            assertEquals(setOf("response", "name"), body.keys)
+        }
+
+    @Test
+    fun aServerThatDoesntTrustTheAppsPasskeysHandsOffWithoutAsking() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val prompt = FakePrompt(PasskeyPromptResult.Answered(registrationJson))
+            val repository = repository(fixture, passkeys = nativePasskeys(prompt, appPasskeys = false))
+
+            assertFalse(repository.passkeysInApp.first())
+            assertEquals(NativePasskeyResult.HandOff, repository.addPasskey("Work phone"))
+            assertTrue(prompt.asked.isEmpty())
+            assertTrue(fixture.requests.isEmpty())
         }
 
     private fun refusal(

@@ -6,6 +6,8 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import com.nothomealone.auth.PhoneAccountSignIn
 import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.auth.passkeys.CredentialManagerPasskeyPrompt
+import com.nothomealone.auth.passkeys.PasskeyPrompt
 import com.nothomealone.chat.files.AndroidFileTransfers
 import com.nothomealone.chat.files.FileTransfers
 import com.nothomealone.chat.upload.AndroidUploadFileStore
@@ -61,6 +63,7 @@ actual val platformModule: Module =
         single<TextSharer> { AndroidTextSharer(get(), get()) }
         // The F-Droid build's; the Play build's flavor module replaces it (docs/mobile-app/decisions/0011).
         single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
+        single<PasskeyPrompt> { CredentialManagerPasskeyPrompt(get()) }
         single<NetworkMonitor> { AndroidNetworkMonitor(get()) }
         single<AppForeground> { AndroidAppForeground() }
         single<OpenSourceLibraries> { AndroidOpenSourceLibraries(get()) }

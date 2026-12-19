@@ -23,8 +23,8 @@ import org.koin.compose.koinInject
 
 /**
  * The sheet or dialog open over Sign-in methods, as [overlay] says: Add an authenticator app (13.2, 13.13),
- * the recovery codes (13.3), the password (13.5), a passkey (13.11), or the dialog that asks before a change
- * (13.10, 13.12). Each slides in when it opens and out when [overlay] moves on; closed by the member, it
+ * the recovery codes (13.3), the password (13.5), a passkey (13.11), Add a passkey (13.14), or the dialog that
+ * asks before a change (13.10, 13.12). Each slides in when it opens and out when [overlay] moves on; closed by the member, it
  * asks [viewModel], which keeps the codes sheet until they're ticked, and anything mid-change.
  */
 @Composable
@@ -44,6 +44,8 @@ fun SignInMethodsOverlayHost(
                 onRecoveryCodesSavedChanged = viewModel::onRecoveryCodesSavedChanged,
                 onPasswordEdited = viewModel::onPasswordEdited,
                 onSavePassword = viewModel::onSavePassword,
+                onAddPasskeyNameChanged = viewModel::onAddPasskeyNameChanged,
+                onCreatePasskey = viewModel::onCreatePasskey,
                 onPasskeyNameChanged = viewModel::onPasskeyNameChanged,
                 onSavePasskeyName = viewModel::onSavePasskeyName,
                 onRemovePasskey = viewModel::onRemovePasskey,
@@ -64,6 +66,8 @@ internal class SignInMethodsOverlayActions(
     val onRecoveryCodesSavedChanged: (Boolean) -> Unit = {},
     val onPasswordEdited: () -> Unit = {},
     val onSavePassword: (String) -> Unit = {},
+    val onAddPasskeyNameChanged: (String) -> Unit = {},
+    val onCreatePasskey: () -> Unit = {},
     val onPasskeyNameChanged: (String) -> Unit = {},
     val onSavePasskeyName: () -> Unit = {},
     val onRemovePasskey: (PasskeyItem) -> Unit = {},
@@ -88,6 +92,9 @@ internal fun SignInMethodsOverlayHost(
         onDismissed,
         ->
         RecoveryCodesSheet(state = state, sheet = shown, actions = actions, textSharer = textSharer, onDismissed = onDismissed)
+    }
+    OverlaySheet(open = overlay as? SignInMethodsOverlay.AddPasskey, onDismiss = actions.onDismiss) { shown, state, onDismissed ->
+        AddPasskeySheet(state = state, sheet = shown, actions = actions, onDismissed = onDismissed)
     }
     OverlaySheet(open = overlay as? SignInMethodsOverlay.Password, onDismiss = actions.onDismiss) { shown, state, onDismissed ->
         PasswordSheet(state = state, sheet = shown, actions = actions, onDismissed = onDismissed)

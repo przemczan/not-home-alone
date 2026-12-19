@@ -11,7 +11,10 @@ import com.nothomealone.settings.signinmethods.data.TotpItem
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
-/** Sign-in methods as the design draws them (13.1, 13.4, 13.9, 13.10), seen on 16 December 2026 at 11:00 in Warsaw. */
+/**
+ * Sign-in methods as the design draws them (13.1, 13.4, 13.9, 13.10), seen on 16 December 2026 at 11:00 in Warsaw,
+ * on a server that trusts the app's passkeys unless a state says not.
+ */
 internal object SignInMethodsStates {
     val now: Instant = Instant.parse("2026-12-16T10:00:00Z")
     val timeZone = TimeZone.of("Europe/Warsaw")
@@ -82,12 +85,14 @@ internal object SignInMethodsStates {
         noProvider: Boolean = false,
         isAdmin: Boolean = true,
         banner: SecondStepBanner? = null,
+        passkeysInApp: Boolean = true,
     ) = SignInMethodsUiState(
         methods = LoadState.Content(methods, now),
         providersToLink = providersToLink,
         noProvider = noProvider,
         isAdmin = isAdmin,
         banner = banner,
+        passkeysInApp = passkeysInApp,
     )
 
     /** No provider is set up, and Anna has linked none. */

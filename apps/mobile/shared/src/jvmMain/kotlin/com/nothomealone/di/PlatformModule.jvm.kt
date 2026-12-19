@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room3.Room
 import coil3.PlatformContext
 import com.nothomealone.auth.PhoneAccountSignIn
+import com.nothomealone.auth.passkeys.PasskeyPrompt
 import com.nothomealone.chat.files.FileTransfers
 import com.nothomealone.chat.files.JvmFileTransfers
 import com.nothomealone.chat.upload.JvmUploadFileStore
@@ -62,6 +63,7 @@ actual val platformModule: Module =
         single<MapsLauncher> { JvmMapsLauncher() }
         single<TextSharer> { JvmTextSharer() }
         single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
+        single<PasskeyPrompt> { PasskeyPrompt.Unavailable }
         single<NetworkMonitor> { JvmNetworkMonitor() }
         single<AppForeground> { JvmAppForeground() }
         single { OpenSourceLibraries { emptyList() } }

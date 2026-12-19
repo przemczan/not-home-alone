@@ -12,6 +12,7 @@ import com.nothomealone.auth.SessionEnded
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignInViewModel
 import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.auth.passkeys.NativePasskeys
 import com.nothomealone.calendar.calendarModule
 import com.nothomealone.chat.chatModule
 import com.nothomealone.comments.commentsModule
@@ -112,6 +113,7 @@ val appModule: Module =
         single { ModulesOnBackStack() }
         single { MetaCheck(get()) }
         single { VersionGate(get()) }
+        single { NativePasskeys(get(), get<VersionGate>().meta) }
         single { AppSignIn(get<AppInfo>().appSignInRedirectUri) }
         single { AppLinkInbox() }
         single {
