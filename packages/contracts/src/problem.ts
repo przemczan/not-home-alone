@@ -231,6 +231,27 @@ export const problemTypes = {
    * mark it verified. Answered with 409.
    */
   linkedEmailUnusable: "/problems/linked-email-unusable",
+  /**
+   * The route takes only a session the native app signed in with, never a browser's
+   * (docs/location/api.md#who-may-call). Answered with 403.
+   */
+  mobileAppOnly: "/problems/mobile-app-only",
+  /**
+   * A member picked to share a location with or to send check-ins to can't be: they have none on
+   * location, were removed or are unknown, or are the caller. Answered with 422.
+   */
+  locationMemberNotAllowed: "/problems/location-member-not-allowed",
+  /**
+   * A Child without "Decides about their own location" can't pause or stop sharing; a Parent
+   * stops it by the Child's permission (docs/location/decisions/0002-child-control-and-consent.md).
+   * Answered with 403.
+   */
+  childWithoutControl: "/problems/child-without-control",
+  /**
+   * A session signed in as a shared device can't switch a location's sharing on, nor share it with
+   * anyone new (docs/location/android.md#the-location-service). Answered with 403.
+   */
+  sharedDevice: "/problems/shared-device",
 } as const;
 
 /**

@@ -185,6 +185,9 @@ function assertRegistrable(
     if (access === "secret-link" && route.method !== "get") {
       fail(`of module ${route.module} has secret-link access, which only a GET may have`);
     }
+    if (access === "secret-link" && route.appOnly === true) {
+      fail(`of module ${route.module} is app only, which a secret link can't be`);
+    }
     if (moduleGuard === undefined) fail(`of module ${route.module} has no module guard`);
     return;
   }

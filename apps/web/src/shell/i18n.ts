@@ -29,6 +29,7 @@ void i18n.use(initReactI18next).init({
     "tasks",
     "rewards",
     "notes",
+    "location",
   ],
   interpolation: { escapeValue: false },
   initAsync: false,

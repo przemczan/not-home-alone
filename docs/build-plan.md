@@ -2,9 +2,10 @@
 
 The build is split into 14 parts, in the order they're built. Each part
 becomes one follow-up Initiative, captured as an Idea in The Office; part 14,
-Location, is built by the Initiative that specified it, in sub-parts of one
-Task each. The walking skeleton comes first and proves the module contract
-and the memory budget with code that stays.
+Location, is built by the Initiative
+[Location: build](/work/initiatives/c78bbd61-7979-482a-9343-4b1d3722ee2d), in
+sub-parts of one Task each. The walking skeleton comes first and proves the
+module contract and the memory budget with code that stays.
 
 Sizes are rough: **S** is one Task, **M** a few, **L** several. Each part
 cites the docs it builds by path. A part's Initiative reads them, and does not
@@ -237,7 +238,7 @@ and the app's push
 ([notifications 0008](notifications/decisions/0008-mobile-app-push.md)),
 which 14.5 and 14.7 need, are built in `apps/mobile` by the
 [Native mobile app](/work/initiatives/0f0fec75-8c9f-4a67-8fba-62a9203f5480)
-Initiative, done. **Size:** L. **Initiative:** [Geolocation](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959).
+Initiative, done. **Size:** L. **Initiative:** [Location: build](/work/initiatives/c78bbd61-7979-482a-9343-4b1d3722ee2d).
 
 **Running alongside each other:** after 14.1, 14.2 and 14.3 can run at the
 same time. After 14.2, 14.5 can; after 14.2 and 14.3, 14.4. After 14.3 and

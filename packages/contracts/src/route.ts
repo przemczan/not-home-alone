@@ -170,6 +170,13 @@ export interface ModuleRouteDefinition extends RouteShape {
   /** Always versioned. */
   readonly path: VersionedPath;
   readonly access: ModuleAccess;
+  /**
+   * The route answers only a session the native app signed in with, never a browser's cookie
+   * session; any other is 403 `mobile-app-only`
+   * (docs/accounts-and-access/decisions/0016-mobile-app-sign-in.md), such as Location's routes only
+   * the phone calls (docs/location/api.md#who-may-call). Only with `view` or `edit` access.
+   */
+  readonly appOnly?: true;
 }
 
 /**

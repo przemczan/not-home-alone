@@ -53,6 +53,15 @@ The hooks on `ModuleDefinition` that react to member changes:
   (`ModulePermissions.setFor`), and when the module is switched off
   (`ModuleSwitches.switch`, with `memberId` null). Removal stays with
   `memberRemoved`.
+- **`permissionChanged?({ tx, familyId, memberId })`**, added in
+  [Location: module, tables and who sees whom](/tasks/2d8f41e8-2a87-4d67-ab16-73b5f8250b42):
+  re-syncs what the module works out from who may see what, such as
+  Location's sharing periods
+  ([location data](../../location/data.md#tables)). Called for every change
+  of a member's own permission on the module, to any level, in the same
+  transaction (`ModulePermissions.setFor`), after `accessLost`. The
+  permissions held in memory are set before either hook runs, so a hook reads
+  the new ones, and are set back if the change rolls back.
 
 How each hook is built:
 
@@ -81,7 +90,12 @@ ended this way stays ended when access returns.
 and a member can't change role, so no change of a role's default or of a
 member's role makes a permission none today. Any future path that makes a
 member's effective permission none, such as editable role defaults or a role
-change, must call `accessLost` in its transaction.
+change, must call `accessLost` in its transaction, and any future path that
+changes an effective permission must call `permissionChanged`.
+
+Location uses `memberProfilesChanged` and `permissionChanged` to keep its
+sharing periods in step with who sees whom
+([location spec](../../location/spec.md#who-sees-whom)).
 
 Later hooks of this kind are added to this decision.
 

@@ -1,0 +1,16 @@
+{
+  "name": "Lokalizacja",
+  "notifications": {
+    "controlHandedOver": {
+      "title": "{{childName}} decyduje o swojej lokalizacji",
+      "body": "{{parentName}} pozwala dziecku {{childName}} decydować o swojej lokalizacji",
+      "settingsLabel": "Dziecko decyduje o swojej lokalizacji"
+    },
+    "controlTakenBack": {
+      "title": "{{parentName}} przejmuje z powrotem decyzję o lokalizacji",
+      "body": "{{parentName}} znowu decyduje o lokalizacji dziecka {{childName}}",
+      "childBody": "{{parentName}} znowu decyduje o twojej lokalizacji",
+      "settingsLabel": "Rodzic przejmuje decyzję z powrotem"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import {
   CALENDAR_MODULE_KEY,
   CHAT_MODULE_KEY,
+  LOCATION_MODULE_KEY,
   NOTES_MODULE_KEY,
   problemMediaType,
   problemTypes,
@@ -74,6 +75,7 @@ const childDefaults = [
   { key: TASKS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
   { key: REWARDS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
   { key: NOTES_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
+  { key: LOCATION_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
   { key: FIXTURE_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
 ];
 
@@ -108,6 +110,7 @@ describe("GET and PUT /api/v1/members/:memberId/permissions", () => {
         { key: TASKS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
         { key: REWARDS_MODULE_KEY, permission: "view", roleDefault: "view", overridden: false },
         { key: NOTES_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
+        { key: LOCATION_MODULE_KEY, permission: "edit", roleDefault: "edit", overridden: false },
         { key: FIXTURE_MODULE_KEY, permission: "edit", roleDefault: "view", overridden: true },
       ],
     };
@@ -293,6 +296,7 @@ describe("a changed permission", () => {
         { key: TASKS_MODULE_KEY, on: true, requires: [], permission: "view" },
         { key: REWARDS_MODULE_KEY, on: true, requires: [TASKS_MODULE_KEY], permission: "view" },
         { key: NOTES_MODULE_KEY, on: true, requires: [], permission: "edit" },
+        { key: LOCATION_MODULE_KEY, on: true, requires: [], permission: "edit" },
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "none" },
       ],
     });

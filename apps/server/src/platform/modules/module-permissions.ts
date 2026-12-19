@@ -104,8 +104,9 @@ export class ModulePermissions {
   /**
    * Sets the member's permission on each module given, skipping unknown modules and those already
    * at that permission. One that matches the role's default removes the member's own, so they follow
-   * any later change to the default. Saves the changes with one audit entry, then publishes a
-   * {@link MemberPermissionChanged} for each changed module.
+   * any later change to the default. Saves the changes with one audit entry, calling each changed
+   * module's `accessLost` (for none) and `permissionChanged` in the same transaction, then publishes
+   * a {@link MemberPermissionChanged} for each changed module.
    *
    * @returns the member's permission on every module, as it is now.
    */
@@ -126,42 +127,48 @@ export class ModulePermissions {
     if (changed.length === 0) return this.listFor(member);
 
     const at = this.#clock.now();
-    this.#db.transaction(
-      () => {
-        for (const { moduleKey, after, roleDefault } of changed) {
-          if (after === roleDefault) this.#deleteRow(member.memberId, moduleKey);
-          else this.#upsertRow(member.memberId, moduleKey, after, at, actorMemberId);
-          // In the change's transaction, so what reaches the module with no session stops at once.
-          if (after === "none") {
-            this.#registry.get(moduleKey)?.accessLost?.({
-              tx: this.#db,
-              familyId: this.#familyId,
-              memberId: member.memberId,
-            });
+    const overridesBefore = new Map(this.#overrides.get(member.memberId));
+    try {
+      this.#db.transaction(
+        () => {
+          for (const { moduleKey, after, roleDefault } of changed) {
+            if (after === roleDefault) this.#deleteRow(member.memberId, moduleKey);
+            else this.#upsertRow(member.memberId, moduleKey, after, at, actorMemberId);
+            // Before the hooks, so a module reading permissions in them reads the new ones.
+            if (after === roleDefault) this.#overrides.get(member.memberId)?.delete(moduleKey);
+            else this.#remember(member.memberId, moduleKey, after);
           }
-        }
-        this.#auditLog.record({
-          type: "member.permissions-changed",
-          details: {
-            changes: changed.map(({ moduleKey, before, after }) => ({
-              module: moduleKey,
-              before,
-              after,
-            })),
-          },
-          actor: { kind: "member", memberId: actorMemberId },
-          targetMemberId: member.memberId,
-          outcome: "succeeded",
-          origin,
-        });
-      },
-      { behavior: "immediate" },
-    );
-
-    for (const { moduleKey, after, roleDefault } of changed) {
-      if (after === roleDefault) this.#overrides.get(member.memberId)?.delete(moduleKey);
-      else this.#remember(member.memberId, moduleKey, after);
+          // In the change's transaction, so what reaches the module with no session stops at once
+          // and what a module works out from permissions commits with them.
+          for (const { moduleKey, after } of changed) {
+            const module = this.#registry.get(moduleKey);
+            const context = { tx: this.#db, familyId: this.#familyId, memberId: member.memberId };
+            if (after === "none") module?.accessLost?.(context);
+            module?.permissionChanged?.(context);
+          }
+          this.#auditLog.record({
+            type: "member.permissions-changed",
+            details: {
+              changes: changed.map(({ moduleKey, before, after }) => ({
+                module: moduleKey,
+                before,
+                after,
+              })),
+            },
+            actor: { kind: "member", memberId: actorMemberId },
+            targetMemberId: member.memberId,
+            outcome: "succeeded",
+            origin,
+          });
+        },
+        { behavior: "immediate" },
+      );
+    } catch (error) {
+      // The change rolled back, so the permissions held in memory go back with it.
+      this.#overrides.set(member.memberId, overridesBefore);
+      throw error;
     }
+
     for (const { moduleKey, after } of changed) {
       await this.#events.publish(
         new MemberPermissionChanged({

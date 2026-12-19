@@ -54,6 +54,8 @@ import com.nothomealone.api.models.ChangeFamilySettings200Response
 import com.nothomealone.api.models.ChangeFamilySettingsRequest
 import com.nothomealone.api.models.ChangeFileSettings200Response
 import com.nothomealone.api.models.ChangeFileSettingsRequest
+import com.nothomealone.api.models.ChangeLocationSharing200Response
+import com.nothomealone.api.models.ChangeLocationSharingRequest
 import com.nothomealone.api.models.ChangeNoteFolder200Response
 import com.nothomealone.api.models.ChangeOwnEmailRequest
 import com.nothomealone.api.models.ChangeOwnPasswordRequest
@@ -93,6 +95,8 @@ import com.nothomealone.api.models.CreateShoppingList201Response
 import com.nothomealone.api.models.CreateShoppingListRequest
 import com.nothomealone.api.models.CreateTask201Response
 import com.nothomealone.api.models.CreateTaskRequest
+import com.nothomealone.api.models.CreateTemporaryShare201Response
+import com.nothomealone.api.models.CreateTemporaryShareRequest
 import com.nothomealone.api.models.EditChatMessage200Response
 import com.nothomealone.api.models.EditChatMessageRequest
 import com.nothomealone.api.models.EditShoppingItem200Response
@@ -114,6 +118,7 @@ import com.nothomealone.api.models.GetFileSettings200Response
 import com.nothomealone.api.models.GetHealth200Response
 import com.nothomealone.api.models.GetHealthDefaultResponse
 import com.nothomealone.api.models.GetInstance200Response
+import com.nothomealone.api.models.GetLocationSharing200Response
 import com.nothomealone.api.models.GetMemberPermissions200Response
 import com.nothomealone.api.models.GetMyCalendarFeedLink200Response
 import com.nothomealone.api.models.GetMyEventReminders200Response
@@ -208,6 +213,7 @@ import com.nothomealone.api.models.SaveNoteRequest
 import com.nothomealone.api.models.SendBackTaskRequest
 import com.nothomealone.api.models.SendTestEmailRequest
 import com.nothomealone.api.models.SetCalendarReminderSettings200Response
+import com.nothomealone.api.models.SetLocationControlRequest
 import com.nothomealone.api.models.SetMemberAdminRequest
 import com.nothomealone.api.models.SetMemberDisabledRequest
 import com.nothomealone.api.models.SetMemberPermissions200Response
@@ -1118,6 +1124,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Replaces the caller&#39;s sharing settings. A member without view or edit on location, a removed or unknown one, or the caller in a list is &#x60;location-member-not-allowed&#x60;. A Child without control may change only whom among the other Children they share with and their check-in recipients: pausing or stopping is &#x60;child-without-control&#x60;, and the Parents in &#x60;shareWith&#x60; are left out, as they always see the Child. From a session signed in as a shared device, switching sharing on or sharing with anyone new is &#x60;shared-device&#x60;.
+     * @param changeLocationSharingRequest The caller&#39;s sharing settings, whole.
+     * @return ChangeLocationSharing200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeLocationSharing(changeLocationSharingRequest: ChangeLocationSharingRequest): HttpResponse<ChangeLocationSharing200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeLocationSharingRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/sharing",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Renames and recolours one of the caller&#39;s folders. Another member&#39;s folder is &#x60;not-found&#x60;.
      * @param folderId The folder&#39;s id.
      * @param makeNoteFolderRequest The folder&#39;s name and colour.
@@ -1982,6 +2021,39 @@ open class DefaultApi : ApiClient {
 
 
 
+    /**
+     * 
+     * Starts a \&quot;Share my location for a while\&quot; with the members picked, until a moment or until the caller stops it. A member without view or edit on location, a removed or unknown one, or the caller is &#x60;location-member-not-allowed&#x60;; an end not in the future is &#x60;validation-failed&#x60;; from a session signed in as a shared device, &#x60;shared-device&#x60;.
+     * @param createTemporaryShareRequest A \&quot;Share my location for a while\&quot; to start now.
+     * @return CreateTemporaryShare201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun createTemporaryShare(createTemporaryShareRequest: CreateTemporaryShareRequest): HttpResponse<CreateTemporaryShare201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = createTemporaryShareRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/temporary-shares",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
 
     /**
      * enum for parameter tusResumable
@@ -2508,6 +2580,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
             "/api/v1/tasks/{taskId}/comments/{commentId}".replace("{" + "taskId" + "}", "$taskId").replace("{" + "commentId" + "}", "$commentId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Ends one of the caller&#39;s \&quot;Share my location for a while\&quot; now; one of another member&#39;s, or one that ended, is &#x60;not-found&#x60;.
+     * @param shareId The id of a \&quot;Share my location for a while\&quot;.
+     * @return void
+     */
+    open suspend fun deleteTemporaryShare(shareId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/location/temporary-shares/{shareId}".replace("{" + "shareId" + "}", "$shareId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -3323,6 +3427,38 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Gives the caller&#39;s own sharing settings: whom they share with, a pause or stop, their temporary shares, their default check-in recipients, and for a Child whether they decide about their own location.
+     * @return GetLocationSharing200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getLocationSharing(): HttpResponse<GetLocationSharing200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/sharing",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(
@@ -5873,6 +6009,37 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Records that the app showed the caller the one-time notice that their sharing started, and with whom. Only the mobile app calls it.
+     * @return void
+     */
+    open suspend fun markLocationNoticeShown(): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/sharing/notice-shown",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Marks one of the caller&#39;s notifications read; one already read stays as it was. Another member&#39;s notification is &#x60;not-found&#x60;.
      * @param notificationId The notification&#39;s id.
      * @return void
@@ -6975,6 +7142,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/calendar/reminder-settings",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Sets a Child&#39;s \&quot;Decides about their own location\&quot;; Parents only. Handing it over keeps the Child sharing with every Parent until they change it, and tells every other Parent; taking it back tells the Child and every other Parent. A caller who isn&#39;t a Parent, or a member who isn&#39;t a Child, is &#x60;forbidden&#x60;; an unknown or removed member is &#x60;not-found&#x60;.
+     * @param childId A member&#39;s id.
+     * @param setLocationControlRequest A Child&#39;s \&quot;Decides about their own location\&quot;.
+     * @return void
+     */
+    open suspend fun setLocationControl(childId: kotlin.String, setLocationControlRequest: SetLocationControlRequest): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = setLocationControlRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/members/{childId}/control".replace("{" + "childId" + "}", "$childId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

@@ -2118,6 +2118,14 @@
   <string name="email_test_body">This is a test email. If you can read it, NotHomeAlone can send email through your mail server.</string>
   <string name="email_test_subject">Test email from NotHomeAlone</string>
   <string name="email_test_why">An admin sent it from Settings › Email.</string>
+  <string name="location_name">Location</string>
+  <string name="location_notifications_control_handed_over_body">%1$s let %2$s decide about their own location</string>
+  <string name="location_notifications_control_handed_over_settings_label">A Child decides about their own location</string>
+  <string name="location_notifications_control_handed_over_title">%1$s decides about their own location</string>
+  <string name="location_notifications_control_taken_back_body">%1$s took back the decision about %2$s's location</string>
+  <string name="location_notifications_control_taken_back_child_body">%1$s decides about your location again</string>
+  <string name="location_notifications_control_taken_back_settings_label">A Parent takes the decision back</string>
+  <string name="location_notifications_control_taken_back_title">%1$s took back the decision about location</string>
   <string name="mobile_catalogue_alert_danger">Couldn't save the list. Check your connection.</string>
   <string name="mobile_catalogue_alert_info">Lists you share show up for everyone in the family.</string>
   <string name="mobile_catalogue_alert_success">Saved. The family can see it now.</string>

@@ -39,7 +39,8 @@ kept on the family's own server.
 ## Links
 
 - [Docs index](../README.md)
-- [Geolocation](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959): the Initiative that researches, decides, designs and builds this module.
+- [Location: build](/work/initiatives/c78bbd61-7979-482a-9343-4b1d3722ee2d): the Initiative that builds this module.
+- [Geolocation](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959): the earlier Initiative that researched, decided, specified and designed this module.
 - [product 0012](../product/decisions/0012-later-modules.md): Location planned as a later module.
 - [familyhub.pl overview](../product/research/familyhub-overview.md#features-outside-the-initial-five): familyhub.pl's Location module.
 - [Other apps compared](../product/research/other-apps-comparison.md#possible-new-modules): location as a candidate new module.

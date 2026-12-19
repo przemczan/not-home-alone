@@ -1,0 +1,16 @@
+{
+  "name": "Location",
+  "notifications": {
+    "controlHandedOver": {
+      "title": "{{childName}} decides about their own location",
+      "body": "{{parentName}} let {{childName}} decide about their own location",
+      "settingsLabel": "A Child decides about their own location"
+    },
+    "controlTakenBack": {
+      "title": "{{parentName}} took back the decision about location",
+      "body": "{{parentName}} took back the decision about {{childName}}'s location",
+      "childBody": "{{parentName}} decides about your location again",
+      "settingsLabel": "A Parent takes the decision back"
+    }
+  }
+}

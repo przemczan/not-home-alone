@@ -18,6 +18,7 @@ import { memberManagementRoutes } from "./member-management.ts";
 import { memberPermissionsRoutes } from "./member-permissions.ts";
 import { modulesRoutes } from "./modules.ts";
 import { notesRoutes } from "./notes/routes.ts";
+import { locationRoutes } from "./location/routes.ts";
 import { notificationSettingsRoutes } from "./notification-settings.ts";
 import { notificationsRoutes } from "./notifications.ts";
 import { passkeysRoutes } from "./passkeys.ts";
@@ -66,4 +67,5 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(rewardsRoutes),
   ...Object.values(notesRoutes),
   ...Object.values(chatRoutes),
+  ...Object.values(locationRoutes),
 ];

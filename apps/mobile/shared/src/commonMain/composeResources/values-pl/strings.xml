@@ -2206,6 +2206,14 @@
   <string name="email_test_body">To jest testowy e-mail. Jeśli go czytasz, NotHomeAlone może wysyłać e-maile przez Twój serwer poczty.</string>
   <string name="email_test_subject">Testowy e-mail z NotHomeAlone</string>
   <string name="email_test_why">Administrator wysłał go z Ustawień › E-mail.</string>
+  <string name="location_name">Lokalizacja</string>
+  <string name="location_notifications_control_handed_over_body">%1$s pozwala dziecku %2$s decydować o swojej lokalizacji</string>
+  <string name="location_notifications_control_handed_over_settings_label">Dziecko decyduje o swojej lokalizacji</string>
+  <string name="location_notifications_control_handed_over_title">%1$s decyduje o swojej lokalizacji</string>
+  <string name="location_notifications_control_taken_back_body">%1$s znowu decyduje o lokalizacji dziecka %2$s</string>
+  <string name="location_notifications_control_taken_back_child_body">%1$s znowu decyduje o twojej lokalizacji</string>
+  <string name="location_notifications_control_taken_back_settings_label">Rodzic przejmuje decyzję z powrotem</string>
+  <string name="location_notifications_control_taken_back_title">%1$s przejmuje z powrotem decyzję o lokalizacji</string>
   <string name="mobile_catalogue_alert_danger">Nie udało się zapisać listy. Sprawdź połączenie.</string>
   <string name="mobile_catalogue_alert_info">Listy, które udostępnisz, widzi cała rodzina.</string>
   <string name="mobile_catalogue_alert_success">Zapisano. Rodzina już to widzi.</string>

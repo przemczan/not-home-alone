@@ -1,0 +1,133 @@
+import { ControlNotAllowed, LocationMemberNotFound } from "../domain/errors.ts";
+import {
+  isEligibleViewer,
+  type LocationMember,
+  type SharingSettings,
+} from "../domain/who-sees-whom.ts";
+import type { Clock } from "../ports/clock.ts";
+import type { LocationChanges } from "../ports/location-changes.ts";
+import type { ControlChange, LocationNotifications } from "../ports/location-notifications.ts";
+import type { Members, NamedLocationMember } from "../ports/members.ts";
+import type { SharingSettingsRepository } from "../ports/sharing-repository.ts";
+import type { TransactionRunner } from "../ports/transaction-runner.ts";
+import type { Actor } from "./actor.ts";
+import { publish, type FamilySharing } from "./family-sharing.ts";
+import { memberOf } from "./own-sharing.ts";
+
+/**
+ * Sets a Child's "Decides about their own location", which any Parent does alone
+ * (docs/location/decisions/0002-child-control-and-consent.md).
+ */
+export class SetLocationControl {
+  readonly #members: Members;
+  readonly #settings: SharingSettingsRepository;
+  readonly #sharing: FamilySharing;
+  readonly #transactions: TransactionRunner;
+  readonly #changes: LocationChanges;
+  readonly #notifications: LocationNotifications;
+  readonly #clock: Clock;
+
+  constructor(dependencies: {
+    readonly members: Members;
+    readonly settings: SharingSettingsRepository;
+    readonly sharing: FamilySharing;
+    readonly transactions: TransactionRunner;
+    readonly changes: LocationChanges;
+    readonly notifications: LocationNotifications;
+    readonly clock: Clock;
+  }) {
+    this.#members = dependencies.members;
+    this.#settings = dependencies.settings;
+    this.#sharing = dependencies.sharing;
+    this.#transactions = dependencies.transactions;
+    this.#changes = dependencies.changes;
+    this.#notifications = dependencies.notifications;
+    this.#clock = dependencies.clock;
+  }
+
+  /**
+   * Throws `ControlNotAllowed` for a caller who isn't a Parent or a member who isn't a Child, and
+   * `LocationMemberNotFound` for an unknown or removed one. Setting what is set already changes
+   * nothing and tells no one.
+   */
+  async execute(actor: Actor, childId: string, decidesOwnLocation: boolean): Promise<void> {
+    const parent = memberOf(this.#members, actor);
+    if (parent.role !== "parent") {
+      throw new ControlNotAllowed("Only a Parent decides who decides about a Child's location.");
+    }
+    const child = this.#members.find(childId);
+    if (child === undefined) throw new LocationMemberNotFound();
+    if (child.role !== "child") {
+      throw new ControlNotAllowed("Only a Child's location is decided about by a Parent.");
+    }
+    const now = this.#clock.now();
+    const { result: changed, shown } = this.#transactions.run(() =>
+      this.#sharing.change(actor.familyId, childId, now, () => {
+        const settings = this.#sharing.read(actor.familyId).sharingOf(childId).settings;
+        if (settings.decidesOwnLocation === decidesOwnLocation) return false;
+        const family = this.#members.list();
+        this.#settings.save(
+          actor.familyId,
+          decidesOwnLocation ? handedOver(child, settings, family) : takenBack(settings, family),
+        );
+        return true;
+      }),
+    );
+    if (!changed) return;
+    publish(this.#changes, shown);
+    const change = controlChange(parent, child, this.#members.list());
+    if (decidesOwnLocation) await this.#notifications.controlHandedOver(change);
+    else await this.#notifications.controlTakenBack(change);
+  }
+}
+
+/** The Child goes on sharing with every Parent who sees them now, until they change it. */
+function handedOver(
+  child: LocationMember,
+  settings: SharingSettings,
+  family: readonly LocationMember[],
+): SharingSettings {
+  const parentIds = family
+    .filter((member) => member.role === "parent" && isEligibleViewer(child, member))
+    .map((member) => member.memberId);
+  return {
+    ...settings,
+    decidesOwnLocation: true,
+    chosenViewerIds: [...new Set([...settings.chosenViewerIds, ...parentIds])],
+    pausedUntil: null,
+    stopped: false,
+  };
+}
+
+/**
+ * The Child shares with every Parent again, with no pause or stop left; of their choices, only the
+ * other Children still count.
+ */
+function takenBack(settings: SharingSettings, family: readonly LocationMember[]): SharingSettings {
+  const childIds = new Set(
+    family.filter((member) => member.role === "child").map((member) => member.memberId),
+  );
+  return {
+    ...settings,
+    decidesOwnLocation: false,
+    chosenViewerIds: settings.chosenViewerIds.filter((viewerId) => childIds.has(viewerId)),
+    pausedUntil: null,
+    stopped: false,
+  };
+}
+
+function controlChange(
+  parent: NamedLocationMember,
+  child: NamedLocationMember,
+  family: readonly NamedLocationMember[],
+): ControlChange {
+  return {
+    parentId: parent.memberId,
+    parentName: parent.displayName,
+    childId: child.memberId,
+    childName: child.displayName,
+    otherParentIds: family
+      .filter((member) => member.role === "parent" && member.memberId !== parent.memberId)
+      .map((member) => member.memberId),
+  };
+}

@@ -1,0 +1,36 @@
+import type { SharingPeriod, SharingPeriodChanges } from "../domain/sharing-periods.ts";
+import type { SharingSettings, TemporaryShare } from "../domain/who-sees-whom.ts";
+
+/**
+ * The members' sharing settings: `location_sharing` with `location_sharing_choices`. A member with
+ * no row has the defaults.
+ */
+export interface SharingSettingsRepository {
+  /** The member's settings, or undefined while they have none stored. */
+  find(familyId: string, memberId: string): SharingSettings | undefined;
+  /** Every stored member's settings in the family. */
+  list(familyId: string): readonly SharingSettings[];
+  /** Writes the member's settings whole, their choices included. */
+  save(familyId: string, settings: SharingSettings): void;
+}
+
+/** The members' "Share my location for a while": `location_temporary_shares`. */
+export interface TemporaryShareRepository {
+  /** The member's temporary shares, oldest first. */
+  listOf(familyId: string, memberId: string): readonly TemporaryShare[];
+  /** Every temporary share in the family. */
+  list(familyId: string): readonly TemporaryShare[];
+  add(familyId: string, share: TemporaryShare): void;
+  /** Deletes the share; false when there was none with that id. */
+  delete(familyId: string, shareId: string): boolean;
+  /** Deletes the member's shares that ended at or before `now`. */
+  deleteEnded(familyId: string, memberId: string, now: Date): void;
+}
+
+/** When each member shared with each viewer: `location_sharing_periods`. */
+export interface SharingPeriodRepository {
+  /** The member's periods, as sharer, that last at `now` or are still to come. */
+  listCurrentAndComing(familyId: string, memberId: string, now: Date): readonly SharingPeriod[];
+  /** Applies the planned writes to the member's periods. */
+  apply(familyId: string, memberId: string, changes: SharingPeriodChanges): void;
+}

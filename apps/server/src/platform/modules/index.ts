@@ -31,6 +31,7 @@ export {
   type ModuleTimeZones,
   type ModuleTodayCard,
   type Permission,
+  type PermissionChangedContext,
   type RoleDefaults,
 } from "./module-definition.ts";
 export type {

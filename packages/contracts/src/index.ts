@@ -399,6 +399,7 @@ export {
 } from "./sign-in-methods.ts";
 export * from "./calendar/index.ts";
 export * from "./chat/index.ts";
+export * from "./location/index.ts";
 export * from "./notes/index.ts";
 export * from "./repeat.ts";
 export * from "./rewards/index.ts";

@@ -3,6 +3,7 @@ import {
   CHAT_MODULE_KEY,
   defineLiveEvent,
   defineRoute,
+  LOCATION_MODULE_KEY,
   NOTES_MODULE_KEY,
   problemMediaType,
   problemTypes,
@@ -229,6 +230,7 @@ describe("GET /api/v1/modules", () => {
     };
     const chat = { key: CHAT_MODULE_KEY, on: true, requires: [], permission: "edit" };
     const notes = { key: NOTES_MODULE_KEY, on: true, requires: [], permission: "edit" };
+    const location = { key: LOCATION_MODULE_KEY, on: true, requires: [], permission: "edit" };
     expect(await listed(admin.cookie)).toEqual({
       modules: [
         shoppingList,
@@ -237,6 +239,7 @@ describe("GET /api/v1/modules", () => {
         tasks("edit"),
         rewards("edit"),
         notes,
+        location,
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "edit" },
       ],
     });
@@ -248,6 +251,7 @@ describe("GET /api/v1/modules", () => {
         tasks("edit"),
         rewards("edit"),
         notes,
+        location,
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "edit" },
       ],
     });
@@ -259,6 +263,7 @@ describe("GET /api/v1/modules", () => {
         tasks("view"),
         rewards("view"),
         notes,
+        location,
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "none" },
       ],
     });
@@ -530,6 +535,7 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
           tasks("edit"),
           rewards("edit"),
           { key: NOTES_MODULE_KEY, on: true, requires: [], permission: "edit" },
+          { key: LOCATION_MODULE_KEY, on: true, requires: [], permission: "edit" },
           { key: FIXTURE_MODULE_KEY, on: false, requires: [], permission: "edit" },
         ],
       });
@@ -651,5 +657,59 @@ describe("a secret-link route", () => {
     );
     await switchModule(family, admin.cookie, true);
     expect((await family.app.inject({ method: "GET", url: linkUrl })).statusCode).toBe(200);
+  });
+});
+
+/** A POST only the native app may call, as the location notice's is. */
+const appOnlyRoute = defineRoute({
+  method: "post",
+  path: "/api/v1/fixture-notes/app-only",
+  operationId: "markFixtureNotesAppOnly",
+  description: "Answers only the mobile app's session, for tests.",
+  module: FIXTURE_MODULE_KEY,
+  access: "view",
+  appOnly: true,
+  responses: { 200: z.strictObject({ client: z.string() }) },
+});
+
+describe("an appOnly route", () => {
+  it("refuses a browser's session mobile-app-only and lets the app's session through", async () => {
+    const module = fixtureModule();
+    const family = await familyWith({
+      modules: [
+        ...instanceModules,
+        {
+          ...module,
+          routes: [
+            ...module.routes,
+            moduleRoute(appOnlyRoute, (_input, context) => ({
+              status: 200,
+              body: { client: context.caller?.sessionClient ?? "none" },
+            })),
+          ],
+        },
+      ],
+    });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const url = appOnlyRoute.path;
+
+    expectProblem(
+      await family.app.inject({
+        method: "POST",
+        url,
+        headers: { ...apiHeaders, cookie: parent.cookie },
+      }),
+      403,
+      problemTypes.mobileAppOnly,
+    );
+
+    const token = await family.signInApp(parent);
+    const fromApp = await family.app.inject({
+      method: "POST",
+      url,
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(fromApp.statusCode, fromApp.body).toBe(200);
+    expect(fromApp.json()).toEqual({ client: "app" });
   });
 });

@@ -21,7 +21,10 @@ unless the platform has them.
   ([accounts 0016](../accounts-and-access/decisions/0016-mobile-app-sign-in.md),
   [0004](decisions/0004-sending-and-offline-queue.md#decision)); any other
   answers 403 `mobile-app-only`. With four routes needing it, the check is an
-  access level in the route table, not code in each handler.
+  access level in the route table, not code in each handler. As built, it is
+  the route's `appOnly: true`, which the module guard checks after the
+  permission, a secret-link route can't carry, and the OpenAPI document marks
+  `x-app-only` with bearer-only security.
 
 ## Routes
 

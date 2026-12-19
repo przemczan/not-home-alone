@@ -50,6 +50,8 @@ interface Operation {
   readonly "x-access": RouteDefinition["access"];
   /** Present when the caller must have signed in within the last 10 minutes. */
   readonly "x-recent-sign-in"?: true;
+  /** Present when only a session the native app signed in with may call the route. */
+  readonly "x-app-only"?: true;
   /** How a signed-in caller proves their session; left out for a route anyone may call. */
   readonly security?: readonly SecurityRequirement[];
   readonly parameters?: readonly Parameter[];
@@ -85,6 +87,8 @@ const securitySchemes = {
 
 /** Every signed-in route takes a session by either scheme. */
 const signedInSecurity: readonly SecurityRequirement[] = [{ sessionCookie: [] }, { bearer: [] }];
+/** An `appOnly` route's: only the native app's bearer token. */
+const appSecurity: readonly SecurityRequirement[] = [{ bearer: [] }];
 
 export interface OpenApiDocument {
   readonly openapi: "3.1.0";
@@ -121,7 +125,8 @@ function operationOf(route: RouteDefinition): Operation {
     ...(route.module !== undefined && { "x-module": route.module }),
     "x-access": route.access,
     ...(route.recentSignIn && { "x-recent-sign-in": true }),
-    ...(isSignedIn(route) && { security: signedInSecurity }),
+    ...(isAppOnly(route) && { "x-app-only": true }),
+    ...(isSignedIn(route) && { security: isAppOnly(route) ? appSecurity : signedInSecurity }),
     ...(parameters.length > 0 && { parameters }),
     ...(requestBody && { requestBody }),
     responses: {
@@ -151,6 +156,10 @@ function operationOf(route: RouteDefinition): Operation {
 /** Whether the route needs a session: every route but a public one or a secret link's. */
 function isSignedIn(route: RouteDefinition): boolean {
   return route.access !== "public" && route.access !== "secret-link";
+}
+
+function isAppOnly(route: RouteDefinition): boolean {
+  return route.module !== undefined && route.appOnly === true;
 }
 
 function requestBodyOf(route: RouteDefinition): RequestBody | undefined {

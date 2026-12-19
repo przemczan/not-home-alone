@@ -104,6 +104,7 @@ describe("migrate", () => {
         "0054_notification_email",
         "0055_release_check_tag",
         "0056_sso_facebook_microsoft",
+        "0057_location",
       ],
       snapshot: undefined,
     });
@@ -166,6 +167,16 @@ describe("migrate", () => {
         "chat_message_pins",
         "chat_read_positions",
         "chat_message_files",
+        "location_positions",
+        "location_latest",
+        "location_sharing",
+        "location_sharing_choices",
+        "location_temporary_shares",
+        "location_sharing_periods",
+        "location_places",
+        "location_place_alerts",
+        "location_place_presence",
+        "location_settings",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -227,6 +238,7 @@ describe("migrate", () => {
       "0054_notification_email",
       "0055_release_check_tag",
       "0056_sso_facebook_microsoft",
+      "0057_location",
     ]);
     database.sqlite.close();
   });

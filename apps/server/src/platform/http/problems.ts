@@ -85,6 +85,10 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.emailConfirmationInvalid]: "The email confirmation link is not valid",
   [problemTypes.noPendingEmail]: "No email is waiting to be confirmed",
   [problemTypes.linkedEmailUnusable]: "The linked account's email can't be used",
+  [problemTypes.mobileAppOnly]: "Only the mobile app may do this",
+  [problemTypes.locationMemberNotAllowed]: "The location can't be shared with this member",
+  [problemTypes.childWithoutControl]: "A Child without control can't pause or stop sharing",
+  [problemTypes.sharedDevice]: "Sharing can't be switched on from a shared device",
 };
 
 export interface ProblemDetails {

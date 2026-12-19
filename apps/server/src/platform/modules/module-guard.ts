@@ -19,7 +19,9 @@ import type { ModuleSwitches } from "./module-switches.ts";
  * 4. a one-time password still to replace: 403 `password-change-required`;
  * 5. the caller's permission is `none`, or `view` on an `edit` route: 403
  *    `module-permission-too-low`;
- * 6. the route needs a recent sign-in the caller lacks: 403 `recent-sign-in-required`.
+ * 6. an `appOnly` route called with a session the native app didn't sign in with: 403
+ *    `mobile-app-only` (docs/location/api.md#who-may-call);
+ * 7. the route needs a recent sign-in the caller lacks: 403 `recent-sign-in-required`.
  */
 export class ModuleRouteGuard implements ModuleAccessGuard {
   readonly #switches: ModuleSwitches;
@@ -46,6 +48,9 @@ export class ModuleRouteGuard implements ModuleAccessGuard {
       return new HttpProblem(403, problemTypes.modulePermissionTooLow, {
         detail: `The module ${route.module} needs ${route.access}; your permission is ${permission}.`,
       });
+    }
+    if (route.appOnly === true && caller.sessionClient !== "app") {
+      return new HttpProblem(403, problemTypes.mobileAppOnly);
     }
     return recentSignInRefusal(route, caller, now);
   }

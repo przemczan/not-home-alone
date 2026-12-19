@@ -68,8 +68,9 @@ platform's ports, and its web surface; it never imports a module's internals.
   comes later ([product 0013](../product/decisions/0013-accounts-modules-platform-candidates.md)).
 - [ ] **Member-removed handler** ([0012](decisions/0012-removed-member-handler.md)).
 - [ ] **Member change hooks**, when the module works something out from a
-  member: `memberTimeZonesChanged` and `memberProfilesChanged`; and
-  `accessLost`, when the module lets anyone in with no session
+  member: `memberTimeZonesChanged` and `memberProfilesChanged`;
+  `accessLost`, when the module lets anyone in with no session; and
+  `permissionChanged`, when it works something out from who may see what
   ([0014](decisions/0014-member-change-hooks.md)).
 - [ ] **Delete-data handler** ([0006](decisions/0006-data-of-a-switched-off-module.md)).
 

@@ -48,7 +48,7 @@ instance ([product 0012](../product/decisions/0012-later-modules.md)).
 | Settings | [Settings](#settings) |
 | Part switches | none ([0008](decisions/0008-first-version-and-later.md#decision)) |
 | Member-removed handler | [data.md](data.md#a-removed-member) |
-| Member change hooks | none |
+| Member change hooks | `memberProfilesChanged` and `permissionChanged`: the [sharing periods](data.md#tables) follow a member added and every change of a member's permission |
 | Delete-data handler | [data.md](data.md#a-switched-off-module) |
 | Tables | [data.md](data.md), each with `family_id` |
 

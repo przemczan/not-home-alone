@@ -1,5 +1,6 @@
 import { calendarModule } from "./modules/calendar/index.ts";
 import { chatModule } from "./modules/chat/index.ts";
+import { locationModule } from "./modules/location/index.ts";
 import { notesModule } from "./modules/notes/index.ts";
 import { shoppingListModule } from "./modules/shopping-list/index.ts";
 import { rewardsModule, tasksModule } from "./modules/tasks/index.ts";
@@ -17,4 +18,5 @@ export const modules: readonly ModuleFactory[] = [
   tasksModule,
   rewardsModule,
   notesModule,
+  locationModule,
 ];

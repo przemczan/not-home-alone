@@ -68,6 +68,11 @@ export interface AccessLostContext extends ModuleDataContext {
   readonly memberId: string | null;
 }
 
+export interface PermissionChangedContext extends ModuleDataContext {
+  /** The member whose own permission on the module changed. */
+  readonly memberId: string;
+}
+
 /**
  * What a data handler leaves for the platform: files on disk can't roll back with the database, so
  * the platform removes them through the storage port once the transaction commits
@@ -266,6 +271,13 @@ export interface ModuleDefinition {
    * (docs/modules/decisions/0014-member-change-hooks.md). A removed member is `memberRemoved`'s.
    */
   accessLost?(context: AccessLostContext): void;
+  /**
+   * Re-syncs what the module works out from who may see what, such as Location's sharing periods,
+   * called in the transaction of the change, after `accessLost`, whenever a member's permission on
+   * the module changes to any level; the permissions read in it are the new ones
+   * (docs/modules/decisions/0014-member-change-hooks.md). It promises nothing about what changed.
+   */
+  permissionChanged?(context: PermissionChangedContext): void;
   readonly notificationTypes?: readonly ModuleNotificationType[];
   /** The module's cards on the Today screen, checked at start against its routes. */
   readonly todayCards?: readonly ModuleTodayCard[];
