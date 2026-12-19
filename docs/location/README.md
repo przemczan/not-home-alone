@@ -15,6 +15,8 @@ kept on the family's own server.
 - [0005](decisions/0005-maps-and-place-names.md): A map file on the family's server by default, MapLibre in both apps, place names without a geocoder.
 - [0006](decisions/0006-storage-and-retention.md): Positions in two tables, 7 days of history by default, in backups.
 - [0007](decisions/0007-live-position-and-locate-now.md): Positions reach open maps as live events; "locate now" is a push the app acts on.
+- [0008](decisions/0008-first-version-and-later.md): The first version: map with battery, places, history, share for a while and check-ins; role defaults and contract parts.
+- [0009](decisions/0009-places-and-alerts.md): Places are the family's; each member picks their arrive and leave alerts.
 
 ## Research
 
@@ -38,9 +40,7 @@ kept on the family's own server.
 
 ## Open questions
 
-- What the first version includes: the live map, places with arrive and leave alerts, history, battery level, check-ins, SOS, and the module's role defaults and contract parts. Answered by [Grilling: Location features for the first version](/tasks/c249b8d6-dd44-4bbd-8b6e-65f26d5ff42c), from [Research: features of family location apps](/tasks/c4bb14e3-55de-448d-a9ab-f3a4737e01e3). (Grilling)
-
-The answers come together in [Location: complete spec and build plan](/tasks/5b201a92-bcdd-461e-86bd-896a35b4b139), and the screens in [Location: screen design for the web app and the Android app](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
+None at the moment. The answers come together in [Location: complete spec and build plan](/tasks/5b201a92-bcdd-461e-86bd-896a35b4b139), and the screens in [Location: screen design for the web app and the Android app](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
 
 ## Answered questions
 
@@ -54,6 +54,9 @@ The answers come together in [Location: complete spec and build plan](/tasks/5b2
   **Answered:** a Protomaps map file on the family's server by default, its area picked by an admin and kept out of backups, a hosted map as an opt-in, MapLibre in both apps, and place names from the family's places and the map file, in [0005](decisions/0005-maps-and-place-names.md), by the same Task.
 - Storage and retention: how often positions are stored, how long they are kept, who may delete them, whether backups keep them, and how positions taken offline reach the server. (Task)
   **Answered:** history kept 7 days by default, set by an admin from none to 30 days, deleted by the member or by a Parent for a Child without control, and included in backups, in [0006](decisions/0006-storage-and-retention.md); offline positions in [0004](decisions/0004-sending-and-offline-queue.md); live position and "locate now" in [0007](decisions/0007-live-position-and-locate-now.md), by the same Task.
+
+- What the first version includes: the live map, places with arrive and leave alerts, history, battery level, check-ins, SOS, and the module's role defaults and contract parts. (Grilling)
+  **Answered:** the map with battery level, places with arrive and leave alerts, history of the times someone shared with you, "Share my location for a while" and check-ins; SOS, precision levels and other extras later; driving reports and public links never; edit for both roles, a Today card, places in search and as link targets, and no required module, in [0008](decisions/0008-first-version-and-later.md) and [0009](decisions/0009-places-and-alerts.md), by [Grilling: Location features for the first version](/tasks/c249b8d6-dd44-4bbd-8b6e-65f26d5ff42c), from [Research: features of family location apps](/tasks/c4bb14e3-55de-448d-a9ab-f3a4737e01e3).
 
 ## Handed to the build
 

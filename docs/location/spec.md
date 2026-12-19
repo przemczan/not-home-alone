@@ -83,13 +83,11 @@ What the contract already fixes:
   locations and a switched-off module's data are dealt with as the contract
   says ([modules 0012](../modules/decisions/0012-removed-member-handler.md),
   [0006](../modules/decisions/0006-data-of-a-switched-off-module.md)).
-- **Notifications**, if alerts such as arriving at a place are in the first
-  version, are notification types of the module, reaching the phone by
-  UnifiedPush ([notifications 0008](../notifications/decisions/0008-mobile-app-push.md)).
+- **Notifications**, such as arriving at a place, are notification types of
+  the module, reaching the phone by UnifiedPush ([notifications 0008](../notifications/decisions/0008-mobile-app-push.md)).
 
-Not decided yet, each an open question: the role defaults, which parts of the
-contract the module uses (Today card, search, link target, settings, part
-switches), and whether it requires another module.
+The role defaults, the contract parts the module uses and the modules it
+requires are in [First version](#first-version).
 
 ## Constraints from earlier decisions
 
@@ -141,9 +139,16 @@ switches), and whether it requires another module.
 - **Live events to open maps, watching, and the "locate now" push:**
   [0007](decisions/0007-live-position-and-locate-now.md).
 
+## First version
+
+- **What ships first, what comes later and what never, the role defaults,
+  Today card, search, link target, links with Chat and Calendar, settings,
+  part switches and required modules:**
+  [0008](decisions/0008-first-version-and-later.md).
+- **Places, who adds and deletes them, who gets arrive and leave alerts, and
+  how alerts follow sharing:** [0009](decisions/0009-places-and-alerts.md).
+
 ## What is not decided yet
 
-What the first version includes is an open question in the
-[README](README.md#open-questions), with the Task that answers it. The
-screens come with the [screen design Task](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8), and the build
+The screens come with the [screen design Task](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8), and the build
 Tasks once the spec is agreed.
