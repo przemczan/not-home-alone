@@ -10,6 +10,7 @@ import {
   SIGN_IN_CHALLENGE_MAX_FAILURES,
   type SecondFactorMethod,
   type SignInChallenge,
+  type WebauthnChallengeKey,
 } from "../domain/sign-in-methods.ts";
 import { matchingTotpStep } from "../domain/totp.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
@@ -42,14 +43,14 @@ export interface StartedChallenge extends PendingSecondFactor {
 
 /**
  * How the member answers the second-factor step: a code, or a passkey's answer to the options
- * `StartPasskeySecondFactor` gave, whose challenge id the WebAuthn cookie named.
+ * `StartPasskeySecondFactor` gave, with the challenge it names.
  */
 export type SecondFactorAnswer =
   | { readonly method: "totp" | "recovery-code"; readonly code: string }
   | {
       readonly method: "passkey";
       readonly response: PasskeyAssertion;
-      readonly challengeId: string | undefined;
+      readonly challenge: WebauthnChallengeKey | undefined;
     };
 
 /**
@@ -257,7 +258,7 @@ export class VerifySecondFactor {
     answer: Extract<SecondFactorAnswer, { readonly method: "passkey" }>,
   ): Promise<VerifiedPasskeyUse | null> {
     try {
-      const challenge = this.#passkeys.use(member.familyId, answer.challengeId, "second-factor");
+      const challenge = this.#passkeys.use(member.familyId, answer.challenge, "second-factor");
       if (challenge.memberId !== member.id) return null;
       return await this.#passkeys.verifyAssertion(
         member.familyId,

@@ -23,39 +23,25 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.StartAppPasskeySignIn200ResponseOptions
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A passkey.
+ * The options for Credential Manager's passkey request.
  *
- * @param id The passkey's credential id.
- * @param type Always `public-key`.
+ * @param options
  */
 @Serializable
 
-data class StartPasskeySignIn200ResponseOptionsAllowCredentialsInner (
+data class StartAppPasskeySignIn200Response (
 
-    /* The passkey's credential id. */
-    @SerialName(value = "id") @Required val id: kotlin.String,
-
-    /* Always `public-key`. */
-    @SerialName(value = "type") @Required val type: StartPasskeySignIn200ResponseOptionsAllowCredentialsInner.Type
+    @SerialName(value = "options") @Required val options: StartAppPasskeySignIn200ResponseOptions
 
 ) {
 
-    /**
-     * Always `public-key`.
-     *
-     * Values: publicMinusKey
-     */
-    @Serializable
-    enum class Type(val value: kotlin.String) {
-        @SerialName(value = "public-key") publicMinusKey("public-key");
-        override fun toString(): kotlin.String = value
-    }
 
 }
 

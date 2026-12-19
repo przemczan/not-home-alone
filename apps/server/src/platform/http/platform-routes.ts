@@ -26,6 +26,11 @@ export interface PlatformRouteDependencies {
   readonly apiVersions: readonly ApiVersion[];
   /** The OpenAPI file of `v1`, the version the route table is. */
   readonly openApiFile: ServedOpenApiFile;
+  /**
+   * Whether the app may use passkeys natively: only on https, where Android checks the server's
+   * `assetlinks.json` (docs/mobile-app/decisions/0025-native-passkeys-on-android.md).
+   */
+  readonly appPasskeys: boolean;
 }
 
 /**
@@ -33,7 +38,7 @@ export interface PlatformRouteDependencies {
  * versions it speaks and the OpenAPI file.
  */
 export function createPlatformHandlers(dependencies: PlatformRouteDependencies): RouteHandlers {
-  const meta = apiMeta(dependencies.apiVersions, dependencies.release);
+  const meta = apiMeta(dependencies.apiVersions, dependencies.release, dependencies.appPasskeys);
   const { bytes, etag } = dependencies.openApiFile;
   return {
     ...handle(platformRoutes.health, () => ({ status: 200, body: { status: "ok" } })),
@@ -52,8 +57,11 @@ export function createPlatformHandlers(dependencies: PlatformRouteDependencies):
   };
 }
 
-/** Only the versions the server speaks, each deprecated one with its sunset, and the release (0014). */
-function apiMeta(versions: readonly ApiVersion[], release: string): ApiMeta {
+/**
+ * Only the versions the server speaks, each deprecated one with its sunset, the release (0014), and
+ * whether the app may use passkeys natively.
+ */
+function apiMeta(versions: readonly ApiVersion[], release: string, appPasskeys: boolean): ApiMeta {
   return {
     apiVersions: versions
       .filter((version) => isSpoken(version))
@@ -63,5 +71,6 @@ function apiMeta(versions: readonly ApiVersion[], release: string): ApiMeta {
           : { version: version.version },
       ),
     release,
+    appPasskeys,
   };
 }

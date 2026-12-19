@@ -143,7 +143,7 @@
         "x-access": "public",
         "responses": {
           "200": {
-            "description": "Which API versions the server speaks, and its release.",
+            "description": "Which API versions the server speaks, its release, and what the app may do with it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -174,11 +174,15 @@
                     "release": {
                       "type": "string",
                       "description": "The server's release, such as `1.4.0`."
+                    },
+                    "appPasskeys": {
+                      "type": "boolean",
+                      "description": "Whether the native app may use passkeys natively, through Credential Manager: the server is on https, serves `/.well-known/assetlinks.json` naming the app, accepts the app's passkeys and has `startAppPasskeySignIn`. Left out by an older server; false or left out, the app uses passkeys in the browser."
                     }
                   },
-                  "required": ["apiVersions", "release"],
+                  "required": ["apiVersions", "release", "appPasskeys"],
                   "additionalProperties": false,
-                  "description": "Which API versions the server speaks, and its release."
+                  "description": "Which API versions the server speaks, its release, and what the app may do with it."
                 }
               }
             }
@@ -3458,6 +3462,382 @@
         }
       }
     },
+    "/api/v1/app-sign-in/passkey/options": {
+      "post": {
+        "operationId": "startAppPasskeySignIn",
+        "description": "Starts signing the native app in with a passkey alone, with no username: answers options any of the instance's passkeys may answer, for 5 minutes. Sets no cookie: `signInAppWithPasskey` finds the challenge in the passkey's answer. Limited per address.",
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "The options for Credential Manager's passkey request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "challenge": {
+                          "type": "string",
+                          "maxLength": 8192,
+                          "pattern": "^[A-Za-z0-9_-]*$",
+                          "description": "The challenge, base64url, used once within 5 minutes."
+                        },
+                        "rpId": {
+                          "type": "string",
+                          "description": "The relying-party ID: the instance's host name."
+                        },
+                        "allowCredentials": {
+                          "description": "The passkeys that may answer; left out, any of the instance's may.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "maxLength": 8192,
+                                "pattern": "^[A-Za-z0-9_-]*$",
+                                "description": "The passkey's credential id."
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "public-key",
+                                "description": "Always `public-key`."
+                              }
+                            },
+                            "required": ["id", "type"],
+                            "additionalProperties": {},
+                            "description": "A passkey."
+                          }
+                        }
+                      },
+                      "required": ["challenge", "rpId"],
+                      "additionalProperties": {},
+                      "description": "`PublicKeyCredentialRequestOptionsJSON` for `navigator.credentials.get()`, with user verification required."
+                    }
+                  },
+                  "required": ["options"],
+                  "additionalProperties": false,
+                  "description": "The options for Credential Manager's passkey request."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/app-sign-in/passkey": {
+      "post": {
+        "operationId": "signInAppWithPasskey",
+        "description": "Signs the native app in with a passkey, user verified, on a new own-device app session; sets no cookie and never asks for a second step. The answer must come from the instance's origin or one of the app's trusted Android builds, and sign a live challenge `startAppPasskeySignIn` gave. An unknown passkey, a used or expired challenge, a sign count that went back or a disabled member is `sign-in-failed`, which counts against the sign-in limits.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "description": "The passkey's answer, as Credential Manager gave it.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "response": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8192,
+                        "pattern": "^[A-Za-z0-9_-]*$",
+                        "description": "The credential's id."
+                      },
+                      "rawId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8192,
+                        "pattern": "^[A-Za-z0-9_-]*$",
+                        "description": "The same id."
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "public-key",
+                        "description": "Always `public-key`."
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "clientDataJSON": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The browser's client data."
+                          },
+                          "authenticatorData": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The authenticator's data and flags."
+                          },
+                          "signature": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[A-Za-z0-9_-]*$",
+                            "description": "The signature over the challenge."
+                          }
+                        },
+                        "required": ["clientDataJSON", "authenticatorData", "signature"],
+                        "additionalProperties": {},
+                        "description": "The authenticator's assertion response."
+                      }
+                    },
+                    "required": ["id", "rawId", "type", "response"],
+                    "additionalProperties": {},
+                    "description": "`AuthenticationResponseJSON`: what `navigator.credentials.get()` answered."
+                  }
+                },
+                "required": ["response"],
+                "additionalProperties": false,
+                "description": "The passkey's answer, as Credential Manager gave it."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The app is signed in on a new own-device session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string",
+                      "description": "The app session's bearer token, sent as `Authorization: Bearer <token>`; the server keeps only its hash, and it is never answered again."
+                    },
+                    "session": {
+                      "type": "object",
+                      "properties": {
+                        "signedIn": {
+                          "type": "boolean",
+                          "const": true,
+                          "description": "Always `true`: the caller is signed in."
+                        },
+                        "member": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The member's id."
+                            },
+                            "username": {
+                              "type": "string",
+                              "description": "The member's username, in lowercase."
+                            },
+                            "displayName": {
+                              "type": "string",
+                              "description": "The name the family sees."
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": ["parent", "child"],
+                              "description": "A member's role: a Parent or a Child."
+                            },
+                            "isAdmin": {
+                              "type": "boolean",
+                              "description": "Whether the member is an admin; only a Parent may be one."
+                            },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": ["pl", "en"],
+                                  "description": "A UI language, as an ISO 639-1 code."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "The member's language; null means the instance's default language."
+                            },
+                            "colour": {
+                              "type": "string",
+                              "enum": [
+                                "red",
+                                "orange",
+                                "yellow",
+                                "green",
+                                "teal",
+                                "blue",
+                                "violet",
+                                "pink"
+                              ],
+                              "description": "The member's colour, on their avatar and, later, their calendar events."
+                            },
+                            "avatarUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\/api\\/v1\\/files\\/[0-9a-f-]{36}$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour."
+                            },
+                            "passwordChangeRequired": {
+                              "type": "boolean",
+                              "description": "The member signed in with a one-time password and must set a new one before anything else."
+                            },
+                            "secondFactorEnrolmentRequired": {
+                              "type": "boolean",
+                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                            },
+                            "recoveryCodesRequired": {
+                              "type": "boolean",
+                              "description": "The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "username",
+                            "displayName",
+                            "role",
+                            "isAdmin",
+                            "language",
+                            "colour",
+                            "avatarUrl",
+                            "passwordChangeRequired",
+                            "secondFactorEnrolmentRequired",
+                            "recoveryCodesRequired"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The signed-in member."
+                        },
+                        "sharedDevice": {
+                          "type": "boolean",
+                          "description": "Whether the session is on a shared device, with the shorter lifetimes."
+                        },
+                        "recentSignInUntil": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Until when the member counts as recently signed in, for `recentSignIn` routes."
+                        },
+                        "family": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "description": "The family's name; null when it has none, and the app shows \"NotHomeAlone\".",
+                              "type": ["string", "null"]
+                            },
+                            "timeZone": {
+                              "type": "string",
+                              "description": "The family's time zone, which new events and due times take; the server's until an admin sets it."
+                            }
+                          },
+                          "required": ["name", "timeZone"],
+                          "additionalProperties": false,
+                          "description": "The family's name and time zone, which only a signed-in member learns (product decision 0016)."
+                        }
+                      },
+                      "required": [
+                        "signedIn",
+                        "member",
+                        "sharedDevice",
+                        "recentSignInUntil",
+                        "family"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The caller is signed in."
+                    }
+                  },
+                  "required": ["token", "session"],
+                  "additionalProperties": false,
+                  "description": "The app is signed in on a new own-device session."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/sign-in-methods": {
       "get": {
         "operationId": "getOwnSignInMethods",
@@ -4828,7 +5208,7 @@
     "/api/v1/session/confirm/passkey/options": {
       "post": {
         "operationId": "startPasskeyConfirm",
-        "description": "Starts confirming the signed-in member's sign-in with one of their passkeys, and sets the WebAuthn cookie. A member with no passkey is `passkey-failed`.",
+        "description": "Starts confirming the signed-in member's sign-in with one of their passkeys, and sets the WebAuthn cookie; with a bearer token it sets none, and the finish finds the challenge in the passkey's answer. A member with no passkey is `passkey-failed`.",
         "x-access": "member",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
@@ -5188,7 +5568,7 @@
     "/api/v1/account/passkeys/options": {
       "post": {
         "operationId": "startOwnPasskeyRegistration",
-        "description": "Starts adding a passkey for the caller: answers options that leave out their passkeys already added, and sets the WebAuthn cookie. A member with 20 passkeys is `passkey-failed`.",
+        "description": "Starts adding a passkey for the caller: answers options that leave out their passkeys already added, and sets the WebAuthn cookie; with a bearer token it sets none, and the finish finds the challenge in the passkey's answer. A member with 20 passkeys is `passkey-failed`.",
         "x-access": "member",
         "x-recent-sign-in": true,
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],

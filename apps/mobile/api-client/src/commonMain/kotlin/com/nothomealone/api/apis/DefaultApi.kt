@@ -223,11 +223,13 @@ import com.nothomealone.api.models.SetTaskReminderSetting200Response
 import com.nothomealone.api.models.ShareCalendarEvent200Response
 import com.nothomealone.api.models.SignIn200Response
 import com.nothomealone.api.models.SignIn200ResponseOneOf
+import com.nothomealone.api.models.SignInAppWithPasskeyRequest
 import com.nothomealone.api.models.SignInRequest
 import com.nothomealone.api.models.SignInWithGoogleAccountRequest
 import com.nothomealone.api.models.SignInWithPasskeyRequest
 import com.nothomealone.api.models.StarShoppingFavourite200Response
 import com.nothomealone.api.models.StarShoppingFavouriteRequest
+import com.nothomealone.api.models.StartAppPasskeySignIn200Response
 import com.nothomealone.api.models.StartJoinPasskeyRequest
 import com.nothomealone.api.models.StartOwnPasskeyRegistration200Response
 import com.nothomealone.api.models.StartOwnSsoLinkRequest
@@ -7525,6 +7527,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Signs the native app in with a passkey, user verified, on a new own-device app session; sets no cookie and never asks for a second step. The answer must come from the instance&#39;s origin or one of the app&#39;s trusted Android builds, and sign a live challenge &#x60;startAppPasskeySignIn&#x60; gave. An unknown passkey, a used or expired challenge, a sign count that went back or a disabled member is &#x60;sign-in-failed&#x60;, which counts against the sign-in limits.
+     * @param signInAppWithPasskeyRequest The passkey&#39;s answer, as Credential Manager gave it.
+     * @return ExchangeAppSignInCode200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun signInAppWithPasskey(signInAppWithPasskeyRequest: SignInAppWithPasskeyRequest): HttpResponse<ExchangeAppSignInCode200Response> {
+
+        val localVariableAuthNames = listOf<String>()
+
+        val localVariableBody = signInAppWithPasskeyRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/app-sign-in/passkey",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = false,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Signs the native app in with a phone Google account&#39;s ID token on a new own-device app session; sets no cookie. The token must be signed by Google for the publisher&#39;s Web client and carry the unused nonce, and its (issuer, subject) must be linked to a member through the family&#39;s enabled Google provider. Every failure is the same &#x60;sign-in-failed&#x60; and counts against the sign-in limits; a member who must confirm with a second factor is &#x60;second-factor-required&#x60; and signs in in the browser instead.
      * @param signInWithGoogleAccountRequest The phone Google account&#39;s ID token and the nonce it carries.
      * @return ExchangeAppSignInCode200Response
@@ -7656,6 +7691,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Starts signing the native app in with a passkey alone, with no username: answers options any of the instance&#39;s passkeys may answer, for 5 minutes. Sets no cookie: &#x60;signInAppWithPasskey&#x60; finds the challenge in the passkey&#39;s answer. Limited per address.
+     * @return StartAppPasskeySignIn200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun startAppPasskeySignIn(): HttpResponse<StartAppPasskeySignIn200Response> {
+
+        val localVariableAuthNames = listOf<String>()
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/app-sign-in/passkey/options",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Starts the passkey an invitee joins with instead of a password, without using the invitation: answers its options and sets the WebAuthn cookie; &#x60;acceptInvitation&#x60; finishes it with the same username and display name.
      * @param startJoinPasskeyRequest The invitation and the new member&#39;s names.
      * @return StartOwnPasskeyRegistration200Response
@@ -7689,7 +7756,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Starts adding a passkey for the caller: answers options that leave out their passkeys already added, and sets the WebAuthn cookie. A member with 20 passkeys is &#x60;passkey-failed&#x60;.
+     * Starts adding a passkey for the caller: answers options that leave out their passkeys already added, and sets the WebAuthn cookie; with a bearer token it sets none, and the finish finds the challenge in the passkey&#39;s answer. A member with 20 passkeys is &#x60;passkey-failed&#x60;.
      * @return StartOwnPasskeyRegistration200Response
      */
     @Suppress("UNCHECKED_CAST")
@@ -7786,7 +7853,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Starts confirming the signed-in member&#39;s sign-in with one of their passkeys, and sets the WebAuthn cookie. A member with no passkey is &#x60;passkey-failed&#x60;.
+     * Starts confirming the signed-in member&#39;s sign-in with one of their passkeys, and sets the WebAuthn cookie; with a bearer token it sets none, and the finish finds the challenge in the passkey&#39;s answer. A member with no passkey is &#x60;passkey-failed&#x60;.
      * @return StartPasskeySignIn200Response
      */
     @Suppress("UNCHECKED_CAST")

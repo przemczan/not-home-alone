@@ -127,7 +127,7 @@ export function createMembersHandlers(
         usingSetupLink(context);
         const signedIn = await services.acceptInvitation.execute(
           context.familyId,
-          { ...body, webauthnChallengeId: takeWebauthnChallenge(context) },
+          { ...body, webauthnChallenge: takeWebauthnChallenge(context) },
           auditOriginOf(context),
         );
         return { status: 200, body: startSession(context, signedIn) };

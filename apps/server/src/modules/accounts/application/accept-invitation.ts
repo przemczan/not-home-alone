@@ -9,6 +9,7 @@ import type { Invitation } from "../domain/invitation.ts";
 import { newMember, type Member } from "../domain/member.ts";
 import { passwordRejections } from "../domain/password-rules.ts";
 import { nextColour } from "../domain/profile.ts";
+import type { WebauthnChallengeKey } from "../domain/sign-in-methods.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { InvitationRepository } from "../ports/invitation-repository.ts";
@@ -32,7 +33,7 @@ export interface InvitationAcceptance {
   /** A passkey instead of a password, made with `StartJoinPasskey`'s options. */
   readonly passkey?: NewPasskeyAnswer | undefined;
   /** The WebAuthn challenge `StartJoinPasskey` stored, as its cookie names it. */
-  readonly webauthnChallengeId?: string | undefined;
+  readonly webauthnChallenge?: WebauthnChallengeKey | undefined;
 }
 
 /**
@@ -201,11 +202,7 @@ export class AcceptInvitation {
     acceptance: InvitationAcceptance,
     passkey: NewPasskeyAnswer,
   ): Promise<{ readonly passkey: VerifiedPasskey; readonly userHandle: Buffer | null }> {
-    const challenge = this.#passkeys.use(
-      invitation.familyId,
-      acceptance.webauthnChallengeId,
-      "join",
-    );
+    const challenge = this.#passkeys.use(invitation.familyId, acceptance.webauthnChallenge, "join");
     if (challenge.invitationId !== invitation.id) throw new PasskeyFailed("challenge-invalid");
     return {
       passkey: await this.#passkeys.verifyRegistration(

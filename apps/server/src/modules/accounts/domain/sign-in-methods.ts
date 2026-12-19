@@ -131,7 +131,8 @@ export type WebauthnChallengePurpose = (typeof webauthnChallengePurposes)[number
 
 /**
  * A WebAuthn ceremony's challenge between its options and its finish: 5 minutes, used once. The
- * browser holds its id in the `__Host-nha_webauthn` cookie; what it is bound to is in the row.
+ * browser holds its id in the `__Host-nha_webauthn` cookie; the native app holds none and finds it
+ * by the challenge itself ({@link WebauthnChallengeKey}). What it is bound to is in the row.
  */
 export interface WebauthnChallenge {
   readonly id: string;
@@ -153,6 +154,15 @@ export interface WebauthnChallenge {
   readonly expiresAt: Date;
   readonly usedAt: Date | null;
 }
+
+/**
+ * How a ceremony's finish names its challenge: a browser by the id its WebAuthn cookie carries; the
+ * native app, which keeps no cookie, by the challenge its passkey signed, as the answer's client
+ * data holds it (docs/mobile-app/decisions/0025-native-passkeys-on-android.md). Either way the
+ * verifier then checks that the answer signed the stored challenge.
+ */
+export type WebauthnChallengeKey =
+  { readonly challengeId: string } | { readonly signedChallenge: string };
 
 export const WEBAUTHN_CHALLENGE_LIFETIME_MS = 5 * 60 * 1000;
 

@@ -23,7 +23,7 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.StartPasskeySignIn200ResponseOptionsAllowCredentialsInner
+import com.nothomealone.api.models.StartAppPasskeySignIn200ResponseOptionsAllowCredentialsInner
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -38,7 +38,7 @@ import kotlinx.serialization.encoding.*
  */
 @Serializable
 
-data class StartPasskeySignIn200ResponseOptions (
+data class StartAppPasskeySignIn200ResponseOptions (
 
     /* The challenge, base64url, used once within 5 minutes. */
     @SerialName(value = "challenge") @Required val challenge: kotlin.String,
@@ -47,7 +47,7 @@ data class StartPasskeySignIn200ResponseOptions (
     @SerialName(value = "rpId") @Required val rpId: kotlin.String,
 
     /* The passkeys that may answer; left out, any of the instance's may. */
-    @SerialName(value = "allowCredentials") val allowCredentials: kotlin.collections.List<StartPasskeySignIn200ResponseOptionsAllowCredentialsInner>? = null
+    @SerialName(value = "allowCredentials") val allowCredentials: kotlin.collections.List<StartAppPasskeySignIn200ResponseOptionsAllowCredentialsInner>? = null
 
 ) {
 

@@ -77,6 +77,23 @@ integration sessions. Each fact links its ADR.
     with a recent sign-in, which a member with no password confirms with a
     passkey. A set-up link and `/join` offer a passkey instead of a password;
     the first and reset admin may enrol one as their second factor.
+  - **Passkeys in the Android app**
+    ([mobile-app 0025](../mobile-app/decisions/0025-native-passkeys-on-android.md)):
+    every server serves `/.well-known/assetlinks.json`, signed out, letting
+    the app's release build (`com.notnullsoft.nothomealone`, the one release
+    certificate) use its passkeys through Credential Manager, and the debug
+    build too outside production. Its verifier accepts those builds'
+    `android:apk-key-hash:` origins next to `PUBLIC_ORIGIN`, with the same
+    relying-party ID. With a bearer token, a ceremony's options set no
+    WebAuthn cookie, and the finish of adding a passkey or confirming it's
+    you names the challenge the passkey signed;
+    the challenge must still be one the server issued, for the same purpose,
+    member and session, and works once. `GET /api/meta` answers
+    `appPasskeys: true` when `PUBLIC_ORIGIN` is https; otherwise, on an older
+    server, or when Credential Manager can't verify the asset links (a server
+    only on a LAN or Tailscale), the app uses the browser as before. The
+    builds are fixed in `packages/contracts` (`androidApps`); there is no
+    setting for them.
   - **Admins:** passkeys and authenticator apps together meet the rule, and
     the last of them can't be removed (409). A member with only a passkey who
     is made admin has no active admin session until they save 10 recovery
@@ -160,6 +177,17 @@ integration sessions. Each fact links its ADR.
     operator:** phone sign-in needs an enabled Google provider, and a member
     must have linked their Google account first; there is nothing else to set
     up. F-Droid builds keep the browser sign-in only.
+  - **Passkey** ([mobile-app 0025](../mobile-app/decisions/0025-native-passkeys-on-android.md)):
+    when `/api/meta` answers `appPasskeys`, the app also signs in with a
+    passkey through Credential Manager. It asks
+    `POST /api/v1/app-sign-in/passkey/options` for options any of the
+    instance's passkeys may answer, and posts the passkey's answer to
+    `POST /api/v1/app-sign-in/passkey`, which finds the challenge in it; neither
+    sets a cookie. Success starts a new own-device app session and answers its
+    bearer token, and never asks for a second step. An unknown passkey, a used
+    or expired challenge, a sign count that went back or a disabled member
+    answers `sign-in-failed` and counts against the sign-in limits. The audit
+    log records method `passkey`, as in the browser.
 - **Bearer token:** every `/api/v1` route accepts `Authorization: Bearer <token>`
   next to the cookie. A request with an `Authorization: Bearer` header is
   resolved from it alone: an app token only by bearer, a browser token only by

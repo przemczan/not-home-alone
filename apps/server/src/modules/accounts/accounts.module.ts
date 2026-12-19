@@ -1,3 +1,4 @@
+import type { AndroidApp } from "@nothomealone/contracts";
 import type { Language } from "@nothomealone/translations";
 import type { Clock } from "../../platform/clock.ts";
 import type { Database } from "../../platform/database/open.ts";
@@ -204,6 +205,12 @@ export interface AccountsModuleDependencies {
    */
   readonly passkeyVerifier?: PasskeyVerifier;
   /**
+   * The app's Android builds whose passkey answers the default verifier accepts besides the
+   * instance's origin: the contracts' `trustedAndroidApps` on the server. Left out, as by the server
+   * commands, which sign no one in, only the instance's origin is accepted.
+   */
+  readonly trustedAndroidApps?: readonly AndroidApp[];
+  /**
    * The app links the native app's one-time sign-in codes may be sent to, matched exactly: the
    * contracts' `appSignInRedirectUris` on the server, a test link in tests.
    */
@@ -360,7 +367,9 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     challenges: webauthnChallenges,
     factors,
     members,
-    verifier: dependencies.passkeyVerifier ?? new SimpleWebauthnPasskeys(origin),
+    verifier:
+      dependencies.passkeyVerifier ??
+      new SimpleWebauthnPasskeys(origin, dependencies.trustedAndroidApps ?? []),
     clock,
   });
 

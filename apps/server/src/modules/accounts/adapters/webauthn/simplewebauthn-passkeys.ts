@@ -1,6 +1,7 @@
 import {
   passkeyCreationOptionsSchema,
   passkeyRequestOptionsSchema,
+  type AndroidApp,
   type PasskeyCreationOptions,
   type PasskeyRequestOptions,
 } from "@nothomealone/contracts";
@@ -36,14 +37,32 @@ export function relyingPartyId(instanceOrigin: string): string {
   return new URL(instanceOrigin).hostname;
 }
 
-/** {@link PasskeyVerifier} on @simplewebauthn/server, for the instance at `instanceOrigin`. */
+/**
+ * The origin Android's Credential Manager puts in a passkey's client data for an app signed with
+ * the app's certificate: `android:apk-key-hash:` and the certificate's SHA-256, base64url without
+ * padding.
+ */
+export function androidAppOrigin(app: Pick<AndroidApp, "certificateSha256">): string {
+  return `android:apk-key-hash:${Buffer.from(app.certificateSha256, "hex").toString("base64url")}`;
+}
+
+/**
+ * {@link PasskeyVerifier} on @simplewebauthn/server, for the instance at `instanceOrigin`. It also
+ * accepts answers from the trusted Android builds `androidApps`, with the same relying-party ID
+ * (docs/mobile-app/decisions/0025-native-passkeys-on-android.md).
+ */
 export class SimpleWebauthnPasskeys implements PasskeyVerifier {
-  readonly #origin: string;
+  readonly #origins: string[];
   readonly #rpId: string;
 
-  constructor(instanceOrigin: string) {
-    this.#origin = new URL(instanceOrigin).origin;
+  constructor(instanceOrigin: string, androidApps: readonly AndroidApp[] = []) {
+    this.#origins = [new URL(instanceOrigin).origin, ...androidApps.map(androidAppOrigin)];
     this.#rpId = relyingPartyId(instanceOrigin);
+  }
+
+  /** The origins a passkey's answer may come from: the instance's, then the Android builds'. */
+  get expectedOrigins(): readonly string[] {
+    return this.#origins;
   }
 
   async registrationOptions(
@@ -75,7 +94,7 @@ export class SimpleWebauthnPasskeys implements PasskeyVerifier {
       verifyRegistrationResponse({
         response: registrationResponseOf(response),
         expectedChallenge,
-        expectedOrigin: this.#origin,
+        expectedOrigin: this.#origins,
         expectedRPID: this.#rpId,
         requireUserVerification: true,
       }),
@@ -113,7 +132,7 @@ export class SimpleWebauthnPasskeys implements PasskeyVerifier {
       verifyAuthenticationResponse({
         response: authenticationResponseOf(response),
         expectedChallenge,
-        expectedOrigin: this.#origin,
+        expectedOrigin: this.#origins,
         expectedRPID: this.#rpId,
         requireUserVerification: true,
         // The counter is checked below, so a counter that went back is told apart from a forgery.

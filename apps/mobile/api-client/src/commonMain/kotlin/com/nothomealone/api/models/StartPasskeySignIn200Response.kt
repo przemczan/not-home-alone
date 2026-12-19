@@ -23,7 +23,7 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.StartPasskeySignIn200ResponseOptions
+import com.nothomealone.api.models.StartAppPasskeySignIn200ResponseOptions
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -38,7 +38,7 @@ import kotlinx.serialization.encoding.*
 
 data class StartPasskeySignIn200Response (
 
-    @SerialName(value = "options") @Required val options: StartPasskeySignIn200ResponseOptions
+    @SerialName(value = "options") @Required val options: StartAppPasskeySignIn200ResponseOptions
 
 ) {
 

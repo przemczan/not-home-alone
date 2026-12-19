@@ -12,6 +12,7 @@ import {
   MAX_PASSKEYS_PER_MEMBER,
   type SecondFactor,
   type WebauthnChallenge,
+  type WebauthnChallengeKey,
 } from "../domain/sign-in-methods.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
@@ -49,10 +50,10 @@ interface CallerSession {
   readonly sessionId: string;
 }
 
-/** A passkey's answer, with the challenge id the WebAuthn cookie named. */
+/** A passkey's answer, with the challenge it names: by a browser's WebAuthn cookie, or the app's. */
 export interface PasskeyAnswer<Response> {
   readonly response: Response;
-  readonly challengeId: string | undefined;
+  readonly challenge: WebauthnChallengeKey | undefined;
 }
 
 function passkeyCount(factors: SecondFactorRepository, member: Member): number {
@@ -136,7 +137,7 @@ export class AddPasskey {
   ): Promise<AddedSecondFactor> {
     assertRecentSignIn(actor, this.#clock.now());
     const member = ownMember(this.#members, actor);
-    const challenge = this.#ceremonies.use(member.familyId, passkey.challengeId, "register");
+    const challenge = this.#ceremonies.use(member.familyId, passkey.challenge, "register");
     if (challenge.memberId !== member.id) throw new PasskeyFailed("challenge-invalid");
     const verified = await this.#ceremonies.verifyRegistration(
       member.familyId,
@@ -262,7 +263,7 @@ export class SignInWithPasskey {
     this.#attempts.admitAddress(origin);
     let challenge: WebauthnChallenge;
     try {
-      challenge = this.#ceremonies.use(familyId, answer.challengeId, "sign-in");
+      challenge = this.#ceremonies.use(familyId, answer.challenge, "sign-in");
     } catch (error) {
       if (!(error instanceof PasskeyFailed)) throw error;
       throw this.#failedAtAddress(origin);
@@ -441,7 +442,7 @@ export class ConfirmSignInWithPasskey {
     this.#attempts.admit(attempt);
     let use: VerifiedPasskeyUse;
     try {
-      const challenge = this.#ceremonies.use(member.familyId, answer.challengeId, "confirm");
+      const challenge = this.#ceremonies.use(member.familyId, answer.challenge, "confirm");
       if (challenge.memberId !== member.id || challenge.sessionId !== stored.id) {
         throw new PasskeyFailed("challenge-invalid");
       }
