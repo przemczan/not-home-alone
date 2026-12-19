@@ -15,6 +15,7 @@ of the spec states only what is known; open questions are in the
   the Android app. The Android app shares location in the background, in both
   the Play and the F-Droid builds. Locations stay on the family's own server
   ([Geolocation Initiative](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959)).
+  Who sees whom is in [Who shares with whom](#who-shares-with-whom).
 - **Out of scope** unless a decision adds it: iOS, and any third-party
   location service that would send locations off the family's server.
 
@@ -40,6 +41,14 @@ What is known so far, before the research Tasks:
   and self-hosted trackers are compared in
   [other-apps-features.md](research/other-apps-features.md), with what is
   worth having in NotHomeAlone.
+
+## Who shares with whom
+
+- **The sharing model, the family map, Parents' own sharing and what edit,
+  view and none mean:** [0001](decisions/0001-family-map-and-who-shares.md).
+- **A Child's control of their own location, what the Child and Parents are
+  told, and when it is a private item:**
+  [0002](decisions/0002-child-control-and-consent.md).
 
 ## The module
 
@@ -90,7 +99,8 @@ switches), and whether it requires another module.
   ([accounts 0009](../accounts-and-access/decisions/0009-roles.md)). A Parent
   runs a Child's account, but nobody, Parent or admin, reads a Child's
   private items ([accounts 0012](../accounts-and-access/decisions/0012-parent-manages-child.md)).
-  Whether a Child's location is a private item is part of the consent question.
+  When a Child's location is a private item is in
+  [0002](decisions/0002-child-control-and-consent.md).
 - **The Android app:** Android 8.0 (API 26) and newer
   ([mobile-app 0008](../mobile-app/decisions/0008-minimum-android-version.md)),
   in a `play` and an `fdroid` flavor. The F-Droid build contains no Google
@@ -106,9 +116,8 @@ switches), and whether it requires another module.
 
 ## What is not decided yet
 
-Who shares with whom, consent and control for older children, what the first
-version includes, Android background location, maps, and storage and
-retention. Each is an open question in the [README](README.md#open-questions),
+What the first version includes, Android background location, maps, and
+storage and retention. Each is an open question in the [README](README.md#open-questions),
 with the Task that answers it. The screens come with the
 [screen design Task](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8), and the build
 Tasks once the spec is agreed.
