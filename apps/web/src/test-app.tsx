@@ -69,7 +69,10 @@ export function problem(type: string, status: number, extra: object = {}): Respo
 /** Stands in for the server; answers the instance in English unless told otherwise. */
 export function stubApi(routes: ApiRoutes) {
   const calls: ApiCall[] = [];
-  const all: ApiRoutes = { "GET /api/v1/instance": () => ({ defaultLanguage: "en" }), ...routes };
+  const all: ApiRoutes = {
+    "GET /api/v1/instance": () => ({ defaultLanguage: "en", demoMode: false }),
+    ...routes,
+  };
   vi.stubGlobal("fetch", async (input: string, init: RequestInit = {}) => {
     const url = new URL(input, "http://localhost");
     const text = typeof init.body === "string" ? init.body : undefined;

@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey.
+ * The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey, except in demo mode, where it may enrol none.
  *
  * @param token The token of the set-up link.
  * @param username 3–32 letters, digits, dots, underscores or hyphens; stored in lowercase.

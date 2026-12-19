@@ -40,7 +40,7 @@ import kotlinx.serialization.encoding.*
  * @param colour The member's colour, on their avatar and, later, their calendar events.
  * @param avatarUrl Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour.
  * @param passwordChangeRequired The member signed in with a one-time password and must set a new one before anything else.
- * @param secondFactorEnrolmentRequired The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes.
+ * @param secondFactorEnrolmentRequired The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them.
  * @param recoveryCodesRequired The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`.
  */
 @Serializable
@@ -74,7 +74,7 @@ data class GetSession200ResponseOneOfMember (
     /* The member signed in with a one-time password and must set a new one before anything else. */
     @SerialName(value = "passwordChangeRequired") @Required val passwordChangeRequired: kotlin.Boolean,
 
-    /* The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. */
+    /* The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them. */
     @SerialName(value = "secondFactorEnrolmentRequired") @Required val secondFactorEnrolmentRequired: kotlin.Boolean,
 
     /* The admin has a second factor but no recovery codes, as when their only passkey came before their admin mark: they act as a Parent until they save 10 with `regenerateOwnRecoveryCodes`. */

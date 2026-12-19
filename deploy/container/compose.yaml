@@ -50,6 +50,9 @@ services:
       # Asks GitHub every 6 hours whether a newer release is out, sending nothing about this
       # server. false stops every request to GitHub.
       UPDATE_CHECK: ${UPDATE_CHECK:-}
+      # Only for a public demo server an app store's reviewers sign in to: no admin needs a
+      # second factor. Never with real family data (docs/guides/demo-mode.md).
+      DEMO_MODE: ${DEMO_MODE:-}
     volumes:
       - nothomealone-data:/var/lib/nothomealone
       # Optional: copy each daily snapshot to a folder on a separate disk, owned by uid 10001

@@ -3,7 +3,7 @@
 Admins must have a second factor; any other member may add one, and any member
 may add a passkey that signs them in on its own.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: roles, permissions and account options](/tasks/a8f5b576-9a21-4017-9323-5fea0d4399ad).
+- **Status:** Amended by [0028](0028-demo-mode.md), 2026-12-19: in demo mode no admin needs a second factor. Agreed, 2026-12-12, in [Grilling: roles, permissions and account options](/tasks/a8f5b576-9a21-4017-9323-5fea0d4399ad).
 
 ## Context
 
@@ -32,6 +32,8 @@ sign-in for a child or a shared tablet.
 - The Android app uses the same passkeys natively, through Credential
   Manager, on a server with a public https domain
   ([mobile-app 0025](../../mobile-app/decisions/0025-native-passkeys-on-android.md)).
+- Exception: on a server in demo mode no admin needs a second factor
+  ([0028](0028-demo-mode.md)).
 
 ## Reasons
 

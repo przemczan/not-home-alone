@@ -84,6 +84,7 @@
     "firstAdmin": {
       "title": "Set up NotHomeAlone",
       "intro": "You're the first member of the family, and its admin. Choose your username, your name and a password. Next, you add a passkey or an authenticator app, name your family and check its time zone.",
+      "introDemo": "You're the first member of the family, and its admin. Choose your username, your name and a password. Next, you name your family and check its time zone.",
       "submit": "Create account"
     },
     "family": {
@@ -108,6 +109,7 @@
     "adminReset": {
       "title": "Set a new password",
       "intro": "Your admin account {{username}} was reset on the server. Choose a new password, then add a passkey or an authenticator app, to sign in again.",
+      "introDemo": "Your admin account {{username}} was reset on the server. Choose a new password to sign in again.",
       "submit": "Set password"
     },
     "authenticator": {

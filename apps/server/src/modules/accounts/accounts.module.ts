@@ -39,6 +39,7 @@ import { StorageAvatarFiles } from "./adapters/storage/storage-avatar-files.ts";
 import { SimpleWebauthnPasskeys } from "./adapters/webauthn/simplewebauthn-passkeys.ts";
 import { AcceptInvitation, InvitationJoining } from "./application/accept-invitation.ts";
 import { AddMember } from "./application/add-member.ts";
+import { AdminEnrolments } from "./application/admin-enrolments.ts";
 import { ExchangeAppSignInCode, IssueAppSignInCode } from "./application/app-sign-in.ts";
 import {
   IssueGoogleSignInNonce,
@@ -200,6 +201,12 @@ export interface AccountsModuleDependencies {
   /** Whether an SSO provider's issuer may be a loopback `http://` URL: outside production only. */
   readonly allowLoopbackSsoIssuer?: boolean;
   /**
+   * Whether an admin needs a second factor, at set-up and before acting as one
+   * (docs/accounts-and-access/decisions/0003-second-factor-and-passkeys.md); false in demo mode
+   * (docs/accounts-and-access/decisions/0028-demo-mode.md). True when left out.
+   */
+  readonly adminsNeedSecondFactor?: boolean;
+  /**
    * WebAuthn for passkeys; @simplewebauthn/server's for the instance's origin by default, tests a
    * fake, as no test has an authenticator.
    */
@@ -338,6 +345,11 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   const avatarFiles = new StorageAvatarFiles(dependencies.files, database.db);
   const factors = new SqliteSecondFactorRepository(database.db);
   const codes = new SqliteRecoveryCodeRepository(database.db);
+  const adminEnrolments = new AdminEnrolments({
+    factors,
+    codes,
+    required: dependencies.adminsNeedSecondFactor ?? true,
+  });
   const challengeRepository = new SqliteSignInChallengeRepository(database.db);
   const webauthnChallenges = new SqliteWebauthnChallengeRepository(database.db);
   const appSignInCodes = new SqliteAppSignInCodeRepository(database.db);
@@ -488,7 +500,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     listSessions: new ListSessions({ sessions, clock, lifetimes }),
     endSession: new EndSession({ sessions, notifier, audit }),
     endAllSessions: new EndAllSessions({ sessions, notifier, audit }),
-    sessionStatus: new SessionStatus(members, factors, codes),
+    sessionStatus: new SessionStatus(members, adminEnrolments),
     inspectSetupLink,
     completeSetup: new CompleteSetup({
       inspect: inspectSetupLink,
@@ -506,6 +518,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       keeper,
       passkeys: passkeyCeremonies,
       profilesChanged: dependencies.memberProfiles,
+      adminEnrolments,
     }),
     startSetupSecondFactor: new StartSetupSecondFactor({
       inspect: inspectSetupLink,
@@ -793,8 +806,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       new ResolveSession({
         sessions,
         members,
-        factors,
-        codes,
+        adminEnrolments,
         tokens,
         notifier,
         clock,

@@ -129,6 +129,13 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
   // Offline, not reaching the server is expected: a quiet word says so instead of an alert.
   const content = (
     <>
+      {/* On every page, signed out too, so nobody takes a demo for a family's own instance
+          (docs/accounts-and-access/decisions/0028-demo-mode.md). */}
+      {instance.data?.demoMode === true ? (
+        <Alert tone="warning" className="mb-4">
+          {t("demoMode")}
+        </Alert>
+      ) : null}
       {online ? (
         instance.isError || session.isError ? (
           <Alert tone="danger" className="mb-4">

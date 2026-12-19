@@ -395,6 +395,43 @@ describe("the set-up page", () => {
     expect(within(screen.getByRole("banner")).getByText("Kowalscy")).toBeVisible();
   });
 
+  it("in demo mode, sets up the first admin with no second step, under the demo banner", async () => {
+    window.history.replaceState(null, "", "/setup#first-token");
+    let session = signedOut(true);
+    const calls = stubApi({
+      "GET /api/v1/instance": () => ({ defaultLanguage: "en", demoMode: true }),
+      "GET /api/v1/session": () => session,
+      "POST /api/v1/setup-links/inspect": () => firstAdminLink,
+      "POST /api/v1/setup": () => {
+        session = signedInAs({}, { name: "Demo", timeZone: "Europe/Warsaw" });
+        return { ...session, recoveryCodes: null };
+      },
+    });
+    const { router, user } = renderApp("/setup");
+
+    expect(await screen.findByRole("heading", { name: "Set up NotHomeAlone" })).toBeVisible();
+    expect(screen.getByText(/^Demo: this server is for trying out the app/)).toBeVisible();
+    expect(screen.getByText(/Next, you name your family and check its time zone\.$/)).toBeVisible();
+    expect(screen.getByText("Step 1 of 2 · Your account")).toBeVisible();
+    await fillAccountStep(user);
+
+    expect(await screen.findByRole("heading", { name: "Your family" })).toBeVisible();
+    expect(screen.getByText("Step 2 of 2 · Your family")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/");
+    expect(calls.some((call) => call.path.startsWith("/api/v1/setup/second-factor"))).toBe(false);
+    expect(calls.find((call) => call.path === "/api/v1/setup")?.body).toEqual({
+      token: "first-token",
+      username: "anna",
+      displayName: "Anna",
+      password: "correct horse battery",
+      timeZone: "Europe/Warsaw",
+    });
+    expect(screen.getByText(/^Demo: this server is for trying out the app/)).toBeVisible();
+  });
+
   it("copies and downloads the recovery codes", async () => {
     window.history.replaceState(null, "", "/setup#reset-token");
     // jsdom has no object URLs.

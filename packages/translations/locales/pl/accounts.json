@@ -84,6 +84,7 @@
     "firstAdmin": {
       "title": "Skonfiguruj NotHomeAlone",
       "intro": "Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło. Potem dodasz klucz dostępu lub aplikację uwierzytelniającą, nazwiesz rodzinę i sprawdzisz jej strefę czasową.",
+      "introDemo": "Jesteś pierwszą osobą w rodzinie i jej administratorem. Wybierz nazwę użytkownika, swoją nazwę i hasło. Potem nazwiesz rodzinę i sprawdzisz jej strefę czasową.",
       "submit": "Załóż konto"
     },
     "family": {
@@ -108,6 +109,7 @@
     "adminReset": {
       "title": "Ustaw nowe hasło",
       "intro": "Twoje konto administratora {{username}} zostało zresetowane na serwerze. Wybierz nowe hasło i dodaj klucz dostępu lub aplikację uwierzytelniającą, aby znów się zalogować.",
+      "introDemo": "Twoje konto administratora {{username}} zostało zresetowane na serwerze. Wybierz nowe hasło, aby znów się zalogować.",
       "submit": "Ustaw hasło"
     },
     "authenticator": {

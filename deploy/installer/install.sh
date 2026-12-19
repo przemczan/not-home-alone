@@ -680,6 +680,8 @@ DEFAULT_LANGUAGE=$LANGUAGE
 # LOG_LEVEL=info
 # Whether the server looks for a new release every 6 hours; false for no requests to GitHub.
 # UPDATE_CHECK=true
+# Demo mode, only for a public server an app store's reviewers sign in to: no admin needs a second factor (docs/guides/demo-mode.md). Never with real family data.
+# DEMO_MODE=false
 EOF
   chmod 0640 -- "$temporary"
   mv -T -- "$temporary" "$config"

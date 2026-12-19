@@ -22,6 +22,7 @@
   },
   "serverUnreachable": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
   "offline": "Brak połączenia",
+  "demoMode": "Wersja demonstracyjna: ten serwer służy do wypróbowania aplikacji. Nie trzymaj tu prawdziwych danych rodziny.",
   "nav": {
     "label": "Główne",
     "today": "Dziś",

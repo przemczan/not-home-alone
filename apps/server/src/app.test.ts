@@ -27,10 +27,23 @@ describe("the app", () => {
     expect(healthSchema.parse(response.json())).toEqual({ status: "ok" });
   });
 
-  it("answers the instance's default language", async () => {
+  it("answers the instance's default language, out of demo mode by default", async () => {
     const response = await server.app.inject({ method: "GET", url: "/api/v1/instance" });
     expect(response.statusCode).toBe(200);
-    expect(instanceSchema.parse(response.json())).toEqual({ defaultLanguage: "en" });
+    expect(instanceSchema.parse(response.json())).toEqual({
+      defaultLanguage: "en",
+      demoMode: false,
+    });
+  });
+
+  it("says when the instance runs in demo mode", async () => {
+    const demo = await buildTestApp({ config: loadConfig({ DEMO_MODE: "true" }) });
+    try {
+      const response = await demo.app.inject({ method: "GET", url: "/api/v1/instance" });
+      expect(instanceSchema.parse(response.json()).demoMode).toBe(true);
+    } finally {
+      await demo.close();
+    }
   });
 
   it("answers the API versions it speaks and its release, signed out", async () => {

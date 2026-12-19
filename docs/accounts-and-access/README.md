@@ -34,6 +34,7 @@ see and do through roles and permissions.
 - [0025-member-time-zone.md](decisions/0025-member-time-zone.md): a member may set their own time zone in their profile; without one it is the family's.
 - [0026-phone-google-account-sign-in.md](decisions/0026-phone-google-account-sign-in.md): the Play build also signs in with the phone's Google account, against one fixed audience, the publisher's Google Web client.
 - [0027-confirmed-email.md](decisions/0027-confirmed-email.md): `members.email` is the confirmed email; a typed one waits until the member opens a link.
+- [0028-demo-mode.md](decisions/0028-demo-mode.md): `DEMO_MODE` drops the admin second-factor rule on a separate demo server so an app store can review the app.
 
 ## Research
 

@@ -19,7 +19,7 @@ export async function loadOpenApiFile(path: string): Promise<ServedOpenApiFile> 
 }
 
 export interface PlatformRouteDependencies {
-  readonly config: Pick<Config, "defaultLanguage">;
+  readonly config: Pick<Config, "defaultLanguage" | "demoMode">;
   /** The server's release, as `GET /api/meta` answers it. */
   readonly release: string;
   /** Every API version the code knows, as the contracts declare them. */
@@ -44,7 +44,10 @@ export function createPlatformHandlers(dependencies: PlatformRouteDependencies):
     ...handle(platformRoutes.health, () => ({ status: 200, body: { status: "ok" } })),
     ...handle(platformRoutes.instance, () => ({
       status: 200,
-      body: { defaultLanguage: dependencies.config.defaultLanguage },
+      body: {
+        defaultLanguage: dependencies.config.defaultLanguage,
+        demoMode: dependencies.config.demoMode,
+      },
     })),
     ...handle(platformRoutes.meta, () => ({ status: 200, body: meta })),
     ...handle(platformRoutes.openApiFile, ({ headers }, _context, { reply }) => {

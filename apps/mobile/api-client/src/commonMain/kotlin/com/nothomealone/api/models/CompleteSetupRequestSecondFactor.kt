@@ -33,7 +33,7 @@ import kotlinx.serialization.encoding.*
 import kotlinx.serialization.json.*
 
 /**
- * The admin's second factor, an authenticator app or a passkey; required for a first-admin or admin-reset link.
+ * The admin's second factor, an authenticator app or a passkey; required for a first-admin or admin-reset link, except in demo mode (`getInstance`), where it may be left out.
  *
  */
 @Serializable(with = CompleteSetupRequestSecondFactor.CompleteSetupRequestSecondFactorSerializer::class)

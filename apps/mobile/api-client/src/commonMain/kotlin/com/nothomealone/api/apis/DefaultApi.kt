@@ -1517,7 +1517,7 @@ open class DefaultApi : ApiClient {
     /**
      * 
      * Uses a set-up link: the first admin gives a username, display name, password and the family&#39;s time zone, a reset admin a password, and a member added beforehand a password or a passkey. Signs the member in.
-     * @param completeSetupRequest The set-up link and the member&#39;s new password or passkey; the first admin gives a username, display name and the family&#39;s time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey.
+     * @param completeSetupRequest The set-up link and the member&#39;s new password or passkey; the first admin gives a username, display name and the family&#39;s time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey, except in demo mode, where it may enrol none.
      * @return CompleteSetup200Response
      */
     @Suppress("UNCHECKED_CAST")
@@ -3303,7 +3303,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Answers the instance&#39;s default language, which the app shows before sign-in.
+     * Answers the instance&#39;s default language, which the app shows before sign-in, and whether it runs in demo mode.
      * @return GetInstance200Response
      */
     @Suppress("UNCHECKED_CAST")

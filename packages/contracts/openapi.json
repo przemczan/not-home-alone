@@ -72,7 +72,7 @@
     "/api/v1/instance": {
       "get": {
         "operationId": "getInstance",
-        "description": "Answers the instance's default language, which the app shows before sign-in.",
+        "description": "Answers the instance's default language, which the app shows before sign-in, and whether it runs in demo mode.",
         "x-access": "public",
         "responses": {
           "200": {
@@ -86,6 +86,10 @@
                       "type": "string",
                       "enum": ["pl", "en"],
                       "description": "The language the instance was set up in, which a member starts in."
+                    },
+                    "demoMode": {
+                      "description": "Whether the instance runs in demo mode, for an app store's reviewers: no admin needs a second factor, and every page says it is a demo. The server's `DEMO_MODE` setting, never changed from the app. Always sent; left out only by a server older than demo mode, which never runs in it.",
+                      "type": "boolean"
                     }
                   },
                   "required": ["defaultLanguage"],
@@ -403,7 +407,7 @@
                             },
                             "secondFactorEnrolmentRequired": {
                               "type": "boolean",
-                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                             },
                             "recoveryCodesRequired": {
                               "type": "boolean",
@@ -674,7 +678,7 @@
                             },
                             "secondFactorEnrolmentRequired": {
                               "type": "boolean",
-                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                             },
                             "recoveryCodesRequired": {
                               "type": "boolean",
@@ -1118,7 +1122,7 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                         },
                         "recoveryCodesRequired": {
                           "type": "boolean",
@@ -1324,7 +1328,7 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                         },
                         "recoveryCodesRequired": {
                           "type": "boolean",
@@ -1588,7 +1592,7 @@
         "x-access": "public",
         "requestBody": {
           "required": true,
-          "description": "The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey.",
+          "description": "The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey, except in demo mode, where it may enrol none.",
           "content": {
             "application/json": {
               "schema": {
@@ -1774,12 +1778,12 @@
                         "description": "A passkey the admin enrols as their second factor."
                       }
                     ],
-                    "description": "The admin's second factor, an authenticator app or a passkey; required for a first-admin or admin-reset link."
+                    "description": "The admin's second factor, an authenticator app or a passkey; required for a first-admin or admin-reset link, except in demo mode (`getInstance`), where it may be left out."
                   }
                 },
                 "required": ["token"],
                 "additionalProperties": false,
-                "description": "The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey."
+                "description": "The set-up link and the member's new password or passkey; the first admin gives a username, display name and the family's time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey, except in demo mode, where it may enrol none."
               }
             }
           }
@@ -1864,7 +1868,7 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                         },
                         "recoveryCodesRequired": {
                           "type": "boolean",
@@ -3054,7 +3058,7 @@
                             },
                             "secondFactorEnrolmentRequired": {
                               "type": "boolean",
-                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                             },
                             "recoveryCodesRequired": {
                               "type": "boolean",
@@ -3353,7 +3357,7 @@
                             },
                             "secondFactorEnrolmentRequired": {
                               "type": "boolean",
-                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                             },
                             "recoveryCodesRequired": {
                               "type": "boolean",
@@ -3729,7 +3733,7 @@
                             },
                             "secondFactorEnrolmentRequired": {
                               "type": "boolean",
-                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                              "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                             },
                             "recoveryCodesRequired": {
                               "type": "boolean",
@@ -5004,7 +5008,7 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                         },
                         "recoveryCodesRequired": {
                           "type": "boolean",
@@ -5467,7 +5471,7 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                         },
                         "recoveryCodesRequired": {
                           "type": "boolean",
@@ -8674,7 +8678,7 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                         },
                         "recoveryCodesRequired": {
                           "type": "boolean",
@@ -9625,7 +9629,7 @@
                         },
                         "secondFactorEnrolmentRequired": {
                           "type": "boolean",
-                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes."
+                          "description": "The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them."
                         },
                         "recoveryCodesRequired": {
                           "type": "boolean",

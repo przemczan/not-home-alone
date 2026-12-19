@@ -45,6 +45,12 @@ export interface Config {
    * with (docs/chat/decisions/0008); the release's own by default.
    */
   readonly ffmpegDir: string;
+  /**
+   * Demo mode (`DEMO_MODE`), for a public instance an app store's reviewers sign in to with a
+   * username and password: no admin needs a second factor
+   * (docs/accounts-and-access/decisions/0028-demo-mode.md). Off by default.
+   */
+  readonly demoMode: boolean;
 }
 
 /** GitHub's REST API, which the release check asks (docs/installation/decisions/0020-release-check.md). */
@@ -106,6 +112,7 @@ const environmentSchema = z.object({
     z.string().regex(REPOSITORY_PATTERN, { message: "must be a GitHub owner/repository" }),
   ),
   FFMPEG_DIR: optional(absolutePathSchema),
+  DEMO_MODE: optional(z.enum(["true", "false"], { message: "must be true or false" })),
 });
 
 /** Reads the config from `process.env` or the like; throws a {@link ConfigError} naming every bad key. */
@@ -146,6 +153,7 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
         : new URL(values.UPDATE_CHECK_API_ORIGIN).origin,
     updateCheckRepository: values.UPDATE_CHECK_REPOSITORY,
     ffmpegDir: values.FFMPEG_DIR ?? releaseFfmpegDir(process.execPath),
+    demoMode: values.DEMO_MODE === "true",
   };
 }
 

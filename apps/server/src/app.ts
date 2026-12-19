@@ -425,6 +425,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     ssoProtocol: deps.ssoProtocol,
     // A local test provider listens on loopback without TLS; never in production.
     allowLoopbackSsoIssuer: !config.production,
+    adminsNeedSecondFactor: !config.demoMode,
     ...(deps.passwordHasher === undefined ? {} : { passwordHasher: deps.passwordHasher }),
     avatarProcessor: deps.avatarProcessor ?? new SharpAvatarProcessor(mediaSlot, images),
     ...(deps.passkeyVerifier === undefined ? {} : { passkeyVerifier: deps.passkeyVerifier }),

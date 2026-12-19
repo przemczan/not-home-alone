@@ -68,6 +68,9 @@ export async function startServer(
 ): Promise<ServerHandle> {
   const config = loadConfig(environment);
   const logger = createLogger(config.logLevel, options.logDestination);
+  if (config.demoMode) {
+    logger.warn("Demo mode is on: admins need no second factor. Keep no real family data here");
+  }
   let lock: InstanceLock | undefined;
   let database: Database | undefined;
   let files: LocalDiskFileStorage | undefined;

@@ -38,8 +38,11 @@ afterEach(() => {
 
 describe("callRoute", () => {
   it("returns the parsed answer", async () => {
-    const fetchMock = stubFetch(Response.json({ defaultLanguage: "en" }));
-    await expect(callRoute(platformRoutes.instance)).resolves.toEqual({ defaultLanguage: "en" });
+    const fetchMock = stubFetch(Response.json({ defaultLanguage: "en", demoMode: false }));
+    await expect(callRoute(platformRoutes.instance)).resolves.toEqual({
+      defaultLanguage: "en",
+      demoMode: false,
+    });
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe("/api/v1/instance");
     expect(init?.method).toBe("GET");
