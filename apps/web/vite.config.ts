@@ -12,7 +12,10 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), appInstall()],
   // Workspace packages are bundled from their sources, not their built JavaScript.
   resolve: { conditions: ["@nothomealone/source", ...defaultClientConditions] },
-  server: { proxy: { "/api": "http://127.0.0.1:8470" } },
+  // The map's fonts and sprites come from the server too (docs/location/maps.md#the-map-file).
+  server: {
+    proxy: { "/api": "http://127.0.0.1:8470", "/map-assets": "http://127.0.0.1:8470" },
+  },
   build: {
     outDir: "dist",
     assetsDir: "assets",

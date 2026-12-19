@@ -2,6 +2,8 @@ node_modules/
 dist/
 # Downloads and the staging folder of scripts/release/build-tarball.ts.
 .cache/
+# The map's fonts and sprites for a server run from the checkout: pnpm map-assets.
+apps/server/.map-assets/
 .tsbuild/
 *.tsbuildinfo
 coverage/

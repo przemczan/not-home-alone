@@ -140,6 +140,7 @@ with its secret key:
 | `sudo nothomealone reset-admin <username>`              | Prints a locked-out admin's one-time link                           |
 | `sudo nothomealone backup`                              | Takes a snapshot now                                                |
 | `sudo nothomealone backup-target [<folder> \| --clear]` | Shows, sets or clears the folder snapshots are copied to            |
+| `sudo nothomealone map-area [<area>] [--yes]`           | Shows the map file, or an area's size; downloads it with `--yes`    |
 | `sudo nothomealone restore <source>`                    | Restores a snapshot or an archive                                   |
 | `sudo nothomealone update-from-ui [on \| off]`          | Shows, or switches on or off, updates from Settings                 |
 | `sudo nothomealone update-recover`                      | Brings back the previous release after an update that was cut off   |
@@ -149,7 +150,17 @@ with its secret key:
 changes nothing and answers with the container's way: `docker compose pull && docker compose up -d`.
 
 In a development checkout, `pnpm setup-link`, `pnpm reset-admin <username>`, `pnpm backup`,
-`pnpm backup-target` and `pnpm restore <source>` run the same commands after `pnpm build`.
+`pnpm backup-target`, `pnpm map-area` and `pnpm restore <source>` run the same commands after
+`pnpm build`.
+
+`map-area` picks the area of the Location module's map file, as its Settings screen does
+([docs/location/maps.md](../docs/location/maps.md#the-map-file)). Alone it prints the map file in
+use. With `--country <code>` (a country at zoom 12 unless `--detail full`), `--box
+<west,south,east,north>` (a city or area, in full detail unless `--detail zoom-12`) and/or
+`--world` (the world at zoom 0–8) it prints the area's size, the build's day, the free space and
+the upload reserve; add `--yes` to download it. The download runs in the command, with its
+progress on stderr; the running server serves the new file within a second, and refuses a
+download of its own meanwhile.
 
 ## The secret key
 

@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createServerCommands, type ServerCommands } from "../../server-commands.ts";
 import { FakeClock } from "../../test-support/fake-clock.ts";
 import { FakePushSender } from "../../test-support/fake-push-sender.ts";
+import { readTar } from "../../test-support/read-tar.ts";
 import { migrationsFolder, silentLogger } from "../../test-support/test-app.ts";
 import { loadConfig } from "../config.ts";
 import { migrate } from "../database/migrate.ts";
@@ -590,5 +591,28 @@ describe("a refused restore", () => {
       /current database .* is damaged \(row 3 missing from index\)/,
     );
     expect(await preRestoreSnapshots()).toEqual([]);
+  });
+});
+
+describe("the map file", () => {
+  it("is left out of snapshots and archives, and a restore leaves it as it is", async () => {
+    // docs/location/decisions/0005-maps-and-place-names.md: public data, downloaded again at will.
+    const mapFile = join(paths.maps, "map-3f2c8a5e-8d1b-4b7a-9c1e-2a4f6b8d0e12.pmtiles");
+    await mkdir(paths.maps, { recursive: true });
+    await writeFile(join(paths.maps, "map.json"), "{}");
+    await writeFile(mapFile, "tiles of the map file");
+    const snapshot = await takeSnapshot();
+
+    expect(await listTree(snapshot.path)).toEqual(["files", "nothomealone.sqlite"]);
+    const archive = await archiveOf(snapshot, KEY_A);
+    const names = readTar(await readFile(archive)).entries.map((entry) => entry.name);
+    expect(names.filter((name) => name.includes("map"))).toEqual([]);
+
+    await writeFile(mapFile, "tiles of a newer map file");
+    const result = await restore(archive);
+
+    expect(await readFile(mapFile, "utf8")).toBe("tiles of a newer map file");
+    expect(await readFile(join(paths.maps, "map.json"), "utf8")).toBe("{}");
+    expect((await listTree(result.keptAs)).filter((path) => path.includes("map"))).toEqual([]);
   });
 });

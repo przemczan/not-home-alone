@@ -50,6 +50,7 @@ import { registerAssetLinks } from "./platform/http/asset-links.ts";
 import { SessionEndedHook } from "./platform/http/caller.ts";
 import { frameworkErrorHandler, registerErrorHandler } from "./platform/http/error-handler.ts";
 import { registerJsonBodyParser } from "./platform/http/json-body.ts";
+import { registerMapAssets } from "./platform/http/map-assets.ts";
 import { registerNotFound } from "./platform/http/not-found.ts";
 import { createPlatformHandlers, loadOpenApiFile } from "./platform/http/platform-routes.ts";
 import { registerRequestContext } from "./platform/http/request-context.ts";
@@ -239,7 +240,15 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   registerJsonBodyParser(app);
   registerErrorHandler(app);
 
-  await registerSecurityHeaders(app);
+  // The modules are built below; the policy asks them only for an answer, once serving.
+  await registerSecurityHeaders(app, {
+    extraOrigins: () =>
+      modules.registry
+        .all()
+        .filter((module) => module.contentSecurityOrigins !== undefined)
+        .filter((module) => modules.switches.isOn(module.key))
+        .flatMap((module) => module.contentSecurityOrigins?.() ?? []),
+  });
   const apiVersions = deps.apiVersions ?? declaredApiVersions;
   const apiVersionLifecycle = new ApiVersionLifecycle(apiVersions);
   registerApiVersionLifecycle(app, apiVersionLifecycle);
@@ -329,6 +338,16 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       deps.familyId,
     ),
     instanceOrigin: origin,
+    mapsFolder: dataPaths(config.dataDir).maps,
+    mapBuildSource: config.locationMapSource,
+    // The file settings and the free space watch are built below; asked only once serving.
+    diskSpace: {
+      freeBytes: () => freeSpace.availableBytes(),
+      reserveBytes: () => fileSettings.current().freeSpaceReserveBytes,
+      checkFreeSpace: () => freeSpaceWatch.check(),
+    },
+    release: deps.release,
+    logger: deps.logger,
     // The switches are built below, from the modules; a module asks only once serving.
     modules: { isOn: (moduleKey) => modules.switches.isOn(moduleKey) },
     // As the switches: built below, and asked only once serving.
@@ -674,6 +693,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   }
 
   registerAssetLinks(app, androidAppsTrusted);
+  await registerMapAssets(app, config.mapAssetsDir);
   if (deps.webRoot !== undefined) await registerStaticWeb(app, deps.webRoot);
   registerNotFound(app, { web: deps.webRoot !== undefined });
   return app;

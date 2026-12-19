@@ -143,6 +143,32 @@ describe("SqliteFamilies", () => {
   });
 });
 
+describe("SqliteLocationSettingsRepository", () => {
+  it("reads the family's hosted map, the map file while an admin chose none", () => {
+    const [family, other] = twoFamilies();
+    const settings = new SqliteLocationSettingsRepository(family.database.db);
+    family.database.db
+      .insert(locationSettings)
+      .values({
+        familyId: family.familyId,
+        hostedMapProvider: "stadia",
+        hostedMapApiKey: "family-key",
+        googleMapsInPlayApp: true,
+      })
+      .run();
+    family.database.db.insert(locationSettings).values({ familyId: other.familyId }).run();
+
+    expect(settings.hostedMap(family.familyId)).toEqual({
+      provider: "stadia",
+      apiKey: "family-key",
+      googleMapsInPlayApp: true,
+    });
+    const mapFile = { provider: null, apiKey: null, googleMapsInPlayApp: false };
+    expect(settings.hostedMap(other.familyId)).toEqual(mapFile);
+    expect(settings.hostedMap(randomUUID())).toEqual(mapFile);
+  });
+});
+
 describe("the history purge", () => {
   it("deletes each family's positions and ended periods older than its setting, keeping the newest", () => {
     const [family, other] = twoFamilies();

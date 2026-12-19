@@ -185,11 +185,25 @@ export const memberLocationStates = ["sharing", "paused", "not-sharing", "locati
 export type MemberLocationState = (typeof memberLocationStates)[number];
 
 export const positionPlaceNameSchema = z
-  .strictObject({
-    kind: z.literal("place").describe("A family place the position lies in."),
-    placeId: z.uuid().describe("The place's id."),
-    name: z.string().describe("The place's name."),
-  })
+  .discriminatedUnion("kind", [
+    z
+      .strictObject({
+        kind: z.literal("place").describe("Named after a family place."),
+        placeId: z.uuid().describe("The place's id."),
+        name: z.string().describe("The place's name."),
+      })
+      .describe("A family place the position lies in."),
+    z
+      .strictObject({
+        kind: z.literal("near").describe("Named after the road and area near it."),
+        road: z.string().nullable().describe("The nearest named road; null when none is near."),
+        area: z.string().nullable().describe("The place it lies in, such as a district or town."),
+      })
+      .refine((near) => near.road !== null || near.area !== null, {
+        message: "a road, an area or both",
+      })
+      .describe("The road and area it lies near, read from the map file's tiles."),
+  ])
   .describe("Where the position lies, by name (docs/location/maps.md#place-names).");
 export type PositionPlaceName = z.infer<typeof positionPlaceNameSchema>;
 
@@ -202,7 +216,7 @@ export const latestPositionSchema = z
     batteryPercent: z.number().int().nullable().describe("The phone's battery level then."),
     placeName: positionPlaceNameSchema
       .nullable()
-      .describe("The family place it lies in; null when none."),
+      .describe("The family place it lies in, or the road and area near it; null when neither."),
   })
   .describe("The member's newest position, kept past the family's history.");
 export type LatestPosition = z.infer<typeof latestPositionSchema>;

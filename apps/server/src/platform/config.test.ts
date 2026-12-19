@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, loadConfig, releaseFfmpegDir } from "./config.ts";
+import { ConfigError, loadConfig, releaseFfmpegDir, releaseMapAssetsDir } from "./config.ts";
 
 function configErrorOf(environment: Record<string, string>): ConfigError {
   try {
@@ -26,6 +26,8 @@ describe("loadConfig", () => {
       updateCheckApiOrigin: "https://api.github.com",
       updateCheckRepository: undefined,
       ffmpegDir: releaseFfmpegDir(process.execPath),
+      mapAssetsDir: releaseMapAssetsDir(process.execPath),
+      locationMapSource: undefined,
       demoMode: false,
     });
   });
@@ -43,6 +45,8 @@ describe("loadConfig", () => {
         INSTALL_METHOD: "container",
         UPDATE_CHECK: "false",
         FFMPEG_DIR: "/opt/ffmpeg/bin",
+        MAP_ASSETS_DIR: "/opt/map-assets",
+        LOCATION_MAP_SOURCE: "https://maps.example.org/20261201.pmtiles",
         DEMO_MODE: "true",
       }),
     ).toEqual({
@@ -58,6 +62,8 @@ describe("loadConfig", () => {
       updateCheckApiOrigin: "https://api.github.com",
       updateCheckRepository: undefined,
       ffmpegDir: "/opt/ffmpeg/bin",
+      mapAssetsDir: "/opt/map-assets",
+      locationMapSource: "https://maps.example.org/20261201.pmtiles",
       demoMode: true,
     });
   });
@@ -84,6 +90,30 @@ describe("loadConfig", () => {
     const error = configErrorOf({ FFMPEG_DIR: "ffmpeg/bin" });
     expect(error.keys).toEqual(["FFMPEG_DIR"]);
     expect(error.message).toContain("FFMPEG_DIR: must be an absolute path");
+  });
+
+  it("finds the release's map assets beside its Node unless MAP_ASSETS_DIR names a folder", () => {
+    expect(releaseMapAssetsDir("/opt/nothomealone/1.4.0/node/bin/node")).toBe(
+      "/opt/nothomealone/1.4.0/map-assets",
+    );
+    expect(loadConfig({ MAP_ASSETS_DIR: "" }).mapAssetsDir).toBe(
+      releaseMapAssetsDir(process.execPath),
+    );
+    const error = configErrorOf({ MAP_ASSETS_DIR: "map-assets" });
+    expect(error.keys).toEqual(["MAP_ASSETS_DIR"]);
+  });
+
+  it("takes LOCATION_MAP_SOURCE only as an https URL", () => {
+    expect(loadConfig({ LOCATION_MAP_SOURCE: "" }).locationMapSource).toBeUndefined();
+    for (const value of [
+      "http://maps.example.org/20261201.pmtiles",
+      "maps.example.org/20261201.pmtiles",
+      "https://user:secret@maps.example.org/20261201.pmtiles",
+    ]) {
+      const error = configErrorOf({ LOCATION_MAP_SOURCE: value });
+      expect(error.keys).toEqual(["LOCATION_MAP_SOURCE"]);
+      expect(error.message).toContain("must be an https URL of a PMTiles build");
+    }
   });
 
   it("names every bad key in one error", () => {

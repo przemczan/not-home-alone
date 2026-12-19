@@ -54,6 +54,8 @@ import com.nothomealone.api.models.ChangeFamilySettings200Response
 import com.nothomealone.api.models.ChangeFamilySettingsRequest
 import com.nothomealone.api.models.ChangeFileSettings200Response
 import com.nothomealone.api.models.ChangeFileSettingsRequest
+import com.nothomealone.api.models.ChangeLocationSettings200Response
+import com.nothomealone.api.models.ChangeLocationSettingsRequest
 import com.nothomealone.api.models.ChangeLocationSharing200Response
 import com.nothomealone.api.models.ChangeLocationSharingRequest
 import com.nothomealone.api.models.ChangeNoteFolder200Response
@@ -119,6 +121,8 @@ import com.nothomealone.api.models.GetHealth200Response
 import com.nothomealone.api.models.GetHealthDefaultResponse
 import com.nothomealone.api.models.GetInstance200Response
 import com.nothomealone.api.models.GetLocationHistory200Response
+import com.nothomealone.api.models.GetLocationMap200Response
+import com.nothomealone.api.models.GetLocationSettings200Response
 import com.nothomealone.api.models.GetLocationSharing200Response
 import com.nothomealone.api.models.GetMemberPermissions200Response
 import com.nothomealone.api.models.GetMyCalendarFeedLink200Response
@@ -195,6 +199,8 @@ import com.nothomealone.api.models.MarkAllNotificationsReadRequest
 import com.nothomealone.api.models.MarkChatConversationRead200Response
 import com.nothomealone.api.models.MarkChatConversationReadRequest
 import com.nothomealone.api.models.MarkTaskDone200Response
+import com.nothomealone.api.models.MeasureLocationMap200Response
+import com.nothomealone.api.models.MeasureLocationMapRequest
 import com.nothomealone.api.models.MoveChecklistItemRequest
 import com.nothomealone.api.models.OpenChatDirectMessage200Response
 import com.nothomealone.api.models.OpenChatDirectMessage201Response
@@ -1114,6 +1120,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/settings/files",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Changes the history kept and the hosted map. Switching to a hosted map adds its origins to the web&#39;s Content Security Policy. Admins only; anyone else is &#x60;forbidden&#x60;.
+     * @param changeLocationSettingsRequest The settings an admin changes.
+     * @return ChangeLocationSettings200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeLocationSettings(changeLocationSettingsRequest: ChangeLocationSettingsRequest): HttpResponse<ChangeLocationSettings200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeLocationSettingsRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/settings",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -2821,6 +2860,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Starts downloading the area&#39;s map file; &#x60;download&#x60; in the settings shows its progress, and the old file keeps serving until the new one is whole and checked. Admins only; anyone else is &#x60;forbidden&#x60;. One leaving less free space than the upload reserve is &#x60;not-enough-space&#x60;; one while another runs, &#x60;map-download-running&#x60;.
+     * @param measureLocationMapRequest The area picked.
+     * @return void
+     */
+    open suspend fun downloadLocationMap(measureLocationMapRequest: MeasureLocationMapRequest): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = measureLocationMapRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/map/download",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Changes a message&#39;s text, which marks it edited; only its author may. Its files and its link never change. The text may be cleared only on a message with files or a link, otherwise &#x60;validation-failed&#x60; with the reason &#x60;message-empty&#x60;. A deleted message is &#x60;not-found&#x60;.
      * @param messageId The message&#39;s id.
      * @param editChatMessageRequest The message&#39;s new text.
@@ -3512,6 +3583,90 @@ open class DefaultApi : ApiClient {
     }
 
 
+
+    /**
+     * enum for parameter flavor
+     */
+    @Serializable
+    enum class FlavorGetLocationMap(val value: kotlin.String) {
+        
+        @SerialName(value = "light")
+        light("light"),
+        
+        @SerialName(value = "dark")
+        dark("dark");
+        
+        override fun toString(): kotlin.String = value
+    }
+
+    /**
+     * 
+     * Gives the map the caller&#39;s app draws: its source, whether it is ready, its attribution and its style, labels in the language asked.
+     * @param flavor Light or dark. (optional, default to Flavor.light)
+     * @param lang The labels&#39; language, such as pl. (optional, default to "en")
+     * @return GetLocationMap200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getLocationMap(flavor: FlavorGetLocationMap? = FlavorGetLocationMap.light, lang: kotlin.String? = "en"): HttpResponse<GetLocationMap200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        flavor?.apply { localVariableQuery["flavor"] = listOf("${ flavor.value }") }
+        lang?.apply { localVariableQuery["lang"] = listOf("$lang") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/map",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Gives the family&#39;s Location settings: the history kept, the map file, a hosted map and a running or failed download. Admins only; anyone else is &#x60;forbidden&#x60;.
+     * @return GetLocationSettings200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getLocationSettings(): HttpResponse<GetLocationSettings200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/settings",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
     /**
      * 
      * Gives the caller&#39;s own sharing settings: whom they share with, a pause or stop, their temporary shares, their default check-in recipients, and for a Child whether they decide about their own location.
@@ -3531,6 +3686,41 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/location/sharing",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Gives one vector tile of the family&#39;s map file, gzip-encoded as stored, with private caching headers. 204 where the file has none; &#x60;no-map-file&#x60; until there is one.
+     * @param z The zoom.
+     * @param x The column.
+     * @param y The row.
+     * @return com.nothomealone.api.infrastructure.OctetByteArray
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getLocationTile(z: kotlin.Int, x: kotlin.Long, y: kotlin.Long): HttpResponse<com.nothomealone.api.infrastructure.OctetByteArray> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/tiles/{z}/{x}/{y}".replace("{" + "z" + "}", "$z").replace("{" + "x" + "}", "$x").replace("{" + "y" + "}", "$y"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -6214,6 +6404,39 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Measures the map file an area takes, from the newest fitting build, with the free space and the upload reserve, to show before downloading. Admins only; anyone else is &#x60;forbidden&#x60;. No fitting build, or the source can&#39;t be reached, is &#x60;map-source-unavailable&#x60;.
+     * @param measureLocationMapRequest The area picked.
+     * @return MeasureLocationMap200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun measureLocationMap(measureLocationMapRequest: MeasureLocationMapRequest): HttpResponse<MeasureLocationMap200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = measureLocationMapRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/map/size",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**

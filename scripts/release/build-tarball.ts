@@ -4,7 +4,9 @@
 // (docs/installation/decisions/0003-bundled-node.md). ffmpeg is built from its pinned sources in
 // the build container of scripts/release/ffmpeg/, arm64 cross-built, and cached between builds
 // (docs/installation/decisions/0023-bundled-ffmpeg.md); its source tarballs go into the output
-// folder too, as Release assets.
+// folder too, as Release assets. The map's fonts and sprites, the same for every architecture, are
+// built once from their pinned archive and put in each tarball's `map-assets/`
+// (scripts/release/map-assets.ts).
 //
 //   node scripts/release/build-tarball.ts --arch x64|arm64 [--arch …] [--version X.Y.Z] [--out dist/release]
 //     [--repository owner/name]   (GITHUB_REPOSITORY's by default; none for a local build)
@@ -17,7 +19,8 @@ import { ArgumentsError, BUILD_USAGE, parseBuildArguments } from "./arguments.ts
 import { downloadPinned } from "./download.ts";
 import { buildFfmpeg, downloadFfmpegSources } from "./ffmpeg/build.ts";
 import { manifestVersion, readJson } from "./json.ts";
-import { checkBetterSqlite3Version, loadPins, type Pins } from "./pins.ts";
+import { buildMapAssets, installMapAssets } from "./map-assets.ts";
+import { checkBasemapsVersion, checkBetterSqlite3Version, loadPins, type Pins } from "./pins.ts";
 import {
   checkStageLayout,
   installFfmpeg,
@@ -87,6 +90,7 @@ async function buildTarball(
   release: { readonly version: string; readonly repository: string | null },
   architecture: Architecture,
   out: string,
+  mapAssets: string,
 ): Promise<string> {
   const { version } = release;
   const name = releaseName(version, architecture);
@@ -103,6 +107,7 @@ async function buildTarball(
   );
   await installNode(await downloadNode(pins, architecture), stage, pins, architecture);
   await installFfmpeg(await buildFfmpeg(pins, architecture), stage);
+  await installMapAssets(mapAssets, stage);
   await writeReleaseFiles(stage, {
     version,
     architecture,
@@ -144,13 +149,16 @@ async function main(): Promise<number> {
     return 2;
   }
   const pins = await loadPins();
-  checkBetterSqlite3Version(pins, await readJson(join(repository, "apps/server/package.json")));
+  const serverManifest = await readJson(join(repository, "apps/server/package.json"));
+  checkBetterSqlite3Version(pins, serverManifest);
+  checkBasemapsVersion(pins, serverManifest);
 
   // Builds the server and the update helper's dist/ too.
   run("pnpm", ["build"]);
   const out = resolve(repository, args.out);
+  const mapAssets = await buildMapAssets(pins);
   for (const architecture of args.architectures) {
-    const tarball = await buildTarball(pins, args, architecture, out);
+    const tarball = await buildTarball(pins, args, architecture, out, mapAssets);
     process.stdout.write(`Built ${tarball}\n`);
   }
   await copyFfmpegSources(pins, out);

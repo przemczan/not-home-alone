@@ -117,6 +117,18 @@ describe("taking a snapshot", () => {
     expect(await listSnapshots(paths.backups)).toEqual([snapshot]);
   });
 
+  it("leaves the map file in <data>/maps/ out", async () => {
+    await mkdir(paths.maps, { recursive: true });
+    await writeFile(join(paths.maps, "map.json"), "{}");
+    await writeFile(join(paths.maps, "map-3f2c8a5e-8d1b-4b7a-9c1e-2a4f6b8d0e12.pmtiles"), "tiles");
+
+    const snapshot = await takeSnapshot(deps(), lock, "manual");
+
+    expect((await readdir(snapshot.path)).toSorted()).toEqual(["files", "nothomealone.sqlite"]);
+    expect(await readdir(join(snapshot.path, "files"))).toEqual([]);
+    expect(snapshot.bytes).toBe((await stat(join(snapshot.path, "nothomealone.sqlite"))).size);
+  });
+
   it("removes incoming folders a dead run left", async () => {
     const stale = join(paths.backups, incomingSnapshotName("daily-20261211T030000000Z"));
     await mkdir(join(stale, "files"), { recursive: true });

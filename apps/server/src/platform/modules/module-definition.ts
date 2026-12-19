@@ -12,6 +12,7 @@ import type { Email } from "../email/index.ts";
 import type { HourlyChore } from "../hourly-chores.ts";
 import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
 import type { LiveEvents } from "../live-updates/live-events.ts";
+import type { Logger } from "../logger.ts";
 import type { ModuleMedia } from "../media/module-media.ts";
 import type {
   ModuleNotifications,
@@ -295,6 +296,15 @@ export interface ModuleDefinition {
    * the platform's chores whether the module is on or off.
    */
   readonly hourlyChores?: readonly HourlyChore[];
+  /**
+   * The origins outside the instance the web's pages load from now, such as a hosted map's
+   * (docs/location/maps.md#a-hosted-map), added to the Content Security Policy's `connect-src` and
+   * `img-src` while the module is on. Asked for every answer, so it is cheap; a change shows from
+   * the next page load. Workers, scripts and styles stay the instance's own. A worker keeps the
+   * policy its own script came with, so a worker that fetches from these origins, such as
+   * MapLibre's, must be served uncached for a change to reach it.
+   */
+  contentSecurityOrigins?(): readonly string[];
 }
 
 /** A member of the family as a module sees them: never a removed one. */
@@ -424,6 +434,42 @@ export interface ModulePlatform {
    * out to be opened elsewhere, such as the calendar's feed link.
    */
   readonly instanceOrigin: string;
+  /**
+   * The Location module's map file folder, `<data>/maps/`, left out of backups
+   * (docs/location/maps.md#the-map-file). It may not exist yet: whoever writes into it creates it.
+   */
+  readonly mapsFolder: string;
+  /**
+   * The one copy of a Protomaps build the map file is cut from instead of Protomaps' own
+   * (`LOCATION_MAP_SOURCE`, docs/location/maps.md#the-map-file): the project's or the family's;
+   * undefined for Protomaps' newest fitting build.
+   */
+  readonly mapBuildSource?: string | undefined;
+  /** The data volume's free space, which the map file shares with the stored files and backups. */
+  readonly diskSpace: ModuleDiskSpace;
+  /** The running release's version, which a module's requests to outside services name. */
+  readonly release: string;
+  /** For what a module does in the background, where no request answers its failure. */
+  readonly logger: Logger;
+}
+
+/**
+ * The data volume the module's own files outside the storage port share with the stored files and
+ * the backups, such as Location's map file: what it may still take.
+ */
+export interface ModuleDiskSpace {
+  /** Bytes the server may still write on the data volume. */
+  freeBytes(): Promise<number>;
+  /**
+   * The upload reserve (docs/chat/decisions/0003-file-size-and-free-space-reserve.md), which
+   * nothing the module writes may eat into, as uploads stop under it.
+   */
+  reserveBytes(): number;
+  /**
+   * The free space alert's check (docs/installation/decisions/0017-free-space-alert.md), run once
+   * the module wrote a large file, as after each backup.
+   */
+  checkFreeSpace(): Promise<void>;
 }
 
 /**

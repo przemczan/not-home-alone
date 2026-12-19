@@ -129,9 +129,10 @@ unless the platform has them.
 | --- | --- | --- |
 | `GET /api/v1/location/tiles/:z/:x/:y` | view | → the vector tile; 204 where the file has none; 404 `no-map-file` |
 | `GET /api/v1/location/map` | view | → `{ source, ready, attribution }`, the style the apps load |
-| `GET /api/v1/location/settings` | admin | → `{ historyDays, mapArea, hostedMap, download }` |
-| `PUT /api/v1/location/settings` | admin | `{ historyDays, hostedMap }` → 200 |
-| `POST /api/v1/location/map/download` | admin | `{ area }` → 202; `download` in the settings shows its progress |
+| `GET /api/v1/location/settings` | admin | → `{ historyDays, mapFile, hostedMap, download }` |
+| `PUT /api/v1/location/settings` | admin | `{ historyDays, hostedMap }` → 200, the settings |
+| `POST /api/v1/location/map/size` | admin | `{ area }` → `{ bytes, freeBytes, reserveBytes, buildDate }` |
+| `POST /api/v1/location/map/download` | admin | `{ area }` → 202; `download` in the settings shows its progress; 409 `not-enough-space`, `map-download-running` |
 
 ## Live-update events
 

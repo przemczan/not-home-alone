@@ -29,7 +29,9 @@
     "reset-admin": "node apps/server/dist/cli.js reset-admin",
     "backup": "node apps/server/dist/cli.js backup",
     "backup-target": "node apps/server/dist/cli.js backup-target",
+    "map-area": "node apps/server/dist/cli.js map-area",
     "restore": "node apps/server/dist/cli.js restore",
+    "location:country-boxes": "node scripts/location/generate-country-boxes.ts",
     "release:build": "node scripts/release/build-tarball.ts --arch x64 --arch arm64",
     "release:assemble": "node --conditions=@nothomealone/source scripts/release/assemble.ts",
     "release:sign": "node scripts/release/sign.ts",
@@ -37,7 +39,8 @@
     "release:keygen": "node scripts/release/keygen.ts",
     "release:smoke": "node scripts/release/smoke.ts",
     "release:image": "node scripts/release/container.ts",
-    "release:image-smoke": "node scripts/release/container-smoke.ts"
+    "release:image-smoke": "node scripts/release/container-smoke.ts",
+    "map-assets": "node scripts/release/map-assets.ts --dev"
   },
   "devDependencies": {
     "@nothomealone/contracts": "workspace:*",

@@ -166,6 +166,9 @@ describe("the CLI wrapper's service-user commands", () => {
     ["backup"],
     ["backup", "--pre-update"],
     ["backup-target"],
+    ["map-area"],
+    ["map-area", "--country", "PL", "--detail", "full", "--world", "--yes"],
+    ["map-area", "--box", "20.85,52.09,21.27,52.37"],
   ];
 
   it.each(commands)("runs %s through systemd-run with the service's sandbox and key", (...args) => {
@@ -219,6 +222,8 @@ describe("the CLI wrapper's service-user commands", () => {
     ["backup-target", TARGET, "--clear"],
     ["restore"],
     ["restore", "a", "b"],
+    ["map-area", "--country", "PL; rm -rf /"],
+    ["map-area", "--box", "$(touch pwned)"],
   ])("refuses %j with the usage exit code, running nothing", (...args) => {
     const sandbox = installedHost();
     const ran = wrapper(sandbox, args);
@@ -241,6 +246,7 @@ describe("the CLI wrapper's help and refusals", () => {
         "reset-admin",
         "backup",
         "backup-target",
+        "map-area",
         "restore",
         "update-from-ui",
         "update-recover",

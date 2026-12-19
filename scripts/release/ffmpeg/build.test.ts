@@ -9,6 +9,12 @@ const pins: Pins = {
   ffmpeg: { version: "9.1", sourceSha256: "b".repeat(64) },
   zlib: { version: "1.4", sourceSha256: "c".repeat(64) },
   ffmpegBuildContainer: { image: "debian:bullseye", digest: `sha256:${"d".repeat(64)}` },
+  mapAssets: {
+    pairsWithBasemaps: "5.7.2",
+    commit: "e".repeat(40),
+    archive: `https://codeload.github.com/protomaps/basemaps-assets/tar.gz/${"e".repeat(40)}`,
+    archiveSha256: HASH,
+  },
 };
 const recipe = {
   "build-ffmpeg.sh": Buffer.from("the build script"),

@@ -1,12 +1,15 @@
+import { join } from "node:path";
 import { languages, resources } from "@nothomealone/translations";
 import { afterEach, describe, expect, it } from "vitest";
 import { modules as instanceModules } from "../../modules.ts";
 import { FakeClock } from "../../test-support/fake-clock.ts";
 import {
   migratedDatabase,
+  silentLogger,
   temporaryFileStorage,
   type TestFileStorage,
 } from "../../test-support/test-app.ts";
+import { unusedDiskSpace } from "../../test-support/unused-disk-space.ts";
 import { unusedEmail } from "../../test-support/unused-email.ts";
 import { unusedLinks } from "../../test-support/unused-links.ts";
 import { unusedMedia } from "../../test-support/unused-media.ts";
@@ -54,6 +57,10 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     audit: { record: () => undefined },
     instanceOrigin: "http://localhost:3000",
+    mapsFolder: join(storage.dataDir, "maps"),
+    diskSpace: unusedDiskSpace,
+    release: "0.0.0-test",
+    logger: silentLogger,
     modules: { isOn: () => true },
     links: unusedLinks,
     members: {

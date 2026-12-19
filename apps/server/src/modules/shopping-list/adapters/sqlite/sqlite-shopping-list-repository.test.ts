@@ -2,9 +2,15 @@ import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import type { Database } from "../../../../platform/database/open.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
-import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import {
+  migratedDatabase,
+  silentLogger,
+  temporaryFileStorage,
+} from "../../../../test-support/test-app.ts";
+import { unusedDiskSpace } from "../../../../test-support/unused-disk-space.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedLinks } from "../../../../test-support/unused-links.ts";
+import { unusedMapsFolder } from "../../../../test-support/unused-maps-folder.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import { newItem, type ShoppingItem, tick, untick } from "../../domain/shopping-item.ts";
 import { shoppingListModule } from "../../index.ts";
@@ -468,6 +474,10 @@ describe("deleting the module's data", () => {
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       audit: { record: () => undefined },
       instanceOrigin: "http://localhost:3000",
+      mapsFolder: unusedMapsFolder,
+      diskSpace: unusedDiskSpace,
+      release: "0.0.0-test",
+      logger: silentLogger,
       modules: { isOn: () => true },
       links: unusedLinks,
       members: {

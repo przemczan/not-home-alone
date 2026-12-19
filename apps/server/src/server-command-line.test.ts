@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  InvalidMapArea,
+  MapDownloadRunning,
+  NotEnoughSpace,
+  type InstalledMapFile,
+  type MapArea,
+  type MapSize,
+} from "./modules/location/index.ts";
+import {
   BackupBusyError,
   BackupTargetRefusedError,
   SnapshotFailedError,
@@ -15,6 +23,21 @@ const snapshot: Snapshot = {
   takenAt: new Date("2026-12-13T10:15:00.000Z"),
   path: "/var/lib/nothomealone/backups/manual-20261213T101500000Z",
   bytes: 4096,
+};
+
+const size: MapSize = {
+  bytes: 512_300_000,
+  freeBytes: 20_100_000_000,
+  reserveBytes: 100_000_000,
+  buildDate: "2026-12-01",
+};
+
+const mapFile: InstalledMapFile = {
+  area: { region: { kind: "country", code: "PL", detail: "zoom-12" }, world: true },
+  buildDate: "2026-12-01",
+  sourceUrl: "https://build.protomaps.com/20261201.pmtiles",
+  bytes: 512_300_000,
+  downloadedAt: "2026-12-13T10:20:00.000Z",
 };
 
 function target(folder: string): BackupTarget {
@@ -40,6 +63,9 @@ function fakeCommands(overrides: Partial<ServerCommands> = {}): ServerCommands &
     },
     currentBackupTarget: () => current,
     restore: () => Promise.reject(new Error("restore is dispatched by restore-command.ts")),
+    currentMapFile: () => undefined,
+    measureMapArea: () => Promise.resolve(size),
+    downloadMapArea: (area) => Promise.resolve({ ...mapFile, area }),
     current: () => current,
     ...overrides,
   };
@@ -60,6 +86,19 @@ describe("commandOf", () => {
     [["backup", "now"]],
     [["backup", "--pre-update", "extra"]],
     [["backup-target", "/mnt/usb", "extra"]],
+    [["map-area", "--yes"]],
+    [["map-area", "--detail", "full"]],
+    [["map-area", "--world", "--detail", "full"]],
+    [["map-area", "--country"]],
+    [["map-area", "--country", "PL", "--box", "1,2,3,4"]],
+    [["map-area", "--country", "PL", "--country", "DE"]],
+    [["map-area", "--country", "Poland"]],
+    [["map-area", "--country", "PL", "--detail", "zoom-14"]],
+    [["map-area", "--box", "1,2,3"]],
+    [["map-area", "--box", "1,2,,4"]],
+    [["map-area", "--box", "20,52.4,21,52.1"]],
+    [["map-area", "--world", "--world"]],
+    [["map-area", "--all"]],
   ])("takes no command for %j", (args) => {
     expect(commandOf(args)).toBeUndefined();
   });
@@ -156,6 +195,158 @@ describe("backup-target", () => {
     await expect(runCommand(parsed(["backup-target", "/srv"]), commands)).resolves.toEqual({
       exitCode: 1,
       stderr: "/srv is on the data volume",
+    });
+  });
+});
+
+/** The areas measured and downloaded, and the progress lines printed. */
+function recording(overrides: Partial<ServerCommands> = {}): {
+  readonly commands: ServerCommands;
+  readonly measured: MapArea[];
+  readonly downloaded: MapArea[];
+} {
+  const measured: MapArea[] = [];
+  const downloaded: MapArea[] = [];
+  const commands = fakeCommands({
+    measureMapArea: (area) => {
+      measured.push(area);
+      return Promise.resolve(size);
+    },
+    downloadMapArea: (area, onProgress) => {
+      downloaded.push(area);
+      for (const done of [0, 100_000_000, 260_000_000, 512_300_000]) onProgress(done, size.bytes);
+      return Promise.resolve({ ...mapFile, area });
+    },
+    ...overrides,
+  });
+  return { commands, measured, downloaded };
+}
+
+describe("map-area", () => {
+  it("prints 'no map file' alone before the first download", async () => {
+    await expect(runCommand(parsed(["map-area"]), fakeCommands())).resolves.toEqual({
+      exitCode: 0,
+      stdout: "no map file",
+    });
+  });
+
+  it("prints the map file in use alone", async () => {
+    const commands = fakeCommands({ currentMapFile: () => mapFile });
+
+    await expect(runCommand(parsed(["map-area"]), commands)).resolves.toEqual({
+      exitCode: 0,
+      stdout:
+        "country PL at zoom 12, with the world at zoom 0-8, build 2026-12-01, 512.3 MB, downloaded 2026-12-13T10:20:00.000Z",
+    });
+  });
+
+  it("measures the area, prints its size and the free space, and downloads nothing without --yes", async () => {
+    const { commands, measured, downloaded } = recording();
+
+    await expect(
+      runCommand(parsed(["map-area", "--country", "pl", "--world"]), commands),
+    ).resolves.toEqual({
+      exitCode: 0,
+      stdout: [
+        "Map area: country PL at zoom 12, with the world at zoom 0-8",
+        "Build: 2026-12-01",
+        "Size: 512.3 MB",
+        "Free space: 20.10 GB, of which uploads keep 100.0 MB in reserve",
+        "Run the command again with --yes to download it.",
+      ].join("\n"),
+    });
+    expect(measured).toEqual([
+      { region: { kind: "country", code: "PL", detail: "zoom-12" }, world: true },
+    ]);
+    expect(downloaded).toEqual([]);
+  });
+
+  it("says when the area would eat into the upload reserve", async () => {
+    const { commands } = recording({
+      measureMapArea: () => Promise.resolve({ ...size, freeBytes: 550_000_000 }),
+    });
+
+    const outcome = await runCommand(parsed(["map-area", "--country", "PL"]), commands);
+
+    expect(outcome).toMatchObject({ exitCode: 0 });
+    expect(outcome.exitCode === 0 ? outcome.stdout : "").toContain(
+      "It would leave less free space than the upload reserve",
+    );
+  });
+
+  it.each([
+    [
+      ["--box", "20.85,52.09,21.27,52.37"],
+      { kind: "box", west: 20.85, south: 52.09, east: 21.27, north: 52.37, detail: "full" },
+      false,
+    ],
+    [
+      ["--box", "179,-18,-179,-16", "--detail", "zoom-12"],
+      { kind: "box", west: 179, south: -18, east: -179, north: -16, detail: "zoom-12" },
+      false,
+    ],
+    [
+      ["--country", "DE", "--detail", "full", "--world"],
+      { kind: "country", code: "DE", detail: "full" },
+      true,
+    ],
+    [["--world"], null, true],
+  ] as const)("reads %j as its area", async (flags, region, world) => {
+    const { commands, measured } = recording();
+
+    await runCommand(parsed(["map-area", ...flags]), commands);
+
+    expect(measured).toEqual([{ region, world }]);
+  });
+
+  it("downloads with --yes, printing the size and the progress as it goes", async () => {
+    const { commands, downloaded } = recording();
+    const lines: string[] = [];
+
+    const outcome = await runCommand(parsed(["map-area", "--country", "PL", "--yes"]), commands, {
+      progress: (line) => lines.push(line),
+    });
+
+    expect(outcome).toEqual({
+      exitCode: 0,
+      stdout:
+        "Map file installed: country PL at zoom 12, build 2026-12-01, 512.3 MB, downloaded 2026-12-13T10:20:00.000Z. The server serves it within a second.",
+    });
+    expect(downloaded).toEqual([
+      { region: { kind: "country", code: "PL", detail: "zoom-12" }, world: false },
+    ]);
+    expect(lines).toEqual([
+      "Map area: country PL at zoom 12",
+      "Build: 2026-12-01",
+      "Size: 512.3 MB",
+      "Free space: 20.10 GB, of which uploads keep 100.0 MB in reserve",
+      "Downloaded 0.0 MB of 512.3 MB (0%)",
+      "Downloaded 100.0 MB of 512.3 MB (10%)",
+      "Downloaded 260.0 MB of 512.3 MB (50%)",
+      "Downloaded 512.3 MB of 512.3 MB (100%)",
+    ]);
+  });
+
+  it.each([
+    [new MapDownloadRunning(), "A map download is running already."],
+    [new NotEnoughSpace(), "This map would leave less free space than the upload reserve."],
+  ])("exits 1 when the download is refused: %s", async (refusal, message) => {
+    const { commands } = recording({ downloadMapArea: () => Promise.reject(refusal) });
+
+    await expect(
+      runCommand(parsed(["map-area", "--country", "PL", "--yes"]), commands),
+    ).resolves.toEqual({ exitCode: 1, stderr: message });
+  });
+
+  it("exits 1 for a country it has no boxes for", async () => {
+    const { commands } = recording({
+      measureMapArea: () =>
+        Promise.reject(new InvalidMapArea("There is no country with the code XX.")),
+    });
+
+    await expect(runCommand(parsed(["map-area", "--country", "XX"]), commands)).resolves.toEqual({
+      exitCode: 1,
+      stderr: "There is no country with the code XX.",
     });
   });
 });

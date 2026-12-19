@@ -36,7 +36,8 @@ export interface SnapshotOptions {
 /**
  * Takes a snapshot (docs/installation/updates-and-backups.md#backups): a `VACUUM INTO` copy of the
  * database and hard links of the stored files, built in `.incoming-<name>/` and renamed once
- * whole, then prunes the older snapshots. The caller has taken `lock` in phase `snapshot`, which
+ * whole, then prunes the older snapshots. The map file in `<data>/maps/` is left out by design
+ * (docs/location/decisions/0005-maps-and-place-names.md). The caller has taken `lock` in phase `snapshot`, which
  * holds the unlinks of other processes; the port's hold holds this one's
  * (docs/architecture/decisions/0017-write-once-storage-port.md). Answers with the lock in phase
  * `copy`. Throws {@link SnapshotFailedError}, leaving no incoming folder, the lock still in

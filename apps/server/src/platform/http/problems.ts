@@ -90,6 +90,10 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.childWithoutControl]: "A Child without control can't pause or stop sharing",
   [problemTypes.sharedDevice]: "Sharing can't be switched on from a shared device",
   [problemTypes.notSharedWithYou]: "This member doesn't share their location with you",
+  [problemTypes.noMapFile]: "The map isn't set up yet",
+  [problemTypes.notEnoughSpace]: "There isn't enough free space for this map",
+  [problemTypes.mapDownloadRunning]: "A map download is running already",
+  [problemTypes.mapSourceUnavailable]: "The map can't be downloaded now",
 };
 
 export interface ProblemDetails {

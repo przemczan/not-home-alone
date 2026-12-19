@@ -22,6 +22,23 @@ The default: a Protomaps basemap extract in PMTiles on the family's server.
   - a country at zoom 12 (about 0.5 GB; small streets missing up close);
   - a country at full detail (about 4 GB for Poland);
   - the world at zoom 0–8 added for context (566 MB).
+- **The admin command** is `nothomealone map-area`: alone it prints the map
+  file in use; with `--country <code>` (zoom 12 unless `--detail full`),
+  `--box <west,south,east,north>` (full detail unless `--detail zoom-12`)
+  and/or `--world` it prints the size, the build's day, the free space and the
+  upload reserve, and with `--yes` downloads it in its own process, printing
+  its progress. The server and the command share a lock in `<data>/maps/`, so
+  one download runs at a time; the server serves the command's file within a
+  second.
+- **A download** never leaves less free space than the upload reserve
+  ([chat 0003](../chat/decisions/0003-file-size-and-free-space-reserve.md)),
+  and runs the free space alert's check once installed. It cuts the newest
+  Protomaps build that fits the release's style, or the one build at
+  `LOCATION_MAP_SOURCE`, the project's or the family's own copy. The file
+  before it keeps serving until the new one is whole and checked; a failure
+  shows its reason in the settings, or in the admin command's output for one
+  it ran. While the command downloads, the settings show no download, and
+  starting one there answers that a download runs.
 - **The install downloads no map.** Until there is one, the map screen asks an
   admin to pick an area and tells other members the map isn't set up yet;
   positions and names still show.
@@ -86,13 +103,25 @@ Each with its fallback ([0005 › For the build](decisions/0005-maps-and-place-n
   MapLibre Native Android's map view inside Compose with an `OkHttpClient`
   adding the `Authorization` header.
 - Place names from the tiles on a few real positions. Fallback: only the
-  family's places are named.
+  family's places are named. **As built (14.3):** it works. The nearest named
+  road within 100 m comes from the zoom 15 tile, and the area from the zoom 12
+  tile: the nearest neighbourhood within 1.5 km, else the town within 3 km. On
+  build 20261219, Warsaw's Marszałkowska gave "Rondo Romana Dmowskiego,
+  Centrum", and a village gave only its name. A file with only the world at
+  zoom 0–8 names nothing there, so the fallback applies.
 - Merging the world at zoom 0–8 with a full-detail country. Fallback: two
-  PMTiles sources in the style, one over the other.
+  PMTiles sources in the style, one over the other. **As built:** no fallback
+  is needed. The server cuts the file itself, so the world and the region are
+  one set of boxes written into one file.
 - Where the extract comes from: ask Protomaps whether many instances may
   extract from `build.protomaps.com`. Fallback: the project keeps its own
-  copy of a build. Whether the `pmtiles` binary is bundled or fetched, as
-  ffmpeg is ([installation 0023](../installation/decisions/0023-bundled-ffmpeg.md)),
-  is decided then.
+  copy of a build. **As built:** the server reads the newest build listed at
+  `build-metadata.protomaps.dev` whose tileset schema (4) fits the pinned
+  `@protomaps/basemaps` 5 style. `LOCATION_MAP_SOURCE` points it at a copy of
+  our own. No `pmtiles` binary ships: the server reads the build by range
+  requests with the `pmtiles` npm package and writes PMTiles v3 itself. **Open,
+  for the user:** asking Protomaps whether many instances may extract from
+  `build.protomaps.com`. If they say no, the default source changes and the
+  code stays as it is.
 - Google Maps in the `play` build: the API key and its Google Cloud project,
   and whether the SDK reads a key set at run time.

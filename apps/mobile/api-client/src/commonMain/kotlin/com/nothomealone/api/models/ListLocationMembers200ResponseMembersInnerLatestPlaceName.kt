@@ -23,43 +23,59 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf
+import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf1
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
+import kotlinx.serialization.json.*
 
 /**
  * Where the position lies, by name (docs/location/maps.md#place-names).
  *
- * @param kind A family place the position lies in.
- * @param placeId The place's id.
- * @param name The place's name.
  */
-@Serializable
+@Serializable(with = ListLocationMembers200ResponseMembersInnerLatestPlaceName.ListLocationMembers200ResponseMembersInnerLatestPlaceNameSerializer::class)
+data class ListLocationMembers200ResponseMembersInnerLatestPlaceName(var actualInstance: Any? = null) {
 
-data class ListLocationMembers200ResponseMembersInnerLatestPlaceName (
+    object ListLocationMembers200ResponseMembersInnerLatestPlaceNameSerializer : KSerializer<ListLocationMembers200ResponseMembersInnerLatestPlaceName> {
+        override val descriptor: SerialDescriptor = buildClassSerialDescriptor("ListLocationMembers200ResponseMembersInnerLatestPlaceName") {
+            element("type", JsonPrimitive.serializer().descriptor)
+            element("actualInstance", JsonElement.serializer().descriptor)
+        }
 
-    /* A family place the position lies in. */
-    @SerialName(value = "kind") @Required val kind: ListLocationMembers200ResponseMembersInnerLatestPlaceName.Kind,
+        override fun serialize(encoder: Encoder, value: ListLocationMembers200ResponseMembersInnerLatestPlaceName) {
+            val jsonEncoder = encoder as? JsonEncoder ?: throw SerializationException("ListLocationMembers200ResponseMembersInnerLatestPlaceName can only be serialized with Json")
 
-    /* The place's id. */
-    @SerialName(value = "placeId") @Required val placeId: kotlin.String,
+            when (val instance = value.actualInstance) {
+                is ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf -> jsonEncoder.encodeSerializableValue(ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf.serializer(), instance)
+                is ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf1 -> jsonEncoder.encodeSerializableValue(ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf1.serializer(), instance)
+                null -> jsonEncoder.encodeJsonElement(JsonNull)
+                else -> throw SerializationException("Unknown type in actualInstance: ${instance::class}")
+            }
+        }
 
-    /* The place's name. */
-    @SerialName(value = "name") @Required val name: kotlin.String
+        override fun deserialize(decoder: Decoder): ListLocationMembers200ResponseMembersInnerLatestPlaceName {
+            val jsonDecoder = decoder as? JsonDecoder ?: throw SerializationException("ListLocationMembers200ResponseMembersInnerLatestPlaceName can only be deserialized with Json")
+            val jsonElement = jsonDecoder.decodeJsonElement()
 
-) {
+            val errorMessages = mutableListOf<String>()
 
-    /**
-     * A family place the position lies in.
-     *
-     * Values: place
-     */
-    @Serializable
-    enum class Kind(val value: kotlin.String) {
-        @SerialName(value = "place") place("place");
-        override fun toString(): kotlin.String = value
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf>(jsonElement)
+                return ListLocationMembers200ResponseMembersInnerLatestPlaceName(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf1>(jsonElement)
+                return ListLocationMembers200ResponseMembersInnerLatestPlaceName(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf1: ${e.message}")
+            }
+
+            throw SerializationException("Cannot deserialize ListLocationMembers200ResponseMembersInnerLatestPlaceName. Tried: ${errorMessages.joinToString(", ")}")
+        }
     }
-
 }
 

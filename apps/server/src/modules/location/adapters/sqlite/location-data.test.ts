@@ -254,7 +254,13 @@ describe("deleteRemovedMembersLocation", () => {
     deleteLocationData(first.database.db, first.familyId);
 
     expect(first.database.db.select().from(locationSettings).all()).toEqual([
-      { familyId: other, historyDays: 7 },
+      {
+        familyId: other,
+        historyDays: 7,
+        hostedMapProvider: null,
+        hostedMapApiKey: null,
+        googleMapsInPlayApp: false,
+      },
     ]);
   });
 });

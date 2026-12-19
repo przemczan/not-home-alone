@@ -64,3 +64,47 @@ export class InvalidHistoryRange extends LocationError {
     super("`to` must be after `from`.");
   }
 }
+
+/** A family setting only an admin may read or change. */
+export class LocationAdminOnly extends LocationError {
+  constructor() {
+    super("Only an admin may read or change the family's Location settings.");
+  }
+}
+
+/** A map area the map file can't be cut for, such as a country code with no boxes. */
+export class InvalidMapArea extends LocationError {}
+
+/** The family has no map file yet (docs/location/maps.md#the-map-file). */
+export class NoMapFile extends LocationError {
+  constructor() {
+    super("There is no map file yet: an admin picks an area first.");
+  }
+}
+
+/** The map file asked for would leave less free space than the upload reserve. */
+export class NotEnoughSpace extends LocationError {
+  constructor() {
+    super("This map would leave less free space than the upload reserve.");
+  }
+}
+
+/** A map download runs already; one runs at a time. */
+export class MapDownloadRunning extends LocationError {
+  constructor() {
+    super("A map download is running already.");
+  }
+}
+
+/** No build fits the release's map style, or the place builds come from can't be reached. */
+export class MapSourceUnavailable extends LocationError {}
+
+/** The build changed under a running download (its ETag), so the cut file would mix two builds. */
+export class MapSourceChanged extends LocationError {
+  constructor() {
+    super("The map build changed while it was downloaded.");
+  }
+}
+
+/** A written map file failed its check, so it never replaced the one serving. */
+export class MapCheckFailed extends LocationError {}

@@ -1,3 +1,4 @@
+import type { HostedMap } from "../domain/hosted-maps.ts";
 import type { Place } from "../domain/place-names.ts";
 import type { PhoneStateReport, Position } from "../domain/positions.ts";
 
@@ -37,6 +38,16 @@ export interface PlaceRepository {
 export interface LocationSettingsRepository {
   /** How many days of history the family keeps; 7 while an admin set none. */
   historyDays(familyId: string): number;
+  /** The hosted map an admin switched to; the map file, no key and no Google Maps while none. */
+  hostedMap(familyId: string): HostedMap;
+  /** Sets the history kept and the hosted map, as an admin changed them. */
+  change(familyId: string, change: LocationSettingsChange): void;
+}
+
+/** The settings an admin changes (docs/location/api.md#routes). */
+export interface LocationSettingsChange {
+  readonly historyDays: number;
+  readonly hostedMap: HostedMap;
 }
 
 /** The instance's families, for work outside a request. */

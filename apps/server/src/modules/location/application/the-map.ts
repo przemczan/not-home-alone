@@ -20,6 +20,7 @@ import type { Clock } from "../ports/clock.ts";
 import type { RequestOrigin, LocationAudit } from "../ports/location-audit.ts";
 import type { LocationChanges } from "../ports/location-changes.ts";
 import type { Members } from "../ports/members.ts";
+import type { NearName, NearNames } from "../ports/near-names.ts";
 import type {
   Families,
   LocationSettingsRepository,
@@ -42,8 +43,12 @@ export interface MemberOnMap {
   /** While `paused`. */
   readonly pausedUntil?: Date;
   /** While they share with the caller, once they sent a position. */
-  readonly latest?: { readonly position: Position; readonly place: Place | undefined };
+  readonly latest?: { readonly position: Position; readonly name: PositionName | undefined };
 }
+
+/** What a position is called: the family place it lies in, else the road and area near it. */
+export type PositionName =
+  { readonly kind: "place"; readonly place: Place } | ({ readonly kind: "near" } & NearName);
 
 /**
  * The members on the caller's map (docs/location/api.md#routes): each whose state the caller is
@@ -55,6 +60,7 @@ export class ListLocationMembers {
   readonly #positions: PositionRepository;
   readonly #phoneStates: PhoneStateRepository;
   readonly #places: PlaceRepository;
+  readonly #nearNames: NearNames;
   readonly #clock: Clock;
 
   constructor(dependencies: {
@@ -63,6 +69,7 @@ export class ListLocationMembers {
     readonly positions: PositionRepository;
     readonly phoneStates: PhoneStateRepository;
     readonly places: PlaceRepository;
+    readonly nearNames: NearNames;
     readonly clock: Clock;
   }) {
     this.#members = dependencies.members;
@@ -70,10 +77,11 @@ export class ListLocationMembers {
     this.#positions = dependencies.positions;
     this.#phoneStates = dependencies.phoneStates;
     this.#places = dependencies.places;
+    this.#nearNames = dependencies.nearNames;
     this.#clock = dependencies.clock;
   }
 
-  execute(actor: Actor): readonly MemberOnMap[] {
+  async execute(actor: Actor): Promise<readonly MemberOnMap[]> {
     const now = this.#clock.now();
     const caller = memberOf(this.#members, actor);
     const snapshot = this.#sharing.read(actor.familyId);
@@ -104,10 +112,18 @@ export class ListLocationMembers {
         state: off ? "location-off" : "sharing",
         ...(position === undefined
           ? {}
-          : { latest: { position, place: placeContaining(position, places) } }),
+          : { latest: { position, name: await this.#nameOf(position, places) } }),
       });
     }
     return onMap;
+  }
+
+  /** The family's place first; the map file is read only for a position outside them all. */
+  async #nameOf(position: Position, places: readonly Place[]): Promise<PositionName | undefined> {
+    const place = placeContaining(position, places);
+    if (place !== undefined) return { kind: "place", place };
+    const near = await this.#nearNames.near(position);
+    return near === undefined ? undefined : { kind: "near", ...near };
   }
 }
 

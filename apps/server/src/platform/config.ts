@@ -46,6 +46,19 @@ export interface Config {
    */
   readonly ffmpegDir: string;
   /**
+   * The folder of the family map's fonts and sprites (`MAP_ASSETS_DIR`), served at `/map-assets/`
+   * (docs/location/maps.md#the-map-file); the release's own by default. A server run from the
+   * checkout sets it to `apps/server/.map-assets`, which `pnpm map-assets` fills.
+   */
+  readonly mapAssetsDir: string;
+  /**
+   * The one Protomaps build the family's map file is cut from (`LOCATION_MAP_SOURCE`), an https URL
+   * of a PMTiles archive: the project's own copy of a build, or the family's. Unset, the newest
+   * build Protomaps lists at build-metadata.protomaps.dev that fits the release's map style
+   * (docs/location/maps.md#the-map-file).
+   */
+  readonly locationMapSource: string | undefined;
+  /**
    * Demo mode (`DEMO_MODE`), for a public instance an app store's reviewers sign in to with a
    * username and password: no admin needs a second factor
    * (docs/accounts-and-access/decisions/0028-demo-mode.md). Off by default.
@@ -112,6 +125,10 @@ const environmentSchema = z.object({
     z.string().regex(REPOSITORY_PATTERN, { message: "must be a GitHub owner/repository" }),
   ),
   FFMPEG_DIR: optional(absolutePathSchema),
+  MAP_ASSETS_DIR: optional(absolutePathSchema),
+  LOCATION_MAP_SOURCE: optional(
+    z.string().refine(isHttpsUrl, { message: "must be an https URL of a PMTiles build" }),
+  ),
   DEMO_MODE: optional(z.enum(["true", "false"], { message: "must be true or false" })),
 });
 
@@ -153,6 +170,8 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
         : new URL(values.UPDATE_CHECK_API_ORIGIN).origin,
     updateCheckRepository: values.UPDATE_CHECK_REPOSITORY,
     ffmpegDir: values.FFMPEG_DIR ?? releaseFfmpegDir(process.execPath),
+    mapAssetsDir: values.MAP_ASSETS_DIR ?? releaseMapAssetsDir(process.execPath),
+    locationMapSource: values.LOCATION_MAP_SOURCE,
     demoMode: values.DEMO_MODE === "true",
   };
 }
@@ -166,11 +185,26 @@ export function releaseFfmpegDir(nodePath: string): string {
 }
 
 /**
+ * The release's own map fonts and sprites (scripts/release/map-assets.ts), found from its Node as
+ * {@link releaseFfmpegDir} finds ffmpeg: `<release>/node/bin/node` beside `<release>/map-assets/`.
+ */
+export function releaseMapAssetsDir(nodePath: string): string {
+  return join(dirname(nodePath), "..", "..", "map-assets");
+}
+
+/**
  * Where members reach the instance: `PUBLIC_ORIGIN`, or on a developer's machine, where it may be
  * unset, `http://localhost:<port>`, where a browser keeps Secure cookies as on HTTPS.
  */
 export function instanceOrigin(config: Pick<Config, "publicOrigin" | "listenPort">): string {
   return config.publicOrigin ?? `http://localhost:${String(config.listenPort)}`;
+}
+
+/** An https URL with no credentials in it, as a map build's place is. */
+function isHttpsUrl(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.protocol === "https:" && url.username === "" && url.password === "";
 }
 
 function isHttpOrigin(value: string): boolean {

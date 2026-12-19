@@ -2,10 +2,12 @@ import { eq, sql } from "drizzle-orm";
 import { phoneStates, type PhoneState } from "@nothomealone/contracts";
 import type { Db } from "../../../../platform/database/open.ts";
 import { families } from "../../../../platform/database/schema.ts";
+import type { HostedMap } from "../../domain/hosted-maps.ts";
 import type { Place } from "../../domain/place-names.ts";
 import type { PhoneStateReport } from "../../domain/positions.ts";
 import type {
   Families,
+  LocationSettingsChange,
   LocationSettingsRepository,
   PhoneStateRepository,
   PlaceRepository,
@@ -14,6 +16,13 @@ import { locationPlaces, locationSettings, locationSharing } from "./schema.ts";
 
 /** The history an admin's family keeps until they set another (docs/location/data.md#history). */
 export const DEFAULT_HISTORY_DAYS = 7;
+
+/** The map file, until an admin switches to a hosted map (docs/location/maps.md#a-hosted-map). */
+export const NO_HOSTED_MAP: HostedMap = {
+  provider: null,
+  apiKey: null,
+  googleMapsInPlayApp: false,
+};
 
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
 export class SqlitePhoneStateRepository implements PhoneStateRepository {
@@ -99,6 +108,33 @@ export class SqliteLocationSettingsRepository implements LocationSettingsReposit
       .where(eq(locationSettings.familyId, familyId))
       .get();
     return row?.historyDays ?? DEFAULT_HISTORY_DAYS;
+  }
+
+  hostedMap(familyId: string): HostedMap {
+    const row = this.#db
+      .select({
+        provider: locationSettings.hostedMapProvider,
+        apiKey: locationSettings.hostedMapApiKey,
+        googleMapsInPlayApp: locationSettings.googleMapsInPlayApp,
+      })
+      .from(locationSettings)
+      .where(eq(locationSettings.familyId, familyId))
+      .get();
+    return row ?? NO_HOSTED_MAP;
+  }
+
+  change(familyId: string, change: LocationSettingsChange): void {
+    const values = {
+      historyDays: change.historyDays,
+      hostedMapProvider: change.hostedMap.provider,
+      hostedMapApiKey: change.hostedMap.apiKey,
+      googleMapsInPlayApp: change.hostedMap.googleMapsInPlayApp,
+    };
+    this.#db
+      .insert(locationSettings)
+      .values({ familyId, ...values })
+      .onConflictDoUpdate({ target: locationSettings.familyId, set: values })
+      .run();
   }
 }
 

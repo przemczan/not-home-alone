@@ -8,9 +8,15 @@ import type {
 } from "../../../../platform/live-updates/live-events.ts";
 import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
-import { migratedDatabase, temporaryFileStorage } from "../../../../test-support/test-app.ts";
+import {
+  migratedDatabase,
+  silentLogger,
+  temporaryFileStorage,
+} from "../../../../test-support/test-app.ts";
+import { unusedDiskSpace } from "../../../../test-support/unused-disk-space.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedLinks } from "../../../../test-support/unused-links.ts";
+import { unusedMapsFolder } from "../../../../test-support/unused-maps-folder.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import type { Conversation } from "../../domain/conversation.ts";
 import type { Message, MessageFile } from "../../domain/message.ts";
@@ -237,6 +243,10 @@ async function definitionOn(
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     audit: { record: () => undefined },
     instanceOrigin: "http://localhost:3000",
+    mapsFolder: unusedMapsFolder,
+    diskSpace: unusedDiskSpace,
+    release: "0.0.0-test",
+    logger: silentLogger,
     modules: { isOn: () => true },
     links: unusedLinks,
     members: {

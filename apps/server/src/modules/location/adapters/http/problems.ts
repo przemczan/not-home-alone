@@ -5,10 +5,17 @@ import {
   ControlNotAllowed,
   HistoryDeletionNotAllowed,
   InvalidHistoryRange,
+  InvalidMapArea,
   InvalidTemporaryShare,
+  LocationAdminOnly,
   LocationError,
   LocationMemberNotAllowed,
   LocationMemberNotFound,
+  MapDownloadRunning,
+  MapSourceChanged,
+  MapSourceUnavailable,
+  NoMapFile,
+  NotEnoughSpace,
   NotSharedWithYou,
   SharedDevice,
   TemporaryShareNotFound,
@@ -29,7 +36,11 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof SharedDevice) {
     return new HttpProblem(403, problemTypes.sharedDevice, { detail: error.message });
   }
-  if (error instanceof ControlNotAllowed || error instanceof HistoryDeletionNotAllowed) {
+  if (
+    error instanceof ControlNotAllowed ||
+    error instanceof HistoryDeletionNotAllowed ||
+    error instanceof LocationAdminOnly
+  ) {
     return new HttpProblem(403, problemTypes.forbidden, { detail: error.message });
   }
   if (error instanceof NotSharedWithYou) {
@@ -38,8 +49,34 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof TemporaryShareNotFound || error instanceof LocationMemberNotFound) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
   }
-  if (error instanceof InvalidTemporaryShare || error instanceof InvalidHistoryRange) {
+  if (
+    error instanceof InvalidTemporaryShare ||
+    error instanceof InvalidHistoryRange ||
+    error instanceof InvalidMapArea
+  ) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  return mapProblemOf(error);
+}
+
+/**
+ * The map file's problems (docs/location/api.md#routes). MapCheckFailed is left as it is, a 500:
+ * a written file failing its check is the server's fault, and it ends a download in the background
+ * (its `failed` state says `check-failed`) rather than answering a request.
+ */
+function mapProblemOf(error: LocationError): unknown {
+  if (error instanceof NoMapFile) {
+    return new HttpProblem(404, problemTypes.noMapFile, { detail: error.message });
+  }
+  if (error instanceof NotEnoughSpace) {
+    return new HttpProblem(409, problemTypes.notEnoughSpace, { detail: error.message });
+  }
+  if (error instanceof MapDownloadRunning) {
+    return new HttpProblem(409, problemTypes.mapDownloadRunning, { detail: error.message });
+  }
+  // The build's server failed us, as a gateway's upstream does.
+  if (error instanceof MapSourceUnavailable || error instanceof MapSourceChanged) {
+    return new HttpProblem(502, problemTypes.mapSourceUnavailable, { detail: error.message });
   }
   return error;
 }

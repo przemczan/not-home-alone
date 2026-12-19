@@ -10,6 +10,9 @@ import { join } from "node:path";
  * - An archive is the file `nothomealone-<UTC timestamp>.tar` in the target folder, written as
  *   `<name>.partial` first. Its entries are `backup.json` ({@link ArchiveManifest}),
  *   `nothomealone.sqlite`, `files/<id>` and `secret.key`.
+ * - Nothing else of the data folder is in either. `maps/`, Location's map file, is left out by
+ *   design (docs/location/decisions/0005-maps-and-place-names.md): public data of gigabytes, which
+ *   the admin downloads again; a restore leaves the one in place.
  */
 
 /**

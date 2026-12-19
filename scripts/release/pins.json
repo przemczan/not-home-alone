@@ -24,5 +24,11 @@
   "ffmpegBuildContainer": {
     "image": "debian:bullseye",
     "digest": "sha256:6f519a81440354a85eb592c5f32109ab80605f6b892455983a6f618bf87fabe9"
+  },
+  "mapAssets": {
+    "pairsWithBasemaps": "5.7.2",
+    "commit": "028c18f713baecad011301ff7a69acc39bcc2ae7",
+    "archive": "https://codeload.github.com/protomaps/basemaps-assets/tar.gz/028c18f713baecad011301ff7a69acc39bcc2ae7",
+    "archiveSha256": "57e40e8c512bd8042d0a3a251f19d0d1c8523ad963c666c3c6643bada4dc92d0"
   }
 }

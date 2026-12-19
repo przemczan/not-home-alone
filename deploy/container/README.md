@@ -87,12 +87,15 @@ docker compose exec nothomealone nothomealone setup-link
 docker compose exec nothomealone nothomealone reset-admin <username>
 docker compose exec nothomealone nothomealone backup
 docker compose exec nothomealone nothomealone backup-target [/backup-target | --clear]
+docker compose exec nothomealone nothomealone map-area [--country PL | --box W,S,E,N] [--detail zoom-12|full] [--world] [--yes]
 ```
 
 - `setup-link`: a new set-up link while no admin exists.
 - `reset-admin`: a one-time link to reset a locked-out admin's sign-in.
 - `backup`: takes a snapshot now.
 - `backup-target`: sets or clears the off-server folder for archives.
+- `map-area`: shows the Location map file, or an area's size and the free space; `--yes`
+  downloads it.
 
 ## Backups off the server
 

@@ -407,6 +407,13 @@
       "when": 1797694139919,
       "tag": "0057_location",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "6",
+      "when": 1797700953672,
+      "tag": "0058_location_hosted_map",
+      "breakpoints": true
     }
   ]
 }

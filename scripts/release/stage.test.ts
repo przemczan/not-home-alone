@@ -38,6 +38,12 @@ function pinsFor(prebuild: string): Pins {
     ffmpeg: { version: "9.1", sourceSha256: "c".repeat(64) },
     zlib: { version: "1.4", sourceSha256: "d".repeat(64) },
     ffmpegBuildContainer: { image: "debian:bullseye", digest: `sha256:${"e".repeat(64)}` },
+    mapAssets: {
+      pairsWithBasemaps: "5.7.2",
+      commit: "f".repeat(40),
+      archive: `https://codeload.github.com/protomaps/basemaps-assets/tar.gz/${"f".repeat(40)}`,
+      archiveSha256: "f".repeat(64),
+    },
   };
 }
 
@@ -73,10 +79,9 @@ describe("the release folder", () => {
     expect(releaseName("1.2.3", "arm64")).toBe("nothomealone-1.2.3-linux-arm64");
   });
 
-  it("is complete with Node, ffmpeg, the server and the release files", async () => {
-    for (const entry of requiredEntries.filter(
-      (path) =>
-        path.startsWith("node/") || path.startsWith("ffmpeg/") || path.startsWith("server/"),
+  it("is complete with Node, ffmpeg, the server, the map's assets and the release files", async () => {
+    for (const entry of requiredEntries.filter((path) =>
+      ["node/", "ffmpeg/", "server/", "map-assets/"].some((folder) => path.startsWith(folder)),
     )) {
       await put(entry);
     }

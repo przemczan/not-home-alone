@@ -16,7 +16,8 @@ export function releaseName(version: string, architecture: Architecture): string
  * What the top folder must hold. Unpacked into `/opt/nothomealone/<version>/`, it puts Node at
  * `/opt/nothomealone/<version>/node/` (docs/installation/decisions/0003-bundled-node.md) and
  * ffmpeg beside it at `/opt/nothomealone/<version>/ffmpeg/`, where the server looks for it
- * (docs/installation/decisions/0023-bundled-ffmpeg.md).
+ * (docs/installation/decisions/0023-bundled-ffmpeg.md). The map's fonts and sprites are in
+ * `map-assets/`, which the server serves at `/map-assets/` (scripts/release/map-assets.ts).
  */
 export const requiredEntries = [
   "ARCH",
@@ -34,6 +35,11 @@ export const requiredEntries = [
   "ffmpeg/bin/ffmpeg",
   "ffmpeg/bin/ffprobe",
   "helper/main.js",
+  "map-assets/LICENSES/basemaps-assets-README.md",
+  "map-assets/LICENSES/fonts-OFL.txt",
+  "map-assets/LICENSES/sprites-MIT.txt",
+  "map-assets/fonts/Noto Sans Regular/0-255.pbf",
+  "map-assets/sprites/v4/light.json",
   "node/LICENSE",
   "node/bin/node",
   "release-signing-keys/keys.json",

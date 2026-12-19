@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import {
   positionChangedEvent,
   problemTypes,
@@ -12,6 +14,10 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SignedInTestMember } from "../../../../../test/support/members.ts";
 import { auditLog } from "../../../../platform/database/schema.ts";
+import { installMapFile } from "../maps/map-file.fixtures.ts";
+import { MapFileStore } from "../maps/map-file-store.ts";
+import { tileUnder, vectorTile } from "../maps/vector-tile.fixtures.ts";
+import { buildArchive } from "../pmtiles/pmtiles.fixtures.ts";
 import { locationPlaces } from "../sqlite/schema.ts";
 import {
   answered,
@@ -288,6 +294,36 @@ describe("GET /api/v1/location/members", () => {
       kind: "place",
       placeId,
       name: "School",
+    });
+  });
+
+  it("names the road and area near the newest position from the map file", async () => {
+    const family = await positionsFamily();
+    const { parent, child, childApp } = family;
+    const at = tileUnder(52.2297, 21.0122, 12);
+    const tile = vectorTile(at, {
+      roads: [
+        {
+          properties: { kind: "major_road", name: "Marszałkowska" },
+          line: [
+            [52.2297, 21.008],
+            [52.2297, 21.016],
+          ],
+        },
+      ],
+      places: [{ properties: { kind: "locality", name: "Warszawa" }, point: [52.23, 21.012] }],
+    });
+    await installMapFile(
+      new MapFileStore(join(family.dataDir, "maps")),
+      buildArchive([{ ...at, bytes: gzipSync(tile) }]).bytes,
+    );
+
+    await upload(family, childApp, [fix(family)]);
+
+    expect((await memberOnMap(family, parent, child))?.latest?.placeName).toEqual({
+      kind: "near",
+      road: "Marszałkowska",
+      area: "Warszawa",
     });
   });
 

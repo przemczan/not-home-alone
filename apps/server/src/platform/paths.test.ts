@@ -13,13 +13,14 @@ describe("data paths", () => {
     await rm(dataDir, { recursive: true, force: true });
   });
 
-  it("lays out the database, backups, files, incoming files and media work inside DATA_DIR", () => {
+  it("lays out the database, backups, files, incoming files, media work and maps inside DATA_DIR", () => {
     expect(dataPaths("/var/lib/nothomealone")).toEqual({
       database: "/var/lib/nothomealone/db/nothomealone.sqlite",
       backups: "/var/lib/nothomealone/backups",
       files: "/var/lib/nothomealone/files",
       filesIncoming: "/var/lib/nothomealone/files-incoming",
       mediaWork: "/var/lib/nothomealone/media-work",
+      maps: "/var/lib/nothomealone/maps",
       lock: "/var/lib/nothomealone/nothomealone.lock",
       restoreMarker: "/var/lib/nothomealone/restore-in-progress",
     });
@@ -35,6 +36,7 @@ describe("data paths", () => {
       paths.files,
       paths.filesIncoming,
       paths.mediaWork,
+      paths.maps,
     ]) {
       expect((await stat(folder)).mode & 0o777).toBe(0o700);
     }

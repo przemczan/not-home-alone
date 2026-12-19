@@ -57740,31 +57740,57 @@
                               "placeName": {
                                 "anyOf": [
                                   {
-                                    "type": "object",
-                                    "properties": {
-                                      "kind": {
-                                        "type": "string",
-                                        "const": "place",
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "place",
+                                            "description": "Named after a family place."
+                                          },
+                                          "placeId": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "description": "The place's id."
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "description": "The place's name."
+                                          }
+                                        },
+                                        "required": ["kind", "placeId", "name"],
+                                        "additionalProperties": false,
                                         "description": "A family place the position lies in."
                                       },
-                                      "placeId": {
-                                        "type": "string",
-                                        "format": "uuid",
-                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                                        "description": "The place's id."
-                                      },
-                                      "name": {
-                                        "type": "string",
-                                        "description": "The place's name."
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "near",
+                                            "description": "Named after the road and area near it."
+                                          },
+                                          "road": {
+                                            "description": "The nearest named road; null when none is near.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "area": {
+                                            "description": "The place it lies in, such as a district or town.",
+                                            "type": ["string", "null"]
+                                          }
+                                        },
+                                        "required": ["kind", "road", "area"],
+                                        "additionalProperties": false,
+                                        "description": "The road and area it lies near, read from the map file's tiles."
                                       }
-                                    },
-                                    "required": ["kind", "placeId", "name"],
-                                    "additionalProperties": false,
+                                    ],
                                     "description": "Where the position lies, by name (docs/location/maps.md#place-names)."
                                   },
                                   { "type": "null" }
                                 ],
-                                "description": "The family place it lies in; null when none."
+                                "description": "The family place it lies in, or the road and area near it; null when neither."
                               }
                             },
                             "required": [
@@ -58057,6 +58083,1617 @@
         },
         "responses": {
           "204": { "description": "Kept for the next minutes." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/tiles/{z}/{x}/{y}": {
+      "get": {
+        "operationId": "getLocationTile",
+        "description": "Gives one vector tile of the family's map file, gzip-encoded as stored, with private caching headers. 204 where the file has none; `no-map-file` until there is one.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "z",
+            "in": "path",
+            "description": "The zoom.",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 0, "maximum": 30, "description": "The zoom." }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "description": "The column.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The column."
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "description": "The row.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The row."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tile.",
+            "content": {
+              "application/vnd.mapbox-vector-tile": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "204": { "description": "The map file has no tile here." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/map": {
+      "get": {
+        "operationId": "getLocationMap",
+        "description": "Gives the map the caller's app draws: its source, whether it is ready, its attribution and its style, labels in the language asked.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "flavor",
+            "in": "query",
+            "description": "Light or dark.",
+            "required": false,
+            "schema": {
+              "default": "light",
+              "description": "Light or dark.",
+              "type": "string",
+              "enum": ["light", "dark"]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "The labels' language, such as pl.",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "The labels' language, such as pl.",
+              "type": "string",
+              "pattern": "^[a-z]{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The map the web and the apps draw (docs/location/maps.md).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": ["map-file", "openfreemap", "maptiler", "stadia"],
+                      "description": "Where the map comes from: the family's map file, or the hosted map chosen."
+                    },
+                    "ready": {
+                      "type": "boolean",
+                      "description": "Whether there is a map to draw; false while the family has no map file."
+                    },
+                    "attribution": {
+                      "type": "string",
+                      "description": "The attribution to show, as HTML with links."
+                    },
+                    "style": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri",
+                                  "description": "A hosted provider's style document."
+                                }
+                              },
+                              "required": ["url"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "document": {
+                                  "type": "object",
+                                  "propertyNames": { "type": "string" },
+                                  "additionalProperties": {},
+                                  "description": "A MapLibre style document for the family's map file, its URLs on this server."
+                                }
+                              },
+                              "required": ["document"],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The style the apps load; null while not ready."
+                    },
+                    "googleMapsInPlayApp": {
+                      "type": "boolean",
+                      "description": "Whether the Play build's app shows Google Maps instead."
+                    }
+                  },
+                  "required": ["source", "ready", "attribution", "style", "googleMapsInPlayApp"],
+                  "additionalProperties": false,
+                  "description": "The map the web and the apps draw (docs/location/maps.md)."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/settings": {
+      "get": {
+        "operationId": "getLocationSettings",
+        "description": "Gives the family's Location settings: the history kept, the map file, a hosted map and a running or failed download. Admins only; anyone else is `forbidden`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "The family's Location settings, an admin's (docs/location/api.md#routes).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "historyDays": {
+                      "anyOf": [
+                        { "type": "number", "const": 0 },
+                        { "type": "number", "const": 1 },
+                        { "type": "number", "const": 7 },
+                        { "type": "number", "const": 14 },
+                        { "type": "number", "const": 30 }
+                      ],
+                      "description": "How many days of positions are kept; 0 keeps the newest only."
+                    },
+                    "mapFile": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "area": {
+                              "type": "object",
+                              "properties": {
+                                "region": {
+                                  "anyOf": [
+                                    {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "box",
+                                              "description": "A box."
+                                            },
+                                            "west": {
+                                              "type": "number",
+                                              "minimum": -180,
+                                              "maximum": 180,
+                                              "description": "The box's western edge, in degrees."
+                                            },
+                                            "south": {
+                                              "type": "number",
+                                              "minimum": -85.05112878,
+                                              "maximum": 85.05112878,
+                                              "description": "The box's southern edge, in degrees."
+                                            },
+                                            "east": {
+                                              "type": "number",
+                                              "minimum": -180,
+                                              "maximum": 180,
+                                              "description": "The box's eastern edge, in degrees; less than `west` across the antimeridian."
+                                            },
+                                            "north": {
+                                              "type": "number",
+                                              "minimum": -85.05112878,
+                                              "maximum": 85.05112878,
+                                              "description": "The box's northern edge, in degrees, above `south`."
+                                            },
+                                            "detail": {
+                                              "type": "string",
+                                              "enum": ["zoom-12", "full"],
+                                              "description": "How detailed the region is: `zoom-12` or `full`."
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "west",
+                                            "south",
+                                            "east",
+                                            "north",
+                                            "detail"
+                                          ],
+                                          "additionalProperties": false,
+                                          "description": "A city or area drawn as a box."
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "country",
+                                              "description": "A country."
+                                            },
+                                            "code": {
+                                              "type": "string",
+                                              "pattern": "^[A-Z]{2}$",
+                                              "description": "The country's ISO 3166-1 alpha-2 code, such as PL."
+                                            },
+                                            "detail": {
+                                              "type": "string",
+                                              "enum": ["zoom-12", "full"],
+                                              "description": "How detailed the region is: `zoom-12` or `full`."
+                                            }
+                                          },
+                                          "required": ["kind", "code", "detail"],
+                                          "additionalProperties": false,
+                                          "description": "A country, its mainland parts cut as boxes, so a little of the neighbours comes along."
+                                        }
+                                      ],
+                                      "description": "The region the map file shows in detail."
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "The region in detail; null for the world alone."
+                                },
+                                "world": {
+                                  "type": "boolean",
+                                  "description": "Whether the world at zoom 0–8 is added for context."
+                                }
+                              },
+                              "required": ["region", "world"],
+                              "additionalProperties": false,
+                              "description": "The area an admin picks for the map file (docs/location/maps.md#the-map-file)."
+                            },
+                            "buildDate": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                              "description": "The day of the Protomaps build it was cut from."
+                            },
+                            "sourceUrl": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "Where the build was read from."
+                            },
+                            "bytes": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991,
+                              "description": "The file's size."
+                            },
+                            "downloadedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When the download finished."
+                            }
+                          },
+                          "required": ["area", "buildDate", "sourceUrl", "bytes", "downloadedAt"],
+                          "additionalProperties": false,
+                          "description": "The family's map file on the server."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The map file; null until one is downloaded."
+                    },
+                    "hostedMap": {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["openfreemap", "maptiler", "stadia"] },
+                            { "type": "null" }
+                          ],
+                          "description": "The hosted map the web and both apps use; null for the family's map file."
+                        },
+                        "apiKey": {
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 200 },
+                            { "type": "null" }
+                          ],
+                          "description": "The family's own key, for MapTiler and Stadia Maps; null for OpenFreeMap or none."
+                        },
+                        "googleMapsInPlayApp": {
+                          "type": "boolean",
+                          "description": "Whether the Play build's app shows Google Maps; the web and the F-Droid app keep the map above."
+                        }
+                      },
+                      "required": ["provider", "apiKey", "googleMapsInPlayApp"],
+                      "additionalProperties": false,
+                      "description": "Whether the map comes from a hosted provider, which then sees the areas members look at."
+                    },
+                    "download": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "running",
+                                  "description": "The download runs."
+                                },
+                                "area": {
+                                  "type": "object",
+                                  "properties": {
+                                    "region": {
+                                      "anyOf": [
+                                        {
+                                          "oneOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "box",
+                                                  "description": "A box."
+                                                },
+                                                "west": {
+                                                  "type": "number",
+                                                  "minimum": -180,
+                                                  "maximum": 180,
+                                                  "description": "The box's western edge, in degrees."
+                                                },
+                                                "south": {
+                                                  "type": "number",
+                                                  "minimum": -85.05112878,
+                                                  "maximum": 85.05112878,
+                                                  "description": "The box's southern edge, in degrees."
+                                                },
+                                                "east": {
+                                                  "type": "number",
+                                                  "minimum": -180,
+                                                  "maximum": 180,
+                                                  "description": "The box's eastern edge, in degrees; less than `west` across the antimeridian."
+                                                },
+                                                "north": {
+                                                  "type": "number",
+                                                  "minimum": -85.05112878,
+                                                  "maximum": 85.05112878,
+                                                  "description": "The box's northern edge, in degrees, above `south`."
+                                                },
+                                                "detail": {
+                                                  "type": "string",
+                                                  "enum": ["zoom-12", "full"],
+                                                  "description": "How detailed the region is: `zoom-12` or `full`."
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "west",
+                                                "south",
+                                                "east",
+                                                "north",
+                                                "detail"
+                                              ],
+                                              "additionalProperties": false,
+                                              "description": "A city or area drawn as a box."
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "country",
+                                                  "description": "A country."
+                                                },
+                                                "code": {
+                                                  "type": "string",
+                                                  "pattern": "^[A-Z]{2}$",
+                                                  "description": "The country's ISO 3166-1 alpha-2 code, such as PL."
+                                                },
+                                                "detail": {
+                                                  "type": "string",
+                                                  "enum": ["zoom-12", "full"],
+                                                  "description": "How detailed the region is: `zoom-12` or `full`."
+                                                }
+                                              },
+                                              "required": ["kind", "code", "detail"],
+                                              "additionalProperties": false,
+                                              "description": "A country, its mainland parts cut as boxes, so a little of the neighbours comes along."
+                                            }
+                                          ],
+                                          "description": "The region the map file shows in detail."
+                                        },
+                                        { "type": "null" }
+                                      ],
+                                      "description": "The region in detail; null for the world alone."
+                                    },
+                                    "world": {
+                                      "type": "boolean",
+                                      "description": "Whether the world at zoom 0–8 is added for context."
+                                    }
+                                  },
+                                  "required": ["region", "world"],
+                                  "additionalProperties": false,
+                                  "description": "The area an admin picks for the map file (docs/location/maps.md#the-map-file)."
+                                },
+                                "bytesDone": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "The bytes written so far."
+                                },
+                                "bytesTotal": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "The map file's whole size."
+                                },
+                                "startedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                  "description": "When the download started."
+                                }
+                              },
+                              "required": ["state", "area", "bytesDone", "bytesTotal", "startedAt"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "failed",
+                                  "description": "The download stopped before its end."
+                                },
+                                "area": {
+                                  "type": "object",
+                                  "properties": {
+                                    "region": {
+                                      "anyOf": [
+                                        {
+                                          "oneOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "box",
+                                                  "description": "A box."
+                                                },
+                                                "west": {
+                                                  "type": "number",
+                                                  "minimum": -180,
+                                                  "maximum": 180,
+                                                  "description": "The box's western edge, in degrees."
+                                                },
+                                                "south": {
+                                                  "type": "number",
+                                                  "minimum": -85.05112878,
+                                                  "maximum": 85.05112878,
+                                                  "description": "The box's southern edge, in degrees."
+                                                },
+                                                "east": {
+                                                  "type": "number",
+                                                  "minimum": -180,
+                                                  "maximum": 180,
+                                                  "description": "The box's eastern edge, in degrees; less than `west` across the antimeridian."
+                                                },
+                                                "north": {
+                                                  "type": "number",
+                                                  "minimum": -85.05112878,
+                                                  "maximum": 85.05112878,
+                                                  "description": "The box's northern edge, in degrees, above `south`."
+                                                },
+                                                "detail": {
+                                                  "type": "string",
+                                                  "enum": ["zoom-12", "full"],
+                                                  "description": "How detailed the region is: `zoom-12` or `full`."
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "west",
+                                                "south",
+                                                "east",
+                                                "north",
+                                                "detail"
+                                              ],
+                                              "additionalProperties": false,
+                                              "description": "A city or area drawn as a box."
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "country",
+                                                  "description": "A country."
+                                                },
+                                                "code": {
+                                                  "type": "string",
+                                                  "pattern": "^[A-Z]{2}$",
+                                                  "description": "The country's ISO 3166-1 alpha-2 code, such as PL."
+                                                },
+                                                "detail": {
+                                                  "type": "string",
+                                                  "enum": ["zoom-12", "full"],
+                                                  "description": "How detailed the region is: `zoom-12` or `full`."
+                                                }
+                                              },
+                                              "required": ["kind", "code", "detail"],
+                                              "additionalProperties": false,
+                                              "description": "A country, its mainland parts cut as boxes, so a little of the neighbours comes along."
+                                            }
+                                          ],
+                                          "description": "The region the map file shows in detail."
+                                        },
+                                        { "type": "null" }
+                                      ],
+                                      "description": "The region in detail; null for the world alone."
+                                    },
+                                    "world": {
+                                      "type": "boolean",
+                                      "description": "Whether the world at zoom 0–8 is added for context."
+                                    }
+                                  },
+                                  "required": ["region", "world"],
+                                  "additionalProperties": false,
+                                  "description": "The area an admin picks for the map file (docs/location/maps.md#the-map-file)."
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not-enough-space",
+                                    "source-unavailable",
+                                    "source-changed",
+                                    "check-failed"
+                                  ],
+                                  "description": "Why it stopped; the map file before it, if any, keeps serving."
+                                },
+                                "failedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                  "description": "When it stopped."
+                                }
+                              },
+                              "required": ["state", "area", "reason", "failedAt"],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "description": "The newest map download that hasn't finished well; none once it has."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The download running or failed lately; null when none, or once one finished well."
+                    }
+                  },
+                  "required": ["historyDays", "mapFile", "hostedMap", "download"],
+                  "additionalProperties": false,
+                  "description": "The family's Location settings, an admin's (docs/location/api.md#routes)."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "changeLocationSettings",
+        "description": "Changes the history kept and the hosted map. Switching to a hosted map adds its origins to the web's Content Security Policy. Admins only; anyone else is `forbidden`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The settings an admin changes.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "historyDays": {
+                    "anyOf": [
+                      { "type": "number", "const": 0 },
+                      { "type": "number", "const": 1 },
+                      { "type": "number", "const": 7 },
+                      { "type": "number", "const": 14 },
+                      { "type": "number", "const": 30 }
+                    ],
+                    "description": "How many days of positions are kept; 0 keeps the newest only."
+                  },
+                  "hostedMap": {
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "anyOf": [
+                          { "type": "string", "enum": ["openfreemap", "maptiler", "stadia"] },
+                          { "type": "null" }
+                        ],
+                        "description": "The hosted map the web and both apps use; null for the family's map file."
+                      },
+                      "apiKey": {
+                        "anyOf": [
+                          { "type": "string", "minLength": 1, "maxLength": 200 },
+                          { "type": "null" }
+                        ],
+                        "description": "The family's own key, for MapTiler and Stadia Maps; null for OpenFreeMap or none."
+                      },
+                      "googleMapsInPlayApp": {
+                        "type": "boolean",
+                        "description": "Whether the Play build's app shows Google Maps; the web and the F-Droid app keep the map above."
+                      }
+                    },
+                    "required": ["provider", "apiKey", "googleMapsInPlayApp"],
+                    "additionalProperties": false,
+                    "description": "Whether the map comes from a hosted provider, which then sees the areas members look at."
+                  }
+                },
+                "required": ["historyDays", "hostedMap"],
+                "additionalProperties": false,
+                "description": "The settings an admin changes."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "historyDays": {
+                      "anyOf": [
+                        { "type": "number", "const": 0 },
+                        { "type": "number", "const": 1 },
+                        { "type": "number", "const": 7 },
+                        { "type": "number", "const": 14 },
+                        { "type": "number", "const": 30 }
+                      ],
+                      "description": "How many days of positions are kept; 0 keeps the newest only."
+                    },
+                    "mapFile": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "area": {
+                              "type": "object",
+                              "properties": {
+                                "region": {
+                                  "anyOf": [
+                                    {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "box",
+                                              "description": "A box."
+                                            },
+                                            "west": {
+                                              "type": "number",
+                                              "minimum": -180,
+                                              "maximum": 180,
+                                              "description": "The box's western edge, in degrees."
+                                            },
+                                            "south": {
+                                              "type": "number",
+                                              "minimum": -85.05112878,
+                                              "maximum": 85.05112878,
+                                              "description": "The box's southern edge, in degrees."
+                                            },
+                                            "east": {
+                                              "type": "number",
+                                              "minimum": -180,
+                                              "maximum": 180,
+                                              "description": "The box's eastern edge, in degrees; less than `west` across the antimeridian."
+                                            },
+                                            "north": {
+                                              "type": "number",
+                                              "minimum": -85.05112878,
+                                              "maximum": 85.05112878,
+                                              "description": "The box's northern edge, in degrees, above `south`."
+                                            },
+                                            "detail": {
+                                              "type": "string",
+                                              "enum": ["zoom-12", "full"],
+                                              "description": "How detailed the region is: `zoom-12` or `full`."
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "west",
+                                            "south",
+                                            "east",
+                                            "north",
+                                            "detail"
+                                          ],
+                                          "additionalProperties": false,
+                                          "description": "A city or area drawn as a box."
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "country",
+                                              "description": "A country."
+                                            },
+                                            "code": {
+                                              "type": "string",
+                                              "pattern": "^[A-Z]{2}$",
+                                              "description": "The country's ISO 3166-1 alpha-2 code, such as PL."
+                                            },
+                                            "detail": {
+                                              "type": "string",
+                                              "enum": ["zoom-12", "full"],
+                                              "description": "How detailed the region is: `zoom-12` or `full`."
+                                            }
+                                          },
+                                          "required": ["kind", "code", "detail"],
+                                          "additionalProperties": false,
+                                          "description": "A country, its mainland parts cut as boxes, so a little of the neighbours comes along."
+                                        }
+                                      ],
+                                      "description": "The region the map file shows in detail."
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "The region in detail; null for the world alone."
+                                },
+                                "world": {
+                                  "type": "boolean",
+                                  "description": "Whether the world at zoom 0–8 is added for context."
+                                }
+                              },
+                              "required": ["region", "world"],
+                              "additionalProperties": false,
+                              "description": "The area an admin picks for the map file (docs/location/maps.md#the-map-file)."
+                            },
+                            "buildDate": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                              "description": "The day of the Protomaps build it was cut from."
+                            },
+                            "sourceUrl": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "Where the build was read from."
+                            },
+                            "bytes": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991,
+                              "description": "The file's size."
+                            },
+                            "downloadedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When the download finished."
+                            }
+                          },
+                          "required": ["area", "buildDate", "sourceUrl", "bytes", "downloadedAt"],
+                          "additionalProperties": false,
+                          "description": "The family's map file on the server."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The map file; null until one is downloaded."
+                    },
+                    "hostedMap": {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["openfreemap", "maptiler", "stadia"] },
+                            { "type": "null" }
+                          ],
+                          "description": "The hosted map the web and both apps use; null for the family's map file."
+                        },
+                        "apiKey": {
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 200 },
+                            { "type": "null" }
+                          ],
+                          "description": "The family's own key, for MapTiler and Stadia Maps; null for OpenFreeMap or none."
+                        },
+                        "googleMapsInPlayApp": {
+                          "type": "boolean",
+                          "description": "Whether the Play build's app shows Google Maps; the web and the F-Droid app keep the map above."
+                        }
+                      },
+                      "required": ["provider", "apiKey", "googleMapsInPlayApp"],
+                      "additionalProperties": false,
+                      "description": "Whether the map comes from a hosted provider, which then sees the areas members look at."
+                    },
+                    "download": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "running",
+                                  "description": "The download runs."
+                                },
+                                "area": {
+                                  "type": "object",
+                                  "properties": {
+                                    "region": {
+                                      "anyOf": [
+                                        {
+                                          "oneOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "box",
+                                                  "description": "A box."
+                                                },
+                                                "west": {
+                                                  "type": "number",
+                                                  "minimum": -180,
+                                                  "maximum": 180,
+                                                  "description": "The box's western edge, in degrees."
+                                                },
+                                                "south": {
+                                                  "type": "number",
+                                                  "minimum": -85.05112878,
+                                                  "maximum": 85.05112878,
+                                                  "description": "The box's southern edge, in degrees."
+                                                },
+                                                "east": {
+                                                  "type": "number",
+                                                  "minimum": -180,
+                                                  "maximum": 180,
+                                                  "description": "The box's eastern edge, in degrees; less than `west` across the antimeridian."
+                                                },
+                                                "north": {
+                                                  "type": "number",
+                                                  "minimum": -85.05112878,
+                                                  "maximum": 85.05112878,
+                                                  "description": "The box's northern edge, in degrees, above `south`."
+                                                },
+                                                "detail": {
+                                                  "type": "string",
+                                                  "enum": ["zoom-12", "full"],
+                                                  "description": "How detailed the region is: `zoom-12` or `full`."
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "west",
+                                                "south",
+                                                "east",
+                                                "north",
+                                                "detail"
+                                              ],
+                                              "additionalProperties": false,
+                                              "description": "A city or area drawn as a box."
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "country",
+                                                  "description": "A country."
+                                                },
+                                                "code": {
+                                                  "type": "string",
+                                                  "pattern": "^[A-Z]{2}$",
+                                                  "description": "The country's ISO 3166-1 alpha-2 code, such as PL."
+                                                },
+                                                "detail": {
+                                                  "type": "string",
+                                                  "enum": ["zoom-12", "full"],
+                                                  "description": "How detailed the region is: `zoom-12` or `full`."
+                                                }
+                                              },
+                                              "required": ["kind", "code", "detail"],
+                                              "additionalProperties": false,
+                                              "description": "A country, its mainland parts cut as boxes, so a little of the neighbours comes along."
+                                            }
+                                          ],
+                                          "description": "The region the map file shows in detail."
+                                        },
+                                        { "type": "null" }
+                                      ],
+                                      "description": "The region in detail; null for the world alone."
+                                    },
+                                    "world": {
+                                      "type": "boolean",
+                                      "description": "Whether the world at zoom 0–8 is added for context."
+                                    }
+                                  },
+                                  "required": ["region", "world"],
+                                  "additionalProperties": false,
+                                  "description": "The area an admin picks for the map file (docs/location/maps.md#the-map-file)."
+                                },
+                                "bytesDone": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "The bytes written so far."
+                                },
+                                "bytesTotal": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "The map file's whole size."
+                                },
+                                "startedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                  "description": "When the download started."
+                                }
+                              },
+                              "required": ["state", "area", "bytesDone", "bytesTotal", "startedAt"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "failed",
+                                  "description": "The download stopped before its end."
+                                },
+                                "area": {
+                                  "type": "object",
+                                  "properties": {
+                                    "region": {
+                                      "anyOf": [
+                                        {
+                                          "oneOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "box",
+                                                  "description": "A box."
+                                                },
+                                                "west": {
+                                                  "type": "number",
+                                                  "minimum": -180,
+                                                  "maximum": 180,
+                                                  "description": "The box's western edge, in degrees."
+                                                },
+                                                "south": {
+                                                  "type": "number",
+                                                  "minimum": -85.05112878,
+                                                  "maximum": 85.05112878,
+                                                  "description": "The box's southern edge, in degrees."
+                                                },
+                                                "east": {
+                                                  "type": "number",
+                                                  "minimum": -180,
+                                                  "maximum": 180,
+                                                  "description": "The box's eastern edge, in degrees; less than `west` across the antimeridian."
+                                                },
+                                                "north": {
+                                                  "type": "number",
+                                                  "minimum": -85.05112878,
+                                                  "maximum": 85.05112878,
+                                                  "description": "The box's northern edge, in degrees, above `south`."
+                                                },
+                                                "detail": {
+                                                  "type": "string",
+                                                  "enum": ["zoom-12", "full"],
+                                                  "description": "How detailed the region is: `zoom-12` or `full`."
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "west",
+                                                "south",
+                                                "east",
+                                                "north",
+                                                "detail"
+                                              ],
+                                              "additionalProperties": false,
+                                              "description": "A city or area drawn as a box."
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "const": "country",
+                                                  "description": "A country."
+                                                },
+                                                "code": {
+                                                  "type": "string",
+                                                  "pattern": "^[A-Z]{2}$",
+                                                  "description": "The country's ISO 3166-1 alpha-2 code, such as PL."
+                                                },
+                                                "detail": {
+                                                  "type": "string",
+                                                  "enum": ["zoom-12", "full"],
+                                                  "description": "How detailed the region is: `zoom-12` or `full`."
+                                                }
+                                              },
+                                              "required": ["kind", "code", "detail"],
+                                              "additionalProperties": false,
+                                              "description": "A country, its mainland parts cut as boxes, so a little of the neighbours comes along."
+                                            }
+                                          ],
+                                          "description": "The region the map file shows in detail."
+                                        },
+                                        { "type": "null" }
+                                      ],
+                                      "description": "The region in detail; null for the world alone."
+                                    },
+                                    "world": {
+                                      "type": "boolean",
+                                      "description": "Whether the world at zoom 0–8 is added for context."
+                                    }
+                                  },
+                                  "required": ["region", "world"],
+                                  "additionalProperties": false,
+                                  "description": "The area an admin picks for the map file (docs/location/maps.md#the-map-file)."
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not-enough-space",
+                                    "source-unavailable",
+                                    "source-changed",
+                                    "check-failed"
+                                  ],
+                                  "description": "Why it stopped; the map file before it, if any, keeps serving."
+                                },
+                                "failedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                  "description": "When it stopped."
+                                }
+                              },
+                              "required": ["state", "area", "reason", "failedAt"],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "description": "The newest map download that hasn't finished well; none once it has."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The download running or failed lately; null when none, or once one finished well."
+                    }
+                  },
+                  "required": ["historyDays", "mapFile", "hostedMap", "download"],
+                  "additionalProperties": false,
+                  "description": "The settings now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/map/size": {
+      "post": {
+        "operationId": "measureLocationMap",
+        "description": "Measures the map file an area takes, from the newest fitting build, with the free space and the upload reserve, to show before downloading. Admins only; anyone else is `forbidden`. No fitting build, or the source can't be reached, is `map-source-unavailable`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The area picked.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "area": {
+                    "type": "object",
+                    "properties": {
+                      "region": {
+                        "anyOf": [
+                          {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "box",
+                                    "description": "A box."
+                                  },
+                                  "west": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180,
+                                    "description": "The box's western edge, in degrees."
+                                  },
+                                  "south": {
+                                    "type": "number",
+                                    "minimum": -85.05112878,
+                                    "maximum": 85.05112878,
+                                    "description": "The box's southern edge, in degrees."
+                                  },
+                                  "east": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180,
+                                    "description": "The box's eastern edge, in degrees; less than `west` across the antimeridian."
+                                  },
+                                  "north": {
+                                    "type": "number",
+                                    "minimum": -85.05112878,
+                                    "maximum": 85.05112878,
+                                    "description": "The box's northern edge, in degrees, above `south`."
+                                  },
+                                  "detail": {
+                                    "type": "string",
+                                    "enum": ["zoom-12", "full"],
+                                    "description": "How detailed the region is: `zoom-12` or `full`."
+                                  }
+                                },
+                                "required": ["kind", "west", "south", "east", "north", "detail"],
+                                "additionalProperties": false,
+                                "description": "A city or area drawn as a box."
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "country",
+                                    "description": "A country."
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{2}$",
+                                    "description": "The country's ISO 3166-1 alpha-2 code, such as PL."
+                                  },
+                                  "detail": {
+                                    "type": "string",
+                                    "enum": ["zoom-12", "full"],
+                                    "description": "How detailed the region is: `zoom-12` or `full`."
+                                  }
+                                },
+                                "required": ["kind", "code", "detail"],
+                                "additionalProperties": false,
+                                "description": "A country, its mainland parts cut as boxes, so a little of the neighbours comes along."
+                              }
+                            ],
+                            "description": "The region the map file shows in detail."
+                          },
+                          { "type": "null" }
+                        ],
+                        "description": "The region in detail; null for the world alone."
+                      },
+                      "world": {
+                        "type": "boolean",
+                        "description": "Whether the world at zoom 0–8 is added for context."
+                      }
+                    },
+                    "required": ["region", "world"],
+                    "additionalProperties": false,
+                    "description": "The area an admin picks for the map file (docs/location/maps.md#the-map-file)."
+                  }
+                },
+                "required": ["area"],
+                "additionalProperties": false,
+                "description": "The area picked."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the area's map file takes, shown before downloading.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The map file's exact size for the area."
+                    },
+                    "freeBytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The data volume's free space now."
+                    },
+                    "reserveBytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The upload reserve, which a download may not eat into."
+                    },
+                    "buildDate": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "The day of the build it would be cut from."
+                    }
+                  },
+                  "required": ["bytes", "freeBytes", "reserveBytes", "buildDate"],
+                  "additionalProperties": false,
+                  "description": "What the area's map file takes, shown before downloading."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/map/download": {
+      "post": {
+        "operationId": "downloadLocationMap",
+        "description": "Starts downloading the area's map file; `download` in the settings shows its progress, and the old file keeps serving until the new one is whole and checked. Admins only; anyone else is `forbidden`. One leaving less free space than the upload reserve is `not-enough-space`; one while another runs, `map-download-running`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The area picked.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "area": {
+                    "type": "object",
+                    "properties": {
+                      "region": {
+                        "anyOf": [
+                          {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "box",
+                                    "description": "A box."
+                                  },
+                                  "west": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180,
+                                    "description": "The box's western edge, in degrees."
+                                  },
+                                  "south": {
+                                    "type": "number",
+                                    "minimum": -85.05112878,
+                                    "maximum": 85.05112878,
+                                    "description": "The box's southern edge, in degrees."
+                                  },
+                                  "east": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180,
+                                    "description": "The box's eastern edge, in degrees; less than `west` across the antimeridian."
+                                  },
+                                  "north": {
+                                    "type": "number",
+                                    "minimum": -85.05112878,
+                                    "maximum": 85.05112878,
+                                    "description": "The box's northern edge, in degrees, above `south`."
+                                  },
+                                  "detail": {
+                                    "type": "string",
+                                    "enum": ["zoom-12", "full"],
+                                    "description": "How detailed the region is: `zoom-12` or `full`."
+                                  }
+                                },
+                                "required": ["kind", "west", "south", "east", "north", "detail"],
+                                "additionalProperties": false,
+                                "description": "A city or area drawn as a box."
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "country",
+                                    "description": "A country."
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{2}$",
+                                    "description": "The country's ISO 3166-1 alpha-2 code, such as PL."
+                                  },
+                                  "detail": {
+                                    "type": "string",
+                                    "enum": ["zoom-12", "full"],
+                                    "description": "How detailed the region is: `zoom-12` or `full`."
+                                  }
+                                },
+                                "required": ["kind", "code", "detail"],
+                                "additionalProperties": false,
+                                "description": "A country, its mainland parts cut as boxes, so a little of the neighbours comes along."
+                              }
+                            ],
+                            "description": "The region the map file shows in detail."
+                          },
+                          { "type": "null" }
+                        ],
+                        "description": "The region in detail; null for the world alone."
+                      },
+                      "world": {
+                        "type": "boolean",
+                        "description": "Whether the world at zoom 0–8 is added for context."
+                      }
+                    },
+                    "required": ["region", "world"],
+                    "additionalProperties": false,
+                    "description": "The area an admin picks for the map file (docs/location/maps.md#the-map-file)."
+                  }
+                },
+                "required": ["area"],
+                "additionalProperties": false,
+                "description": "The area picked."
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": { "description": "The download started." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {

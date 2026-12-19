@@ -2,9 +2,9 @@
 # nothomealone: the CLI wrapper, installed as /usr/local/bin/nothomealone (root, 0755) by the
 # installer (docs/installation/install-script.md, Paths; decision 0011).
 #
-# Only root runs it. setup-link, reset-admin, backup and backup-target run the server's CLI as the
-# service user in a transient unit with the service's sandbox, config and secret key credential
-# (systemd-run), so they see what the service sees. backup-target <folder> and --clear also change
+# Only root runs it. setup-link, reset-admin, backup, backup-target and map-area run the server's
+# CLI as the service user in a transient unit with the service's sandbox, config and secret key
+# credential (systemd-run), so they see what the service sees. backup-target <folder> and --clear also change
 # the unit's drop-in as root. restore runs the server's own root step directly, as root.
 # update-from-ui switches updates from Settings on or off, and update-recover runs the update
 # helper's recover step as root (docs/installation/updates-and-backups.md#the-helper-service).
@@ -58,6 +58,7 @@ declare -rA ROOT_COMMANDS=(
   [reset-admin]=command_reset_admin
   [backup]=command_backup
   [backup-target]=command_backup_target
+  [map-area]=command_map_area
   [restore]=command_restore
   [update-from-ui]=command_update_from_ui
   [update-recover]=command_update_recover
@@ -74,6 +75,10 @@ Usage: sudo nothomealone <command> [arguments]
   backup-target              Print the folder daily snapshots are copied to, or "not set".
   backup-target <folder>     Copy each daily snapshot to <folder>, on a mounted disk of its own.
   backup-target --clear      Stop copying snapshots off the server.
+  map-area                   Print the map file the Location module serves, or "no map file".
+  map-area [--country <code> | --box <west,south,east,north>] [--detail zoom-12|full] [--world] [--yes]
+                             Print the size of a map area, the free space and the upload reserve;
+                             with --yes, download it as the map file.
   restore <source>           Restore a snapshot folder, a snapshot's name or an archive.tar.
   update-from-ui             Print whether admins can update from Settings: on or off.
   update-from-ui on|off      Let admins update from Settings, or stop them (on by default).
@@ -154,6 +159,16 @@ command_backup_target() {
   else
     usage_error "backup-target takes a folder, --clear or nothing."
   fi
+}
+
+# The server's CLI checks the area; the arguments are only kept to the flags and values it takes.
+command_map_area() {
+  local argument
+  for argument in "$@"; do
+    [[ "$argument" =~ ^(--country|--box|--detail|--world|--yes|[A-Za-z]{2}|[0-9.,-]+|zoom-12|full)$ ]] ||
+      usage_error "map-area takes --country <code>, --box <west,south,east,north>, --detail zoom-12|full, --world and --yes."
+  done
+  run_as_service_user "" map-area "$@"
 }
 
 # The folder as given, without trailing slashes, once it is an absolute, plain path outside the

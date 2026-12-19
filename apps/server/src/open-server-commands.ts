@@ -52,6 +52,7 @@ export function openServerCommands(options: OpenServerCommandsOptions): OpenedSe
       dataFolder: config.dataDir,
       paths,
       release: readRelease(defaultReleaseFiles),
+      mapBuildSource: config.locationMapSource,
       secretKey,
       defaultLanguage: config.defaultLanguage,
       logger,

@@ -38,7 +38,10 @@ async function run(args: readonly string[]): Promise<number> {
     logger,
   });
   try {
-    const outcome = await runCommand(command, commands);
+    // Steps go to stderr as they happen, as the log does, so stdout holds the answer alone.
+    const outcome = await runCommand(command, commands, {
+      progress: (line) => process.stderr.write(`${line}\n`),
+    });
     if (outcome.exitCode === 0) process.stdout.write(`${outcome.stdout}\n`);
     else process.stderr.write(`${outcome.stderr}\n`);
     return outcome.exitCode;

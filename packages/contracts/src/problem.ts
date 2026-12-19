@@ -257,6 +257,23 @@ export const problemTypes = {
    * caller's to see (docs/location/api.md#who-may-call). Answered with 403.
    */
   notSharedWithYou: "/problems/not-shared-with-you",
+  /**
+   * The family has no map file yet, so there are no tiles to serve; an admin picks an area first
+   * (docs/location/maps.md#the-map-file). Answered with 404.
+   */
+  noMapFile: "/problems/no-map-file",
+  /**
+   * The map area asked for would leave less free space on the data volume than the upload reserve
+   * (docs/location/maps.md#the-map-file). Answered with 409.
+   */
+  notEnoughSpace: "/problems/not-enough-space",
+  /** A map download is running already; one runs at a time. Answered with 409. */
+  mapDownloadRunning: "/problems/map-download-running",
+  /**
+   * No map build fits this release's map style, or the place it is downloaded from can't be
+   * reached (docs/location/maps.md#where-the-map-comes-from). Answered with 502.
+   */
+  mapSourceUnavailable: "/problems/map-source-unavailable",
 } as const;
 
 /**

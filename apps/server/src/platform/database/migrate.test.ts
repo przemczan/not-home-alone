@@ -105,6 +105,7 @@ describe("migrate", () => {
         "0055_release_check_tag",
         "0056_sso_facebook_microsoft",
         "0057_location",
+        "0058_location_hosted_map",
       ],
       snapshot: undefined,
     });
@@ -239,6 +240,7 @@ describe("migrate", () => {
       "0055_release_check_tag",
       "0056_sso_facebook_microsoft",
       "0057_location",
+      "0058_location_hosted_map",
     ]);
     database.sqlite.close();
   });

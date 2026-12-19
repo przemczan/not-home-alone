@@ -13,6 +13,11 @@ export interface DataPaths {
   readonly filesIncoming: string;
   /** Each image or video being prepared, in a folder of its own; emptied at start. */
   readonly mediaWork: string;
+  /**
+   * The Location module's map file (docs/location/maps.md#the-map-file): public data downloaded
+   * again at any time, so backups leave it out (they take `files`, the database and nothing else).
+   */
+  readonly maps: string;
   /** The data volume's lock, held by a running server or a restore (`instance-lock.ts`). */
   readonly lock: string;
   /** Present while a restore swaps the data in; names the restore's source. */
@@ -26,6 +31,7 @@ export function dataPaths(dataDir: string): DataPaths {
     files: join(dataDir, "files"),
     filesIncoming: join(dataDir, "files-incoming"),
     mediaWork: join(dataDir, "media-work"),
+    maps: join(dataDir, "maps"),
     lock: join(dataDir, "nothomealone.lock"),
     restoreMarker: join(dataDir, "restore-in-progress"),
   };
@@ -41,6 +47,7 @@ export function ensureDataFolders(paths: DataPaths): void {
     paths.files,
     paths.filesIncoming,
     paths.mediaWork,
+    paths.maps,
   ]) {
     mkdirSync(folder, { recursive: true, mode: PRIVATE_FOLDER });
     // mkdir leaves an existing folder's mode, and the umask may widen a new one's.

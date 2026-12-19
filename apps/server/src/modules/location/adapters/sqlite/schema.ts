@@ -1,4 +1,5 @@
 import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { hostedMapProviders } from "@nothomealone/contracts";
 import { families } from "../../../../platform/database/schema.ts";
 
 /**
@@ -240,4 +241,18 @@ export const locationSettings = sqliteTable("location_settings", {
     .references(() => families.id),
   /** How many days of positions are kept: 0 for none (the newest position only), 1, 7, 14 or 30. */
   historyDays: integer("history_days").notNull().default(7),
+  /**
+   * The hosted map the web and both apps use instead of the map file: `openfreemap`, `maptiler` or
+   * `stadia`; null for the map file (docs/location/maps.md#a-hosted-map).
+   */
+  hostedMapProvider: text("hosted_map_provider", { enum: hostedMapProviders }),
+  /**
+   * The family's own key for MapTiler or Stadia Maps. Not a secret from members, as it goes into
+   * the style URL their apps load, but never logged.
+   */
+  hostedMapApiKey: text("hosted_map_api_key"),
+  /** Whether the Play build's app shows Google Maps instead. */
+  googleMapsInPlayApp: integer("google_maps_in_play_app", { mode: "boolean" })
+    .notNull()
+    .default(false),
 });

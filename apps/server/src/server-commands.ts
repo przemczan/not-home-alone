@@ -11,6 +11,14 @@ import {
   type PasswordHasher,
   SharpAvatarProcessor,
 } from "./modules/accounts/index.ts";
+import {
+  internetMapSources,
+  wireMapFile,
+  type InstalledMapFile,
+  type MapArea,
+  type MapSize,
+  type MapSources,
+} from "./modules/location/index.ts";
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import { BackupService, type BackupTarget, type Snapshot } from "./platform/backups/index.ts";
 import {
@@ -93,11 +101,15 @@ export interface ServerCommandsDependencies {
   readonly files: FileStorage;
   /** `DATA_DIR`, which a backup target must be outside of. */
   readonly dataFolder: string;
-  readonly paths: Pick<DataPaths, "backups" | "files">;
+  readonly paths: Pick<DataPaths, "backups" | "files" | "maps">;
   /** The server's release, written in an archive's `backup.json`. */
   readonly release: string;
   /** The data volume's free space, checked after a backup; the data folder's by default. */
   readonly freeSpace?: FreeSpace;
+  /** `LOCATION_MAP_SOURCE`: the one build the map file is cut from instead of Protomaps' newest. */
+  readonly mapBuildSource?: string | undefined;
+  /** Where map files are cut from; the internet by default, tests pass fakes. */
+  readonly mapSources?: MapSources;
   readonly passwordHasher?: PasswordHasher;
   /** The instance's secret key, loaded as the running server loads it. */
   readonly secretKey: Uint8Array;
@@ -140,6 +152,22 @@ export interface ServerCommands {
    * `RestoreInterruptedError`.
    */
   restore(request: RestoreRequest): Promise<RestoreResult>;
+  /** The map file in use (docs/location/maps.md#the-map-file); undefined before the first. */
+  currentMapFile(): InstalledMapFile | undefined;
+  /**
+   * The size of the area's map file from the newest build, with the free space and the upload
+   * reserve. Throws InvalidMapArea or MapSourceUnavailable.
+   */
+  measureMapArea(area: MapArea): Promise<MapSize>;
+  /**
+   * Downloads and installs the area's map file; the running server serves it within a second.
+   * Throws MapDownloadRunning while the server's download runs, NotEnoughSpace, InvalidMapArea,
+   * MapSourceUnavailable, MapSourceChanged or MapCheckFailed, leaving the file before it in use.
+   */
+  downloadMapArea(
+    area: MapArea,
+    onProgress: (bytesDone: number, bytesTotal: number) => void,
+  ): Promise<InstalledMapFile>;
 }
 
 /** The snapshots a server command takes; the daily one is the server's own. */
@@ -234,6 +262,16 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
       : { passwordHasher: dependencies.passwordHasher }),
   });
   const freeSpace = dependencies.freeSpace ?? new StatfsFreeSpace(dependencies.dataFolder);
+  const fileSettings = new FileSettings({ db: database.db, familyId, clock });
+  const freeSpaceWatch = new FreeSpaceWatch({
+    db: database.db,
+    familyId,
+    freeSpace,
+    fileSettings,
+    delivery: notifications.delivery,
+    clock,
+    logger,
+  });
   const backups = new BackupService({
     database,
     files: dependencies.files,
@@ -241,19 +279,30 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     dataFolder: dependencies.dataFolder,
     secretKey: dependencies.secretKey,
     release: dependencies.release,
-    freeSpaceWatch: new FreeSpaceWatch({
-      db: database.db,
-      familyId,
-      freeSpace,
-      fileSettings: new FileSettings({ db: database.db, familyId, clock }),
-      delivery: notifications.delivery,
-      clock,
-      logger,
-    }),
+    freeSpaceWatch,
     delivery: notifications.delivery,
     clock,
     logger,
     holder: "command",
+  });
+  // The download runs in this process, as a backup does, on the same store, extractor and lock as
+  // the server's: the two never run together, and the server reads the new map.json within a
+  // second. Asking the running server instead would need a session the command doesn't have.
+  const { downloads: mapDownloads } = wireMapFile({
+    mapsFolder: dependencies.paths.maps,
+    diskSpace: {
+      freeBytes: () => freeSpace.availableBytes(),
+      reserveBytes: () => fileSettings.current().freeSpaceReserveBytes,
+      checkFreeSpace: () => freeSpaceWatch.check(),
+    },
+    clock,
+    log: logger,
+    sources:
+      dependencies.mapSources ??
+      internetMapSources({
+        release: dependencies.release,
+        mapBuildSource: dependencies.mapBuildSource,
+      }),
   });
   return {
     setupLink: () => accounts.issueFirstAdminSetupLink.execute(familyId, SERVER_COMMAND_ORIGIN),
@@ -291,5 +340,15 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
           await request.releaseData();
         },
       }),
+    currentMapFile: () => mapDownloads.current(),
+    measureMapArea: (area) => mapDownloads.measure(area),
+    downloadMapArea: async (area, onProgress) => {
+      try {
+        return await mapDownloads.download(area, onProgress);
+      } finally {
+        // The free space check after it may alert; its pushes and emails are queued.
+        await channels.idle();
+      }
+    },
   };
 }

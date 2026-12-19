@@ -16,9 +16,15 @@ import type {
   LiveEventFields,
   PublishOptions,
 } from "../../../../platform/live-updates/live-events.ts";
-import type { ModuleFactory } from "../../../../platform/modules/index.ts";
+import type {
+  ModuleDefinition,
+  ModuleDiskSpace,
+  ModuleFactory,
+} from "../../../../platform/modules/index.ts";
 import { apiHeaders } from "../../../../test-support/test-app.ts";
+import { FakeMapSources } from "../../index.fixtures.ts";
 import { locationModule } from "../../index.ts";
+import { createLocationModule } from "../../location.module.ts";
 
 // Helpers the location's route tests share.
 
@@ -30,6 +36,8 @@ export interface Published {
 export interface LocationFamily extends Family {
   /** Every event the module published, in order, as it gave them to the platform's port. */
   readonly published: Published[];
+  /** The location module the app runs. */
+  readonly definition: ModuleDefinition;
 }
 
 const families: Family[] = [];
@@ -39,23 +47,39 @@ export async function closeLocationFamilies(): Promise<void> {
   await Promise.all(families.splice(0).map(async (family) => family.close()));
 }
 
+export interface LocationFamilyOptions {
+  /** Where map files are cut from; fakes that reach no network by default. */
+  readonly mapSources?: FakeMapSources;
+  /** The data volume as the module sees it; the test app's, with ample free space, by default. */
+  readonly diskSpace?: ModuleDiskSpace;
+}
+
 /** A family whose location module records what it publishes. */
-export async function locationFamily(): Promise<LocationFamily> {
+export async function locationFamily(given: LocationFamilyOptions = {}): Promise<LocationFamily> {
   const published: Published[] = [];
-  const recording: ModuleFactory = (platform) =>
-    locationModule({
-      ...platform,
-      liveEvents: {
-        publish(event, options) {
-          published.push({ event, options });
-          platform.liveEvents.publish(event, options);
+  const mapSources = given.mapSources ?? new FakeMapSources();
+  let definition: ModuleDefinition | undefined;
+  const recording: ModuleFactory = (platform) => {
+    definition = createLocationModule(
+      {
+        ...platform,
+        ...(given.diskSpace === undefined ? {} : { diskSpace: given.diskSpace }),
+        liveEvents: {
+          publish(event, options) {
+            published.push({ event, options });
+            platform.liveEvents.publish(event, options);
+          },
         },
       },
-    });
+      mapSources,
+    );
+    return definition;
+  };
   const others = instanceModules.filter((module) => module !== locationModule);
   const family = await makeFamily({ modules: [...others, recording] });
   families.push(family);
-  return { ...family, published };
+  if (definition === undefined) throw new Error("The app made no location module.");
+  return { ...family, published, definition };
 }
 
 export function expectProblem(response: InjectResponse, status: number, type: ProblemType): void {

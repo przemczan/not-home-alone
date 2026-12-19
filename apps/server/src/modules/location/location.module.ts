@@ -9,6 +9,9 @@ import {
 import { PlatformLocationAudit } from "./adapters/audit/platform-location-audit.ts";
 import { locationRouteHandlers } from "./adapters/http/location-handlers.ts";
 import { LiveLocationChanges } from "./adapters/live-updates/live-location-changes.ts";
+import { PmtilesMapTiles } from "./adapters/maps/pmtiles-map-tiles.ts";
+import { ProtomapsStyles } from "./adapters/maps/protomaps-style.ts";
+import { TileNearNames } from "./adapters/maps/tile-near-names.ts";
 import {
   CHILD_LOCATION_OFF,
   CONTROL_HANDED_OVER,
@@ -38,6 +41,8 @@ import { LocationOffWatch } from "./application/location-off.ts";
 import { MarkLocationNoticeShown } from "./application/mark-location-notice-shown.ts";
 import { SetLocationControl } from "./application/set-location-control.ts";
 import { SetPhoneState, UploadPositions } from "./application/sharing-from-the-phone.ts";
+import { LocationSettings } from "./application/location-settings.ts";
+import { GetLocationMap, GetLocationTile } from "./application/the-map-source.ts";
 import { CreateTemporaryShare, DeleteTemporaryShare } from "./application/temporary-shares.ts";
 import {
   DeleteLocationHistory,
@@ -47,14 +52,24 @@ import {
   SetLocationWatching,
 } from "./application/the-map.ts";
 import { Watching } from "./application/watching.ts";
+import {
+  internetMapSources,
+  sweepMapsFolder,
+  wireMapFile,
+  type MapSources,
+} from "./map-file-wiring.ts";
 import type { Members, NamedLocationMember } from "./ports/members.ts";
 
 /**
  * The composition root of location: the family map's sharing, who sees whom, and a Child's
- * "Decides about their own location", positions, history and the members on the map
- * (docs/location/spec.md). The map file and places come with the later parts of build-plan 14.
+ * "Decides about their own location", positions, history, the members on the map and the map
+ * file's tiles and style (docs/location/spec.md, docs/location/maps.md). Places come with a later
+ * part of build-plan 14.
  */
-export function createLocationModule(platform: ModulePlatform): ModuleDefinition {
+export function createLocationModule(
+  platform: ModulePlatform,
+  mapSources: MapSources = internetMapSources(platform),
+): ModuleDefinition {
   const members: Members = {
     find: (memberId) => {
       const member = platform.members.find(memberId);
@@ -117,6 +132,35 @@ export function createLocationModule(platform: ModulePlatform): ModuleDefinition
     notifications,
     clock: platform.clock,
   };
+  // One family per instance, so one map file, kept in `<data>/maps/` and read in place. What a
+  // stopped download left goes at start, while no download runs. A download here and the admin
+  // command's share the folder's lock; a file the command installs is read within a second.
+  const { store: mapFiles, downloads: mapDownloads } = wireMapFile({
+    mapsFolder: platform.mapsFolder,
+    diskSpace: platform.diskSpace,
+    clock: platform.clock,
+    log: platform.logger,
+    sources: mapSources,
+    reload: {
+      reload: () => {
+        mapTiles.reload();
+      },
+    },
+  });
+  sweepMapsFolder(platform.mapsFolder, mapFiles);
+  const mapTiles = new PmtilesMapTiles(mapFiles);
+  // Place names come from the map file only while the family draws it: with a hosted map, members
+  // see a map the names may not match (docs/location/maps.md#place-names).
+  const nearNames = new TileNearNames(mapTiles, {
+    hostedMapInUse: () =>
+      families.ids().some((familyId) => familySettings.hostedMap(familyId).provider !== null),
+  });
+  const locationSettingsService = new LocationSettings({
+    settings: familySettings,
+    families,
+    files: mapFiles,
+    downloads: mapDownloads,
+  });
   const purge = new PurgeHistory({
     families,
     positions,
@@ -146,6 +190,7 @@ export function createLocationModule(platform: ModulePlatform): ModuleDefinition
         positions,
         phoneStates,
         places: new SqlitePlaceRepository(platform.database.db),
+        nearNames,
         clock: platform.clock,
       }),
       getLocationHistory: new GetLocationHistory({
@@ -167,7 +212,17 @@ export function createLocationModule(platform: ModulePlatform): ModuleDefinition
         changes,
         clock: platform.clock,
       }),
+      getLocationTile: new GetLocationTile({ tiles: mapTiles }),
+      getLocationMap: new GetLocationMap({
+        settings: familySettings,
+        zooms: mapTiles,
+        styles: new ProtomapsStyles(platform.instanceOrigin),
+      }),
+      locationSettings: locationSettingsService,
     }),
+    // A hosted map's style, tiles, fonts and sprites load from its provider's origins
+    // (docs/location/maps.md#a-hosted-map); the map file's from the instance alone.
+    contentSecurityOrigins: () => locationSettingsService.hostedMapOrigins(),
     eventTypes: locationEvents,
     notificationTypes: [
       notificationType(CONTROL_HANDED_OVER, "controlHandedOver"),
@@ -189,7 +244,13 @@ export function createLocationModule(platform: ModulePlatform): ModuleDefinition
     },
     deleteData: ({ tx, familyId }) => {
       deleteLocationData(tx, familyId);
-      return noFilesToRemove;
+      return {
+        ...noFilesToRemove,
+        // The hosted map went with the settings, and with it its origins in the web's policy.
+        afterCommit: () => {
+          locationSettingsService.forgetHostedMap();
+        },
+      };
     },
     // Who sees whom follows each member's permission: a new Parent starts seeing every Child
     // without control, a member set to none stops being seen or seeing, one set back starts again,

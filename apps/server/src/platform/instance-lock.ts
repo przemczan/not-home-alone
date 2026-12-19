@@ -31,16 +31,27 @@ export interface InstanceLock {
  * lock clean-up.
  */
 export function takeInstanceLock(paths: Pick<DataPaths, "lock">): InstanceLock {
+  const lock = tryExclusiveFileLock(paths.lock);
+  if (lock === undefined) throw new DataInUseError(dirname(paths.lock));
+  return lock;
+}
+
+/**
+ * Takes the exclusive lock on the file at `path` as {@link takeInstanceLock} does, made private
+ * first; undefined at once while another connection holds it, in this process or another. For
+ * other one-at-a-time work across the server and its commands, such as the map download.
+ */
+export function tryExclusiveFileLock(path: string): InstanceLock | undefined {
   // Made private before SQLite opens it, as the database file is.
-  closeSync(openSync(paths.lock, "a", OWNER_ONLY));
-  chmodSync(paths.lock, OWNER_ONLY);
-  const connection = new BetterSqlite3(paths.lock, { timeout: 0 });
+  closeSync(openSync(path, "a", OWNER_ONLY));
+  chmodSync(path, OWNER_ONLY);
+  const connection = new BetterSqlite3(path, { timeout: 0 });
   try {
     connection.pragma("locking_mode = EXCLUSIVE");
     connection.exec("BEGIN EXCLUSIVE");
   } catch (error) {
     connection.close();
-    if (isBusy(error)) throw new DataInUseError(dirname(paths.lock), { cause: error });
+    if (isBusy(error)) return undefined;
     throw error;
   }
   return {

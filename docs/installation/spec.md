@@ -46,6 +46,16 @@ Two methods, with one data layout, one backup format and one command set
   one warning naming the folder, and video and HEIC are shared in chat as plain
   files; the server still starts
   ([chat 0014](../chat/decisions/0014-images-and-video-as-built.md)).
+- **`MAP_ASSETS_DIR`** is an optional absolute folder holding the family map's
+  fonts and sprites, served at `/map-assets/` without sign-in; it defaults to
+  `<release>/map-assets`, found from the release's Node as `FFMPEG_DIR` is. To
+  serve them from the checkout, run `pnpm map-assets`, which fills
+  `apps/server/.map-assets`, and start the server with `MAP_ASSETS_DIR` set to
+  that folder ([location maps](../location/maps.md#the-map-file)).
+- **`LOCATION_MAP_SOURCE`** is an optional https URL of one Protomaps build in
+  PMTiles, the project's or the family's own copy, which the map file is cut
+  from instead of the newest build Protomaps lists
+  ([location maps](../location/maps.md#the-map-file)).
 - **The image** is published to `ghcr.io/<owner>/nothomealone`, tagged
   `X.Y.Z`, `X.Y`, `X` and `latest`. The shipped Compose file follows the
   major tag, so a pull never brings a new major
@@ -109,6 +119,7 @@ run through `docker compose exec`, where they apply.
 | `reset-admin <username>` | service user | One-time link to reset an admin's sign-in ([0011](decisions/0011-admin-commands.md)) |
 | `backup` | service user | Takes a backup now ([0007](decisions/0007-backups.md)) |
 | `backup-target <folder>` | root | Sets the off-server folder for archives ([0007](decisions/0007-backups.md)) |
+| `map-area [<area>] [--yes]` | service user | Shows the map file, or an area's size and the free space; with `--yes` downloads it ([location maps](../location/maps.md#the-map-file)) |
 | `restore <snapshot or archive>` | root | Restores data, files and, from an archive, the key ([0009](decisions/0009-restore-command.md)); in the container through `docker compose run` ([0021](decisions/0021-restore-in-the-container.md)) |
 | `update-from-ui on\|off` | root | Switches updating from Settings ([0005](decisions/0005-helper-service.md)) |
 | `update-recover` | root | Resumes after an interrupted update ([updates](updates-and-backups.md#updating-from-settings)) |

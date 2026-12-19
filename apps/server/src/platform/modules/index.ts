@@ -13,6 +13,7 @@ export {
   type MemberTimeZonesChangedContext,
   type ModuleDataContext,
   type ModuleDefinition,
+  type ModuleDiskSpace,
   type ModuleFactory,
   type ModuleFiles,
   type ModuleLinks,
