@@ -1,20 +1,18 @@
-import { mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { Compression, PMTiles, TileType } from "pmtiles";
+import { Compression, PMTiles, TileType, type DecompressFunc, type Source } from "pmtiles";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MapSourceChanged, MapSourceUnavailable } from "../../domain/errors.ts";
 import type { MapBuild, TileBox } from "../../ports/map-file.ts";
-import { NodeFileSource } from "./node-file-source.ts";
 import { PmtilesMapExtractor } from "./pmtiles-extractor.ts";
-import { decompress } from "./pmtiles-reading.ts";
 import {
   buildFixture,
   fakeArchiveServer,
   FIXTURE_MAX_ZOOM,
   FIXTURE_METADATA,
-  fixtureTile,
+  fixtureTileContent,
   type FakeArchiveServer,
 } from "./pmtiles.fixtures.ts";
 
@@ -60,29 +58,65 @@ function extractor(options: { maxRangeBytes?: number } = {}): PmtilesMapExtracto
   });
 }
 
-/** Whether a tile is in one of the boxes, worked out tile by tile. */
-function inBoxes(boxes: readonly TileBox[], z: number, x: number, y: number): boolean {
-  return boxes.some((box) => {
-    if (z < box.minZoom || z > box.maxZoom) return false;
-    const n = 2 ** z;
-    const tileX = (lon: number): number => Math.min(n - 1, Math.floor(((lon + 180) / 360) * n));
-    const tileY = (lat: number): number => {
-      const r = (lat * Math.PI) / 180;
-      return Math.min(n - 1, Math.floor(((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * n));
-    };
-    return (
-      x >= tileX(box.west) && x <= tileX(box.east) && y >= tileY(box.north) && y <= tileY(box.south)
-    );
-  });
+interface TileBounds {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
 }
 
+/** The tiles of zoom z each box covers, worked out from its corners. */
+function boundsAt(boxes: readonly TileBox[], z: number): TileBounds[] {
+  const n = 2 ** z;
+  const tileX = (lon: number): number => Math.min(n - 1, Math.floor(((lon + 180) / 360) * n));
+  const tileY = (lat: number): number => {
+    const r = (lat * Math.PI) / 180;
+    return Math.min(n - 1, Math.floor(((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * n));
+  };
+  return boxes
+    .filter((box) => z >= box.minZoom && z <= box.maxZoom)
+    .map((box) => ({
+      minX: tileX(box.west),
+      maxX: tileX(box.east),
+      minY: tileY(box.north),
+      maxY: tileY(box.south),
+    }));
+}
+
+/**
+ * Gunzips on the calling thread: the module's own decompress hops to the thread pool, a cost that
+ * adds up over the thousands of tiles a check reads.
+ */
+const decompressAtOnce: DecompressFunc = (buffer, compression) => {
+  if (compression !== Compression.Gzip) return Promise.resolve(buffer);
+  return Promise.resolve(new Uint8Array(gunzipSync(new Uint8Array(buffer))).buffer);
+};
+
+/** The file read into memory once, so a check of many tiles doesn't read it tile by tile. */
 async function withReader<T>(path: string, read: (reader: PMTiles) => Promise<T>): Promise<T> {
-  const source = await NodeFileSource.open(path);
-  try {
-    return await read(new PMTiles(source, undefined, decompress));
-  } finally {
-    await source.close();
-  }
+  const bytes = await readFile(path);
+  const source: Source = {
+    getKey: () => path,
+    getBytes: (offset, length) =>
+      Promise.resolve({ data: new Uint8Array(bytes.subarray(offset, offset + length)).buffer }),
+  };
+  return read(new PMTiles(source, undefined, decompressAtOnce));
+}
+
+type TileAddress = readonly [z: number, x: number, y: number];
+
+const name = ([z, x, y]: TileAddress): string => `${String(z)}/${String(x)}/${String(y)}`;
+
+/** Whether the reader answers the fixture's tile at z/x/y, or no tile when it isn't wanted. */
+async function hasFixtureTile(
+  reader: PMTiles,
+  [z, x, y]: TileAddress,
+  wanted: boolean,
+): Promise<boolean> {
+  const tile = await reader.getZxy(z, x, y);
+  if (!wanted) return tile === undefined;
+  // The reader answers tiles gunzipped.
+  return tile !== undefined && Buffer.from(tile.data).toString() === fixtureTileContent(z, x, y);
 }
 
 /**
@@ -94,15 +128,14 @@ async function expectTilesOf(path: string, boxes: readonly TileBox[]): Promise<n
   let present = 0;
   await withReader(path, async (reader) => {
     for (let z = 0; z <= FIXTURE_MAX_ZOOM; z++) {
+      const bounds = boundsAt(boxes, z);
       for (let x = 0; x < 2 ** z; x++) {
         for (let y = 0; y < 2 ** z; y++) {
-          const tile = await reader.getZxy(z, x, y);
-          // The reader answers tiles gunzipped.
-          const want = inBoxes(boxes, z, x, y) ? gunzipSync(fixtureTile(z, x, y)) : undefined;
-          const got = tile === undefined ? undefined : Buffer.from(tile.data);
-          if (got !== undefined) present += 1;
-          const same = want === undefined ? got === undefined : got?.equals(want) === true;
-          if (!same) wrong.push(`${String(z)}/${String(x)}/${String(y)}`);
+          const wanted = bounds.some(
+            (box) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY,
+          );
+          if (wanted) present += 1;
+          if (!(await hasFixtureTile(reader, [z, x, y], wanted))) wrong.push(name([z, x, y]));
         }
       }
     }
@@ -120,7 +153,33 @@ describe("the fixture", () => {
     expect(header.numAddressedTiles).toBe(fixture.tileCount);
     expect(header.numTileEntries).toBeLessThan(fixture.tileCount);
     expect(header.numTileContents).toBeLessThan(header.numTileEntries);
-    expect(await expectTilesOf(path, WORLD)).toBe(fixture.tileCount);
+
+    // A sample: the extractor's large cut checks every tile. Zooms 0–3 whole, and tiles of zooms
+    // 6–7 across the leaf directories: corners, shared "ice" and "sea" tiles, and ones between.
+    const sample: TileAddress[] = [
+      [6, 0, 0],
+      [6, 10, 1],
+      [6, 31, 40],
+      [6, 63, 63],
+      [7, 0, 0],
+      [7, 4, 100],
+      [7, 33, 90],
+      [7, 77, 13],
+      [7, 127, 127],
+    ];
+    for (let z = 0; z <= 3; z++) {
+      for (let x = 0; x < 2 ** z; x++) {
+        for (let y = 0; y < 2 ** z; y++) sample.push([z, x, y]);
+      }
+    }
+    const wrong = await withReader(path, async (reader) => {
+      const missing: string[] = [];
+      for (const address of sample) {
+        if (!(await hasFixtureTile(reader, address, true))) missing.push(name(address));
+      }
+      return missing;
+    });
+    expect(wrong).toEqual([]);
   });
 });
 

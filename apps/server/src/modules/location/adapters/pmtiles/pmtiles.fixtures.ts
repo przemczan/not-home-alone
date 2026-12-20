@@ -23,17 +23,36 @@ export const FIXTURE_METADATA = {
 };
 
 /** Tiles at zoom 7 in every fourth column are all "sea": the same bytes, stored once. */
-const SEA = gzipSync("sea tile, the same bytes everywhere");
+const SEA_CONTENT = "sea tile, the same bytes everywhere";
+const SEA = gzipSync(SEA_CONTENT);
 /** Tiles at zoom 6 in the top rows are all "ice", stored once too, after the first ice tile. */
-const ICE = gzipSync("ice tile");
+const ICE_CONTENT = "ice tile";
+const ICE = gzipSync(ICE_CONTENT);
 
-/** The bytes the fixture holds for a tile, gzipped as its header says; every tile has some. */
-export function fixtureTile(z: number, x: number, y: number): Buffer {
-  if (z === 7 && x % 4 === 0) return SEA;
-  if (z === 6 && y < 4) return ICE;
+/** What the fixture holds for a tile before gzip; every tile has some. */
+export function fixtureTileContent(z: number, x: number, y: number): string {
+  if (z === 7 && x % 4 === 0) return SEA_CONTENT;
+  if (z === 6 && y < 4) return ICE_CONTENT;
   // Lengths vary, so the directory's lengths don't compress away.
   const padding = "#".repeat(((x * 31 + y * 17 + z * 7) % 53) + 1);
-  return gzipSync(`tile ${String(z)}/${String(x)}/${String(y)} ${padding}`);
+  return `tile ${String(z)}/${String(x)}/${String(y)} ${padding}`;
+}
+
+// Gzipping every tile is most of a fixture's cost, so each tile is gzipped once per test file.
+const gzippedTiles = new Map<number, Buffer>();
+
+/** The bytes the fixture holds for a tile, gzipped as its header says. */
+export function fixtureTile(z: number, x: number, y: number): Buffer {
+  const content = fixtureTileContent(z, x, y);
+  if (content === SEA_CONTENT) return SEA;
+  if (content === ICE_CONTENT) return ICE;
+  const tileId = zxyToTileId(z, x, y);
+  let bytes = gzippedTiles.get(tileId);
+  if (bytes === undefined) {
+    bytes = gzipSync(content);
+    gzippedTiles.set(tileId, bytes);
+  }
+  return bytes;
 }
 
 export interface Fixture {
