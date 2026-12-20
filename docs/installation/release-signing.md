@@ -201,9 +201,10 @@ edit them on the Releases page once the release is public.
 
 ### Versions
 
-Each app's version is `X.Y.Z`, with no prereleases. A bumped server's image
-gets the tags `X.Y.Z`, `X.Y`, `X` and `latest`; a release that bumps only
-the app makes no image tags, and the server's stay as they were.
+Each app's release is `X.Y.Z`. A bumped server's image gets the tags
+`X.Y.Z`, `X.Y`, `X` and `latest`; a release that bumps only the app makes no
+image tags, and the server's stay as they were. Only the server and web app
+have betas, `X.Y.Z-beta.N` (see [A beta](#a-beta)).
 
 A server reads the server's version from the release's tag, the `<w>` of
 `web-<w>_mobile-<m>`. A release that bumps only the app keeps that version,
@@ -247,6 +248,47 @@ releases by themselves. The first combined release says this in its notes.
 
 A container install updates as before, with `docker compose pull` and
 `docker compose up -d`: the image tags don't change.
+
+### A beta
+
+A beta is a test build of the server and web app from any branch
+([0026](decisions/0026-beta-releases.md)). Open **Actions › Release › Run
+workflow** on `main`, as for a release, name the branch in **Beta**, and
+untick **Dry run**. Leave the changelog fields empty: a beta doesn't build
+the Android app.
+
+- **Its version** is the one the server's next release would have, worked
+  out from the branch's commits since the server's last release as above (a
+  patch when none calls for one), with `-beta.<N>` after it: `1.4.0-beta.1`,
+  then `1.4.0-beta.2` for the next beta of `1.4.0`.
+- **The jobs** are a release's: `web-build` and `web-image` build and check
+  the branch, `carry-over` carries the Android app's last release unchanged,
+  `sign` waits for your approval, and `publish` publishes it. Signing and
+  publishing run `main`'s scripts, never the branch's, and the run must start
+  from `main`, so `release-signing` keeps allowing `main` only. `web-image`
+  runs the branch's image scripts with the token that pushes images, so
+  build betas only of branches you trust. A branch from before betas, whose
+  scripts don't plan one, is refused: bring it up to date with `main` first.
+- **What it publishes:** one tag, `v<version>-beta.<N>`, on the branch's
+  HEAD; a GitHub **pre-release**, never the latest release; and the image
+  tagged with its exact version alone. No `v<w>`, `web-<w>_mobile-<m>`,
+  `latest`, `X` or `X.Y` tag moves, and the next release's version doesn't
+  count betas, so `main` releases as if there were none.
+- **Who gets it:** a server offers a beta only with **Settings › Updates ›
+  Include beta versions** on ([updates](updates-and-backups.md#the-release-check)).
+  To install one by hand, name its version:
+
+  ```sh
+  curl -fsSL https://github.com/OWNER/nothomealone/releases/latest/download/install.sh \
+    | sudo bash -s -- --version 1.4.0-beta.1
+  ```
+
+  With Compose, set the image tag to the beta's version, such as
+  `ghcr.io/owner/nothomealone:1.4.0-beta.1`; a pull never moves it, so go
+  back to a release's track by hand.
+
+A dry run of a beta, with **Dry run** ticked, works out its version, writes
+its notes and builds and checks the branch, and publishes nothing.
 
 ### A dry run
 

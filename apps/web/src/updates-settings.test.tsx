@@ -4,6 +4,7 @@ import {
   type UpdateRun,
   type Updates,
   type UpdatesOverview,
+  updateSettingsSchema,
 } from "@nothomealone/contracts";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +16,7 @@ afterEach(() => {
 });
 
 const url = "/api/v1/updates";
+const settingsUrl = "/api/v1/updates/settings";
 const checkUrl = "/api/v1/updates/check";
 const runUrl = "/api/v1/updates/run";
 const installUrl = "/api/v1/updates/install";
@@ -75,6 +77,7 @@ function stubUpdates(updates: UpdatesOverview, routes: Parameters<typeof stubApi
     "GET /api/v1/session": () => signedInAs(),
     "GET /api/v1/modules": () => ({ modules: [] }),
     [`GET ${url}`]: () => updates,
+    [`GET ${settingsUrl}`]: () => ({ includeBetas: false }),
     ...routes,
   });
 }
@@ -180,6 +183,61 @@ describe("Settings › Updates", () => {
       await screen.findByText(/at most once a minute and 10 times an hour\. Try again after .+\./),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Check now" })).toBeEnabled();
+  });
+
+  it("has the beta switch off, and turning it on saves it and loads the overview again", async () => {
+    let includeBetas = false;
+    const calls = stubUpdates(overview, {
+      [`GET ${settingsUrl}`]: () => ({ includeBetas }),
+      [`PUT ${settingsUrl}`]: (call) => {
+        ({ includeBetas } = updateSettingsSchema.parse(call.body));
+        return { includeBetas };
+      },
+    });
+    const { user } = renderApp("/settings/updates");
+
+    const toggle = await screen.findByRole("switch", { name: "Include beta versions" });
+    await vi.waitFor(() => {
+      expect(toggle).toBeEnabled();
+    });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/Betas are test versions/)).toBeVisible();
+    const overviewLoads = () =>
+      calls.filter((call) => call.method === "GET" && call.path === url).length;
+    const before = overviewLoads();
+
+    await user.click(toggle);
+
+    await vi.waitFor(() => {
+      expect(overviewLoads()).toBe(before + 1);
+    });
+    expect(calls.filter((call) => call.method === "PUT").map((call) => call.body)).toEqual([
+      { includeBetas: true },
+    ]);
+    expect(screen.getByRole("switch", { name: "Include beta versions" })).toBeChecked();
+  });
+
+  it("marks a beta as the latest release", async () => {
+    stubUpdates({ ...overview, latest: { ...overview.latest!, version: "1.4.0-beta.1" } });
+    renderApp("/settings/updates");
+
+    expect(await screen.findByText("1.4.0-beta.1")).toBeVisible();
+    const release = screen.getByRole("region", { name: "Release" });
+    expect(within(release).getAllByText("Beta")).toHaveLength(1);
+  });
+
+  it("has no beta switch while release checks are off", async () => {
+    stubUpdates({
+      ...overview,
+      check: { enabled: false, lastCheckedAt: null, lastFailedAt: null, failure: null },
+      latest: null,
+      newer: false,
+      availability: "checks-off",
+    });
+    renderApp("/settings/updates");
+
+    await screen.findByText(/UPDATE_CHECK=false/);
+    expect(screen.queryByRole("switch", { name: "Include beta versions" })).toBeNull();
   });
 
   it("has no Check now while release checks are off", async () => {

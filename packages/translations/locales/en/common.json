@@ -341,6 +341,11 @@
       "unsupported": "This install can't update from Settings. Update it on the server.",
       "checksOff": "Updates can't be installed from Settings while release checks are off.",
       "reload": "Reload",
+      "betas": {
+        "label": "Include beta versions",
+        "hint": "Betas are test versions released before the final one. They may have bugs.",
+        "badge": "Beta"
+      },
       "release": {
         "title": "Release",
         "running": "Version running",

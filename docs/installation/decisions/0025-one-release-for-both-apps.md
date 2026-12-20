@@ -6,7 +6,8 @@ version, worked out from its own tags and the commits that touched its own
 folders, and the release always carries both apps' signed files.
 
 - **Status:** agreed, 2026-12-18. Supersedes the separate app release and
-  the bump pull request of [mobile 0024](../../mobile-app/decisions/0024-app-releases.md).
+  the bump pull request of [mobile 0024](../../mobile-app/decisions/0024-app-releases.md). Amended by
+  [0026](0026-beta-releases.md): betas of the server and web app.
 
 ## Context
 

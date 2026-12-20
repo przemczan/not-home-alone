@@ -206,7 +206,13 @@ class EventScreenshotTest {
                     )
                 CommentsViewModel(source, FakeMembersRepository(), MutableStateFlow(signedIn))
             }
-        CommentsScreen(title = CalendarFixture.swimming.title, viewModel = viewModel, onBack = {})
+        CommentsScreen(
+            title = CalendarFixture.swimming.title,
+            viewModel = viewModel,
+            onBack = {},
+            timeZone = CalendarStates.zone,
+            clock = CalendarFixture.clock,
+        )
     }
 
     private val signedIn =

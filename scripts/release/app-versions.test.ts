@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GRADLE_FILE } from "../../tools/mobile-release/src/gradle-version.ts";
 import {
   lastRelease,
+  nextBetaNumber,
   outputLines,
   parseVersion,
+  planBeta,
   planRelease,
   releaseHolding,
   releaseTagOf,
@@ -94,6 +96,7 @@ describe("planRelease", () => {
     expect(outputLines(plan)).toEqual([
       `commit=${git("rev-parse", "HEAD")}`,
       "release=true",
+      "beta=false",
       "web_version=1.0.0",
       "web_bumped=true",
       "web_from=",
@@ -170,6 +173,60 @@ describe("planRelease", () => {
     await expect(planRelease(root)).rejects.toThrow(
       /The web app has never been released, and none of its commits calls for a release/,
     );
+  });
+});
+
+describe("planBeta", () => {
+  it("makes a beta of the web app's next version from a branch, carrying the app's last release", async () => {
+    await release();
+    git("switch", "--quiet", "--create", "feature/week");
+    await commit("feat(web): plan the week", { "apps/web/src/week.ts": "export {};\n" });
+
+    const plan = await planBeta(root);
+    expect(outputLines(plan)).toEqual([
+      `commit=${git("rev-parse", "HEAD")}`,
+      "release=true",
+      "beta=true",
+      "web_version=1.1.0-beta.1",
+      "web_bumped=true",
+      "web_from=",
+      "mobile_version=0.2.0",
+      "mobile_bumped=false",
+      "mobile_from=web-1.0.0_mobile-0.2.0",
+      "tag=v1.1.0-beta.1",
+    ]);
+  });
+
+  it("numbers the next beta after the last one, and leaves the next release's version alone", async () => {
+    await release();
+    git("switch", "--quiet", "--create", "feature/week");
+    await commit("fix(web): keep the week", { "apps/web/src/week.ts": "export {};\n" });
+    git("tag", "v1.0.1-beta.1");
+    git("tag", "v1.0.1-beta.2");
+
+    expect((await planBeta(root)).tag).toBe("v1.0.1-beta.3");
+
+    git("switch", "--quiet", "main");
+    await commit("fix(web): keep the day", { "apps/web/src/day.ts": "export {};\n" });
+    const next = await planRelease(root);
+    expect(next.web.version).toEqual(v("1.0.1"));
+    expect(next.tag).toBe("web-1.0.1_mobile-0.2.0");
+  });
+
+  it("makes a patch beta when no commit calls for a release", async () => {
+    await release();
+    git("switch", "--quiet", "--create", "feature/docs");
+    await commit("docs: the week", { "docs/week.md": "# Week\n" });
+
+    expect((await planBeta(root)).beta).toBe("1.0.1-beta.1");
+  });
+});
+
+describe("nextBetaNumber", () => {
+  it("counts only the betas of the same version", () => {
+    const tags = ["v1.2.0-beta.1", "v1.2.0-beta.10", "v1.2.0-beta.2", "v1.3.0-beta.4", "v1.2.0"];
+    expect(nextBetaNumber(v("1.2.0"), tags)).toBe(11);
+    expect(nextBetaNumber(v("1.4.0"), tags)).toBe(1);
   });
 });
 

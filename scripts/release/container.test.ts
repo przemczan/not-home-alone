@@ -26,6 +26,7 @@ describe("imageTags", () => {
     ["1.4.2", ["1.4.2", "1.4", "1", "latest"]],
     ["0.3.1", ["0.3.1", "0.3", "0", "latest"]],
     ["1.0.0-rc.1", ["1.0.0-rc.1"]],
+    ["1.4.0-beta.1", ["1.4.0-beta.1"]],
   ])("tags %s as %j", (version, tags) => {
     expect(imageTags(version)).toEqual(tags);
   });

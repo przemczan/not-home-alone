@@ -20,6 +20,7 @@ const RUNNING = "1.2.0";
 const REPOSITORY = "family-apps/nothomealone";
 const overviewUrl = "/api/v1/updates";
 const checkUrl = "/api/v1/updates/check";
+const settingsUrl = "/api/v1/updates/settings";
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -27,30 +28,42 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
 });
 
-/** GitHub's latest-release API for REPOSITORY, answering `version`; it counts the requests. */
+/**
+ * GitHub's latest-release API for REPOSITORY, answering `version`, and its list of releases,
+ * answering `beta` above it; it counts the requests.
+ */
 class FakeGitHub {
   requests = 0;
   version = "1.3.0";
+  beta = "1.4.0-beta.1";
   failing = false;
 
   readonly fetch: Fetch = (input) => {
     this.requests += 1;
     if (this.failing) return Promise.reject(new TypeError("fetch failed"));
     const url = input instanceof Request ? input.url : String(input);
-    if (url !== `https://api.github.com/repos/${REPOSITORY}/releases/latest`) {
-      return Promise.resolve(Response.json({ message: "Not Found" }, { status: 404 }));
+    const releases = `https://api.github.com/repos/${REPOSITORY}/releases`;
+    if (url === `${releases}/latest`) {
+      return Promise.resolve(Response.json(this.#release(this.version, false)));
     }
-    return Promise.resolve(
-      Response.json({
-        tag_name: `v${this.version}`,
-        draft: false,
-        prerelease: false,
-        html_url: `https://github.com/${REPOSITORY}/releases/tag/v${this.version}`,
-        published_at: "2026-02-27T12:00:00Z",
-        body: "Notes",
-      }),
-    );
+    if (url === `${releases}?per_page=10`) {
+      return Promise.resolve(
+        Response.json([this.#release(this.beta, true), this.#release(this.version, false)]),
+      );
+    }
+    return Promise.resolve(Response.json({ message: "Not Found" }, { status: 404 }));
   };
+
+  #release(version: string, prerelease: boolean): Record<string, unknown> {
+    return {
+      tag_name: `v${version}`,
+      draft: false,
+      prerelease,
+      html_url: `https://github.com/${REPOSITORY}/releases/tag/v${version}`,
+      published_at: "2026-02-27T12:00:00Z",
+      body: "Notes",
+    };
+  }
 }
 
 interface Fixture {
@@ -90,10 +103,14 @@ async function scriptFamily(environment: Record<string, string> = {}): Promise<F
   return { family, github };
 }
 
-/** A family in the container image, run from no release; UPDATE_CHECK_REPOSITORY names REPOSITORY. */
+/**
+ * A family in the container image, run from no release (its version is no release's, as
+ * `0.0.0-test` now reads as a beta); UPDATE_CHECK_REPOSITORY names REPOSITORY.
+ */
 async function containerFamily(): Promise<Fixture> {
   const github = new FakeGitHub();
   const family = await makeFamily({
+    release: "dev",
     fetch: github.fetch,
     config: loadConfig({ INSTALL_METHOD: "container", UPDATE_CHECK_REPOSITORY: REPOSITORY }),
   });
@@ -117,6 +134,23 @@ async function getOverview(family: Family, cookie?: string): Promise<InjectRespo
 
 async function checkNow(family: Family, cookie: string): Promise<InjectResponse> {
   return family.app.inject({ method: "POST", url: checkUrl, headers: { ...apiHeaders, cookie } });
+}
+
+async function getSettings(family: Family, cookie: string): Promise<InjectResponse> {
+  return family.app.inject({ method: "GET", url: settingsUrl, headers: { ...apiHeaders, cookie } });
+}
+
+async function changeSettings(
+  family: Family,
+  cookie: string,
+  includeBetas: boolean,
+): Promise<InjectResponse> {
+  return family.app.inject({
+    method: "PUT",
+    url: settingsUrl,
+    headers: { ...apiHeaders, cookie },
+    payload: { includeBetas },
+  });
 }
 
 describe("GET /api/v1/updates", () => {
@@ -152,7 +186,7 @@ describe("GET /api/v1/updates", () => {
     expect(response.statusCode, response.body).toBe(200);
     expect(response.json()).toEqual({
       installMethod: "container",
-      running: { version: "0.0.0-test", architecture: expect.stringMatching(/^(x64|arm64)$/) },
+      running: { version: "dev", architecture: expect.stringMatching(/^(x64|arm64)$/) },
       repository: REPOSITORY,
       check: {
         enabled: true,
@@ -266,6 +300,98 @@ describe("POST /api/v1/updates/check", () => {
     const parent = await family.makeSignedInMember({ role: "parent" });
 
     expectProblem(await checkNow(family, parent.cookie), 403, problemTypes.forbidden);
+    expect(github.requests).toBe(0);
+  });
+});
+
+describe("GET /api/v1/updates/settings", () => {
+  it("answers betas off by default", async () => {
+    const { family } = await scriptFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    const response = await getSettings(family, admin.cookie);
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json()).toEqual({ includeBetas: false });
+  });
+
+  it("refuses a member who isn't an admin", async () => {
+    const { family } = await scriptFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+
+    expectProblem(await getSettings(family, parent.cookie), 403, problemTypes.forbidden);
+  });
+});
+
+describe("PUT /api/v1/updates/settings", () => {
+  it("keeps the setting and checks again, offering the newest beta", async () => {
+    const { family, github } = await scriptFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    const response = await changeSettings(family, admin.cookie, true);
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json()).toEqual({ includeBetas: true });
+    expect(github.requests).toBe(1);
+    expect((await getSettings(family, admin.cookie)).json()).toEqual({ includeBetas: true });
+    expect((await getOverview(family, admin.cookie)).json()).toMatchObject({
+      check: { lastCheckedAt: family.clock.now().toISOString() },
+      latest: { version: "1.4.0-beta.1" },
+      newer: true,
+      sameTrack: false,
+    });
+  });
+
+  it("stops offering a beta at once when turned off", async () => {
+    const { family, github } = await scriptFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    await changeSettings(family, admin.cookie, true);
+    github.failing = true;
+    family.clock.advance({ minutes: 2 });
+
+    const response = await changeSettings(family, admin.cookie, false);
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json()).toEqual({ includeBetas: false });
+    expect((await getOverview(family, admin.cookie)).json()).toMatchObject({
+      latest: null,
+      newer: false,
+    });
+  });
+
+  it("keeps the setting without a check once Check now's limit is used", async () => {
+    const { family, github } = await scriptFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    expect((await checkNow(family, admin.cookie)).statusCode).toBe(200);
+
+    const response = await changeSettings(family, admin.cookie, true);
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json()).toEqual({ includeBetas: true });
+    expect(github.requests).toBe(1);
+    // The change counts against Check now's limit too.
+    family.clock.advance({ minutes: 1 });
+    expect((await changeSettings(family, admin.cookie, true)).statusCode).toBe(200);
+    expect(github.requests).toBe(2);
+    expectProblem(await checkNow(family, admin.cookie), 429, problemTypes.rateLimited);
+  });
+
+  it("keeps the setting without a check while the check is off", async () => {
+    const { family, github } = await scriptFamily({ UPDATE_CHECK: "false" });
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    const response = await changeSettings(family, admin.cookie, true);
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json()).toEqual({ includeBetas: true });
+    expect(github.requests).toBe(0);
+  });
+
+  it("refuses a member who isn't an admin", async () => {
+    const { family, github } = await scriptFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+
+    expectProblem(await changeSettings(family, parent.cookie, true), 403, problemTypes.forbidden);
     expect(github.requests).toBe(0);
   });
 });

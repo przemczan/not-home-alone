@@ -26,7 +26,10 @@ const CHECK_NOW_KEY = "instance";
 
 export interface UpdatesOverviewDependencies {
   readonly updates: UpdateService;
-  readonly releaseCheck: Pick<ReleaseCheck, "enabled" | "check" | "overview">;
+  readonly releaseCheck: Pick<
+    ReleaseCheck,
+    "enabled" | "check" | "overview" | "includeBetas" | "setIncludeBetas"
+  >;
   readonly installMethod: InstallMethod;
   readonly clock: Clock;
 }
@@ -34,7 +37,8 @@ export interface UpdatesOverviewDependencies {
 /**
  * The handlers of Settings › Updates' overview (docs/installation/decisions/0014-updates-screen.md):
  * the release running, the latest release the check kept, the check's state and the last run, and
- * Check now, which answers the overview after the check, even a failed one, as the check keeps it.
+ * Check now, which answers the overview after the check, even a failed one, as the check keeps it;
+ * and the settings, whose change checks again when Check now's limit allows.
  */
 export function createUpdatesOverviewHandlers(
   dependencies: UpdatesOverviewDependencies,
@@ -69,6 +73,19 @@ export function createUpdatesOverviewHandlers(
       checkNowLimiter.record(CHECK_NOW_KEY);
       await releaseCheck.check();
       return { status: 200, body: await overview() };
+    }),
+    ...handle(updatesRoutes.getUpdateSettings, () => ({
+      status: 200,
+      body: { includeBetas: releaseCheck.includeBetas() },
+    })),
+    ...handle(updatesRoutes.changeUpdateSettings, async ({ body }) => {
+      releaseCheck.setIncludeBetas(body.includeBetas);
+      // Past Check now's limit the change still holds; the timer's next check follows it.
+      if (releaseCheck.enabled && checkNowLimiter.retryAfterMs(CHECK_NOW_KEY) === 0) {
+        checkNowLimiter.record(CHECK_NOW_KEY);
+        await releaseCheck.check();
+      }
+      return { status: 200, body: { includeBetas: releaseCheck.includeBetas() } };
     }),
   };
 }

@@ -8,6 +8,7 @@ import { ensureInstanceFamily } from "../family.ts";
 import {
   composeTrack,
   RELEASE_ANSWER_MAX_BYTES,
+  RELEASE_LIST_MAX_BYTES,
   ReleaseCheck,
   versionOfTag,
 } from "./release-check.ts";
@@ -16,6 +17,7 @@ import type { Fetch } from "./release-download.ts";
 const REPOSITORY = "example/nothomealone";
 const API_ORIGIN = "https://api.example.test";
 const LATEST_URL = `${API_ORIGIN}/repos/${REPOSITORY}/releases/latest`;
+const LIST_URL = `${API_ORIGIN}/repos/${REPOSITORY}/releases?per_page=10`;
 
 const databases: Database[] = [];
 
@@ -62,6 +64,21 @@ function releaseAnswer(fields: Record<string, unknown> = {}, status = 200): Resp
   return Response.json(gitHubRelease(fields), { status });
 }
 
+/** GitHub's answer for a release tagged `tag`, its page and notes following the tag. */
+function taggedRelease(tag: string, fields: Record<string, unknown> = {}): Record<string, unknown> {
+  return gitHubRelease({
+    tag_name: tag,
+    html_url: `https://github.com/${REPOSITORY}/releases/tag/${tag}`,
+    prerelease: tag.includes("-beta."),
+    ...fields,
+  });
+}
+
+/** GitHub's list of releases, newest published first. */
+function listAnswer(releases: readonly unknown[]): Response {
+  return Response.json(releases);
+}
+
 interface Setup {
   readonly database: Database;
   readonly check: ReleaseCheck;
@@ -88,6 +105,13 @@ function setup(
     timeoutMs: 100,
   });
   return { database, check, github, clock };
+}
+
+/** {@link setup} with betas counting. */
+function betasSetup(): Setup {
+  const fixture = setup();
+  fixture.check.setIncludeBetas(true);
+  return fixture;
 }
 
 const release130 = {
@@ -180,6 +204,21 @@ describe("the release check", () => {
   it.each([
     ["a draft", { draft: true }],
     ["a prerelease", { prerelease: true }],
+    [
+      "a beta's tag",
+      {
+        tag_name: "v1.4.0-beta.1",
+        html_url: `https://github.com/${REPOSITORY}/releases/tag/v1.4.0-beta.1`,
+      },
+    ],
+    [
+      "a beta's tag marked a pre-release",
+      {
+        tag_name: "v1.4.0-beta.1",
+        prerelease: true,
+        html_url: `https://github.com/${REPOSITORY}/releases/tag/v1.4.0-beta.1`,
+      },
+    ],
     ["a tag that isn't a version", { tag_name: "v1.3" }],
     ["a tag with leading zeros", { tag_name: "v1.03.0" }],
     ["a tag with a suffix", { tag_name: "v1.3.0-rc.1" }],
@@ -409,6 +448,221 @@ describe("the release check", () => {
   });
 });
 
+describe("the release check counting betas", () => {
+  it("is off by default, and keeps the setting", () => {
+    const { check } = setup();
+    expect(check.includeBetas()).toBe(false);
+
+    check.setIncludeBetas(true);
+    expect(check.includeBetas()).toBe(true);
+    check.setIncludeBetas(false);
+    expect(check.includeBetas()).toBe(false);
+  });
+
+  it("asks the list of the newest releases", async () => {
+    const { check, github } = betasSetup();
+    github.answer = () => Promise.resolve(listAnswer([taggedRelease("v1.3.0")]));
+
+    await check.check();
+
+    expect(github.requests.map((request) => request.url)).toEqual([LIST_URL]);
+    expect(github.requests[0]?.init?.headers).toEqual({
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "NotHomeAlone",
+    });
+    expect(check.latest()).toEqual(latest130);
+  });
+
+  it("picks the newest beta over an older release", async () => {
+    const { check, github } = betasSetup();
+    github.answer = () =>
+      Promise.resolve(
+        listAnswer([
+          taggedRelease("v1.4.0-beta.2"),
+          taggedRelease("v1.4.0-beta.1"),
+          taggedRelease("web-1.3.0_mobile-1.2.0"),
+        ]),
+      );
+
+    await check.check();
+
+    expect(check.latest()).toMatchObject({
+      version: "1.4.0-beta.2",
+      tag: "v1.4.0-beta.2",
+      url: `https://github.com/${REPOSITORY}/releases/tag/v1.4.0-beta.2`,
+    });
+  });
+
+  it("picks a release over its betas, whatever order they were published in", async () => {
+    const { check, github } = betasSetup();
+    github.answer = () =>
+      Promise.resolve(
+        listAnswer([taggedRelease("v1.4.0-beta.2"), taggedRelease("web-1.4.0_mobile-1.3.0")]),
+      );
+
+    await check.check();
+
+    expect(check.latest()).toMatchObject({ version: "1.4.0", tag: "web-1.4.0_mobile-1.3.0" });
+  });
+
+  it("keeps the newest published of two releases of one version", async () => {
+    const { check, github } = betasSetup();
+    github.answer = () =>
+      Promise.resolve(
+        listAnswer([taggedRelease("web-1.3.0_mobile-1.2.1"), taggedRelease("v1.3.0")]),
+      );
+
+    await check.check();
+
+    expect(check.latest()?.tag).toBe("web-1.3.0_mobile-1.2.1");
+  });
+
+  it("passes over drafts and tags that aren't a release's", async () => {
+    const { check, github } = betasSetup();
+    github.answer = () =>
+      Promise.resolve(
+        listAnswer([
+          taggedRelease("v1.5.0", { draft: true }),
+          taggedRelease("mobile-1.4.0"),
+          taggedRelease("v1.4.0-beta.01"),
+          taggedRelease("v1.3.0"),
+        ]),
+      );
+
+    await check.check();
+
+    expect(check.latest()).toEqual(latest130);
+  });
+
+  it("keeps no release when the list is empty", async () => {
+    const { check, github } = betasSetup();
+    await check.check();
+    github.answer = () => Promise.resolve(listAnswer([]));
+
+    await check.check();
+
+    expect(check.latest()).toBeNull();
+    expect(check.overview({ version: "1.2.0" }).check.failure).toBeNull();
+  });
+
+  it.each([
+    ["an answer that isn't a list", () => releaseAnswer()],
+    [
+      "a release's entry on another repository's page",
+      () =>
+        listAnswer([
+          taggedRelease("v1.4.0-beta.1", {
+            html_url: "https://github.com/someone/else/releases/tag/v1.4.0-beta.1",
+          }),
+        ]),
+    ],
+    [
+      "a release's entry with no publication time",
+      () => listAnswer([taggedRelease("v1.3.0"), taggedRelease("v1.2.0", { published_at: null })]),
+    ],
+    ["an entry that isn't a release", () => listAnswer([taggedRelease("v1.3.0"), 42])],
+  ])("refuses %s as a bad answer", async (_name, answer) => {
+    const { check, github } = betasSetup();
+    github.answer = () => Promise.resolve(answer());
+
+    await check.check();
+
+    expect(check.latest()).toBeNull();
+    expect(check.overview({ version: "1.2.0" }).check.failure).toBe("bad-answer");
+  });
+
+  it("reads a list of 10 releases with notes as long as GitHub takes, past 1 MiB", async () => {
+    const { check, github } = betasSetup();
+    const notes = "x".repeat(125_000);
+    github.answer = () =>
+      Promise.resolve(
+        listAnswer(
+          Array.from({ length: 10 }, (_, index) =>
+            taggedRelease(`v1.3.${String(9 - index)}`, { body: notes }),
+          ),
+        ),
+      );
+
+    await check.check();
+
+    expect(check.latest()?.version).toBe("1.3.9");
+  });
+
+  it("refuses a list over 4 MiB", async () => {
+    const { check, github } = betasSetup();
+    github.answer = () =>
+      Promise.resolve(
+        new Response(`[${" ".repeat(RELEASE_LIST_MAX_BYTES)}${JSON.stringify(gitHubRelease())}]`),
+      );
+
+    await check.check();
+
+    expect(check.overview({ version: "1.2.0" }).check.failure).toBe("bad-answer");
+  });
+
+  it("stops offering a beta it kept once betas no longer count", async () => {
+    const { check, github } = betasSetup();
+    github.answer = () => Promise.resolve(listAnswer([taggedRelease("v1.4.0-beta.1")]));
+    await check.check();
+    expect(check.overview({ version: "1.3.0" })).toMatchObject({
+      latest: { version: "1.4.0-beta.1" },
+      newer: true,
+    });
+
+    check.setIncludeBetas(false);
+
+    expect(check.latest()).toBeNull();
+    expect(check.overview({ version: "1.3.0" })).toMatchObject({ latest: null, newer: false });
+    check.setIncludeBetas(true);
+    expect(check.latest()?.version).toBe("1.4.0-beta.1");
+  });
+
+  it("keeps offering a release it kept once betas no longer count", async () => {
+    const { check, github } = betasSetup();
+    github.answer = () => Promise.resolve(listAnswer([taggedRelease("v1.3.0")]));
+    await check.check();
+
+    check.setIncludeBetas(false);
+
+    expect(check.latest()).toEqual(latest130);
+  });
+
+  it("asks again once a check running with the other setting ends", async () => {
+    const { check, github } = setup();
+    const answered = Promise.withResolvers<Response>();
+    github.answer = () => answered.promise;
+    const first = check.check();
+    check.setIncludeBetas(true);
+
+    const second = check.check();
+    github.answer = () => Promise.resolve(listAnswer([taggedRelease("v1.4.0-beta.1")]));
+    answered.resolve(releaseAnswer());
+    await Promise.all([first, second]);
+
+    expect(github.requests.map((request) => request.url)).toEqual([LATEST_URL, LIST_URL]);
+    expect(check.latest()?.version).toBe("1.4.0-beta.1");
+  });
+
+  it.each([
+    ["1.4.0-beta.1", "1.4.0-beta.2", true, false],
+    ["1.4.0-beta.1", "1.4.0", true, false],
+    ["1.4.0-beta.2", "1.4.0-beta.1", false, false],
+    ["1.4.0-beta.1", "1.3.9", false, false],
+    ["1.3.0", "1.4.0-beta.1", true, false],
+  ])("compares %s running with %s", async (running, latest, newer, sameTrack) => {
+    const { check, github } = betasSetup();
+    github.answer = () => Promise.resolve(listAnswer([taggedRelease(`v${latest}`)]));
+    await check.check();
+
+    expect(check.overview({ version: running })).toMatchObject({
+      latest: { version: latest },
+      newer,
+      sameTrack,
+    });
+  });
+});
+
 describe("the overview", () => {
   it.each([
     ["1.2.0", "1.3.0", true, true],
@@ -417,7 +671,7 @@ describe("the overview", () => {
     ["0.9.0", "1.3.0", true, false],
     ["0.4.2", "0.4.3", true, true],
     ["0.4.2", "0.5.0", true, false],
-    ["0.0.0-test", "1.3.0", false, false],
+    ["dev", "1.3.0", false, false],
   ])("compares %s running with %s", async (running, latest, newer, sameTrack) => {
     const { check, github } = setup();
     github.answer = () => Promise.resolve(releaseAnswer({ tag_name: `v${latest}` }));
@@ -450,6 +704,14 @@ describe("versionOfTag", () => {
     ["mobile-0.4.0", undefined],
     ["web-1.2.3", undefined],
     ["v1.2.3_mobile-0.4.0", undefined],
+    ["v1.4.0-beta.1", "1.4.0-beta.1"],
+    ["v1.4.0-rc.1", "1.4.0-rc.1"],
+    ["1.4.0-beta.1", undefined],
+    ["v1.4.0-beta.01", undefined],
+    ["v1.4.0-", undefined],
+    ["v1.4.0-beta..1", undefined],
+    ["v1.03.0", undefined],
+    ["web-1.4.0-beta.1_mobile-0.4.0", undefined],
   ])("reads %s as %s", (tag, version) => {
     expect(versionOfTag(tag)).toBe(version);
   });
@@ -461,11 +723,14 @@ describe("composeTrack", () => {
     ["0.12.0", "0.12"],
     ["1.0.0", "1"],
     ["12.3.4", "12"],
+    ["1.4.0-beta.1", "1.4.0-beta.1"],
+    ["0.5.0-beta.2", "0.5.0-beta.2"],
   ])("puts %s on %s", (version, track) => {
     expect(composeTrack(version)).toBe(track);
   });
 
   it("refuses a version that isn't X.Y.Z", () => {
     expect(() => composeTrack("1.2")).toThrow(RangeError);
+    expect(() => composeTrack("1.2.0-beta.01")).toThrow(RangeError);
   });
 });

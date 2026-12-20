@@ -1,0 +1,1 @@
+ALTER TABLE `release_checks` ADD `include_betas` integer DEFAULT false NOT NULL;

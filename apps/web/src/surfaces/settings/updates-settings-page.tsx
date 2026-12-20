@@ -17,15 +17,18 @@ import {
   Disclosure,
   ProgressBar,
   Section,
+  Switch,
   type CopyFieldMessages,
 } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { ApiProblem } from "../../api/client.ts";
 import {
   UpdateRunLost,
+  useChangeUpdateSettings,
   useCheckForUpdates,
   useInstallUpdate,
   useUpdateRun,
+  useUpdateSettings,
   useUpdates,
 } from "../../api/updates.ts";
 import { AdminGate } from "../../shell/admin-gate.tsx";
@@ -96,6 +99,7 @@ function Updates({ overview }: { readonly overview: UpdatesOverview }) {
           <div className="flex min-w-0 flex-col gap-4">
             <Release overview={overview} run={run} />
             <CheckNowStatus overview={overview} check={check} />
+            {overview.check.enabled ? <IncludeBetas /> : null}
           </div>
         </Card>
       </Section>
@@ -144,7 +148,10 @@ function Release({
     <>
       <DescriptionList
         items={[
-          { label: t("settings.updates.release.running"), value: overview.running.version },
+          {
+            label: t("settings.updates.release.running"),
+            value: <VersionWithBeta version={overview.running.version} />,
+          },
           {
             label: t("settings.updates.release.latest"),
             value:
@@ -152,7 +159,7 @@ function Release({
                 t("settings.updates.release.noneFound")
               ) : (
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span>{latest.version}</span>
+                  <VersionWithBeta version={latest.version} />
                   <a
                     href={latest.url}
                     target="_blank"
@@ -203,6 +210,18 @@ function Release({
         </Disclosure>
       )}
     </>
+  );
+}
+
+/** A version, marked Beta when it is a pre-release (`1.4.0-beta.1`). */
+function VersionWithBeta({ version }: { readonly version: string }) {
+  const { t } = useTranslation();
+  if (!version.includes("-")) return <span>{version}</span>;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <span>{version}</span>
+      <Badge tone="neutral">{t("settings.updates.betas.badge")}</Badge>
+    </span>
   );
 }
 
@@ -310,6 +329,28 @@ function CheckNowStatus({
     );
   }
   return check.error === null ? null : <CheckError error={check.error} />;
+}
+
+/** Whether betas count as releases; the server checks again once it is saved. */
+function IncludeBetas() {
+  const { t } = useTranslation();
+  const settings = useUpdateSettings();
+  const change = useChangeUpdateSettings();
+  const error = change.error ?? settings.error;
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <Switch
+        label={t("settings.updates.betas.label")}
+        description={t("settings.updates.betas.hint")}
+        checked={settings.data?.includeBetas ?? false}
+        disabled={!settings.isSuccess || change.isPending}
+        onChange={(includeBetas) => {
+          change.mutate({ includeBetas });
+        }}
+      />
+      {error === null ? null : <Alert tone="danger">{t(commonErrorKey(error))}</Alert>}
+    </div>
+  );
 }
 
 function CheckError({ error }: { readonly error: Error }) {

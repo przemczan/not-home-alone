@@ -105,6 +105,7 @@ export type FamilyOptions = Pick<
   | "googleIdTokenVerifier"
   | "googleServerClientId"
   | "mailSender"
+  | "release"
 >;
 
 /**

@@ -59,11 +59,16 @@ export const updateRunReasons = [
 ] as const;
 export type UpdateRunReason = (typeof updateRunReasons)[number];
 
-/** A release's version as it is tagged: X.Y.Z with no leading zeros. */
+/**
+ * A release's version as it is tagged: X.Y.Z with no leading zeros, and for a beta a SemVer
+ * pre-release part, as the update helper's `isVersion` takes it.
+ */
 export const releaseVersionSchema = z
   .string()
-  .regex(/^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/)
-  .describe("A release's version, `X.Y.Z`, such as `1.4.0`.");
+  .regex(
+    /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(?:-(?:0|[1-9]\d{0,8}|\d*[A-Za-z-][0-9A-Za-z-]{0,19})(?:\.(?:0|[1-9]\d{0,8}|\d*[A-Za-z-][0-9A-Za-z-]{0,19})){0,3})?$/,
+  )
+  .describe("A release's version, `X.Y.Z`, such as `1.4.0`, or a beta's, such as `1.4.0-beta.1`.");
 
 export const updateRunSchema = z
   .strictObject({
@@ -199,6 +204,18 @@ export const updatesOverviewSchema = z
 
 export type UpdatesOverview = z.infer<typeof updatesOverviewSchema>;
 
+export const updateSettingsSchema = z
+  .strictObject({
+    includeBetas: z
+      .boolean()
+      .describe(
+        "Whether the release check counts beta versions (GitHub pre-releases) when it looks for the latest release, which Settings then offers to install. Off by default.",
+      ),
+  })
+  .describe("How the server looks for updates.");
+
+export type UpdateSettings = z.infer<typeof updateSettingsSchema>;
+
 /** Settings › Updates (docs/installation/decisions/0014-updates-screen.md). */
 export const updatesRoutes = {
   getUpdates: defineRoute({
@@ -218,6 +235,25 @@ export const updatesRoutes = {
       "Asks GitHub for the latest release now and answers the overview; a failed check still answers 200, with the failure. Once a minute and 10 times an hour per instance: `rate-limited` with `Retry-After` beyond that. `release-check-off` under `UPDATE_CHECK=false`. Admins only.",
     access: "admin",
     responses: { 200: updatesOverviewSchema },
+  }),
+  getUpdateSettings: defineRoute({
+    method: "get",
+    path: "/api/v1/updates/settings",
+    operationId: "getUpdateSettings",
+    description:
+      "Answers how the server looks for updates: whether beta versions count. Admins only.",
+    access: "admin",
+    responses: { 200: updateSettingsSchema },
+  }),
+  changeUpdateSettings: defineRoute({
+    method: "put",
+    path: "/api/v1/updates/settings",
+    operationId: "changeUpdateSettings",
+    description:
+      "Changes whether beta versions count as the latest release, then checks for releases again when Check now's limit allows, and answers the settings. Turned off, a beta the last check found is no longer offered. Admins only.",
+    access: "admin",
+    request: { body: updateSettingsSchema },
+    responses: { 200: updateSettingsSchema },
   }),
   getUpdateRun: defineRoute({
     method: "get",

@@ -349,6 +349,11 @@
       "unsupported": "Tej instalacji nie da się zaktualizować z Ustawień. Zaktualizuj ją na serwerze.",
       "checksOff": "Gdy sprawdzanie wersji jest wyłączone, aktualizacji nie da się zainstalować z Ustawień.",
       "reload": "Odśwież",
+      "betas": {
+        "label": "Uwzględniaj wersje beta",
+        "hint": "Wersje beta to wersje testowe wydawane przed wersją ostateczną. Mogą zawierać błędy.",
+        "badge": "Beta"
+      },
       "release": {
         "title": "Wersja",
         "running": "Działająca wersja",

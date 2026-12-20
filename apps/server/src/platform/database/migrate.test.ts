@@ -104,6 +104,7 @@ describe("migrate", () => {
         "0054_notification_email",
         "0055_release_check_tag",
         "0056_sso_facebook_microsoft",
+        "0057_release_check_include_betas",
       ],
       snapshot: undefined,
     });
@@ -227,6 +228,7 @@ describe("migrate", () => {
       "0054_notification_email",
       "0055_release_check_tag",
       "0056_sso_facebook_microsoft",
+      "0057_release_check_include_betas",
     ]);
     database.sqlite.close();
   });
@@ -1764,6 +1766,36 @@ describe("migrate", () => {
             VALUES ('again', 'family', 'oidc', 'Again', 'https://accounts.google.com', 'x', x'00', 1, 0, 0);
         `),
       ).toThrow(/UNIQUE constraint failed/);
+      database.sqlite.close();
+    });
+
+    it("keeps a release check answered before betas could count, with betas off", async () => {
+      const before = "0057_release_check_include_betas";
+      const previousRelease = join(root, "before-release-check-include-betas");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO release_checks (family_id, latest_version, latest_tag, checked_at)
+          VALUES ('family', '1.3.0', 'v1.3.0', 1);
+      `);
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(
+        database.sqlite.prepare("SELECT latest_version, include_betas FROM release_checks").all(),
+      ).toEqual([{ latest_version: "1.3.0", include_betas: 0 }]);
       database.sqlite.close();
     });
 

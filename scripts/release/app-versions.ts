@@ -8,18 +8,26 @@
  * release commit that is a child of main's HEAD and is never pushed to main
  * (tools/mobile-release/src/bump.ts). The commits since a tag are those since where it meets main.
  *
+ * With `--beta`, it works out a beta of the web app from the branch checked out instead
+ * (docs/installation/decisions/0026-beta-releases.md): the version the web app's next release would
+ * have, with `-beta.<N>` after it, N one above the last beta of that version. A beta is tagged
+ * `v<version>-beta.<N>`, which {@link lastRelease} never counts, so it moves no release's version. It
+ * carries the Android app's last release unchanged.
+ *
  * Writes to the step's outputs:
- * - `commit`: the main commit it read;
+ * - `commit`: the commit it read, main's or the beta branch's;
  * - `release`: `true` when at least one app is bumped, else `false`;
+ * - `beta`: `true` for a beta;
  * - `web_version`, `web_bumped`, `web_from`: the web app's version, whether it is bumped, and, when it
  *   isn't, the release tag whose web files the release carries; likewise `mobile_*`;
- * - `tag`: the release's tag, `web-<version>_mobile-<version>`.
+ * - `tag`: the release's tag, `web-<version>_mobile-<version>`, or a beta's `v<version>-beta.<N>`.
  *
- *   node scripts/release/app-versions.ts
+ *   node scripts/release/app-versions.ts [--beta]
  */
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 import { analyzeCommits } from "@semantic-release/commit-analyzer";
 import { APP_PATHS } from "../../tools/mobile-release/src/changelog.ts";
 import { GRADLE_FILE, readAppVersion } from "../../tools/mobile-release/src/gradle-version.ts";
@@ -173,6 +181,8 @@ export interface ReleasePlan {
   readonly mobile: AppPlan;
   /** Null when neither app is bumped: there is nothing to release. */
   readonly tag: string | null;
+  /** A beta's version, the web app's with `-beta.<N>` after it; null for a release. */
+  readonly beta: string | null;
 }
 
 function git(root: string, args: readonly string[]): string {
@@ -251,19 +261,67 @@ export async function planRelease(root: string): Promise<ReleasePlan> {
     web,
     mobile,
     tag: web.bumped || mobile.bumped ? releaseTagOf(web.version, mobile.version) : null,
+    beta: null,
+  };
+}
+
+/** A beta's tag, `v<X.Y.Z>-beta.<N>`. */
+const BETA_TAG = /^v(\d+\.\d+\.\d+)-beta\.([1-9]\d*)$/;
+
+/** One above the highest N of the betas of `version` the tags name; 1 for its first beta. */
+export function nextBetaNumber(version: Version, tags: readonly string[]): number {
+  const wanted = formatVersion(version);
+  let highest = 0;
+  for (const tag of tags) {
+    const match = BETA_TAG.exec(tag);
+    if (match?.[1] === wanted) highest = Math.max(highest, Number(match[2]));
+  }
+  return highest + 1;
+}
+
+/**
+ * A beta of the web app from the branch checked out in `root`, with every tag: the version its
+ * commits since the web app's last release call for, a patch when none does, as a beta.
+ */
+export async function planBeta(root: string): Promise<ReleasePlan> {
+  const tags = readTags(root);
+  const lastWeb = lastRelease("web", tags);
+  const type = (await releaseTypeOf(root, appCommits(root, "web", tags))) ?? "patch";
+  const version =
+    lastWeb === null ? STREAMS.web.firstVersion(root, type) : raiseVersion(lastWeb.version, type);
+  const lastMobile = lastRelease("mobile", tags);
+  if (lastMobile === null) {
+    throw new AppVersionsError(
+      "A beta carries the Android app's last release, and the app has never been released",
+    );
+  }
+  const beta = `${formatVersion(version)}-beta.${String(nextBetaNumber(version, tags))}`;
+  return {
+    commit: git(root, ["rev-parse", "HEAD"]).trim(),
+    web: { version, bumped: true, from: null },
+    mobile: {
+      version: lastMobile.version,
+      bumped: false,
+      from: releaseHolding("mobile", lastMobile.version, tags),
+    },
+    tag: `${STREAMS.web.tagPrefix}${beta}`,
+    beta,
   };
 }
 
 /** The plan as the workflow's step outputs. */
 export function outputLines(plan: ReleasePlan): string[] {
+  const versionOf = (app: App): string =>
+    app === "web" && plan.beta !== null ? plan.beta : formatVersion(plan[app].version);
   const appLines = (app: App): string[] => [
-    `${app}_version=${formatVersion(plan[app].version)}`,
+    `${app}_version=${versionOf(app)}`,
     `${app}_bumped=${String(plan[app].bumped)}`,
     `${app}_from=${plan[app].from ?? ""}`,
   ];
   return [
     `commit=${plan.commit}`,
     `release=${String(plan.tag !== null)}`,
+    `beta=${String(plan.beta !== null)}`,
     ...appLines("web"),
     ...appLines("mobile"),
     `tag=${plan.tag ?? ""}`,
@@ -271,7 +329,9 @@ export function outputLines(plan: ReleasePlan): string[] {
 }
 
 async function main(): Promise<void> {
-  const lines = outputLines(await planRelease(process.cwd())).join("\n");
+  const { values } = parseArgs({ options: { beta: { type: "boolean", default: false } } });
+  const plan = values.beta ? await planBeta(process.cwd()) : await planRelease(process.cwd());
+  const lines = outputLines(plan).join("\n");
   process.stdout.write(`${lines}\n`);
   const output = process.env["GITHUB_OUTPUT"];
   if (output !== undefined && output !== "") appendFileSync(output, `${lines}\n`);

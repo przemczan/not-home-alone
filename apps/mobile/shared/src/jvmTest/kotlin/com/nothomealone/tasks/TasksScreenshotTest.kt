@@ -222,7 +222,13 @@ class TasksScreenshotTest {
                     )
                 CommentsViewModel(source, FakeMembersRepository(commenters), MutableStateFlow(signedIn))
             }
-        CommentsScreen(title = TasksStates.bins.title, viewModel = viewModel, onBack = {})
+        CommentsScreen(
+            title = TasksStates.bins.title,
+            viewModel = viewModel,
+            onBack = {},
+            timeZone = TasksStates.zone,
+            clock = TasksStates.clock,
+        )
     }
 
     private val signedIn =
