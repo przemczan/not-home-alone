@@ -1,0 +1,2 @@
+Nowości:
+• Beta releases from any branch, and an Include beta versions setting
