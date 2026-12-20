@@ -262,6 +262,7 @@ describe("POST /api/v1/location/positions", () => {
     expect(positionChangedAudiences(family, parent)).toEqual([]);
     expect(await memberOnMap(family, otherParent, parent)).toEqual({
       memberId: parent.member.id,
+      isYou: false,
       state: "paused",
       pausedUntil: anHourOn,
     });
@@ -332,6 +333,7 @@ describe("GET /api/v1/location/members", () => {
     const { parent, child, childApp } = family;
     expect(await memberOnMap(family, parent, child)).toEqual({
       memberId: child.member.id,
+      isYou: false,
       state: "sharing",
     });
     const position = fix(family, 0);
@@ -343,6 +345,7 @@ describe("GET /api/v1/location/members", () => {
     family.clock.advance({ minutes: 1 });
     expect(await memberOnMap(family, parent, child)).toEqual({
       memberId: child.member.id,
+      isYou: false,
       state: "location-off",
       latest: expect.objectContaining({ recordedAt: position.recordedAt }),
     });
@@ -439,6 +442,7 @@ describe("DELETE /api/v1/location/members/:memberId/history", () => {
 
     expect(await memberOnMap(family, parent, child)).toEqual({
       memberId: child.member.id,
+      isYou: false,
       state: "sharing",
     });
     expect(await historyOf(family, child, child)).toEqual([]);

@@ -55,6 +55,7 @@ const member = (id: string, displayName: string, colour: Member["colour"]): Memb
   isAdmin: false,
   state: "active",
   colour,
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 });

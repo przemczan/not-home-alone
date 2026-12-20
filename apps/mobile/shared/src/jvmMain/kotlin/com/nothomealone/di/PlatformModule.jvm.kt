@@ -3,6 +3,9 @@ package com.nothomealone.di
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room3.Room
 import coil3.PlatformContext
+import com.nothomealone.appupdate.AppInstaller
+import com.nothomealone.appupdate.AppUpdateCache
+import com.nothomealone.appupdate.InstallOutcome
 import com.nothomealone.auth.PhoneAccountSignIn
 import com.nothomealone.auth.passkeys.PasskeyPrompt
 import com.nothomealone.chat.files.FileTransfers
@@ -48,6 +51,7 @@ import com.nothomealone.platform.TextSharer
 import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
+import kotlinx.io.files.Path
 import okio.Path.Companion.toOkioPath
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -97,7 +101,18 @@ actual val platformModule: Module =
         single<PhoneSetup> { JvmPhoneSetup }
         single { LocationJournal.None }
         single { FamilyMapRenderers(mapLibre = PlainFamilyMap) }
+        single<AppInstaller> { NoAppInstaller }
+        single { AppUpdateCache(Path(Files.createTempDirectory("nothomealone").resolve("app-updates").toString())) }
     }
+
+/** The desktop JVM installs nothing: it never may, so App updates only explains the setting. */
+private object NoAppInstaller : AppInstaller {
+    override fun mayInstall() = false
+
+    override fun openInstallSetting() = Unit
+
+    override suspend fun install(apk: Path): InstallOutcome = InstallOutcome.Failed(null)
+}
 
 private object NoBrowser : BrowserLauncher {
     override fun openInTab(url: String) = false

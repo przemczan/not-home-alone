@@ -15,6 +15,7 @@ kept on the family's own server.
 ## Design
 
 - [design/location.html](design/location.html): the Location screens for the web app and the Android app, in light and dark: the family map and location card, every member state, sharing for a member, a Parent and a Child, places and alerts, check-ins, the Android permission steps and notifications, and what the design assumed where the spec is silent. One self-contained file that opens offline.
+- [design/location-fixes.html](design/location-fixes.html): what changed after first use. The Android map's sheet has three stops and Check in moves into its head; you show on the map as a dot with your own card; Location always opens on Map from More; the map switches when an admin changes its source; and the web map says when it couldn't load. It replaces assumptions 2 and 14 of location.html.
 
 ## Decisions
 

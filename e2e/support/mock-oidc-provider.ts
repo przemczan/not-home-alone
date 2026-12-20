@@ -51,7 +51,7 @@ interface IssuedCode {
 }
 
 /** A request the provider refuses, answered as OAuth's error JSON. */
-class BadRequest extends Error {
+export class BadRequest extends Error {
   readonly status: number;
   readonly error: string;
 
@@ -315,20 +315,20 @@ function base64urlJson(value: unknown): string {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
 
-function signedJwt(key: KeyObject, keyId: string, claims: Record<string, unknown>): string {
+export function signedJwt(key: KeyObject, keyId: string, claims: Record<string, unknown>): string {
   const header = { alg: "RS256", typ: "JWT", kid: keyId };
   const input = `${base64urlJson(header)}.${base64urlJson(claims)}`;
   const signature = sign("sha256", Buffer.from(input), key).toString("base64url");
   return `${input}.${signature}`;
 }
 
-function sameText(a: string, b: string): boolean {
+export function sameText(a: string, b: string): boolean {
   const left = Buffer.from(a);
   const right = Buffer.from(b);
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-async function readForm(request: IncomingMessage): Promise<URLSearchParams> {
+export async function readForm(request: IncomingMessage): Promise<URLSearchParams> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) {
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
@@ -336,7 +336,7 @@ async function readForm(request: IncomingMessage): Promise<URLSearchParams> {
   return new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
 }
 
-function sendJson(response: ServerResponse, status: number, body: unknown): void {
+export function sendJson(response: ServerResponse, status: number, body: unknown): void {
   response.writeHead(status, {
     "content-type": "application/json",
     "cache-control": "no-store",
@@ -344,7 +344,7 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
   response.end(JSON.stringify(body));
 }
 
-function sendHtml(response: ServerResponse, html: string): void {
+export function sendHtml(response: ServerResponse, html: string): void {
   response.writeHead(200, {
     "content-type": "text/html; charset=utf-8",
     "cache-control": "no-store",
@@ -352,7 +352,7 @@ function sendHtml(response: ServerResponse, html: string): void {
   response.end(html);
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

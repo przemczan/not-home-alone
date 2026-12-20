@@ -13,9 +13,10 @@ import com.nothomealone.ui.components.BottomSheetSurface
 import com.nothomealone.ui.theme.NhaRadius
 
 /**
- * The family map with a sheet over its lower [sheetFraction] (design 1.1 and 1.4 on a phone). The map stops just
- * under the sheet's rounded top, so what the camera frames, every marker and the path, stays in view above it;
- * [overMap] draws over the map, such as the history's day picker.
+ * The family map with a sheet of a fixed height over its lower [sheetFraction], as a member's history (design 1.4 on a
+ * phone) and the place form have it; the Map tab's sheet moves between stops instead (`PersistentBottomSheet`). The map
+ * stops just under the sheet's rounded top, so what the camera frames, every marker and the path, stays in view above
+ * it; [overMap] draws over the map, such as the history's day picker.
  */
 @Composable
 fun MapWithSheet(

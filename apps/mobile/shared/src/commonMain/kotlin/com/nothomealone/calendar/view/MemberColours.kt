@@ -10,7 +10,7 @@ import kotlinx.datetime.LocalDate
  * members it belongs to, and the member filter keeps the items of the members ticked.
  */
 
-/** The members' colour names (such as `teal`) by id, in family order: the order they were added. */
+/** The members' colours (such as `teal` or `#3a7bd5`) by id, in family order: the order they were added. */
 typealias MemberColours = Map<String, String>
 
 /** The colours of [members], in the order given, which is the family's. */

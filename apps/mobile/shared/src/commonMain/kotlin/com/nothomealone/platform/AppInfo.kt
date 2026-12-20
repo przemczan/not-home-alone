@@ -14,6 +14,8 @@ data class AppInfo(
     val appSignInRedirectUri: String,
     /** Where a direct APK install downloads its update (docs/mobile-app/decisions/0018). */
     val appDownloadPage: String,
+    /** The GitHub repository, as `owner/repo`, whose releases the in-app updater reads (docs/mobile-app/decisions/0026). */
+    val releaseRepository: String,
 ) {
     /** Lets the server's session list name the phone, as `NotHomeAlone/0.1.0 (Android 16; Google Pixel 9)`. */
     val userAgent: String get() = "NotHomeAlone/$versionName (${system.release}; ${system.device})"

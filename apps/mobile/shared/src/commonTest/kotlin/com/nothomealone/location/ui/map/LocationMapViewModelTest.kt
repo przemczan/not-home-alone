@@ -6,10 +6,14 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.FakeLocationRepository
 import com.nothomealone.location.LocationStates
 import com.nothomealone.location.data.MapWatching
+import com.nothomealone.location.data.SharingState
+import com.nothomealone.location.map.LatLng
+import com.nothomealone.location.phone.LocationFix
 import io.ktor.http.Headers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -40,10 +44,13 @@ class LocationMapViewModelTest {
         Dispatchers.resetMain()
     }
 
+    /** The phone's own position, as the map would read it; null while the app may not. */
+    private val phone = MutableStateFlow<LocationFix?>(null)
+
     /** Anna's Map tab on [repository], its watching sent in the test's own scope. */
     private fun TestScope.model(repository: FakeLocationRepository): LocationMapViewModel {
         val watching = MapWatching(repository, CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
-        val model = LocationMapViewModel(repository, watching)
+        val model = LocationMapViewModel(repository, watching, phone)
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
@@ -97,7 +104,7 @@ class LocationMapViewModelTest {
             runCurrent()
             advanceTimeBy(1.minutes + 1.seconds)
 
-            assertEquals(listOf("setWatching m2,m3,m4", "setWatching m2,m3,m4"), repository.calls)
+            assertEquals(listOf("reloadMap", "setWatching m2,m3,m4", "setWatching m2,m3,m4"), repository.calls)
             model.mapHidden()
         }
 
@@ -112,7 +119,7 @@ class LocationMapViewModelTest {
             repository.membersState.value = LoadState.Content(LocationStates.sharing.take(2), LocationStates.LOADED_AT)
             runCurrent()
 
-            assertEquals(listOf("setWatching m2,m3,m4", "setWatching m2,m3"), repository.calls)
+            assertEquals(listOf("reloadMap", "setWatching m2,m3,m4", "setWatching m2,m3"), repository.calls)
             model.mapHidden()
         }
 
@@ -127,7 +134,7 @@ class LocationMapViewModelTest {
             model.mapHidden()
             advanceTimeBy(2.minutes)
 
-            assertEquals(listOf("setWatching m2,m3,m4", "setWatching "), repository.calls)
+            assertEquals(listOf("reloadMap", "setWatching m2,m3,m4", "setWatching "), repository.calls)
         }
 
     @Test
@@ -140,18 +147,67 @@ class LocationMapViewModelTest {
             model.mapShown()
             runCurrent()
 
-            assertEquals(emptyList(), repository.calls)
+            assertEquals(listOf("reloadMap"), repository.calls)
             model.mapHidden()
         }
 
     @Test
-    fun tryAgainLoadsTheListAgain() =
+    fun pullToRefreshLoadsTheMapAgainWithTheList() =
         runTest {
             val repository = FakeLocationRepository()
 
             model(repository).refresh()
 
-            assertEquals(listOf("refreshMembersOnMap"), repository.calls)
+            assertEquals(listOf("reloadMap", "refreshMembersOnMap"), repository.calls)
+        }
+
+    @Test
+    fun youAreKeptApartFromTheOthersAndDrawnAtYourLastSharedPosition() =
+        runTest {
+            val state = model(FakeLocationRepository()).uiState.value
+
+            assertEquals("m1", state.you?.member?.id)
+            val dot = state.yourDot
+            assertEquals(LocationStates.you.latest?.position, dot?.position)
+            assertEquals(false, dot?.fromThisPhone)
+            assertEquals(true, dot?.seenByFamily)
+        }
+
+    @Test
+    fun theOpenMapDrawsYouAtThePhonesOwnPositionAndAsksForItOnlyWhileShown() =
+        runTest {
+            val repository = FakeLocationRepository()
+            repository.membersState.value =
+                LoadState.Content(
+                    LocationStates.sharing.map { if (it.isYou) it.copy(sharing = SharingState.Paused) else it },
+                    LocationStates.LOADED_AT,
+                )
+            val model = model(repository)
+            phone.value = LocationFix(latitude = 52.25, longitude = 21.03, accuracyM = 8.0, recordedAt = LocationStates.NOW)
+            assertEquals(0, phone.subscriptionCount.value)
+            assertEquals(
+                false,
+                model.uiState.value.yourDot
+                    ?.fromThisPhone,
+            )
+
+            model.mapShown()
+            runCurrent()
+            val dot = model.uiState.value.yourDot
+            assertEquals(LatLng(52.25, 21.03), dot?.position)
+            assertEquals(8.0, dot?.accuracyMeters)
+            assertEquals(true, dot?.fromThisPhone)
+            // Paused: only you see the dot, grey.
+            assertEquals(false, dot?.seenByFamily)
+
+            model.mapHidden()
+            runCurrent()
+            assertEquals(0, phone.subscriptionCount.value)
+            assertEquals(
+                LocationStates.you.latest?.position,
+                model.uiState.value.yourDot
+                    ?.position,
+            )
         }
 
     /** Tomek's newest position, [ago] before [LocationStates.NOW]: the one shown, or a newer one his phone sent. */

@@ -27,6 +27,7 @@ tasks.register("mobileCheck") {
         ":androidApp:lintKotlin",
         ":androidApp:checkFdroidClasspath",
         ":androidApp:checkNoMaterial",
+        ":androidApp:checkPlayManifest",
     )
 }
 

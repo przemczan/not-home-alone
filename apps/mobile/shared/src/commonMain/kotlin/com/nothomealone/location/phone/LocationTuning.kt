@@ -48,6 +48,15 @@ object LocationTuning {
             maxDelay = Duration.ZERO,
         )
 
+    /** Your own dot on the open map (design 1.5): High, every 5 seconds, at once. Read on the phone only, never sent. */
+    val ownDot =
+        ModeRequest(
+            accuracy = LocationAccuracy.High,
+            interval = 5.seconds,
+            minDistanceM = 0.0,
+            maxDelay = Duration.ZERO,
+        )
+
     fun requestFor(mode: LocationMode): ModeRequest =
         when (mode) {
             LocationMode.Still -> still

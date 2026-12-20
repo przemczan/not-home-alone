@@ -16,7 +16,8 @@ export interface StartDirectMessage {
 }
 
 /**
- * Opening the direct message with a member in one step, from People or a room's Members. One
+ * Opening the direct message with a member in one step, from People, a room's Members or the
+ * avatar beside their message. One
  * made here replaces the page it was opened from in the history, as the click only meant "go to
  * them".
  */

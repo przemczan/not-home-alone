@@ -6,6 +6,7 @@ import type {
   SsoIdentity,
   SsoProtocol,
 } from "../../ports/sso-protocol.ts";
+import { AppleAdapter } from "./apple-adapter.ts";
 import { FacebookAdapter } from "./facebook-adapter.ts";
 import { GithubAdapter } from "./github-adapter.ts";
 import { MicrosoftAdapter } from "./microsoft-adapter.ts";
@@ -15,8 +16,8 @@ import type { SsoAdapter } from "./sso-adapter.ts";
 
 /**
  * {@link SsoProtocol} by the provider's kind: OpenID Connect at a discovered issuer for Google and
- * generic providers, Microsoft's OpenID Connect, and OAuth 2 with the provider's own API for GitHub
- * and Facebook. Only a generic provider's issuer is discovered when an admin gives it.
+ * generic providers, Microsoft's and Apple's OpenID Connect, and OAuth 2 with the provider's own
+ * API for GitHub and Facebook. Only a generic provider's issuer is discovered when an admin gives it.
  */
 export class SsoProtocolByKind implements SsoProtocol {
   readonly #oidc: OidcAdapter;
@@ -31,6 +32,7 @@ export class SsoProtocolByKind implements SsoProtocol {
       github: new GithubAdapter(support),
       facebook: new FacebookAdapter(support),
       microsoft: new MicrosoftAdapter(support),
+      apple: new AppleAdapter(support, options.appleOrigin),
     };
   }
 

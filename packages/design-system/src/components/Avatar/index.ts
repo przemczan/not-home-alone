@@ -1,1 +1,1 @@
-export { Avatar, memberColours, type AvatarProps, type MemberColour } from "./Avatar.tsx";
+export { Avatar, type AvatarProps } from "./Avatar.tsx";

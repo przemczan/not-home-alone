@@ -1,4 +1,6 @@
+import { generateKeyPairSync } from "node:crypto";
 import {
+  APPLE_ISSUER,
   GITHUB_ISSUER,
   GOOGLE_ISSUER,
   problemMediaType,
@@ -567,6 +569,7 @@ describe("Settings › Sign-in: Facebook and Microsoft providers", () => {
       issuer: "https://www.facebook.com",
       clientId: "fb-app",
       microsoftAccounts: null,
+      appleKey: null,
     });
     expect(fake.discovered).toEqual([]);
   });
@@ -844,6 +847,274 @@ describe("Settings › Sign-in: Facebook and Microsoft providers", () => {
 
     expect(response.statusCode).toBe(303);
     expect(ownLinks(await ownMethods(child))).toEqual([]);
+  });
+});
+
+/** A Sign in with Apple private key as Apple's .p8 file holds it, or another curve's. */
+function privateKeyPem(namedCurve: "P-256" | "P-384" = "P-256"): string {
+  return generateKeyPairSync("ec", { namedCurve })
+    .privateKey.export({ type: "pkcs8", format: "pem" })
+    .toString();
+}
+
+function addApple(
+  admin: SignedInTestMember,
+  details: Record<string, unknown> = {},
+): Promise<SsoProvider> {
+  return addProvider(admin, {
+    kind: "apple",
+    name: "Apple",
+    issuer: undefined,
+    clientId: "org.example.home.signin",
+    clientSecret: privateKeyPem(),
+    appleKey: { teamId: "TEAM123456", keyId: "KEY1234567" },
+    ...details,
+  });
+}
+
+/** Apple posts its answer from its own page: a cross-site form, with no cookie and no app header. */
+function postAnswer(providerId: string, fields: Record<string, string>) {
+  return family.app.inject({
+    method: "POST",
+    url: `/api/v1/sso/${providerId}/callback`,
+    headers: {
+      origin: APPLE_ISSUER,
+      "sec-fetch-site": "cross-site",
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    payload: new URLSearchParams(fields).toString(),
+    remoteAddress: family.nextAddress(),
+  });
+}
+
+/** The callback the browser is sent to after a post, as `callback` would send it there. */
+function followPosted(location: string, flowCookie: string): Promise<LightMyRequestResponse> {
+  return family.app.inject({
+    method: "GET",
+    url: location,
+    headers: { cookie: flowCookie },
+    remoteAddress: family.nextAddress(),
+  });
+}
+
+/** Where the post sends the browser, and the reference it gives, if any. */
+function postedLocationOf(response: LightMyRequestResponse, providerId: string) {
+  expect(response.statusCode, response.body).toBe(303);
+  const location = String(response.headers.location);
+  const url = new URL(location, "http://instance.invalid");
+  expect(url.pathname).toBe(`/api/v1/sso/${providerId}/callback`);
+  return { location, posted: url.searchParams.get("posted") };
+}
+
+describe("Settings › Sign-in: Apple providers", () => {
+  it("gives Apple its fixed issuer, without discovery, and answers its team and key, never the private key", async () => {
+    const admin = await makeAdmin();
+    const oidc = await addProvider(admin);
+    const privateKey = privateKeyPem();
+
+    const apple = await addApple(admin, {
+      clientSecret: privateKey,
+      appleKey: { teamId: "team123456", keyId: "key1234567" },
+    });
+
+    expect(apple).toMatchObject({
+      kind: "apple",
+      issuer: APPLE_ISSUER,
+      clientId: "org.example.home.signin",
+      clientSecretSet: true,
+      microsoftAccounts: null,
+      appleKey: { teamId: "TEAM123456", keyId: "KEY1234567" },
+    });
+    expect(fake.discovered).toEqual([ISSUER]);
+    const settings = await send("GET", "/api/v1/settings/sso-providers", undefined, {
+      cookie: admin.cookie,
+    });
+    expect(settings.body).not.toContain("PRIVATE KEY");
+    expect(
+      Object.fromEntries(
+        settings.json<SsoProvidersSettings>().providers.map((each) => [each.id, each.appleKey]),
+      ),
+    ).toEqual({
+      [oidc.id]: null,
+      [apple.id]: { teamId: "TEAM123456", keyId: "KEY1234567" },
+    });
+    expect(fake.secrets.has(privateKey)).toBe(false);
+    const start = await startSignIn(apple.id);
+    expect(fake.secrets.has(privateKey)).toBe(true);
+    expect(new URL(start.url).searchParams.get("nonce")).not.toBeNull();
+  });
+
+  it("refuses a private key that isn't a P-256 key, or a team and key on another kind", async () => {
+    const admin = await makeAdmin();
+    const { newProviderId } = (
+      await send("GET", "/api/v1/settings/sso-providers", undefined, { cookie: admin.cookie })
+    ).json<SsoProvidersSettings>();
+    const addWith = (clientSecret: string) =>
+      send(
+        "POST",
+        "/api/v1/settings/sso-providers",
+        {
+          id: newProviderId,
+          kind: "apple",
+          name: "Apple",
+          clientId: "org.example.home.signin",
+          clientSecret,
+          appleKey: { teamId: "TEAM123456", keyId: "KEY1234567" },
+          enabled: true,
+        },
+        { cookie: admin.cookie },
+      );
+
+    expectProblem(await addWith(privateKeyPem("P-384")), 422, problemTypes.validationFailed);
+    expectProblem(await addWith("not a key"), 422, problemTypes.validationFailed);
+    const oidc = await addProvider(admin);
+    expectProblem(
+      await changeProvider(admin, oidc, {
+        appleKey: { teamId: "TEAM123456", keyId: "KEY1234567" },
+      }),
+      422,
+      problemTypes.validationFailed,
+    );
+    const apple = await addApple(admin);
+    expectProblem(
+      await changeProvider(admin, apple, { clientSecret: privateKeyPem("P-384") }),
+      422,
+      problemTypes.validationFailed,
+    );
+  });
+
+  it("takes a new Key ID only with its private key, audited as the client secret", async () => {
+    const admin = await makeAdmin();
+    const apple = await addApple(admin);
+
+    const withoutKey = await changeProvider(admin, apple, {
+      appleKey: { teamId: "TEAM123456", keyId: "NEWKEY1234" },
+    });
+    const withKey = await changeProvider(admin, apple, {
+      appleKey: { teamId: "TEAM123456", keyId: "NEWKEY1234" },
+      clientSecret: privateKeyPem(),
+    });
+
+    expectProblem(withoutKey, 422, problemTypes.validationFailed);
+    expect(withKey.statusCode, withKey.body).toBe(200);
+    expect(withKey.json()).toMatchObject({
+      appleKey: { teamId: "TEAM123456", keyId: "NEWKEY1234" },
+    });
+    expect(lastAuditEntry(family, "sso-provider.changed").details).toMatchObject({
+      providerId: apple.id,
+      fields: ["clientSecret"],
+    });
+  });
+
+  it("locks the Team ID while sign-ins are linked, never the Services ID", async () => {
+    const admin = await makeAdmin();
+    const apple = await addApple(admin);
+    const newTeam = { appleKey: { teamId: "TEAM654321", keyId: "KEY1234567" } };
+
+    const unlinked = await changeProvider(admin, apple, newTeam);
+    expect(unlinked.statusCode, unlinked.body).toBe(200);
+    expect(lastAuditEntry(family, "sso-provider.changed").details).toMatchObject({
+      fields: ["clientId"],
+    });
+    await linkedChild(apple, { subject: "001234.apple-kid" });
+
+    const locked = await changeProvider(admin, apple, {
+      appleKey: { teamId: "TEAM123456", keyId: "KEY1234567" },
+    });
+    const servicesId = await changeProvider(admin, apple, { clientId: "org.example.other" });
+
+    expectProblem(locked, 409, problemTypes.ssoTeamIdLocked);
+    expect(servicesId.statusCode, servicesId.body).toBe(200);
+    expect(servicesId.json()).toMatchObject({
+      clientId: "org.example.other",
+      appleKey: { teamId: "TEAM654321", keyId: "KEY1234567" },
+    });
+  });
+});
+
+describe("Apple's posted answer (form_post)", () => {
+  it("takes the cross-site post without a cookie, and completes the flow on the callback with it", async () => {
+    const apple = await addApple(await makeAdmin());
+    const child = await linkedChild(apple, { subject: "001234.apple-kid" });
+    const start = await startSignIn(apple.id);
+    const answer = fake.authorize(start.url, { subject: "001234.apple-kid" });
+
+    const post = await postAnswer(apple.id, {
+      ...answer,
+      user: JSON.stringify({ name: { firstName: "Kid", lastName: "Doe" } }),
+    });
+
+    const { location, posted } = postedLocationOf(post, apple.id);
+    expect(posted).toMatch(/^[\w-]{43}$/);
+    expect(post.headers["set-cookie"]).toBeUndefined();
+    const completed = await followPosted(location, start.cookie);
+    expectRedirect(completed, "/");
+    expect(lastAuditEntry(family, "sign-in.succeeded")).toMatchObject({
+      targetMemberId: child.member.id,
+      details: { method: "sso", providerId: apple.id },
+    });
+    // Neither the code nor the reference is any good a second time.
+    expectRedirect(await followPosted(location, start.cookie), SIGN_IN_FAILED);
+    expect(lastFailureReason()).toMatchObject({ reason: "flow-invalid" });
+  });
+
+  it("keeps one answer per flow, and fails a wrong reference as an invalid flow", async () => {
+    const apple = await addApple(await makeAdmin());
+    await linkedChild(apple, { subject: "001234.apple-kid" });
+    const start = await startSignIn(apple.id);
+    const answer = fake.authorize(start.url, { subject: "001234.apple-kid" });
+
+    const first = postedLocationOf(await postAnswer(apple.id, answer), apple.id);
+    const second = postedLocationOf(await postAnswer(apple.id, answer), apple.id);
+    const wrong = await followPosted(
+      `/api/v1/sso/${apple.id}/callback?posted=${"A".repeat(43)}`,
+      start.cookie,
+    );
+
+    expect(first.posted).not.toBeNull();
+    expect(second.posted).toBeNull();
+    expectRedirect(wrong, SIGN_IN_FAILED);
+    expect(lastFailureReason()).toMatchObject({ reason: "flow-invalid" });
+    // The flow was used up by the wrong reference.
+    expectRedirect(await followPosted(first.location, start.cookie), SIGN_IN_FAILED);
+  });
+
+  it("sends a post for no open flow to the callback without a reference, which fails", async () => {
+    const apple = await addApple(await makeAdmin());
+    const start = await startSignIn(apple.id);
+
+    const post = await postAnswer(apple.id, { code: "a-code", state: "no-such-state" });
+
+    const { location, posted } = postedLocationOf(post, apple.id);
+    expect(posted).toBeNull();
+    expectRedirect(await followPosted(location, start.cookie), SIGN_IN_FAILED);
+    expect(lastFailureReason()).toMatchObject({ reason: "flow-invalid" });
+  });
+
+  it("brings a refusal Apple posted back to the flow as the provider's error", async () => {
+    const apple = await addApple(await makeAdmin());
+    const start = await startSignIn(apple.id);
+    const state = new URL(start.url).searchParams.get("state") ?? "";
+
+    const post = await postAnswer(apple.id, { error: "user_cancelled_authorize", state });
+
+    const { location } = postedLocationOf(post, apple.id);
+    expectRedirect(await followPosted(location, start.cookie), SIGN_IN_FAILED);
+    expect(lastFailureReason()).toMatchObject({ reason: "provider-error" });
+  });
+
+  it("refuses a post of another media type", async () => {
+    const apple = await addApple(await makeAdmin());
+
+    const response = await family.app.inject({
+      method: "POST",
+      url: `/api/v1/sso/${apple.id}/callback`,
+      headers: { origin: APPLE_ISSUER, "content-type": "application/json" },
+      payload: JSON.stringify({ code: "c", state: "s" }),
+      remoteAddress: family.nextAddress(),
+    });
+
+    expect(response.statusCode).toBe(415);
   });
 });
 

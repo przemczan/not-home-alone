@@ -237,12 +237,12 @@ private data class Loaded(
             }
         }
 
-    /** Whom the map has at the place now: only those it shows, sharing with the member. */
+    /** Whom the map has at the place now: only the others it shows, sharing with the member. */
     private fun hereNow(placeId: String): List<MemberOnMap> =
         (onMap as? LoadState.Content)
             ?.data
             .orEmpty()
-            .filter { it.onMap && (it.latest?.placeName as? PlaceName.AtPlace)?.placeId == placeId }
+            .filter { !it.isYou && it.onMap && (it.latest?.placeName as? PlaceName.AtPlace)?.placeId == placeId }
 
     /**
      * A row per other member, not removed, with Location access, in the family's order, with the member's alert

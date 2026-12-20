@@ -1,6 +1,7 @@
 import {
   NOTE_TITLE_MAX_LENGTH,
   problemTypes,
+  shownMemberColour,
   type Note,
   type SignedInMember,
 } from "@nothomealone/contracts";
@@ -549,7 +550,7 @@ function MadeBy({ note, owner }: { readonly note: Note; readonly owner: boolean 
         <span aria-hidden="true" className="grid flex-none">
           <Avatar
             name={maker.displayName}
-            color={maker.colour}
+            color={shownMemberColour(maker)}
             size="sm"
             {...(maker.avatarUrl === null ? {} : { src: maker.avatarUrl })}
           />

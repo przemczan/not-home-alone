@@ -101,7 +101,6 @@ internal class ProfileActions(
     val onTimeZoneChosen: (String?) -> Unit = {},
     val onBirthdayChosen: (Birthday?) -> Unit = {},
     val onOpenDeleteAccount: () -> Unit = {},
-    val onOpenManageChildren: () -> Unit = {},
     val onSignOut: () -> Unit = {},
     val onConfirmSignOut: () -> Unit = {},
     val onCancelSignOut: () -> Unit = {},
@@ -291,11 +290,7 @@ private fun ProfileForm(
             onOpenTimeZone = onOpenTimeZone,
             onOpenBirthday = onOpenBirthday,
         )
-        WebLinksCard(
-            isParent = uiState.isParent,
-            onOpenManageChildren = actions.onOpenManageChildren,
-            onOpenDeleteAccount = actions.onOpenDeleteAccount,
-        )
+        DeleteAccountCard(onOpenDeleteAccount = actions.onOpenDeleteAccount)
         SignOutButton(onClick = actions.onSignOut, modifier = Modifier.offset(x = -NhaSpacing.space3Point5))
     }
 }
@@ -388,6 +383,8 @@ private fun ProfileSkeleton() {
                         repeat(COLOURS_PER_ROW) { SkeletonCircle(size = SWATCH_SIZE) }
                     }
                 }
+                // Custom colour, alone in its row.
+                SkeletonCircle(size = SWATCH_SIZE)
             }
             Skeleton(modifier = Modifier.fillMaxWidth().height(SKELETON_CARD_HEIGHT), shape = RoundedCornerShape(NhaRadius.lg))
         }

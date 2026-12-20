@@ -223,6 +223,7 @@ describe("accepting an invitation", () => {
         isAdmin: false,
         language: null,
         colour: "orange",
+        customColour: null,
         avatarUrl: null,
         passwordChangeRequired: false,
         secondFactorEnrolmentRequired: false,

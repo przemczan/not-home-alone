@@ -26,7 +26,8 @@ Play, F-Droid and as a direct APK
   - the app's and the server's versions, as release and API version, in
     mono;
   - one primary button for the build: "Open the Play Store", "Open F-Droid",
-    or "Download the update" for the direct APK.
+    or "Download the update" for the direct APK (it now opens the App updates
+    screen, [0026](0026-in-app-updates-for-the-github-apk.md)).
 
   It shows when `/api/meta` has no version in common and the server's are
   newer, and on any `410 Gone` with type `api-version-retired`.

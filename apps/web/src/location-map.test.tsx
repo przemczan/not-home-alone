@@ -15,11 +15,28 @@ import { locationSurface } from "./surfaces/location/location-surface.tsx";
 import type { MapViewProps } from "./surfaces/location/map-view.ts";
 import { renderApp, signedInAs, stubApi, type ApiCall, type ApiRoutes } from "./test-app.tsx";
 
-// jsdom draws no WebGL: the map stands in as its markers, each a button, and its path's length.
+/** Whether the stand-in map fails to load. */
+const mapLoad = vi.hoisted(() => ({ fails: false }));
+
+// jsdom draws no WebGL: the map stands in as its markers, each a button, the caller's dot and its
+// path's length; or as what it shows when it failed to load.
 vi.mock("./surfaces/location/maplibre-map.tsx", () => ({
-  MaplibreMap: ({ markers, path, selectedId, onSelect, label, attribution }: MapViewProps) => (
+  MaplibreMap: ({
+    markers,
+    you,
+    path,
+    selectedId,
+    onSelect,
+    label,
+    attribution,
+    loadFailed,
+    attempt = 0,
+  }: MapViewProps) => (
     <div role="region" aria-label={label}>
+      {mapLoad.fails && attempt === 0 && loadFailed}
+      {attempt > 0 && <p>{`Drawn again, try ${String(attempt)}`}</p>}
       <p>{attribution}</p>
+      {you !== undefined && <p>{you.muted ? "Your grey dot" : `Your ${you.colour} dot`}</p>}
       {markers.map((marker) => (
         <button
           key={marker.id}
@@ -50,6 +67,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  mapLoad.fails = false;
 });
 
 const ANNA = "0b6f4d1e-2c3a-4b5c-8d9e-0f1a2b3c4d5e";
@@ -69,6 +87,7 @@ function member(id: string, displayName: string, role: Member["role"], colour: M
     isAdmin: id === ANNA,
     state: "active",
     colour,
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   } satisfies Member;
@@ -91,6 +110,7 @@ const shortTime = (iso: string): string =>
 const family: readonly LocationMember[] = [
   {
     memberId: TOMEK,
+    isYou: false,
     state: "sharing",
     latest: {
       latitude: 52.23,
@@ -103,6 +123,7 @@ const family: readonly LocationMember[] = [
   },
   {
     memberId: OLA,
+    isYou: false,
     state: "sharing",
     latest: {
       latitude: 52.2,
@@ -115,11 +136,13 @@ const family: readonly LocationMember[] = [
   },
   {
     memberId: EWA,
+    isYou: false,
     state: "paused",
     pausedUntil: new Date(NOW.getTime() + 60 * MINUTE_MS).toISOString(),
   },
   {
     memberId: JAN,
+    isYou: false,
     state: "location-off",
     latest: {
       latitude: 52.18,
@@ -130,9 +153,10 @@ const family: readonly LocationMember[] = [
       placeName: { kind: "near", road: "Puławska", area: "Mokotów" },
     },
   },
-  // The caller's own position isn't drawn.
+  // The caller: their own dot, never a marker nor a row.
   {
     memberId: ANNA,
+    isYou: true,
     state: "sharing",
     latest: {
       latitude: 52.25,
@@ -234,7 +258,7 @@ describe("the family map", () => {
     expect(within(notOnMap).getByText(/^Paused until /)).toBeVisible();
     expect(screen.getByText("3 on the map")).toBeInTheDocument();
 
-    // The map: a marker each for those on it, greyed with why; never the caller's own.
+    // The map: a marker each for those on it, greyed with why; the caller as their own dot.
     const map = await screen.findByRole("region", { name: "Family map" });
     // The attribution the map's answer gives, as the stand-in shows it: its HTML as text.
     expect(within(map).getByText(/© OpenStreetMap/)).toBeVisible();
@@ -243,6 +267,7 @@ describe("the family map", () => {
         .getAllByRole("button")
         .map((marker) => marker.getAttribute("aria-label")),
     ).toEqual(["Marker Ola", "Marker Jan", "Marker Tomek"]);
+    expect(within(map).getByText("Your teal dot")).toBeVisible();
     expect(within(map).getByRole("button", { name: "Marker Jan" })).toHaveTextContent(
       `Location off · ${shortTime(family[3]!.latest!.recordedAt)}`,
     );
@@ -348,6 +373,35 @@ describe("the family map", () => {
     // The members still show in the list.
     expect(await screen.findByRole("list", { name: "Sharing with you" })).toBeVisible();
     expect(screen.queryByRole("region", { name: "Family map" })).toBeNull();
+  });
+
+  it.each([
+    {
+      who: "an admin",
+      admin: true,
+      says: "The family's map file didn't load. The list still shows where everyone is.",
+    },
+    {
+      who: "anyone else",
+      admin: false,
+      says: "Try again later, or ask an admin to check the map.",
+    },
+  ])("tells $who when the map couldn't load, and draws it again", async ({ admin, says }) => {
+    mapLoad.fails = true;
+    stubApi(locationApi({ admin }));
+    const { user } = renderApp("/location", [locationSurface]);
+
+    expect(await screen.findByRole("heading", { name: "The map couldn't load" })).toBeVisible();
+    expect(screen.getByText(says)).toBeVisible();
+    expect(
+      screen
+        .queryAllByRole("link", { name: "Map settings" })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(admin ? ["/location/settings"] : []);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Drawn again, try 1")).toBeVisible();
+    // The list still shows where everyone is.
+    expect(await screen.findByRole("list", { name: "Sharing with you" })).toBeVisible();
   });
 
   it("tells anyone else the map isn't set up yet, without reading the family's settings", async () => {

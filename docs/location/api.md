@@ -56,7 +56,7 @@ unless the platform has them.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `GET /api/v1/location/members` | view | → `{ members: [{ memberId, state, pausedUntil?, latest? }] }` |
+| `GET /api/v1/location/members` | view | → `{ members: [{ memberId, isYou, state, pausedUntil?, latest? }] }`; the caller is one of them, `isYou: true`, with their own sharing state and newest position |
 | `GET /api/v1/location/members/:memberId/history?from=&to=` | view, shares with you | → `{ positions: [{ recordedAt, latitude, longitude, accuracyM }] }` |
 | `PUT /api/v1/location/watching` | view | `{ memberIds }` → 204 |
 | `POST /api/v1/location/members/:memberId/locate` | view, shares with you | → 202 |
@@ -158,6 +158,7 @@ unless the platform has them.
 | `location.member-hidden` | `memberId` | the viewer a member stops sharing with, or pauses for | [0007](decisions/0007-live-position-and-locate-now.md#decision) |
 | `location.place-changed` | `placeId` | everyone with view | places are shared items, live as other modules' ([live-updates 0002](../live-updates/decisions/0002-live-changes-per-module.md)) |
 | `location.place-deleted` | `placeId` | everyone with view | the same |
+| `location.map-changed` | none | everyone with view | an admin changed the map's source, or a map file finished downloading; the apps refetch `GET /api/v1/location/map` and draw the map again ([location-fixes](design/location-fixes.html#a-source)) |
 
 - `position-changed` goes at most once per upload, when the member's newest
   position changed. A state change seen by a viewer ("Paused until …", location

@@ -1,4 +1,5 @@
 import {
+  mapChangedEvent,
   memberHiddenEvent,
   memberShownEvent,
   placeChangedEvent,
@@ -14,10 +15,13 @@ function onlyViewer(viewerId: string): PublishOptions {
   return { audience: { kind: "members", memberIds: [viewerId] } };
 }
 
-/** Everyone with view on the module: places are shared items. */
+/** Everyone with view on the module: places and the map are the family's, shared by all. */
 const everyoneWithView: PublishOptions = { audience: { kind: "module" } };
 
-/** Sends the changes to who sees whom, and to places, to open screens as the module's live events. */
+/**
+ * Sends the changes to who sees whom, to places and to the map, to open screens as the module's
+ * live events.
+ */
 export class LiveLocationChanges implements LocationChanges {
   readonly #events: LiveEvents<LocationLiveEvent>;
 
@@ -48,5 +52,9 @@ export class LiveLocationChanges implements LocationChanges {
 
   placeDeleted(placeId: string): void {
     this.#events.publish({ type: placeDeletedEvent.type, placeId }, everyoneWithView);
+  }
+
+  mapChanged(): void {
+    this.#events.publish({ type: mapChangedEvent.type }, everyoneWithView);
   }
 }

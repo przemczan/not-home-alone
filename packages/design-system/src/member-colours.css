@@ -1,0 +1,17 @@
+/*
+ * The mix of a custom member colour (docs/design-system/spec.md#member-colours), imported once by
+ * theme.css. memberColourTones() mixes a picked colour's tint and text tone with these, so both
+ * follow the theme with no script. Kept out of tokens.json: they are mix amounts, not colours.
+ */
+:root,
+[data-theme="light"] {
+  /* How much of the picked colour its tint takes, on --nha-card. */
+  --nha-member-custom-tint-amount: 12%;
+  /* What the picked colour is mixed on, 40% of it, for its text tone. */
+  --nha-member-custom-ink: #000;
+}
+
+[data-theme="dark"] {
+  --nha-member-custom-tint-amount: 25%;
+  --nha-member-custom-ink: #fff;
+}

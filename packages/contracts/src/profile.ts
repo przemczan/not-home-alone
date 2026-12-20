@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   birthdaySchema,
+  customMemberColourSchema,
   displayNameSchema,
   memberColourSchema,
   memberIdSchema,
@@ -75,7 +76,17 @@ const managedProfileFields = {
   username: usernameSchema
     .optional()
     .describe("A new username, unique on the instance in any case; `username-taken` otherwise."),
-  colour: memberColourSchema.optional(),
+  colour: memberColourSchema
+    .optional()
+    .describe(
+      "One of the eight colours; it clears a custom colour, unless the same change sets `customColour`.",
+    ),
+  customColour: customMemberColourSchema
+    .nullable()
+    .optional()
+    .describe(
+      "A colour the member picked themselves, as `#rrggbb` in lowercase; null goes back to `colour`.",
+    ),
   birthday: birthdaySchema
     .nullable()
     .optional()

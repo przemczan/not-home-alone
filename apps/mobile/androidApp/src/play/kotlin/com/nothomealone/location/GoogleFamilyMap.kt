@@ -1,5 +1,6 @@
 package com.nothomealone.location
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +41,8 @@ import com.nothomealone.location.map.MapMarker
 import com.nothomealone.location.map.MapMarkerPin
 import com.nothomealone.location.map.MapPath
 import com.nothomealone.location.map.MapPlace
+import com.nothomealone.location.map.MapYou
+import com.nothomealone.location.map.MapYouDot
 import com.nothomealone.location.map.bounds
 import com.nothomealone.location.map.everythingShown
 import kotlinx.coroutines.flow.dropWhile
@@ -49,8 +52,9 @@ import com.google.android.gms.maps.model.LatLng as GoogleLatLng
 
 /**
  * The family's map drawn with Google Maps, in the Play build when the admin chose it and the build has a key
- * (docs/location/maps.md#a-hosted-map): the same places, rings, path and markers as MapLibre's, with Google's own
- * attribution. North stays up, and Google's buttons stay off, as the screen has its own.
+ * (docs/location/maps.md#a-hosted-map): the same places, rings, path, markers and the member's own dot as MapLibre's,
+ * with Google's own logo and attribution above the content padding, which the camera frames inside too. North stays up,
+ * and Google's buttons stay off, as the screen has its own. Google draws its own map, so it never fails to load one.
  */
 object GoogleFamilyMap : FamilyMapRenderer {
     // Google draws its own map, so it needs no style of the family's.
@@ -71,11 +75,14 @@ object GoogleFamilyMap : FamilyMapRenderer {
     override fun Draw(
         spec: FamilyMapSpec,
         markers: List<MapMarker>,
+        you: MapYou?,
         path: MapPath?,
         focus: MapFocus,
         onMarkerClick: (markerId: String) -> Unit,
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
+        contentPadding: PaddingValues,
+        onLoadFailed: () -> Unit,
         modifier: Modifier,
     ) {
         val camera = rememberCameraPositionState()
@@ -121,6 +128,7 @@ object GoogleFamilyMap : FamilyMapRenderer {
         GoogleMap(
             modifier = modifier,
             cameraPositionState = camera,
+            contentPadding = contentPadding,
             uiSettings = uiSettings,
             onMapLoaded = { loaded = true },
         ) {
@@ -151,6 +159,27 @@ object GoogleFamilyMap : FamilyMapRenderer {
                     strokeColor = marker.colour.copy(alpha = RING_STROKE_OPACITY),
                     strokeWidth = with(density) { 1.dp.toPx() },
                 )
+            }
+            if (you != null) {
+                Circle(
+                    center = you.position.google(),
+                    radius = you.accuracyMeters,
+                    fillColor = you.colour.copy(alpha = RING_FILL_OPACITY),
+                    strokeColor = you.colour.copy(alpha = RING_STROKE_OPACITY),
+                    strokeWidth = with(density) { 1.dp.toPx() },
+                )
+                MarkerComposable(
+                    you,
+                    state = rememberUpdatedMarkerState(you.position.google()),
+                    anchor = Offset(0.5f, 0.5f),
+                    contentDescription = you.label,
+                    onClick = {
+                        onMarkerClick(you.id)
+                        true
+                    },
+                ) {
+                    MapYouDot(you)
+                }
             }
             markers.forEach { marker ->
                 MarkerComposable(

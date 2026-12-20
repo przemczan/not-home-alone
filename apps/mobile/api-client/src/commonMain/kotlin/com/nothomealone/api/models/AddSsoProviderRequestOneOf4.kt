@@ -23,21 +23,22 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.AddSsoProviderRequestOneOf4AppleKey
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A generic OIDC provider, checked by discovery at its issuer.
+ * An Apple provider, its client ID the Services ID; its issuer is Apple's. The server signs Apple's client secret with the key's private key.
  *
  * @param id The `newProviderId` the settings answered.
- * @param kind A generic OpenID Connect provider.
+ * @param kind Apple.
  * @param name The provider's name, as the sign-in page's button shows it, 1–60 characters.
  * @param clientId The client ID the provider issued for this instance.
  * @param enabled Whether members may sign in with it.
- * @param issuer The provider's issuer, exactly as its discovery document names it: an `https://` URL with no query or fragment.
- * @param clientSecret The client secret the provider issued; write-only, stored sealed, never answered.
+ * @param appleKey
+ * @param clientSecret The Sign in with Apple key's private key, the whole `.p8` file (PEM); write-only, stored sealed, never answered.
  */
 @Serializable
 
@@ -46,7 +47,7 @@ data class AddSsoProviderRequestOneOf4 (
     /* The `newProviderId` the settings answered. */
     @SerialName(value = "id") @Required val id: kotlin.String,
 
-    /* A generic OpenID Connect provider. */
+    /* Apple. */
     @SerialName(value = "kind") @Required val kind: AddSsoProviderRequestOneOf4.Kind,
 
     /* The provider's name, as the sign-in page's button shows it, 1–60 characters. */
@@ -58,22 +59,21 @@ data class AddSsoProviderRequestOneOf4 (
     /* Whether members may sign in with it. */
     @SerialName(value = "enabled") @Required val enabled: kotlin.Boolean,
 
-    /* The provider's issuer, exactly as its discovery document names it: an `https://` URL with no query or fragment. */
-    @SerialName(value = "issuer") @Required val issuer: kotlin.String,
+    @SerialName(value = "appleKey") @Required val appleKey: AddSsoProviderRequestOneOf4AppleKey,
 
-    /* The client secret the provider issued; write-only, stored sealed, never answered. */
+    /* The Sign in with Apple key's private key, the whole `.p8` file (PEM); write-only, stored sealed, never answered. */
     @SerialName(value = "clientSecret") @Required val clientSecret: kotlin.String
 
 ) {
 
     /**
-     * A generic OpenID Connect provider.
+     * Apple.
      *
-     * Values: oidc
+     * Values: apple
      */
     @Serializable
     enum class Kind(val value: kotlin.String) {
-        @SerialName(value = "oidc") oidc("oidc");
+        @SerialName(value = "apple") apple("apple");
         override fun toString(): kotlin.String = value
     }
 

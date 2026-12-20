@@ -7,6 +7,7 @@ import com.nothomealone.api.infrastructure.RequestMethod
 import com.nothomealone.api.infrastructure.wrap
 import com.nothomealone.api.models.SetMemberPermissions200Response
 import com.nothomealone.api.models.UpdateOwnProfile200Response
+import com.nothomealone.profile.putMemberColour
 import io.ktor.client.HttpClient
 import io.ktor.http.ContentType
 import io.ktor.http.content.TextContent
@@ -72,7 +73,7 @@ internal fun memberProfileBody(change: MemberProfileChange): JsonObject =
     buildJsonObject {
         change.displayName?.let { put("displayName", it) }
         change.username?.let { put("username", it) }
-        change.colour?.let { put("colour", it) }
+        change.colour?.let { putMemberColour(it) }
         change.birthday?.let { birthdayChange ->
             val birthday = birthdayChange.value
             if (birthday == null) {

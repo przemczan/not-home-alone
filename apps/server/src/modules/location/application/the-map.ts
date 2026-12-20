@@ -12,9 +12,14 @@ import {
   type Position,
 } from "../domain/positions.ts";
 import {
+  activePause,
   isChildWithoutControl,
+  ownSharingState,
   sharingViewerIds,
+  type LocationMember,
+  type MemberSharing,
   type SharingInterval,
+  type ShownState,
 } from "../domain/who-sees-whom.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { RequestOrigin, LocationAudit } from "../ports/location-audit.ts";
@@ -39,10 +44,12 @@ import type { Watching } from "./watching.ts";
 /** A member on the caller's map: their state, and their newest position while they share. */
 export interface MemberOnMap {
   readonly memberId: string;
+  /** The caller, shown with their own sharing state and newest position. */
+  readonly isYou: boolean;
   readonly state: MemberLocationState;
   /** While `paused`. */
   readonly pausedUntil?: Date;
-  /** While they share with the caller, once they sent a position. */
+  /** While they share with the caller, once they sent a position; always for the caller. */
   readonly latest?: { readonly position: Position; readonly name: PositionName | undefined };
 }
 
@@ -51,8 +58,9 @@ export type PositionName =
   { readonly kind: "place"; readonly place: Place } | ({ readonly kind: "near" } & NearName);
 
 /**
- * The members on the caller's map (docs/location/api.md#routes): each whose state the caller is
- * shown, by who sees whom; a Child without control whose location is off shows `location-off`.
+ * The members on the caller's map (docs/location/api.md#routes): the caller, with their own sharing
+ * state, and each whose state the caller is shown, by who sees whom; a Child without control whose
+ * location is off shows `location-off`.
  */
 export class ListLocationMembers {
   readonly #members: Members;
@@ -92,27 +100,39 @@ export class ListLocationMembers {
     const places = this.#places.list(actor.familyId);
     const onMap: MemberOnMap[] = [];
     for (const member of snapshot.members) {
-      if (member.memberId === caller.memberId) continue;
-      const shown = this.#sharing.shownOf(snapshot, member.memberId, now).get(caller.memberId);
+      const isYou = member.memberId === caller.memberId;
+      const sharing = snapshot.sharingOf(member.memberId);
+      const shown = isYou
+        ? ownShownState(member, sharing, snapshot.members, now)
+        : this.#sharing.shownOf(snapshot, member.memberId, now).get(caller.memberId);
       if (shown === undefined) continue;
+      const position = latest.get(member.memberId);
+      const withLatest =
+        position === undefined || (!isYou && shown.kind !== "sharing")
+          ? {}
+          : { latest: { position, name: await this.#nameOf(position, places) } };
       if (shown.kind === "paused") {
-        onMap.push({ memberId: member.memberId, state: "paused", pausedUntil: shown.until });
+        onMap.push({
+          memberId: member.memberId,
+          isYou,
+          state: "paused",
+          pausedUntil: shown.until,
+          ...withLatest,
+        });
         continue;
       }
       if (shown.kind === "not-sharing") {
-        onMap.push({ memberId: member.memberId, state: "not-sharing" });
+        onMap.push({ memberId: member.memberId, isYou, state: "not-sharing", ...withLatest });
         continue;
       }
-      const position = latest.get(member.memberId);
       const off =
-        isWatchedForLocationOff(member, snapshot.sharingOf(member.memberId)) &&
+        isWatchedForLocationOff(member, sharing) &&
         locationOffReason(position, phoneStates.get(member.memberId) ?? null, now) !== null;
       onMap.push({
         memberId: member.memberId,
+        isYou,
         state: off ? "location-off" : "sharing",
-        ...(position === undefined
-          ? {}
-          : { latest: { position, name: await this.#nameOf(position, places) } }),
+        ...withLatest,
       });
     }
     return onMap;
@@ -187,6 +207,22 @@ export class GetLocationHistory {
     if (from >= to) return [];
     return this.#periods.listBetween(actor.familyId, memberId, actor.memberId, from, to);
   }
+}
+
+/**
+ * The caller's own sharing as their map shows it (docs/location/design/location-fixes.html#s-you):
+ * sharing while anyone sees them, else paused or not sharing.
+ */
+function ownShownState(
+  caller: LocationMember,
+  sharing: MemberSharing,
+  family: readonly LocationMember[],
+  now: Date,
+): ShownState {
+  const state = ownSharingState(caller, sharing, family, now);
+  const pausedUntil = activePause(sharing.settings, now);
+  if (state === "paused" && pausedUntil !== null) return { kind: "paused", until: pausedUntil };
+  return state === "on" ? { kind: "sharing" } : { kind: "not-sharing" };
 }
 
 function covers(interval: SharingInterval, moment: Date): boolean {

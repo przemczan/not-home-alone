@@ -7,7 +7,7 @@ import { useFormatRecent } from "../../shell/format-moment.ts";
 import { FamilyMap } from "./family-map.tsx";
 import { LocationHeader } from "./location-header.tsx";
 import { isOnMap, useLocationPeople, type LocationPerson } from "./location-people.ts";
-import type { MapMarker } from "./map-view.ts";
+import type { MapMarker, MapYou } from "./map-view.ts";
 import { MemberCard } from "./member-card.tsx";
 import { MemberList } from "./member-list.tsx";
 import { isStale, useAgo } from "./member-location.tsx";
@@ -127,6 +127,20 @@ export function useMarkers(
   });
 }
 
+/** The caller's own dot, from their newest position; grey while only they see it (design 1.5). */
+function youOnMap(you: LocationPerson | undefined): MapYou | undefined {
+  const latest = you?.location.latest;
+  if (you === undefined || latest === undefined) return undefined;
+  const { state } = you.location;
+  return {
+    colour: you.colour,
+    longitude: latest.longitude,
+    latitude: latest.latitude,
+    accuracyM: latest.accuracyM,
+    muted: state === "paused" || state === "not-sharing",
+  };
+}
+
 /** "Locating Jan…" over the map, for each member whose phone is being asked. */
 function LocatingChips({ names }: { readonly names: readonly string[] }) {
   const { t } = useTranslation("location");
@@ -175,6 +189,7 @@ export function MapPage({ memberId }: { readonly memberId?: string | undefined }
   const sharing = people?.sharing ?? [];
   const locate = useLocateNow();
   const markers = useMarkers(sharing, now, (person) => isLocating(locate, person));
+  const you = youOnMap(people?.you);
   useWatching(people === undefined ? undefined : markers.map((marker) => marker.id));
 
   const selected = [...sharing, ...(people?.notOnMap ?? [])].find(
@@ -214,6 +229,7 @@ export function MapPage({ memberId }: { readonly memberId?: string | undefined }
           <>
             <FamilyMap
               markers={markers}
+              you={you}
               places={mapPlaces}
               selectedId={selected === undefined ? undefined : memberId}
               onSelect={(id) => {

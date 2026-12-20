@@ -54,9 +54,11 @@ describe("CommentList", () => {
     const list = screen.getByRole("list");
     expect(list.tagName).toBe("OL");
     const [first, second] = within(list).getAllByRole("listitem");
-    expect(within(first!).getByRole("img", { name: "Marta Kowalska" }).className).toContain(
-      "ring-member-teal",
-    );
+    expect(
+      within(first!)
+        .getByRole("img", { name: "Marta Kowalska" })
+        .style.getPropertyValue("--nha-member-strong"),
+    ).toBe("var(--nha-member-teal)");
     expect(within(first!).getByText("Marta Kowalska").tagName).toBe("STRONG");
     const time = within(first!).getByText("09:15");
     expect(time.tagName).toBe("TIME");

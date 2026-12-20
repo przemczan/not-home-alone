@@ -1,6 +1,7 @@
 import type { LocationMap, MemberColour } from "@nothomealone/contracts";
 import type { IconName } from "@nothomealone/design-system";
 import type { MapOptions } from "maplibre-gl";
+import type { ReactNode } from "react";
 
 /** A member's marker: a pin with their avatar in their colour, and a ring for the accuracy. */
 export interface MapMarker {
@@ -18,6 +19,19 @@ export interface MapMarker {
   readonly faded?: { readonly icon: IconName; readonly label: string } | undefined;
   /** Their phone is being asked for a fresh position ("Locate now"): the marker pulses. */
   readonly locating?: boolean | undefined;
+}
+
+/**
+ * The caller's own dot (design 1.5): in their colour with a white ring and their accuracy ring, no
+ * pin and no initials, so it never reads as another member; grey while they don't share.
+ */
+export interface MapYou {
+  readonly colour: MemberColour;
+  readonly longitude: number;
+  readonly latitude: number;
+  readonly accuracyM: number;
+  /** Paused or not sharing: only the caller sees it. */
+  readonly muted: boolean;
 }
 
 /** A member's path for a day, oldest first, drawn in their colour. */
@@ -100,6 +114,8 @@ export interface MapViewProps {
   /** The attribution the map's answer gives, as HTML with links ("© OpenStreetMap"). */
   readonly attribution: string;
   readonly markers: readonly MapMarker[];
+  /** The caller's own dot, once they sent a position. */
+  readonly you?: MapYou | undefined;
   /** A day's path, framed whole rather than the marker picked. */
   readonly path?: MapPath | undefined;
   /** What the path is of, such as its day: a new key frames the map again. */
@@ -116,4 +132,8 @@ export interface MapViewProps {
   readonly onCentreChange?: ((centre: MapCentre) => void) | undefined;
   /** Names the map for screen readers. */
   readonly label: string;
+  /** What shows in the map's place when its style, or every tile, failed to load. */
+  readonly loadFailed: ReactNode;
+  /** Each new value draws the map anew, as "Try again" does. */
+  readonly attempt?: number | undefined;
 }

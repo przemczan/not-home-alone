@@ -75,12 +75,12 @@ export function LocationTodayCard({ module }: TodayCardProps) {
 
 /**
  * The members the card lists: everyone who shares with the viewer, paused included, but not those
- * who don't share with them. Those on the map come first, the newest position first, then the
- * paused ones.
+ * who don't share with them, nor the viewer. Those on the map come first, the newest position
+ * first, then the paused ones.
  */
 function whoIsWhere(members: readonly LocationMember[]): readonly LocationMember[] {
   return members
-    .filter((member) => member.state !== "not-sharing")
+    .filter((member) => !member.isYou && member.state !== "not-sharing")
     .toSorted((a, b) => rank(a) - rank(b) || recordedAt(b) - recordedAt(a));
 }
 

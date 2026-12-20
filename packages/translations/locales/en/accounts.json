@@ -755,9 +755,7 @@
       "birthdayNoYear": "No year",
       "birthdaySave": "Save",
       "birthdayRemove": "Remove birthday",
-      "deleteAccountSupporting": "Leaving the family happens on the web.",
-      "manageChildren": "Manage children",
-      "manageChildrenSupporting": "Your children's profiles, permissions and sign-in."
+      "deleteAccountSupporting": "Leaving the family happens on the web."
     },
     "intro": "How the family sees you, and the language the app is in for you.",
     "loadFailed": "The profile couldn't be loaded.",
@@ -971,7 +969,7 @@
       "description": "Sign in with an account you already have, instead of your password.",
       "noProvider": {
         "title": "No sign-in providers yet",
-        "admin": "Set up Google, GitHub, Facebook, Microsoft or your own OpenID Connect provider in Settings › Sign-in. Then everyone can link it here.",
+        "admin": "Set up Google, GitHub, Facebook, Microsoft, Apple or your own OpenID Connect provider in Settings › Sign-in. Then everyone can link it here.",
         "adminAction": "Set up a provider",
         "member": "Ask an admin to set up Google or another provider. Then you can link it here and sign in with it."
       },

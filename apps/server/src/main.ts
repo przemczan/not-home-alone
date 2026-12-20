@@ -103,6 +103,9 @@ export async function startServer(
       ssoProtocol: new SsoProtocolByKind({
         clock: systemClock,
         allowLoopbackHttp: !config.production,
+        ...(config.appleSignInOrigin === undefined
+          ? {}
+          : { appleOrigin: config.appleSignInOrigin }),
       }),
       googleIdTokenVerifier: new JoseGoogleIdTokenVerifier({ clock: systemClock }),
       ...(webRoot === undefined ? {} : { webRoot }),

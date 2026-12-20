@@ -216,6 +216,7 @@ const googleProvider: SsoProvider = {
   enabled: true,
   linkCount: 2,
   microsoftAccounts: null,
+  appleKey: null,
   redirectUri: `https://home.example/api/v1/sso/${google.id}/callback`,
   createdAt: "2026-12-01T08:00:00.000Z",
   updatedAt: "2026-12-01T08:00:00.000Z",
@@ -230,6 +231,7 @@ const authentik: SsoProvider = {
   enabled: false,
   linkCount: 0,
   microsoftAccounts: null,
+  appleKey: null,
   redirectUri: "https://home.example/api/v1/sso/9c4f6d5e-7a8b-4c9d-8e0f-2a3b4c5d6e7f/callback",
   createdAt: "2026-12-02T08:00:00.000Z",
   updatedAt: "2026-12-02T08:00:00.000Z",
@@ -244,10 +246,29 @@ const microsoftProvider: SsoProvider = {
   enabled: true,
   linkCount: 0,
   microsoftAccounts: { choice: "personal", tenantId: null },
+  appleKey: null,
   redirectUri: "https://home.example/api/v1/sso/5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e/callback",
   createdAt: "2026-12-03T08:00:00.000Z",
   updatedAt: "2026-12-03T08:00:00.000Z",
 };
+const appleProvider: SsoProvider = {
+  id: "4a5b6c7d-8e9f-4a0b-9c1d-2e3f4a5b6c7d",
+  kind: "apple",
+  name: "Apple",
+  issuer: "https://appleid.apple.com",
+  clientId: "com.example.home.signin",
+  clientSecretSet: true,
+  enabled: true,
+  linkCount: 0,
+  microsoftAccounts: null,
+  appleKey: { teamId: "A1B2C3D4E5", keyId: "K9L8M7N6P5" },
+  redirectUri: "https://home.example/api/v1/sso/4a5b6c7d-8e9f-4a0b-9c1d-2e3f4a5b6c7d/callback",
+  createdAt: "2026-12-04T08:00:00.000Z",
+  updatedAt: "2026-12-04T08:00:00.000Z",
+};
+/** A `.p8` file's text, as Apple's download has it; not a real key. */
+const applePrivateKey =
+  "-----BEGIN PRIVATE KEY-----\nMIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQg\n-----END PRIVATE KEY-----";
 const tenantId = "72f988bf-86f1-41af-91ab-2d7cd011db47";
 const newProviderId = "0d5a7e6f-8b9c-4d0e-9f1a-3b4c5d6e7f80";
 const providerSettings: SsoProvidersSettings = {
@@ -283,6 +304,10 @@ describe("Settings › Sign-in › Sign-in providers", () => {
     expect(within(choices).getByRole("link", { name: "Set up Microsoft" })).toHaveAttribute(
       "href",
       "/settings/sign-in?add=microsoft",
+    );
+    expect(within(choices).getByRole("link", { name: "Set up Apple" })).toHaveAttribute(
+      "href",
+      "/settings/sign-in?add=apple",
     );
     const oidc = within(choices).getByRole("link", { name: "Set up OpenID Connect" });
     expect(oidc).toHaveAttribute("href", "/settings/sign-in?add=oidc");
@@ -351,7 +376,7 @@ describe("Settings › Sign-in › Sign-in providers", () => {
       "GET /api/v1/session": () => signedInAs(),
       [`GET ${providersUrl}`]: () => providerSettings,
     });
-    renderApp("/settings/sign-in?add=apple");
+    renderApp("/settings/sign-in?add=okta");
 
     expect(await screen.findByRole("list", { name: "Sign-in providers" })).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -631,6 +656,168 @@ describe("Settings › Sign-in › Sign-in providers", () => {
     expect(within(dialog).queryByRole("alert")).toBeNull();
   });
 
+  it("adds an Apple provider with its Services ID, team, key and the key's .p8 file", async () => {
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => providerSettings,
+      [`POST ${providersUrl}`]: () => Response.json(appleProvider, { status: 201 }),
+    });
+    const { user } = renderApp("/settings/sign-in?add=apple");
+
+    const dialog = await screen.findByRole("dialog", { name: "Add a sign-in provider" });
+    expect(within(dialog).getByRole("radio", { name: "Apple" })).toBeChecked();
+    expect(within(dialog).getByRole("group", { name: "Set it up at Apple" })).toBeVisible();
+    expect(
+      within(dialog).getByText(/add home\.example under Domains and Subdomains/),
+    ).toBeVisible();
+    expect(within(dialog).getByText(/never localhost or http:\/\//)).toBeVisible();
+    expect(
+      within(dialog).getByText(/private relay address, which counts as confirmed/),
+    ).toBeVisible();
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("Apple");
+    expect(within(dialog).queryByLabelText("Client secret")).toBeNull();
+    const servicesId = within(dialog).getByLabelText("Services ID");
+    expect(servicesId).toHaveAccessibleDescription(
+      "The Services ID's identifier, such as com.example.home.signin.",
+    );
+    await user.type(servicesId, "com.example.home.signin");
+    await user.type(within(dialog).getByLabelText("Team ID"), "a1b2c3d4e");
+    await user.type(within(dialog).getByLabelText("Key ID"), "k9l8m7n6p5");
+    await user.click(within(dialog).getByRole("button", { name: "Add provider" }));
+    expect(within(dialog).getByLabelText("Team ID")).toHaveAccessibleDescription(
+      "Enter the Team ID: 10 letters and digits.",
+    );
+    const privateKey = within(dialog).getByLabelText("Private key");
+    expect(privateKey).toHaveAccessibleDescription(
+      "Choose the key's .p8 file, or paste its contents.",
+    );
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+
+    await user.type(within(dialog).getByLabelText("Team ID"), "5");
+    expect(within(dialog).getByRole("button", { name: "Choose .p8 file" })).toBeVisible();
+    await user.upload(
+      within(dialog).getByLabelText("Private key file"),
+      new File([`${applePrivateKey}\n`], "AuthKey_K9L8M7N6P5.p8"),
+    );
+    await vi.waitFor(() => {
+      expect(privateKey).toHaveValue(`${applePrivateKey}\n`);
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Add provider" }));
+
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Apple added.")).toBeVisible();
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      id: newProviderId,
+      kind: "apple",
+      name: "Apple",
+      clientId: "com.example.home.signin",
+      appleKey: { teamId: "A1B2C3D4E5", keyId: "K9L8M7N6P5" },
+      clientSecret: applePrivateKey,
+      enabled: true,
+    });
+  });
+
+  it("keeps an Apple provider's private key, unless its Key ID changes", async () => {
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => ({ ...providerSettings, providers: [appleProvider] }),
+      [`PUT ${providersUrl}/${appleProvider.id}`]: () => appleProvider,
+    });
+    const { user } = renderApp("/settings/sign-in");
+
+    await user.click(await screen.findByRole("button", { name: "Edit Apple" }));
+    let dialog = await screen.findByRole("dialog", { name: "Edit Apple" });
+    expect(within(dialog).getByLabelText("Team ID")).toHaveValue("A1B2C3D4E5");
+    expect(within(dialog).getByLabelText("Team ID")).toBeEnabled();
+    expect(within(dialog).getByLabelText("Key ID")).toHaveValue("K9L8M7N6P5");
+    const privateKey = within(dialog).getByLabelText("Private key");
+    expect(privateKey).toHaveValue("");
+    expect(privateKey).toHaveAccessibleDescription(
+      "A private key is set. Leave this empty to keep it, unless the Key ID changes.",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    expect(await within(notifications).findByText("Apple saved.")).toBeVisible();
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
+      name: "Apple",
+      clientId: appleProvider.clientId,
+      enabled: true,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Edit Apple" }));
+    dialog = await screen.findByRole("dialog", { name: "Edit Apple" });
+    const keyId = within(dialog).getByLabelText("Key ID");
+    await user.clear(keyId);
+    await user.type(keyId, "Q1R2S3T4U5");
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(within(dialog).getByLabelText("Private key")).toHaveAccessibleDescription(
+      "A new Key ID needs its private key. Choose the key's .p8 file, or paste its contents.",
+    );
+    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+
+    await user.click(within(dialog).getByLabelText("Private key"));
+    await user.paste("not a key");
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(within(dialog).getByLabelText("Private key")).toHaveAccessibleDescription(
+      "Paste the whole .p8 file, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----.",
+    );
+
+    await user.clear(within(dialog).getByLabelText("Private key"));
+    await user.paste(applePrivateKey);
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await vi.waitFor(() => {
+      expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2);
+    });
+    expect(calls.filter((call) => call.method === "PUT").at(-1)?.body).toEqual({
+      name: "Apple",
+      clientId: appleProvider.clientId,
+      enabled: true,
+      appleKey: { teamId: "A1B2C3D4E5", keyId: "Q1R2S3T4U5" },
+      clientSecret: applePrivateKey,
+    });
+  });
+
+  it("locks an Apple provider's Team ID while sign-ins are linked, and says when the server kept it", async () => {
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${providersUrl}`]: () => ({
+        ...providerSettings,
+        providers: [
+          appleProvider,
+          { ...appleProvider, id: newProviderId, name: "Apple (linked)", linkCount: 1 },
+        ],
+      }),
+      // A sign-in was linked to it since the page loaded.
+      [`PUT ${providersUrl}/${appleProvider.id}`]: () => problem(problemTypes.ssoTeamIdLocked, 409),
+    });
+    const { user } = renderApp("/settings/sign-in");
+
+    await user.click(await screen.findByRole("button", { name: "Edit Apple (linked)" }));
+    let dialog = await screen.findByRole("dialog", { name: "Edit Apple (linked)" });
+    let teamId = within(dialog).getByLabelText("Team ID");
+    expect(teamId).toBeDisabled();
+    expect(teamId).toHaveAccessibleDescription(
+      "Sign-ins are linked to it, so its Team ID can't change.",
+    );
+    // An Apple provider's subjects belong to the team, not the Services ID.
+    expect(within(dialog).getByLabelText("Services ID")).toBeEnabled();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await user.click(screen.getByRole("button", { name: "Edit Apple" }));
+    dialog = await screen.findByRole("dialog", { name: "Edit Apple" });
+    teamId = within(dialog).getByLabelText("Team ID");
+    await user.clear(teamId);
+    await user.type(teamId, "Z9Y8X7W6V5");
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await vi.waitFor(() => {
+      expect(teamId).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(teamId).toHaveAccessibleDescription(
+      "Sign-ins are linked to it, so its Team ID can't change.",
+    );
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+  });
+
   it("keeps the stored secret when the field is left empty, and turns a provider off", async () => {
     const calls = stubApi({
       "GET /api/v1/session": () => signedInAs(),
@@ -864,6 +1051,7 @@ const anna: Member = {
   isAdmin: true,
   state: "active",
   colour: "red",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };
@@ -875,6 +1063,7 @@ const ola: Member = {
   isAdmin: false,
   state: "active",
   colour: "blue",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };
@@ -934,7 +1123,7 @@ describe("a member's linked sign-ins", () => {
     const section = await screen.findByRole("region", { name: "Linked sign-ins" });
     expect(await within(section).findByText("No sign-in providers yet")).toBeVisible();
     expect(
-      within(section).getByText(/^Set up Google, GitHub, Facebook, Microsoft or your own/),
+      within(section).getByText(/^Set up Google, GitHub, Facebook, Microsoft, Apple or your own/),
     ).toBeVisible();
     await user.click(within(section).getByRole("link", { name: "Set up a provider" }));
 

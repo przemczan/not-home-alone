@@ -19,14 +19,17 @@ integration sessions. Each fact links its ADR.
   is keyed by session once signed in. The calendar's iCal feed has its own
   ([0022](decisions/0022-ical-feed-rate-limit.md)).
 - **SSO providers** ([0002](decisions/0002-sso-providers.md),
-  [0029](decisions/0029-facebook-and-microsoft-sign-in.md)): Google, GitHub,
-  Facebook, Microsoft and generic OIDC, any number of each, set up by an admin.
+  [0029](decisions/0029-facebook-and-microsoft-sign-in.md),
+  [0030](decisions/0030-apple-sign-in.md)): Google, GitHub, Facebook,
+  Microsoft, Apple and generic OIDC, any number of each, set up by an admin.
   - **Set-up:** in **Settings › Sign-in › Providers**: kind (fixed once
     added), name (the button's words), a generic provider's issuer, client ID,
     write-only client secret sealed with the instance's secret key, and an
     enabled switch; a Microsoft provider's accounts (personal, personal and
     work or school, or one organisation by its tenant ID), which set its
-    issuer. The dialog shows the redirect URI to register,
+    issuer; an Apple provider's Services ID (its client ID), Team ID, Key ID
+    and write-only `.p8` private key, from which the server signs Apple's
+    client secret itself. The dialog shows the redirect URI to register,
     `<PUBLIC_ORIGIN>/api/v1/sso/<provider id>/callback`, before saving. A
     generic issuer is checked by discovery and must name itself exactly;
     it is `https://`, or a loopback `http://` outside production for a test
@@ -36,16 +39,21 @@ integration sessions. Each fact links its ADR.
   - **Enabled:** only enabled providers show on the sign-in, join and confirm
     pages; a disabled one signs no one in, and its links wait. A provider with
     linked sign-ins can be disabled, not removed, and its issuer can't change,
-    nor a Facebook or Microsoft provider's client ID or Microsoft accounts.
+    nor a Facebook or Microsoft provider's client ID or Microsoft accounts,
+    nor an Apple provider's Team ID.
   - **Matching:** on (issuer, subject) only, never by email; each sign-in refreshes the link's email and verified
     flag ([0027](decisions/0027-confirmed-email.md)); GitHub's subject
     is the account's numeric id, Facebook's and Microsoft's are scoped to
-    the client ID. A Microsoft provider for every tenant takes a token only
+    the client ID, Apple's to the developer team. Apple's private-relay email
+    counts as confirmed. A Microsoft provider for every tenant takes a token only
     when its issuer is the template with the token's own `tid` filled in. With no public sign-up, an identity no member
     has linked is refused, saying the same as any other failed SSO sign-in.
   - **The round trip:** authorization code with PKCE S256, state and nonce,
     the ID token's signature checked; a 10-minute, single-use flow in the
-    `__Host-nha_sso` cookie (SameSite=Lax).
+    `__Host-nha_sso` cookie (SameSite=Lax). Apple posts its answer from its
+    own site (`form_post`): a cookie-less route keeps it with the open flow
+    and redirects to the callback with a one-time reference, so the cookie
+    still comes along.
   - **Second factor:** applies as after a password: a member with one gets
     the code step when the provider sends them back.
   - **Linking** ([0001](decisions/0001-sign-in-methods.md)): a member links
@@ -346,7 +354,8 @@ an admin switches a module on or off ([modules 0004](../modules/decisions/0004-w
 - **Profile** ([0013](decisions/0013-profile-and-avatar.md)): display name;
   username, unique, changeable; optional email, confirmed by a link
   ([0027](decisions/0027-confirmed-email.md)); language; **member colour**,
-  assigned on joining and changed by the member or their parent
+  assigned on joining and changed by the member or their parent, one of
+  eight or a custom colour of their own
   ([design-system 0007](../design-system/decisions/0007-member-colours.md)).
 - **Time zone** ([0025](decisions/0025-member-time-zone.md)): optional, the
   member's own on their own profile, like language. Without one, the member

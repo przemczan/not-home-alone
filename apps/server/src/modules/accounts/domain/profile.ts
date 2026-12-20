@@ -16,6 +16,11 @@ export const memberColours = [
   "pink",
 ] as const;
 export type MemberColour = (typeof memberColours)[number];
+/**
+ * A colour the member picked themselves (0007): `#rrggbb`, in lowercase. It sits beside their
+ * one of the eight and shows instead of it, so an app that knows only the eight still has one.
+ */
+export type CustomMemberColour = `#${string}`;
 
 /**
  * The colour a new member gets: the first one no member of the family uses. Past eight members

@@ -107,7 +107,7 @@ describe("ListLocationMembers' place names", () => {
   it("names a position inside a family place by the place, without reading the map file", async () => {
     const nearNames = nearNamesGiving({ road: "Marszałkowska", area: "Śródmieście" });
 
-    const [member] = await listing(positionAt(52.2298, 21.0123), nearNames).execute(actor);
+    const [, member] = await listing(positionAt(52.2298, 21.0123), nearNames).execute(actor);
 
     expect(member?.latest?.name).toEqual({ kind: "place", place: school });
     expect(nearNames.asked).toEqual([]);
@@ -116,18 +116,30 @@ describe("ListLocationMembers' place names", () => {
   it("names a position elsewhere by the road and area near it", async () => {
     const nearNames = nearNamesGiving({ road: "Puławska", area: null });
 
-    const [member] = await listing(positionAt(52.19, 21.02), nearNames).execute(actor);
+    const [, member] = await listing(positionAt(52.19, 21.02), nearNames).execute(actor);
 
     expect(member?.latest?.name).toEqual({ kind: "near", road: "Puławska", area: null });
     expect(nearNames.asked).toEqual([positionAt(52.19, 21.02)]);
   });
 
   it("names nothing elsewhere when the map file can't name it", async () => {
-    const [member] = await listing(positionAt(52.19, 21.02), nearNamesGiving(undefined)).execute(
+    const [, member] = await listing(positionAt(52.19, 21.02), nearNamesGiving(undefined)).execute(
       actor,
     );
 
     expect(member?.latest?.position).toEqual(positionAt(52.19, 21.02));
     expect(member?.latest?.name).toBeUndefined();
+  });
+});
+
+describe("ListLocationMembers' caller", () => {
+  it("lists the caller first, marked as them, with their own sharing state", async () => {
+    const map = await listing(positionAt(52.19, 21.02), nearNamesGiving(undefined)).execute(actor);
+
+    // A Parent shares with nobody by default, so the Parent sees themselves as not sharing.
+    expect(map.map(({ memberId, isYou, state }) => ({ memberId, isYou, state }))).toEqual([
+      { memberId: parent.memberId, isYou: true, state: "not-sharing" },
+      { memberId: child.memberId, isYou: false, state: "sharing" },
+    ]);
   });
 });

@@ -41,6 +41,14 @@
       "loading": "Wczytywanie mapy",
       "loadFailed": "Nie udało się wczytać mapy."
     },
+    "failed": {
+      "title": "Nie udało się wczytać mapy",
+      "hosted": "{{provider}} nie odpowiada albo klucz został odrzucony. Lista nadal pokazuje, gdzie wszyscy są.",
+      "hostedNoKey": "{{provider}} nie odpowiada. Lista nadal pokazuje, gdzie wszyscy są.",
+      "mapFile": "Nie udało się wczytać pliku mapy rodziny. Lista nadal pokazuje, gdzie wszyscy są.",
+      "askAdmin": "Spróbuj ponownie później albo poproś administratora o sprawdzenie mapy.",
+      "settings": "Ustawienia mapy"
+    },
     "controls": {
       "zoomIn": "Przybliż",
       "zoomOut": "Oddal",
@@ -507,7 +515,30 @@
       "text": "Udostępniasz lokalizację: {{names}}"
     },
     "map": {
-      "setUpOnWeb": "Wybierz obszar mapy w ustawieniach Lokalizacji, w przeglądarce."
+      "setUpOnWeb": "Wybierz obszar mapy w ustawieniach Lokalizacji, w przeglądarce.",
+      "yourLocation": "Twoja lokalizacja",
+      "credits": "Autorzy mapy",
+      "hideCredits": "Ukryj autorów mapy"
+    },
+    "you": {
+      "title": "Ty",
+      "dot": "Ty",
+      "dotPaused": "Ty, wstrzymane",
+      "dotNotSharing": "Ty, nie udostępniasz",
+      "thisPhone": "Ten telefon · {{ago}}",
+      "lastShared": "Ostatnio udostępnione {{ago}}",
+      "accuracy": "Dokładność {{metres}} m",
+      "seenBy_one": "{{names}} widzi cię.",
+      "seenBy_few": "{{names}} widzą cię.",
+      "seenBy_many": "{{names}} widzą cię.",
+      "seenBy_other": "{{names}} widzą cię.",
+      "changeWho": "Zmień, kto cię widzi, na karcie Udostępnianie.",
+      "pausedUntil": "Wstrzymane do {{time}}.",
+      "paused": "Wstrzymane.",
+      "notSharing": "Nie udostępniasz lokalizacji.",
+      "onlyYou": "Tylko ty widzisz tę kropkę.",
+      "familySees": "Rodzina widzi „{{state}}”.",
+      "yourSharing": "Twoje udostępnianie"
     },
     "card": {
       "metres": "{{metres}} m"

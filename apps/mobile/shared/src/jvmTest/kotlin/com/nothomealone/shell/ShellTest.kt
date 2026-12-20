@@ -2,6 +2,10 @@ package com.nothomealone.shell
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -379,6 +383,29 @@ class ShellTest {
             onNode(tab("Today")).assertIsNotSelected()
         }
 
+    /** As Location opens on its Map from More whatever tab was left (location-fixes design 2). */
+    @Test
+    fun aModuleThatOpensAfreshStartsAtItsRootEachTimeMoreOpensIt() =
+        runComposeUiTest {
+            openTheShell()
+            waitFor(tab("More"))
+            clickOnUiThread(tab("More"))
+            waitFor(button("Tasks"))
+            clickOnUiThread(button("Tasks"))
+            waitFor(button("Show done"))
+            clickOnUiThread(button("Show done"))
+            waitFor(heading("Test tasks, done shown"))
+
+            clickOnUiThread(tab("Today"))
+            waitFor(heading("Nowakowie"))
+            clickOnUiThread(tab("More"))
+            waitFor(button("Tasks"))
+            clickOnUiThread(button("Tasks"))
+
+            waitFor(heading("Test tasks"))
+            onNode(heading("Test tasks, done shown")).assertDoesNotExist()
+        }
+
     @Test
     fun notesInMoreOpensTheNotesModuleNotAPlaceholder() =
         runComposeUiTest {
@@ -530,7 +557,7 @@ internal object TestShopping : ModuleEntry {
 @Serializable
 internal data object TestTasksRoute
 
-/** Tasks with two due today, its count on More. */
+/** Tasks with two due today, its count on More, opening afresh from it as Location does. */
 internal object TestTasks : ModuleEntry {
     override val key = ModuleKeys.TASKS
     override val tab: ModuleTab =
@@ -543,13 +570,19 @@ internal object TestTasks : ModuleEntry {
         )
     override val rootRoute: Any = TestTasksRoute
     override val unreadCount: Flow<Int> = flowOf(2)
+    override val opensAfresh: Boolean = true
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) {
         composable<TestTasksRoute> { TestTasksRoot() }
     }
 }
 
+/** The root with state of its own, as Location's tab: kept while the tab is, gone when it opens afresh. */
 @Composable
 private fun TestTasksRoot() {
-    TabRootTopBar(title = "Test tasks")
+    var doneShown by rememberSaveable { mutableStateOf(false) }
+    Column {
+        TabRootTopBar(title = if (doneShown) "Test tasks, done shown" else "Test tasks")
+        Button(text = "Show done", onClick = { doneShown = true })
+    }
 }

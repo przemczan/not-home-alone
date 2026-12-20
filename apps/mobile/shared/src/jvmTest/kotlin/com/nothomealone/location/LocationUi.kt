@@ -1,7 +1,10 @@
 package com.nothomealone.location
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.cache.LoadState
@@ -9,8 +12,17 @@ import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.data.SharingState
+import com.nothomealone.location.map.FamilyMapRenderer
 import com.nothomealone.location.map.FamilyMapRenderers
+import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.map.MapCamera
+import com.nothomealone.location.map.MapFocus
+import com.nothomealone.location.map.MapMarker
+import com.nothomealone.location.map.MapPath
+import com.nothomealone.location.map.MapPlace
+import com.nothomealone.location.map.MapYou
 import com.nothomealone.location.map.PlainFamilyMap
+import com.nothomealone.location.phone.LocationFix
 import com.nothomealone.location.places.AlertRow
 import com.nothomealone.location.places.PlaceDetails
 import com.nothomealone.location.places.PlaceRow
@@ -22,6 +34,7 @@ import com.nothomealone.location.sharing.YourSharing
 import com.nothomealone.location.ui.LocationRoot
 import com.nothomealone.location.ui.map.LocationMapUiState
 import com.nothomealone.location.ui.map.mapMembersOf
+import com.nothomealone.location.ui.map.yourDotOf
 import com.nothomealone.shell.LocalShellChrome
 import com.nothomealone.shell.ShellChrome
 import com.nothomealone.ui.theme.NhaTheme
@@ -29,6 +42,30 @@ import com.nothomealone.ui.theme.ThemeMode
 
 /** The map as the tests draw it, without a map engine: the plain renderer, with its markers in a row. */
 internal val plainRenderers = FamilyMapRenderers(mapLibre = PlainFamilyMap)
+
+/** A renderer whose map never loads, as a provider that doesn't answer (location-fixes design 4.2). */
+internal val failingRenderers =
+    FamilyMapRenderers(
+        mapLibre =
+            object : FamilyMapRenderer {
+                @Composable
+                override fun Draw(
+                    spec: FamilyMapSpec,
+                    markers: List<MapMarker>,
+                    you: MapYou?,
+                    path: MapPath?,
+                    focus: MapFocus,
+                    onMarkerClick: (markerId: String) -> Unit,
+                    places: List<MapPlace>,
+                    onCameraMove: ((MapCamera) -> Unit)?,
+                    contentPadding: PaddingValues,
+                    onLoadFailed: () -> Unit,
+                    modifier: Modifier,
+                ) {
+                    LaunchedEffect(spec) { onLoadFailed() }
+                }
+            },
+    )
 
 /** What the shell gives Location's top bar: Anna, a Parent. */
 private val locationChrome =
@@ -133,13 +170,20 @@ internal fun sharingState(
         askingToDeleteHistory = askingToDeleteHistory,
     )
 
-/** The Map tab's state with [members] loaded, history kept 7 days, and [selected]'s card open. */
+/**
+ * The Map tab's state with [members] loaded, history kept 7 days, and [selected]'s card open; the member's own dot at
+ * [phoneFix], this phone's reading, or at their last shared position.
+ */
 internal fun mapState(
     members: List<MemberOnMap> = LocationStates.sharing,
     selected: String? = null,
-): LocationMapUiState =
-    LocationMapUiState(
-        members = LoadState.Content(mapMembersOf(members), LocationStates.LOADED_AT),
+    phoneFix: LocationFix? = null,
+): LocationMapUiState {
+    val loaded = mapMembersOf(members)
+    return LocationMapUiState(
+        members = LoadState.Content(loaded, LocationStates.LOADED_AT),
         historyDays = 7,
         selectedMemberId = selected,
+        yourDot = yourDotOf(loaded.you, phoneFix),
     )
+}

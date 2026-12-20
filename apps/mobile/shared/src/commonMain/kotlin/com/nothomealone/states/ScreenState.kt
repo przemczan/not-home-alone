@@ -39,7 +39,8 @@ import kotlin.time.Instant
  * - Loading: the screen's own [skeleton], shaped like its content (design 11.1);
  * - Content: [content], or [empty] while [isEmpty] says it has nothing (11.2–11.6); after a failed refresh
  *   the content stays, under a banner with when it was loaded and "Try again" (11.8);
- * - Error with nothing loaded: [errorTitle], such as "Couldn't load the notes", why, and "Try again" (11.7).
+ * - Error with nothing loaded: [errorTitle], such as "Couldn't load the notes", why as [errorReason] says, and
+ *   "Try again" (11.7).
  *
  * [onRetry] loads again, as the QueryCache's refresh does; the button can't be tapped twice meanwhile.
  */
@@ -52,6 +53,7 @@ fun <T> ScreenState(
     modifier: Modifier = Modifier,
     isEmpty: (T) -> Boolean = { false },
     empty: @Composable () -> Unit = {},
+    errorReason: (Exception) -> StringResource = ::loadErrorReason,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     content: @Composable (T) -> Unit,
 ) {
@@ -76,7 +78,7 @@ fun <T> ScreenState(
             }
 
             is LoadState.Error -> {
-                LoadError(title = errorTitle, cause = state.cause, retrying = retrying, onRetry = retry)
+                LoadError(title = errorTitle, reason = errorReason(state.cause), retrying = retrying, onRetry = retry)
             }
 
             is LoadState.Content -> {
@@ -97,7 +99,7 @@ fun <T> ScreenState(
 @Composable
 private fun LoadError(
     title: String,
-    cause: Exception,
+    reason: StringResource,
     retrying: Boolean,
     onRetry: () -> Unit,
 ) {
@@ -108,7 +110,7 @@ private fun LoadError(
         EmptyState(
             icon = Res.drawable.ic_cloud_off,
             title = title,
-            text = stringResource(loadErrorReason(cause)),
+            text = stringResource(reason),
             modifier = Modifier.fillMaxWidth(),
             action = {
                 Button(

@@ -124,6 +124,12 @@ interface RouteShape {
    * (docs/accounts-and-access/decisions/0006-members-without-email.md). Public routes always answer.
    */
   readonly whilePasswordChangeRequired?: true;
+  /**
+   * The route takes a form another site's page posts, such as an SSO provider's `form_post` answer,
+   * so the server's check that a request comes from the instance's own pages lets it through. Its
+   * handler reads no cookie, so the request can't act as anyone signed in.
+   */
+  readonly crossSiteForm?: true;
   readonly request?: RouteRequest;
   /**
    * The response body of each success status the route answers with, or {@link noContent}, or

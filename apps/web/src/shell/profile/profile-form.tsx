@@ -1,8 +1,10 @@
 import {
   displayNameSchema,
+  isCustomMemberColour,
   problemTypes,
+  shownMemberColour,
   usernameSchema,
-  type MemberColour,
+  type ShownMemberColour,
   type OwnProfileChange,
   type Profile,
 } from "@nothomealone/contracts";
@@ -42,7 +44,7 @@ export function ProfileForm({
   readonly memberId?: string | undefined;
 }) {
   // Shared by the photo and the details, so the initials follow the colour before it is saved.
-  const [colour, setColour] = useState<MemberColour>(profile.colour);
+  const [colour, setColour] = useState<ShownMemberColour>(shownMemberColour(profile));
   return (
     <>
       <AvatarField profile={profile} colour={colour} memberId={memberId} />
@@ -103,8 +105,8 @@ function SavingCard({ title, saving, onSubmit, children }: SavingCardProps) {
 interface DetailsCardProps {
   readonly profile: Profile;
   readonly memberId: string | undefined;
-  readonly colour: MemberColour;
-  readonly onColour: (colour: MemberColour) => void;
+  readonly colour: ShownMemberColour;
+  readonly onColour: (colour: ShownMemberColour) => void;
 }
 
 /** The name, username, colour and birthday, saved together. */
@@ -131,7 +133,11 @@ function DetailsCard({ profile, memberId, colour, onColour }: DetailsCardProps) 
     const change: OwnProfileChange = {};
     if (displayName.trim() !== profile.displayName) change.displayName = displayName.trim();
     if (username.trim().toLowerCase() !== profile.username) change.username = username.trim();
-    if (colour !== profile.colour) change.colour = colour;
+    if (colour !== shownMemberColour(profile)) {
+      // One of the eight: the server clears a custom colour unless the same change sets one.
+      if (isCustomMemberColour(colour)) change.customColour = colour;
+      else change.colour = colour;
+    }
     if (!sameBirthday(newBirthday, profile.birthday)) change.birthday = newBirthday;
     return change;
   }
@@ -192,7 +198,7 @@ function DetailsCard({ profile, memberId, colour, onColour }: DetailsCardProps) 
           }}
         />
       </Field>
-      <ColourField value={colour} onChange={onColour} />
+      <ColourField custom value={colour} onChange={onColour} />
       <BirthdayField draft={birthday} onChange={setBirthday} checked={checked} today={today} />
       {update.error === null || errorType === problemTypes.usernameTaken ? null : (
         <Alert tone="danger">{detailsError(update.error, t)}</Alert>

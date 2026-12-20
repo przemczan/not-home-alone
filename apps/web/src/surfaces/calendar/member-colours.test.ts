@@ -3,9 +3,9 @@ import { coloursOf, memberColoursOf, ofMembers } from "./member-colours.ts";
 
 // The family in the order its members were added.
 const colours = memberColoursOf([
-  { id: "ann", colour: "red" },
-  { id: "bob", colour: "orange" },
-  { id: "cid", colour: "yellow" },
+  { id: "ann", colour: "red", customColour: null },
+  { id: "bob", colour: "orange", customColour: null },
+  { id: "cid", colour: "yellow", customColour: null },
 ]);
 
 const owned = (ownerId: string, participantIds: string[] = []) => ({ ownerId, participantIds });

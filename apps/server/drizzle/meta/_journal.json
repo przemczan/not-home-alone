@@ -411,22 +411,36 @@
     {
       "idx": 58,
       "version": "6",
-      "when": 1797762066589,
-      "tag": "0058_location",
+      "when": 1797787197161,
+      "tag": "0058_member_custom_colour",
       "breakpoints": true
     },
     {
       "idx": 59,
       "version": "6",
-      "when": 1797762066590,
-      "tag": "0059_location_hosted_map",
+      "when": 1797793308793,
+      "tag": "0059_apple_sign_in",
       "breakpoints": true
     },
     {
       "idx": 60,
       "version": "6",
-      "when": 1797768548891,
-      "tag": "0060_calendar_place_links",
+      "when": 1797793308794,
+      "tag": "0060_location",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "6",
+      "when": 1797793308795,
+      "tag": "0061_location_hosted_map",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1797793308796,
+      "tag": "0062_calendar_place_links",
       "breakpoints": true
     }
   ]

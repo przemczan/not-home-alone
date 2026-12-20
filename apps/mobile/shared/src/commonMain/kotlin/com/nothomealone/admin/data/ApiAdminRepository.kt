@@ -413,7 +413,7 @@ internal fun ListMembers200ResponseMembersInner.toAdminMember(origin: String): A
                     ListMembers200ResponseMembersInner.State.disabled -> MemberState.Disabled
                     ListMembers200ResponseMembersInner.State.removed -> MemberState.Removed
                 },
-            colour = colour.value,
+            colour = customColour ?: colour.value,
             avatarUrl = avatarUrl?.let { origin + it },
             birthday = birthday?.toBirthday(),
         )
@@ -435,7 +435,7 @@ internal fun UpdateOwnProfile200Response.toMemberProfile(origin: String): Member
                         UpdateOwnProfile200Response.State.disabled -> MemberState.Disabled
                         UpdateOwnProfile200Response.State.removed -> MemberState.Removed
                     },
-                colour = colour.value,
+                colour = customColour ?: colour.value,
                 avatarUrl = avatarUrl?.let { origin + it },
                 birthday = birthday?.toBirthday(),
             ),

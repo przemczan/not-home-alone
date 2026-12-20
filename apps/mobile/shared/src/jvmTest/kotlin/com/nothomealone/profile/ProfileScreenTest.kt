@@ -9,6 +9,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -77,25 +79,10 @@ class ProfileScreenTest {
         }
 
     @Test
-    fun manageChildrenShowsOnlyToAParent() =
+    fun manageChildrenIsNotOnTheProfile() =
         runComposeUiTest {
-            var profile by mutableStateOf(ProfileContentStates.anna)
-            setContent {
-                NhaTheme {
-                    ProfileContent(
-                        uiState = ProfileContentStates.loaded(profile),
-                        actions = ProfileActions(),
-                        snackbar = rememberSnackbarHostState(),
-                    )
-                }
-            }
-            waitForIdle()
-            onNode(hasText("Manage children")).assertExists()
-            onNode(hasText("Delete account")).assertExists()
-
-            profile = ProfileContentStates.ola
-            waitForIdle()
-
+            // A Parent manages their Children in Settings › Members, not from the profile.
+            showProfile(ProfileContentStates.anna)
             onNode(hasText("Manage children")).assertDoesNotExist()
             onNode(hasText("Delete account")).assertExists()
         }
@@ -152,6 +139,53 @@ class ProfileScreenTest {
 
             assertEquals(emptyList(), events)
             onNode(hasText("Discard your changes?")).assertDoesNotExist()
+            onNode(saveChanges).assertIsEnabled()
+        }
+
+    private val customColour = hasContentDescription("Custom colour") and hasRole(Role.RadioButton)
+    private val colourCode = hasSetTextAction() and hasContentDescription("Colour code")
+    private val useThisColour = hasText("Use this colour") and hasRole(Role.Button)
+
+    @Test
+    fun aColourCodeTypedInThePickerBecomesTheColourInLowercase() =
+        runComposeUiTest {
+            val chosen = mutableListOf<String>()
+            setContent {
+                NhaTheme {
+                    ColourField(colour = "blue", onColourChange = { chosen += it })
+                }
+            }
+            waitForIdle()
+            onNode(customColour).assertIsNotSelected().performClick()
+            waitFor(hasText("Pick your colour"))
+
+            onNode(colourCode).performTextReplacement("#3A7B")
+            waitFor(hasText("Use #rrggbb, such as #3a7bd5."))
+            onNode(useThisColour).assertIsNotEnabled()
+
+            onNode(colourCode).performTextReplacement("#3A7BD5")
+            waitForIdle()
+            onNode(hasText("Use #rrggbb, such as #3a7bd5.")).assertDoesNotExist()
+            onNode(useThisColour).assertIsEnabled().performClick()
+            waitForIdle()
+
+            assertEquals(listOf("#3a7bd5"), chosen)
+        }
+
+    @Test
+    fun aPickedColourIsTheChosenCustomSwatch() =
+        runComposeUiTest {
+            showProfile(ProfileContentStates.anna)
+            onNode(customColour).assertIsNotSelected().performClick()
+            waitFor(useThisColour)
+
+            onNode(colourCode).performTextReplacement("#e0457b")
+            waitForIdle()
+            onNode(useThisColour).performClick()
+            waitForIdle()
+
+            onNode(customColour).assertIsSelected()
+            onNode(hasContentDescription("Teal") and hasRole(Role.RadioButton)).assertIsNotSelected()
             onNode(saveChanges).assertIsEnabled()
         }
 

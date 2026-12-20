@@ -1,6 +1,7 @@
 import { LocationAdminOnly } from "../domain/errors.ts";
 import { hostedMaps, type HostedMap } from "../domain/hosted-maps.ts";
 import type { MapArea } from "../domain/map-area.ts";
+import type { LocationChanges } from "../ports/location-changes.ts";
 import type { InstalledMapFile, MapFileShelf } from "../ports/map-file.ts";
 import type { Families, LocationSettingsRepository } from "../ports/position-repository.ts";
 import type { MapDownloads, MapDownloadState, MapSize } from "./map-downloads.ts";
@@ -25,6 +26,7 @@ export interface LocationSettingsDependencies {
   readonly families: Pick<Families, "ids">;
   readonly files: Pick<MapFileShelf, "current">;
   readonly downloads: Pick<MapDownloads, "state" | "measure" | "start">;
+  readonly changes: Pick<LocationChanges, "mapChanged">;
 }
 
 /**
@@ -53,14 +55,20 @@ export class LocationSettings {
     };
   }
 
-  /** Sets the history kept and the hosted map; the web's next page load has the new policy. */
+  /**
+   * Sets the history kept and the hosted map; the web's next page load has the new policy. A changed
+   * hosted map tells everyone with view, whose apps draw the map again.
+   */
   change(
     caller: SettingsCaller,
     change: { readonly historyDays: number; readonly hostedMap: HostedMap },
   ): FamilyLocationSettings {
     assertAdmin(caller);
-    this.#dependencies.settings.change(caller.familyId, change);
+    const { settings, changes } = this.#dependencies;
+    const before = settings.hostedMap(caller.familyId);
+    settings.change(caller.familyId, change);
     this.forgetHostedMap();
+    if (!sameHostedMap(before, settings.hostedMap(caller.familyId))) changes.mapChanged();
     return this.read(caller);
   }
 
@@ -98,6 +106,14 @@ export class LocationSettings {
     }
     return this.#origins;
   }
+}
+
+function sameHostedMap(a: HostedMap, b: HostedMap): boolean {
+  return (
+    a.provider === b.provider &&
+    a.apiKey === b.apiKey &&
+    a.googleMapsInPlayApp === b.googleMapsInPlayApp
+  );
 }
 
 function assertAdmin(caller: SettingsCaller): void {

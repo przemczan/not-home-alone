@@ -225,7 +225,10 @@
       "back": "Back"
     },
     "bottomSheet": {
-      "close": "Close"
+      "close": "Close",
+      "handleLowest": "Sheet, lowest stop. Double-tap to expand.",
+      "handleMiddle": "Sheet, middle stop. Double-tap to expand.",
+      "handleTop": "Sheet, full height. Double-tap to go to the lowest stop."
     },
     "menu": {
       "more": "More options"
@@ -434,6 +437,44 @@
     },
     "channel": {
       "other": "Other notifications"
+    }
+  },
+  "appUpdates": {
+    "title": "App updates",
+    "installedVersion": "Installed version",
+    "githubVersions": "Versions on GitHub",
+    "installed": "Installed",
+    "released": "Released {{date}}",
+    "releaseNotes": "Release notes",
+    "install": "Install {{version}}",
+    "upToDate": "You have the newest version.",
+    "olderVersions": "Android can't install an older version over a newer one. To go back, uninstall the app first, then install the older version from GitHub.",
+    "loadFailed": "Couldn't load the app versions",
+    "githubUnreachable": "GitHub can't be reached. Check your connection and try again.",
+    "githubRefused": "GitHub didn't send the list just now. Try again in a few minutes.",
+    "empty": {
+      "title": "No app versions yet",
+      "text": "GitHub has no release of the app yet."
+    },
+    "offline": "You're offline. Updates can be downloaded when you're back online.",
+    "permission": {
+      "title": "Let the app install its updates",
+      "text": "Android asks once before an app may install apps. Allow NotHomeAlone in the setting that opens, then come back here.",
+      "openSettings": "Open settings",
+      "notNow": "Not now"
+    },
+    "downloading": "Downloading {{version}}…",
+    "installing": "Confirm the install in Android's window.",
+    "cancelled": "The install was cancelled.",
+    "failed": {
+      "title": "{{version}} wasn't installed",
+      "unreachable": "The download stopped: GitHub can't be reached. Try again.",
+      "missingFile": "The release is missing one of its files, so nothing was installed.",
+      "badSignature": "The release's signature doesn't check out, so nothing was installed.",
+      "notListed": "The release's checksums don't list the app, so nothing was installed.",
+      "hashMismatch": "The download doesn't match the release's checksum, so nothing was installed. Try again.",
+      "refused": "Android refused the update: {{reason}}",
+      "refusedNoReason": "Android refused the update."
     }
   }
 }

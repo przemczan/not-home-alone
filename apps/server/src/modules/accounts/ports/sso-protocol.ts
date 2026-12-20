@@ -1,4 +1,4 @@
-import type { SsoProviderKind } from "../domain/sso.ts";
+import type { AppleKey, SsoProviderKind } from "../domain/sso.ts";
 
 /**
  * The identity a provider vouched for. Only (issuer, subject) ever matches a sign-in; `email` and
@@ -27,7 +27,10 @@ export interface SsoEndpoint {
   readonly kind: SsoProviderKind;
   readonly issuer: string;
   readonly clientId: string;
+  /** The client secret, or for an Apple provider its key's private key (PEM). */
   readonly clientSecret: string;
+  /** An Apple provider's team and key, which sign its client secret; null for the other kinds. */
+  readonly appleKey: AppleKey | null;
 }
 
 export interface SsoAuthorizationRequest {
@@ -42,7 +45,10 @@ export interface SsoAuthorizationRequest {
 export interface SsoCallback {
   /** The redirect URI the flow started with; the callback's URL is rebuilt on it, never the Host. */
   readonly redirectUri: string;
-  /** The callback's query as the provider sent it, such as `code`, `state` and `iss`. */
+  /**
+   * The callback's query as the provider sent it, such as `code`, `state` and `iss`, or the form a
+   * provider posted, such as Apple's `code`, `state` and `user`.
+   */
   readonly query: Readonly<Record<string, string>>;
   readonly expectedState: string;
   readonly expectedNonce: string | null;

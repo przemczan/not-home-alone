@@ -1,4 +1,4 @@
-import type { MemberColour, NoteSummary } from "@nothomealone/contracts";
+import { shownMemberColour, type MemberColour, type NoteSummary } from "@nothomealone/contracts";
 import { Avatar, Icon, ProgressBar, cn } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -125,7 +125,7 @@ function Owner({ note }: { readonly note: NoteSummary }) {
         <span aria-hidden="true" className="grid flex-none">
           <Avatar
             name={owner.displayName}
-            color={owner.colour}
+            color={shownMemberColour(owner)}
             size="xs"
             {...(owner.avatarUrl === null ? {} : { src: owner.avatarUrl })}
           />

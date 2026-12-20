@@ -46,7 +46,10 @@ data class LatestPosition(
     val placeName: PlaceName?,
 )
 
-/** A member the caller may see on the family map, with how the family list names and draws them. */
+/**
+ * A member the caller may see on the family map, with how the family list names and draws them; the caller too
+ * ([isYou]), with their own state and newest position (design 1.5).
+ */
 data class MemberOnMap(
     val member: Member,
     val sharing: SharingState,
@@ -54,6 +57,8 @@ data class MemberOnMap(
     val pausedUntil: Instant?,
     /** Null before their phone first sent a position. */
     val latest: LatestPosition?,
+    /** The caller themselves: drawn as their own dot, never in the lists of the others. */
+    val isYou: Boolean = false,
 ) {
     /**
      * Whether the member has a marker: a newest position, while they share or with their location off, as the

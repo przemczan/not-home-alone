@@ -1,6 +1,6 @@
 /**
  * Tells open screens of the changes to who sees whom, each viewer alone, and of the family's
- * places, which everyone with view hears of.
+ * places and map, which everyone with view hears of.
  */
 export interface LocationChanges {
   /** The member now shows to the viewer, or what the viewer is shown of them changed. */
@@ -13,4 +13,6 @@ export interface LocationChanges {
   placeChanged(placeId: string): void;
   /** A place was deleted, with everyone's alerts for it. */
   placeDeleted(placeId: string): void;
+  /** The map the apps draw changed: another source, or a new map file. */
+  mapChanged(): void;
 }

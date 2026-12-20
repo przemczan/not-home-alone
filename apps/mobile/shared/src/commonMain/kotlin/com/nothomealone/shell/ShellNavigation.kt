@@ -108,10 +108,34 @@ internal class ShellNavigation(
         }
     }
 
-    /** A module with a tab opens at it; one without, reached from another module's screens, has its root pushed. */
+    /**
+     * A module with a tab opens at it, afresh for one that [ModuleEntry.opensAfresh]; one without, reached from another
+     * module's screens, has its root pushed.
+     */
     override fun openModule(moduleKey: String) {
         val module = modules.firstOrNull { it.key == moduleKey } ?: return
-        if (module.tab == null) push(module.rootRoute) else selectTab(module.rootRoute)
+        when {
+            module.tab == null -> push(module.rootRoute)
+            module.opensAfresh -> openTabAfresh(module.rootRoute)
+            else -> selectTab(module.rootRoute)
+        }
+    }
+
+    /**
+     * Shows the tab whose root is [root] as if never opened: its saved back stack goes, and on the tab shown, every
+     * screen of it, its root too, so the root's own state starts again. The tab left is saved, as [selectTab] saves it.
+     */
+    private fun openTabAfresh(root: Any) {
+        navController.clearBackStack(root)
+        val current = screens().firstOrNull()
+        navController.navigate(root) {
+            current?.let {
+                popUpTo(it.destination.id) {
+                    inclusive = true
+                    saveState = !it.destination.hasRoute(root::class)
+                }
+            }
+        }
     }
 
     override fun openNotifications() = push(NotificationsRoute)

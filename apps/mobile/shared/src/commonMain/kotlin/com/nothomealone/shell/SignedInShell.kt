@@ -26,6 +26,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.nothomealone.appupdate.AppUpdatesRoute
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SessionState
 import com.nothomealone.chat.SendToRoute
@@ -150,7 +151,7 @@ internal fun SignedInShell(
             unreadNotifications = unread,
             onOpenNotifications = navigation::openNotifications,
             onOpenAccount = { scope.launch { accountSheet.show() } },
-            banners = { ShellBanners(enabled) },
+            banners = { ShellBanners(enabled, onOpenAppUpdates = { navigation.push(AppUpdatesRoute) }) },
         )
     val linkedModules = remember(enabledModules) { linkedModulesOf(enabledModules.registered) }
     CompositionLocalProvider(LocalShellChrome provides chrome, LocalLinkedModules provides linkedModules) {
@@ -211,8 +212,11 @@ internal fun SignedInShell(
  * the [enabled] modules, such as the shopping list's while its offline changes are sent.
  */
 @Composable
-private fun ShellBanners(enabled: List<ModuleEntry>) {
-    NewerAppBannerSlot()
+private fun ShellBanners(
+    enabled: List<ModuleEntry>,
+    onOpenAppUpdates: () -> Unit,
+) {
+    NewerAppBannerSlot(onOpenAppUpdates = onOpenAppUpdates)
     OfflineStateBanner()
     enabled.forEach { module -> module.banner?.let { banner -> key(module.key) { banner.Content() } } }
 }

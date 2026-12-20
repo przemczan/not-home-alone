@@ -17,8 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.nothomealone.ui.theme.NhaFontSize
 import com.nothomealone.ui.theme.NhaFontWeight
@@ -69,6 +73,32 @@ fun MapMarkerPin(
     }
 }
 
+/**
+ * The member's own dot (location-fixes design 1.5), the same in every renderer: a dot of [MapYou.colour] in a white
+ * ring with a hairline and a shadow, which reads over any basemap, and no initials. Only drawn: the renderer places it,
+ * draws its accuracy ring and makes it tappable.
+ */
+@Composable
+fun MapYouDot(
+    you: MapYou,
+    modifier: Modifier = Modifier,
+) {
+    val shape = CircleShape
+    Box(
+        modifier =
+            modifier
+                .semantics { contentDescription = you.label }
+                // 22 dp, the design's dot; no spacing token is 22.
+                .size(22.dp)
+                .then(NhaTheme.shadows.md.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(shape, shadow) })
+                .border(NhaSpacing.spacePx, you.colour.copy(alpha = YOU_OUTLINE_ALPHA), shape)
+                .padding(NhaSpacing.spacePx)
+                .background(Color.White, shape)
+                .padding(YOU_RING)
+                .background(you.colour, shape),
+    )
+}
+
 /** A ring of [colour] growing out of the dot and fading, again and again, drawn past the pin's own bounds. */
 @Composable
 private fun pulse(colour: Color): Modifier {
@@ -91,6 +121,10 @@ private fun pulse(colour: Color): Modifier {
 private const val STALE_ALPHA = 0.5f
 
 private const val SELECTED_RING_ALPHA = 0.35f
+
+/** The white ring around the member's own dot, 3 dp as the design draws it, less the hairline outside it. */
+private val YOU_RING = NhaSpacing.space0Point5
+private const val YOU_OUTLINE_ALPHA = 0.6f
 
 private const val PULSE_MILLIS = 1_400
 private const val PULSE_ALPHA = 0.45f

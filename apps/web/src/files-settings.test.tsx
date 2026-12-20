@@ -224,6 +224,7 @@ const member = (overrides: Partial<Member>): Member => ({
   isAdmin: true,
   state: "active",
   colour: "orange",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
   ...overrides,

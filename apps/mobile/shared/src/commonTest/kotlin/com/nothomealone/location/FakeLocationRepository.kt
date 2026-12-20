@@ -88,6 +88,10 @@ class FakeLocationRepository(
         calls += "refreshMapSpec ${look.flavor} ${look.language}"
     }
 
+    override fun reloadMap() {
+        calls += "reloadMap"
+    }
+
     override suspend fun refreshHistory(
         memberId: String,
         day: LocalDate,

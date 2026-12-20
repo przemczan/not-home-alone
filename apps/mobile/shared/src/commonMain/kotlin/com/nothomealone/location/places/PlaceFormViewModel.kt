@@ -149,12 +149,14 @@ class PlaceFormViewModel(
     }
 }
 
-/** Where a new place's map starts: at someone the map shows, else at one of the family's places; null for neither. */
+/** Where a new place's map starts: at someone else the map shows, else at one of the family's places; null for neither. */
 private fun startOf(
     onMap: LoadState<List<MemberOnMap>>,
     places: LoadState<List<Place>>,
 ): LatLng? =
-    (onMap as? LoadState.Content)?.data?.firstNotNullOfOrNull { member -> member.latest?.position?.takeIf { member.onMap } }
+    (onMap as? LoadState.Content)
+        ?.data
+        ?.firstNotNullOfOrNull { member -> member.latest?.position?.takeIf { !member.isYou && member.onMap } }
         ?: (places as? LoadState.Content)?.data?.firstOrNull()?.centre
 
 /** [metres] as a radius the server takes: whole tens of metres, from [PlaceLimits.RADIUS_MIN] to [PlaceLimits.RADIUS_MAX]. */

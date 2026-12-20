@@ -1,8 +1,7 @@
-// MapLibre's own styles (its canvas, markers and attribution) load with it, only on the map's pages
-// rather than in main.css for every page; a file, as the CSP's style-src 'self' asks.
+// MapLibre's styles load with the map, only on the map's pages (maplibre.css says why it's layered).
 // oxlint-disable-next-line no-restricted-imports, import/no-unassigned-import
-import "maplibre-gl/dist/maplibre-gl.css";
-import { Avatar, ErrorState, Icon, IconButton, cn } from "@nothomealone/design-system";
+import "./maplibre.css";
+import { Avatar, Icon, IconButton, cn } from "@nothomealone/design-system";
 import {
   AttributionControl,
   LngLatBounds,
@@ -27,6 +26,7 @@ import type {
   MapPlace,
   MapSpot,
   MapViewProps,
+  MapYou,
 } from "./map-view.ts";
 
 setWorkerUrl(workerUrl);
@@ -34,6 +34,15 @@ setWorkerUrl(workerUrl);
 const ACCURACY_SOURCE = "nha-accuracy";
 const PATH_SOURCE = "nha-path";
 const PLACES_SOURCE = "nha-places";
+const YOU_SOURCE = "nha-you";
+
+/** The map's own sources, drawn over the style's; their tiles say nothing of the style's. */
+const OVERLAY_SOURCES: ReadonlySet<string> = new Set([
+  ACCURACY_SOURCE,
+  PATH_SOURCE,
+  PLACES_SOURCE,
+  YOU_SOURCE,
+]);
 
 /** The Earth's circumference over a 512px world at zoom 0: metres per pixel at the equator. */
 const EQUATOR_METRES_PER_PIXEL = 40_075_016.686 / 512;
@@ -64,20 +73,50 @@ const groundRadius: ExpressionSpecification = [
   ["*", ["get", "radius0"], 2 ** 24],
 ];
 
-/** Each marker's accuracy ring, its radius at zoom 0 in pixels, which the layer doubles per zoom. */
-function accuracyData(markers: readonly MapMarker[]): GeoJsonData {
+/** The caller's dot's colour token: theirs, or grey while only they see it. */
+function youColourToken(you: MapYou): string {
+  return you.muted ? "subtle-foreground" : `member-${you.colour}`;
+}
+
+/**
+ * Each marker's accuracy ring and the caller's, its radius at zoom 0 in pixels, which the layer
+ * doubles per zoom.
+ */
+function accuracyData(markers: readonly MapMarker[], you: MapYou | undefined): GeoJsonData {
+  const rings = [
+    ...markers.map((marker) => ({
+      spot: marker,
+      token: marker.faded === undefined ? `member-${marker.colour}` : "subtle-foreground",
+    })),
+    ...(you === undefined ? [] : [{ spot: you, token: youColourToken(you) }]),
+  ];
   return {
     type: "FeatureCollection",
-    features: markers.map((marker) => ({
+    features: rings.map(({ spot, token }) => ({
       type: "Feature",
-      geometry: { type: "Point", coordinates: [marker.longitude, marker.latitude] },
+      geometry: { type: "Point", coordinates: [spot.longitude, spot.latitude] },
       properties: {
-        radius0: radiusAtZoom0(marker.accuracyM, marker.latitude),
-        colour: tokenColour(
-          marker.faded === undefined ? `member-${marker.colour}` : "subtle-foreground",
-        ),
+        radius0: radiusAtZoom0(spot.accuracyM, spot.latitude),
+        colour: tokenColour(token),
       },
     })),
+  };
+}
+
+/** The caller's dot, when they have one. */
+function youData(you: MapYou | undefined): GeoJsonData {
+  return {
+    type: "FeatureCollection",
+    features:
+      you === undefined
+        ? []
+        : [
+            {
+              type: "Feature",
+              geometry: { type: "Point", coordinates: [you.longitude, you.latitude] },
+              properties: { colour: tokenColour(youColourToken(you)) },
+            },
+          ],
   };
 }
 
@@ -117,11 +156,15 @@ function pathData(path: MapPath | undefined): GeoJsonData {
   };
 }
 
-/** The places, the rings and the path, under the markers; added once the map's style loaded. */
+/**
+ * The places, the rings, the path and the caller's dot, under the markers; added once the map's
+ * style loaded.
+ */
 function addOverlays(map: MapLibre): void {
   map.addSource(PLACES_SOURCE, { type: "geojson", data: placesData([]) });
-  map.addSource(ACCURACY_SOURCE, { type: "geojson", data: accuracyData([]) });
+  map.addSource(ACCURACY_SOURCE, { type: "geojson", data: accuracyData([], undefined) });
   map.addSource(PATH_SOURCE, { type: "geojson", data: pathData(undefined) });
+  map.addSource(YOU_SOURCE, { type: "geojson", data: youData(undefined) });
   map.addLayer({
     id: PLACES_SOURCE,
     type: "circle",
@@ -156,6 +199,24 @@ function addOverlays(map: MapLibre): void {
       "circle-stroke-opacity": 0.5,
     },
   });
+  map.addLayer({
+    id: YOU_SOURCE,
+    type: "circle",
+    source: YOU_SOURCE,
+    paint: {
+      "circle-radius": 7,
+      "circle-color": ["get", "colour"],
+      "circle-stroke-color": tokenColour("white"),
+      "circle-stroke-width": 2,
+    },
+  });
+}
+
+/** Takes the map and the element MapLibre drew it in off the page. */
+function discard(map: MapLibre): void {
+  const container = map.getContainer();
+  map.remove();
+  container.remove();
 }
 
 /** Every spot shown: the markers and the path. */
@@ -182,14 +243,18 @@ function showEveryone(map: MapLibre, spots: readonly MapSpot[], animate: boolean
 }
 
 /**
- * The family's map, drawn with MapLibre GL JS: the members' markers with their accuracy rings, a
- * day's path, the attribution, and zoom and "Show everyone" controls. Loaded on its own, only on
- * the map's pages (docs/location/maps.md#map-libraries).
+ * The family's map, drawn with MapLibre GL JS: the members' markers with their accuracy rings, the
+ * caller's dot, a day's path, the attribution, and zoom and "Show everyone" controls. Loaded on its
+ * own, only on the map's pages (docs/location/maps.md#map-libraries).
+ *
+ * A new style draws a new map from scratch, never on top of the old one; the old map stays in view
+ * until the new one is drawn (docs/location/design/location-fixes.html#a-source).
  */
 export function MaplibreMap({
   mapStyle,
   attribution,
   markers,
+  you,
   path,
   frameKey,
   selectedId,
@@ -198,13 +263,20 @@ export function MaplibreMap({
   frameSpots,
   onCentreChange,
   label,
+  loadFailed,
+  attempt = 0,
 }: MapViewProps) {
   const { t } = useTranslation("location");
-  const containerRef = useRef<HTMLDivElement>(null);
-  // The map, once its style loaded and the rings and path have their layers.
+  const hostRef = useRef<HTMLDivElement>(null);
+  // The map drawn, once its style loaded and the rings and path have their layers.
   const [map, setMap] = useState<MapLibre>();
-  // Each try again draws the map anew; a failure counts for the style and the try it happened in.
-  const [attempt, setAttempt] = useState(0);
+  // The same, for the effect drawing the next map, which starts where it stands.
+  const drawn = useRef<MapLibre>(undefined);
+  // Maps of an earlier style, kept in view until the next one is drawn.
+  const retired = useRef<MapLibre[]>([]);
+  // The map framed last and what for; a map of a new style starts where the old one stood.
+  const framed = useRef<{ readonly map: MapLibre; readonly key: string | undefined }>(undefined);
+  // A failure counts for the style and the try it happened in.
   const [failure, setFailure] = useState<{
     readonly style: MapLibreStyle;
     readonly attempt: number;
@@ -212,11 +284,17 @@ export function MaplibreMap({
   const failed = failure?.style === mapStyle && failure.attempt === attempt;
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (container === null) return undefined;
+    const host = hostRef.current;
+    if (host === null) return undefined;
+    // Hidden until drawn, over the map it replaces.
+    const container = document.createElement("div");
+    container.className = "invisible absolute inset-0";
+    host.append(container);
+    const shown = drawn.current;
     const created = new MapLibre({
       container,
       style: mapStyle,
+      ...(shown === undefined ? {} : { center: shown.getCenter(), zoom: shown.getZoom() }),
       attributionControl: false,
       // A family map is read north up: no rotating or tilting by accident.
       dragRotate: false,
@@ -229,28 +307,63 @@ export function MaplibreMap({
       new AttributionControl({ compact: false, customAttribution: attribution }),
       "bottom-right",
     );
-    // An error before the style is in, such as its URL failing, leaves nothing to draw; one after
-    // it, such as a tile that didn't load, leaves the rest of the map as it is.
+    // An error before the style is in, such as its URL failing, leaves nothing to draw, and so do
+    // tiles that failed with none of the style's drawn, such as a provider refusing the key. A
+    // tile missing once others drew leaves the rest of the map as it is.
+    const fail = () => {
+      setFailure({ style: mapStyle, attempt });
+    };
     let styleLoaded = false;
+    let tileFailed = false;
+    let tileDrawn = false;
     created.once("style.load", () => {
       styleLoaded = true;
     });
-    created.on("error", () => {
-      if (!styleLoaded) setFailure({ style: mapStyle, attempt });
+    created.on("sourcedata", (event) => {
+      if (event.tile !== undefined && !OVERLAY_SOURCES.has(event.sourceId)) tileDrawn = true;
+    });
+    created.on("error", (event) => {
+      if (!styleLoaded) fail();
+      else if ("tile" in event) tileFailed = true;
+    });
+    created.on("idle", () => {
+      if (tileFailed && !tileDrawn) fail();
     });
     created.on("load", () => {
       addOverlays(created);
+      container.classList.remove("invisible");
+      for (const old of retired.current) discard(old);
+      retired.current = [];
+      if (shown !== undefined && framed.current?.map === shown) {
+        framed.current = { ...framed.current, map: created };
+      }
+      drawn.current = created;
       setMap(created);
     });
     return () => {
-      setMap(undefined);
-      created.remove();
+      // The map drawn stays until the next one is; one never drawn has nothing to show.
+      if (drawn.current === created) retired.current.push(created);
+      else discard(created);
     };
   }, [mapStyle, attribution, attempt]);
 
+  // Declared after the map's effect, so it runs after it as the map leaves the page.
+  useEffect(
+    () => () => {
+      for (const old of retired.current) discard(old);
+      retired.current = [];
+      drawn.current = undefined;
+    },
+    [],
+  );
+
   useEffect(() => {
-    void map?.getSource<GeoJSONSource>(ACCURACY_SOURCE)?.setData(accuracyData(markers));
-  }, [map, markers]);
+    void map?.getSource<GeoJSONSource>(ACCURACY_SOURCE)?.setData(accuracyData(markers, you));
+  }, [map, markers, you]);
+
+  useEffect(() => {
+    void map?.getSource<GeoJSONSource>(YOU_SOURCE)?.setData(youData(you));
+  }, [map, you]);
 
   useEffect(() => {
     void map?.getSource<GeoJSONSource>(PATH_SOURCE)?.setData(pathData(path));
@@ -285,7 +398,6 @@ export function MaplibreMap({
   // Frames everyone once there is someone to show: the spots asked for, such as a place's circle,
   // else the whole path when there is one, else the member picked, close up. A new `frameKey`,
   // such as another day, frames again; otherwise the member moves the map themselves.
-  const framed = useRef<{ readonly map: MapLibre; readonly key: string | undefined }>(undefined);
   useEffect(() => {
     if (map === undefined || !hasSpots) return;
     if (framed.current?.map === map && framed.current.key === frameKey) return;
@@ -313,19 +425,10 @@ export function MaplibreMap({
 
   return (
     <div className="relative size-full" role="region" aria-label={label}>
-      <div ref={containerRef} className="absolute inset-0" />
+      <div ref={hostRef} className="absolute inset-0" />
       {failed && (
         <div className="absolute inset-0 flex items-center justify-center bg-muted p-6">
-          <ErrorState
-            title={t("map.view.loadFailed")}
-            onRetry={() => {
-              // A page keeps the Content Security Policy it loaded with, so a hosted map an admin
-              // picked since is only let in by loading the page again.
-              if (typeof mapStyle === "string") window.location.reload();
-              else setAttempt((count) => count + 1);
-            }}
-            retryLabel={t("settings.states.tryAgain", { ns: "common" })}
-          />
+          {loadFailed}
         </div>
       )}
       {map !== undefined &&

@@ -1,12 +1,17 @@
-import { problemTypes } from "@nothomealone/contracts";
+import { problemTypes, type SsoProviderKind } from "@nothomealone/contracts";
 import type { TFunction } from "i18next";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 
 /**
- * What a refused change of the providers says, in the `common` namespace. The issuer's and the
- * client ID's own errors show on their fields instead: see `isFieldError`.
+ * What a refused change of the providers says, in the `common` namespace. The issuer's, the client
+ * ID's and the Team ID's own errors show on their fields instead: see `isFieldError`. An Apple
+ * provider's refused values are most likely its private key, which the server checks.
  */
-export function providerWriteError(error: unknown, t: TFunction): string | undefined {
+export function providerWriteError(
+  error: unknown,
+  t: TFunction,
+  kind?: SsoProviderKind,
+): string | undefined {
   if (error === null || error === undefined) return undefined;
   switch (problemTypeOf(error)) {
     case problemTypes.forbidden:
@@ -14,7 +19,7 @@ export function providerWriteError(error: unknown, t: TFunction): string | undef
     case problemTypes.recentSignInRequired:
       return t("settings.sso.confirmNeeded");
     case problemTypes.validationFailed:
-      return t("settings.sso.invalid");
+      return kind === "apple" ? t("settings.sso.invalidApple") : t("settings.sso.invalid");
     case problemTypes.ssoProviderInUse:
       return t("settings.sso.inUse");
     default:
@@ -23,15 +28,16 @@ export function providerWriteError(error: unknown, t: TFunction): string | undef
 }
 
 /**
- * Whether the server refused the issuer (a Microsoft provider's choice of accounts) or the client
- * ID itself, which its field then says.
+ * Whether the server refused the issuer (a Microsoft provider's choice of accounts), the client ID
+ * or an Apple provider's Team ID itself, which its field then says.
  */
 export function isFieldError(error: unknown): boolean {
   const type = problemTypeOf(error);
   return (
     type === problemTypes.ssoDiscoveryFailed ||
     type === problemTypes.ssoIssuerLocked ||
-    type === problemTypes.ssoClientIdLocked
+    type === problemTypes.ssoClientIdLocked ||
+    type === problemTypes.ssoTeamIdLocked
   );
 }
 
@@ -59,5 +65,12 @@ export function accountsWriteError(error: unknown, t: TFunction): string | undef
 export function clientIdWriteError(error: unknown, t: TFunction): string | undefined {
   return problemTypeOf(error) === problemTypes.ssoClientIdLocked
     ? t("settings.sso.clientIdLocked")
+    : undefined;
+}
+
+/** What the Team ID field says when the server kept an Apple provider's Team ID. */
+export function teamIdWriteError(error: unknown, t: TFunction): string | undefined {
+  return problemTypeOf(error) === problemTypes.ssoTeamIdLocked
+    ? t("settings.sso.teamIdLocked")
     : undefined;
 }

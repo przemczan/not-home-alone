@@ -10,7 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import type { Language } from "@nothomealone/translations";
 import { families, files } from "../../../../platform/database/schema.ts";
-import { memberColours } from "../../domain/profile.ts";
+import { memberColours, type CustomMemberColour } from "../../domain/profile.ts";
 
 // Times are milliseconds since the epoch, read as a `Date`. Every index starts with `family_id`
 // (docs/architecture/decisions/0010-family-key.md), except the UNIQUE ones: a username, an email
@@ -56,6 +56,8 @@ export const members = sqliteTable(
     webauthnUserId: blob("webauthn_user_id", { mode: "buffer" }).unique(),
     /** docs/design-system/decisions/0007-member-colours.md: given on joining, changeable. */
     colour: text("colour", { enum: memberColours }).notNull(),
+    /** A colour the member picked themselves (0007), shown instead of `colour`; null shows `colour`. */
+    customColour: text("custom_colour").$type<CustomMemberColour>(),
     /** docs/accounts-and-access/decisions/0020-profile-birthday.md: a day and month, maybe a year. */
     birthdayDay: integer("birthday_day"),
     birthdayMonth: integer("birthday_month"),
@@ -76,6 +78,11 @@ export const members = sqliteTable(
     check(
       "members_colour_check",
       sql`${table.colour} IN (${sql.raw(memberColours.map((colour) => `'${colour}'`).join(", "))})`,
+    ),
+    // `#rrggbb` in lowercase, as the contracts take it.
+    check(
+      "members_custom_colour_check",
+      sql`${table.customColour} IS NULL OR (length(${table.customColour}) = 7 AND ${table.customColour} GLOB '#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]')`,
     ),
     // A day and month together, a year only with them, each in its range.
     check(
@@ -351,13 +358,21 @@ export const ssoProviders = sqliteTable(
     familyId: text("family_id")
       .notNull()
       .references(() => families.id),
-    kind: text("kind", { enum: ["google", "github", "facebook", "microsoft", "oidc"] }).notNull(),
+    kind: text("kind", {
+      enum: ["google", "github", "facebook", "microsoft", "apple", "oidc"],
+    }).notNull(),
     name: text("name").notNull(),
     /** Exactly as discovery answers it; links match on it, so it never changes while any exist. */
     issuer: text("issuer").notNull(),
     clientId: text("client_id").notNull(),
-    /** The client secret sealed with the instance's secret key; it is never answered. */
+    /**
+     * The client secret sealed with the instance's secret key, or an Apple provider's private key;
+     * it is never answered.
+     */
     clientSecretSealed: blob("client_secret_sealed", { mode: "buffer" }).notNull(),
+    /** An Apple provider's Team ID and Key ID (0030); null for the other kinds. */
+    appleTeamId: text("apple_team_id"),
+    appleKeyId: text("apple_key_id"),
     enabled: integer("enabled", { mode: "boolean" }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
@@ -366,7 +381,11 @@ export const ssoProviders = sqliteTable(
     uniqueIndex("sso_providers_family_issuer_unique").on(table.familyId, table.issuer),
     check(
       "sso_providers_kind_check",
-      sql`${table.kind} IN ('google', 'github', 'facebook', 'microsoft', 'oidc')`,
+      sql`${table.kind} IN ('google', 'github', 'facebook', 'microsoft', 'apple', 'oidc')`,
+    ),
+    check(
+      "sso_providers_apple_key_check",
+      sql`(${table.kind} = 'apple') = (${table.appleTeamId} IS NOT NULL) AND (${table.kind} = 'apple') = (${table.appleKeyId} IS NOT NULL)`,
     ),
   ],
 );
@@ -439,6 +458,13 @@ export const ssoFlows = sqliteTable(
     returnTo: text("return_to"),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     usedAt: integer("used_at", { mode: "timestamp_ms" }),
+    /**
+     * The answer a provider posted to the callback (`form_post`), sealed for the flow, until the
+     * browser brings it back with the flow's cookie (0030).
+     */
+    postedCallbackSealed: blob("posted_callback_sealed", { mode: "buffer" }),
+    /** The SHA-256 of the one-time reference the browser brings the posted answer back with. */
+    postedReferenceHash: blob("posted_reference_hash", { mode: "buffer" }),
   },
   (table) => [
     index("sso_flows_family_expires_idx").on(table.familyId, table.expiresAt),
@@ -453,6 +479,10 @@ export const ssoFlows = sqliteTable(
     check(
       "sso_flows_join_check",
       sql`(${table.purpose} = 'join') = (${table.invitationId} IS NOT NULL AND ${table.joinUsername} IS NOT NULL AND ${table.joinDisplayName} IS NOT NULL)`,
+    ),
+    check(
+      "sso_flows_posted_check",
+      sql`(${table.postedCallbackSealed} IS NULL) = (${table.postedReferenceHash} IS NULL)`,
     ),
   ],
 );

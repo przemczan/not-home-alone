@@ -42,6 +42,7 @@ import {
   SsoProviderInvalid,
   SsoProviderNotFound,
   SsoProviderUnreachable,
+  SsoTeamIdLocked,
   UsernameTaken,
 } from "../../domain/errors.ts";
 import { PasswordHashingBusy } from "../../ports/password-hasher.ts";
@@ -193,6 +194,11 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof SsoClientIdLocked) {
     return new HttpProblem(409, problemTypes.ssoClientIdLocked, {
       detail: "Sign-ins are linked to this provider, and their identities belong to its client ID.",
+    });
+  }
+  if (error instanceof SsoTeamIdLocked) {
+    return new HttpProblem(409, problemTypes.ssoTeamIdLocked, {
+      detail: "Sign-ins are linked to this provider, and their identities belong to its team.",
     });
   }
   if (error instanceof SsoProviderUnreachable) {

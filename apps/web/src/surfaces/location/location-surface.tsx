@@ -1,5 +1,6 @@
 import {
   LOCATION_MODULE_KEY,
+  mapChangedEvent,
   memberHiddenEvent,
   memberShownEvent,
   placeChangedEvent,
@@ -12,6 +13,7 @@ import { createRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
   locationHistoryQueryKey,
+  locationMapQueryKey,
   locationMembersQueryKey,
   locationPlaceAlertsQueryKey,
   locationPlacesQueryKey,
@@ -58,6 +60,12 @@ const placeQueries = (): readonly QueryKey[] => [
   locationPlaceAlertsQueryKey,
   locationMembersQueryKey,
 ];
+
+/**
+ * The map the apps draw changed, its source or its map file: the map's description, which draws it
+ * again, and the members, whose road and area names come from the map file only while it is drawn.
+ */
+const mapQueries = (): readonly QueryKey[] => [locationMapQueryKey, locationMembersQueryKey];
 
 /**
  * Location: the family map at `/location?member=…`, a member's history at
@@ -141,5 +149,6 @@ export const locationSurface: WebSurface = {
     [memberHiddenEvent.type]: memberQueries(memberHiddenEvent),
     [placeChangedEvent.type]: placeQueries,
     [placeDeletedEvent.type]: placeQueries,
+    [mapChangedEvent.type]: mapQueries,
   },
 };

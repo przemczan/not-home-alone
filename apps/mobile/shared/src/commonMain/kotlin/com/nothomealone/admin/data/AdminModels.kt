@@ -14,7 +14,7 @@ data class AdminMember(
     val role: MemberRole,
     val isAdmin: Boolean,
     val state: MemberState,
-    /** Their colour's name, such as `teal`, one of [com.nothomealone.profile.memberColours]. */
+    /** Their colour: one of [com.nothomealone.profile.memberColours] by name, such as `teal`, or a `#rrggbb` they picked. */
     val colour: String,
     /** Where their photo loads from, a whole URL; null shows their initials. */
     val avatarUrl: String?,
@@ -32,6 +32,7 @@ data class MemberProfile(
 data class MemberProfileChange(
     val displayName: String? = null,
     val username: String? = null,
+    /** One of [com.nothomealone.profile.memberColours] by name, or a `#rrggbb` they picked. */
     val colour: String? = null,
     /** A change of the birthday, to none when its value is null. */
     val birthday: FieldChange<Birthday>? = null,

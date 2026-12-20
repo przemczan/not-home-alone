@@ -38,15 +38,21 @@ object LocationStates {
 
     val family = listOf(anna, ola, tomek, jan, ewa)
 
+    /** Design 1.5: Anna herself, sharing, her last shared position a minute old near Chmielna. */
+    val you =
+        onMap(anna, ago = 1.minutes, place = PlaceName.Near("Chmielna", null), battery = 80, at = LatLng(52.2305, 21.0105), isYou = true)
+
     /**
-     * Design 1.1: Ola at School, Tomek near Chmielna, Jan near Wilanowska with a low battery. The design's streets have
-     * an "ł", which the pinned Geist the screenshots draw with lacks, so these are others.
+     * Design 1.1: Ola at School, Tomek near Chmielna, Jan near Wilanowska with a low battery, and Anna herself, as the
+     * server lists her too. The design's streets have an "ł", which the pinned Geist the screenshots draw with lacks, so
+     * these are others.
      */
     val sharing =
         listOf(
             onMap(ola, ago = 3.minutes, place = PlaceName.AtPlace("School", SCHOOL_ID), battery = 64, at = LatLng(52.2297, 21.0122)),
             onMap(tomek, ago = 5.minutes, place = PlaceName.Near("Chmielna", null), battery = 91, at = LatLng(52.2310, 21.0100)),
             onMap(jan, ago = 12.minutes, place = PlaceName.Near("Wilanowska", "Mokotów"), battery = 14, at = LatLng(52.1900, 21.0200)),
+            you,
         )
 
     /** Design 2.1: Ola's location off, Tomek silent for 3 hours, Jan paused until 18:00 and Ewa not sharing. */
@@ -78,9 +84,10 @@ object LocationStates {
             PlaceAlert(HOME_ID, "m4", onArrive = true, onLeave = false),
         )
 
-    /** Design 4.3: Ola at School, Tomek and Jan sharing elsewhere, Ewa not sharing with Anna now. */
+    /** Design 4.3: Ola at School, Tomek and Jan sharing elsewhere, Ewa not sharing with Anna now, Anna herself at School too. */
     val atSchool =
         listOf(
+            you.copy(latest = you.latest?.copy(placeName = PlaceName.AtPlace("School", SCHOOL_ID))),
             onMap(ola, ago = 3.minutes, place = PlaceName.AtPlace("School", SCHOOL_ID), battery = 64, at = LatLng(52.2297, 21.0122)),
             onMap(tomek, ago = 5.minutes, place = PlaceName.Near("Chmielna", null), battery = 91, at = LatLng(52.2310, 21.0100)),
             onMap(jan, ago = 12.minutes, place = PlaceName.Near("Wilanowska", "Mokotów"), battery = 14, at = LatLng(52.1900, 21.0200)),
@@ -171,6 +178,7 @@ object LocationStates {
         battery: Int?,
         at: LatLng = LatLng(52.23, 21.01),
         sharing: SharingState = SharingState.Sharing,
+        isYou: Boolean = false,
     ): MemberOnMap =
         MemberOnMap(
             member = member,
@@ -184,6 +192,7 @@ object LocationStates {
                     batteryPercent = battery,
                     placeName = place,
                 ),
+            isYou = isYou,
         )
 
     /** A position of today's at [time], UTC. */

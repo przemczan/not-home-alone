@@ -36,6 +36,7 @@ function providerOf(accounts: MicrosoftAccounts) {
     issuer: microsoftIssuerOf(accounts),
     clientId: "ms-client",
     clientSecret: "ms-secret",
+    appleKey: null,
   } as const;
 }
 

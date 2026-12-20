@@ -5,6 +5,7 @@ import {
   checkedBirthday,
   mayManageProfile,
   type Birthday,
+  type CustomMemberColour,
   type MemberColour,
 } from "../domain/profile.ts";
 import type { AuditOrigin, AuditRecorder, ProfileField } from "../ports/audit-recorder.ts";
@@ -16,7 +17,7 @@ import type { MemberTimeZonesChanged } from "../ports/member-time-zones-changed.
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { memberToManage, type Actor } from "./actor.ts";
 
-/** In the order an audit entry names them. */
+/** In the order an audit entry names them; `colour` stands for the custom colour too. */
 const profileFields: readonly ProfileField[] = [
   "displayName",
   "username",
@@ -34,7 +35,10 @@ export interface ProfileChange {
   readonly language?: Language | null | undefined;
   /** The member's own alone; an IANA time zone, or null to follow the family's (0025). */
   readonly timeZone?: string | null | undefined;
+  /** One of the eight; it clears the custom colour unless `customColour` is given too. */
   readonly colour?: MemberColour | undefined;
+  /** Shown instead of `colour`; null goes back to `colour`. */
+  readonly customColour?: CustomMemberColour | null | undefined;
   /** Null removes it. */
   readonly birthday?: Birthday | null | undefined;
 }
@@ -80,7 +84,11 @@ export class UpdateProfile {
       const ownFieldChanged = change.language !== undefined || change.timeZone !== undefined;
       if (ownFieldChanged && member.id !== actor.memberId) throw new NotAllowed();
       const update = this.#changedFields(member, change);
-      const fields = profileFields.filter((field) => update[field] !== undefined);
+      const fields = profileFields.filter((field) =>
+        field === "colour"
+          ? update.colour !== undefined || update.customColour !== undefined
+          : update[field] !== undefined,
+      );
       if (fields.length === 0) return member;
 
       this.#members.updateProfile(member.familyId, member.id, update);
@@ -132,6 +140,13 @@ export class UpdateProfile {
     }
     if (change.colour !== undefined && change.colour !== member.colour) {
       update.colour = change.colour;
+    }
+    // Choosing one of the eight drops a custom colour, so the change shows even when it comes
+    // from an app that knows only the eight (docs/design-system/decisions/0007-member-colours.md).
+    const customColour =
+      change.customColour === undefined && change.colour !== undefined ? null : change.customColour;
+    if (customColour !== undefined && customColour !== member.customColour) {
+      update.customColour = customColour;
     }
     if (change.birthday !== undefined) {
       const birthday =

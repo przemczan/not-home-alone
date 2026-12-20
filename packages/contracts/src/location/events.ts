@@ -37,6 +37,13 @@ export const placeDeletedEvent = defineLiveEvent("location.place-deleted", {
   placeId: placeIdSchema,
 });
 
+/**
+ * The map the apps draw changed: an admin chose another source, or a map file finished
+ * downloading. Everyone with view hears it; the map's description refetches and the map draws again
+ * (docs/location/design/location-fixes.html#a-source).
+ */
+export const mapChangedEvent = defineLiveEvent("location.map-changed", {});
+
 /** Every live event of Location; they carry ids only. */
 export const locationEvents = [
   memberShownEvent,
@@ -44,6 +51,7 @@ export const locationEvents = [
   positionChangedEvent,
   placeChangedEvent,
   placeDeletedEvent,
+  mapChangedEvent,
 ] as const;
 
 export type LocationLiveEvent = LiveEventPayload<(typeof locationEvents)[number]>;

@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 data class Member(
     val id: String,
     val displayName: String,
-    /** Their colour's name, such as `teal`, on their avatar. */
+    /** Their colour on their avatar: a member colour's name, such as `teal`, or a `#rrggbb` they picked. */
     val colour: String,
     /** Where their photo loads from, a whole URL; null shows their initials. */
     val avatarUrl: String?,
@@ -65,7 +65,7 @@ internal fun ListMembers200ResponseMembersInner.toMember(origin: String): Member
         Member(
             id = memberId,
             displayName = displayName,
-            colour = colour.value,
+            colour = customColour ?: colour.value,
             avatarUrl = avatarUrl?.let { origin + it },
             state =
                 when (state) {

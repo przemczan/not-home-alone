@@ -33,6 +33,7 @@ function member(id: string, displayName: string, role: Member["role"]): Member {
     isAdmin: id === ANNA,
     state: "active",
     colour: "teal",
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   };

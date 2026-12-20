@@ -1,15 +1,15 @@
 package com.nothomealone.location.map
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.nothomealone.auth.SignOutCleaner
-import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.minimumTouchTarget
 import com.nothomealone.ui.theme.tappable
@@ -26,6 +25,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonArray
@@ -54,9 +55,11 @@ import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.createMapRuntime
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.overlay.AttributionDefaults
+import org.maplibre.compose.offline.OfflineStorageState
+import org.maplibre.compose.offline.offlineStorage
 import org.maplibre.compose.overlay.AttributionLinks
 import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.sources.GeoJsonData
@@ -73,9 +76,10 @@ import kotlin.math.roundToInt
 
 /**
  * The family's map drawn with MapLibre Compose, in both builds (docs/location/maps.md#map-libraries): the
- * places' circles, the accuracy rings and a day's path as layers of the map, the markers as Compose drawn over
- * their spots, and the attribution in the corner. North stays up, as on the web: no rotating or tilting by accident. It draws
- * only a spec with a style, as `FamilyMapArea` shows why there is no map until there is one.
+ * places' circles, the accuracy rings and a day's path as layers of the map, the member's own dot and the markers as
+ * Compose drawn over their spots, and the app's own attribution at the lower left, above the content padding, in place of
+ * MapLibre's. North stays up, as on the web: no rotating or tilting by accident. It draws only a spec with a style, as
+ * `FamilyMapArea` shows why there is no map until there is one, and tells when the newest style failed to load.
  */
 object MapLibreFamilyMap :
     FamilyMapRenderer,
@@ -97,6 +101,9 @@ object MapLibreFamilyMap :
         }
     }
 
+    /** The source of the last map drawn: leaving the family's map file clears its tiles ([forgetMapFileLeft]). */
+    private val lastSource = AtomicReference<MapSource?>(null)
+
     /** The session ends with sign-out, so a map still loading sends it no more. */
     override suspend fun clear() {
         session.set(MapSession(serverOrigin = "", bearerToken = null))
@@ -114,11 +121,14 @@ object MapLibreFamilyMap :
     override fun Draw(
         spec: FamilyMapSpec,
         markers: List<MapMarker>,
+        you: MapYou?,
         path: MapPath?,
         focus: MapFocus,
         onMarkerClick: (markerId: String) -> Unit,
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
+        contentPadding: PaddingValues,
+        onLoadFailed: () -> Unit,
         modifier: Modifier,
     ) {
         // Never without one: FamilyMapRenderers.hasMap.
@@ -126,12 +136,62 @@ object MapLibreFamilyMap :
         // Set while composing, before the map is shown and asks for its style, so the first request goes
         // signed in; setting the same value again on recomposition changes nothing.
         session.set(MapSession(spec.serverOrigin, spec.bearerToken))
+        // The newest style that loaded or failed. A newer one loads under it, so the screen never flashes empty, and
+        // takes its place once it loaded; one that fails takes it too, so the old map never stands in for it (design 3).
+        var settled by remember { mutableStateOf(style) }
+        val scope = rememberCoroutineScope()
+        val drawn = if (settled == style) listOf(style) else listOf(style, settled)
+        Box(modifier = modifier) {
+            drawn.forEach { shown ->
+                // Each style has a map of its own, drawn from scratch: a new style never draws over the old one.
+                key(shown) {
+                    val newest = shown == style
+                    StyledMap(
+                        spec = spec,
+                        style = shown,
+                        markers = markers,
+                        you = you,
+                        path = path,
+                        focus = focus,
+                        onMarkerClick = onMarkerClick,
+                        places = places,
+                        onCameraMove = onCameraMove?.takeIf { newest },
+                        contentPadding = contentPadding,
+                        onSettled = { failed ->
+                            if (newest) {
+                                settled = shown
+                                if (failed) onLoadFailed() else scope.launch { forgetMapFileLeft(spec.source) }
+                            }
+                        },
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
+            }
+        }
+    }
+
+    /** The map of one [style], which tells [onSettled] once the style loaded, or that it failed. */
+    @Composable
+    private fun StyledMap(
+        spec: FamilyMapSpec,
+        style: MapStyle,
+        markers: List<MapMarker>,
+        you: MapYou?,
+        path: MapPath?,
+        focus: MapFocus,
+        onMarkerClick: (markerId: String) -> Unit,
+        places: List<MapPlace>,
+        onCameraMove: ((MapCamera) -> Unit)?,
+        contentPadding: PaddingValues,
+        onSettled: (failed: Boolean) -> Unit,
+        modifier: Modifier,
+    ) {
         val baseStyle =
             when (style) {
                 is MapStyle.Url -> BaseStyle.Uri(style.url)
                 is MapStyle.Document -> BaseStyle.Json(style.json)
             }
-        val rings = remember(markers) { accuracyRings(markers).toString() }
+        val rings = remember(markers, you) { accuracyRings(markers, you).toString() }
         val circles = remember(places) { placeCircles(places).toString() }
         val mapState =
             rememberMapState(runtime = runtime, baseStyle = baseStyle) {
@@ -168,14 +228,33 @@ object MapLibreFamilyMap :
                     strokeOpacity = const(RING_STROKE_OPACITY),
                 )
             }
+        val latestOnSettled by rememberUpdatedState(onSettled)
+        LaunchedEffect(mapState) {
+            val settledAs = snapshotFlow { mapState.style.loadState }.first { it is StyleLoadState.Ready || it is StyleLoadState.Failed }
+            latestOnSettled(settledAs is StyleLoadState.Failed)
+        }
         val framed = remember(mapState) { FramedOnce() }
         FrameCamera(mapState, framed, focus, everythingShown(markers, path))
         if (onCameraMove != null) ReportCamera(mapState, framed, onCameraMove)
         MaplibreMap(
             modifier = modifier,
             state = mapState,
+            // The camera frames what the padding leaves, such as the part above a sheet.
+            viewportInsets = contentPadding,
             interactions = northUp,
             overlay = {
+                if (you != null) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .placedAt(Position(you.position.longitude, you.position.latitude))
+                                .minimumTouchTarget()
+                                .tappable { onMarkerClick(you.id) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MapYouDot(you)
+                    }
+                }
                 // The member whose card is open is drawn last, over the others.
                 markers.sortedBy { it.selected }.forEach { marker ->
                     key(marker.id) {
@@ -191,19 +270,36 @@ object MapLibreFamilyMap :
                         }
                     }
                 }
-                // "© OpenStreetMap" in the corner of every map, linking to its copyright page
-                // (docs/location/maps.md#attribution).
-                AttributionLinks(
-                    attributions = listOf(spec.attribution),
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(NhaSpacing.space2)
-                            .background(AttributionDefaults.ContainerColor, RoundedCornerShape(NhaRadius.xs))
-                            .padding(horizontal = NhaSpacing.space1Point5, vertical = NhaSpacing.space0Point5),
-                )
+                // "© OpenStreetMap" at the lower left of every map, its info button opening the provider's credits, each
+                // linking to its page (docs/location/maps.md#attribution).
+                MapAttribution(
+                    attribution = spec.attribution,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(contentPadding),
+                ) {
+                    AttributionLinks(attributions = listOf(spec.attribution))
+                }
             },
         )
+    }
+
+    /**
+     * Clears the tiles MapLibre keeps once the map moved from the family's map file to another source (design 3), so
+     * the old area never shows again, offline either. Best effort: a cache that couldn't be cleared is tried again
+     * with the next map drawn.
+     */
+    private suspend fun forgetMapFileLeft(source: MapSource) {
+        if (lastSource.get() == MapSource.MapFile && source != MapSource.MapFile) {
+            val storage = runtime.offlineStorage
+            try {
+                if (storage.state.first { it !is OfflineStorageState.Loading } !is OfflineStorageState.Ready) return
+                storage.clearAmbientCache()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return
+            }
+        }
+        lastSource.set(source)
     }
 
     /**
@@ -335,9 +431,18 @@ private fun groundRadius() =
         MAX_ZOOM to (feature["radius0"].asNumber() * const(MAX_ZOOM_SCALE)).dp,
     )
 
-/** Each marker's accuracy ring, its radius at zoom 0 in dp, which the layer doubles per zoom, and its colour. */
-private fun accuracyRings(markers: List<MapMarker>): JsonObject =
-    featureCollection(markers.map { circleFeature(it.position, it.accuracyMeters, it.colour) })
+/**
+ * Each marker's accuracy ring and the member's own, its radius at zoom 0 in dp, which the layer doubles per zoom, and its
+ * colour.
+ */
+private fun accuracyRings(
+    markers: List<MapMarker>,
+    you: MapYou?,
+): JsonObject =
+    featureCollection(
+        markers.map { circleFeature(it.position, it.accuracyMeters, it.colour) } +
+            listOfNotNull(you?.let { circleFeature(it.position, it.accuracyMeters, it.colour) }),
+    )
 
 /** Each place's circle, as the accuracy rings are drawn. */
 private fun placeCircles(places: List<MapPlace>): JsonObject =

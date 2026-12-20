@@ -2,6 +2,7 @@ package com.nothomealone.di
 
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
+import com.nothomealone.appupdate.ReleaseSigningKey
 import com.nothomealone.calendar.ui.event.EventFormRequest
 import com.nothomealone.comments.CommentsSource
 import com.nothomealone.notes.NewNoteRoute
@@ -14,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.TimeZone
+import kotlinx.io.files.Path
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 import org.koin.test.verify.verify
@@ -61,6 +63,11 @@ class KoinTest {
                     CommentsSource::class,
                     // A points history's route, a parameter.
                     PointsHistoryRoute::class,
+                    // App updates' cache folder, made inside its definition from the platform's cache, and the
+                    // release signing keys the build pins.
+                    Path::class,
+                    List::class,
+                    ReleaseSigningKey::class,
                 ),
         )
     }

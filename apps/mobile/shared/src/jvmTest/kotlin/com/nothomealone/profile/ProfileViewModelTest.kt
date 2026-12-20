@@ -254,6 +254,22 @@ class ProfileViewModelTest {
         }
 
     @Test
+    fun aPickedColourIsSavedAsItsCode() =
+        runTest {
+            val (model, _) = model()
+            model.notices.test {
+                model.onColourChange("#3a7bd5")
+                assertTrue(model.state().canSave)
+                assertEquals("#3a7bd5", model.state().colour)
+
+                model.onSave()
+
+                assertEquals(ProfileNotice.Saved, awaitItem())
+                assertEquals(listOf<ProfileChange>(ProfileChange.NameAndColour("Anna", "#3a7bd5")), repository.changes)
+            }
+        }
+
+    @Test
     fun aFailedSaveKeepsTheDraft() =
         runTest {
             val (model, _) = model()
@@ -578,17 +594,6 @@ class ProfileViewModelTest {
                 assertEquals(ProfileNotice.UploadFailed, awaitItem())
                 assertTrue(repository.photos.isEmpty())
             }
-        }
-
-    @Test
-    fun onlyParentsSeeTheParentRow() =
-        runTest {
-            val (model, _) = model()
-            assertTrue(model.state().isParent)
-
-            repository.state.value = LoadState.Content(original.copy(role = MemberRole.Child), Instant.parse("2026-12-16T09:00:00Z"))
-
-            assertFalse(model.state().isParent)
         }
 
     @Test

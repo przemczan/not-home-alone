@@ -46,6 +46,14 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
     /** Adds the module's screens, its root among them, to the shell's graph. */
     fun NavGraphBuilder.graph(navigator: ShellNavigator)
 
+    /**
+     * Whether opening the module from its More row, a Today card or a link to its root starts it afresh at
+     * [rootRoute], rather than as it was left, such as Location always on its Map. Inside the module, across rotation
+     * and while Android ends the app in the background, it keeps its place as every tab does; its bar tab, when it has
+     * one, still restores it.
+     */
+    val opensAfresh: Boolean get() = false
+
     /** The live event types the socket subscribes to while one of the module's screens is on a back stack. */
     val liveEvents: Set<String> get() = emptySet()
 

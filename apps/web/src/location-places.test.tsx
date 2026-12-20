@@ -74,6 +74,7 @@ function member(id: string, displayName: string, role: Member["role"], colour: M
     isAdmin: id === ANNA,
     state: "active",
     colour,
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   } satisfies Member;
@@ -115,6 +116,7 @@ const annasAlerts: readonly PlaceAlert[] = [
 const location: readonly LocationMember[] = [
   {
     memberId: OLA,
+    isYou: false,
     state: "sharing",
     latest: {
       latitude: 52.2,
@@ -127,6 +129,7 @@ const location: readonly LocationMember[] = [
   },
   {
     memberId: JAN,
+    isYou: false,
     state: "sharing",
     latest: {
       latitude: 52.18,
@@ -137,8 +140,13 @@ const location: readonly LocationMember[] = [
       placeName: null,
     },
   },
-  { memberId: TOMEK, state: "paused", pausedUntil: new Date(Date.now() + 3_600_000).toISOString() },
-  { memberId: EWA, state: "not-sharing" },
+  {
+    memberId: TOMEK,
+    isYou: false,
+    state: "paused",
+    pausedUntil: new Date(Date.now() + 3_600_000).toISOString(),
+  },
+  { memberId: EWA, isYou: false, state: "not-sharing" },
 ];
 
 const readyMap: LocationMap = {

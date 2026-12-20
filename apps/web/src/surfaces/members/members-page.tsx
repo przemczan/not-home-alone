@@ -1,4 +1,4 @@
-import type { Member, SignedInMember } from "@nothomealone/contracts";
+import { shownMemberColour, type Member, type SignedInMember } from "@nothomealone/contracts";
 import {
   Avatar,
   Button,
@@ -196,7 +196,7 @@ function MemberRow({ member, you }: { readonly member: Member; readonly you: boo
         <Avatar
           size="lg"
           name={member.displayName}
-          color={member.colour}
+          color={shownMemberColour(member)}
           {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
         />
       </span>

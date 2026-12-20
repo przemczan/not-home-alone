@@ -38,6 +38,7 @@ internal data class MemberLocation(
     val sharing: SharingState,
     val pausedUntil: Instant?,
     val latest: LatestPosition?,
+    val isYou: Boolean,
 )
 
 internal fun ListLocationMembers200ResponseMembersInner.toMemberLocation(): MemberLocation =
@@ -52,6 +53,7 @@ internal fun ListLocationMembers200ResponseMembersInner.toMemberLocation(): Memb
             },
         pausedUntil = pausedUntil,
         latest = latest?.toLatestPosition(),
+        isYou = isYou,
     )
 
 private fun ListLocationMembers200ResponseMembersInnerLatest.toLatestPosition(): LatestPosition =
@@ -71,22 +73,19 @@ private fun ListLocationMembers200ResponseMembersInnerLatestPlaceName.toPlaceNam
     }
 
 /**
- * The members on [viewerId]'s map, each named from [members]: the viewer's own position isn't drawn
- * (assumption 2), and a member the family list doesn't know yet waits for it to load again.
+ * The members on the caller's map, each named from [members], the caller among them: a member the family list
+ * doesn't know yet waits for it to load again.
  */
 internal fun membersOnMapOf(
     locations: List<MemberLocation>,
     members: List<Member>,
-    viewerId: String?,
 ): List<MemberOnMap> {
     val byId = members.associateBy { it.id }
-    return locations
-        .filter { it.memberId != viewerId }
-        .mapNotNull { location ->
-            byId[location.memberId]?.let { member ->
-                MemberOnMap(member, location.sharing, location.pausedUntil, location.latest)
-            }
+    return locations.mapNotNull { location ->
+        byId[location.memberId]?.let { member ->
+            MemberOnMap(member, location.sharing, location.pausedUntil, location.latest, location.isYou)
         }
+    }
 }
 
 internal fun GetLocationHistory200ResponsePositionsInner.toPathPoint(): PathPoint =

@@ -1,5 +1,6 @@
 export {
   locationEvents,
+  mapChangedEvent,
   memberHiddenEvent,
   memberShownEvent,
   placeChangedEvent,

@@ -33,7 +33,7 @@ import kotlinx.serialization.encoding.*
  *
  * @param id The linked sign-in's id.
  * @param providerId The SSO provider's id.
- * @param providerKind The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds.
+ * @param providerKind The kind of provider: Google, GitHub, Facebook, Microsoft, Apple, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds.
  * @param providerName The provider's name.
  * @param providerEnabled Whether the provider is enabled; a disabled one's sign-in doesn't work for now.
  * @param email The email the provider showed at its last sign-in; null if none. Sign-in never matches on it.
@@ -51,7 +51,7 @@ data class GetOwnSignInMethods200ResponseMethodsInnerOneOf2Link (
     /* The SSO provider's id. */
     @SerialName(value = "providerId") @Required val providerId: kotlin.String,
 
-    /* The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds. */
+    /* The kind of provider: Google, GitHub, Facebook, Microsoft, Apple, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds. */
     @SerialName(value = "providerKind") @Required val providerKind: kotlin.String,
 
     /* The provider's name. */

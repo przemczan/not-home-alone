@@ -48,6 +48,7 @@ export function signedInSession(
       isAdmin: member.isAdmin,
       language: member.language,
       colour: member.colour,
+      customColour: member.customColour,
       avatarUrl: avatarUrlOf(member),
       passwordChangeRequired: member.passwordChangeRequired,
       secondFactorEnrolmentRequired: adminEnrolmentDue !== null,
@@ -68,6 +69,7 @@ export function memberBody(member: Member, signInMethods: SignInMethodCount): Me
     isAdmin: member.isAdmin,
     state: memberState(member, signInMethods),
     colour: member.colour,
+    customColour: member.customColour,
     avatarUrl: avatarUrlOf(member),
     birthday: member.birthday === null ? null : { ...member.birthday },
   };

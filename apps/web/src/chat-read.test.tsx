@@ -46,6 +46,7 @@ const member = (id: string, displayName: string, overrides: Partial<Member> = {}
   isAdmin: false,
   state: "active",
   colour: "green",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
   ...overrides,

@@ -238,6 +238,11 @@ export type LatestPosition = z.infer<typeof latestPositionSchema>;
 export const locationMemberSchema = z
   .strictObject({
     memberId: locationMemberIdSchema,
+    isYou: z
+      .boolean()
+      .describe(
+        "Whether the member is the caller, shown with their own sharing state and newest position.",
+      ),
     state: z.enum(memberLocationStates).describe("What the caller is shown of the member."),
     pausedUntil: z.iso.datetime().optional().describe("Until when, while `paused`."),
     latest: latestPositionSchema

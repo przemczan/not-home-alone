@@ -25,6 +25,12 @@ enum class AppUpdateSource {
     }
 }
 
+/**
+ * Whether this build updates from within the app, through App updates: the direct APK only, as Play and
+ * F-Droid installs update through their store (docs/mobile-app/decisions/0026).
+ */
+fun AppInfo.updatesInApp(): Boolean = AppUpdateSource.of(this) == AppUpdateSource.Download
+
 /** The page [AppUpdateSource.of] sends the member to for the update. */
 fun AppInfo.updatePage(): String =
     when (AppUpdateSource.of(this)) {

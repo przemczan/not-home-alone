@@ -3,17 +3,26 @@ import { normalizeEmail } from "./profile.ts";
 
 /**
  * docs/accounts-and-access/decisions/0002-sso-providers.md and
- * docs/accounts-and-access/decisions/0029-facebook-and-microsoft-sign-in.md: signing in with
- * Google, GitHub, Facebook, Microsoft or a generic OpenID Connect provider. A sign-in matches only
- * the provider's (issuer, subject), never an email.
+ * docs/accounts-and-access/decisions/0029-facebook-and-microsoft-sign-in.md and
+ * docs/accounts-and-access/decisions/0030-apple-sign-in.md: signing in with Google, GitHub,
+ * Facebook, Microsoft, Apple or a generic OpenID Connect provider. A sign-in matches only the
+ * provider's (issuer, subject), never an email.
  */
-export const ssoProviderKinds = ["google", "github", "facebook", "microsoft", "oidc"] as const;
+export const ssoProviderKinds = [
+  "google",
+  "github",
+  "facebook",
+  "microsoft",
+  "apple",
+  "oidc",
+] as const;
 export type SsoProviderKind = (typeof ssoProviderKinds)[number];
 
 /** The issuers of the kinds that aren't generic, which never change. */
 export const GOOGLE_ISSUER = "https://accounts.google.com";
 export const GITHUB_ISSUER = "https://github.com";
 export const FACEBOOK_ISSUER = "https://www.facebook.com";
+export const APPLE_ISSUER = "https://appleid.apple.com";
 
 /**
  * The issuer a kind always has; a generic OIDC provider's is the admin's to give, and a Microsoft
@@ -23,6 +32,7 @@ export function fixedIssuerOf(kind: SsoProviderKind): string | null {
   if (kind === "google") return GOOGLE_ISSUER;
   if (kind === "github") return GITHUB_ISSUER;
   if (kind === "facebook") return FACEBOOK_ISSUER;
+  if (kind === "apple") return APPLE_ISSUER;
   return null;
 }
 
@@ -154,6 +164,15 @@ export function issuersOverlap(issuer: string, otherIssuer: string): boolean {
 /** What a round trip to a provider is for. */
 export type SsoFlowPurpose = "sign-in" | "link" | "confirm" | "join";
 
+/**
+ * The Apple developer team and Sign in with Apple key an Apple provider signs its client secret
+ * with; the key's private key is the provider's sealed client secret (0030).
+ */
+export interface AppleKey {
+  readonly teamId: string;
+  readonly keyId: string;
+}
+
 /** A provider an admin set up. */
 export interface SsoProvider {
   readonly id: string;
@@ -167,8 +186,13 @@ export interface SsoProvider {
    */
   readonly issuer: string;
   readonly clientId: string;
-  /** Sealed with the instance's secret key, for the provider's id; never answered. */
+  /**
+   * Sealed with the instance's secret key, for the provider's id; never answered. An Apple
+   * provider's is its key's private key.
+   */
   readonly clientSecretSealed: Buffer;
+  /** An Apple provider's team and key; null for the other kinds. */
+  readonly appleKey: AppleKey | null;
   readonly enabled: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -258,6 +282,13 @@ export interface SsoFlow {
   readonly returnTo: string | null;
   readonly expiresAt: Date;
   readonly usedAt: Date | null;
+  /**
+   * The answer a provider posted to the callback (`response_mode=form_post`), sealed for the flow,
+   * until the browser brings it back to the callback with the flow's cookie; null until then.
+   */
+  readonly postedCallbackSealed: Buffer | null;
+  /** The SHA-256 of the one-time reference the browser brings the posted answer back with. */
+  readonly postedReferenceHash: Buffer | null;
 }
 
 /** Only an admin sets up SSO providers. */
@@ -270,7 +301,12 @@ export const SSO_FLOW_LIFETIME_MS = 10 * 60 * 1000;
 
 /** The redirect URI a provider sends the browser back to, which the admin registers with it. */
 export function ssoRedirectUri(instanceOrigin: string, providerId: string): string {
-  return `${instanceOrigin}/api/v1/sso/${providerId}/callback`;
+  return `${instanceOrigin}${ssoCallbackPath(providerId)}`;
+}
+
+/** The callback's path on this instance. */
+export function ssoCallbackPath(providerId: string): string {
+  return `/api/v1/sso/${encodeURIComponent(providerId)}/callback`;
 }
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);

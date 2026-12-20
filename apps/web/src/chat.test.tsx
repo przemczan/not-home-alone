@@ -79,6 +79,7 @@ const members: readonly Member[] = [
     isAdmin: true,
     state: "active",
     colour: "orange",
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   },
@@ -90,6 +91,7 @@ const members: readonly Member[] = [
     isAdmin: false,
     state: "active",
     colour: "green",
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   },
@@ -101,6 +103,7 @@ const members: readonly Member[] = [
     isAdmin: false,
     state: "removed",
     colour: "blue",
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   },
@@ -459,6 +462,43 @@ describe("a direct message from the list", () => {
 
     expect(await screen.findByRole("heading", { level: 2, name: "Ben" })).toBeVisible();
     expect(router.state.location.pathname).toBe(`/chat/${BEN_DM_ID}`);
+  });
+
+  it("opens from another active member's avatar by their message, never the member's own or a removed member's", async () => {
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({ id: MESSAGE_IDS[2], authorId: GONE, text: "Bye" }),
+        message({ id: MESSAGE_IDS[1], authorId: ANNA, text: "On my way" }),
+        message(),
+      ]),
+      [`POST ${CHAT}/direct-messages`]: () => bensDirect(),
+      ...opened(bensDirect()),
+    });
+    const { user, router } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const [bens, own, removed] = await threeMessageItems();
+    expect(within(own).queryByRole("button", { name: /^Message / })).toBeNull();
+    expect(within(removed).queryByRole("button", { name: /^Message / })).toBeNull();
+    await user.click(within(bens).getByRole("button", { name: "Message Ben" }));
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Ben" })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/chat/${BEN_DM_ID}`);
+    expect(calls.filter((call) => call.method === "POST")).toEqual([
+      expect.objectContaining({ path: `${CHAT}/direct-messages`, body: { memberId: BEN } }),
+    ]);
+  });
+
+  it("offers nothing from the other member's avatar in the direct message with them", async () => {
+    stubApi({
+      ...platform(),
+      [`GET ${CONVERSATIONS}`]: () => ({ conversations: [general(), bensDirect()] }),
+      ...opened(bensDirect(), () => [message({ conversationId: BEN_DM_ID })]),
+    });
+    renderApp(`/chat/${BEN_DM_ID}`, surfaces);
+
+    expect(await screen.findByText("Dinner at seven")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Message Ben" })).toBeNull();
   });
 });
 

@@ -3,6 +3,7 @@ import {
   parseCommentBody,
   problemTypes,
   serializeCommentBody,
+  shownMemberColour,
   type Member,
 } from "@nothomealone/contracts";
 import {
@@ -141,7 +142,7 @@ export function CommentsSection<C extends SectionComment>({
       id: comment.id,
       author: {
         name: author === undefined ? t("comments.unknownMember") : memberName(author, t),
-        ...(author === undefined ? {} : { color: author.colour }),
+        ...(author === undefined ? {} : { color: shownMemberColour(author) }),
         ...(author === undefined || author.avatarUrl === null
           ? {}
           : { avatarUrl: author.avatarUrl }),
@@ -158,7 +159,7 @@ export function CommentsSection<C extends SectionComment>({
     return {
       memberId: candidate.memberId,
       name: candidate.displayName,
-      ...(member === undefined ? {} : { color: member.colour }),
+      ...(member === undefined ? {} : { color: shownMemberColour(member) }),
       ...(member === undefined || member.avatarUrl === null ? {} : { avatarUrl: member.avatarUrl }),
     };
   });

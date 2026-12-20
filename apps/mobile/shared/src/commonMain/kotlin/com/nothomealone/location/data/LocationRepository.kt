@@ -36,8 +36,8 @@ import kotlin.time.Instant
  */
 interface LocationRepository {
     /**
-     * Every member the caller may see on the map, the caller left out, named and coloured as the family list
-     * has them, in the server's order; loading until both lists are in.
+     * Every member the caller may see on the map, the caller too ([MemberOnMap.isYou]), named and coloured as the
+     * family list has them, in the server's order; loading until both lists are in.
      */
     val membersOnMap: Flow<LoadState<List<MemberOnMap>>>
 
@@ -64,6 +64,12 @@ interface LocationRepository {
     suspend fun refreshMembersOnMap()
 
     suspend fun refreshMapSpec(look: MapLook)
+
+    /**
+     * Loads the family's map in every look again, as an admin may have changed its source since (design 3): the map
+     * shown stays until the new one is in. It doesn't wait for the load.
+     */
+    fun reloadMap()
 
     suspend fun refreshHistory(
         memberId: String,
@@ -233,7 +239,7 @@ class ApiLocationRepository(
 
     override val membersOnMap: Flow<LoadState<List<MemberOnMap>>> =
         combine(memberLocations, membersRepository.members) { locations, members ->
-            bothLoaded(locations, members) { located, family -> membersOnMapOf(located, family, viewerId()) }
+            bothLoaded(locations, members, ::membersOnMapOf)
         }
 
     override val sharing: Flow<LoadState<SharingSettings>> =
@@ -280,6 +286,8 @@ class ApiLocationRepository(
     }
 
     override suspend fun refreshMapSpec(look: MapLook) = queryCache.refresh(LocationQueries.map(look))
+
+    override fun reloadMap() = queryCache.invalidate(LocationQueries.MAP)
 
     override suspend fun refreshHistory(
         memberId: String,
@@ -420,8 +428,6 @@ class ApiLocationRepository(
     }
 
     private fun signedIn(): SessionState.SignedIn = session.value as? SessionState.SignedIn ?: throw NotSignedInException()
-
-    private fun viewerId(): String? = (session.value as? SessionState.SignedIn)?.member?.id
 }
 
 /**

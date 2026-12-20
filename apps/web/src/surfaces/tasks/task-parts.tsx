@@ -1,4 +1,9 @@
-import { problemTypes, type Task, type TaskRepeat } from "@nothomealone/contracts";
+import {
+  problemTypes,
+  shownMemberColour,
+  type Task,
+  type TaskRepeat,
+} from "@nothomealone/contracts";
 import { Avatar, Badge, Icon } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -188,7 +193,7 @@ export function Assignee({
         <span aria-hidden="true" className="grid flex-none">
           <Avatar
             name={member.displayName}
-            color={member.colour}
+            color={shownMemberColour(member)}
             size="sm"
             {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
           />

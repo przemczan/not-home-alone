@@ -158,6 +158,7 @@ describe("who may see and change a profile", () => {
       isAdmin: false,
       state: "active",
       colour: "orange",
+      customColour: null,
       avatarUrl: null,
       birthday: null,
       email: null,
@@ -478,6 +479,118 @@ describe("the colour", () => {
     expect(next.member.colour).toBe("orange");
     expect(admin.member.colour).toBe("red");
   });
+
+  it("takes a colour the member picked as #rrggbb beside their one of the eight, which stays", async () => {
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    expect(
+      profileOf(
+        await request("PATCH", "/api/v1/account/profile", child.cookie, {
+          customColour: "#1a2b3c",
+        }),
+      ),
+    ).toMatchObject({ colour: "orange", customColour: "#1a2b3c" });
+    expect(await ownProfile(child)).toMatchObject({ colour: "orange", customColour: "#1a2b3c" });
+    const members = (await request("GET", "/api/v1/members", admin.cookie)).json<{
+      members: { id: string; colour: string; customColour: string | null }[];
+    }>().members;
+    expect(members.find((member) => member.id === child.member.id)).toMatchObject({
+      colour: "orange",
+      customColour: "#1a2b3c",
+    });
+    expect((await request("GET", "/api/v1/session", child.cookie)).json()).toMatchObject({
+      member: { colour: "orange", customColour: "#1a2b3c" },
+    });
+    // It takes none of the eight from the next member.
+    expect((await family.makeSignedInMember({ role: "child" })).member).toMatchObject({
+      colour: "yellow",
+      customColour: null,
+    });
+    // The colour shown changed, which the entry names as the colour.
+    expect(auditEntries(family, "member.profile-changed").map((entry) => entry.details)).toEqual([
+      { fields: ["colour"] },
+    ]);
+  });
+
+  it("drops the custom colour when one of the eight is chosen alone, as an older app does", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    profileOf(
+      await request("PATCH", "/api/v1/account/profile", child.cookie, { customColour: "#1a2b3c" }),
+    );
+
+    expect(
+      profileOf(
+        await request("PATCH", "/api/v1/account/profile", child.cookie, { colour: "orange" }),
+      ),
+    ).toMatchObject({ colour: "orange", customColour: null });
+    expect(await ownProfile(child)).toMatchObject({ colour: "orange", customColour: null });
+
+    // Both in one change: the custom colour stays, over the new one of the eight.
+    expect(
+      profileOf(
+        await request("PATCH", "/api/v1/account/profile", child.cookie, {
+          colour: "teal",
+          customColour: "#abcdef",
+        }),
+      ),
+    ).toMatchObject({ colour: "teal", customColour: "#abcdef" });
+  });
+
+  it("goes back to the one of the eight with a custom colour of null", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    profileOf(
+      await request("PATCH", "/api/v1/account/profile", child.cookie, { customColour: "#1a2b3c" }),
+    );
+
+    expect(
+      profileOf(
+        await request("PATCH", "/api/v1/account/profile", child.cookie, { customColour: null }),
+      ),
+    ).toMatchObject({ colour: "orange", customColour: null });
+    expect(await ownProfile(child)).toMatchObject({ colour: "orange", customColour: null });
+  });
+
+  it("is set and dropped by a Parent on a Child's profile", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const child = await family.makeSignedInMember({ role: "child" });
+    const url = `/api/v1/members/${child.member.id}/profile`;
+
+    expect(
+      profileOf(await request("PATCH", url, parent.cookie, { customColour: "#00ff7f" })),
+    ).toMatchObject({ colour: "yellow", customColour: "#00ff7f" });
+    expect(await ownProfile(child)).toMatchObject({ customColour: "#00ff7f" });
+    expect(profileOf(await request("PATCH", url, parent.cookie, { colour: "blue" }))).toMatchObject(
+      { colour: "blue", customColour: null },
+    );
+    expect(await ownProfile(child)).toMatchObject({ colour: "blue", customColour: null });
+  });
+
+  it("refuses #rrggbb as one of the eight", async () => {
+    await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const child = await family.makeSignedInMember({ role: "child" });
+    expectProblem(
+      await request("PATCH", "/api/v1/account/profile", child.cookie, { colour: "#1a2b3c" }),
+      400,
+      problemTypes.validationFailed,
+    );
+    expect(await ownProfile(child)).toMatchObject({ colour: "orange", customColour: null });
+  });
+
+  it.each(["#1A2B3C", "#123", "1a2b3c", "#1a2b3g", "black"])(
+    "refuses %s as a custom colour",
+    async (customColour) => {
+      const member = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+      expectProblem(
+        await request("PATCH", "/api/v1/account/profile", member.cookie, { customColour }),
+        400,
+        problemTypes.validationFailed,
+      );
+      expect(await ownProfile(member)).toMatchObject({ customColour: null });
+    },
+  );
 });
 
 function setBirthday(

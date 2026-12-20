@@ -19,6 +19,7 @@ import {
 import { watchCspViolations } from "./support/csp.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectFormOpensForTheWidth, isPhone } from "./support/layout.ts";
+import { memberColourStyle } from "./support/members.ts";
 import { unique } from "./support/shopping-list.ts";
 import { dayAfter, useEnglish } from "./support/tasks.ts";
 
@@ -59,7 +60,7 @@ test("a Parent's weekly and private events show in the month, week, day and list
   const privately = unique("Dentist");
   const start = await thirdOfNextMonth(parent);
   const weeks = [0, 7, 14, 21].map((days) => addDays(start, days));
-  const colourClass = new RegExp(`\\bbg-member-${me.colour}-subtle\\b`);
+  const colourStyle = memberColourStyle(me.colour);
 
   await test.step("the Parent makes a weekly event and a private one", async () => {
     await makeEvent(parent, {
@@ -84,10 +85,10 @@ test("a Parent's weekly and private events show in the month, week, day and list
       await expect(viewEvents(monthCell(parent, day), weekly)).toHaveCount(1);
     }
     await expect(viewEvents(monthCell(parent, dayAfter(start)), weekly)).toHaveCount(0);
-    await expect(viewEvents(parent, weekly).first()).toHaveClass(colourClass);
+    await expect(viewEvents(parent, weekly).first()).toHaveAttribute("style", colourStyle);
     const dentist = viewEvents(monthCell(parent, start), privately);
     await expect(dentist).toBeVisible();
-    await expect(dentist).toHaveClass(colourClass);
+    await expect(dentist).toHaveAttribute("style", colourStyle);
     await expect(dentist.getByRole("img", { name: "Private" })).toBeVisible();
   });
 
@@ -95,7 +96,7 @@ test("a Parent's weekly and private events show in the month, week, day and list
     await chooseView(parent, "Week");
     await expect(parent).toHaveURL(/[?&]view=week(&|$)/);
     await expect(viewEvents(parent, weekly)).toHaveCount(1);
-    await expect(viewEvents(parent, weekly)).toHaveClass(colourClass);
+    await expect(viewEvents(parent, weekly)).toHaveAttribute("style", colourStyle);
     await expect(viewEvents(parent, privately)).toHaveCount(1);
     await expect(viewEvents(parent, privately).getByRole("img", { name: "Private" })).toBeVisible();
 
@@ -114,7 +115,7 @@ test("a Parent's weekly and private events show in the month, week, day and list
       await viewEvents(parent, weekly).count(),
       "weekly occurrences in the month",
     ).toBeGreaterThanOrEqual(4);
-    await expect(viewEvents(parent, weekly).first()).toHaveClass(colourClass);
+    await expect(viewEvents(parent, weekly).first()).toHaveAttribute("style", colourStyle);
   });
 
   await test.step("clicking a month day opens the New event form on that day, all day", async () => {

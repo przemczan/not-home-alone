@@ -15,7 +15,8 @@ class LocationModuleEntryTest {
 
     /**
      * What each live event loads again: a member's position or state changed, so the list and their history; a place
-     * changed or went, so the places, the member's alerts and the map's lines naming the places.
+     * changed or went, so the places, the member's alerts and the map's lines naming the places; the map's source
+     * changed, so the map in every look.
      */
     @Test
     fun eachLiveEventLoadsAgainWhatItMakesOutOfDate() {
@@ -26,6 +27,7 @@ class LocationModuleEntryTest {
                 "location.position-changed" to mapAndHistory,
                 "location.place-changed" to places,
                 "location.place-deleted" to places,
+                "location.map-changed" to setOf(LocationQueries.MAP),
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),
             )
@@ -37,7 +39,7 @@ class LocationModuleEntryTest {
     fun itSubscribesToItsOwnEventsOnlyNotThePlatforms() {
         val events = LocationModuleEntry.liveEvents
 
-        assertEquals(5, events.size)
+        assertEquals(6, events.size)
         assertTrue(events.all { it.startsWith("location.") })
         LiveProtocol.platformEvents.forEach { assertTrue(it !in events, it) }
     }

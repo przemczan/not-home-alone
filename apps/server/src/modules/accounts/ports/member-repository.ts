@@ -3,7 +3,10 @@ import type { MemberColour } from "../domain/profile.ts";
 
 /** The profile fields a use case changes at once; each one left out stays. */
 export type ProfileUpdate = Partial<
-  Pick<Member, "displayName" | "username" | "language" | "timeZone" | "colour" | "birthday">
+  Pick<
+    Member,
+    "displayName" | "username" | "language" | "timeZone" | "colour" | "customColour" | "birthday"
+  >
 >;
 
 /**
@@ -56,7 +59,7 @@ export interface MemberRepository {
   /** The stored file of the member's avatar photo, or null for their initials. */
   setAvatarFileId(familyId: string, memberId: string, fileId: string | null): void;
   /**
-   * Marks the member removed as of `removedAt`, keeping only their display name, role and colour:
+   * Marks the member removed as of `removedAt`, keeping only their display name, role and colours:
    * their password, emails, language, birthday, avatar, admin mark and passkey user handle go, and
    * their username becomes `username`, a placeholder that frees the old one.
    */

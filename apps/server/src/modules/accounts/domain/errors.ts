@@ -279,6 +279,11 @@ export class SsoClientIdLocked extends AccountsError {
   override readonly name = "SsoClientIdLocked";
 }
 
+/** Sign-ins are linked to the Apple provider, whose subjects belong to its team (0030). */
+export class SsoTeamIdLocked extends AccountsError {
+  override readonly name = "SsoTeamIdLocked";
+}
+
 /** No SSO sign-in of the member has this id. */
 export class SsoLinkNotFound extends AccountsError {
   override readonly name = "SsoLinkNotFound";

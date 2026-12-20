@@ -33,6 +33,7 @@ import kotlinx.serialization.encoding.*
  * A member on the caller's map.
  *
  * @param memberId A member's id.
+ * @param isYou Whether the member is the caller, shown with their own sharing state and newest position.
  * @param state What the caller is shown of the member.
  * @param pausedUntil Until when, while `paused`.
  * @param latest
@@ -43,6 +44,9 @@ data class ListLocationMembers200ResponseMembersInner (
 
     /* A member's id. */
     @SerialName(value = "memberId") @Required val memberId: kotlin.String,
+
+    /* Whether the member is the caller, shown with their own sharing state and newest position. */
+    @SerialName(value = "isYou") @Required val isYou: kotlin.Boolean,
 
     /* What the caller is shown of the member. */
     @SerialName(value = "state") @Required val state: ListLocationMembers200ResponseMembersInner.State,

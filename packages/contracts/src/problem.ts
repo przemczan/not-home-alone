@@ -103,6 +103,11 @@ export const problemTypes = {
    * Microsoft), so its client ID can't change.
    */
   ssoClientIdLocked: "/problems/sso-client-id-locked",
+  /**
+   * Sign-ins are linked to the Apple provider, whose subjects are scoped to the developer team, so
+   * its Team ID can't change.
+   */
+  ssoTeamIdLocked: "/problems/sso-team-id-locked",
   /** Discovery at the issuer failed, or its document names another issuer. */
   ssoDiscoveryFailed: "/problems/sso-discovery-failed",
   /** The app link isn't one the server sends app sign-in codes to (`appSignInRedirectUris`). */

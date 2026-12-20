@@ -55,6 +55,7 @@ const member = (id: string, displayName: string, colour: Member["colour"]): Memb
   isAdmin: false,
   state: "active",
   colour,
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 });
@@ -211,10 +212,14 @@ describe("the calendar's views", () => {
     stubApi(platform());
     renderApp("/calendar?view=list", surfaces);
 
-    expect(await screen.findByRole("button", { name: /^Swimming/ })).toHaveClass(
-      "bg-member-green-subtle",
+    const swimmingEvent = await screen.findByRole("button", { name: /^Swimming/ });
+    expect(swimmingEvent).toHaveClass("bg-(--nha-member-tint)");
+    expect(swimmingEvent.style.getPropertyValue("--nha-member-tint")).toBe(
+      "var(--nha-member-green-subtle)",
     );
-    expect(screen.getByRole("button", { name: /^Dentist/ })).toHaveClass("bg-member-orange-subtle");
+    expect(
+      screen.getByRole("button", { name: /^Dentist/ }).style.getPropertyValue("--nha-member-tint"),
+    ).toBe("var(--nha-member-orange-subtle)");
   });
 
   it("refetches the range shown when an event changes elsewhere", async () => {

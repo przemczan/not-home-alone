@@ -10,8 +10,8 @@ import {
   type SignInMethods,
   type SsoLink,
 } from "@nothomealone/contracts";
-import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { problem, renderApp, signedInAs, signedOut, stubApi, type ApiRoutes } from "./test-app.tsx";
 
 beforeEach(() => {
@@ -42,6 +42,7 @@ const anna: Member = {
   isAdmin: true,
   state: "active",
   colour: "teal",
+  customColour: null,
   avatarUrl: null,
   birthday: { day: 20, month: 3, year: 1990 },
 };
@@ -53,6 +54,7 @@ const piotr: Member = {
   isAdmin: false,
   state: "active",
   colour: "blue",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };
@@ -64,6 +66,7 @@ const ola: Member = {
   isAdmin: false,
   state: "active",
   colour: "pink",
+  customColour: null,
   avatarUrl: null,
   birthday: { day: 2, month: 7 },
 };
@@ -78,7 +81,8 @@ const profileOf = (member: Member, extra: Partial<Profile> = {}): Profile => ({
   ...extra,
 });
 
-const asAnna = () => signedInAs({ id: anna.id, colour: anna.colour });
+const asAnna = () =>
+  signedInAs({ id: anna.id, colour: anna.colour, customColour: anna.customColour });
 const asPiotr = () =>
   signedInAs({ id: piotr.id, username: "piotr", displayName: "Piotr", isAdmin: false });
 const asOla = () =>
@@ -91,6 +95,13 @@ function changed(profile: Profile, change: OwnProfileChange): Profile {
     displayName: change.displayName ?? profile.displayName,
     username: change.username ?? profile.username,
     colour: change.colour ?? profile.colour,
+    // A colour of the eight clears the custom one, unless the same change sets it.
+    customColour:
+      change.customColour === undefined
+        ? change.colour === undefined
+          ? profile.customColour
+          : null
+        : change.customColour,
     birthday: change.birthday === undefined ? profile.birthday : change.birthday,
     language: change.language === undefined ? profile.language : change.language,
     timeZone: change.timeZone === undefined ? profile.timeZone : change.timeZone,
@@ -108,6 +119,7 @@ function ownProfileApi(routes: ApiRoutes = {}, start: Profile = profileOf(anna))
         displayName: profile.displayName,
         language: profile.language,
         colour: profile.colour,
+        customColour: profile.customColour,
         avatarUrl: profile.avatarUrl,
       }),
     "GET /api/v1/members": () => ({ members: [anna, piotr, ola] }),
@@ -132,6 +144,26 @@ async function openOwnProfile(routes: ApiRoutes = {}, start?: Profile) {
   expect(await screen.findByRole("heading", { name: "Account", level: 1 })).toBeVisible();
   await screen.findByLabelText("Display name");
   return { ...api, ...app };
+}
+
+/** jsdom has no colour picker: records that the page asked the browser to open it. */
+function stubShowPicker() {
+  const showPicker = vi.fn<() => void>();
+  Object.defineProperty(HTMLInputElement.prototype, "showPicker", {
+    configurable: true,
+    value: showPicker,
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(HTMLInputElement.prototype, "showPicker");
+  });
+  return showPicker;
+}
+
+/** The colour field's hidden `<input type="color">`, which the "Custom colour" radio opens. */
+function colourPickerIn(colours: HTMLElement): HTMLInputElement {
+  const picker = colours.querySelector<HTMLInputElement>("input[type=color]");
+  if (picker === null) throw new Error("No colour picker");
+  return picker;
 }
 
 /** A card of the profile, by its title: each saves on its own. */
@@ -168,7 +200,7 @@ describe("the own profile page", () => {
       within(colours)
         .getAllByRole("radio")
         .map((radio) => radio.getAttribute("value")),
-    ).toEqual(["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"]);
+    ).toEqual(["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink", "custom"]);
     for (const name of ["Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Violet", "Pink"]) {
       expect(within(colours).getByRole("radio", { name })).toBeVisible();
     }
@@ -206,6 +238,67 @@ describe("the own profile page", () => {
     });
     // The session is asked again, so the header shows the new name.
     expect(await screen.findByRole("button", { name: "Account: Anna K" })).toBeVisible();
+  });
+
+  it("saves a custom colour picked in the browser's colour picker", async () => {
+    const showPicker = stubShowPicker();
+    const { calls, user } = await openOwnProfile();
+
+    const colours = screen.getByRole("radiogroup", { name: "Colour" });
+    const custom = within(colours).getByRole("radio", { name: "Custom colour" });
+    expect(custom).not.toBeChecked();
+    await user.click(custom);
+    expect(showPicker).toHaveBeenCalledOnce();
+    // Nothing is picked yet, so the colour stays.
+    expect(within(colours).getByRole("radio", { name: "Teal" })).toBeChecked();
+
+    fireEvent.change(colourPickerIn(colours), { target: { value: "#3a7bd5" } });
+    expect(custom).toBeChecked();
+    expect(within(colours).getByRole("radio", { name: "Teal" })).not.toBeChecked();
+    await saveCard(user, "Details");
+
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+        customColour: "#3a7bd5",
+      });
+    });
+  });
+
+  it("shows a custom colour checked, and takes it back after trying one of the eight", async () => {
+    stubShowPicker();
+    const { calls, user } = await openOwnProfile(
+      {},
+      profileOf(anna, { colour: "teal", customColour: "#3a7bd5" }),
+    );
+
+    const colours = screen.getByRole("radiogroup", { name: "Colour" });
+    const custom = within(colours).getByRole("radio", { name: "Custom colour" });
+    expect(custom).toBeChecked();
+    expect(colourPickerIn(colours)).toHaveValue("#3a7bd5");
+
+    await user.click(within(colours).getByRole("radio", { name: "Violet" }));
+    expect(custom).not.toBeChecked();
+    await user.click(custom);
+    expect(custom).toBeChecked();
+    await saveCard(user, "Details");
+
+    // Back to the colour saved: nothing changed.
+    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+  });
+
+  it("goes back to one of the eight from a custom colour", async () => {
+    const { calls, user } = await openOwnProfile(
+      {},
+      profileOf(anna, { colour: "teal", customColour: "#3a7bd5" }),
+    );
+
+    const colours = screen.getByRole("radiogroup", { name: "Colour" });
+    await user.click(within(colours).getByRole("radio", { name: "Violet" }));
+    await saveCard(user, "Details");
+
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ colour: "violet" });
+    });
   });
 
   it("removes the birthday, and never offers a day the month hasn't", async () => {

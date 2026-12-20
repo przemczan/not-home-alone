@@ -51,7 +51,7 @@ class CheckInAndPlacePickerTest {
         )
 
     @Test
-    fun checkInShowsOnTheMapOnlyWhenOffered() =
+    fun checkInShowsInTheSheetsHeadOnlyWhenOffered() =
         runComposeUiTest {
             var offered by mutableStateOf(false)
             setContent {

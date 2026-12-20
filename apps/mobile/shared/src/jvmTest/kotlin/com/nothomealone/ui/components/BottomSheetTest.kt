@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.nothomealone.SystemBack
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -164,6 +166,65 @@ class BottomSheetTest {
             waitForIdle()
 
             assertEquals(BottomSheetValue.Expanded, state.currentValue)
+        }
+
+    private lateinit var persistent: PersistentSheetState
+    private val back = SystemBack()
+
+    /** A persistent sheet of the design's stops over a 360 × 600 dp space. */
+    private fun ComposeUiTest.showPersistentSheet() {
+        setContent {
+            back.Provide {
+                NhaTheme {
+                    Box(modifier = Modifier.size(360.dp, 600.dp)) {
+                        persistent = rememberPersistentSheetState(lowest = 148.dp, middle = 0.55f)
+                        PersistentBottomSheet(state = persistent, modifier = Modifier.fillMaxSize()) { ListRow(title = "Ola") }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+    }
+
+    private fun handle(stop: String) = hasContentDescription("Sheet, $stop. Double-tap", substring = true) and hasRole(Role.Button)
+
+    @Test
+    fun aTapOnTheHandleGoesUpAStopThenBackToTheLowest() =
+        runComposeUiTest {
+            showPersistentSheet()
+            assertEquals(SheetStop.Lowest, persistent.currentStop)
+            assertEquals(148f, persistent.height.value, absoluteTolerance = 0.01f)
+
+            onNode(handle("lowest stop")).performClick()
+            waitForIdle()
+            assertEquals(SheetStop.Middle, persistent.currentStop)
+            assertEquals(330f, persistent.height.value, absoluteTolerance = 0.01f)
+
+            onNode(handle("middle stop")).performClick()
+            waitForIdle()
+            assertEquals(SheetStop.Top, persistent.currentStop)
+
+            onNode(handle("full height")).performClick()
+            waitForIdle()
+            assertEquals(SheetStop.Lowest, persistent.currentStop)
+        }
+
+    @Test
+    fun backGoesToTheLowestStopAndNoFurther() =
+        runComposeUiTest {
+            showPersistentSheet()
+            onNode(handle("lowest stop")).performSemanticsAction(SemanticsActions.Expand)
+            waitForIdle()
+            assertEquals(SheetStop.Middle, persistent.currentStop)
+
+            runOnUiThread { back.press() }
+            waitForIdle()
+            assertEquals(SheetStop.Lowest, persistent.currentStop)
+
+            runOnUiThread { back.press() }
+            waitForIdle()
+            assertEquals(SheetStop.Lowest, persistent.currentStop)
+            onNode(hasText("Ola")).assertIsDisplayed()
         }
 
     private fun ComposeUiTest.pressBackOn(node: SemanticsNodeInteraction) {

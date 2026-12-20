@@ -116,6 +116,7 @@ import { SignInMethodCounter } from "./application/sign-in-method-count.ts";
 import { SignInThrottle } from "./application/sign-in-throttle.ts";
 import {
   CompleteSsoFlow,
+  ReceiveSsoFormPost,
   RemoveEndedSsoFlows,
   StartSsoFlow,
   type SsoFlowDependencies,
@@ -705,6 +706,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     }),
     startSsoFlow: new StartSsoFlow(ssoFlowDependencies),
     completeSsoFlow: new CompleteSsoFlow(ssoFlowDependencies),
+    receiveSsoFormPost: new ReceiveSsoFormPost(ssoFlowDependencies),
     listMemberSsoLinks: new ListMemberSsoLinks({ members, links: ssoLinks }),
     unlinkSso: new UnlinkSso({ members, links: ssoLinks, counter, transactions, clock, audit }),
     signInMethods: counter,

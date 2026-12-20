@@ -37,6 +37,7 @@ const members: readonly Member[] = [
     isAdmin: true,
     state: "active",
     colour: "teal",
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   },
@@ -48,6 +49,7 @@ const members: readonly Member[] = [
     isAdmin: false,
     state: "active",
     colour: "pink",
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   },
@@ -56,6 +58,7 @@ const members: readonly Member[] = [
 const location: readonly LocationMember[] = [
   {
     memberId: OLA,
+    isYou: false,
     state: "sharing",
     latest: {
       latitude: 52.2,

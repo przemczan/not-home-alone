@@ -21,6 +21,7 @@ function member(id: string, displayName: string, state: Member["state"] = "activ
     isAdmin: false,
     state,
     colour: "red",
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   };

@@ -5,7 +5,9 @@ import {
   SsoProviderInUse,
   SsoProviderInvalid,
   SsoProviderNotFound,
+  SsoTeamIdLocked,
 } from "../domain/errors.ts";
+import { appleKeyOfChange, appleKeyOfNewProvider } from "../domain/sso-apple.ts";
 import {
   googleAccountSignInProvider,
   isIssuerGiven,
@@ -16,6 +18,7 @@ import {
   issuersOverlap,
   maySetUpSso,
   ssoRedirectUri,
+  type AppleKey,
   type MicrosoftAccounts,
   type SsoProvider,
   type SsoProviderKind,
@@ -54,6 +57,8 @@ export interface NewSsoProvider {
   readonly issuer?: string;
   /** A Microsoft provider's; personal accounts when left out. */
   readonly microsoftAccounts?: MicrosoftAccounts;
+  /** An Apple provider's; its key's private key is the client secret. */
+  readonly appleKey?: AppleKey;
   readonly clientId: string;
   readonly clientSecret: string;
   readonly enabled: boolean;
@@ -65,6 +70,7 @@ export interface SsoProviderChange {
   readonly enabled: boolean;
   readonly issuer?: string | undefined;
   readonly microsoftAccounts?: MicrosoftAccounts | undefined;
+  readonly appleKey?: AppleKey | undefined;
   readonly clientSecret?: string | undefined;
 }
 
@@ -110,6 +116,7 @@ export class SsoProviders {
       issuer: provider.issuer,
       clientId: provider.clientId,
       clientSecret: secret.toString("utf8"),
+      appleKey: provider.appleKey,
     };
   }
 }
@@ -176,6 +183,8 @@ export class SsoProviderSettingsService {
     }
     const issuer = issuerOfNewProvider(details.kind, details);
     if (issuer === undefined) throw new SsoProviderInvalid("A generic provider needs an issuer.");
+    const apple = appleKeyOfNewProvider(details.kind, details);
+    if ("refusal" in apple) throw new SsoProviderInvalid(apple.refusal);
     this.#assertIssuerFree(actor.familyId, issuer, null);
     if (isIssuerGiven(details.kind)) await this.#discover(issuer);
 
@@ -190,6 +199,7 @@ export class SsoProviderSettingsService {
         issuer,
         clientId: details.clientId.trim(),
         clientSecretSealed: this.#ssoProviders.sealSecret(details.id, details.clientSecret),
+        appleKey: apple.appleKey,
         enabled: details.enabled,
         createdAt: now,
         updatedAt: now,
@@ -203,7 +213,8 @@ export class SsoProviderSettingsService {
   /**
    * Throws `SsoProviderNotFound`, `SsoIssuerLocked` for a new issuer while sign-ins are linked,
    * `SsoClientIdLocked` for a new client ID while they are and its subjects are scoped to it,
-   * `SsoProviderInvalid` and `SsoDiscoveryFailedError` as {@link add} does.
+   * `SsoTeamIdLocked` for an Apple provider's new Team ID while they are, `SsoProviderInvalid` and
+   * `SsoDiscoveryFailedError` as {@link add} does.
    */
   async change(
     actor: Actor,
@@ -215,6 +226,8 @@ export class SsoProviderSettingsService {
     assertRecentSignIn(actor, this.#clock.now());
     const current = this.#find(actor.familyId, providerId);
     const newIssuer = this.#newIssuerOf(current, change);
+    // Refused before any discovery; checked again with the provider as the transaction reads it.
+    this.#appleKeyOf(current, change);
     if (newIssuer !== null) {
       this.#assertIssuerUnlocked(current);
       this.#assertIssuerFree(actor.familyId, newIssuer, current.id);
@@ -226,36 +239,45 @@ export class SsoProviderSettingsService {
       const update: { -readonly [Key in keyof SsoProviderUpdate]: SsoProviderUpdate[Key] } = {
         updatedAt: this.#clock.now(),
       };
-      const fields: SsoProviderField[] = [];
+      const fields = new Set<SsoProviderField>();
+      const apple = this.#appleKeyOf(provider, change);
       const name = change.name.trim();
       const clientId = change.clientId.trim();
       if (name !== provider.name) {
         update.name = name;
-        fields.push("name");
+        fields.add("name");
       }
       if (newIssuer !== null && newIssuer !== provider.issuer) {
         this.#assertIssuerUnlocked(provider);
         this.#assertIssuerFree(actor.familyId, newIssuer, provider.id);
         update.issuer = newIssuer;
-        fields.push("issuer");
+        fields.add("issuer");
       }
       if (clientId !== provider.clientId) {
         this.#assertClientIdUnlocked(provider);
         update.clientId = clientId;
-        fields.push("clientId");
+        fields.add("clientId");
       }
+      // The audit names a team as the client it identifies and a key as the secret it signs, as
+      // installed apps read only the fields they know.
+      if (apple.teamIdChanged) {
+        if (this.#hasLinks(provider)) throw new SsoTeamIdLocked();
+        fields.add("clientId");
+      }
+      if (apple.keyIdChanged) fields.add("clientSecret");
+      if (apple.teamIdChanged || apple.keyIdChanged) update.appleKey = apple.appleKey;
       if (change.clientSecret !== undefined) {
         update.clientSecretSealed = this.#ssoProviders.sealSecret(provider.id, change.clientSecret);
-        fields.push("clientSecret");
+        fields.add("clientSecret");
       }
       if (change.enabled !== provider.enabled) {
         update.enabled = change.enabled;
-        fields.push("enabled");
+        fields.add("enabled");
       }
-      if (fields.length === 0) return this.#viewOf(provider);
+      if (fields.size === 0) return this.#viewOf(provider);
       this.#providers.update(actor.familyId, provider.id, update);
       const changed = this.#find(actor.familyId, provider.id);
-      this.#record(actor, changed, origin, { type: "sso-provider.changed", fields });
+      this.#record(actor, changed, origin, { type: "sso-provider.changed", fields: [...fields] });
       return this.#viewOf(changed);
     });
   }
@@ -286,6 +308,13 @@ export class SsoProviderSettingsService {
     const changed = issuerOfChange(provider, change);
     if ("refusal" in changed) throw new SsoProviderInvalid(changed.refusal);
     return changed.issuer === provider.issuer ? null : changed.issuer;
+  }
+
+  /** What the change does to the provider's team and key; `SsoProviderInvalid` when refused. */
+  #appleKeyOf(provider: SsoProvider, change: SsoProviderChange) {
+    const apple = appleKeyOfChange(provider, change);
+    if ("refusal" in apple) throw new SsoProviderInvalid(apple.refusal);
+    return apple;
   }
 
   #assertIssuerUnlocked(provider: SsoProvider): void {

@@ -1,6 +1,8 @@
 package com.nothomealone.location.map
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import org.koin.compose.koinInject
@@ -61,6 +63,20 @@ data class MapMarker(
     val stale: Boolean = false,
     /** "Locate now" asks the member's phone: a ring pulses around the dot (design 1.3). */
     val locating: Boolean = false,
+)
+
+/**
+ * The member's own dot (location-fixes design 1.5): a dot of [colour] with a white ring and its accuracy ring, no pin
+ * and no initials, so it never reads as another member; tapping it is a tap on [id], as on a marker.
+ */
+data class MapYou(
+    val id: String,
+    val position: LatLng,
+    val accuracyMeters: Double,
+    /** Their own colour, or grey while their family doesn't see them. */
+    val colour: Color,
+    /** What screen readers say for the dot, such as "You, paused". */
+    val label: String,
 )
 
 /** A member's route for a day of history, oldest point first. */
@@ -129,18 +145,23 @@ interface FamilyMapRenderer {
     val drawsFromStyle: Boolean get() = true
 
     /**
-     * Draws the map with [places] under the [markers]; [onCameraMove], when given, hears where the camera is
-     * once the map shows and again as it moves.
+     * Draws the map with [places] under the [markers] and [you]; [onCameraMove], when given, hears where the camera
+     * is once the map shows and again as it moves. [contentPadding] is the part of the map covered, such as by a sheet:
+     * the camera frames what is left, and the attribution stands above it. [onLoadFailed] hears that the map's style
+     * couldn't load.
      */
     @Composable
     fun Draw(
         spec: FamilyMapSpec,
         markers: List<MapMarker>,
+        you: MapYou?,
         path: MapPath?,
         focus: MapFocus,
         onMarkerClick: (markerId: String) -> Unit,
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
+        contentPadding: PaddingValues,
+        onLoadFailed: () -> Unit,
         modifier: Modifier,
     )
 }
@@ -163,18 +184,28 @@ data class FamilyMapRenderers(
     fun hasMap(spec: FamilyMapSpec): Boolean = spec.style != null || !forSpec(spec).drawsFromStyle
 }
 
-/** The family's map, drawn by the renderer the build and the admin's choice give (docs/location/maps.md#map-libraries). */
+/**
+ * The family's map, drawn by the renderer the build and the admin's choice give (docs/location/maps.md#map-libraries):
+ * another renderer, as the admin switches to or from Google Maps, draws its map from scratch. MapLibre draws each
+ * style from scratch too, as the admin changes the map's source (location-fixes design 3).
+ */
 @Composable
 fun FamilyMap(
     spec: FamilyMapSpec,
     markers: List<MapMarker>,
     modifier: Modifier = Modifier,
+    you: MapYou? = null,
     path: MapPath? = null,
     focus: MapFocus = MapFocus.Everything(),
     onMarkerClick: (markerId: String) -> Unit = {},
     places: List<MapPlace> = emptyList(),
     onCameraMove: ((MapCamera) -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(),
+    onLoadFailed: () -> Unit = {},
     renderers: FamilyMapRenderers = koinInject(),
 ) {
-    renderers.forSpec(spec).Draw(spec, markers, path, focus, onMarkerClick, places, onCameraMove, modifier)
+    val renderer = renderers.forSpec(spec)
+    key(renderer) {
+        renderer.Draw(spec, markers, you, path, focus, onMarkerClick, places, onCameraMove, contentPadding, onLoadFailed, modifier)
+    }
 }

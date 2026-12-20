@@ -17,6 +17,7 @@ class NotHomeAloneApplication : Application() {
                 buildFlavor = BuildConfig.FLAVOR,
                 appSignInRedirectUri = BuildConfig.APP_SIGN_IN_REDIRECT_URI,
                 appDownloadPage = BuildConfig.APP_DOWNLOAD_PAGE,
+                releaseRepository = BuildConfig.RELEASE_REPOSITORY,
             ),
         ) {
             modules(module { single<Context> { this@NotHomeAloneApplication } }, flavorModule, buildTypeModule)

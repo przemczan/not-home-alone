@@ -501,6 +501,7 @@ describe("PUT /api/v1/members/:memberId/admin", () => {
       isAdmin: true,
       state: "active",
       colour: "orange",
+      customColour: null,
       avatarUrl: null,
       birthday: null,
     });

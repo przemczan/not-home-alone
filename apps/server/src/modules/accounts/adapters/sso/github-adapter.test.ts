@@ -21,6 +21,7 @@ const github = {
   issuer: "https://github.com",
   clientId: "gh-client",
   clientSecret: "gh-secret",
+  appleKey: null,
 } as const;
 
 function adapterOf(routes: Record<string, unknown>) {

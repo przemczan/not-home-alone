@@ -1,3 +1,4 @@
+import { shownMemberColour } from "@nothomealone/contracts";
 import { Avatar, Badge, Checkbox, cn, Icon, IconButton } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import type { ShownItem } from "../../api/offline/overlay.ts";
@@ -84,7 +85,7 @@ export function ItemRow({ item, members, canTick, highlighted, onTick, onOpen }:
             <Avatar
               name={adder?.displayName ?? "?"}
               size="sm"
-              {...(adder === undefined ? {} : { color: adder.colour })}
+              {...(adder === undefined ? {} : { color: shownMemberColour(adder) })}
               {...(adder?.avatarUrl == null ? {} : { src: adder.avatarUrl })}
             />
           </span>

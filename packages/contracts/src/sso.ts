@@ -19,16 +19,18 @@ export {
 } from "./sso-link.ts";
 
 /**
- * SSO sign-in with Google, GitHub, Facebook, Microsoft and generic OpenID Connect
+ * SSO sign-in with Google, GitHub, Facebook, Microsoft, Apple and generic OpenID Connect
  * (docs/accounts-and-access/decisions/0002-sso-providers.md,
- * docs/accounts-and-access/decisions/0029-facebook-and-microsoft-sign-in.md). A sign-in matches
- * only on the provider's (issuer, subject), never on an email.
+ * docs/accounts-and-access/decisions/0029-facebook-and-microsoft-sign-in.md,
+ * docs/accounts-and-access/decisions/0030-apple-sign-in.md). A sign-in matches only on the
+ * provider's (issuer, subject), never on an email.
  */
 
 /** The fixed issuers of the providers that aren't generic. */
 export const GOOGLE_ISSUER = "https://accounts.google.com";
 export const GITHUB_ISSUER = "https://github.com";
 export const FACEBOOK_ISSUER = "https://www.facebook.com";
+export const APPLE_ISSUER = "https://appleid.apple.com";
 
 /**
  * The issuer a kind always has; a generic OIDC provider's is the admin's to give, and a Microsoft
@@ -38,8 +40,32 @@ export function fixedIssuerOf(kind: SsoProviderKind): string | null {
   if (kind === "google") return GOOGLE_ISSUER;
   if (kind === "github") return GITHUB_ISSUER;
   if (kind === "facebook") return FACEBOOK_ISSUER;
+  if (kind === "apple") return APPLE_ISSUER;
   return null;
 }
+
+/** An Apple developer identifier, such as a Team ID or a Key ID: 10 letters and digits. */
+const appleIdentifierSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{10}$/, "An Apple Team ID or Key ID is 10 letters and digits");
+
+/**
+ * The Apple developer team and the Sign in with Apple key that sign the provider's client secret,
+ * which the server makes itself from the key's private key (the `clientSecret` given).
+ */
+export const appleKeySchema = z
+  .strictObject({
+    teamId: appleIdentifierSchema.describe(
+      "The Apple developer team's Team ID. A member's identity belongs to the team, so it can't change while sign-ins are linked.",
+    ),
+    keyId: appleIdentifierSchema.describe(
+      "The Key ID of the Sign in with Apple key whose private key is the provider's `clientSecret`.",
+    ),
+  })
+  .describe("The Apple team and key the server signs Apple's client secret with.");
+export type AppleKey = z.infer<typeof appleKeySchema>;
 
 /**
  * Which Microsoft accounts may sign in with a Microsoft provider: personal accounts only,
@@ -151,6 +177,14 @@ const clientSecretSchema = z
   .max(1024)
   .describe("The client secret the provider issued; write-only, stored sealed, never answered.");
 
+const applePrivateKeySchema = z
+  .string()
+  .min(1)
+  .max(1024)
+  .describe(
+    "The Sign in with Apple key's private key, the whole `.p8` file (PEM); write-only, stored sealed, never answered.",
+  );
+
 /** A path on this instance to go back to after the provider, such as `/settings/sign-in`. */
 export const returnToSchema = z
   .string()
@@ -188,6 +222,9 @@ export const ssoProviderSchema = z
     microsoftAccounts: microsoftAccountsSchema
       .nullable()
       .describe("Which Microsoft accounts may sign in, for a Microsoft provider; null for others."),
+    appleKey: appleKeySchema
+      .nullable()
+      .describe("The Apple team and key, for an Apple provider; null for others."),
     redirectUri: z.url().describe("The redirect URI to register with the provider."),
     createdAt: z.iso.datetime().describe("When the admin added it."),
     updatedAt: z.iso.datetime().describe("When it last changed."),
@@ -258,6 +295,17 @@ export const addSsoProviderSchema = z
     z
       .strictObject({
         id: ssoProviderIdSchema.describe("The `newProviderId` the settings answered."),
+        kind: z.literal("apple").describe("Apple."),
+        ...providerFields,
+        appleKey: appleKeySchema,
+        clientSecret: applePrivateKeySchema,
+      })
+      .describe(
+        "An Apple provider, its client ID the Services ID; its issuer is Apple's. The server signs Apple's client secret with the key's private key.",
+      ),
+    z
+      .strictObject({
+        id: ssoProviderIdSchema.describe("The `newProviderId` the settings answered."),
         kind: z.literal("oidc").describe("A generic OpenID Connect provider."),
         ...providerFields,
         issuer: ssoIssuerSchema,
@@ -281,9 +329,16 @@ export const changeSsoProviderSchema = z
       .describe(
         "A Microsoft provider's new choice of accounts, which changes its issuer; left out, it stays. Only for a Microsoft provider.",
       ),
+    appleKey: appleKeySchema
+      .optional()
+      .describe(
+        "An Apple provider's new team and key; left out, they stay. Only for an Apple provider. A new Key ID needs its private key as `clientSecret`.",
+      ),
     clientSecret: clientSecretSchema
       .optional()
-      .describe("A new client secret; left out, the stored one stays."),
+      .describe(
+        "A new client secret, or an Apple provider's new private key; left out, the stored one stays.",
+      ),
   })
   .describe("The provider's settings; the kind never changes.");
 export type ChangeSsoProvider = z.infer<typeof changeSsoProviderSchema>;
@@ -306,6 +361,18 @@ const memberLinkParamsSchema = z.strictObject({
 });
 
 const startedResponse = { 200: ssoStartedSchema } as const;
+
+/** The media type of a provider's `form_post` answer. */
+export const SSO_FORM_POST_MEDIA_TYPE = "application/x-www-form-urlencoded";
+
+const callbackResponse = {
+  303: noContent("The browser goes to the page `Location` names."),
+} as const;
+const callbackResponseHeaders = {
+  303: z
+    .strictObject({ location: z.string().describe("A path on this instance.") })
+    .describe("Where the browser goes."),
+} as const;
 
 export const ssoRoutes = {
   listEnabledSsoProviders: defineRoute({
@@ -364,15 +431,37 @@ export const ssoRoutes = {
           state: z.string().max(512).optional().describe("The state the flow sent."),
           iss: z.string().max(512).optional().describe("The issuer, when the provider sends it."),
           error: z.string().max(256).optional().describe("The provider's error, if it refused."),
+          posted: z
+            .string()
+            .max(128)
+            .optional()
+            .describe(
+              "The one-time reference `receiveSsoFormPost` gave the answer a provider posted; the answer is read from the flow instead of the query.",
+            ),
         })
         .describe("What the provider sends back."),
     },
-    responses: { 303: noContent("The browser goes to the page `Location` names.") },
-    responseHeaders: {
-      303: z
-        .strictObject({ location: z.string().describe("A path on this instance.") })
-        .describe("Where the browser goes."),
+    responses: callbackResponse,
+    responseHeaders: callbackResponseHeaders,
+  }),
+  receiveSsoFormPost: defineRoute({
+    method: "post",
+    path: "/api/v1/sso/:providerId/callback",
+    operationId: "receiveSsoFormPost",
+    description:
+      "Where a provider that answers with `response_mode=form_post`, such as Apple, posts its answer from its own site. Keeps the answer with the open flow whose state it names, reading no cookie, and redirects the browser to `completeSsoFlow` on this instance with a one-time `posted` reference, so the flow's SameSite=Lax cookie comes along (docs/accounts-and-access/decisions/0030-apple-sign-in.md).",
+    access: "public",
+    crossSiteForm: true,
+    request: {
+      params: providerParamsSchema,
+      stream: {
+        mediaType: SSO_FORM_POST_MEDIA_TYPE,
+        description:
+          "The provider's answer as form fields: `code`, `state`, `error`, and Apple's `user` on a first sign-in.",
+      },
     },
+    responses: callbackResponse,
+    responseHeaders: callbackResponseHeaders,
   }),
   startSsoJoin: defineRoute({
     method: "post",
@@ -469,7 +558,7 @@ export const ssoRoutes = {
     path: "/api/v1/settings/sso-providers",
     operationId: "addSsoProvider",
     description:
-      "Adds an SSO provider. A generic OIDC issuer is checked by discovery, `sso-discovery-failed` when it doesn't answer as itself; an issuer the family has already is `validation-failed`.",
+      "Adds an SSO provider. A generic OIDC issuer is checked by discovery, `sso-discovery-failed` when it doesn't answer as itself; an issuer the family has already, or an Apple private key that isn't a P-256 key, is `validation-failed`.",
     access: "admin",
     recentSignIn: true,
     request: { body: addSsoProviderSchema },
@@ -480,7 +569,7 @@ export const ssoRoutes = {
     path: "/api/v1/settings/sso-providers/:providerId",
     operationId: "changeSsoProvider",
     description:
-      "Changes an SSO provider. Disabling is always allowed. While sign-ins are linked, a new issuer (or a Microsoft provider's new choice of accounts) is `sso-issuer-locked`, and a Facebook or Microsoft provider's new client ID is `sso-client-id-locked`, as their subjects are scoped to the client ID.",
+      "Changes an SSO provider. Disabling is always allowed. While sign-ins are linked, a new issuer (or a Microsoft provider's new choice of accounts) is `sso-issuer-locked`, a Facebook or Microsoft provider's new client ID is `sso-client-id-locked`, as their subjects are scoped to the client ID, and an Apple provider's new Team ID is `sso-team-id-locked`, as its subjects are scoped to the team. An Apple provider's new Key ID without its private key, or a private key that isn't a P-256 key, is `validation-failed`.",
     access: "admin",
     recentSignIn: true,
     request: { params: providerParamsSchema, body: changeSsoProviderSchema },

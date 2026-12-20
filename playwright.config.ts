@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { ORIGIN, PORT } from "./e2e/support/instance.ts";
+import { MOCK_APPLE_ORIGIN } from "./e2e/support/mock-apple-provider.ts";
 import { MOCK_GITHUB_ORIGIN, MOCK_GITHUB_REPOSITORY } from "./e2e/support/mock-github-release.ts";
 import { MOCK_OIDC_ORIGIN } from "./e2e/support/mock-oidc-provider.ts";
 
@@ -49,12 +50,21 @@ export default defineConfig({
         // The release check asks the stub below rather than GitHub (e2e/updates-settings.spec.ts).
         UPDATE_CHECK_API_ORIGIN: MOCK_GITHUB_ORIGIN,
         UPDATE_CHECK_REPOSITORY: MOCK_GITHUB_REPOSITORY,
+        // Sign in with Apple asks the stub below rather than Apple (e2e/sso-apple.spec.ts).
+        APPLE_SIGN_IN_ORIGIN: MOCK_APPLE_ORIGIN,
       },
     },
     // A generic OpenID Connect provider on loopback, which e2e/sso.spec.ts adds and signs in with.
     {
       command: "node e2e/support/mock-oidc-provider.ts",
       url: `${MOCK_OIDC_ORIGIN}/.well-known/openid-configuration`,
+      reuseExistingServer: false,
+      stdout: "pipe",
+    },
+    // Sign in with Apple's endpoints on loopback, which e2e/sso-apple.spec.ts signs in with.
+    {
+      command: "node e2e/support/mock-apple-provider.ts",
+      url: `${MOCK_APPLE_ORIGIN}/auth/keys`,
       reuseExistingServer: false,
       stdout: "pipe",
     },
@@ -86,6 +96,7 @@ export default defineConfig({
         "audit-log.spec.ts",
         "family-settings.spec.ts",
         "sso.spec.ts",
+        "sso-apple.spec.ts",
         "app-install.spec.ts",
         "updates-settings.spec.ts",
       ],
@@ -102,6 +113,7 @@ export default defineConfig({
         "audit-log.spec.ts",
         "family-settings.spec.ts",
         "sso.spec.ts",
+        "sso-apple.spec.ts",
       ],
       dependencies: ["journey"],
       use: { ...devices["Desktop Chrome"] },
@@ -152,6 +164,14 @@ export default defineConfig({
       name: "sso",
       testMatch: "sso.spec.ts",
       dependencies: ["audit-log", "family"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    // Adds an Apple provider, whose button the sign-in pages then show, and the family may have
+    // only one: it runs alone, after the sso project, and removes what it added.
+    {
+      name: "sso-apple",
+      testMatch: "sso-apple.spec.ts",
+      dependencies: ["sso"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

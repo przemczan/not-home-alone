@@ -455,6 +455,7 @@ function temporaryShareBody(share: TemporaryShare): TemporaryShareBody {
 function memberOnMapBody(member: MemberOnMap): LocationMemberBody {
   return {
     memberId: member.memberId,
+    isYou: member.isYou,
     state: member.state,
     ...(member.pausedUntil === undefined ? {} : { pausedUntil: member.pausedUntil.toISOString() }),
     ...(member.latest === undefined

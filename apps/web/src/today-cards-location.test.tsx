@@ -22,6 +22,7 @@ const member = (id: string, displayName: string, colour: Member["colour"]): Memb
   isAdmin: false,
   state: "active",
   colour,
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 });
@@ -62,10 +63,25 @@ describe("Location's Today card", () => {
     const olaAt = minutesAgo(3);
     stubApi(
       server(() => [
-        { memberId: EWA, state: "not-sharing" },
-        { memberId: JAN, state: "paused", pausedUntil: pausedUntil.toISOString() },
+        // The viewer, newest of all, isn't one of the card's rows.
+        {
+          memberId: ANNA,
+          isYou: true,
+          state: "sharing",
+          latest: {
+            latitude: 52.25,
+            longitude: 21.03,
+            accuracyM: 10,
+            recordedAt: minutesAgo(1),
+            batteryPercent: 88,
+            placeName: null,
+          },
+        },
+        { memberId: EWA, isYou: false, state: "not-sharing" },
+        { memberId: JAN, isYou: false, state: "paused", pausedUntil: pausedUntil.toISOString() },
         {
           memberId: TOMEK,
+          isYou: false,
           state: "sharing",
           latest: {
             latitude: 52.23,
@@ -78,6 +94,7 @@ describe("Location's Today card", () => {
         },
         {
           memberId: OLA,
+          isYou: false,
           state: "sharing",
           latest: {
             latitude: 52.2,
@@ -134,6 +151,7 @@ describe("Location's Today card", () => {
       server(() => [
         {
           memberId: TOMEK,
+          isYou: false,
           state: "sharing",
           latest: {
             latitude: 52.23,
@@ -154,7 +172,7 @@ describe("Location's Today card", () => {
   });
 
   it("invites the viewer to share when nobody shares with them", async () => {
-    stubApi(server(() => [{ memberId: EWA, state: "not-sharing" }]));
+    stubApi(server(() => [{ memberId: EWA, isYou: false, state: "not-sharing" }]));
     render();
 
     expect(await screen.findByText("Nobody shares their location with you yet")).toBeVisible();

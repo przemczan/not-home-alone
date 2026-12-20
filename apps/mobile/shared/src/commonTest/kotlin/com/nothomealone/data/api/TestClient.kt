@@ -19,6 +19,7 @@ val testAppInfo =
         system = SystemDescription(release = "Android 17", device = "Google Pixel 9"),
         appSignInRedirectUri = "com.notnullsoft.nothomealone:/app-sign-in",
         appDownloadPage = "https://notnullsoft.pl/nothomealone/",
+        releaseRepository = "przemczan/not-home-alone",
     )
 
 /** The app's client on a [MockEngine] answering with [handler], against `https://home.example`. */

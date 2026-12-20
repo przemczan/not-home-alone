@@ -24,8 +24,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { cn } from "../../lib/cn.ts";
+import { memberColourTones, type MemberColour } from "../../lib/memberColour.ts";
 import { toCssLength } from "../../lib/toCssLength.ts";
-import type { MemberColour } from "../Avatar/Avatar.tsx";
 import { Icon } from "../Icon/Icon.tsx";
 import type {
   CalendarViewEvent,
@@ -46,46 +46,28 @@ const fullCalendarViews = {
 const plugins = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin];
 
 /**
- * Each member colour's event (tint, text tone and the bar in the strong tone) and dot, spelled out
- * so Tailwind finds every class (docs/design-system/decisions/0007-member-colours.md).
+ * An event in its member's colour: the tint, the text tone and the bar in the strong tone, from the
+ * custom properties of memberColourTones() set on it (docs/design-system/decisions/0007-member-colours.md).
  */
-const memberColourClasses = {
-  red: {
-    event: "bg-member-red-subtle text-member-red-foreground border-member-red",
-    dot: "bg-member-red",
-  },
-  orange: {
-    event: "bg-member-orange-subtle text-member-orange-foreground border-member-orange",
-    dot: "bg-member-orange",
-  },
-  yellow: {
-    event: "bg-member-yellow-subtle text-member-yellow-foreground border-member-yellow",
-    dot: "bg-member-yellow",
-  },
-  green: {
-    event: "bg-member-green-subtle text-member-green-foreground border-member-green",
-    dot: "bg-member-green",
-  },
-  teal: {
-    event: "bg-member-teal-subtle text-member-teal-foreground border-member-teal",
-    dot: "bg-member-teal",
-  },
-  blue: {
-    event: "bg-member-blue-subtle text-member-blue-foreground border-member-blue",
-    dot: "bg-member-blue",
-  },
-  violet: {
-    event: "bg-member-violet-subtle text-member-violet-foreground border-member-violet",
-    dot: "bg-member-violet",
-  },
-  pink: {
-    event: "bg-member-pink-subtle text-member-pink-foreground border-member-pink",
-    dot: "bg-member-pink",
-  },
-} as const satisfies Record<MemberColour, { event: string; dot: string }>;
+const memberEventClasses =
+  "bg-(--nha-member-tint) text-(--nha-member-text) border-(--nha-member-strong)";
 
 /** An event without a member colour. */
 const neutralEventClasses = "bg-neutral-subtle text-neutral-foreground border-border-strong";
+
+/** Sets an event element's member colour as its custom properties, or clears them for none. */
+function paintEvent(element: HTMLElement, colour: MemberColour | null) {
+  const tones = colour === null ? undefined : memberColourTones(colour);
+  const properties = {
+    "--nha-member-strong": tones?.strong,
+    "--nha-member-tint": tones?.tint,
+    "--nha-member-text": tones?.text,
+  };
+  for (const [property, value] of Object.entries(properties)) {
+    if (value === undefined) element.style.removeProperty(property);
+    else element.style.setProperty(property, value);
+  }
+}
 
 /** A compact month day shows at most this many dots, one per member colour. */
 const MAX_DOTS = 4;
@@ -264,6 +246,14 @@ export function CalendarView({
   const hasNewEventLabel = newEventOn !== undefined;
 
   const eventsById = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
+  // The events' elements as they mount, by event id: FullCalendar keeps an event's element when
+  // only its colour changes, so the colour is painted on it again.
+  const eventElements = useRef(new Map<string, Set<HTMLElement>>());
+  useLayoutEffect(() => {
+    for (const [id, elements] of eventElements.current) {
+      for (const element of elements) paintEvent(element, eventsById.get(id)?.colour ?? null);
+    }
+  }, [eventsById]);
   const eventInputs = useMemo(
     (): EventInput[] =>
       compact
@@ -274,10 +264,8 @@ export function CalendarView({
   const dots = useMemo(() => (compact ? dotsByDay(events) : new Map()), [events, compact]);
 
   const options = useMemo((): CalendarOptions => {
-    const toneOf = (info: EventDisplayInfo): string => {
-      const colour = eventsById.get(info.event.id)?.colour ?? null;
-      return colour === null ? neutralEventClasses : memberColourClasses[colour].event;
-    };
+    const colourOf = (info: EventDisplayInfo): MemberColour | null =>
+      eventsById.get(info.event.id)?.colour ?? null;
 
     const renderEvent = (info: EventDisplayInfo) => {
       const isPrivate = eventsById.get(info.event.id)?.private ?? false;
@@ -354,7 +342,8 @@ export function CalendarView({
                 <span
                   key={colour}
                   data-dot={colour}
-                  className={cn("size-1.5 rounded-full", memberColourClasses[colour].dot)}
+                  className="size-1.5 rounded-full bg-(--nha-member-strong)"
+                  style={{ "--nha-member-strong": memberColourTones(colour).strong }}
                 />
               ))}
             </span>
@@ -513,8 +502,18 @@ export function CalendarView({
         cn(
           "cursor-pointer overflow-hidden rounded-xs border-s-4 type-body-sm",
           "transition-shadow duration-fast ease-out hover:shadow-sm focus-ring-inset",
-          toneOf(info),
+          colourOf(info) === null ? neutralEventClasses : memberEventClasses,
         ),
+      // FullCalendar takes classes for the event's own element, not a style, so its colour's
+      // custom properties are set on it here, and again by the effect below when colours change.
+      eventDidMount: (info: MountInfo<EventDisplayInfo>) => {
+        const elements = eventElements.current.get(info.event.id) ?? new Set();
+        eventElements.current.set(info.event.id, elements.add(info.el));
+        paintEvent(info.el, colourOf(info));
+      },
+      eventWillUnmount: (info: MountInfo<EventDisplayInfo>) => {
+        eventElements.current.get(info.event.id)?.delete(info.el);
+      },
       eventContent: renderEvent,
       // A month's event and its "+N more" are 44px rows, as every tappable row is (decision 0006).
       rowEventClass: cn("mx-0.5 mb-px min-h-row items-center"),

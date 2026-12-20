@@ -185,6 +185,7 @@ export function createLocationModule(
     reload: {
       reload: () => {
         mapTiles.reload();
+        changes.mapChanged();
       },
     },
   });
@@ -201,6 +202,7 @@ export function createLocationModule(
     families,
     files: mapFiles,
     downloads: mapDownloads,
+    changes,
   });
   const purge = new PurgeHistory({
     families,

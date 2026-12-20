@@ -1,4 +1,4 @@
-import { problemTypes } from "@nothomealone/contracts";
+import { problemTypes, shownMemberColour } from "@nothomealone/contracts";
 import {
   Avatar,
   Card,
@@ -174,7 +174,7 @@ export function MemberAvatar({
       <Avatar
         name={name}
         size={size}
-        {...(member === undefined ? {} : { color: member.colour })}
+        {...(member === undefined ? {} : { color: shownMemberColour(member) })}
         {...(member?.avatarUrl == null ? {} : { src: member.avatarUrl })}
       />
     </span>

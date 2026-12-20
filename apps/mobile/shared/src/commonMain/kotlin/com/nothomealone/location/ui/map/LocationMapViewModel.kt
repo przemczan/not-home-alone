@@ -11,7 +11,9 @@ import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.isNoPhoneToReach
 import com.nothomealone.location.data.isRateLimited
 import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.phone.LocationFix
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +23,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -32,6 +36,10 @@ import kotlin.time.Duration.Companion.minutes
  * and how many days of history the family keeps. While the tab is in view ([mapShown]) it tells the server which
  * members it draws, again every minute, so their phones stay live; [mapHidden] says the map closed.
  *
+ * The member's own dot (design 1.5) follows [phonePosition], the phone's own fixes, only while the tab is in view,
+ * and their last shared position otherwise ([yourDotOf]). Each time the tab comes into view the map's description
+ * loads again, as an admin may have changed its source while no live event could reach the phone (design 3).
+ *
  * "Locate now" ([locate], design 1.3) asks a member's phone for a fresh position: "Locating…" until the map has
  * a position newer than the one shown when asked, "No answer yet" after [LOCATE_ANSWER_WAIT] without one, or
  * why the server refused. A newer position ends any of them.
@@ -39,14 +47,27 @@ import kotlin.time.Duration.Companion.minutes
 class LocationMapViewModel(
     private val repository: LocationRepository,
     private val watching: MapWatching,
+    /** The phone's own position while collected, null while the app may not read it ([com.nothomealone.location.phone.ownPosition]). */
+    phonePosition: Flow<LocationFix?>,
 ) : ViewModel() {
     private val selectedId = MutableStateFlow<String?>(null)
     private var renewing: Job? = null
     private val locates = MutableStateFlow<Map<String, MemberLocate>>(emptyMap())
     private val locating = mutableMapOf<String, Job>()
+    private val inView = MutableStateFlow(false)
+
+    // The phone is asked for its position only while the map is in view.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val phoneFix: Flow<LocationFix?> = inView.flatMapLatest { shown -> if (shown) phonePosition else flowOf(null) }
 
     val uiState: StateFlow<LocationMapUiState> =
-        combine(repository.membersOnMap, repository.historyDays, selectedId, locates) { members, historyDays, selected, asked ->
+        combine(
+            repository.membersOnMap,
+            repository.historyDays,
+            selectedId,
+            locates,
+            phoneFix,
+        ) { members, historyDays, selected, asked, fix ->
             val mapMembers = members.mapContent(::mapMembersOf)
             val loaded = (mapMembers as? LoadState.Content)?.data
             LocationMapUiState(
@@ -54,6 +75,7 @@ class LocationMapViewModel(
                 historyDays = (historyDays as? LoadState.Content)?.data,
                 selectedMemberId = selected,
                 locates = asked.filterNot { (memberId, locate) -> locate.answeredBy(loaded?.find(memberId)) },
+                yourDot = yourDotOf(loaded?.you, fix),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LocationMapUiState())
 
@@ -110,17 +132,23 @@ class LocationMapViewModel(
         locates.update { it + (memberId to locate) }
     }
 
-    /** Pull to refresh and "Try again" on the list. */
-    suspend fun refresh() = repository.refreshMembersOnMap()
+    /** Pull to refresh and "Try again" on the list: the map's description loads again with the members (design 3). */
+    suspend fun refresh() {
+        repository.reloadMap()
+        repository.refreshMembersOnMap()
+    }
 
     /** "Try again" on the map. */
     suspend fun refreshMap(look: MapLook) = repository.refreshMapSpec(look)
 
     /**
-     * The map came into view: the members it draws are watched once they are known, again whenever they change,
+     * The map came into view, as the tab opens or the app comes back: its description loads again, the phone's own
+     * position is followed, and the members it draws are watched once they are known, again whenever they change,
      * and every minute, as the server forgets a map that stops renewing (docs/location/api.md#watching).
      */
     fun mapShown() {
+        repository.reloadMap()
+        inView.value = true
         renewing?.cancel()
         renewing =
             viewModelScope.launch {
@@ -138,6 +166,7 @@ class LocationMapViewModel(
 
     /** The map left the screen, or the app the foreground: no phone stays live for a map nobody looks at. */
     fun mapHidden() {
+        inView.value = false
         renewing?.cancel()
         renewing = null
         watching.send(emptyList())
@@ -160,7 +189,13 @@ data class LocationMapUiState(
     val selectedMemberId: String? = null,
     /** "Locate now" by member, those a newer position answered left out. */
     val locates: Map<String, MemberLocate> = emptyMap(),
+    /** Where the member's own dot is drawn (design 1.5); null with no position to draw. */
+    val yourDot: YourDot? = null,
 ) {
+    /** The member themselves, with their own state and newest position, once the list loaded: their chip and card. */
+    val you: MemberOnMap?
+        get() = (members as? LoadState.Content)?.data?.you
+
     /** The members whose phones are being asked now, whose markers pulse. */
     val locatingIds: Set<String>
         get() = locates.filterValues { it.step == LocateStep.Locating }.keys

@@ -11,6 +11,7 @@ import com.nothomealone.location.data.LocationQueries
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapWatching
 import com.nothomealone.location.phone.LocationSharingStarter
+import com.nothomealone.location.phone.ownPosition
 import com.nothomealone.location.places.LocationPlacePicker
 import com.nothomealone.location.places.PlaceFormViewModel
 import com.nothomealone.location.places.PlaceViewModel
@@ -56,6 +57,7 @@ object LocationEvents {
     const val POSITION_CHANGED = "location.position-changed"
     const val PLACE_CHANGED = "location.place-changed"
     const val PLACE_DELETED = "location.place-deleted"
+    const val MAP_CHANGED = "location.map-changed"
 }
 
 /**
@@ -63,7 +65,8 @@ object LocationEvents {
  * modules' forms, and what each live event loads again, as the web's location-surface.tsx maps them. A member's
  * event is about one member, whose position or whose state shown to the caller changed: the map's list and every
  * history, as the app's invalidations are by event type. A place's event loads the places again, the caller's alerts
- * (a deleted place's go with it) and the map's list, whose lines name the places.
+ * (a deleted place's go with it) and the map's list, whose lines name the places. The map's event, as an admin changes
+ * its source or its map file is made, loads the map's description again, in every look.
  */
 object LocationModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.LOCATION
@@ -71,6 +74,9 @@ object LocationModuleEntry : ModuleEntry {
     override val tab: ModuleTab = ModuleTab(Res.string.location_name, Res.drawable.ic_map_pin, TabPlace.More, order = 3)
 
     override val rootRoute: Any = LocationRoute()
+
+    /** From More, Today or a link to `/location`, Location always opens on its Map, whatever tab was left (design 2). */
+    override val opensAfresh: Boolean = true
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = locationGraph(navigator)
 
@@ -87,6 +93,7 @@ object LocationModuleEntry : ModuleEntry {
                 setOf(LocationQueries.PLACES, LocationQueries.PLACE_ALERTS, LocationQueries.MEMBERS)
             } +
             mapOf(
+                LocationEvents.MAP_CHANGED to setOf(LocationQueries.MAP),
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),
             )
@@ -120,7 +127,8 @@ val locationModule: Module =
         single<LocationRepository> { ApiLocationRepository(get(), get(), get(), get<AuthRepository>().session, get()) }
         // Sends in the app's scope, so the empty list a closing map sends still goes.
         single { MapWatching(get(), get<AppScope>()) }
-        viewModel { LocationMapViewModel(get(), get()) }
+        // Your own dot follows the phone's own position, read here and never sent (design 1.5).
+        viewModel { LocationMapViewModel(get(), get(), ownPosition(get(), get())) }
         // Check in, from the map: posting to the family chat too is offered only with edit on it.
         viewModel {
             CheckInViewModel(

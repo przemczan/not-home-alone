@@ -53,4 +53,16 @@ class MapMembersTest {
     fun nobodySharingIsTheEmptyState() {
         assertTrue(mapMembersOf(emptyList()).isEmpty)
     }
+
+    /** You are your own dot and chip: never a row, a marker of the others or a phone the map watches (design 1.5). */
+    @Test
+    fun youAreKeptApartFromTheOthers() {
+        val members = mapMembersOf(listOf(LocationStates.you.copy(sharing = SharingState.Paused)) + LocationStates.sharing.take(1))
+
+        assertEquals("m1", members.you?.member?.id)
+        assertEquals(listOf("m2"), members.sharing.map { it.member.id })
+        assertTrue(members.notOnMap.isEmpty())
+        assertEquals(listOf("m2"), memberPins(members, selectedId = null, now = LocationStates.NOW).map { it.memberId })
+        assertTrue(mapMembersOf(listOf(LocationStates.you)).isEmpty)
+    }
 }

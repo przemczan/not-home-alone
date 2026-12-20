@@ -6,6 +6,7 @@ import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_attach_no_camera_app
 import com.nothomealone.resources.chat_dialog_failed
+import com.nothomealone.resources.chat_direct_open_failed
 import com.nothomealone.resources.chat_files_not_usable
 import com.nothomealone.resources.chat_files_too_many
 import com.nothomealone.resources.chat_share_not_usable
@@ -24,6 +25,11 @@ sealed interface ChatNotice {
     /** A change failed: the server refused it, or couldn't be reached. */
     data class Failed(
         val cause: Exception,
+    ) : ChatNotice
+
+    /** The direct message with the member named [name] couldn't be opened. */
+    data class DirectMessageFailed(
+        val name: String,
     ) : ChatNotice
 
     /** More files were picked than a message takes: those past [max] were left out. */
@@ -60,6 +66,7 @@ internal fun ChatNotices(
             launch {
                 when (notice) {
                     is ChatNotice.Failed -> snackbar.show(getString(chatFailureText(notice.cause)))
+                    is ChatNotice.DirectMessageFailed -> snackbar.show(getString(Res.string.chat_direct_open_failed, notice.name))
                     is ChatNotice.TooManyFiles -> snackbar.show(getString(Res.string.chat_files_too_many, notice.max.toString()))
                     is ChatNotice.FilesNotUsable -> snackbar.show(getString(Res.string.chat_files_not_usable))
                     is ChatNotice.SharedFilesNotUsable -> snackbar.show(getString(Res.string.chat_share_not_usable))

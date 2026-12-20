@@ -2,7 +2,8 @@ import { cva } from "class-variance-authority";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type * as React from "react";
 import { interactive } from "../../lib/interactive.ts";
-import { Avatar, type MemberColour } from "../Avatar/index.ts";
+import type { MemberColour } from "../../lib/memberColour.ts";
+import { Avatar } from "../Avatar/index.ts";
 import { Field } from "../Field/index.ts";
 import {
   applyEdit,

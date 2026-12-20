@@ -49,17 +49,38 @@ describe("Avatar", () => {
   it("shows the initials in the member colour's text tone on its tint, with a ring", () => {
     render(<Avatar name="Jan Nowak" color="teal" />);
     const avatar = screen.getByRole("img", { name: "Jan Nowak" });
-    expect(avatar.classList).toContain("bg-member-teal-subtle");
-    expect(avatar.classList).toContain("text-member-teal-foreground");
-    expect(avatar.classList).toContain("ring-member-teal");
+    expect(avatar.classList).toContain("bg-(--nha-member-tint)");
+    expect(avatar.classList).toContain("text-(--nha-member-text)");
+    expect(avatar.classList).toContain("ring-(--nha-member-strong)");
+    expect(avatar.style.getPropertyValue("--nha-member-strong")).toBe("var(--nha-member-teal)");
+    expect(avatar.style.getPropertyValue("--nha-member-tint")).toBe(
+      "var(--nha-member-teal-subtle)",
+    );
+    expect(avatar.style.getPropertyValue("--nha-member-text")).toBe(
+      "var(--nha-member-teal-foreground)",
+    );
     expect(avatar.className).not.toMatch(/bg-(info|success|warning|accent|danger)-subtle/);
+  });
+
+  it("mixes a custom colour's tint and text tone from it, by the theme's amounts", () => {
+    render(<Avatar name="Jan Nowak" color="#3a7bd5" />);
+    const avatar = screen.getByRole("img", { name: "Jan Nowak" });
+    expect(avatar.classList).toContain("bg-(--nha-member-tint)");
+    expect(avatar.style.getPropertyValue("--nha-member-strong")).toBe("#3a7bd5");
+    expect(avatar.style.getPropertyValue("--nha-member-tint")).toBe(
+      "color-mix(in srgb, #3a7bd5 var(--nha-member-custom-tint-amount), var(--nha-card))",
+    );
+    expect(avatar.style.getPropertyValue("--nha-member-text")).toBe(
+      "color-mix(in srgb, #3a7bd5 40%, var(--nha-member-custom-ink))",
+    );
   });
 
   it("rings a photo in the member colour's strong tone", () => {
     render(<Avatar name="Jan Nowak" src="/api/v1/files/jan" color="violet" />);
     const avatar = screen.getByRole("img", { name: "Jan Nowak" });
-    expect(avatar.classList).toContain("ring-member-violet");
-    expect(avatar.classList).not.toContain("bg-member-violet-subtle");
+    expect(avatar.classList).toContain("ring-(--nha-member-strong)");
+    expect(avatar.style.getPropertyValue("--nha-member-strong")).toBe("var(--nha-member-violet)");
+    expect(avatar.classList).not.toContain("bg-(--nha-member-tint)");
   });
 
   it("has no ring without a member colour", () => {

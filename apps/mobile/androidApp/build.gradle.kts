@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import java.net.URI
 import org.gradle.api.artifacts.result.ResolvedComponentResult
@@ -22,6 +23,7 @@ kotlin {
 val appSignInRedirectUri = providers.gradleProperty("nha.appSignInRedirectUri").get()
 val appSignInScheme = URI(appSignInRedirectUri).scheme
 val appDownloadPage = providers.gradleProperty("nha.appDownloadPage").get()
+val releaseRepository = providers.gradleProperty("nha.releaseRepository").get()
 // The publisher's Google Web client ID, which phone Google account sign-in asks ID tokens for; empty turns
 // it off (apps/mobile/google-sign-in/README.md).
 val googleServerClientId = providers.gradleProperty("nha.googleServerClientId").getOrElse("")
@@ -68,6 +70,7 @@ android {
         manifestPlaceholders["appSignInScheme"] = appSignInScheme
         buildConfigField("String", "APP_SIGN_IN_REDIRECT_URI", "\"$appSignInRedirectUri\"")
         buildConfigField("String", "APP_DOWNLOAD_PAGE", "\"$appDownloadPage\"")
+        buildConfigField("String", "RELEASE_REPOSITORY", "\"$releaseRepository\"")
     }
 
     // One debug key for everyone, so the debug build has the same fingerprint on every developer's phone,
@@ -140,6 +143,39 @@ configure<ApplicationAndroidComponentsExtension> {
     beforeVariants(selector().withFlavor("store" to "fdroid")) { variant ->
         variant.dependenciesInfo.includeInApk = false
         variant.dependenciesInfo.includeInBundle = false
+    }
+}
+
+/** Fails when a merged manifest declares [permission], with [problem] as the message. */
+abstract class CheckManifestPermission : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifests: ListProperty<RegularFile>
+
+    @get:Input
+    abstract val permission: Property<String>
+
+    @get:Input
+    abstract val problem: Property<String>
+
+    @TaskAction
+    fun check() {
+        val declared = "android:name=\"${permission.get()}\""
+        if (manifests.get().any { declared in it.asFile.readText() }) throw GradleException(problem.get())
+    }
+}
+
+// docs/mobile-app/decisions/0026: Play forbids self-updating apps from installing packages.
+val checkPlayManifest =
+    tasks.register<CheckManifestPermission>("checkPlayManifest") {
+        group = "verification"
+        description = "Fails when the Play build's merged manifest declares REQUEST_INSTALL_PACKAGES."
+        permission.set("android.permission.REQUEST_INSTALL_PACKAGES")
+        problem.set("The Play build must not declare REQUEST_INSTALL_PACKAGES; keep it in the fdroid flavor's manifest")
+    }
+configure<ApplicationAndroidComponentsExtension> {
+    onVariants(selector().withFlavor("store" to "play")) { variant ->
+        checkPlayManifest.configure { manifests.add(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)) }
     }
 }
 

@@ -114,6 +114,7 @@ class ApiSignInMethodsRepositoryTest {
                     respond(
                         """{"providers":[{"id":"p-facebook","kind":"facebook","name":"Facebook"},""" +
                             """{"id":"p-microsoft","kind":"microsoft","name":"Microsoft"},""" +
+                            """{"id":"p-apple","kind":"apple","name":"Apple"},""" +
                             """{"id":"p-later","kind":"some-future-kind","name":"Later"}]}""",
                         headers = fixture.jsonHeaders,
                     )
@@ -205,12 +206,12 @@ class ApiSignInMethodsRepositoryTest {
     @Test
     fun readsFacebookMicrosoftAndALinkOfAKindItDoesNotKnowAsAGenericProvider() =
         runTest {
-            val links = listOf(linkJson("facebook"), linkJson("microsoft"), linkJson("some-future-kind"))
+            val links = listOf(linkJson("facebook"), linkJson("microsoft"), linkJson("apple"), linkJson("some-future-kind"))
             val repository = repository(SignedInFixture(backgroundScope, directory), links = links)
 
             val methods = assertIs<LoadState.Content<SignInMethods>>(repository.methods.first { it !is LoadState.Loading }).data
             assertEquals(
-                listOf(SsoProviderKind.Facebook, SsoProviderKind.Microsoft, SsoProviderKind.Oidc),
+                listOf(SsoProviderKind.Facebook, SsoProviderKind.Microsoft, SsoProviderKind.Apple, SsoProviderKind.Oidc),
                 methods.linkedSignIns.map { it.providerKind },
             )
         }
@@ -224,6 +225,7 @@ class ApiSignInMethodsRepositoryTest {
                 listOf(
                     SsoProvider("p-facebook", SsoProviderKind.Facebook, "Facebook"),
                     SsoProvider("p-microsoft", SsoProviderKind.Microsoft, "Microsoft"),
+                    SsoProvider("p-apple", SsoProviderKind.Apple, "Apple"),
                     SsoProvider("p-later", SsoProviderKind.Oidc, "Later"),
                 ),
                 assertIs<LoadState.Content<List<SsoProvider>>>(repository.providers.first { it !is LoadState.Loading }).data,

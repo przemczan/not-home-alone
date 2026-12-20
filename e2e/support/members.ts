@@ -1,3 +1,4 @@
+import type { MemberColour } from "@nothomealone/contracts";
 import type { Page } from "@playwright/test";
 import { expect } from "./test.ts";
 import { ORIGIN } from "./instance.ts";
@@ -30,4 +31,12 @@ export async function openTab(page: Page, name: string): Promise<void> {
   const tab = page.getByRole("tab", { name });
   await tab.click();
   await expect(tab).toHaveAttribute("aria-selected", "true");
+}
+
+/**
+ * The inline style of an element painted in one of the eight member colours: the design system
+ * sets the colour's tones as custom properties its classes read (memberColourTones()).
+ */
+export function memberColourStyle(colour: MemberColour): RegExp {
+  return new RegExp(`--nha-member-strong:\\s*var\\(--nha-member-${colour}\\)`);
 }

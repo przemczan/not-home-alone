@@ -335,6 +335,8 @@ export function renderThemeCss(source: TokenSource): string {
     header,
     '@import "tailwindcss";',
     '@import "./tokens.css";',
+    // The theme's mix of a member's custom colour, which memberColourTones() reads.
+    '@import "./member-colours.css";',
     // FullCalendar's skeleton and CalendarView's few rules, so screens import no CSS of their own.
     '@import "./components/CalendarView/calendar-view.css";',
     // Sonner's and Vaul's CSS, which they would otherwise inject as a <style> the CSP refuses.

@@ -110,9 +110,11 @@ describe("migrate", () => {
         "0055_release_check_tag",
         "0056_sso_facebook_microsoft",
         "0057_release_check_include_betas",
-        "0058_location",
-        "0059_location_hosted_map",
-        "0060_calendar_place_links",
+        "0058_member_custom_colour",
+        "0059_apple_sign_in",
+        "0060_location",
+        "0061_location_hosted_map",
+        "0062_calendar_place_links",
       ],
       snapshot: undefined,
     });
@@ -247,9 +249,11 @@ describe("migrate", () => {
       "0055_release_check_tag",
       "0056_sso_facebook_microsoft",
       "0057_release_check_include_betas",
-      "0058_location",
-      "0059_location_hosted_map",
-      "0060_calendar_place_links",
+      "0058_member_custom_colour",
+      "0059_apple_sign_in",
+      "0060_location",
+      "0061_location_hosted_map",
+      "0062_calendar_place_links",
     ]);
     database.sqlite.close();
   });
@@ -888,9 +892,10 @@ describe("migrate", () => {
 
       migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
 
-      // A later migration adds the pending email, which members without an email leave empty.
+      // Later migrations add the pending email, which members without an email leave empty, and
+      // the custom colour, which no member has picked yet.
       expect(database.sqlite.prepare("SELECT * FROM members ORDER BY id").all()).toEqual(
-        members.map((member) => ({ ...member, pending_email: null })),
+        members.map((member) => ({ ...member, pending_email: null, custom_colour: null })),
       );
       // No row means the defaults; a row is one per member, and only the allowed choices fit.
       expect(database.sqlite.prepare("SELECT * FROM task_reminder_settings").all()).toEqual([]);
@@ -1827,6 +1832,141 @@ describe("migrate", () => {
       expect(
         database.sqlite.prepare("SELECT latest_version, include_betas FROM release_checks").all(),
       ).toEqual([{ latest_version: "1.3.0", include_betas: 0 }]);
+      database.sqlite.close();
+    });
+
+    it("keeps members as they were, with no custom colour, and takes a #rrggbb one after", async () => {
+      const before = "0058_member_custom_colour";
+      const previousRelease = join(root, "before-member-custom-colour");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour,
+            email, language, time_zone, birthday_day, birthday_month, birthday_year)
+          VALUES ('anna', 'family', 'anna', 'Anna', 'parent', 1, 0, 'teal',
+            'anna@example.com', 'pl', 'Europe/Warsaw', 14, 7, 1985);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour, removed_at)
+          VALUES ('ola', 'family', 'removed:ola', 'Ola', 'child', 0, 0, 'pink', 5);
+      `);
+      const rows = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM members ORDER BY id")
+        .all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM members ORDER BY id").all()).toEqual(
+        rows.map((row) => ({ ...row, custom_colour: null })),
+      );
+      database.sqlite.exec(`UPDATE members SET custom_colour = '#1a2b3c' WHERE id = 'anna'`);
+      expect(
+        database.sqlite.prepare("SELECT id, colour, custom_colour FROM members ORDER BY id").all(),
+      ).toEqual([
+        { id: "anna", colour: "teal", custom_colour: "#1a2b3c" },
+        { id: "ola", colour: "pink", custom_colour: null },
+      ]);
+      for (const customColour of ["#1A2B3C", "#1a2b3", "#1a2b3c4", "1a2b3c7", "black", ""]) {
+        expect(() =>
+          database.sqlite.exec(
+            `UPDATE members SET custom_colour = '${customColour}' WHERE id = 'anna'`,
+          ),
+        ).toThrow(/CHECK constraint failed/);
+      }
+      // The colour stays one of the eight, which an app released before custom colours reads.
+      expect(() =>
+        database.sqlite.exec(`UPDATE members SET colour = '#1a2b3c' WHERE id = 'anna'`),
+      ).toThrow(/CHECK constraint failed/);
+      database.sqlite.close();
+    });
+
+    it("keeps the sign-in providers, their links and open flows once Apple comes", async () => {
+      const before = "0059_apple_sign_in";
+      const previousRelease = join(root, "before-apple-sign-in");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('mum', 'family', 'mum', 'Mum', 'parent', 1, 0, 'red');
+        INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id, client_secret_sealed,
+          enabled, created_at, updated_at)
+          VALUES ('google', 'family', 'google', 'Google', 'https://accounts.google.com', 'g', x'00', 1, 0, 0);
+        INSERT INTO sso_links (id, family_id, member_id, provider_id, issuer, subject, email, created_at)
+          VALUES ('google-link', 'family', 'mum', 'google', 'https://accounts.google.com', 'g1', 'mum@gmail.com', 1);
+        INSERT INTO sso_flows (id, family_id, flow_token_hash, purpose, provider_id, member_id,
+          code_verifier_sealed, nonce, state, shared_device, expires_at)
+          VALUES ('flow', 'family', x'01', 'link', 'google', 'mum', x'02', 'n', 's', 0, 600000);
+      `);
+      const providers = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM sso_providers")
+        .all();
+      const flows = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM sso_flows")
+        .all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM sso_providers").all()).toEqual(
+        providers.map((row) => ({ ...row, apple_team_id: null, apple_key_id: null })),
+      );
+      expect(database.sqlite.prepare("SELECT id, provider_id FROM sso_links").all()).toEqual([
+        { id: "google-link", provider_id: "google" },
+      ]);
+      expect(database.sqlite.prepare("SELECT * FROM sso_flows").all()).toEqual(
+        flows.map((row) => ({ ...row, posted_callback_sealed: null, posted_reference_hash: null })),
+      );
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id, client_secret_sealed,
+            apple_team_id, apple_key_id, enabled, created_at, updated_at)
+            VALUES ('apple', 'family', 'apple', 'Apple', 'https://appleid.apple.com', 'a', x'00',
+              'TEAM123456', 'KEY1234567', 1, 0, 0);
+          UPDATE sso_flows SET posted_callback_sealed = x'03', posted_reference_hash = x'04';
+        `),
+      ).not.toThrow();
+      for (const [kind, teamId, keyId] of [
+        ["apple", null, "KEY1234567"],
+        ["apple", "TEAM123456", null],
+        ["oidc", "TEAM123456", "KEY1234567"],
+      ] as const) {
+        expect(() =>
+          database.sqlite
+            .prepare(
+              `INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id,
+                client_secret_sealed, apple_team_id, apple_key_id, enabled, created_at, updated_at)
+                VALUES ('bad', 'family', ?, 'Bad', 'https://id.example.org', 'b', x'00', ?, ?, 1, 0, 0)`,
+            )
+            .run(kind, teamId, keyId),
+        ).toThrow(/CHECK constraint failed/);
+      }
+      expect(() =>
+        database.sqlite.exec(`UPDATE sso_flows SET posted_reference_hash = NULL`),
+      ).toThrow(/CHECK constraint failed/);
+      expect(
+        database.sqlite.prepare("SELECT id FROM sso_flows WHERE provider_id = 'google'").all(),
+      ).toEqual([{ id: "flow" }]);
       database.sqlite.close();
     });
 

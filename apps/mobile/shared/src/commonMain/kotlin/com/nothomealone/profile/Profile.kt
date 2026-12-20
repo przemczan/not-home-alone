@@ -1,12 +1,15 @@
 package com.nothomealone.profile
 
 import com.nothomealone.auth.MemberRole
+import com.nothomealone.ui.theme.Rgb
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.put
 import kotlin.time.Instant
 
 /** The member's own profile (design 4.1), as `GET /api/v1/account/profile` answers it. */
 data class Profile(
     val displayName: String,
-    /** The member colour's name, one of [memberColours]. */
+    /** The member colour: one of [memberColours] by name, or a `#rrggbb` they picked. */
     val colour: String,
     /** Where the avatar photo downloads, as `/api/v1/files/<id>`; null shows the initials. */
     val avatarUrl: String?,
@@ -41,6 +44,15 @@ data class Birthday(
 
 /** The eight member colours, in the web's order; two members may share one. */
 val memberColours: List<String> = listOf("red", "orange", "yellow", "green", "teal", "blue", "violet", "pink")
+
+/**
+ * Puts the member colour [colour] into a profile change's body as the API takes it: one of [memberColours] as
+ * `colour`, which clears a custom colour on the server, and a picked `#rrggbb` as `customColour`, in lowercase.
+ */
+internal fun JsonObjectBuilder.putMemberColour(colour: String) {
+    val custom = Rgb.parse(colour)
+    if (custom == null) put("colour", colour) else put("customColour", custom.toHex())
+}
 
 /** One change to the profile, each saved on its own (design 4.1). */
 sealed interface ProfileChange {

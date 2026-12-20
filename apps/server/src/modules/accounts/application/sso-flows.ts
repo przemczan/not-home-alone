@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { InvitationInvalid, SsoProviderUnreachable, UsernameTaken } from "../domain/errors.ts";
 import { isUsable } from "../domain/invitation.ts";
 import { normalizeDisplayName, normalizeUsername, type Member } from "../domain/member.ts";
@@ -80,7 +80,25 @@ export interface SsoCallbackQuery {
   readonly state?: string | undefined;
   readonly iss?: string | undefined;
   readonly error?: string | undefined;
+  /**
+   * The reference {@link ReceiveSsoFormPost} gave the answer the provider posted, which then stands
+   * for the query.
+   */
+  readonly posted?: string | undefined;
 }
+
+/**
+ * What a provider posted to the callback (`response_mode=form_post`), such as Apple's: the
+ * callback's fields, and Apple's `user` with the name on a first sign-in.
+ */
+export interface SsoPostedAnswer {
+  readonly code?: string | undefined;
+  readonly state?: string | undefined;
+  readonly error?: string | undefined;
+  readonly user?: string | undefined;
+}
+
+const postedAnswerFields = ["code", "state", "error", "user"] as const;
 
 /** The signed-in member who starts a flow, in the session they start it from. */
 export interface SessionActor extends Actor {
@@ -245,6 +263,8 @@ export class StartSsoFlow {
       returnTo,
       expiresAt: new Date(clock.now().getTime() + SSO_FLOW_LIFETIME_MS),
       usedAt: null,
+      postedCallbackSealed: null,
+      postedReferenceHash: null,
     });
     return { url: url.href, flowToken };
   }
@@ -318,9 +338,15 @@ export class CompleteSsoFlow {
       return fail(undefined, "flow-invalid");
     // Used up before anything else, so a replayed callback finds it used, whatever happens next.
     if (!flows.use(familyId, flow.id, clock.now())) return fail(flow, "flow-invalid");
-    if (query.state === undefined || query.state !== flow.state) return fail(flow, "flow-invalid");
+    const answer = query.posted === undefined ? query : this.#postedAnswerOf(flow, query.posted);
+    if (answer === null) return fail(flow, "flow-invalid");
+    if (answer.state === undefined || answer.state !== flow.state) {
+      return fail(flow, "flow-invalid");
+    }
     if (known === undefined || !known.enabled) return fail(flow, "provider-disabled");
-    if (query.error !== undefined || query.code === undefined) return fail(flow, "provider-error");
+    if (answer.error !== undefined || answer.code === undefined) {
+      return fail(flow, "provider-error");
+    }
     const endpoint = ssoProviders.endpointOf(known);
     const codeVerifier = verifiers.open(flow.codeVerifierSealed, flow.id);
     if (endpoint === null || codeVerifier === null) return fail(flow, "provider-error");
@@ -328,7 +354,7 @@ export class CompleteSsoFlow {
     try {
       identity = await protocol.exchange(endpoint, {
         redirectUri: ssoProviders.redirectUriOf(known.id),
-        query: definedOf(query),
+        query: definedOf(answer),
         expectedState: flow.state,
         expectedNonce: flow.nonce,
         codeVerifier: codeVerifier.toString("ascii"),
@@ -341,6 +367,20 @@ export class CompleteSsoFlow {
       return fail(flow, "provider-error");
     }
     return { flow, provider: known, identity };
+  }
+
+  /** The answer the provider posted for the flow, when the reference is the flow's; else null. */
+  #postedAnswerOf(flow: SsoFlow, reference: string): SsoPostedAnswer | null {
+    if (flow.postedCallbackSealed === null || flow.postedReferenceHash === null) return null;
+    const hash = postedReferenceHashOf(reference);
+    if (
+      hash.length !== flow.postedReferenceHash.length ||
+      !timingSafeEqual(hash, flow.postedReferenceHash)
+    ) {
+      return null;
+    }
+    const opened = this.#d.verifiers.open(flow.postedCallbackSealed, postedContextOf(flow.id));
+    return opened === null ? null : postedAnswerOf(opened);
   }
 
   #signIn({ flow, provider, identity }: ProvenFlow, origin: AuditOrigin): SsoOutcome {
@@ -555,6 +595,52 @@ export class CompleteSsoFlow {
   }
 }
 
+/**
+ * Keeps the answer a provider posts to the callback from its own site (`response_mode=form_post`,
+ * docs/accounts-and-access/decisions/0030-apple-sign-in.md) with the open flow whose state it names,
+ * and answers a one-time reference for the browser to bring it to {@link CompleteSsoFlow} with. It
+ * reads no cookie, so a post from another site can't act as anyone: the answer counts only on the
+ * browser that holds the flow's cookie, as any callback does, and only once.
+ */
+export class ReceiveSsoFormPost {
+  readonly #flows: SsoFlowRepository;
+  readonly #verifiers: SecretSealer;
+  readonly #clock: Clock;
+
+  constructor(dependencies: {
+    readonly flows: SsoFlowRepository;
+    /** Seals the answer, for the flow's id, as the flow's PKCE code verifier is. */
+    readonly verifiers: SecretSealer;
+    readonly clock: Clock;
+  }) {
+    this.#flows = dependencies.flows;
+    this.#verifiers = dependencies.verifiers;
+    this.#clock = dependencies.clock;
+  }
+
+  /** The reference, or null when no open flow of the provider has the state, or it has an answer. */
+  execute(familyId: string, providerId: string, answer: SsoPostedAnswer): string | null {
+    if (answer.state === undefined) return null;
+    const now = this.#clock.now();
+    const flow = this.#flows.findAwaitingPost(familyId, providerId, answer.state, now);
+    if (flow === undefined) return null;
+    const reference = randomToken();
+    const kept = this.#flows.keepPosted(
+      familyId,
+      flow.id,
+      {
+        callbackSealed: this.#verifiers.seal(
+          Buffer.from(JSON.stringify(postedFieldsOf(answer)), "utf8"),
+          postedContextOf(flow.id),
+        ),
+        referenceHash: postedReferenceHashOf(reference),
+      },
+      now,
+    );
+    return kept ? reference : null;
+  }
+}
+
 /** Sweeps the flows used or expired; the server runs it every hour. */
 export class RemoveEndedSsoFlows {
   readonly #flows: SsoFlowRepository;
@@ -600,8 +686,46 @@ function randomToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
-function definedOf(query: SsoCallbackQuery): Record<string, string> {
+function definedOf(query: SsoCallbackQuery | SsoPostedAnswer): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined),
+    Object.entries(query).filter(
+      (entry): entry is [string, string] => entry[0] !== "posted" && entry[1] !== undefined,
+    ),
   );
+}
+
+/** A posted answer is sealed apart from the flow's code verifier, though for the same flow. */
+function postedContextOf(flowId: string): string {
+  return `${flowId}/posted`;
+}
+
+function postedReferenceHashOf(reference: string): Buffer {
+  return createHash("sha256").update(reference, "utf8").digest();
+}
+
+/** Only the answer's own fields, each a string. */
+function postedFieldsOf(answer: SsoPostedAnswer): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const name of postedAnswerFields) {
+    const value = answer[name];
+    if (value !== undefined) fields[name] = value;
+  }
+  return fields;
+}
+
+/** The answer kept with the flow, or null when it isn't one. */
+function postedAnswerOf(sealedJson: Buffer): SsoPostedAnswer | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(sealedJson.toString("utf8"));
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null) return null;
+  const answer: Record<string, string> = {};
+  for (const name of postedAnswerFields) {
+    const value: unknown = Object.getOwnPropertyDescriptor(parsed, name)?.value;
+    if (typeof value === "string") answer[name] = value;
+  }
+  return answer;
 }

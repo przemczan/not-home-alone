@@ -1,0 +1,26 @@
+/*
+ * MapLibre's own styles (its canvas, markers and attribution), loaded with the map, only on the map's
+ * pages, rather than in main.css for every page; a file, as the CSP's style-src 'self' asks. They sit
+ * in the components layer, as the design system's libraries do (packages/design-system/src/
+ * libraries.css), so the map's utility classes win over them: unlayered,
+ * `.maplibregl-map { position: relative }` beat the container's `absolute inset-0` and left the map
+ * no height.
+ */
+@import "maplibre-gl/dist/maplibre-gl.css" layer(components);
+
+@layer components {
+  /*
+   * The attribution in the muted ink on the card colour, a little see-through over the map
+   * (docs/location/design/location-fixes.html, `.attrib`): MapLibre's own white strip leaves its
+   * plain text in the page's ink, which dark mode makes unreadable. The same selectors as
+   * MapLibre's, later, so they win.
+   */
+  .maplibregl-ctrl.maplibregl-ctrl-attrib {
+    color: var(--nha-muted-foreground);
+    background-color: color-mix(in srgb, var(--nha-card) 82%, transparent);
+  }
+
+  .maplibregl-ctrl-attrib a {
+    color: inherit;
+  }
+}

@@ -19,7 +19,9 @@ describe("AvatarStack", () => {
     expect(screen.getAllByRole("img")).toEqual([stack]);
     expect(stack.textContent).toBe("O");
     expect(stack.querySelector("img")?.getAttribute("src")).toBe("/avatars/jan.png");
-    expect(stack.querySelector(".bg-member-teal-subtle")).not.toBeNull();
+    expect(
+      stack.querySelector<HTMLElement>("[style]")?.style.getPropertyValue("--nha-member-tint"),
+    ).toBe("var(--nha-member-teal-subtle)");
   });
 
   it("shows small avatars, each after the first overlapping the one before", () => {

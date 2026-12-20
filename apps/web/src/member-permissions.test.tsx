@@ -23,6 +23,7 @@ const anna: Member = {
   isAdmin: true,
   state: "active",
   colour: "red",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };
@@ -34,6 +35,7 @@ const piotr: Member = {
   isAdmin: false,
   state: "active",
   colour: "yellow",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };
@@ -45,6 +47,7 @@ const ola: Member = {
   isAdmin: false,
   state: "active",
   colour: "blue",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };

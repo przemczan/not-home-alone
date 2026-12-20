@@ -1,7 +1,7 @@
 import {
   avatarRefusals,
   problemTypes,
-  type MemberColour,
+  type ShownMemberColour,
   type Profile,
 } from "@nothomealone/contracts";
 import { Alert, Avatar, Button, Card, Icon } from "@nothomealone/design-system";
@@ -18,7 +18,7 @@ const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp";
 interface AvatarFieldProps {
   readonly profile: Profile;
   /** The colour the form shows now, so the preview follows the choice before it is saved. */
-  readonly colour: MemberColour;
+  readonly colour: ShownMemberColour;
   /** Whose avatar: the member's own, or a managed member's by their id. */
   readonly memberId: string | undefined;
 }

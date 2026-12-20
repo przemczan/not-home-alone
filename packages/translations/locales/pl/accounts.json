@@ -773,9 +773,7 @@
       "birthdayNoYear": "Bez roku",
       "birthdaySave": "Zapisz",
       "birthdayRemove": "Usuń urodziny",
-      "deleteAccountSupporting": "Opuszczenie rodziny odbywa się w przeglądarce.",
-      "manageChildren": "Zarządzaj dziećmi",
-      "manageChildrenSupporting": "Profile, uprawnienia i logowanie dzieci."
+      "deleteAccountSupporting": "Opuszczenie rodziny odbywa się w przeglądarce."
     },
     "intro": "Jak widzi cię rodzina i w jakim języku widzisz aplikację.",
     "loadFailed": "Nie udało się wczytać profilu.",
@@ -993,7 +991,7 @@
       "description": "Loguj się kontem, które już masz, zamiast hasłem.",
       "noProvider": {
         "title": "Nie ma jeszcze dostawców logowania",
-        "admin": "Skonfiguruj Google, GitHub, Facebook, Microsoft albo własnego dostawcę OpenID Connect w Ustawieniach › Logowanie. Potem każdy może go tu połączyć.",
+        "admin": "Skonfiguruj Google, GitHub, Facebook, Microsoft, Apple albo własnego dostawcę OpenID Connect w Ustawieniach › Logowanie. Potem każdy może go tu połączyć.",
         "adminAction": "Skonfiguruj dostawcę",
         "member": "Poproś administratora o skonfigurowanie Google albo innego dostawcy. Potem połączysz go tutaj i będziesz się nim logować."
       },

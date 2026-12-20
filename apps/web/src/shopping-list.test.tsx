@@ -67,6 +67,7 @@ const members: readonly Member[] = [
     isAdmin: true,
     state: "active",
     colour: "orange",
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   },
@@ -78,6 +79,7 @@ const members: readonly Member[] = [
     isAdmin: false,
     state: "active",
     colour: "green",
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   },
@@ -499,6 +501,7 @@ describe("the list screen", () => {
       isAdmin: false,
       state: "removed",
       colour: "blue",
+      customColour: null,
       avatarUrl: null,
       birthday: null,
     };

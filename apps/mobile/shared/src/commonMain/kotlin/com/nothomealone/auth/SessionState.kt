@@ -37,7 +37,7 @@ data class SignedInMember(
     val role: MemberRole? = null,
     /** The profile's UI language, as an ISO 639-1 code; null follows the instance's default. */
     val language: String? = null,
-    /** The member's colour's name, such as `teal`, on their avatar. */
+    /** The member's colour on their avatar: a member colour's name, such as `teal`, or a `#rrggbb` they picked. */
     val colour: String? = null,
     /** Where their avatar photo downloads, as `/api/v1/files/<id>`; null shows their initials. */
     val avatarUrl: String? = null,

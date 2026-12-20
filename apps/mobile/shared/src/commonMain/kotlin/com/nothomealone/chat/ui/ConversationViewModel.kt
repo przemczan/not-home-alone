@@ -73,6 +73,7 @@ class ConversationViewModel(
     private val clock: Clock,
 ) : ViewModel() {
     private val noticeChannel = Channel<ChatNotice>(Channel.BUFFERED)
+    private val openedChannel = Channel<String>(Channel.BUFFERED)
     private val draftState = MutableStateFlow(drafts.draftOf(conversationId))
     private val resumed = MutableStateFlow(false)
     private val loadingOlder = MutableStateFlow(false)
@@ -102,8 +103,14 @@ class ConversationViewModel(
     // The newest message marked read on this visit, which is sent once whatever the answer.
     private var markedId: String? = null
 
+    // Whether a direct message is being opened from an avatar, so a second tap waits for it.
+    private var openingDirectMessage = false
+
     /** What the screen tells the member once, as a snackbar. */
     val notices: Flow<ChatNotice> = noticeChannel.receiveAsFlow()
+
+    /** The id of each direct message opened from a message's avatar, which the screen pushes at once. */
+    val opened: Flow<String> = openedChannel.receiveAsFlow()
 
     /** The composer's text and its reply or edit. */
     val draft: StateFlow<ComposerDraft> = draftState.asStateFlow()
@@ -380,6 +387,26 @@ class ConversationViewModel(
     fun onDelete(message: Message) {
         if (draftState.value.editing?.id == message.id) keep(draftState.value.afterEdit())
         change { repository.deleteMessage(conversationId, message.id) }
+    }
+
+    /**
+     * Another member's avatar by their message: their direct message, made when there is none yet, as the
+     * conversations' Direct message sheet opens it. Taps while one opens are ignored; a failure names them.
+     */
+    fun onOpenDirectMessage(member: Member) {
+        if (openingDirectMessage) return
+        openingDirectMessage = true
+        viewModelScope.launch {
+            try {
+                openedChannel.send(repository.openDirectMessage(member.id).id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                noticeChannel.send(ChatNotice.DirectMessageFailed(member.displayName))
+            } finally {
+                openingDirectMessage = false
+            }
+        }
     }
 
     // Kept in the store before the state, so whatever the new state sets off finds the store up to date.

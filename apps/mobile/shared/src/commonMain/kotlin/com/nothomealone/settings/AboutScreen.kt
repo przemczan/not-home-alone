@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
+import com.nothomealone.appupdate.AppUpdatesRoute
 import com.nothomealone.auth.Logo
 import com.nothomealone.language.LocalAppLanguage
 import com.nothomealone.platform.BrowserLauncher
@@ -60,6 +61,7 @@ import com.nothomealone.resources.common_settings_sections_updates
 import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.ic_scroll_text
 import com.nothomealone.resources.ic_shield
+import com.nothomealone.resources.mobile_app_updates_title
 import com.nothomealone.resources.mobile_newer_app_text
 import com.nothomealone.resources.mobile_newer_app_update
 import com.nothomealone.resources.mobile_version_server
@@ -123,7 +125,8 @@ internal fun AboutScreen(
                     AboutNotice.NewerApp -> {
                         val result =
                             snackbar.show(getString(Res.string.mobile_newer_app_text), getString(Res.string.mobile_newer_app_update))
-                        if (result == SnackbarResult.ActionPerformed) viewModel.onUpdate()
+                        // Only the direct APK build checks, so its Update opens App updates.
+                        if (result == SnackbarResult.ActionPerformed) navigator.push(AppUpdatesRoute)
                     }
                 }
             }
@@ -137,6 +140,7 @@ internal fun AboutScreen(
             AboutActions(
                 onBack = navigator::back,
                 onCheckForUpdates = viewModel::onCheckForUpdates,
+                onOpenAppUpdates = { navigator.push(AppUpdatesRoute) },
                 onOpenLicences = { navigator.push(LicencesRoute) },
                 onOpenDataLicences = { navigator.push(DataLicencesRoute) },
                 onOpenPrivacyPolicy = { browserLauncher.openInTab(privacyPolicyUrl(language)) },
@@ -154,6 +158,7 @@ internal fun AboutScreen(
 internal class AboutActions(
     val onBack: () -> Unit = {},
     val onCheckForUpdates: () -> Unit = {},
+    val onOpenAppUpdates: () -> Unit = {},
     val onOpenLicences: () -> Unit = {},
     val onOpenDataLicences: () -> Unit = {},
     val onOpenPrivacyPolicy: () -> Unit = {},
@@ -254,6 +259,12 @@ private fun AppCard(
             }
 
             AppUpdateSource.Download -> {
+                ListRow(
+                    title = stringResource(Res.string.mobile_app_updates_title),
+                    trailing = { ListRowChevron() },
+                    onClick = actions.onOpenAppUpdates,
+                )
+                RowDivider()
                 ListRow(
                     title = stringResource(Res.string.accounts_settings_mobile_check_for_updates),
                     trailing = if (uiState.checking) ({ Spinner() }) else null,

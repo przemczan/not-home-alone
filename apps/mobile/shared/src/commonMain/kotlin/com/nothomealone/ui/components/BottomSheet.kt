@@ -40,6 +40,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -58,14 +60,17 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSession
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
@@ -89,6 +94,9 @@ import com.nothomealone.resources.mobile_catalogue_theme_dark
 import com.nothomealone.resources.mobile_catalogue_theme_label
 import com.nothomealone.resources.mobile_catalogue_theme_light
 import com.nothomealone.resources.mobile_components_bottom_sheet_close
+import com.nothomealone.resources.mobile_components_bottom_sheet_handle_lowest
+import com.nothomealone.resources.mobile_components_bottom_sheet_handle_middle
+import com.nothomealone.resources.mobile_components_bottom_sheet_handle_top
 import com.nothomealone.ui.catalogue.ComponentPreview
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaDuration
@@ -97,6 +105,7 @@ import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
+import com.nothomealone.ui.theme.tappable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -474,6 +483,149 @@ private fun BottomSheetTitleRow(
         }
     }
 }
+
+/** Where a [PersistentBottomSheet] rests, lowest first: it has no hidden stop. */
+enum class SheetStop {
+    Lowest,
+    Middle,
+
+    /** The whole space the sheet floats over. */
+    Top,
+}
+
+/**
+ * The state of a [PersistentBottomSheet], on Unstyled's drawer state: the stop it rests at, with the stops the screen
+ * gives, [lowest] dp high and the middle one a [middle] share of the space the sheet floats over, and how high it is
+ * now. Move it with [moveTo]; create it with [rememberPersistentSheetState].
+ */
+@Stable
+class PersistentSheetState internal constructor(
+    initialStop: SheetStop,
+    val lowest: Dp,
+    val middle: Float,
+) {
+    internal val drawerState =
+        UnstyledDrawerState(
+            initialValue = initialStop,
+            snapPoints =
+                DrawerSnapPoints {
+                    SheetStop.Lowest at DrawerSnapPoint { _, _ -> lowest }
+                    SheetStop.Middle at DrawerSnapPoint { viewport, _ -> viewport * middle }
+                    SheetStop.Top at DrawerSnapPoint { viewport, _ -> viewport }
+                },
+        )
+
+    /** Where the sheet rests now. */
+    val currentStop: SheetStop get() = drawerState.currentValue
+
+    /** Where the sheet is going, or [currentStop] when it is still. */
+    val targetStop: SheetStop get() = drawerState.targetValue
+
+    /** How much of the space it floats over the sheet covers now, following a drag; zero until it is laid out. */
+    var height: Dp by mutableStateOf(0.dp)
+        internal set
+
+    /** Moves the sheet to [stop], without animating with reduced motion. */
+    suspend fun moveTo(stop: SheetStop) {
+        drawerState.animateTo(stop)
+    }
+}
+
+/**
+ * Remembers a [PersistentSheetState] at [initialStop], with the stops [lowest] dp high, a [middle] share of the space
+ * and the whole of it. The stop it rests at is kept across rotation and while the screen is on the back stack.
+ */
+@Composable
+fun rememberPersistentSheetState(
+    lowest: Dp,
+    middle: Float,
+    initialStop: SheetStop = SheetStop.Lowest,
+): PersistentSheetState {
+    val state =
+        rememberSaveable(
+            lowest,
+            middle,
+            saver = Saver(save = { it.currentStop.name }, restore = { PersistentSheetState(SheetStop.valueOf(it), lowest, middle) }),
+        ) { PersistentSheetState(initialStop, lowest, middle) }
+    val reducedMotion = NhaTheme.reducedMotion
+    SideEffect { state.drawerState.animationSpec = sheetMotion(reducedMotion, NhaDuration.durationSlow) }
+    return state
+}
+
+/**
+ * A sheet that floats over the screen and stays, on the same Unstyled Drawer as [BottomSheet] and its motion: no scrim,
+ * never hidden, resting at the stops [state] gives. A drag on its handle or anything in it that doesn't scroll moves it,
+ * as does a fling; a list in it scrolls only at [SheetStop.Top], as a drag on it moves the sheet at the other stops.
+ * A tap on the handle goes up a stop, and from the top back to the lowest; Back goes to the lowest stop. It reports
+ * how high it is in [PersistentSheetState.height], as a map uses it for its camera padding.
+ *
+ * Screen readers name the handle by the stop, with Expand and Collapse actions. Fill the space the sheet floats over
+ * with [modifier]; the [content] is given the whole of it, so it fills the sheet at every stop with
+ * `Modifier.weight`.
+ */
+@Composable
+fun PersistentBottomSheet(
+    state: PersistentSheetState,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    LaunchedEffect(state, density) {
+        snapshotFlow { state.drawerState.offset }.collect { visible -> state.height = with(density) { visible.toDp() } }
+    }
+    // Registered before the content's own, so a card in the sheet closes on Back first.
+    NavigationEventHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = state.currentStop != SheetStop.Lowest,
+        onBackCompleted = { scope.launch { state.moveTo(SheetStop.Lowest) } },
+    )
+    UnstyledDrawer(
+        state = state.drawerState,
+        modifier = modifier,
+        placement = DrawerPlacement.Bottom,
+        presentation = DrawerPresentation.InPlace,
+        dismissOnNavigateBack = false,
+        dismissOnClickOutside = false,
+    ) {
+        Viewport<SheetStop>(modifier = Modifier.fillMaxSize(), windowInsets = WindowInsets(0)) {
+            Panel(modifier = Modifier.fillMaxSize()) {
+                val label =
+                    stringResource(
+                        when (state.currentStop) {
+                            SheetStop.Lowest -> Res.string.mobile_components_bottom_sheet_handle_lowest
+                            SheetStop.Middle -> Res.string.mobile_components_bottom_sheet_handle_middle
+                            SheetStop.Top -> Res.string.mobile_components_bottom_sheet_handle_top
+                        },
+                    )
+                BottomSheetSurface(
+                    title = null,
+                    onClose = null,
+                    fullHeight = true,
+                    scrollContent = false,
+                    dragHandle = {
+                        DragHandle(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .tappable { scope.launch { state.moveTo(state.currentStop.oneUp()) } }
+                                    .semantics { contentDescription = label },
+                        ) { GrabHandle() }
+                    },
+                    content = content,
+                )
+            }
+        }
+    }
+}
+
+/** The stop a tap on the handle goes to: up one, and from the top back to the lowest. */
+private fun SheetStop.oneUp(): SheetStop =
+    when (this) {
+        SheetStop.Lowest -> SheetStop.Middle
+        SheetStop.Middle -> SheetStop.Top
+        SheetStop.Top -> SheetStop.Lowest
+    }
 
 /** The grab handle's look: a short rounded bar in the control border colour, centred in a 24 dp row. */
 @Composable

@@ -3,6 +3,8 @@ package com.nothomealone.settings
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nothomealone.admin.AdminScreens
+import com.nothomealone.appupdate.AppUpdatesRoute
+import com.nothomealone.appupdate.AppUpdatesScreen
 import com.nothomealone.live.LiveProtocol
 import com.nothomealone.settings.notifications.ApiNotificationSettingsRepository
 import com.nothomealone.settings.notifications.NotificationSettingsRepository
@@ -78,6 +80,7 @@ object SettingsScreenEntry : AccountScreenEntry {
         composable<AboutRoute> { AboutScreen(navigator = navigator) }
         composable<LicencesRoute> { LicencesScreen(navigator = navigator) }
         composable<DataLicencesRoute> { DataLicencesScreen(navigator = navigator) }
+        composable<AppUpdatesRoute> { AppUpdatesScreen(onBack = navigator::back) }
         with(AdminScreens) { graph(navigator) }
     }
 }
@@ -92,7 +95,7 @@ val settingsModule: Module =
     module {
         single { SettingsScreenEntry } bind AccountScreenEntry::class
         viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
-        viewModel { AboutViewModel(get(), get(), get(), get()) }
+        viewModel { AboutViewModel(get(), get(), get()) }
         single { ApiNotificationSettingsRepository(get(), get()) } bind NotificationSettingsRepository::class
         viewModel { NotificationSettingsViewModel(get()) }
         single { ApiSessionsRepository(get(), get()) } bind SessionsRepository::class

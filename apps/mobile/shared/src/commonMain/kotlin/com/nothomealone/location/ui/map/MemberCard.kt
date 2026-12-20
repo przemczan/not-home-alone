@@ -19,6 +19,8 @@ import com.nothomealone.location.data.LatestPosition
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.ui.BatteryLevel
+import com.nothomealone.location.ui.LineTone
+import com.nothomealone.location.ui.MemberLine
 import com.nothomealone.location.ui.MemberLineText
 import com.nothomealone.location.ui.agoSaysTheMoment
 import com.nothomealone.location.ui.agoText
@@ -85,7 +87,9 @@ import kotlin.time.Instant
  * battery, how long the family keeps history, and History. For a Child whose location is off, a warning saying so
  * (design 2.2); for a member not on the map, what the member is shown instead. For a member who shares now,
  * "Locate now" beside History, with where [locate] stands (design 1.3): "Locating…", "No answer yet" with the
- * last time seen and "Locate again", or why the server refused.
+ * last time seen and "Locate again", or why the server refused. [compact], as the sheet rests at its lowest stop, keeps
+ * only its first line, with where they are and how long ago under the name: "Ola · At School · 3 min ago"
+ * (location-fixes design 1.3).
  */
 @Composable
 internal fun MemberCard(
@@ -98,6 +102,7 @@ internal fun MemberCard(
     modifier: Modifier = Modifier,
     locate: MemberLocate? = null,
     onLocate: (memberId: String) -> Unit = {},
+    compact: Boolean = false,
 ) {
     val off = onMap.sharing == SharingState.LocationOff
     val sharesNow = onMap.sharing == SharingState.Sharing || off
@@ -112,7 +117,8 @@ internal fun MemberCard(
                 .testTag("location-card-${onMap.member.id}"),
         verticalArrangement = Arrangement.spacedBy(NhaSpacing.space4),
     ) {
-        CardHeading(onMap, onClose)
+        CardHeading(onMap, onClose, line = if (compact) firstLine(onMap, now, timeZone) else null)
+        if (compact) return@Column
         if (off) LocationOffWarning(onMap, now, timeZone)
         // Design 1.3 shows it under the heading, where the member looks first.
         if (sharesNow) locate?.let { LocateAlert(it.step, onMap, now, timeZone) }
@@ -219,10 +225,24 @@ private fun LocateAlert(
     }
 }
 
+/** Where the member is and how long ago, on one line: "At School · 3 min ago", or what the member is shown instead. */
+@Composable
+private fun firstLine(
+    onMap: MemberOnMap,
+    now: Instant,
+    timeZone: TimeZone,
+): MemberLine {
+    val line = memberLine(onMap, now, timeZone)
+    val latest = onMap.latest
+    val fresh = latest != null && line.tone == LineTone.Default && onMap.sharing == SharingState.Sharing
+    return if (fresh) line.copy(text = listOf(line.text, agoText(latest.recordedAt, now, timeZone)).joinToString(" · ")) else line
+}
+
 @Composable
 private fun CardHeading(
     onMap: MemberOnMap,
     onClose: () -> Unit,
+    line: MemberLine?,
 ) {
     val member = onMap.member
     Row(
@@ -231,13 +251,10 @@ private fun CardHeading(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(name = member.displayName, color = memberColor(member.colour), size = AvatarSize.Lg, photoUrl = member.avatarUrl)
-        Text(
-            text = member.displayName,
-            style = NhaTheme.typography.cardTitle,
-            color = NhaTheme.colors.foreground,
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5)) {
+            Text(text = member.displayName, style = NhaTheme.typography.cardTitle, color = NhaTheme.colors.foreground, singleLine = true)
+            line?.let { MemberLineText(it) }
+        }
         IconButton(
             icon = Res.drawable.ic_x,
             contentDescription = stringResource(Res.string.location_map_card_back),

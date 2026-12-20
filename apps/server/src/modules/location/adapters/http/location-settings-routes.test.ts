@@ -2,6 +2,7 @@ import { gzip } from "node:zlib";
 import { promisify } from "node:util";
 import {
   LOCATION_MODULE_KEY,
+  mapChangedEvent,
   problemTypes,
   type LocationSettings,
   type MapArea,
@@ -79,6 +80,14 @@ async function settingsOf(family: SettingsFamily): Promise<LocationSettings> {
   );
 }
 
+/** How often the module told everyone with view that the map changed. */
+function mapChanges(family: SettingsFamily): number {
+  return family.published.filter(
+    ({ event, options }) =>
+      event.type === mapChangedEvent.type && options.audience.kind === "module",
+  ).length;
+}
+
 /** Waits until the download running in the background has ended, well or not. */
 async function downloadEnded(family: SettingsFamily): Promise<LocationSettings> {
   return vi.waitFor(async () => {
@@ -122,6 +131,27 @@ describe("GET and PUT /api/v1/location/settings", () => {
         call(family, family.child, { method: "GET", url: "/api/v1/location/map" }),
       ),
     ).toMatchObject({ source: "maptiler", googleMapsInPlayApp: true });
+  });
+
+  it("tells everyone with view when the hosted map changes, not when only the history does", async () => {
+    const family = await settingsFamily();
+    const put = (historyDays: number, provider: string | null) =>
+      answered(
+        call(family, family.admin, {
+          method: "PUT",
+          url: "/api/v1/location/settings",
+          payload: {
+            historyDays,
+            hostedMap: { provider, apiKey: null, googleMapsInPlayApp: false },
+          },
+        }),
+      );
+
+    await put(30, null);
+    expect(mapChanges(family)).toBe(0);
+
+    await put(30, "openfreemap");
+    expect(mapChanges(family)).toBe(1);
   });
 
   it.each([
@@ -370,9 +400,11 @@ describe("POST /api/v1/location/map/download", () => {
       404,
       problemTypes.noMapFile,
     );
+    expect(mapChanges(family)).toBe(0);
     release();
 
     const settings = await downloadEnded(family);
+    expect(mapChanges(family)).toBe(1);
     expect(settings.download).toBeNull();
     expect(settings.mapFile).toEqual({
       area: WARSAW,

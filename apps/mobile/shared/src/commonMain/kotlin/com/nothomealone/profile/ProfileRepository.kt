@@ -127,7 +127,7 @@ internal fun ProfileChange.toJson(): JsonObject =
         when (val change = this@toJson) {
             is ProfileChange.NameAndColour -> {
                 put("displayName", change.displayName)
-                put("colour", change.colour)
+                putMemberColour(change.colour)
             }
 
             is ProfileChange.Language -> {
@@ -159,7 +159,7 @@ internal fun ProfileChange.toJson(): JsonObject =
 private fun GetOwnProfile200Response.toProfile(familyTimeZone: String): Profile =
     Profile(
         displayName = displayName,
-        colour = colour.value,
+        colour = customColour ?: colour.value,
         avatarUrl = avatarUrl,
         email = email,
         pendingEmail = pendingEmail?.let { PendingEmail(address = it.address, linkExpiresAt = it.linkExpiresAt) },
