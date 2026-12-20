@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ChangeSsoProviderRequestAppleKey
 import com.nothomealone.api.models.ChangeSsoProviderRequestMicrosoftAccounts
 
 import kotlinx.serialization.*
@@ -37,7 +38,8 @@ import kotlinx.serialization.encoding.*
  * @param enabled Whether members may sign in with it.
  * @param issuer A generic OIDC provider's new issuer, checked by discovery; left out, it stays. The other kinds' issuers never change this way.
  * @param microsoftAccounts
- * @param clientSecret A new client secret; left out, the stored one stays.
+ * @param appleKey
+ * @param clientSecret A new client secret, or an Apple provider's new private key; left out, the stored one stays.
  */
 @Serializable
 
@@ -57,7 +59,9 @@ data class ChangeSsoProviderRequest (
 
     @SerialName(value = "microsoftAccounts") val microsoftAccounts: ChangeSsoProviderRequestMicrosoftAccounts? = null,
 
-    /* A new client secret; left out, the stored one stays. */
+    @SerialName(value = "appleKey") val appleKey: ChangeSsoProviderRequestAppleKey? = null,
+
+    /* A new client secret, or an Apple provider's new private key; left out, the stored one stays. */
     @SerialName(value = "clientSecret") val clientSecret: kotlin.String? = null
 
 ) {

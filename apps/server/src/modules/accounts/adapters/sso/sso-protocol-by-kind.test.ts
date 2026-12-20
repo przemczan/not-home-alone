@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { fakeProviderFetch } from "../../../../test-support/fake-provider-fetch.ts";
 import {
+  APPLE_ISSUER,
   FACEBOOK_ISSUER,
   GITHUB_ISSUER,
   GOOGLE_ISSUER,
@@ -46,16 +47,17 @@ describe("SsoProtocolByKind", () => {
     expect(sso.usesIdToken("google")).toBe(true);
     expect(sso.usesIdToken("oidc")).toBe(true);
     expect(sso.usesIdToken("microsoft")).toBe(true);
+    expect(sso.usesIdToken("apple")).toBe(true);
     expect(sso.usesIdToken("github")).toBe(false);
     expect(sso.usesIdToken("facebook")).toBe(false);
   });
 
   const pageOf = async (
-    kind: "google" | "oidc" | "github" | "facebook" | "microsoft",
+    kind: "google" | "oidc" | "github" | "facebook" | "microsoft" | "apple",
     issuer: string,
   ) => {
     const url = await sso.authorizationUrl(
-      { kind, issuer, clientId: "c", clientSecret: "s" },
+      { kind, issuer, clientId: "c", clientSecret: "s", appleKey: null },
       request,
     );
     return `${url.origin}${url.pathname}`;
@@ -69,6 +71,7 @@ describe("SsoProtocolByKind", () => {
     expect(
       await pageOf("microsoft", microsoftIssuerOf({ choice: "personal", tenantId: null })),
     ).toBe(`${LOGIN}/consumers/v2.0/authorize`);
+    expect(await pageOf("apple", APPLE_ISSUER)).toBe("https://appleid.apple.com/auth/authorize");
   });
 
   it("discovers a generic issuer at OpenID Connect discovery", async () => {

@@ -8,7 +8,7 @@ see and do through roles and permissions.
 ## Decisions
 
 - [0001-sign-in-methods.md](decisions/0001-sign-in-methods.md): every member may sign in with SSO, a password or a passkey.
-- [0002-sso-providers.md](decisions/0002-sso-providers.md): Google, GitHub and generic OIDC as SSO providers; Facebook and Microsoft in 0029.
+- [0002-sso-providers.md](decisions/0002-sso-providers.md): Google, GitHub and generic OIDC as SSO providers; Facebook and Microsoft in 0029; Apple in 0030.
 - [0003-second-factor-and-passkeys.md](decisions/0003-second-factor-and-passkeys.md): a second factor for admins, passkeys for every member.
 - [0004-joining.md](decisions/0004-joining.md): joining by invitation, or added directly with a set-up link.
 - [0005-first-admin.md](decisions/0005-first-admin.md): the first admin comes from a set-up link the installer prints.
@@ -36,6 +36,7 @@ see and do through roles and permissions.
 - [0027-confirmed-email.md](decisions/0027-confirmed-email.md): `members.email` is the confirmed email; a typed one waits until the member opens a link.
 - [0028-demo-mode.md](decisions/0028-demo-mode.md): `DEMO_MODE` drops the admin second-factor rule on a separate demo server so an app store can review the app.
 - [0029-facebook-and-microsoft-sign-in.md](decisions/0029-facebook-and-microsoft-sign-in.md): Facebook and Microsoft as SSO providers; Microsoft's account choice and issuer check, their email rules and a locked client ID.
+- [0030-apple-sign-in.md](decisions/0030-apple-sign-in.md): Sign in with Apple; the server-signed client secret, the form-post bounce, a locked Team ID and private-relay email.
 
 ## Research
 

@@ -58,7 +58,8 @@ registration: another client ID gives the same person another subject.
   provider's client ID can't change (`sso-client-id-locked`), as its issuer
   can't (`sso-issuer-locked`), and so neither can a Microsoft provider's
   choice of accounts. Google, GitHub and generic providers keep a changeable
-  client ID. Sign in with Apple reuses the lock.
+  client ID. Apple locks its Team ID instead
+  ([0030](0030-apple-sign-in.md)).
 - **One adapter per provider:** behind the `SsoProtocol` port, a shared OIDC
   adapter (Google and generic OIDC), and GitHub, Facebook and Microsoft
   adapters, picked by kind. Each adapter says whether it uses an ID token
@@ -85,7 +86,7 @@ registration: another client ID gives the same person another subject.
 - Locking the client ID prevents an admin from silently orphaning every
   linked sign-in.
 - Separate adapters keep each provider's quirks in one place and make adding
-  Apple a new adapter, not new branches.
+  Apple a new adapter, not new branches ([0030](0030-apple-sign-in.md)).
 
 ## Alternatives rejected
 

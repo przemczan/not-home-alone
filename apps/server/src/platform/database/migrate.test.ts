@@ -106,6 +106,7 @@ describe("migrate", () => {
         "0056_sso_facebook_microsoft",
         "0057_release_check_include_betas",
         "0058_member_custom_colour",
+        "0059_apple_sign_in",
       ],
       snapshot: undefined,
     });
@@ -231,6 +232,7 @@ describe("migrate", () => {
       "0056_sso_facebook_microsoft",
       "0057_release_check_include_betas",
       "0058_member_custom_colour",
+      "0059_apple_sign_in",
     ]);
     database.sqlite.close();
   });
@@ -1854,6 +1856,86 @@ describe("migrate", () => {
       expect(() =>
         database.sqlite.exec(`UPDATE members SET colour = '#1a2b3c' WHERE id = 'anna'`),
       ).toThrow(/CHECK constraint failed/);
+      database.sqlite.close();
+    });
+
+    it("keeps the sign-in providers, their links and open flows once Apple comes", async () => {
+      const before = "0059_apple_sign_in";
+      const previousRelease = join(root, "before-apple-sign-in");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('mum', 'family', 'mum', 'Mum', 'parent', 1, 0, 'red');
+        INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id, client_secret_sealed,
+          enabled, created_at, updated_at)
+          VALUES ('google', 'family', 'google', 'Google', 'https://accounts.google.com', 'g', x'00', 1, 0, 0);
+        INSERT INTO sso_links (id, family_id, member_id, provider_id, issuer, subject, email, created_at)
+          VALUES ('google-link', 'family', 'mum', 'google', 'https://accounts.google.com', 'g1', 'mum@gmail.com', 1);
+        INSERT INTO sso_flows (id, family_id, flow_token_hash, purpose, provider_id, member_id,
+          code_verifier_sealed, nonce, state, shared_device, expires_at)
+          VALUES ('flow', 'family', x'01', 'link', 'google', 'mum', x'02', 'n', 's', 0, 600000);
+      `);
+      const providers = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM sso_providers")
+        .all();
+      const flows = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM sso_flows")
+        .all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM sso_providers").all()).toEqual(
+        providers.map((row) => ({ ...row, apple_team_id: null, apple_key_id: null })),
+      );
+      expect(database.sqlite.prepare("SELECT id, provider_id FROM sso_links").all()).toEqual([
+        { id: "google-link", provider_id: "google" },
+      ]);
+      expect(database.sqlite.prepare("SELECT * FROM sso_flows").all()).toEqual(
+        flows.map((row) => ({ ...row, posted_callback_sealed: null, posted_reference_hash: null })),
+      );
+      expect(() =>
+        database.sqlite.exec(`
+          INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id, client_secret_sealed,
+            apple_team_id, apple_key_id, enabled, created_at, updated_at)
+            VALUES ('apple', 'family', 'apple', 'Apple', 'https://appleid.apple.com', 'a', x'00',
+              'TEAM123456', 'KEY1234567', 1, 0, 0);
+          UPDATE sso_flows SET posted_callback_sealed = x'03', posted_reference_hash = x'04';
+        `),
+      ).not.toThrow();
+      for (const [kind, teamId, keyId] of [
+        ["apple", null, "KEY1234567"],
+        ["apple", "TEAM123456", null],
+        ["oidc", "TEAM123456", "KEY1234567"],
+      ] as const) {
+        expect(() =>
+          database.sqlite
+            .prepare(
+              `INSERT INTO sso_providers (id, family_id, kind, name, issuer, client_id,
+                client_secret_sealed, apple_team_id, apple_key_id, enabled, created_at, updated_at)
+                VALUES ('bad', 'family', ?, 'Bad', 'https://id.example.org', 'b', x'00', ?, ?, 1, 0, 0)`,
+            )
+            .run(kind, teamId, keyId),
+        ).toThrow(/CHECK constraint failed/);
+      }
+      expect(() =>
+        database.sqlite.exec(`UPDATE sso_flows SET posted_reference_hash = NULL`),
+      ).toThrow(/CHECK constraint failed/);
+      expect(
+        database.sqlite.prepare("SELECT id FROM sso_flows WHERE provider_id = 'google'").all(),
+      ).toEqual([{ id: "flow" }]);
       database.sqlite.close();
     });
 

@@ -27,6 +27,7 @@ describe("loadConfig", () => {
       updateCheckRepository: undefined,
       ffmpegDir: releaseFfmpegDir(process.execPath),
       demoMode: false,
+      appleSignInOrigin: undefined,
     });
   });
 
@@ -59,6 +60,7 @@ describe("loadConfig", () => {
       updateCheckRepository: undefined,
       ffmpegDir: "/opt/ffmpeg/bin",
       demoMode: true,
+      appleSignInOrigin: undefined,
     });
   });
 
@@ -146,6 +148,18 @@ describe("loadConfig", () => {
     });
     expect(error.keys).toEqual(["UPDATE_CHECK_API_ORIGIN", "UPDATE_CHECK_REPOSITORY"]);
     expect(error.message).toContain("development only");
+  });
+
+  it("reads Sign in with Apple's endpoints override outside production only", () => {
+    expect(loadConfig({ APPLE_SIGN_IN_ORIGIN: "http://127.0.0.1:8481/" }).appleSignInOrigin).toBe(
+      "http://127.0.0.1:8481",
+    );
+    const error = configErrorOf({
+      NODE_ENV: "production",
+      PUBLIC_ORIGIN: "https://home.example.org",
+      APPLE_SIGN_IN_ORIGIN: "https://appleid.apple.com",
+    });
+    expect(error.keys).toEqual(["APPLE_SIGN_IN_ORIGIN"]);
   });
 
   it.each(["ftp://api.example.org", "https://api.example.org/v3", "api.github.com"])(

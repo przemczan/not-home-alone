@@ -4071,8 +4071,15 @@
                                   },
                                   "providerKind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
-                                    "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
+                                    "enum": [
+                                      "google",
+                                      "github",
+                                      "facebook",
+                                      "microsoft",
+                                      "apple",
+                                      "oidc"
+                                    ],
+                                    "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, Apple, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                                   },
                                   "providerName": {
                                     "type": "string",
@@ -6329,8 +6336,8 @@
                           },
                           "kind": {
                             "type": "string",
-                            "enum": ["google", "github", "facebook", "microsoft", "oidc"],
-                            "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
+                            "enum": ["google", "github", "facebook", "microsoft", "apple", "oidc"],
+                            "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, Apple, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                           },
                           "name": { "type": "string", "description": "The provider's name." }
                         },
@@ -6561,8 +6568,97 @@
               "type": "string",
               "maxLength": 256
             }
+          },
+          {
+            "name": "posted",
+            "in": "query",
+            "description": "The one-time reference `receiveSsoFormPost` gave the answer a provider posted; the answer is read from the flow instead of the query.",
+            "required": false,
+            "schema": {
+              "description": "The one-time reference `receiveSsoFormPost` gave the answer a provider posted; the answer is read from the flow instead of the query.",
+              "type": "string",
+              "maxLength": 128
+            }
           }
         ],
+        "responses": {
+          "303": {
+            "description": "The browser goes to the page `Location` names.",
+            "headers": {
+              "location": {
+                "description": "A path on this instance.",
+                "required": true,
+                "schema": { "type": "string", "description": "A path on this instance." }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "receiveSsoFormPost",
+        "description": "Where a provider that answers with `response_mode=form_post`, such as Apple, posts its answer from its own site. Keeps the answer with the open flow whose state it names, reading no cookie, and redirects the browser to `completeSsoFlow` on this instance with a one-time `posted` reference, so the flow's SameSite=Lax cookie comes along (docs/accounts-and-access/decisions/0030-apple-sign-in.md).",
+        "x-access": "public",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "description": "The SSO provider's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The SSO provider's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The provider's answer as form fields: `code`, `state`, `error`, and Apple's `user` on a first sign-in.",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "type": "string", "format": "binary" }
+            }
+          }
+        },
         "responses": {
           "303": {
             "description": "The browser goes to the page `Location` names.",
@@ -7021,8 +7117,8 @@
                           },
                           "providerKind": {
                             "type": "string",
-                            "enum": ["google", "github", "facebook", "microsoft", "oidc"],
-                            "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
+                            "enum": ["google", "github", "facebook", "microsoft", "apple", "oidc"],
+                            "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, Apple, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                           },
                           "providerName": {
                             "type": "string",
@@ -7226,8 +7322,8 @@
                           },
                           "kind": {
                             "type": "string",
-                            "enum": ["google", "github", "facebook", "microsoft", "oidc"],
-                            "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
+                            "enum": ["google", "github", "facebook", "microsoft", "apple", "oidc"],
+                            "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, Apple, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                           },
                           "name": { "type": "string", "description": "The provider's name." },
                           "issuer": { "type": "string", "description": "The provider's issuer." },
@@ -7280,6 +7376,30 @@
                             ],
                             "description": "Which Microsoft accounts may sign in, for a Microsoft provider; null for others."
                           },
+                          "appleKey": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "teamId": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z0-9]{10}$",
+                                    "description": "The Apple developer team's Team ID. A member's identity belongs to the team, so it can't change while sign-ins are linked."
+                                  },
+                                  "keyId": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z0-9]{10}$",
+                                    "description": "The Key ID of the Sign in with Apple key whose private key is the provider's `clientSecret`."
+                                  }
+                                },
+                                "required": ["teamId", "keyId"],
+                                "additionalProperties": false,
+                                "description": "The Apple team and key the server signs Apple's client secret with."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The Apple team and key, for an Apple provider; null for others."
+                          },
                           "redirectUri": {
                             "type": "string",
                             "format": "uri",
@@ -7308,6 +7428,7 @@
                           "enabled",
                           "linkCount",
                           "microsoftAccounts",
+                          "appleKey",
                           "redirectUri",
                           "createdAt",
                           "updatedAt"
@@ -7378,7 +7499,7 @@
       },
       "post": {
         "operationId": "addSsoProvider",
-        "description": "Adds an SSO provider. A generic OIDC issuer is checked by discovery, `sso-discovery-failed` when it doesn't answer as itself; an issuer the family has already is `validation-failed`.",
+        "description": "Adds an SSO provider. A generic OIDC issuer is checked by discovery, `sso-discovery-failed` when it doesn't answer as itself; an issuer the family has already, or an Apple private key that isn't a P-256 key, is `validation-failed`.",
         "x-access": "admin",
         "x-recent-sign-in": true,
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -7575,6 +7696,69 @@
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                         "description": "The `newProviderId` the settings answered."
                       },
+                      "kind": { "type": "string", "const": "apple", "description": "Apple." },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "description": "The provider's name, as the sign-in page's button shows it, 1–60 characters."
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "description": "The client ID the provider issued for this instance."
+                      },
+                      "enabled": {
+                        "type": "boolean",
+                        "description": "Whether members may sign in with it."
+                      },
+                      "appleKey": {
+                        "type": "object",
+                        "properties": {
+                          "teamId": {
+                            "type": "string",
+                            "pattern": "^[A-Z0-9]{10}$",
+                            "description": "The Apple developer team's Team ID. A member's identity belongs to the team, so it can't change while sign-ins are linked."
+                          },
+                          "keyId": {
+                            "type": "string",
+                            "pattern": "^[A-Z0-9]{10}$",
+                            "description": "The Key ID of the Sign in with Apple key whose private key is the provider's `clientSecret`."
+                          }
+                        },
+                        "required": ["teamId", "keyId"],
+                        "additionalProperties": false,
+                        "description": "The Apple team and key the server signs Apple's client secret with."
+                      },
+                      "clientSecret": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "description": "The Sign in with Apple key's private key, the whole `.p8` file (PEM); write-only, stored sealed, never answered."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "name",
+                      "clientId",
+                      "enabled",
+                      "appleKey",
+                      "clientSecret"
+                    ],
+                    "additionalProperties": false,
+                    "description": "An Apple provider, its client ID the Services ID; its issuer is Apple's. The server signs Apple's client secret with the key's private key."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "The `newProviderId` the settings answered."
+                      },
                       "kind": {
                         "type": "string",
                         "const": "oidc",
@@ -7643,8 +7827,8 @@
                     },
                     "kind": {
                       "type": "string",
-                      "enum": ["google", "github", "facebook", "microsoft", "oidc"],
-                      "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
+                      "enum": ["google", "github", "facebook", "microsoft", "apple", "oidc"],
+                      "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, Apple, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                     },
                     "name": { "type": "string", "description": "The provider's name." },
                     "issuer": { "type": "string", "description": "The provider's issuer." },
@@ -7697,6 +7881,30 @@
                       ],
                       "description": "Which Microsoft accounts may sign in, for a Microsoft provider; null for others."
                     },
+                    "appleKey": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "teamId": {
+                              "type": "string",
+                              "pattern": "^[A-Z0-9]{10}$",
+                              "description": "The Apple developer team's Team ID. A member's identity belongs to the team, so it can't change while sign-ins are linked."
+                            },
+                            "keyId": {
+                              "type": "string",
+                              "pattern": "^[A-Z0-9]{10}$",
+                              "description": "The Key ID of the Sign in with Apple key whose private key is the provider's `clientSecret`."
+                            }
+                          },
+                          "required": ["teamId", "keyId"],
+                          "additionalProperties": false,
+                          "description": "The Apple team and key the server signs Apple's client secret with."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Apple team and key, for an Apple provider; null for others."
+                    },
                     "redirectUri": {
                       "type": "string",
                       "format": "uri",
@@ -7725,6 +7933,7 @@
                     "enabled",
                     "linkCount",
                     "microsoftAccounts",
+                    "appleKey",
                     "redirectUri",
                     "createdAt",
                     "updatedAt"
@@ -7779,7 +7988,7 @@
     "/api/v1/settings/sso-providers/{providerId}": {
       "put": {
         "operationId": "changeSsoProvider",
-        "description": "Changes an SSO provider. Disabling is always allowed. While sign-ins are linked, a new issuer (or a Microsoft provider's new choice of accounts) is `sso-issuer-locked`, and a Facebook or Microsoft provider's new client ID is `sso-client-id-locked`, as their subjects are scoped to the client ID.",
+        "description": "Changes an SSO provider. Disabling is always allowed. While sign-ins are linked, a new issuer (or a Microsoft provider's new choice of accounts) is `sso-issuer-locked`, a Facebook or Microsoft provider's new client ID is `sso-client-id-locked`, as their subjects are scoped to the client ID, and an Apple provider's new Team ID is `sso-team-id-locked`, as its subjects are scoped to the team. An Apple provider's new Key ID without its private key, or a private key that isn't a P-256 key, is `validation-failed`.",
         "x-access": "admin",
         "x-recent-sign-in": true,
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -7851,8 +8060,26 @@
                     "required": ["choice", "tenantId"],
                     "additionalProperties": false
                   },
+                  "appleKey": {
+                    "description": "An Apple provider's new team and key; left out, they stay. Only for an Apple provider. A new Key ID needs its private key as `clientSecret`.",
+                    "type": "object",
+                    "properties": {
+                      "teamId": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{10}$",
+                        "description": "The Apple developer team's Team ID. A member's identity belongs to the team, so it can't change while sign-ins are linked."
+                      },
+                      "keyId": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{10}$",
+                        "description": "The Key ID of the Sign in with Apple key whose private key is the provider's `clientSecret`."
+                      }
+                    },
+                    "required": ["teamId", "keyId"],
+                    "additionalProperties": false
+                  },
                   "clientSecret": {
-                    "description": "A new client secret; left out, the stored one stays.",
+                    "description": "A new client secret, or an Apple provider's new private key; left out, the stored one stays.",
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 1024
@@ -7881,8 +8108,8 @@
                     },
                     "kind": {
                       "type": "string",
-                      "enum": ["google", "github", "facebook", "microsoft", "oidc"],
-                      "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
+                      "enum": ["google", "github", "facebook", "microsoft", "apple", "oidc"],
+                      "description": "The kind of provider: Google, GitHub, Facebook, Microsoft, Apple, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds."
                     },
                     "name": { "type": "string", "description": "The provider's name." },
                     "issuer": { "type": "string", "description": "The provider's issuer." },
@@ -7935,6 +8162,30 @@
                       ],
                       "description": "Which Microsoft accounts may sign in, for a Microsoft provider; null for others."
                     },
+                    "appleKey": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "teamId": {
+                              "type": "string",
+                              "pattern": "^[A-Z0-9]{10}$",
+                              "description": "The Apple developer team's Team ID. A member's identity belongs to the team, so it can't change while sign-ins are linked."
+                            },
+                            "keyId": {
+                              "type": "string",
+                              "pattern": "^[A-Z0-9]{10}$",
+                              "description": "The Key ID of the Sign in with Apple key whose private key is the provider's `clientSecret`."
+                            }
+                          },
+                          "required": ["teamId", "keyId"],
+                          "additionalProperties": false,
+                          "description": "The Apple team and key the server signs Apple's client secret with."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The Apple team and key, for an Apple provider; null for others."
+                    },
                     "redirectUri": {
                       "type": "string",
                       "format": "uri",
@@ -7963,6 +8214,7 @@
                     "enabled",
                     "linkCount",
                     "microsoftAccounts",
+                    "appleKey",
                     "redirectUri",
                     "createdAt",
                     "updatedAt"
@@ -19553,7 +19805,14 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                                    "enum": [
+                                      "google",
+                                      "github",
+                                      "facebook",
+                                      "microsoft",
+                                      "apple",
+                                      "oidc"
+                                    ],
                                     "description": "The kind of provider."
                                   },
                                   "name": {
@@ -19638,7 +19897,14 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                                    "enum": [
+                                      "google",
+                                      "github",
+                                      "facebook",
+                                      "microsoft",
+                                      "apple",
+                                      "oidc"
+                                    ],
                                     "description": "The kind of provider."
                                   },
                                   "name": {
@@ -19738,7 +20004,14 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                                    "enum": [
+                                      "google",
+                                      "github",
+                                      "facebook",
+                                      "microsoft",
+                                      "apple",
+                                      "oidc"
+                                    ],
                                     "description": "The kind of provider."
                                   },
                                   "name": {
@@ -23876,7 +24149,14 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                                    "enum": [
+                                      "google",
+                                      "github",
+                                      "facebook",
+                                      "microsoft",
+                                      "apple",
+                                      "oidc"
+                                    ],
                                     "description": "The kind of provider."
                                   },
                                   "name": {
@@ -23961,7 +24241,14 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                                    "enum": [
+                                      "google",
+                                      "github",
+                                      "facebook",
+                                      "microsoft",
+                                      "apple",
+                                      "oidc"
+                                    ],
                                     "description": "The kind of provider."
                                   },
                                   "name": {
@@ -24061,7 +24348,14 @@
                                   },
                                   "kind": {
                                     "type": "string",
-                                    "enum": ["google", "github", "facebook", "microsoft", "oidc"],
+                                    "enum": [
+                                      "google",
+                                      "github",
+                                      "facebook",
+                                      "microsoft",
+                                      "apple",
+                                      "oidc"
+                                    ],
                                     "description": "The kind of provider."
                                   },
                                   "name": {

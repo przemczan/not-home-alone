@@ -620,7 +620,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Adds an SSO provider. A generic OIDC issuer is checked by discovery, &#x60;sso-discovery-failed&#x60; when it doesn&#39;t answer as itself; an issuer the family has already is &#x60;validation-failed&#x60;.
+     * Adds an SSO provider. A generic OIDC issuer is checked by discovery, &#x60;sso-discovery-failed&#x60; when it doesn&#39;t answer as itself; an issuer the family has already, or an Apple private key that isn&#39;t a P-256 key, is &#x60;validation-failed&#x60;.
      * @param addSsoProviderRequest The provider to add.
      * @return GetSsoProviderSettings200ResponseProvidersInner
      */
@@ -1351,7 +1351,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Changes an SSO provider. Disabling is always allowed. While sign-ins are linked, a new issuer (or a Microsoft provider&#39;s new choice of accounts) is &#x60;sso-issuer-locked&#x60;, and a Facebook or Microsoft provider&#39;s new client ID is &#x60;sso-client-id-locked&#x60;, as their subjects are scoped to the client ID.
+     * Changes an SSO provider. Disabling is always allowed. While sign-ins are linked, a new issuer (or a Microsoft provider&#39;s new choice of accounts) is &#x60;sso-issuer-locked&#x60;, a Facebook or Microsoft provider&#39;s new client ID is &#x60;sso-client-id-locked&#x60;, as their subjects are scoped to the client ID, and an Apple provider&#39;s new Team ID is &#x60;sso-team-id-locked&#x60;, as its subjects are scoped to the team. An Apple provider&#39;s new Key ID without its private key, or a private key that isn&#39;t a P-256 key, is &#x60;validation-failed&#x60;.
      * @param providerId The SSO provider&#39;s id.
      * @param changeSsoProviderRequest The provider&#39;s settings; the kind never changes.
      * @return GetSsoProviderSettings200ResponseProvidersInner
@@ -1589,10 +1589,11 @@ open class DefaultApi : ApiClient {
      * @param state The state the flow sent. (optional)
      * @param iss The issuer, when the provider sends it. (optional)
      * @param error The provider&#39;s error, if it refused. (optional)
+     * @param posted The one-time reference &#x60;receiveSsoFormPost&#x60; gave the answer a provider posted; the answer is read from the flow instead of the query. (optional)
      * @return GetHealthDefaultResponse
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun completeSsoFlow(providerId: kotlin.String, code: kotlin.String? = null, state: kotlin.String? = null, iss: kotlin.String? = null, error: kotlin.String? = null): HttpResponse<GetHealthDefaultResponse> {
+    open suspend fun completeSsoFlow(providerId: kotlin.String, code: kotlin.String? = null, state: kotlin.String? = null, iss: kotlin.String? = null, error: kotlin.String? = null, posted: kotlin.String? = null): HttpResponse<GetHealthDefaultResponse> {
 
         val localVariableAuthNames = listOf<String>()
 
@@ -1604,6 +1605,7 @@ open class DefaultApi : ApiClient {
         state?.apply { localVariableQuery["state"] = listOf("$state") }
         iss?.apply { localVariableQuery["iss"] = listOf("$iss") }
         error?.apply { localVariableQuery["error"] = listOf("$error") }
+        posted?.apply { localVariableQuery["posted"] = listOf("$posted") }
         val localVariableHeaders = mutableMapOf<String, String>()
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
@@ -6231,6 +6233,39 @@ open class DefaultApi : ApiClient {
         ).wrap()
     }
 
+
+
+    /**
+     * 
+     * Where a provider that answers with &#x60;response_mode&#x3D;form_post&#x60;, such as Apple, posts its answer from its own site. Keeps the answer with the open flow whose state it names, reading no cookie, and redirects the browser to &#x60;completeSsoFlow&#x60; on this instance with a one-time &#x60;posted&#x60; reference, so the flow&#39;s SameSite&#x3D;Lax cookie comes along (docs/accounts-and-access/decisions/0030-apple-sign-in.md).
+     * @param providerId The SSO provider&#39;s id.
+     * @return GetHealthDefaultResponse
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun receiveSsoFormPost(providerId: kotlin.String): HttpResponse<GetHealthDefaultResponse> {
+
+        val localVariableAuthNames = listOf<String>()
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/sso/{providerId}/callback".replace("{" + "providerId" + "}", "$providerId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
 
 
     /**

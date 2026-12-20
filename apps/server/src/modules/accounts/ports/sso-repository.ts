@@ -2,7 +2,7 @@ import type { SsoFlow, SsoLink, SsoLinkEmail, SsoLinkView, SsoProvider } from ".
 
 /** The settings of a provider a change writes; each one left out stays. */
 export type SsoProviderUpdate = Partial<
-  Pick<SsoProvider, "name" | "issuer" | "clientId" | "clientSecretSealed" | "enabled">
+  Pick<SsoProvider, "name" | "issuer" | "clientId" | "clientSecretSealed" | "appleKey" | "enabled">
 > & { readonly updatedAt: Date };
 
 /** The family's SSO providers; every call names the family it reads or changes. */
@@ -46,6 +46,26 @@ export class SsoIdentityTaken extends Error {
 export interface SsoFlowRepository {
   add(flow: SsoFlow): void;
   findByTokenHash(familyId: string, flowTokenHash: Buffer): SsoFlow | undefined;
+  /**
+   * The provider's flow with the state, if it is unused, unexpired at `now` and has no posted answer
+   * yet: the one a provider's posted answer is for.
+   */
+  findAwaitingPost(
+    familyId: string,
+    providerId: string,
+    state: string,
+    now: Date,
+  ): SsoFlow | undefined;
+  /**
+   * Keeps the provider's posted answer with the flow, if it is still unused, unexpired at `now` and
+   * has none yet; false when it isn't, as when another post came first.
+   */
+  keepPosted(
+    familyId: string,
+    flowId: string,
+    posted: { readonly callbackSealed: Buffer; readonly referenceHash: Buffer },
+    now: Date,
+  ): boolean;
   /**
    * Marks the flow used if it is unused and unexpired at `now`; false when it isn't, as when
    * another request used it first.

@@ -411,6 +411,8 @@ export * from "./shopping-list/index.ts";
 export * from "./tasks/index.ts";
 export {
   addSsoProviderSchema,
+  APPLE_ISSUER,
+  appleKeySchema,
   changeSsoProviderSchema,
   enabledSsoProviderSchema,
   FACEBOOK_ISSUER,
@@ -421,6 +423,7 @@ export {
   microsoftAccountsSchema,
   microsoftTenantIdSchema,
   returnToSchema,
+  SSO_FORM_POST_MEDIA_TYPE,
   SSO_PROVIDER_NAME_MAX_LENGTH,
   ssoCallbackErrors,
   ssoFlowPurposes,
@@ -434,6 +437,7 @@ export {
   ssoRoutes,
   ssoStartedSchema,
   type AddSsoProvider,
+  type AppleKey,
   type ChangeSsoProvider,
   type EnabledSsoProvider,
   type MicrosoftAccountChoice,

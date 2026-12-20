@@ -27,6 +27,11 @@ export interface SsoAdapterOptions {
   readonly fetch?: CustomFetch;
   /** How long one call to a provider may take; 10 seconds when left out. */
   readonly timeoutMs?: number;
+  /**
+   * Where Apple's endpoints are (`APPLE_SIGN_IN_ORIGIN`): Apple's own when left out, or outside
+   * production a local stub such as the e2e tests'.
+   */
+  readonly appleOrigin?: string;
 }
 
 /** The openid-client setup the adapters share: the app's clock, the fetch and the timeout. */
@@ -87,13 +92,18 @@ export class OpenidClientSupport {
   }
 }
 
-/** The page the browser is sent to: the code flow with PKCE S256, and the nonce when there's one. */
+/**
+ * The page the browser is sent to: the code flow with PKCE S256, and the nonce when there's one,
+ * with any parameters of the provider's own, such as how it answers.
+ */
 export function authorizationUrlOf(
   configuration: Configuration,
   scope: string,
   request: SsoAuthorizationRequest,
+  parameters: Readonly<Record<string, string>> = {},
 ): URL {
   return buildAuthorizationUrl(configuration, {
+    ...parameters,
     redirect_uri: request.redirectUri,
     response_type: "code",
     scope,

@@ -559,6 +559,7 @@
         "github": "Członkowie rodziny logują się kontem GitHub.",
         "facebook": "Członkowie rodziny logują się kontem na Facebooku.",
         "microsoft": "Członkowie rodziny logują się kontem Microsoft: osobistym albo służbowym lub szkolnym.",
+        "apple": "Członkowie rodziny logują się kontem Apple.",
         "oidc": "Twój własny dostawca, np. Zitadel, Authentik, Keycloak lub Authelia.",
         "setUp": "Skonfiguruj",
         "setUpNamed": "Skonfiguruj {{kind}}"
@@ -591,10 +592,12 @@
       "issuerLocked": "Są z nim połączone logowania, więc nie można zmienić jego wystawcy.",
       "accountsLocked": "Są z nim połączone logowania, więc nie można zmienić, które konta mogą się logować.",
       "clientIdLocked": "Są z nim połączone logowania, więc nie można zmienić jego identyfikatora klienta.",
+      "teamIdLocked": "Są z nim połączone logowania, więc nie można zmienić jego identyfikatora zespołu (Team ID).",
       "discoveryFailed": "Wystawca nie odpowiedział jak dostawca OpenID Connect. Sprawdź, czy otwiera się {{issuer}}/.well-known/openid-configuration.",
       "forbidden": "Tylko administrator może zmieniać dostawców.",
       "confirmNeeded": "Potwierdź, że to Ty, aby zmienić dostawców.",
       "invalid": "Serwer odrzucił te wartości. Sprawdź je; każdy dostawca musi mieć własnego wystawcę.",
+      "invalidApple": "Serwer odrzucił te wartości. Sprawdź identyfikatory i to, czy klucz prywatny pochodzi z pliku .p8 klucza Sign in with Apple.",
       "copyRedirectUri": "Kopiuj adres zwrotny",
       "copied": "Skopiowano",
       "copyFailed": "Nie udało się skopiować. Zaznacz adres zwrotny i skopiuj go ręcznie.",
@@ -614,6 +617,7 @@
         "github": "GitHub",
         "facebook": "Facebook",
         "microsoft": "Microsoft",
+        "apple": "Apple",
         "oidc": "OpenID Connect"
       },
       "accounts": {
@@ -651,12 +655,30 @@
         "clientIdRequired": "Wpisz identyfikator klienta.",
         "clientIdHint": {
           "facebook": "Identyfikator aplikacji (App ID).",
-          "microsoft": "Identyfikator aplikacji (klienta) z rejestracji aplikacji."
+          "microsoft": "Identyfikator aplikacji (klienta) z rejestracji aplikacji.",
+          "apple": "Pole Identifier w Services ID, np. com.example.home.signin."
         },
+        "servicesId": "Identyfikator usługi (Services ID)",
+        "servicesIdRequired": "Wpisz identyfikator usługi (Services ID).",
         "clientSecret": "Sekret klienta",
         "clientSecretHint": "Przechowywany w zaszyfrowanej postaci i nigdy więcej nie pokazywany.",
         "clientSecretSet": "Sekret jest ustawiony. Zostaw to pole puste, aby go zachować.",
         "clientSecretRequired": "Wpisz sekret klienta.",
+        "teamId": "Identyfikator zespołu (Team ID)",
+        "teamIdHint": "10 liter i cyfr; znajdziesz go w prawym górnym rogu konta Apple Developer i w sekcji Membership details.",
+        "teamIdInvalid": "Wpisz Team ID: 10 liter i cyfr.",
+        "keyId": "Identyfikator klucza (Key ID)",
+        "keyIdHint": "10 liter i cyfr; widać go przy kluczu w sekcji Keys.",
+        "keyIdInvalid": "Wpisz Key ID: 10 liter i cyfr.",
+        "privateKey": "Klucz prywatny",
+        "privateKeyHint": "Cały plik .p8 pobrany od Apple. Przechowywany w zaszyfrowanej postaci i nigdy więcej nie pokazywany.",
+        "privateKeySet": "Klucz prywatny jest ustawiony. Zostaw to pole puste, aby go zachować, chyba że zmieniasz Key ID.",
+        "privateKeyRequired": "Wybierz plik .p8 klucza albo wklej jego zawartość.",
+        "privateKeyRequiredForKeyId": "Nowy Key ID wymaga klucza prywatnego. Wybierz plik .p8 klucza albo wklej jego zawartość.",
+        "privateKeyInvalid": "Wklej cały plik .p8, od -----BEGIN PRIVATE KEY----- do -----END PRIVATE KEY-----.",
+        "privateKeyUnreadable": "Nie udało się odczytać tego pliku jako klucza .p8. Wybierz plik pobrany od Apple albo wklej jego zawartość.",
+        "privateKeyChoose": "Wybierz plik .p8",
+        "privateKeyFile": "Plik klucza prywatnego",
         "enabled": "Włączony",
         "enabledHint": "Członkowie rodziny mogą się przez niego logować i połączyć go ze swoim kontem."
       },
@@ -681,6 +703,11 @@
           "2": "W sekcji Obsługiwane typy kont wybierz „{{accountTypes}}” i dodaj poniższy adres zwrotny jako identyfikator URI przekierowania typu Web.",
           "3": "W sekcji Certyfikaty i wpisy tajne dodaj klucz tajny klienta. Wpisz identyfikator aplikacji (klienta) i wartość klucza tajnego w sekcji Szczegóły."
         },
+        "apple": {
+          "1": "Na koncie Apple Developer otwórz Certificates, Identifiers & Profiles › Identifiers i zarejestruj App ID z funkcją Sign in with Apple.",
+          "2": "Zarejestruj Services ID i skonfiguruj dla niego Sign in with Apple: wybierz ten App ID, dodaj {{domain}} w polu Domains and Subdomains, a poniższy adres zwrotny jako Return URL.",
+          "3": "W sekcji Keys utwórz klucz z funkcją Sign in with Apple i pobierz jego plik .p8. W sekcji Szczegóły wpisz Services ID, swój Team ID (w prawym górnym rogu konta albo w Membership details), Key ID i plik .p8."
+        },
         "oidc": {
           "1": "U swojego dostawcy utwórz aplikację internetową, która używa przepływu kodu autoryzacji (authorization code flow) i ma sekret klienta (klient poufny).",
           "2": "Dodaj poniższy adres zwrotny jako dozwolony adres przekierowania (redirect URI) i zezwól na zakresy openid, email i profile.",
@@ -692,7 +719,9 @@
           "personal-and-work-or-school": "Konta w dowolnym katalogu organizacyjnym i osobiste konta Microsoft",
           "one-organisation": "Tylko konta w tym katalogu organizacyjnym"
         },
-        "microsoftConfirmedEmail": "Aby adres e-mail konta służbowego lub szkolnego liczył się jako potwierdzony, dodaj w sekcji Konfiguracja tokenu opcjonalne oświadczenie xms_edov do tokenu identyfikatora."
+        "microsoftConfirmedEmail": "Aby adres e-mail konta służbowego lub szkolnego liczył się jako potwierdzony, dodaj w sekcji Konfiguracja tokenu opcjonalne oświadczenie xms_edov do tokenu identyfikatora.",
+        "appleHttps": "Apple przyjmuje tylko publiczną domenę z https://, nigdy localhost ani http://, więc ta instancja musi być dostępna pod taką domeną.",
+        "applePrivateRelay": "Członek rodziny, który ukrywa swój adres e-mail, loguje się adresem przekazującym Apple (private relay), a taki adres liczy się jako potwierdzony."
       }
     }
   },

@@ -332,6 +332,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "common_settings_sso_remove_dialog_title" to listOf(TextArgument("name")),
         "common_settings_sso_removed" to listOf(TextArgument("name")),
         "common_settings_sso_saved" to listOf(TextArgument("name")),
+        "common_settings_sso_steps_apple_2" to listOf(TextArgument("domain")),
         "common_settings_sso_steps_microsoft_2" to listOf(TextArgument("accountTypes")),
         "common_settings_states_loading" to listOf(TextArgument("what")),
         "common_settings_updates_check_rate_limited" to listOf(TextArgument("time")),

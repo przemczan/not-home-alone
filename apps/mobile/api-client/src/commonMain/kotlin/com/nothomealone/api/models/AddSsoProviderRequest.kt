@@ -29,6 +29,8 @@ import com.nothomealone.api.models.AddSsoProviderRequestOneOf2
 import com.nothomealone.api.models.AddSsoProviderRequestOneOf3
 import com.nothomealone.api.models.AddSsoProviderRequestOneOf3MicrosoftAccounts
 import com.nothomealone.api.models.AddSsoProviderRequestOneOf4
+import com.nothomealone.api.models.AddSsoProviderRequestOneOf4AppleKey
+import com.nothomealone.api.models.AddSsoProviderRequestOneOf5
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -57,6 +59,7 @@ data class AddSsoProviderRequest(var actualInstance: Any? = null) {
                 is AddSsoProviderRequestOneOf2 -> jsonEncoder.encodeSerializableValue(AddSsoProviderRequestOneOf2.serializer(), instance)
                 is AddSsoProviderRequestOneOf3 -> jsonEncoder.encodeSerializableValue(AddSsoProviderRequestOneOf3.serializer(), instance)
                 is AddSsoProviderRequestOneOf4 -> jsonEncoder.encodeSerializableValue(AddSsoProviderRequestOneOf4.serializer(), instance)
+                is AddSsoProviderRequestOneOf5 -> jsonEncoder.encodeSerializableValue(AddSsoProviderRequestOneOf5.serializer(), instance)
                 null -> jsonEncoder.encodeJsonElement(JsonNull)
                 else -> throw SerializationException("Unknown type in actualInstance: ${instance::class}")
             }
@@ -97,6 +100,12 @@ data class AddSsoProviderRequest(var actualInstance: Any? = null) {
                 return AddSsoProviderRequest(actualInstance = instance)
             } catch (e: Exception) {
                 errorMessages.add("Failed to deserialize as AddSsoProviderRequestOneOf4: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<AddSsoProviderRequestOneOf5>(jsonElement)
+                return AddSsoProviderRequest(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as AddSsoProviderRequestOneOf5: ${e.message}")
             }
 
             throw SerializationException("Cannot deserialize AddSsoProviderRequest. Tried: ${errorMessages.joinToString(", ")}")

@@ -987,7 +987,7 @@
       "description": "Loguj się kontem, które już masz, zamiast hasłem.",
       "noProvider": {
         "title": "Nie ma jeszcze dostawców logowania",
-        "admin": "Skonfiguruj Google, GitHub, Facebook, Microsoft albo własnego dostawcę OpenID Connect w Ustawieniach › Logowanie. Potem każdy może go tu połączyć.",
+        "admin": "Skonfiguruj Google, GitHub, Facebook, Microsoft, Apple albo własnego dostawcę OpenID Connect w Ustawieniach › Logowanie. Potem każdy może go tu połączyć.",
         "adminAction": "Skonfiguruj dostawcę",
         "member": "Poproś administratora o skonfigurowanie Google albo innego dostawcy. Potem połączysz go tutaj i będziesz się nim logować."
       },

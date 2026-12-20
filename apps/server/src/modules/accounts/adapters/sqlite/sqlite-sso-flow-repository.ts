@@ -23,6 +23,54 @@ export class SqliteSsoFlowRepository implements SsoFlowRepository {
       .get();
   }
 
+  findAwaitingPost(
+    familyId: string,
+    providerId: string,
+    state: string,
+    now: Date,
+  ): SsoFlow | undefined {
+    return this.#db
+      .select()
+      .from(ssoFlows)
+      .where(
+        and(
+          eq(ssoFlows.familyId, familyId),
+          eq(ssoFlows.providerId, providerId),
+          eq(ssoFlows.state, state),
+          isNull(ssoFlows.usedAt),
+          isNull(ssoFlows.postedReferenceHash),
+          gt(ssoFlows.expiresAt, now),
+        ),
+      )
+      .get();
+  }
+
+  keepPosted(
+    familyId: string,
+    flowId: string,
+    posted: { readonly callbackSealed: Buffer; readonly referenceHash: Buffer },
+    now: Date,
+  ): boolean {
+    // One statement decides, so two posts for the same flow can't both be kept.
+    const result = this.#db
+      .update(ssoFlows)
+      .set({
+        postedCallbackSealed: posted.callbackSealed,
+        postedReferenceHash: posted.referenceHash,
+      })
+      .where(
+        and(
+          eq(ssoFlows.familyId, familyId),
+          eq(ssoFlows.id, flowId),
+          isNull(ssoFlows.usedAt),
+          isNull(ssoFlows.postedReferenceHash),
+          gt(ssoFlows.expiresAt, now),
+        ),
+      )
+      .run();
+    return result.changes === 1;
+  }
+
   use(familyId: string, flowId: string, now: Date): boolean {
     // One statement decides, so two callbacks with the same flow can't both pass.
     const result = this.#db

@@ -490,13 +490,17 @@ class ApiAdminRepositoryTest {
             ) = """{"id":"l-$kind","providerId":"p-$kind","providerKind":"$kind","providerName":"$name",
                    "providerEnabled":true,"email":null,"emailVerified":false,
                    "createdAt":"2026-10-01T10:00:00.000Z","lastUsedAt":null}"""
-            answer(
-                "GET /api/v1/members/m2/sso-links",
-                """{"links":[${link("facebook", "Facebook")},${link("microsoft", "Microsoft")},${link("some-future-kind", "Later")}]}""",
-            )
+            val links =
+                listOf(
+                    link("facebook", "Facebook"),
+                    link("microsoft", "Microsoft"),
+                    link("apple", "Apple"),
+                    link("some-future-kind", "Later"),
+                )
+            answer("GET /api/v1/members/m2/sso-links", """{"links":[${links.joinToString(",")}]}""")
 
             assertEquals(
-                listOf(SsoProviderKind.Facebook, SsoProviderKind.Microsoft, SsoProviderKind.Oidc),
+                listOf(SsoProviderKind.Facebook, SsoProviderKind.Microsoft, SsoProviderKind.Apple, SsoProviderKind.Oidc),
                 repository.memberSsoLinks("m2").loaded().map { it.providerKind },
             )
         }

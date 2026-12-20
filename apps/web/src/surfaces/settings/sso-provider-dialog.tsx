@@ -1,10 +1,12 @@
 import {
+  appleKeySchema,
   microsoftAccountChoices,
   microsoftTenantIdSchema,
   ssoIssuerSchema,
   ssoProviderKinds,
   ssoProviderNameSchema,
   type AddSsoProvider,
+  type AppleKey,
   type ChangeSsoProvider,
   type MicrosoftAccountChoice,
   type MicrosoftAccounts,
@@ -24,11 +26,12 @@ import {
   PasswordInput,
   RadioGroup,
   Switch,
+  Textarea,
   cn,
   useToast,
 } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAddSsoProvider, useChangeSsoProvider } from "../../api/sso.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
@@ -38,6 +41,7 @@ import {
   isFieldError,
   issuerWriteError,
   providerWriteError,
+  teamIdWriteError,
 } from "./sso-provider-errors.ts";
 import { SsoProviderLogo } from "./sso-provider-logo.tsx";
 
@@ -75,6 +79,24 @@ function clientIdScoped(kind: SsoProviderKind): kind is "facebook" | "microsoft"
   return kind === "facebook" || kind === "microsoft";
 }
 
+/** The kinds whose client ID field says what the provider calls it. */
+function clientIdNamed(kind: SsoProviderKind): kind is "facebook" | "microsoft" | "apple" {
+  return clientIdScoped(kind) || kind === "apple";
+}
+
+/** Whether the text is a whole `.p8` file: a PKCS #8 private key in PEM. */
+function isPrivateKey(text: string): boolean {
+  return /-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----/.test(text);
+}
+
+/** Whether an Apple provider's team and key are the ones it has. */
+function sameAppleKey(appleKey: AppleKey, stored: AppleKey | null): boolean {
+  return appleKey.teamId === stored?.teamId && appleKey.keyId === stored.keyId;
+}
+
+/** A `.p8` file is a few hundred bytes; anything much larger isn't one. */
+const PRIVATE_KEY_FILE_MAX_BYTES = 4096;
+
 interface SsoProviderDialogProps {
   readonly editing: ProviderEditing;
   readonly settings: SsoProvidersSettings;
@@ -88,8 +110,9 @@ interface SsoProviderDialogProps {
  * Adds a provider or changes one, in the order the admin works: its kind (fixed once added) and a
  * Microsoft one's choice of accounts, how to set it up at the provider with the callback URL to
  * paste there, then its details (name, a generic one's issuer, the client ID and the write-only
- * client secret, which an empty field keeps as it is) and whether it is enabled. A provider with
- * no linked sign-ins can be removed here too.
+ * client secret, which an empty field keeps as it is; for Apple the Services ID, Team ID, Key ID
+ * and the key's write-only private key instead of a secret) and whether it is enabled. A provider
+ * with no linked sign-ins can be removed here too.
  */
 export function SsoProviderDialog({
   editing,
@@ -112,7 +135,10 @@ export function SsoProviderDialog({
   const [accountChoice, setAccountChoice] = useState(firstAccounts.choice);
   const [tenantId, setTenantId] = useState(firstAccounts.tenantId ?? "");
   const [clientId, setClientId] = useState(provider?.clientId ?? "");
+  // An Apple provider's private key (the `.p8` file) takes the client secret's place.
   const [clientSecret, setClientSecret] = useState("");
+  const [teamId, setTeamId] = useState(provider?.appleKey?.teamId ?? "");
+  const [keyId, setKeyId] = useState(provider?.appleKey?.keyId ?? "");
   const [enabled, setEnabled] = useState(provider?.enabled ?? true);
   const [checked, setChecked] = useState(false);
   const save = provider === undefined ? add : change;
@@ -123,12 +149,28 @@ export function SsoProviderDialog({
   const tenantIdValid =
     kind !== "microsoft" || accountChoice !== "one-organisation" || tenant.success;
   const clientIdValid = clientId.trim() !== "";
-  // The stored secret stays when the field is left empty.
-  const clientSecretValid = provider !== undefined || clientSecret !== "";
-  // A provider with linked sign-ins keeps its issuer (a Microsoft one's choice of accounts), and a
-  // Facebook or Microsoft one its client ID, as the server says too.
+  // As the server reads them: trimmed and upper-cased.
+  const appleKey: AppleKey = {
+    teamId: teamId.trim().toUpperCase(),
+    keyId: keyId.trim().toUpperCase(),
+  };
+  const teamIdValid = kind !== "apple" || appleKeySchema.shape.teamId.safeParse(teamId).success;
+  const keyIdValid = kind !== "apple" || appleKeySchema.shape.keyId.safeParse(keyId).success;
+  // A new Apple provider, or a new Key ID, needs the key's private key; otherwise the stored one
+  // stays when the field is left empty, as a stored secret does.
+  const privateKeyNeeded =
+    kind === "apple" && (provider === undefined || appleKey.keyId !== provider.appleKey?.keyId);
+  const clientSecretValid =
+    kind === "apple"
+      ? clientSecret.trim() === ""
+        ? !privateKeyNeeded
+        : isPrivateKey(clientSecret)
+      : provider !== undefined || clientSecret !== "";
+  // A provider with linked sign-ins keeps its issuer (a Microsoft one's choice of accounts), a
+  // Facebook or Microsoft one its client ID, and an Apple one its Team ID, as the server says too.
   const issuerLocked = provider !== undefined && provider.linkCount > 0;
   const clientIdLocked = issuerLocked && clientIdScoped(kind);
+  const teamIdLocked = issuerLocked && kind === "apple";
   // The URL belongs to the provider's id, which a kind change keeps.
   const redirectUri = provider?.redirectUri ?? settings.newRedirectUri;
 
@@ -152,7 +194,15 @@ export function SsoProviderDialog({
 
   function submit() {
     setChecked(true);
-    if (!nameValid || !issuerValid || !tenantIdValid || !clientIdValid || !clientSecretValid) {
+    if (
+      !nameValid ||
+      !issuerValid ||
+      !tenantIdValid ||
+      !clientIdValid ||
+      !teamIdValid ||
+      !keyIdValid ||
+      !clientSecretValid
+    ) {
       return;
     }
     const fields = { name: name.trim(), clientId: clientId.trim(), enabled };
@@ -161,14 +211,18 @@ export function SsoProviderDialog({
       choice: accountChoice,
       tenantId: accountChoice === "one-organisation" && tenant.success ? tenant.data : null,
     };
+    // A pasted key may come with blank lines around it.
+    const secret = kind === "apple" ? clientSecret.trim() : clientSecret;
     if (provider === undefined) {
       const id = settings.newProviderId;
       const body: AddSsoProvider =
         kind === "oidc"
-          ? { id, kind, ...fields, issuer: issuer.trim(), clientSecret }
+          ? { id, kind, ...fields, issuer: issuer.trim(), clientSecret: secret }
           : kind === "microsoft"
-            ? { id, kind, ...fields, microsoftAccounts, clientSecret }
-            : { id, kind, ...fields, clientSecret };
+            ? { id, kind, ...fields, microsoftAccounts, clientSecret: secret }
+            : kind === "apple"
+              ? { id, kind, ...fields, appleKey, clientSecret: secret }
+              : { id, kind, ...fields, clientSecret: secret };
       add.mutate(body, {
         onSuccess: () => {
           done(t("settings.sso.added", { name: fields.name }));
@@ -178,11 +232,12 @@ export function SsoProviderDialog({
     }
     const body: ChangeSsoProvider = {
       ...fields,
-      ...(clientSecret === "" ? {} : { clientSecret }),
+      ...(secret === "" ? {} : { clientSecret: secret }),
       ...(kind === "oidc" && issuer.trim() !== provider.issuer ? { issuer: issuer.trim() } : {}),
       ...(kind === "microsoft" && !sameAccounts(microsoftAccounts, provider.microsoftAccounts)
         ? { microsoftAccounts }
         : {}),
+      ...(kind === "apple" && !sameAppleKey(appleKey, provider.appleKey) ? { appleKey } : {}),
     };
     change.mutate(
       { providerId: provider.id, change: body },
@@ -198,7 +253,15 @@ export function SsoProviderDialog({
     checked && !issuerValid
       ? t("settings.sso.fields.issuerInvalid")
       : issuerWriteError(save.error, issuer, t);
-  const formError = isFieldError(save.error) ? undefined : providerWriteError(save.error, t);
+  const formError = isFieldError(save.error) ? undefined : providerWriteError(save.error, t, kind);
+  const privateKeyError =
+    checked && !clientSecretValid
+      ? clientSecret.trim() !== ""
+        ? t("settings.sso.fields.privateKeyInvalid")
+        : provider === undefined
+          ? t("settings.sso.fields.privateKeyRequired")
+          : t("settings.sso.fields.privateKeyRequiredForKeyId")
+      : undefined;
 
   return (
     <FormDialog
@@ -293,17 +356,23 @@ export function SsoProviderDialog({
           </Field>
         ) : null}
         <Field
-          label={t("settings.sso.fields.clientId")}
+          label={
+            kind === "apple"
+              ? t("settings.sso.fields.servicesId")
+              : t("settings.sso.fields.clientId")
+          }
           hint={
             clientIdLocked
               ? t("settings.sso.clientIdLocked")
-              : clientIdScoped(kind)
+              : clientIdNamed(kind)
                 ? t(`settings.sso.fields.clientIdHint.${kind}`)
                 : undefined
           }
           error={
             checked && !clientIdValid
-              ? t("settings.sso.fields.clientIdRequired")
+              ? kind === "apple"
+                ? t("settings.sso.fields.servicesIdRequired")
+                : t("settings.sso.fields.clientIdRequired")
               : clientIdWriteError(save.error, t)
           }
         >
@@ -319,25 +388,78 @@ export function SsoProviderDialog({
             }}
           />
         </Field>
-        <PasswordInput
-          label={t("settings.sso.fields.clientSecret")}
-          autoComplete="off"
-          revealLabels={revealLabels}
-          value={clientSecret}
-          onChange={(event) => {
-            edit(setClientSecret, event.target.value);
-          }}
-          hint={
-            provider?.clientSecretSet === true
-              ? t("settings.sso.fields.clientSecretSet")
-              : t("settings.sso.fields.clientSecretHint")
-          }
-          error={
-            checked && !clientSecretValid
-              ? t("settings.sso.fields.clientSecretRequired")
-              : undefined
-          }
-        />
+        {kind === "apple" ? (
+          <>
+            <Field
+              label={t("settings.sso.fields.teamId")}
+              hint={
+                teamIdLocked ? t("settings.sso.teamIdLocked") : t("settings.sso.fields.teamIdHint")
+              }
+              error={
+                checked && !teamIdValid
+                  ? t("settings.sso.fields.teamIdInvalid")
+                  : teamIdWriteError(save.error, t)
+              }
+            >
+              <Input
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={10}
+                iconLeft={teamIdLocked ? <Icon name="lock" size={14} /> : undefined}
+                disabled={teamIdLocked}
+                value={teamId}
+                onChange={(event) => {
+                  edit(setTeamId, event.target.value);
+                }}
+              />
+            </Field>
+            <Field
+              label={t("settings.sso.fields.keyId")}
+              hint={t("settings.sso.fields.keyIdHint")}
+              error={checked && !keyIdValid ? t("settings.sso.fields.keyIdInvalid") : undefined}
+            >
+              <Input
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={10}
+                value={keyId}
+                onChange={(event) => {
+                  edit(setKeyId, event.target.value);
+                }}
+              />
+            </Field>
+            <PrivateKeyField
+              value={clientSecret}
+              keySet={provider?.clientSecretSet === true}
+              error={privateKeyError}
+              onChange={(value) => {
+                edit(setClientSecret, value);
+              }}
+            />
+          </>
+        ) : (
+          <PasswordInput
+            label={t("settings.sso.fields.clientSecret")}
+            autoComplete="off"
+            revealLabels={revealLabels}
+            value={clientSecret}
+            onChange={(event) => {
+              edit(setClientSecret, event.target.value);
+            }}
+            hint={
+              provider?.clientSecretSet === true
+                ? t("settings.sso.fields.clientSecretSet")
+                : t("settings.sso.fields.clientSecretHint")
+            }
+            error={
+              checked && !clientSecretValid
+                ? t("settings.sso.fields.clientSecretRequired")
+                : undefined
+            }
+          />
+        )}
       </FieldGroup>
       <div className="mt-2 border-t border-solid border-border pt-5">
         <Switch
@@ -521,6 +643,8 @@ function SetUpSteps({
             <span className="min-w-0">
               {t(`settings.sso.steps.${kind}.${step}`, {
                 accountTypes: t(`settings.sso.steps.microsoftAccountTypes.${accountChoice}`),
+                // Apple asks for the domain its Return URL is on, without the scheme.
+                domain: URL.canParse(redirectUri) ? new URL(redirectUri).hostname : redirectUri,
               })}
             </span>
           </li>
@@ -529,6 +653,12 @@ function SetUpSteps({
       {kind === "oidc" ? <SetUpNote>{t("settings.sso.steps.oidcZitadel")}</SetUpNote> : null}
       {kind === "microsoft" && accountChoice !== "personal" ? (
         <SetUpNote>{t("settings.sso.steps.microsoftConfirmedEmail")}</SetUpNote>
+      ) : null}
+      {kind === "apple" ? (
+        <>
+          <SetUpNote>{t("settings.sso.steps.appleHttps")}</SetUpNote>
+          <SetUpNote>{t("settings.sso.steps.applePrivateRelay")}</SetUpNote>
+        </>
       ) : null}
       <div className="flex min-w-0 flex-col gap-1.5">
         <CopyField
@@ -549,6 +679,94 @@ function SetUpSteps({
       </div>
       {copyFailed ? <Alert tone="danger">{t("settings.sso.copyFailed")}</Alert> : null}
     </FieldGroup>
+  );
+}
+
+/**
+ * An Apple provider's private key: the `.p8` file's text, pasted or read from the file. Write-only
+ * like a client secret: it starts empty, and left empty the stored key stays.
+ */
+function PrivateKeyField({
+  value,
+  keySet,
+  error,
+  onChange,
+}: {
+  readonly value: string;
+  /** Whether a private key is stored already. */
+  readonly keySet: boolean;
+  readonly error: string | undefined;
+  readonly onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation();
+  const filePicker = useRef<HTMLInputElement>(null);
+  const [unreadable, setUnreadable] = useState(false);
+  const message = unreadable ? t("settings.sso.fields.privateKeyUnreadable") : error;
+
+  function change(next: string) {
+    setUnreadable(false);
+    onChange(next);
+  }
+
+  async function read(file: File) {
+    if (file.size > PRIVATE_KEY_FILE_MAX_BYTES) {
+      setUnreadable(true);
+      return;
+    }
+    try {
+      change(await file.text());
+    } catch {
+      setUnreadable(true);
+    }
+  }
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <Textarea
+        label={t("settings.sso.fields.privateKey")}
+        hint={
+          keySet ? t("settings.sso.fields.privateKeySet") : t("settings.sso.fields.privateKeyHint")
+        }
+        {...(message === undefined ? {} : { error: message })}
+        rows={5}
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder="-----BEGIN PRIVATE KEY-----"
+        className="font-mono"
+        value={value}
+        onChange={(event) => {
+          change(event.target.value);
+        }}
+      />
+      <div>
+        <Button
+          variant="secondary"
+          iconLeft={<Icon name="upload" size={14} />}
+          onClick={() => {
+            filePicker.current?.click();
+          }}
+        >
+          {t("settings.sso.fields.privateKeyChoose")}
+        </Button>
+      </div>
+      {/* The button above opens it; it is no stop of its own. */}
+      <input
+        ref={filePicker}
+        type="file"
+        accept=".p8"
+        aria-label={t("settings.sso.fields.privateKeyFile")}
+        aria-hidden="true"
+        tabIndex={-1}
+        className="sr-only"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          // Cleared, so choosing the same file again reads it again.
+          event.target.value = "";
+          if (file !== undefined) void read(file);
+        }}
+      />
+    </div>
   );
 }
 

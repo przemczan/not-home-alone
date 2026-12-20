@@ -414,6 +414,13 @@
       "when": 1797787197161,
       "tag": "0058_member_custom_colour",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "6",
+      "when": 1797793308793,
+      "tag": "0059_apple_sign_in",
+      "breakpoints": true
     }
   ]
 }

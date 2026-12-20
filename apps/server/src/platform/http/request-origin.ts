@@ -50,7 +50,9 @@ export interface RequestOriginOptions {
  * send through CORS, which the server never allows. A request with an `Authorization: Bearer`
  * header, the native app's, needs neither: a browser never adds a bearer header by itself, and a
  * page of another site could only set it through CORS too. Another scheme, such as a proxy's
- * `Basic` credentials, which a browser does send by itself, is checked as a cookie request.
+ * `Basic` credentials, which a browser does send by itself, is checked as a cookie request. A
+ * route that takes another site's form (`crossSiteForm`), such as an SSO provider's posted answer,
+ * needs neither: its handler reads no cookie.
  */
 export function registerRequestOriginCheck(
   app: FastifyInstance,
@@ -61,6 +63,7 @@ export function registerRequestOriginCheck(
     if (sessionTransportOf(request.headers) === "bearer" || APP_PATHS.has(pathOf(request.url))) {
       return;
     }
+    if (request.routeOptions.config.crossSiteForm === true) return;
     if (!isSameOrigin(request.headers, options.origin)) {
       throw new HttpProblem(403, problemTypes.forbidden, {
         detail: "The request does not come from this instance's own pages.",

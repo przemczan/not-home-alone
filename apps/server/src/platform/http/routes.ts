@@ -26,6 +26,8 @@ declare module "fastify" {
   interface FastifyContextConfig {
     /** The media type of a stream route's body, which reaches its handler unread. */
     readonly streamBody?: string;
+    /** The route takes a form another site's page posts, such as an SSO provider's answer. */
+    readonly crossSiteForm?: true;
   }
 }
 
@@ -339,7 +341,10 @@ export function registerRoutes(
       url: route.path,
       // Fastify's own HEAD of a GET would clash with one the route answers itself.
       ...(methods.includes("HEAD") ? { exposeHeadRoute: false } : {}),
-      ...(stream === undefined ? {} : { config: { streamBody: stream.mediaType } }),
+      config: {
+        ...(stream === undefined ? {} : { streamBody: stream.mediaType }),
+        ...(route.crossSiteForm === true ? { crossSiteForm: true } : {}),
+      },
       schema: {
         ...(params === undefined ? {} : { params }),
         ...(query === undefined ? {} : { querystring: query }),

@@ -358,13 +358,21 @@ export const ssoProviders = sqliteTable(
     familyId: text("family_id")
       .notNull()
       .references(() => families.id),
-    kind: text("kind", { enum: ["google", "github", "facebook", "microsoft", "oidc"] }).notNull(),
+    kind: text("kind", {
+      enum: ["google", "github", "facebook", "microsoft", "apple", "oidc"],
+    }).notNull(),
     name: text("name").notNull(),
     /** Exactly as discovery answers it; links match on it, so it never changes while any exist. */
     issuer: text("issuer").notNull(),
     clientId: text("client_id").notNull(),
-    /** The client secret sealed with the instance's secret key; it is never answered. */
+    /**
+     * The client secret sealed with the instance's secret key, or an Apple provider's private key;
+     * it is never answered.
+     */
     clientSecretSealed: blob("client_secret_sealed", { mode: "buffer" }).notNull(),
+    /** An Apple provider's Team ID and Key ID (0030); null for the other kinds. */
+    appleTeamId: text("apple_team_id"),
+    appleKeyId: text("apple_key_id"),
     enabled: integer("enabled", { mode: "boolean" }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
@@ -373,7 +381,11 @@ export const ssoProviders = sqliteTable(
     uniqueIndex("sso_providers_family_issuer_unique").on(table.familyId, table.issuer),
     check(
       "sso_providers_kind_check",
-      sql`${table.kind} IN ('google', 'github', 'facebook', 'microsoft', 'oidc')`,
+      sql`${table.kind} IN ('google', 'github', 'facebook', 'microsoft', 'apple', 'oidc')`,
+    ),
+    check(
+      "sso_providers_apple_key_check",
+      sql`(${table.kind} = 'apple') = (${table.appleTeamId} IS NOT NULL) AND (${table.kind} = 'apple') = (${table.appleKeyId} IS NOT NULL)`,
     ),
   ],
 );
@@ -446,6 +458,13 @@ export const ssoFlows = sqliteTable(
     returnTo: text("return_to"),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     usedAt: integer("used_at", { mode: "timestamp_ms" }),
+    /**
+     * The answer a provider posted to the callback (`form_post`), sealed for the flow, until the
+     * browser brings it back with the flow's cookie (0030).
+     */
+    postedCallbackSealed: blob("posted_callback_sealed", { mode: "buffer" }),
+    /** The SHA-256 of the one-time reference the browser brings the posted answer back with. */
+    postedReferenceHash: blob("posted_reference_hash", { mode: "buffer" }),
   },
   (table) => [
     index("sso_flows_family_expires_idx").on(table.familyId, table.expiresAt),
@@ -460,6 +479,10 @@ export const ssoFlows = sqliteTable(
     check(
       "sso_flows_join_check",
       sql`(${table.purpose} = 'join') = (${table.invitationId} IS NOT NULL AND ${table.joinUsername} IS NOT NULL AND ${table.joinDisplayName} IS NOT NULL)`,
+    ),
+    check(
+      "sso_flows_posted_check",
+      sql`(${table.postedCallbackSealed} IS NULL) = (${table.postedReferenceHash} IS NULL)`,
     ),
   ],
 );

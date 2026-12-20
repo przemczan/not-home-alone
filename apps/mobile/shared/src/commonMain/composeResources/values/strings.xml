@@ -727,7 +727,7 @@
   <string name="accounts_sign_in_methods_linked_description">Sign in with an account you already have, instead of your password.</string>
   <string name="accounts_sign_in_methods_linked_link">Link %1$s</string>
   <string name="accounts_sign_in_methods_linked_linked_at">Linked %1$s</string>
-  <string name="accounts_sign_in_methods_linked_no_provider_admin">Set up Google, GitHub, Facebook, Microsoft or your own OpenID Connect provider in Settings › Sign-in. Then everyone can link it here.</string>
+  <string name="accounts_sign_in_methods_linked_no_provider_admin">Set up Google, GitHub, Facebook, Microsoft, Apple or your own OpenID Connect provider in Settings › Sign-in. Then everyone can link it here.</string>
   <string name="accounts_sign_in_methods_linked_no_provider_admin_action">Set up a provider</string>
   <string name="accounts_sign_in_methods_linked_no_provider_member">Ask an admin to set up Google or another provider. Then you can link it here and sign in with it.</string>
   <string name="accounts_sign_in_methods_linked_no_provider_title">No sign-in providers yet</string>
@@ -1905,6 +1905,7 @@
   <string name="common_settings_sso_add_title">Add a sign-in provider</string>
   <string name="common_settings_sso_added">%1$s added.</string>
   <string name="common_settings_sso_cancel">Cancel</string>
+  <string name="common_settings_sso_choose_apple">Members sign in with their Apple Account.</string>
   <string name="common_settings_sso_choose_facebook">Members sign in with their Facebook account.</string>
   <string name="common_settings_sso_choose_github">Members sign in with their GitHub account.</string>
   <string name="common_settings_sso_choose_google">Members sign in with their Google account.</string>
@@ -1930,6 +1931,7 @@
   <string name="common_settings_sso_enabled">Enabled</string>
   <string name="common_settings_sso_fields_accounts">Accounts that can sign in</string>
   <string name="common_settings_sso_fields_client_id">Client ID</string>
+  <string name="common_settings_sso_fields_client_id_hint_apple">The Services ID's identifier, such as com.example.home.signin.</string>
   <string name="common_settings_sso_fields_client_id_hint_facebook">The app's App ID.</string>
   <string name="common_settings_sso_fields_client_id_hint_microsoft">The app registration's Application (client) ID.</string>
   <string name="common_settings_sso_fields_client_id_required">Enter the client ID.</string>
@@ -1943,13 +1945,30 @@
   <string name="common_settings_sso_fields_issuer_hint">The provider's address, such as https://&lt;instance&gt;.zitadel.cloud for Zitadel.</string>
   <string name="common_settings_sso_fields_issuer_invalid">Enter an https:// address without a query or fragment.</string>
   <string name="common_settings_sso_fields_issuer_placeholder">https://&lt;instance&gt;.zitadel.cloud</string>
+  <string name="common_settings_sso_fields_key_id">Key ID</string>
+  <string name="common_settings_sso_fields_key_id_hint">10 letters and digits, shown with the key under Keys.</string>
+  <string name="common_settings_sso_fields_key_id_invalid">Enter the Key ID: 10 letters and digits.</string>
   <string name="common_settings_sso_fields_kind_fixed">A provider's kind can't change.</string>
   <string name="common_settings_sso_fields_name">Name</string>
   <string name="common_settings_sso_fields_name_hint">On the sign-in button: "Sign in with %1$s". Up to 60 characters.</string>
   <string name="common_settings_sso_fields_name_hint_empty">On the sign-in button. Up to 60 characters.</string>
   <string name="common_settings_sso_fields_name_invalid">Enter a name of up to 60 characters.</string>
+  <string name="common_settings_sso_fields_private_key">Private key</string>
+  <string name="common_settings_sso_fields_private_key_choose">Choose .p8 file</string>
+  <string name="common_settings_sso_fields_private_key_file">Private key file</string>
+  <string name="common_settings_sso_fields_private_key_hint">The whole .p8 file you downloaded from Apple. Stored encrypted and never shown again.</string>
+  <string name="common_settings_sso_fields_private_key_invalid">Paste the whole .p8 file, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----.</string>
+  <string name="common_settings_sso_fields_private_key_required">Choose the key's .p8 file, or paste its contents.</string>
+  <string name="common_settings_sso_fields_private_key_required_for_key_id">A new Key ID needs its private key. Choose the key's .p8 file, or paste its contents.</string>
+  <string name="common_settings_sso_fields_private_key_set">A private key is set. Leave this empty to keep it, unless the Key ID changes.</string>
+  <string name="common_settings_sso_fields_private_key_unreadable">Couldn't read that file as a .p8 key. Choose the file you downloaded from Apple, or paste its contents.</string>
   <string name="common_settings_sso_fields_redirect_uri">Callback (redirect) URL</string>
   <string name="common_settings_sso_fields_redirect_uri_hint">Paste it into the provider exactly as it is.</string>
+  <string name="common_settings_sso_fields_services_id">Services ID</string>
+  <string name="common_settings_sso_fields_services_id_required">Enter the Services ID.</string>
+  <string name="common_settings_sso_fields_team_id">Team ID</string>
+  <string name="common_settings_sso_fields_team_id_hint">10 letters and digits, at the top right of your Apple Developer account and under Membership details.</string>
+  <string name="common_settings_sso_fields_team_id_invalid">Enter the Team ID: 10 letters and digits.</string>
   <string name="common_settings_sso_fields_tenant_id">Directory (tenant) ID</string>
   <string name="common_settings_sso_fields_tenant_id_hint">On the Overview page of the app registration in Microsoft Entra.</string>
   <string name="common_settings_sso_fields_tenant_id_invalid">Enter the Directory (tenant) ID in the form 00000000-0000-0000-0000-000000000000.</string>
@@ -1965,7 +1984,9 @@
     <item quantity="other">%1$d sign-ins are linked to it, so it can't be removed. Turn off Enabled instead.</item>
   </plurals>
   <string name="common_settings_sso_invalid">The server refused these values. Check them; each provider needs its own issuer.</string>
+  <string name="common_settings_sso_invalid_apple">The server refused these values. Check the IDs, and that the private key is the .p8 file of a Sign in with Apple key.</string>
   <string name="common_settings_sso_issuer_locked">Sign-ins are linked to it, so its issuer can't change.</string>
+  <string name="common_settings_sso_kinds_apple">Apple</string>
   <string name="common_settings_sso_kinds_facebook">Facebook</string>
   <string name="common_settings_sso_kinds_github">GitHub</string>
   <string name="common_settings_sso_kinds_google">Google</string>
@@ -1984,6 +2005,11 @@
   <string name="common_settings_sso_removed">%1$s removed.</string>
   <string name="common_settings_sso_save">Save changes</string>
   <string name="common_settings_sso_saved">%1$s saved.</string>
+  <string name="common_settings_sso_steps_apple_1">In your Apple Developer account, open Certificates, Identifiers &amp; Profiles › Identifiers and register an App ID with the capability Sign in with Apple.</string>
+  <string name="common_settings_sso_steps_apple_2">Register a Services ID and configure Sign in with Apple for it: choose that App ID, add %1$s under Domains and Subdomains, and add the callback URL below as a Return URL.</string>
+  <string name="common_settings_sso_steps_apple_3">Under Keys, create a key with Sign in with Apple and download its .p8 file. Under Details, enter the Services ID, your Team ID (at the top right of the account, or under Membership details), the Key ID and the .p8 file.</string>
+  <string name="common_settings_sso_steps_apple_https">Apple accepts only a public https:// domain, never localhost or http://, so this instance must be reachable at one.</string>
+  <string name="common_settings_sso_steps_apple_private_relay">A member who hides their email signs in with an Apple private relay address, which counts as confirmed.</string>
   <string name="common_settings_sso_steps_facebook_1">On Meta for Developers, create an app with the use case “Authenticate and request data from users with Facebook Login”.</string>
   <string name="common_settings_sso_steps_facebook_2">Under Facebook Login › Settings, add the callback URL below as a Valid OAuth Redirect URI.</string>
   <string name="common_settings_sso_steps_facebook_3">In App settings › Basic, copy the App ID and App secret into Details as the client ID and client secret.</string>
@@ -2004,6 +2030,7 @@
   <string name="common_settings_sso_steps_oidc_2">Add the callback URL below as an allowed redirect URI, and allow the scopes openid, email and profile.</string>
   <string name="common_settings_sso_steps_oidc_3">Enter the provider's issuer, the client ID and the client secret under Details.</string>
   <string name="common_settings_sso_steps_oidc_zitadel">Using Zitadel? In your project, add a Web application with the authentication method Code.</string>
+  <string name="common_settings_sso_team_id_locked">Sign-ins are linked to it, so its Team ID can't change.</string>
   <string name="common_settings_sso_title">Sign-in providers</string>
   <string name="common_settings_states_loading">Loading %1$s</string>
   <string name="common_settings_states_slow">This is taking longer than usual.</string>

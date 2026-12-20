@@ -39,6 +39,7 @@ enum class SsoProviderKind {
     GitHub,
     Facebook,
     Microsoft,
+    Apple,
     Oidc,
     ;
 
@@ -53,6 +54,7 @@ enum class SsoProviderKind {
                 "github" -> GitHub
                 "facebook" -> Facebook
                 "microsoft" -> Microsoft
+                "apple" -> Apple
                 else -> Oidc
             }
     }

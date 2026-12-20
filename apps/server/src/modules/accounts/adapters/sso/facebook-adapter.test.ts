@@ -22,6 +22,7 @@ const facebook = {
   issuer: FACEBOOK_ISSUER,
   clientId: "fb-app",
   clientSecret: "fb-secret",
+  appleKey: null,
 } as const;
 
 const PROOF = createHmac("sha256", "fb-secret").update("fb-token").digest("hex");

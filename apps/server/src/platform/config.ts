@@ -51,13 +51,25 @@ export interface Config {
    * (docs/accounts-and-access/decisions/0028-demo-mode.md). Off by default.
    */
   readonly demoMode: boolean;
+  /**
+   * Where Sign in with Apple's endpoints are (`APPLE_SIGN_IN_ORIGIN`, outside production only), such
+   * as the e2e tests' stub; Apple's own when unset.
+   */
+  readonly appleSignInOrigin: string | undefined;
 }
 
 /** GitHub's REST API, which the release check asks (docs/installation/decisions/0020-release-check.md). */
 export const GITHUB_API_ORIGIN = "https://api.github.com";
 
-/** Settings that point the release check elsewhere, for tests: a release asks GitHub only. */
-const DEVELOPMENT_ONLY_KEYS = ["UPDATE_CHECK_API_ORIGIN", "UPDATE_CHECK_REPOSITORY"] as const;
+/**
+ * Settings that point the release check or Sign in with Apple elsewhere, for tests: a release asks
+ * GitHub and Apple only.
+ */
+const DEVELOPMENT_ONLY_KEYS = [
+  "UPDATE_CHECK_API_ORIGIN",
+  "UPDATE_CHECK_REPOSITORY",
+  "APPLE_SIGN_IN_ORIGIN",
+] as const;
 
 /** Thrown when the environment holds a bad setting; its message names every bad key at once. */
 export class ConfigError extends Error {
@@ -113,6 +125,7 @@ const environmentSchema = z.object({
   ),
   FFMPEG_DIR: optional(absolutePathSchema),
   DEMO_MODE: optional(z.enum(["true", "false"], { message: "must be true or false" })),
+  APPLE_SIGN_IN_ORIGIN: optional(originSchema),
 });
 
 /** Reads the config from `process.env` or the like; throws a {@link ConfigError} naming every bad key. */
@@ -154,6 +167,10 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     updateCheckRepository: values.UPDATE_CHECK_REPOSITORY,
     ffmpegDir: values.FFMPEG_DIR ?? releaseFfmpegDir(process.execPath),
     demoMode: values.DEMO_MODE === "true",
+    appleSignInOrigin:
+      values.APPLE_SIGN_IN_ORIGIN === undefined
+        ? undefined
+        : new URL(values.APPLE_SIGN_IN_ORIGIN).origin,
   };
 }
 

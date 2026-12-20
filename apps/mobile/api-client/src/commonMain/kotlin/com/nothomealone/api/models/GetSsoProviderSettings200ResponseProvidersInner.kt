@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.GetSsoProviderSettings200ResponseProvidersInnerAppleKey
 import com.nothomealone.api.models.GetSsoProviderSettings200ResponseProvidersInnerMicrosoftAccounts
 
 import kotlinx.serialization.*
@@ -33,7 +34,7 @@ import kotlinx.serialization.encoding.*
  * An SSO provider, set up by an admin.
  *
  * @param id The SSO provider's id.
- * @param kind The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds.
+ * @param kind The kind of provider: Google, GitHub, Facebook, Microsoft, Apple, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds.
  * @param name The provider's name.
  * @param issuer The provider's issuer.
  * @param clientId The client ID.
@@ -41,6 +42,7 @@ import kotlinx.serialization.encoding.*
  * @param enabled Whether members may sign in with it.
  * @param linkCount How many sign-ins are linked to it; while any are, it can't be removed and its issuer can't change, nor a Facebook or Microsoft provider's client ID.
  * @param microsoftAccounts
+ * @param appleKey
  * @param redirectUri The redirect URI to register with the provider.
  * @param createdAt When the admin added it.
  * @param updatedAt When it last changed.
@@ -52,7 +54,7 @@ data class GetSsoProviderSettings200ResponseProvidersInner (
     /* The SSO provider's id. */
     @SerialName(value = "id") @Required val id: kotlin.String,
 
-    /* The kind of provider: Google, GitHub, Facebook, Microsoft, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds. */
+    /* The kind of provider: Google, GitHub, Facebook, Microsoft, Apple, or any generic OpenID Connect provider. A client reads a kind it doesn't know as a generic provider, as later servers may add kinds. */
     @SerialName(value = "kind") @Required val kind: kotlin.String,
 
     /* The provider's name. */
@@ -74,6 +76,8 @@ data class GetSsoProviderSettings200ResponseProvidersInner (
     @SerialName(value = "linkCount") @Required val linkCount: kotlin.Long,
 
     @SerialName(value = "microsoftAccounts") @Required val microsoftAccounts: GetSsoProviderSettings200ResponseProvidersInnerMicrosoftAccounts?,
+
+    @SerialName(value = "appleKey") @Required val appleKey: GetSsoProviderSettings200ResponseProvidersInnerAppleKey?,
 
     /* The redirect URI to register with the provider. */
     @SerialName(value = "redirectUri") @Required val redirectUri: kotlin.String,

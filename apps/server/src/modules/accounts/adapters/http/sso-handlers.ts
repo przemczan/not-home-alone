@@ -1,14 +1,21 @@
+import type { Readable } from "node:stream";
 import { ssoRoutes, type SsoProvider as SsoProviderBody } from "@nothomealone/contracts";
 import { auditOriginOf, type RequestContext } from "../../../../platform/http/request-context.ts";
 import { handle, type RouteHandlers } from "../../../../platform/http/routes.ts";
-import type { CompleteSsoFlow, StartedSsoFlow, StartSsoFlow } from "../../application/sso-flows.ts";
+import type {
+  CompleteSsoFlow,
+  ReceiveSsoFormPost,
+  SsoPostedAnswer,
+  StartedSsoFlow,
+  StartSsoFlow,
+} from "../../application/sso-flows.ts";
 import type { ListMemberSsoLinks, UnlinkSso } from "../../application/sso-links.ts";
 import type {
   ListEnabledSsoProviders,
   SsoProviderSettingsService,
   SsoProviderView,
 } from "../../application/sso-providers.ts";
-import { microsoftAccountsOf } from "../../domain/sso.ts";
+import { microsoftAccountsOf, ssoCallbackPath } from "../../domain/sso.ts";
 import { signedInCaller, ssoLinkBody } from "./bodies.ts";
 import { answeringProblems } from "./problems.ts";
 
@@ -18,6 +25,7 @@ export interface SsoServices {
   readonly listEnabledSsoProviders: ListEnabledSsoProviders;
   readonly startSsoFlow: StartSsoFlow;
   readonly completeSsoFlow: CompleteSsoFlow;
+  readonly receiveSsoFormPost: ReceiveSsoFormPost;
   readonly listMemberSsoLinks: ListMemberSsoLinks;
   readonly unlinkSso: UnlinkSso;
 }
@@ -95,7 +103,13 @@ export function createSsoHandlers(services: SsoServices, tools: SsoHandlerTools)
           context.familyId,
           params.providerId,
           context.ssoFlowCookie.token,
-          { code: query.code, state: query.state, iss: query.iss, error: query.error },
+          {
+            code: query.code,
+            state: query.state,
+            iss: query.iss,
+            error: query.error,
+            posted: query.posted,
+          },
           auditOriginOf(context),
         );
         // A flow works once, whatever its outcome.
@@ -109,6 +123,22 @@ export function createSsoHandlers(services: SsoServices, tools: SsoHandlerTools)
         return { status: 303, headers: { location: outcome.location } };
       }),
     ),
+
+    // Reads no cookie: a provider's page posts it from its own site (0030).
+    ...handle(ssoRoutes.receiveSsoFormPost, async ({ params, body }, context) => {
+      const answer = await postedAnswerOf(body);
+      const reference =
+        answer === null
+          ? null
+          : services.receiveSsoFormPost.execute(context.familyId, params.providerId, answer);
+      // Without a reference the callback finds no answer, and fails as an expired flow does.
+      const query =
+        reference === null ? "" : `?${new URLSearchParams({ posted: reference }).toString()}`;
+      return {
+        status: 303,
+        headers: { location: `${ssoCallbackPath(params.providerId)}${query}` },
+      };
+    }),
 
     ...handle(ssoRoutes.unlinkOwnSso, ({ params }, context) =>
       answeringProblems(() => {
@@ -167,6 +197,7 @@ export function createSsoHandlers(services: SsoServices, tools: SsoHandlerTools)
             enabled: body.enabled,
             ...(body.kind === "oidc" ? { issuer: body.issuer } : {}),
             ...(body.kind === "microsoft" ? { microsoftAccounts: body.microsoftAccounts } : {}),
+            ...(body.kind === "apple" ? { appleKey: body.appleKey } : {}),
           },
           auditOriginOf(context),
         );
@@ -217,8 +248,50 @@ function ssoProviderBody({ provider, linkCount, redirectUri }: SsoProviderView):
     enabled: provider.enabled,
     linkCount,
     microsoftAccounts: provider.kind === "microsoft" ? microsoftAccountsOf(provider.issuer) : null,
+    appleKey: provider.appleKey,
     redirectUri,
     createdAt: provider.createdAt.toISOString(),
     updatedAt: provider.updatedAt.toISOString(),
   };
+}
+
+/** A provider's posted answer is a few fields; one larger than this isn't one. */
+const MAX_POSTED_ANSWER_BYTES = 16 * 1024;
+
+/** The form a provider posted, or null when it is too large to be one. */
+async function postedAnswerOf(body: Readable): Promise<SsoPostedAnswer | null> {
+  const bytes = await bytesWithin(body, MAX_POSTED_ANSWER_BYTES);
+  if (bytes === null) return null;
+  const form = new URLSearchParams(bytes.toString("utf8"));
+  const field = (name: string) => form.get(name) ?? undefined;
+  return { code: field("code"), state: field("state"), error: field("error"), user: field("user") };
+}
+
+/**
+ * The body's bytes, or null once it grows past `limit`: the rest then flows on unread, so the
+ * answer still reaches the browser rather than the connection being cut.
+ */
+function bytesWithin(body: Readable, limit: number): Promise<Buffer | null> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    const onData = (chunk: Buffer | string) => {
+      const bytes = typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk;
+      size += bytes.byteLength;
+      if (size <= limit) {
+        chunks.push(bytes);
+        return;
+      }
+      body.off("data", onData);
+      body.off("end", onEnd);
+      body.resume();
+      resolve(null);
+    };
+    const onEnd = () => {
+      resolve(Buffer.concat(chunks));
+    };
+    body.on("data", onData);
+    body.once("end", onEnd);
+    body.once("error", reject);
+  });
 }

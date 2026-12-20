@@ -64,7 +64,7 @@ async function exchangeWith(
     { clock },
   );
   const identity = await adapter.exchange(
-    { kind, issuer, clientId: "c", clientSecret: "s" },
+    { kind, issuer, clientId: "c", clientSecret: "s", appleKey: null },
     callback,
   );
   return { identity, calls };
@@ -145,7 +145,7 @@ describe("OidcAdapter", () => {
 
     await expect(
       adapter.exchange(
-        { kind: "oidc", issuer, clientId: "c", clientSecret: "s" },
+        { kind: "oidc", issuer, clientId: "c", clientSecret: "s", appleKey: null },
         { ...callback, query: { code: "the-code", state: "forged" } },
       ),
     ).rejects.toBeInstanceOf(SsoExchangeFailedError);
@@ -177,7 +177,7 @@ describe("OidcAdapter", () => {
 
     await expect(allowed.adapter.discover(issuer)).resolves.toBeUndefined();
     const url = await allowed.adapter.authorizationUrl(
-      { kind: "oidc", issuer, clientId: "c", clientSecret: "s" },
+      { kind: "oidc", issuer, clientId: "c", clientSecret: "s", appleKey: null },
       { redirectUri: REDIRECT_URI, state: "s1", nonce: "n1", codeChallenge: "c1" },
     );
     expect(url.href.startsWith(`${issuer}/authorize?`)).toBe(true);
@@ -199,7 +199,13 @@ describe("OidcAdapter", () => {
     const issuer = "https://id.example.org";
     const routes: Record<string, unknown> = discoveryOf(issuer);
     const { adapter, calls, clock } = adapterOf(routes);
-    const provider = { kind: "oidc", issuer, clientId: "c", clientSecret: "s" } as const;
+    const provider = {
+      kind: "oidc",
+      issuer,
+      clientId: "c",
+      clientSecret: "s",
+      appleKey: null,
+    } as const;
     const request = { redirectUri: REDIRECT_URI, state: "s", nonce: "n", codeChallenge: "c" };
 
     await adapter.authorizationUrl(provider, request);
