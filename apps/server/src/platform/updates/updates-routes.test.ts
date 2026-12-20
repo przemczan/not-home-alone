@@ -248,6 +248,19 @@ describe("POST /api/v1/updates/install", () => {
     expect(updateAuditTypes(family)).toEqual([]);
   });
 
+  it("refuses a beta the check kept once betas no longer count", async () => {
+    const { family, keepLatest: keep } = await fixture();
+    keep("1.4.0-beta.1", "v1.4.0-beta.1");
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    expectProblem(
+      await install(family, admin.cookie, "1.4.0-beta.1"),
+      409,
+      problemTypes.updateNotLatest,
+    );
+    expect(updateAuditTypes(family)).toEqual([]);
+  });
+
   it("refuses a release that isn't newer", async () => {
     const { family, keepLatest: keep } = await fixture();
     keep(RUNNING);

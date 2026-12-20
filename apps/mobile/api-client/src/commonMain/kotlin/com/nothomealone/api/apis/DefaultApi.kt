@@ -154,6 +154,7 @@ import com.nothomealone.api.models.GetStorageUse200Response
 import com.nothomealone.api.models.GetTask200Response
 import com.nothomealone.api.models.GetTaskReminderSetting200Response
 import com.nothomealone.api.models.GetUpdateRun200Response
+import com.nothomealone.api.models.GetUpdateSettings200Response
 import com.nothomealone.api.models.GetUpdates200Response
 import com.nothomealone.api.models.GetWebPush200Response
 import com.nothomealone.api.models.GivePurchase200Response
@@ -1561,6 +1562,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PATCH,
             "/api/v1/tasks/{taskId}".replace("{" + "taskId" + "}", "$taskId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Changes whether beta versions count as the latest release, then checks for releases again when Check now&#39;s limit allows, and answers the settings. Turned off, a beta the last check found is no longer offered. Admins only.
+     * @param getUpdateSettings200Response How the server looks for updates.
+     * @return GetUpdateSettings200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeUpdateSettings(getUpdateSettings200Response: GetUpdateSettings200Response): HttpResponse<GetUpdateSettings200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = getUpdateSettings200Response
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/updates/settings",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -4612,6 +4646,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/updates/run",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Answers how the server looks for updates: whether beta versions count. Admins only.
+     * @return GetUpdateSettings200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getUpdateSettings(): HttpResponse<GetUpdateSettings200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/updates/settings",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

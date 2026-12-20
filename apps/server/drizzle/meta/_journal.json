@@ -404,15 +404,22 @@
     {
       "idx": 57,
       "version": "6",
-      "when": 1797694139919,
-      "tag": "0057_location",
+      "when": 1797762066588,
+      "tag": "0057_release_check_include_betas",
       "breakpoints": true
     },
     {
       "idx": 58,
       "version": "6",
-      "when": 1797700953672,
-      "tag": "0058_location_hosted_map",
+      "when": 1797762066589,
+      "tag": "0058_location",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "6",
+      "when": 1797762066590,
+      "tag": "0059_location_hosted_map",
       "breakpoints": true
     }
   ]

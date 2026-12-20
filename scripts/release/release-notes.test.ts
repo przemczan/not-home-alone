@@ -87,6 +87,19 @@ describe("releaseNotes", () => {
   });
 });
 
+describe("a beta's notes", () => {
+  it("open with what a beta is and the branch it was built from", () => {
+    const notes = releaseNotes({ ...options, betaBranch: "feature/week" });
+    expect(
+      notes.startsWith(
+        "> **Beta** of the server and web app, built from the branch `feature/week`",
+      ),
+    ).toBe(true);
+    expect(notes).toContain("Include beta versions");
+    expect(releaseNotes(options)).not.toContain("**Beta**");
+  });
+});
+
 describe("releaseTitle", () => {
   it("names both versions", () => {
     expect(releaseTitle("1.2.3", "0.4.0")).toBe("NotHomeAlone 1.2.3 · app 0.4.0");

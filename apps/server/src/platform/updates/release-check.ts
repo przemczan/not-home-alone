@@ -6,7 +6,7 @@ import {
   type ReleaseCheck as ReleaseCheckAnswer,
   type ReleaseCheckFailure,
 } from "@nothomealone/contracts";
-import { compareVersions, isVersion } from "@nothomealone/update-helper";
+import { compareVersions, isPrerelease, isVersion } from "@nothomealone/update-helper";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Clock } from "../clock.ts";
@@ -21,6 +21,12 @@ export const RELEASE_CHECK_TIMEOUT_MS = 15_000;
 
 /** The most of GitHub's answer read; a release's JSON is a few KiB, its notes at most 125,000 characters. */
 export const RELEASE_ANSWER_MAX_BYTES = 1024 * 1024;
+
+/** The most of GitHub's list of releases read: {@link RELEASE_LIST_LENGTH} releases, each with its notes. */
+export const RELEASE_LIST_MAX_BYTES = 4 * 1024 * 1024;
+
+/** How many of the newest releases the check reads while betas count. */
+export const RELEASE_LIST_LENGTH = 10;
 
 /**
  * The only headers the check sends (docs/installation/decisions/0020-release-check.md): what
@@ -37,14 +43,20 @@ export const RELEASE_CHECK_HEADERS: Readonly<Record<string, string>> = {
  * The tag a release is published under, whose server version is its first `X.Y.Z`: a release
  * carrying both the server and the Android app is tagged `web-X.Y.Z_mobile-X.Y.Z`; older ones were
  * tagged `vX.Y.Z`, or a bare `X.Y.Z`. A release that bumps only the app keeps the server's version,
- * so it is never newer than the server running it.
+ * so it is never newer than the server running it. A beta is tagged `vX.Y.Z-<pre-release>`, such
+ * as `v1.4.0-beta.1`.
  */
-const TAG = /^(?:v?(\d+\.\d+\.\d+)|web-(\d+\.\d+\.\d+)_mobile-\d+\.\d+\.\d+)$/;
+const TAG =
+  /^(?:v?(\d+\.\d+\.\d+)|v(\d+\.\d+\.\d+-[0-9A-Za-z.-]+)|web-(\d+\.\d+\.\d+)_mobile-\d+\.\d+\.\d+)$/;
 
 /** The server version a release's tag names; undefined when it isn't a release's tag. */
 export function versionOfTag(tag: string): string | undefined {
   const match = TAG.exec(tag);
-  return match?.[1] ?? match?.[2];
+  const version = match?.[1] ?? match?.[2] ?? match?.[3];
+  // The pattern only finds the version; the schema refuses leading zeros and the like.
+  return version !== undefined && releaseVersionSchema.safeParse(version).success
+    ? version
+    : undefined;
 }
 
 /**
@@ -100,16 +112,17 @@ type ReleaseCheckRow = typeof releaseChecks.$inferSelect;
 
 /**
  * The release check (docs/installation/decisions/0020-release-check.md): asks GitHub's
- * latest-release API for the repository and keeps the answer in `release_checks`, so Settings ›
- * Updates shows it and only that release can be installed. A failed check keeps the last good
- * answer and records when and why it failed. The timer and Check now both call {@link check}.
+ * latest-release API for the repository, or its newest releases while betas count, and keeps the
+ * answer in `release_checks`, so Settings › Updates shows it and only that release can be
+ * installed. A failed check keeps the last good answer and records when and why it failed. The timer and Check now both call {@link check}.
  */
 export class ReleaseCheck {
   readonly #dependencies: ReleaseCheckDependencies;
   readonly #fetch: Fetch;
   readonly #apiOrigin: string;
   readonly #timeoutMs: number;
-  #running: Promise<void> | undefined;
+  /** The check running, and whether it counts betas, which a call with the other setting waits out. */
+  #running: { readonly includeBetas: boolean; readonly done: Promise<void> } | undefined;
 
   constructor(dependencies: ReleaseCheckDependencies) {
     this.#dependencies = dependencies;
@@ -125,15 +138,39 @@ export class ReleaseCheck {
 
   /**
    * Asks GitHub for the latest release and keeps the answer, or the failure; never throws for
-   * GitHub's sake. A call while one runs joins it, so the timer and Check now ask once.
+   * GitHub's sake. A call while one runs joins it, so the timer and Check now ask once; but one
+   * made after the setting changed asks again once it ends, so the answer kept follows the setting.
    */
   check(): Promise<void> {
     const repository = this.#dependencies.repository;
     if (!this.#dependencies.enabled || repository === null) return Promise.resolve();
-    this.#running ??= this.#run(repository).finally(() => {
-      this.#running = undefined;
-    });
-    return this.#running;
+    const includeBetas = this.includeBetas();
+    const running = this.#running;
+    if (running?.includeBetas === includeBetas) return running.done;
+    const done: Promise<void> = (running?.done ?? Promise.resolve())
+      .then(() => this.#run(repository, includeBetas))
+      .finally(() => {
+        if (this.#running?.done === done) this.#running = undefined;
+      });
+    this.#running = { includeBetas, done };
+    return done;
+  }
+
+  /** Whether betas (GitHub pre-releases) count as the latest release; off until an admin turns it on. */
+  includeBetas(): boolean {
+    return this.#row()?.includeBetas ?? false;
+  }
+
+  /**
+   * Keeps whether betas count. Turned off, a beta the last check kept is no longer the latest at
+   * once; turned on, betas count from the next check.
+   */
+  setIncludeBetas(includeBetas: boolean): void {
+    const { db, familyId } = this.#dependencies;
+    db.insert(releaseChecks)
+      .values({ familyId, includeBetas })
+      .onConflictDoUpdate({ target: releaseChecks.familyId, set: { includeBetas } })
+      .run();
   }
 
   /** When the last check answered or failed; null before the first. */
@@ -144,7 +181,10 @@ export class ReleaseCheck {
     return new Date(Math.max(...times.map((time) => time.getTime())));
   }
 
-  /** The latest release the last good check found; null before one, or when there is none. */
+  /**
+   * The latest release the last good check found; null before one, when there is none, or when it
+   * is a beta and betas no longer count.
+   */
   latest(): LatestRelease | null {
     return latestOf(this.#row());
   }
@@ -169,11 +209,13 @@ export class ReleaseCheck {
     };
   }
 
-  async #run(repository: string): Promise<void> {
+  async #run(repository: string, includeBetas: boolean): Promise<void> {
     const { db, familyId, clock, logger } = this.#dependencies;
     let latest: LatestRelease | null;
     try {
-      latest = await this.#ask(repository);
+      latest = includeBetas
+        ? await this.#ask(repository, "list")
+        : await this.#ask(repository, "latest");
     } catch (error) {
       const failure = error instanceof CheckFailed ? error.failure : "bad-answer";
       logger.warn({ err: error, failure, repository }, "The release check failed");
@@ -199,12 +241,25 @@ export class ReleaseCheck {
       .values({ familyId, ...answer })
       .onConflictDoUpdate({ target: releaseChecks.familyId, set: answer })
       .run();
-    logger.info({ repository, latest: latest?.version ?? null }, "The release check answered");
+    logger.info(
+      { repository, includeBetas, latest: latest?.version ?? null },
+      "The release check answered",
+    );
   }
 
-  /** The latest release, or null when the repository has none yet; throws a {@link CheckFailed}. */
-  async #ask(repository: string): Promise<LatestRelease | null> {
-    const url = new URL(`/repos/${repository}/releases/latest`, this.#apiOrigin);
+  /**
+   * The latest release, or null when the repository has none yet; throws a {@link CheckFailed}.
+   * `latest` asks GitHub's latest release, which is never a pre-release; `list` asks the newest
+   * releases, betas among them, and picks the newest version.
+   */
+  async #ask(repository: string, ask: "latest" | "list"): Promise<LatestRelease | null> {
+    const url =
+      ask === "latest"
+        ? new URL(`/repos/${repository}/releases/latest`, this.#apiOrigin)
+        : new URL(
+            `/repos/${repository}/releases?per_page=${String(RELEASE_LIST_LENGTH)}`,
+            this.#apiOrigin,
+          );
     const controller = new AbortController();
     const timer = setTimeout(() => {
       controller.abort(new Error(`No answer within ${String(this.#timeoutMs)} ms`));
@@ -224,7 +279,8 @@ export class ReleaseCheck {
         throw new CheckFailed("network", `${url.host} couldn't be reached`, { cause: error });
       }
       if (response.status === 404) {
-        // GitHub answers 404 while the repository has published no release.
+        // GitHub's latest release answers 404 while the repository has published no release; its
+        // list answers an empty one.
         await response.body?.cancel();
         return null;
       }
@@ -236,8 +292,12 @@ export class ReleaseCheck {
         await response.body?.cancel();
         throw new CheckFailed("bad-answer", `GitHub answered ${String(response.status)}`);
       }
-      const text = await readCapped(response.body, controller.signal);
-      return parseRelease(text, repository);
+      if (ask === "latest") {
+        const text = await readCapped(response.body, RELEASE_ANSWER_MAX_BYTES, controller.signal);
+        return parseRelease(text, repository);
+      }
+      const text = await readCapped(response.body, RELEASE_LIST_MAX_BYTES, controller.signal);
+      return parseReleaseList(text, repository);
     } finally {
       clearTimeout(timer);
     }
@@ -252,16 +312,26 @@ export class ReleaseCheck {
 /**
  * The image tag track a version is on: `0.Y` while the major is 0, else the major, as the
  * container image is tagged and `docker compose pull` follows (docs/installation/decisions/0014-updates-screen.md).
+ * A beta's image is tagged with its version alone (scripts/release/container.ts), which its
+ * Compose file pins, so a beta is a track of its own that no pull leaves.
  */
 export function composeTrack(version: string): string {
-  if (!isVersion(version)) throw new RangeError(`${String(version)} is not X.Y.Z`);
+  if (!isVersion(version)) {
+    throw new RangeError(`${String(version)} is not X.Y.Z or X.Y.Z-<pre-release>`);
+  }
+  if (isPrerelease(version)) return version;
   const [major = "0", minor = "0"] = version.split(".");
   return major === "0" ? `0.${minor}` : major;
 }
 
+/** The latest release the row keeps; a beta only while betas count, so turning them off hides it at once. */
 function latestOf(row: ReleaseCheckRow | undefined): LatestRelease | null {
   if (
     row === undefined ||
+    (!row.includeBetas &&
+      row.latestVersion !== null &&
+      isVersion(row.latestVersion) &&
+      isPrerelease(row.latestVersion)) ||
     row.latestVersion === null ||
     row.latestUrl === null ||
     row.latestNotes === null ||
@@ -285,8 +355,12 @@ function releaseOf(latest: LatestRelease): Release {
   return { version, url, notes, publishedAt };
 }
 
-/** Reads the body as text, refusing it past {@link RELEASE_ANSWER_MAX_BYTES} or once `signal` aborts. */
-async function readCapped(body: ReadableStream<Uint8Array>, signal: AbortSignal): Promise<string> {
+/** Reads the body as text, refusing it past `maxBytes` or once `signal` aborts. */
+async function readCapped(
+  body: ReadableStream<Uint8Array>,
+  maxBytes: number,
+  signal: AbortSignal,
+): Promise<string> {
   const reader = body.getReader();
   const aborted = Promise.withResolvers<never>();
   const onAbort = (): void => {
@@ -309,11 +383,8 @@ async function readCapped(body: ReadableStream<Uint8Array>, signal: AbortSignal)
       }
       if (chunk.done) break;
       length += chunk.value.byteLength;
-      if (length > RELEASE_ANSWER_MAX_BYTES) {
-        throw new CheckFailed(
-          "bad-answer",
-          `The answer is over ${String(RELEASE_ANSWER_MAX_BYTES)} bytes`,
-        );
+      if (length > maxBytes) {
+        throw new CheckFailed("bad-answer", `The answer is over ${String(maxBytes)} bytes`);
       }
       chunks.push(chunk.value);
     }
@@ -332,20 +403,64 @@ async function readCapped(body: ReadableStream<Uint8Array>, signal: AbortSignal)
 const gitHubReleaseSchema = z.object({
   tag_name: z.string().regex(TAG),
   draft: z.literal(false),
-  prerelease: z.literal(false),
+  prerelease: z.boolean(),
   html_url: z.string(),
   published_at: z.iso.datetime({ offset: true }),
   body: z.string().nullable(),
 });
 
-/** Checks GitHub's answer strictly and makes it a {@link LatestRelease}; throws a `bad-answer` {@link CheckFailed}. */
-function parseRelease(text: string, repository: string): LatestRelease {
-  let json: unknown;
+/** What the check reads of an entry of GitHub's list first, to tell whether it is a release at all. */
+const gitHubListEntrySchema = z.object({ tag_name: z.string(), draft: z.boolean() });
+
+function parseJson(text: string): unknown {
   try {
-    json = JSON.parse(text);
+    return JSON.parse(text) as unknown;
   } catch (error) {
     throw new CheckFailed("bad-answer", "The answer is not JSON", { cause: error });
   }
+}
+
+/**
+ * Checks GitHub's latest release strictly and makes it a {@link LatestRelease}; throws a
+ * `bad-answer` {@link CheckFailed}. The latest release is never a pre-release, nor tagged as a beta.
+ */
+function parseRelease(text: string, repository: string): LatestRelease {
+  const { release, prerelease } = releaseOfAnswer(parseJson(text), repository);
+  if (prerelease) throw new CheckFailed("bad-answer", `${release.tag} is a pre-release`);
+  return release;
+}
+
+/**
+ * The newest version among GitHub's list of releases, newest published first, betas among them;
+ * null when it holds none. A draft, or an entry whose tag isn't a release's (such as another
+ * project's), is passed over; but an entry tagged as a release is checked as strictly as the
+ * latest release is, and a fault in it fails the whole answer rather than leaving a release out
+ * unseen. On a tie the newest published wins.
+ */
+function parseReleaseList(text: string, repository: string): LatestRelease | null {
+  const json = parseJson(text);
+  if (!Array.isArray(json)) throw new CheckFailed("bad-answer", "The answer is not a list");
+  let newest: LatestRelease | null = null;
+  for (const entry of json) {
+    const parsed = gitHubListEntrySchema.safeParse(entry);
+    if (!parsed.success) {
+      throw new CheckFailed("bad-answer", `An entry is not a release: ${parsed.error.message}`);
+    }
+    if (parsed.data.draft || versionOfTag(parsed.data.tag_name) === undefined) continue;
+    const { release } = releaseOfAnswer(entry, repository);
+    if (newest === null || compareVersions(release.version, newest.version) > 0) newest = release;
+  }
+  return newest;
+}
+
+/**
+ * Checks one of GitHub's release answers strictly and makes it a {@link LatestRelease}, saying
+ * whether it is a pre-release; throws a `bad-answer` {@link CheckFailed}.
+ */
+function releaseOfAnswer(
+  json: unknown,
+  repository: string,
+): { readonly release: LatestRelease; readonly prerelease: boolean } {
   const parsed = gitHubReleaseSchema.safeParse(json);
   if (!parsed.success) {
     throw new CheckFailed(
@@ -355,7 +470,7 @@ function parseRelease(text: string, repository: string): LatestRelease {
   }
   const answer = parsed.data;
   const version = versionOfTag(answer.tag_name);
-  if (version === undefined || !releaseVersionSchema.safeParse(version).success) {
+  if (version === undefined) {
     throw new CheckFailed("bad-answer", `${answer.tag_name} is not a release's tag`);
   }
   if (!isReleasePage(answer.html_url, repository)) {
@@ -370,7 +485,11 @@ function parseRelease(text: string, repository: string): LatestRelease {
   if (!release.success) {
     throw new CheckFailed("bad-answer", `The release is not valid: ${release.error.message}`);
   }
-  return { ...release.data, tag: answer.tag_name };
+  return {
+    release: { ...release.data, tag: answer.tag_name },
+    // Either GitHub's flag or a beta's version makes it one.
+    prerelease: answer.prerelease || isPrerelease(version),
+  };
 }
 
 /**

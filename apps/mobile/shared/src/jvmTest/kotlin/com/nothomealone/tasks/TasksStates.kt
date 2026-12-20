@@ -20,6 +20,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
@@ -32,6 +33,12 @@ object TasksStates {
 
     val today: LocalDate = LocalDate(2026, 12, 21)
     val zone: TimeZone = TimeZone.of("Europe/Warsaw")
+
+    /** Monday 21 December 2026, 12:00 in Warsaw, so the screenshots don't follow the day they're taken on. */
+    val clock: Clock =
+        object : Clock {
+            override fun now(): Instant = Instant.parse("2026-12-21T11:00:00Z")
+        }
 
     val members: List<Member> =
         listOf(

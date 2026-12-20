@@ -67,7 +67,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
@@ -223,15 +222,13 @@ class TasksScreenshotTest {
                     )
                 CommentsViewModel(source, FakeMembersRepository(commenters), MutableStateFlow(signedIn))
             }
-        // Before the comments' days, so they show their dates whatever day the test runs on.
-        val clock = remember { FixedClock(Instant.parse("2026-12-19T12:00:00Z")) }
-        CommentsScreen(title = TasksStates.bins.title, viewModel = viewModel, onBack = {}, clock = clock)
-    }
-
-    private class FixedClock(
-        private val instant: Instant,
-    ) : Clock {
-        override fun now(): Instant = instant
+        CommentsScreen(
+            title = TasksStates.bins.title,
+            viewModel = viewModel,
+            onBack = {},
+            timeZone = TasksStates.zone,
+            clock = TasksStates.clock,
+        )
     }
 
     private val signedIn =

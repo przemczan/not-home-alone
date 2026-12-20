@@ -35,6 +35,7 @@ server: a signed install script with a helper service, or one container image.
 - [0023-bundled-ffmpeg.md](decisions/0023-bundled-ffmpeg.md): each release also ships a minimal ffmpeg, built from pinned source.
 - [0024-smtp-settings.md](decisions/0024-smtp-settings.md): SMTP is set in Admin Settings › Email, with the password sealed in the database.
 - [0025-one-release-for-both-apps.md](decisions/0025-one-release-for-both-apps.md): one manual release, tagged `web-<w>_mobile-<m>`, carries both apps' signed files; each app has its own version from its own folders' commits.
+- [0026-beta-releases.md](decisions/0026-beta-releases.md): Release can publish a beta of the server and web app from any branch, as a pre-release that never becomes the latest; servers offer betas only with Include beta versions on.
 
 ## Research
 

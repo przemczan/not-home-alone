@@ -74,7 +74,12 @@ export class ProtocolError extends Error {
 }
 
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const VERSION = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/;
+/**
+ * X.Y.Z, and for a beta a pre-release part of dot-separated identifiers (SemVer 2.0.0 §9): letters,
+ * digits and hyphens, a number with no leading zero. No build metadata, which no release carries.
+ */
+const VERSION =
+  /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(?:-(?:0|[1-9]\d{0,8}|\d*[A-Za-z-][0-9A-Za-z-]{0,19})(?:\.(?:0|[1-9]\d{0,8}|\d*[A-Za-z-][0-9A-Za-z-]{0,19})){0,3})?$/;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
 const MAX_DETAIL = 2000;
 const MAX_PATH = 4096;
@@ -85,7 +90,7 @@ export function isRequestId(value: unknown): value is string {
   return typeof value === "string" && REQUEST_ID.test(value);
 }
 
-/** X.Y.Z with no leading zeros, as a release is tagged. */
+/** X.Y.Z with no leading zeros, as a release is tagged, or a beta's X.Y.Z-beta.N. */
 export function isVersion(value: unknown): value is string {
   return typeof value === "string" && VERSION.test(value);
 }

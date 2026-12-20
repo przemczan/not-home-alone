@@ -70,9 +70,11 @@ describe("the release workflow", () => {
     expect(refuse).toBeGreaterThan(-1);
     expect(versions.indexOf("exit 1")).toBeGreaterThan(refuse);
     expect(versions.indexOf("actions/checkout@")).toBeGreaterThan(refuse);
-    expect(versions).toMatch(/^ {10}ref: main$/m);
+    expect(versions).toMatch(/^ {10}ref: \$\{\{ inputs\.beta_branch \|\| 'main' \}\}$/m);
     expect(versions).toContain("fetch-depth: 0");
-    expect(versions).toContain("run: node scripts/release/app-versions.ts\n");
+    expect(versions).toContain(
+      "run: node scripts/release/app-versions.ts ${BETA_BRANCH:+--beta}\n",
+    );
   });
 
   it("builds each app only when it is bumped, and carries the other one over", () => {
@@ -216,7 +218,7 @@ describe("the release workflow", () => {
     expect(publish.indexOf("git fetch --no-tags origin main")).toBeLessThan(
       publish.indexOf("push_tag()"),
     );
-    expect(publish).toContain('push_tag "v$WEB_VERSION" "$MAIN_COMMIT"');
+    expect(publish).toContain('push_tag "v$WEB_VERSION" "$SOURCE_COMMIT"');
     expect(publish).toContain('push_tag "mobile-v$MOBILE_VERSION" "$COMMIT"');
     expect(publish).toContain('push_tag "$TAG" "$COMMIT"');
     expect(workflow.match(/git push/g)).toEqual(["git push"]);
@@ -227,6 +229,44 @@ describe("the release workflow", () => {
     expect(workflow).toMatch(/^permissions:\n {2}contents: read\n/m);
     expect(workflow.match(/contents: write/g)).toHaveLength(1);
     expect(job("publish")).toMatch(/^ {4}permissions:\n {6}contents: write\n/m);
+  });
+
+  it("builds a beta from the branch beta_branch names, started from main like a release", () => {
+    expect(workflow).toMatch(
+      /^ {6}beta_branch:\n(?: {8}.+\n)*? {8}required: false\n {8}type: string\n {8}default: ""$/m,
+    );
+    expect(job("versions")).toContain("BETA_BRANCH: ${{ inputs.beta_branch }}");
+    expect(job("versions")).toContain('--beta-branch "$BETA_BRANCH"');
+  });
+
+  it("refuses a beta whose branch plans a release instead, before anything is built", () => {
+    const versions = job("versions");
+    const refuse = versions.indexOf("- name: Refuse a beta the branch doesn't plan as one");
+
+    expect(refuse).toBeGreaterThan(versions.indexOf("id: plan"));
+    expect(versions.slice(refuse)).toMatch(/^ {8}if: inputs\.beta_branch != ''$/m);
+    expect(versions.slice(refuse)).toContain('[ "$TAG" != "v$WEB_VERSION" ]');
+    expect(versions.slice(refuse)).toContain('[ "$MOBILE_BUMPED" != false ]');
+  });
+
+  it("signs and publishes a beta with main's scripts, never the branch's", () => {
+    const mainForBeta =
+      "ref: ${{ needs.versions.outputs.beta == 'true' && github.sha || needs.versions.outputs.source_commit }}";
+    expect(job("sign")).toContain(mainForBeta);
+    expect(job("publish")).toContain(mainForBeta);
+    expect(job("publish")).toContain(
+      'if [ "$BETA" = true ]; then git fetch --no-tags origin "$SOURCE_COMMIT"; fi',
+    );
+  });
+
+  it("publishes a beta as a pre-release that never becomes the latest, under its own tag alone", () => {
+    const publish = job("publish");
+
+    expect(publish).toContain('if [ "$WEB_BUMPED" = true ] && [ "$BETA" != true ]; then');
+    expect(publish).toContain('if [ "$BETA" = true ]; then kind=(--prerelease); fi');
+    expect(publish).toContain('--verify-tag --draft "${kind[@]}"');
+    expect(publish).toContain("--draft=false --prerelease --latest=false");
+    expect(publish.match(/--latest\b(?!=false)/g)).toHaveLength(1);
   });
 
   it("pins every action to a commit", () => {

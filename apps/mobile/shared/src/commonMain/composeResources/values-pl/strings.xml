@@ -2096,6 +2096,9 @@
   <string name="common_settings_states_slow">To trwa dłużej niż zwykle.</string>
   <string name="common_settings_states_try_again">Spróbuj ponownie</string>
   <string name="common_settings_title">Ustawienia</string>
+  <string name="common_settings_updates_betas_badge">Beta</string>
+  <string name="common_settings_updates_betas_hint">Wersje beta to wersje testowe wydawane przed wersją ostateczną. Mogą zawierać błędy.</string>
+  <string name="common_settings_updates_betas_label">Uwzględniaj wersje beta</string>
   <string name="common_settings_updates_check_button">Sprawdź teraz</string>
   <string name="common_settings_updates_check_failure_bad_answer">Nie udało się odczytać odpowiedzi GitHuba.</string>
   <string name="common_settings_updates_check_failure_network">Nie udało się połączyć z GitHubem.</string>

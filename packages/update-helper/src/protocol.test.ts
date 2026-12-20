@@ -63,7 +63,7 @@ describe("the request", () => {
     ["requestId", "not-a-uuid"],
     ["version", "1.3"],
     ["version", "01.3.0"],
-    ["version", "1.3.0-rc.1"],
+    ["version", "1.3.0-rc.01"],
     ["version", 130],
   ])("refuses %s %j", (key, value) => {
     expect(() => parseRequest(withField(REQUEST, key, value))).toThrow(ProtocolError);
@@ -132,4 +132,18 @@ describe("the field checks", () => {
     expect(isVersion("0.0.0")).toBe(true);
     expect(isVersion("1.0.0 ")).toBe(false);
   });
+
+  it.each(["1.4.0-beta.1", "1.4.0-rc.10", "1.4.0-0", "1.4.0-x-1.2"])(
+    "takes the beta %s",
+    (version) => {
+      expect(isVersion(version)).toBe(true);
+    },
+  );
+
+  it.each(["1.4.0-", "1.4.0-beta.01", "1.4.0-beta..1", "1.4.0-beta.1+build", "1.4.0-beta_1"])(
+    "refuses %j",
+    (version) => {
+      expect(isVersion(version)).toBe(false);
+    },
+  );
 });

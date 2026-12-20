@@ -49,11 +49,11 @@ measuring**.
 ## 2. Sign in and switch sharing on
 
 1. Sign in as a member who may share their location.
-2. Switch the member's sharing on, on the web app. Until the app has its own
-   switch, the service starts when the app starts and the member's sharing
-   is on.
+2. Switch sharing on in the app, on the **Sharing** tab of the location
+   screen. The app asks for each permission in steps.
 3. Give the app every permission it asks for, background location
-   included, and switch battery optimisation off for it.
+   included, and switch battery optimisation off for it. On a Samsung or a
+   Xiaomi, go through the phone-maker checklist the app shows as well.
 4. Open **Location measuring**: it says **Running** and the mode.
 
 Before each run, tap **Clear**, so the summary holds that run only.

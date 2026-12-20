@@ -595,4 +595,9 @@ export const releaseChecks = sqliteTable("release_checks", {
   /** When the last check failed, if it failed after the last good answer; else null. */
   failedAt: integer("failed_at", { mode: "timestamp_ms" }),
   failure: text("failure").$type<ReleaseCheckFailure>(),
+  /**
+   * Settings › Updates' "Include beta versions": whether the check counts GitHub's pre-releases.
+   * Off, a pre-release kept from a check made while it was on is not offered.
+   */
+  includeBetas: integer("include_betas", { mode: "boolean" }).notNull().default(false),
 });

@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c041f531-d5b9-4d6b-a6e0-e36cc34a4231",
-  "prevId": "6250cc2a-12f7-4cfc-9e6e-04ab503f834b",
+  "id": "6250cc2a-12f7-4cfc-9e6e-04ab503f834b",
+  "prevId": "d8c16d92-cf1f-4554-bb1a-98f151905cb5",
   "tables": {
     "audit_log": {
       "name": "audit_log",
@@ -1320,6 +1320,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "include_betas": {
+          "name": "include_betas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {},
@@ -6263,28 +6271,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": 7
-        },
-        "hosted_map_provider": {
-          "name": "hosted_map_provider",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "hosted_map_api_key": {
-          "name": "hosted_map_api_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "google_maps_in_play_app": {
-          "name": "google_maps_in_play_app",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
         }
       },
       "indexes": {},

@@ -2010,6 +2010,9 @@
   <string name="common_settings_states_slow">This is taking longer than usual.</string>
   <string name="common_settings_states_try_again">Try again</string>
   <string name="common_settings_title">Settings</string>
+  <string name="common_settings_updates_betas_badge">Beta</string>
+  <string name="common_settings_updates_betas_hint">Betas are test versions released before the final one. They may have bugs.</string>
+  <string name="common_settings_updates_betas_label">Include beta versions</string>
   <string name="common_settings_updates_check_button">Check now</string>
   <string name="common_settings_updates_check_failure_bad_answer">GitHub's answer couldn't be read.</string>
   <string name="common_settings_updates_check_failure_network">GitHub couldn't be reached.</string>

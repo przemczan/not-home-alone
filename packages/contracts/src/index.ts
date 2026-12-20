@@ -457,6 +457,7 @@ export {
   updateRunSchema,
   updateRunStates,
   updateRunSteps,
+  updateSettingsSchema,
   updatesOverviewSchema,
   updatesRoutes,
   updatesSchema,
@@ -470,6 +471,7 @@ export {
   type UpdateRunReason,
   type UpdateRunState,
   type UpdateRunStep,
+  type UpdateSettings,
   type Updates,
 } from "./updates.ts";
 export {

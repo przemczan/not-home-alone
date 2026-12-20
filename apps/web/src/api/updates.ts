@@ -1,8 +1,14 @@
-import { updatesRoutes, type Updates, type UpdatesOverview } from "@nothomealone/contracts";
+import {
+  updatesRoutes,
+  type Updates,
+  type UpdateSettings,
+  type UpdatesOverview,
+} from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { ApiProblem, callRoute, ServerUnreachable } from "./client.ts";
 
 export const updatesQueryKey = ["updates"] as const;
+export const updateSettingsQueryKey = ["update-settings"] as const;
 export const updateRunQueryKey = ["update-run"] as const;
 
 /** How often a run is asked after, in ms, while it runs. */
@@ -26,6 +32,30 @@ export function useCheckForUpdates() {
     mutationFn: () => callRoute(updatesRoutes.checkForUpdates),
     onSuccess: (overview: UpdatesOverview) => {
       queryClient.setQueryData<UpdatesOverview>(updatesQueryKey, overview);
+    },
+  });
+}
+
+/** Whether betas count as releases. Admins only. */
+export function useUpdateSettings() {
+  return useQuery({
+    queryKey: updateSettingsQueryKey,
+    queryFn: () => callRoute(updatesRoutes.getUpdateSettings),
+  });
+}
+
+/**
+ * Saves whether betas count. The server checks for a release again before it answers, so the
+ * overview is loaded again to show the latest release the setting now gives.
+ */
+export function useChangeUpdateSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: UpdateSettings) =>
+      callRoute(updatesRoutes.changeUpdateSettings, { body: settings }),
+    onSuccess: (settings: UpdateSettings) => {
+      queryClient.setQueryData<UpdateSettings>(updateSettingsQueryKey, settings);
+      return queryClient.invalidateQueries({ queryKey: updatesQueryKey });
     },
   });
 }
