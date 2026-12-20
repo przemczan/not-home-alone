@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The direct APK's in-app updater installs the release it verified (docs/mobile-app/decisions/0026).
+         The fdroid flavor only: Play forbids it in apps that update themselves, and checkPlayManifest fails
+         when the Play build's merged manifest holds it. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+</manifest>

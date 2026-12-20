@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
+import com.nothomealone.appupdate.AndroidAppInstaller
+import com.nothomealone.appupdate.AppInstaller
+import com.nothomealone.appupdate.AppUpdateCache
 import com.nothomealone.auth.PhoneAccountSignIn
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.auth.passkeys.CredentialManagerPasskeyPrompt
@@ -40,9 +43,11 @@ import com.nothomealone.settings.AndroidOpenSourceLibraries
 import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
+import kotlinx.io.files.Path
 import org.koin.core.module.Module
 import org.koin.dsl.binds
 import org.koin.dsl.module
+import java.io.File
 
 /** Needs the application's [Context], which the app module registers through initKoin's config. */
 actual val platformModule: Module =
@@ -77,6 +82,9 @@ actual val platformModule: Module =
         single<PushConnector> { AndroidPushConnector(get()) }
         single<NotificationPermission> { AndroidNotificationPermission(get(), get()) }
         single { NotificationPresenter(get()) }
+        single<AppInstaller> { AndroidAppInstaller(get(), get()) }
+        // Downloaded APKs wait in the cache until they are installed (docs/mobile-app/decisions/0026).
+        single { AppUpdateCache(Path(File(get<Context>().cacheDir, "app-updates").path)) }
     }
 
 private const val DATABASE_FILE = "nothomealone.db"

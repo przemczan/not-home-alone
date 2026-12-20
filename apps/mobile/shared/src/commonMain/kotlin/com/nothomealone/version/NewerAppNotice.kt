@@ -32,11 +32,13 @@ import kotlin.time.Instant
 
 /**
  * Design 12.3 under a tab root's top bar, while the API's answers say this app's API version is deprecated
- * (docs/mobile-app/decisions/0018). Update opens the store or download as 12.1 does; X hides it for this
- * app version, until the last 30 days before the sunset.
+ * (docs/mobile-app/decisions/0018). Update opens the store as 12.1 does, or [onOpenAppUpdates] on the direct
+ * APK build (docs/mobile-app/decisions/0026); X hides it for this app version, until the last 30 days before
+ * the sunset.
  */
 @Composable
 fun NewerAppBannerSlot(
+    onOpenAppUpdates: () -> Unit,
     apiDeprecation: ApiDeprecation = koinInject(),
     devicePreferences: DevicePreferences = koinInject(),
     appInfo: AppInfo = koinInject(),
@@ -50,7 +52,9 @@ fun NewerAppBannerSlot(
     val scope = rememberCoroutineScope()
     NewerAppNotice(
         banner = banner,
-        onUpdate = { browserLauncher.openExternally(appInfo.updatePage()) },
+        onUpdate = {
+            if (appInfo.updatesInApp()) onOpenAppUpdates() else browserLauncher.openExternally(appInfo.updatePage())
+        },
         onDismiss = { scope.launch { devicePreferences.hideNewerAppBanner(appInfo.versionName) } },
     )
 }

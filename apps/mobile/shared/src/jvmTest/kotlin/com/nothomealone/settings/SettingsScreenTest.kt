@@ -200,21 +200,32 @@ class SettingsScreenTest {
                 NhaTheme {
                     AboutContent(
                         uiState = uiState,
-                        actions = AboutActions(onCheckForUpdates = { events += "check" }),
+                        actions =
+                            AboutActions(
+                                onCheckForUpdates = { events += "check" },
+                                onOpenAppUpdates = { events += "app updates" },
+                            ),
                         snackbar = rememberSnackbarHostState(),
                     )
                 }
             }
             waitForIdle()
             onNode(hasText("Direct download"), useUnmergedTree = true).assertExists()
+            onNode(hasText("App updates") and hasRole(Role.Button)).performClick()
             onNode(hasText("Check for updates") and hasRole(Role.Button)).performClick()
-            assertEquals(listOf("check"), events)
+            assertEquals(listOf("app updates", "check"), events)
 
             uiState = uiState.copy(updateSource = AppUpdateSource.FDroid)
             waitForIdle()
 
             onNode(hasText("Check for updates")).assertDoesNotExist()
+            onNode(hasText("App updates")).assertDoesNotExist()
             onNode(hasText("Through F-Droid"), useUnmergedTree = true).assertExists()
+
+            uiState = uiState.copy(updateSource = AppUpdateSource.PlayStore)
+            waitForIdle()
+
+            onNode(hasText("App updates")).assertDoesNotExist()
         }
 
     @Test

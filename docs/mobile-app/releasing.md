@@ -27,6 +27,15 @@ always GitHub's latest, and always carries the app: when only the server is
 bumped, the app's files are carried over from the release that holds its
 version.
 
+The app's own updater for the direct APK reads these releases from GitHub
+([0026](decisions/0026-in-app-updates-for-the-github-apk.md)). It looks for
+`nothomealone-<X.Y.Z>.apk`, `SHA256SUMS` and `SHA256SUMS.sig` in each release,
+and takes the version from the tag, `web-<w>_mobile-<X.Y.Z>` or the older
+`mobile-v<X.Y.Z>`. Renaming any of these files, or changing the tag form,
+breaks in-app updates for installed apps. The repository it reads comes from
+`nha.releaseRepository` in `apps/mobile/gradle.properties`, which CI doesn't
+override, so change it only with a matching release repository.
+
 The notes hold the release certificate's SHA-256 and, for a bumped app, the
 en-US store changelog and the API versions the app speaks. The app's own tag,
 `mobile-v<X.Y.Z>`, is on the release commit: a child of `main`'s HEAD with

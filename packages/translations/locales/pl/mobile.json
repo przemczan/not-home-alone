@@ -437,5 +437,43 @@
     "channel": {
       "other": "Inne powiadomienia"
     }
+  },
+  "appUpdates": {
+    "title": "Aktualizacje aplikacji",
+    "installedVersion": "Zainstalowana wersja",
+    "githubVersions": "Wersje na GitHubie",
+    "installed": "Zainstalowana",
+    "released": "Wydana {{date}}",
+    "releaseNotes": "Informacje o wydaniu",
+    "install": "Zainstaluj {{version}}",
+    "upToDate": "Masz najnowszą wersję.",
+    "olderVersions": "Android nie zainstaluje starszej wersji na nowszej. Aby wrócić do starszej, najpierw odinstaluj aplikację, a potem zainstaluj starszą wersję z GitHuba.",
+    "loadFailed": "Nie udało się wczytać wersji aplikacji",
+    "githubUnreachable": "Nie można połączyć się z GitHubem. Sprawdź połączenie i spróbuj ponownie.",
+    "githubRefused": "GitHub nie przesłał teraz listy. Spróbuj ponownie za kilka minut.",
+    "empty": {
+      "title": "Nie ma jeszcze wersji aplikacji",
+      "text": "Na GitHubie nie ma jeszcze żadnego wydania aplikacji."
+    },
+    "offline": "Jesteś offline. Aktualizacje można pobrać po powrocie do sieci.",
+    "permission": {
+      "title": "Pozwól aplikacji instalować aktualizacje",
+      "text": "Android pyta raz, zanim aplikacja może instalować aplikacje. Zezwól NotHomeAlone w ustawieniu, które się otworzy, i wróć tutaj.",
+      "openSettings": "Otwórz ustawienia",
+      "notNow": "Nie teraz"
+    },
+    "downloading": "Pobieranie {{version}}…",
+    "installing": "Potwierdź instalację w oknie Androida.",
+    "cancelled": "Instalacja została anulowana.",
+    "failed": {
+      "title": "Nie zainstalowano {{version}}",
+      "unreachable": "Pobieranie przerwane: nie można połączyć się z GitHubem. Spróbuj ponownie.",
+      "missingFile": "W wydaniu brakuje jednego z plików, więc niczego nie zainstalowano.",
+      "badSignature": "Podpis wydania się nie zgadza, więc niczego nie zainstalowano.",
+      "notListed": "Sumy kontrolne wydania nie obejmują aplikacji, więc niczego nie zainstalowano.",
+      "hashMismatch": "Pobrany plik nie zgadza się z sumą kontrolną wydania, więc niczego nie zainstalowano. Spróbuj ponownie.",
+      "refused": "Android odrzucił aktualizację: {{reason}}",
+      "refusedNoReason": "Android odrzucił aktualizację."
+    }
   }
 }

@@ -1,0 +1,143 @@
+# 0026: In-app updates for the APK from GitHub
+
+The direct APK from GitHub updates itself: an App updates screen lists the
+app's versions on GitHub, checks the one the member picks against the release's
+signed `SHA256SUMS`, and hands it to Android's installer. Play and F-Droid
+installs keep updating through their stores.
+
+- **Status:** accepted, 2026-12-20, in [Update mobile app from app](/tasks/0ed7ca4a-e86f-4af3-8c5c-e4a34c313f10).
+
+## Context
+
+The app ships through Play, F-Droid and as a direct APK
+([0011](0011-play-and-fdroid-flavors.md),
+[0024](0024-app-releases.md)). The version prompt sends the direct APK's
+members to a download page ([0018](0018-version-prompt.md)), where they find
+the file, download it and open it by hand.
+
+The APK on GitHub is the `fdroid` flavor, and F-Droid builds the same flavor
+from source. Each release's `SHA256SUMS` lists the APK and is signed with
+ed25519 ([installation 0013](../../installation/decisions/0013-release-signing.md),
+[installation 0025](../../installation/decisions/0025-one-release-for-both-apps.md)).
+Google Play's policy forbids an app that updates itself from declaring
+`REQUEST_INSTALL_PACKAGES`.
+
+## Decision
+
+- **Who gets it:** only the `Download` build: the `fdroid` APK installed by
+  neither Play nor an F-Droid client (`AppUpdateSource`,
+  `AppInfo.updatesInApp()`). Everyone else sees no change.
+- **Where it shows:** About gets an "App updates" row that opens the App
+  updates screen. "Check for updates" stays as the server check, and its
+  newer-app snackbar's "Update now" opens App updates. The banner's "Update"
+  (12.3) and 12.1's "Download the update" open it too. 12.1 sits outside the
+  shell, so it shows App updates full screen, and back returns to 12.1.
+- **The screen:** the installed version, then the app versions on GitHub,
+  newest first, one entry per version, each with its date and a "Release
+  notes" link to the GitHub release page. The newest is chosen when it is newer
+  than the installed one, and one "Install <version>" button installs the
+  choice. Loading, empty, offline and error follow
+  [0017](0017-loading-empty-error-offline.md).
+- **Older versions:** listed, faded and not choosable, with one line saying
+  Android can't install an older version over a newer one, so going back needs
+  an uninstall first. The app has no uninstall path: losing the session and
+  the settings on a quiet tap is worse than not being able to go back.
+- **The release list:** `GET https://api.github.com/repos/<repository>/releases`,
+  100 per page, at most 10 pages, with no token.
+  - A release counts when it has `nothomealone-<m>.apk`, `SHA256SUMS` and
+    `SHA256SUMS.sig`. `<m>` comes from the tag, `web-<w>_mobile-<m>` or the
+    older `mobile-v<m>`.
+  - Drafts and prereleases are skipped. Versions compare as semver.
+  - A version appears once, at the earliest release that holds its APK, as
+    later combined releases carry the files over.
+- **The repository:** the Gradle property `nha.releaseRepository`
+  (`przemczan/not-home-alone`) in `apps/mobile/gradle.properties`, passed to
+  the app as `BuildConfig.RELEASE_REPOSITORY` and read as
+  `AppInfo.releaseRepository`. CI doesn't override it: F-Droid builds from
+  source, so the committed value must be what is in the APK on GitHub.
+- **Verification:** the app downloads the release's `SHA256SUMS` and
+  `SHA256SUMS.sig` and verifies the ed25519 signature (Tink's
+  `Ed25519Verify`) against public keys pinned in the app. It then downloads
+  the APK into `cacheDir/app-updates`, with progress, and checks its SHA-256
+  against the signed list. A missing file, a bad signature, an unlisted APK or
+  a hash mismatch stops the install with a clear message and deletes the APK.
+  Android also refuses an APK signed with another certificate.
+- **Pinned keys:** generated at build time by the Gradle task
+  `:shared:generatePinnedReleaseSigningKeys` from
+  `deploy/keys/release-signing/keys.json` and its PEM files. The task checks
+  that each key id is the first 16 hex digits of the SHA-256 of the raw key,
+  as `packages/update-helper`'s `pinned-keys.ts` does. The server and the app
+  have one source of keys.
+- **Install:** `AppInstaller` is an interface in `commonMain`, bound per
+  platform through Koin ([0011](0011-play-and-fdroid-flavors.md)).
+  `AndroidAppInstaller` writes the APK to a `PackageInstaller` session and
+  commits it with an explicit, mutable `PendingIntent` to a receiver
+  registered not exported.
+  - `STATUS_PENDING_USER_ACTION` starts Android's confirmation.
+  - `SUCCESS` means installed; Android usually restarts the app.
+  - `FAILURE_ABORTED` means the member cancelled. Any other status is a
+    failure, shown on the screen with Android's message.
+  - Cached APKs are deleted after every try, and again when App updates
+    opens, since an install that succeeds ends the app before it can.
+- **Install permission:** if `canRequestPackageInstalls()` is false, the
+  screen says why and opens `ACTION_MANAGE_UNKNOWN_APP_SOURCES` for the app.
+  Back on the screen, the install goes on.
+- **The manifest:** `REQUEST_INSTALL_PACKAGES` is declared only in
+  `apps/mobile/androidApp/src/fdroid/AndroidManifest.xml`. The Gradle task
+  `:androidApp:checkPlayManifest`, part of `mobileCheck` (`pnpm mobile:check`),
+  fails when the Play build's merged manifest declares it.
+- **Not done:** automatic background checks and update notifications. The
+  member opens App updates.
+
+## Reasons
+
+- A member of a family isn't expected to find a release page and pick a file.
+  One screen, one button, is the whole job.
+- GitHub's list is the one place that holds every version and its notes, and
+  it needs no server of ours or the family's.
+- The signed `SHA256SUMS` is the trust root already used for the server, so
+  the app adds no new key or format. Pinning the keys in the app means a
+  tampered release or a hijacked download fails closed.
+- Generating the pinned keys from `deploy/keys/release-signing` leaves no copy
+  to forget.
+- The permission in the `fdroid` manifest only keeps the Play build inside
+  Google's policy, and the check makes a slip fail the build.
+- Hiding older versions would leave a member wondering where they went; showing
+  them, faded, with the reason answers it.
+
+## Alternatives rejected
+
+- **Opening the release page in the browser (0018's download):** the member
+  still finds, downloads and installs the file by hand, and nothing checks it
+  but Android.
+- **A GitHub token in the app:** it would ship in every APK, and anyone could
+  take it.
+- **A separate update manifest on our own server:** a new service to run for
+  data GitHub already holds.
+- **Trusting the hash on the release page alone:** a tampered release changes
+  both the APK and the hash. The signature is what a tamperer can't forge.
+- **Uninstalling for the member, to go back:** it drops the session and the
+  settings on one tap.
+- **`REQUEST_INSTALL_PACKAGES` in the main manifest:** Google Play rejects
+  self-updating apps that declare it.
+
+## Consequences
+
+- The same APK is what F-Droid builds, so the updater ships in it. For an
+  install from an F-Droid client it stays hidden, and F-Droid updates it.
+- The app depends on the release's file names and tags. Renaming
+  `nothomealone-<m>.apk`, `SHA256SUMS` or `SHA256SUMS.sig`, or changing the
+  tag form, breaks updates for installed apps
+  ([releasing](../releasing.md#what-a-release-holds)).
+- GitHub's unauthenticated limit is 60 requests an hour per IP. A family
+  behind one address, opening App updates often, can meet it; the screen then
+  shows its error state.
+- On some Android versions, granting "install unknown apps" restarts the app's
+  process, so the member may need to tap Install again.
+- Rotating a key in `deploy/keys/release-signing` reaches the app with its
+  next release. An installed app trusts only the keys it shipped with, so
+  while a release is signed by both the old and the new key, apps from before
+  the rotation still update. Once the old key goes, they update once by hand
+  ([rotating the active key](../../installation/release-signing.md#rotating-the-active-key)).
+- A fork that builds the app changes `nha.releaseRepository` and the keys
+  folder together.

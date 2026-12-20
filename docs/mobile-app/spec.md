@@ -50,7 +50,8 @@ and behaves.
   `GET /api/meta`, at start and again when it returns to the foreground
   after an hour or more. With no API version in common, it shows the
   full-screen "Update the app" or "The server needs an update" and goes no
-  further
+  further. In the Download build, the "Update" of 12.1 and 12.3 opens App
+  updates, not a download page
   ([0004](decisions/0004-generated-api-client.md),
   [0018](decisions/0018-version-prompt.md),
   [architecture 0014](../architecture/decisions/0014-telling-old-apps-to-update.md)).
@@ -208,6 +209,17 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     password this once with "Copy password", so it can be handed over.
   - **Updates** polls the running update every 2 s and keeps the screen on
     until it ends, following the server through its restart.
+  - **App updates** (About, the Download build only: the `fdroid` APK
+    installed by neither Play nor an F-Droid client) shows the installed
+    version and the app's versions on GitHub, newest first, each with its date
+    and a "Release notes" link. The newest is chosen when it is newer than the
+    installed one, and "Install <version>" downloads it, checks it against the
+    release's signed `SHA256SUMS` and hands it to Android's installer. Older
+    versions are listed, faded and not choosable: Android can't install them
+    over a newer one. "Check for updates" stays the server check, and its
+    snackbar's "Update now" opens App updates. Play and F-Droid installs
+    update through their stores and don't show the row
+    ([0026](decisions/0026-in-app-updates-for-the-github-apk.md)).
   - **More settings on the web** opens the server's Settings in a Custom
     Tab for Files, Email, Sign-in providers and the Audit log.
   - **Writes that still hand off to the web**, each marked by an arrow out

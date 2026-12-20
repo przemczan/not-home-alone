@@ -8,10 +8,8 @@ import com.nothomealone.auth.MetaVerdict
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.api.appApiVersions
 import com.nothomealone.platform.AppInfo
-import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.version.AppUpdateSource
 import com.nothomealone.version.VersionGate
-import com.nothomealone.version.updatePage
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,13 +23,13 @@ import kotlinx.coroutines.launch
 /**
  * About (design 5.7): this build and where it updates from, and the server it talks to, from `/api/meta`
  * as the version check last read it. The direct APK build checks for updates with the same check, which
- * opens design 12.1 itself when the server needs a newer app.
+ * opens design 12.1 itself when the server needs a newer app; its App updates installs one
+ * (docs/mobile-app/decisions/0026).
  */
 class AboutViewModel(
     private val authRepository: AuthRepository,
     private val versionGate: VersionGate,
     private val appInfo: AppInfo,
-    private val browserLauncher: BrowserLauncher,
 ) : ViewModel() {
     private val checking = MutableStateFlow(false)
     private val noticeChannel = Channel<AboutNotice>(Channel.BUFFERED)
@@ -81,11 +79,6 @@ class AboutViewModel(
                 checking.value = false
             }
         }
-    }
-
-    /** "Update" on the newer-app snackbar: the download page, as design 12.3's banner opens it. */
-    fun onUpdate() {
-        browserLauncher.openExternally(appInfo.updatePage())
     }
 
     private fun signedInServer() = (authRepository.session.value as? SessionState.SignedIn)?.server

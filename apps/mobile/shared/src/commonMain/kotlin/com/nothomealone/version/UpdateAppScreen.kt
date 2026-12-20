@@ -3,10 +3,15 @@ package com.nothomealone.version
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.nothomealone.appupdate.AppUpdatesScreen
 import com.nothomealone.auth.LogoScreen
 import com.nothomealone.auth.ServerAddress
 import com.nothomealone.platform.AppInfo
@@ -19,6 +24,7 @@ import com.nothomealone.resources.mobile_version_update_app_fdroid
 import com.nothomealone.resources.mobile_version_update_app_play_store
 import com.nothomealone.resources.mobile_version_update_app_text
 import com.nothomealone.resources.mobile_version_update_app_title
+import com.nothomealone.shell.OwnViewModelStore
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.theme.NhaSpacing
@@ -26,7 +32,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
- * Design 12.1, bound to the build: its button opens the store or download page the app came from.
+ * Design 12.1, bound to the build: its button opens the store the app came from, or, on the direct APK
+ * build, App updates over the whole screen, as 12.1 sits outside the shell (docs/mobile-app/decisions/0026).
  * [onLeaveApp] is system back, which closes the app.
  */
 @Composable
@@ -36,12 +43,21 @@ fun UpdateAppScreen(
     appInfo: AppInfo = koinInject(),
     browserLauncher: BrowserLauncher = koinInject(),
 ) {
+    var showingAppUpdates by rememberSaveable { mutableStateOf(false) }
+    if (showingAppUpdates) {
+        val closeAppUpdates = { showingAppUpdates = false }
+        NavigationEventHandler(state = rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = closeAppUpdates)
+        OwnViewModelStore { AppUpdatesScreen(onBack = closeAppUpdates) }
+        return
+    }
     UpdateAppContent(
         server = prompt.server,
         appVersions = appInfo.versions(),
         serverVersions = prompt.serverMeta?.versions(),
         updateSource = AppUpdateSource.of(appInfo),
-        onUpdate = { browserLauncher.openExternally(appInfo.updatePage()) },
+        onUpdate = {
+            if (appInfo.updatesInApp()) showingAppUpdates = true else browserLauncher.openExternally(appInfo.updatePage())
+        },
         onLeaveApp = onLeaveApp,
     )
 }
@@ -68,7 +84,8 @@ fun UpdateAppContent(
             Button(
                 text = stringResource(updateLabel(updateSource)),
                 onClick = onUpdate,
-                trailingIcon = Res.drawable.ic_external_link,
+                // App updates opens within the app; the stores open outside it.
+                trailingIcon = Res.drawable.ic_external_link.takeUnless { updateSource == AppUpdateSource.Download },
                 modifier = Modifier.fillMaxWidth(),
             )
         },

@@ -3,7 +3,6 @@ package com.nothomealone.settings
 import app.cash.turbine.test
 import com.nothomealone.auth.MetaCheck
 import com.nothomealone.data.api.testAppInfo
-import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.profile.SignedInFixture
 import com.nothomealone.version.VersionGate
 import io.ktor.client.engine.mock.respond
@@ -26,17 +25,6 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalCoroutinesApi::class)
 class AboutViewModelTest {
     private val directory = Files.createTempDirectory("about-view-model-test")
-    private val external = mutableListOf<String>()
-
-    private val browser =
-        object : BrowserLauncher {
-            override fun openInTab(url: String) = true
-
-            override fun openExternally(url: String): Boolean {
-                external += url
-                return true
-            }
-        }
 
     @BeforeTest
     fun setMain() {
@@ -61,7 +49,7 @@ class AboutViewModelTest {
             }
         }
         fixture.signIn()
-        val model = AboutViewModel(fixture.auth, VersionGate(MetaCheck(fixture.client)), testAppInfo, browser)
+        val model = AboutViewModel(fixture.auth, VersionGate(MetaCheck(fixture.client)), testAppInfo)
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
@@ -98,9 +86,6 @@ class AboutViewModelTest {
                 assertEquals(AboutNotice.NewerApp, awaitItem())
             }
             assertEquals("v1", model.uiState.value.apiVersion)
-
-            model.onUpdate()
-            assertEquals(listOf(testAppInfo.appDownloadPage), external)
         }
 
     @Test

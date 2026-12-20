@@ -1,6 +1,7 @@
 package com.nothomealone.di
 
 import com.nothomealone.admin.adminModule
+import com.nothomealone.appupdate.appUpdateModule
 import com.nothomealone.auth.AppLinkInbox
 import com.nothomealone.auth.AppSignIn
 import com.nothomealone.auth.AuthRepository
@@ -78,6 +79,7 @@ val appModule: Module =
             rewardsModule,
             commentsModule,
             pushModule,
+            appUpdateModule,
         )
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)
         single { CoilCacheCleaner(get()) } bind SignOutCleaner::class

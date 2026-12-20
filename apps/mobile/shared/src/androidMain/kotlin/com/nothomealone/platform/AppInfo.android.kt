@@ -16,6 +16,7 @@ fun androidAppInfo(
     buildFlavor: String,
     appSignInRedirectUri: String,
     appDownloadPage: String,
+    releaseRepository: String,
 ): AppInfo =
     AppInfo(
         versionName = versionName,
@@ -25,6 +26,7 @@ fun androidAppInfo(
         system = currentSystem(),
         appSignInRedirectUri = appSignInRedirectUri,
         appDownloadPage = appDownloadPage,
+        releaseRepository = releaseRepository,
     )
 
 private fun installerPackage(context: Context): String? =
