@@ -1498,9 +1498,9 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
   <div class="screen-b"><div class="pair"></div><aside class="note">
     <p class="tags"><span>Edge-to-edge</span><span>Pushed screen</span><span>Long-press</span></p>
     <p>What runs where, for a member asked “which version do you have?”. The build is Google Play or F-Droid, and the app updates through that store, so there is no “Check for updates” in those builds; the direct APK build shows a “Check for updates” row instead of “Updates”. A long-press on any value copies it, with Android's own “Copied” confirmation.</p>
-    <p>The server rows come from <code>/api/meta</code>: the release, and the API version the app and the server speak in common. “Open-source licences” lists every library the app ships, with its licence.</p>
-    <p><b>New strings:</b> “Android app”, “App version”, “Build”, “Google Play”, “F-Droid”, “Updates”, “Through Google Play”, “Through F-Droid”, “Check for updates”, “Server”, “Server release”, “API version”, “Open-source licences”.</p>
-    <p class="docs">Implements <a href="../decisions/0011-play-and-fdroid-flavors.md">mobile-app 0011</a>, <a href="../../architecture/decisions/0014-telling-old-apps-to-update.md">architecture 0014</a>, <a href="../../architecture/decisions/0006-api-shape-and-versioning.md">architecture 0006</a>.</p>
+    <p>The server rows come from <code>/api/meta</code>: the release, and the API version the app and the server speak in common. “Open-source licences” lists every library the app ships, with its licence; “Data licences” lists the map data and tiles, with theirs. “Privacy policy” opens the publisher's policy in the browser, in Polish when the app is in Polish, as Google Play wants it inside the app.</p>
+    <p><b>New strings:</b> “Android app”, “App version”, “Build”, “Google Play”, “F-Droid”, “Updates”, “Through Google Play”, “Through F-Droid”, “Check for updates”, “Server”, “Server release”, “API version”, “Open-source licences”, “Privacy policy”.</p>
+    <p class="docs">Implements <a href="../decisions/0011-play-and-fdroid-flavors.md">mobile-app 0011</a>, <a href="../../architecture/decisions/0014-telling-old-apps-to-update.md">architecture 0014</a>, <a href="../../architecture/decisions/0006-api-shape-and-versioning.md">architecture 0006</a>, <a href="../../location/maps.md#attribution">location › Maps</a>, <a href="../../location/play-submission.md">location › Play submission</a>.</p>
   </aside></div>
   <template><div class="app">
     <header class="tb"><div class="tb-row"><button class="ib fg1" aria-label="Back"><i data-i="arrow-left"></i></button><span class="tb-title">About</span></div></header>
@@ -1518,6 +1518,8 @@ body[data-view="light"] .board[data-theme="dark"], body[data-view="dark"] .board
       </div>
       <div class="card rows">
         <div class="row"><i data-i="scroll-text" class="lead"></i><p class="t grow">Open-source licences</p><i data-i="chevron-right" class="s20 chev"></i></div>
+        <div class="row"><i data-i="globe" class="lead"></i><p class="t grow">Data licences</p><i data-i="chevron-right" class="s20 chev"></i></div>
+        <div class="row"><i data-i="shield" class="lead"></i><p class="t grow">Privacy policy</p><i data-i="external-link" class="s20 chev"></i></div>
       </div>
     </div></div>
   </div></template>

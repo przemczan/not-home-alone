@@ -7,11 +7,13 @@ What you can do
 - Shopping list: lists the whole family adds to, with a shopping mode for use in the shop. It keeps working offline and sends your changes when you are back online.
 - Chat: rooms for the whole family and one-to-one conversations, with photos and files, and a viewer to zoom into images.
 - Tasks, Calendar, Notes and Rewards: chores and who does them, events and reminders, shared notes and checklists, and points spent on rewards. Your family's server shows the parts it has switched on.
+- Location: a family map with the members who share their location with you, places such as Home or School with alerts when someone arrives or leaves, check-ins, and "locate now". Sharing is off until you turn it on, and you choose whom you share with; a Child shares with their Parents until the Parents let them decide. While you share, the app collects your location in the background, even when the app is closed or not in use, and shows a notification the whole time.
 - Notifications: a push when someone writes to you or something needs you, and the same by email if you turn that on. Quiet hours let you choose when not to be disturbed.
 - Profile and settings: your photo, your email, theme (light or dark), language (English or Polish) and your signed-in sessions.
 
 Your data stays with your family
 - The data lives on your family's server, not with us.
-- No ads and no tracking. The app has no analytics.
+- Your location goes only to your family's server, never to us or to any other service.
+- No ads and no analytics.
 - Open source, under the AGPL.
 - The F-Droid build has no Google libraries. It gets push notifications through UnifiedPush (for example with ntfy). The Google Play build can also use Google Play services for push.

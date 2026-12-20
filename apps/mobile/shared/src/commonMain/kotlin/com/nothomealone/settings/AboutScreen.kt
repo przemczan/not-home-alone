@@ -27,11 +27,14 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
 import com.nothomealone.auth.Logo
+import com.nothomealone.language.LocalAppLanguage
+import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.plainTextClipEntry
 import com.nothomealone.platform.systemConfirmsCopy
 import com.nothomealone.resources.Res
@@ -47,6 +50,7 @@ import com.nothomealone.resources.accounts_settings_mobile_builds_play
 import com.nothomealone.resources.accounts_settings_mobile_check_for_updates
 import com.nothomealone.resources.accounts_settings_mobile_data_licences
 import com.nothomealone.resources.accounts_settings_mobile_licences
+import com.nothomealone.resources.accounts_settings_mobile_privacy_policy
 import com.nothomealone.resources.accounts_settings_mobile_server_release
 import com.nothomealone.resources.accounts_settings_mobile_up_to_date
 import com.nothomealone.resources.accounts_settings_mobile_updates_through_fdroid
@@ -55,6 +59,7 @@ import com.nothomealone.resources.common_server_unreachable
 import com.nothomealone.resources.common_settings_sections_updates
 import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.ic_scroll_text
+import com.nothomealone.resources.ic_shield
 import com.nothomealone.resources.mobile_newer_app_text
 import com.nothomealone.resources.mobile_newer_app_update
 import com.nothomealone.resources.mobile_version_server
@@ -75,7 +80,17 @@ import com.nothomealone.version.AppUpdateSource
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+
+private const val PRIVACY_POLICY_URL = "https://notnullsoft.pl/nothomealone/privacy-policy/"
+private const val PRIVACY_POLICY_URL_PL = "https://notnullsoft.pl/pl/nothomealone/privacy-policy/"
+
+/**
+ * The publisher's privacy policy for the app, in [language] where the site has it, else in English. Google
+ * Play asks for it inside the app as well as on the store listing (docs/location/play-submission.md).
+ */
+internal fun privacyPolicyUrl(language: String): String = if (language == "pl") PRIVACY_POLICY_URL_PL else PRIVACY_POLICY_URL
 
 /**
  * About (design 5.7), pushed from Settings: [AboutContent] wired to [viewModel]. A long-press copies a
@@ -85,8 +100,10 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun AboutScreen(
     navigator: ShellNavigator,
     viewModel: AboutViewModel = koinViewModel(),
+    browserLauncher: BrowserLauncher = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val language = LocalAppLanguage.current ?: Locale.current.language
     val snackbar = rememberSnackbarHostState()
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -122,6 +139,7 @@ internal fun AboutScreen(
                 onCheckForUpdates = viewModel::onCheckForUpdates,
                 onOpenLicences = { navigator.push(LicencesRoute) },
                 onOpenDataLicences = { navigator.push(DataLicencesRoute) },
+                onOpenPrivacyPolicy = { browserLauncher.openInTab(privacyPolicyUrl(language)) },
                 onCopy = { text ->
                     scope.launch {
                         clipboard.setClipEntry(plainTextClipEntry(text))
@@ -138,13 +156,14 @@ internal class AboutActions(
     val onCheckForUpdates: () -> Unit = {},
     val onOpenLicences: () -> Unit = {},
     val onOpenDataLicences: () -> Unit = {},
+    val onOpenPrivacyPolicy: () -> Unit = {},
     /** A long-press on a value: copies it. */
     val onCopy: (String) -> Unit = {},
 )
 
 /**
  * About as drawn from [uiState] (design 5.7): the logo, then this build, where it updates from (or
- * "Check for updates" in the direct APK build), the server, and the licences.
+ * "Check for updates" in the direct APK build), the server, the licences and the privacy policy.
  */
 @Composable
 internal fun AboutContent(
@@ -196,6 +215,13 @@ internal fun AboutContent(
                         leading = { Icon(icon = Res.drawable.ic_globe, contentDescription = null) },
                         trailing = { ListRowChevron() },
                         onClick = actions.onOpenDataLicences,
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        icon = Res.drawable.ic_shield,
+                        title = stringResource(Res.string.accounts_settings_mobile_privacy_policy),
+                        onClick = actions.onOpenPrivacyPolicy,
+                        opensWeb = true,
                     )
                 }
             }

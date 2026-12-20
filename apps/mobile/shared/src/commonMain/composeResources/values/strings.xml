@@ -632,6 +632,7 @@
   <string name="accounts_settings_mobile_more_on_web">More settings on the web</string>
   <string name="accounts_settings_mobile_more_on_web_supporting">Files, email, sign-in providers and the audit log</string>
   <string name="accounts_settings_mobile_now">now</string>
+  <string name="accounts_settings_mobile_privacy_policy">Privacy policy</string>
   <string name="accounts_settings_mobile_quiet_hours_off">Off</string>
   <string name="accounts_settings_mobile_quiet_hours_on">On · %1$s–%2$s</string>
   <string name="accounts_settings_mobile_quiet_hours_save_failed">Quiet hours couldn't be saved. Try again.</string>

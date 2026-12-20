@@ -1084,6 +1084,7 @@
       "dataLicencesOsmText": "Map data under the Open Database License (ODbL)",
       "dataLicencesProtomaps": "Protomaps",
       "dataLicencesProtomapsText": "Basemap tiles and style. The code and styles are BSD-3; the tiles are a Produced Work of OpenStreetMap under the ODbL.",
+      "privacyPolicy": "Privacy policy",
       "quietHoursOn": "On · {{from}}–{{to}}",
       "quietHoursOff": "Off",
       "quietHoursSaveFailed": "Quiet hours couldn't be saved. Try again.",

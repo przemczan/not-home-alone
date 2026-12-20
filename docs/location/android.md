@@ -151,4 +151,5 @@ An app that predates `action` shows the notification and does nothing else.
   `location` service type declarations, the fine location declaration from
   2027-01-27, the disclosure screen, the video, the privacy policy, and a
   check of the monitoring-app rules against
-  [0001](decisions/0001-family-map-and-who-shares.md).
+  [0001](decisions/0001-family-map-and-who-shares.md). All of it is in
+  [play-submission.md](play-submission.md).

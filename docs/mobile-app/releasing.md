@@ -102,7 +102,10 @@ base64 -w0 nothomealone-release.p12
 In [Play Console](https://play.google.com/console), under your own developer
 account, create the app with the package `com.notnullsoft.nothomealone`.
 Fill in what Play asks before a release: the app's access, content rating,
-target audience, data safety and privacy policy.
+target audience, data safety and privacy policy. The privacy policy is
+<https://notnullsoft.pl/nothomealone/privacy-policy/>. Location needs its own
+declarations and a video: see
+[location/play-submission.md](../location/play-submission.md).
 
 ### 6. Enrol in Play App Signing with our own key (you)
 

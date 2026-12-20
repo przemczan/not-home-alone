@@ -1106,6 +1106,7 @@
       "dataLicencesOsmText": "Dane mapy na licencji Open Database License (ODbL)",
       "dataLicencesProtomaps": "Protomaps",
       "dataLicencesProtomapsText": "Kafelki i styl mapy podstawowej. Kod i style na licencji BSD-3; kafelki to utwór pochodny OpenStreetMap na licencji ODbL.",
+      "privacyPolicy": "Polityka prywatności",
       "quietHoursOn": "Włączone · {{from}}–{{to}}",
       "quietHoursOff": "Wyłączone",
       "quietHoursSaveFailed": "Nie udało się zapisać godzin ciszy. Spróbuj ponownie.",

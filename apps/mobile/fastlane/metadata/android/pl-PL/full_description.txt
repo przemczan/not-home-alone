@@ -7,11 +7,13 @@ Co możesz robić
 - Lista zakupów: listy, które uzupełnia cała rodzina, z trybem zakupów na czas w sklepie. Działa także bez internetu, a zmiany wysyła, gdy znów masz połączenie.
 - Czat: pokoje dla całej rodziny i rozmowy w cztery oczy, ze zdjęciami i plikami oraz przeglądarką do powiększania obrazów.
 - Zadania, Kalendarz, Notatki i Nagrody: obowiązki i kto je robi, wydarzenia i przypomnienia, wspólne notatki i listy kontrolne oraz punkty do wymiany na nagrody. Serwer rodziny pokazuje te części, które włączył.
+- Lokalizacja: rodzinna mapa z osobami, które udostępniają Ci swoją lokalizację, miejsca takie jak Dom czy Szkoła z alertami, gdy ktoś do nich dotrze lub z nich wyjdzie, meldunki i „Zlokalizuj teraz”. Udostępnianie jest wyłączone, dopóki go nie włączysz, a Ty wybierasz, komu udostępniasz; Dziecko udostępnia swoim Rodzicom, dopóki Rodzice nie pozwolą mu decydować. Gdy udostępniasz, aplikacja zbiera Twoją lokalizację w tle, także gdy aplikacja jest zamknięta lub nieużywana, i przez cały ten czas pokazuje powiadomienie.
 - Powiadomienia: powiadomienie push, gdy ktoś do Ciebie napisze lub coś wymaga Twojej uwagi, a po włączeniu także e-mail. Godziny ciszy pozwalają ustalić, kiedy nie przeszkadzać.
 - Profil i ustawienia: zdjęcie, adres e-mail, motyw (jasny lub ciemny), język (polski lub angielski) i lista sesji, w których jesteś zalogowany.
 
 Dane zostają w rodzinie
 - Dane są na serwerze Waszej rodziny, nie u nas.
-- Bez reklam i bez śledzenia. Aplikacja nie ma żadnej analityki.
+- Twoja lokalizacja trafia tylko na serwer Twojej rodziny, nigdy do nas ani do żadnej innej usługi.
+- Bez reklam i bez analityki.
 - Otwarte oprogramowanie na licencji AGPL.
 - Wersja z F-Droid nie zawiera bibliotek Google. Powiadomienia push dostaje przez UnifiedPush (na przykład z ntfy). Wersja ze Sklepu Google Play może też używać do tego usług Google Play.

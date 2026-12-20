@@ -652,6 +652,7 @@
   <string name="accounts_settings_mobile_more_on_web">Więcej ustawień w przeglądarce</string>
   <string name="accounts_settings_mobile_more_on_web_supporting">Pliki, e-mail, dostawcy logowania i dziennik zdarzeń</string>
   <string name="accounts_settings_mobile_now">teraz</string>
+  <string name="accounts_settings_mobile_privacy_policy">Polityka prywatności</string>
   <string name="accounts_settings_mobile_quiet_hours_off">Wyłączone</string>
   <string name="accounts_settings_mobile_quiet_hours_on">Włączone · %1$s–%2$s</string>
   <string name="accounts_settings_mobile_quiet_hours_save_failed">Nie udało się zapisać godzin ciszy. Spróbuj ponownie.</string>

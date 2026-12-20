@@ -229,6 +229,32 @@ class SettingsScreenTest {
         }
 
     @Test
+    fun aboutOpensThePrivacyPolicy() =
+        runComposeUiTest {
+            setContent {
+                NhaTheme {
+                    AboutContent(
+                        uiState = SettingsStates.about,
+                        actions = AboutActions(onOpenPrivacyPolicy = { events += "privacy policy" }),
+                        snackbar = rememberSnackbarHostState(),
+                    )
+                }
+            }
+            waitForIdle()
+
+            onNode(hasText("Privacy policy") and hasRole(Role.Button)).performScrollTo().performClick()
+
+            assertEquals(listOf("privacy policy"), events)
+        }
+
+    @Test
+    fun thePrivacyPolicyOpensInTheAppsLanguage() {
+        assertEquals("https://notnullsoft.pl/pl/nothomealone/privacy-policy/", privacyPolicyUrl("pl"))
+        assertEquals("https://notnullsoft.pl/nothomealone/privacy-policy/", privacyPolicyUrl("en"))
+        assertEquals("https://notnullsoft.pl/nothomealone/privacy-policy/", privacyPolicyUrl("de"))
+    }
+
+    @Test
     fun theLicencesListEachLibraryAndOpenItsLicence() =
         runComposeUiTest {
             setContent {

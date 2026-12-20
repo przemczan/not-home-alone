@@ -10,6 +10,7 @@ kept on the family's own server.
 - [api.md](api.md): the routes with who may call them, their requests, answers and errors, the live-update events, watching and "locate now".
 - [maps.md](maps.md): the map file and its area, the hosted map, the map libraries, place names without a geocoder, attribution, and the map prototypes.
 - [android.md](android.md): the location source per flavor, the location service, its modes, the permission steps, the offline queue, "locate now" on the phone, and what is measured on real phones.
+- [play-submission.md](play-submission.md): what the `play` build needs for Google Play to accept background location: the declarations' texts, the disclosure screen checked against Play's rules, the video script, the privacy policy and the store listing, and the monitoring-app rules checked against 0001.
 
 ## Design
 
