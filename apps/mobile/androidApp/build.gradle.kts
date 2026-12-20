@@ -25,6 +25,9 @@ val appDownloadPage = providers.gradleProperty("nha.appDownloadPage").get()
 // The publisher's Google Web client ID, which phone Google account sign-in asks ID tokens for; empty turns
 // it off (apps/mobile/google-sign-in/README.md).
 val googleServerClientId = providers.gradleProperty("nha.googleServerClientId").getOrElse("")
+// The publisher's Google Maps API key for the Play build, which the Maps SDK reads only from the manifest, so a
+// family can't set one at run time; empty leaves the Play build on MapLibre (docs/location/maps.md#prototypes-for-the-build).
+val googleMapsApiKey = providers.gradleProperty("nha.googleMapsApiKey").getOrElse("")
 
 // The release key, from the environment: all four variables or none (docs/mobile-app/releasing.md). With
 // none, release builds come out unsigned, and the release workflow signs them in its own job instead.
@@ -98,6 +101,9 @@ android {
         create("play") {
             dimension = "store"
             buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", "\"$googleServerClientId\"")
+            manifestPlaceholders["googleMapsApiKey"] = googleMapsApiKey
+            // Only whether there is a key: the SDK reads the key itself from the manifest.
+            buildConfigField("boolean", "HAS_GOOGLE_MAPS_KEY", googleMapsApiKey.isNotEmpty().toString())
             // The symbol tables of the native libraries go into the bundle, which Play reads to make native
             // crashes legible; the F-Droid APK has no such files, so it stays as it was.
             ndk { debugSymbolLevel = "SYMBOL_TABLE" }
@@ -142,6 +148,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
+    // The engine MapLibre Compose draws the family's map with: OpenGL ES, which every phone from API 26 has
+    // (docs/location/maps.md#map-libraries).
+    runtimeOnly(libs.maplibre.compose.runtime.opengl)
     // Phone Google account sign-in: Google's libraries, so the Play build's only (docs/mobile-app/decisions/0011).
     "playImplementation"(libs.androidx.credentials)
     "playImplementation"(libs.androidx.credentials.play.services.auth)
@@ -152,6 +161,8 @@ dependencies {
     // The fused location provider and activity transitions: Play services, so the Play build's only; the
     // F-Droid build takes positions through the platform's LocationManager (docs/location/decisions/0003).
     "playImplementation"(libs.play.services.location)
+    // Google Maps, drawn when the admin chose it and the build has a key (docs/location/maps.md#a-hosted-map).
+    "playImplementation"(libs.maps.compose)
     // The debug build's location measuring screen, drawn with Foundation alone (docs/location/measuring.md).
     debugImplementation(libs.compose.foundation)
 }

@@ -1,0 +1,155 @@
+package com.nothomealone.location.setup
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LocationSetupViewModelTest {
+    private var started = 0
+
+    @BeforeTest
+    fun setMain() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun reset() {
+        Dispatchers.resetMain()
+    }
+
+    private fun model(
+        phone: FakePhoneSetup,
+        childWithoutControl: Boolean = false,
+    ) = LocationSetupViewModel(phone, { started++ }, MutableStateFlow(childWithoutControl))
+
+    @Test
+    fun walksEveryStepInOrderAndStartsSharingOnceLocationIsGranted() {
+        val phone = FakePhoneSetup(bareXiaomi)
+        val model = model(phone)
+        val shown = mutableListOf<Pair<SetupStep?, Int?>>()
+
+        repeat(SetupStep.entries.size) {
+            shown += model.uiState.value.step to model.uiState.value.number
+            model.onContinue()
+        }
+
+        assertEquals(
+            listOf<Pair<SetupStep?, Int?>>(
+                SetupStep.Location to 1,
+                SetupStep.Background to 2,
+                SetupStep.Battery to 3,
+                SetupStep.Maker to 4,
+                SetupStep.PhysicalActivity to null,
+            ),
+            shown,
+        )
+        assertNull(model.uiState.value.step)
+        assertEquals(4, model.uiState.value.numberedCount)
+        assertEquals(
+            listOf("location", "background", "battery optimisation", "unused app restrictions", "physical activity"),
+            phone.asked,
+        )
+        assertTrue(phone.readiness.makerChecklistDone)
+        assertEquals(1, started)
+    }
+
+    @Test
+    fun withLocationAlreadyGrantedSharingStartsAtOnceAndTheStepsAreNumberedAmongThemselves() {
+        val model = model(FakePhoneSetup(PhoneReadiness(background = false, maker = PhoneMaker.Samsung)))
+
+        assertEquals(1, started)
+        assertEquals(SetupStep.Background, model.uiState.value.step)
+        assertEquals(1, model.uiState.value.number)
+        assertEquals(2, model.uiState.value.numberedCount)
+    }
+
+    @Test
+    fun locationRefusedEndsTheSteps() {
+        val phone = FakePhoneSetup(bareXiaomi, grants = false)
+        val model = model(phone)
+
+        model.onContinue()
+
+        assertNull(model.uiState.value.step)
+        assertEquals(listOf("location"), phone.asked)
+        assertEquals(0, started)
+    }
+
+    @Test
+    fun notNowOnLocationEndsTheStepsWithoutAsking() {
+        val phone = FakePhoneSetup(bareXiaomi)
+        val model = model(phone)
+
+        model.onLater()
+
+        assertNull(model.uiState.value.step)
+        assertEquals(emptyList(), phone.asked)
+    }
+
+    @Test
+    fun noThanksOnBackgroundMovesOnAndSharingRuns() {
+        val phone = FakePhoneSetup(PhoneReadiness(background = false, batteryOptimised = true))
+        val model = model(phone)
+
+        model.onLater()
+
+        assertEquals(SetupStep.Battery, model.uiState.value.step)
+        assertEquals(emptyList(), phone.asked)
+        assertEquals(1, started)
+    }
+
+    @Test
+    fun aStepFixedMeanwhileIsSkipped() {
+        val phone = FakePhoneSetup(PhoneReadiness(background = false, batteryOptimised = true, maker = PhoneMaker.Vivo))
+        val model = model(phone)
+
+        phone.readiness = phone.readiness.copy(batteryOptimised = false)
+        model.onContinue()
+
+        assertEquals(SetupStep.Maker, model.uiState.value.step)
+        assertEquals(listOf("background"), phone.asked)
+    }
+
+    @Test
+    fun theBatteryStepAsksOnlyForWhatIsStillOn() {
+        val phone = FakePhoneSetup(PhoneReadiness(unusedAppRestrictions = true))
+        val model = model(phone)
+
+        model.onContinue()
+
+        assertEquals(listOf("unused app restrictions"), phone.asked)
+        assertNull(model.uiState.value.step)
+    }
+
+    @Test
+    fun skippingPhysicalActivityIsRememberedAndOpenFollowsTheMakersSetting() {
+        val phone = FakePhoneSetup(PhoneReadiness(maker = PhoneMaker.Huawei, physicalActivity = PhysicalActivity.NotAsked))
+        val model = model(phone)
+
+        model.onOpen(MakerSetting.HuaweiAppLaunch)
+        model.onLater()
+        model.onLater()
+
+        assertEquals(listOf("maker HuaweiAppLaunch"), phone.asked)
+        assertEquals(PhysicalActivity.Declined, phone.readiness.physicalActivity)
+        assertEquals(false, phone.readiness.makerChecklistDone)
+        assertNull(model.uiState.value.step)
+    }
+
+    @Test
+    fun aChildWithoutControlIsToldSo() {
+        val model = model(FakePhoneSetup(bareXiaomi), childWithoutControl = true)
+
+        assertTrue(model.uiState.value.childWithoutControl)
+    }
+}

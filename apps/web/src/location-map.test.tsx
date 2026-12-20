@@ -185,6 +185,7 @@ function locationApi({
       checkInRecipients: [],
       noticeShown: true,
       historyDays,
+      membersWithAccess: [],
     }),
     "PUT /api/v1/location/watching": () => new Response(null, { status: 204 }),
     [`GET /api/v1/location/members/${OLA}/history`]: (call) => ({ positions: history(call) }),

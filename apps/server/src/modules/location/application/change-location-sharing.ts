@@ -104,7 +104,13 @@ export class ChangeLocationSharing {
           throw new SharedDevice();
         }
         this.#settings.save(actor.familyId, settings);
-        return ownSharingOf(member, after, this.#familySettings.historyDays(actor.familyId), now);
+        return ownSharingOf(
+          this.#members,
+          member,
+          after,
+          this.#familySettings.historyDays(actor.familyId),
+          now,
+        );
       }),
     );
     publish(this.#changes, shown);

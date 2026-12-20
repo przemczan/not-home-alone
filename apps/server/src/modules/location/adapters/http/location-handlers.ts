@@ -321,6 +321,7 @@ function sharingBody(sharing: OwnSharing): LocationSharingBody {
       : { decidesOwnLocation: sharing.decidesOwnLocation }),
     noticeShown: sharing.noticeShown,
     historyDays: historyDaysOf(sharing.historyDays),
+    membersWithAccess: [...sharing.membersWithAccess],
   };
 }
 

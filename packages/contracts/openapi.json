@@ -56825,6 +56825,17 @@
                         { "type": "number", "const": 30 }
                       ],
                       "description": "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only."
+                    },
+                    "membersWithAccess": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "A member's id."
+                      },
+                      "description": "The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add."
                     }
                   },
                   "required": [
@@ -56834,7 +56845,8 @@
                     "temporaryShares",
                     "checkInRecipients",
                     "noticeShown",
-                    "historyDays"
+                    "historyDays",
+                    "membersWithAccess"
                   ],
                   "additionalProperties": false,
                   "description": "The caller's own sharing settings (docs/location/spec.md#who-sees-whom)."
@@ -57050,6 +57062,17 @@
                         { "type": "number", "const": 30 }
                       ],
                       "description": "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only."
+                    },
+                    "membersWithAccess": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "A member's id."
+                      },
+                      "description": "The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add."
                     }
                   },
                   "required": [
@@ -57059,7 +57082,8 @@
                     "temporaryShares",
                     "checkInRecipients",
                     "noticeShown",
-                    "historyDays"
+                    "historyDays",
+                    "membersWithAccess"
                   ],
                   "additionalProperties": false,
                   "description": "The caller's sharing settings now."

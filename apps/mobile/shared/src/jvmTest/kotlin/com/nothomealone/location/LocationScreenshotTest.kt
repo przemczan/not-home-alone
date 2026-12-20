@@ -1,0 +1,194 @@
+package com.nothomealone.location
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.setup.LocationSetupActions
+import com.nothomealone.location.setup.LocationSetupContent
+import com.nothomealone.location.setup.LocationSetupUiState
+import com.nothomealone.location.setup.MissingSetting
+import com.nothomealone.location.setup.PhoneMaker
+import com.nothomealone.location.setup.PhoneReadiness
+import com.nothomealone.location.setup.SetupStep
+import com.nothomealone.location.setup.SharingMayStopBannerContent
+import com.nothomealone.location.setup.SharingMayStopCardContent
+import com.nothomealone.location.sharing.LocationSharingActions
+import com.nothomealone.location.sharing.LocationSharingContent
+import com.nothomealone.location.sharing.LocationSharingUiState
+import com.nothomealone.location.ui.history.LocationHistoryActions
+import com.nothomealone.location.ui.history.LocationHistoryContent
+import com.nothomealone.location.ui.history.LocationHistoryUiState
+import com.nothomealone.location.ui.map.LocationMapActions
+import com.nothomealone.location.ui.map.LocationMapContent
+import com.nothomealone.location.ui.map.LocationMapUiState
+import com.nothomealone.ui.components.BottomSheetValue
+import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.theme.ThemeMode
+import io.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+/**
+ * Location's Map tab (design 1.1, 1.2, 2.1, 2.2, 2.3 and 2.5), a member's history (1.4), the Sharing tab with its
+ * sheets and confirm (3.1 to 3.5 and 3.7), and the Android setup's steps and "Sharing may stop" (6.1 to 6.5)
+ * in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`: their Content with a fixed
+ * state, at a fixed now, in UTC, the map drawn by the plain renderer.
+ */
+@OptIn(ExperimentalTestApi::class)
+class LocationScreenshotTest {
+    private fun mapTab(
+        uiState: LocationMapUiState,
+        map: FamilyMapSpec = LocationStates.readyMap,
+        canSetUpMap: Boolean = false,
+        banner: @Composable () -> Unit = {},
+    ): @Composable () -> Unit =
+        {
+            OnMapTab {
+                LocationMapContent(
+                    uiState = uiState,
+                    map = LoadState.Content(map, LocationStates.LOADED_AT),
+                    canSetUpMap = canSetUpMap,
+                    now = LocationStates.NOW,
+                    renderers = plainRenderers,
+                    actions = LocationMapActions(),
+                    timeZone = TimeZone.UTC,
+                    banner = banner,
+                )
+            }
+        }
+
+    private val history: @Composable () -> Unit = {
+        LocationHistoryContent(
+            uiState =
+                LocationHistoryUiState(
+                    today = LocationStates.TODAY,
+                    day = LocationStates.TODAY,
+                    member = LocationStates.ola,
+                    positions = LoadState.Content(LocationStates.olasDay, LocationStates.LOADED_AT),
+                    historyDays = 7,
+                ),
+            map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
+            renderers = plainRenderers,
+            actions = LocationHistoryActions(),
+            timeZone = TimeZone.UTC,
+        )
+    }
+
+    private fun sharingTab(
+        uiState: LocationSharingUiState,
+        pauseOpen: Boolean = false,
+        shareOpen: Boolean = false,
+        topCard: @Composable () -> Unit = {},
+    ): @Composable () -> Unit =
+        {
+            OnSharingTab {
+                LocationSharingContent(
+                    uiState = uiState,
+                    actions = LocationSharingActions(),
+                    snackbar = rememberSnackbarHostState(),
+                    pauseSheet = rememberBottomSheetState(if (pauseOpen) BottomSheetValue.Expanded else BottomSheetValue.Hidden),
+                    shareSheet = rememberBottomSheetState(if (shareOpen) BottomSheetValue.Expanded else BottomSheetValue.Hidden),
+                    timeZone = TimeZone.UTC,
+                    topCard = topCard,
+                )
+            }
+        }
+
+    /** Design 6's [step] on [phone], numbered [number] of [count] where it is numbered. */
+    private fun setup(
+        step: SetupStep,
+        number: Int?,
+        phone: PhoneReadiness = PhoneReadiness(),
+        count: Int = 4,
+    ): @Composable () -> Unit =
+        {
+            LocationSetupContent(
+                uiState =
+                    LocationSetupUiState(
+                        step = step,
+                        number = number,
+                        numberedCount = count,
+                        atStart = PhoneReadiness(batteryOptimised = true, unusedAppRestrictions = true),
+                        phone = phone,
+                        backgroundOption = "Allow all the time",
+                        childWithoutControl = false,
+                    ),
+                actions = LocationSetupActions(),
+            )
+        }
+
+    /** Every setting "Sharing may stop" names (design 6.5). */
+    private val everythingMissing =
+        listOf(MissingSetting.Background, MissingSetting.BatteryOptimisation, MissingSetting.LocationOff, MissingSetting.BatterySaver)
+
+    private val scenes: Map<String, @Composable () -> Unit> =
+        mapOf(
+            "1.1-location-map" to mapTab(mapState()),
+            "1.2-location-member-card" to mapTab(mapState(selected = "m2")),
+            "1.4-location-history" to history,
+            "2.1-location-member-states" to mapTab(mapState(LocationStates.everyState)),
+            "2.2-location-off-card" to mapTab(mapState(LocationStates.everyState, selected = "m2")),
+            "2.3-location-nobody-shares" to mapTab(mapState(emptyList())),
+            "2.5-location-map-not-set-up" to mapTab(mapState(), map = LocationStates.mapNotSetUp),
+            "2.5-location-map-not-set-up-admin" to mapTab(mapState(), map = LocationStates.mapNotSetUp, canSetUpMap = true),
+            "3.1-location-sharing" to sharingTab(sharingState()),
+            "3.2-location-pause-sheet" to sharingTab(sharingState(), pauseOpen = true),
+            "3.3-location-sharing-paused" to sharingTab(sharingState(LocationStates.annasPause)),
+            "3.4-location-share-for-a-while-sheet" to sharingTab(sharingState(), shareOpen = true),
+            "3.5-location-delete-history" to sharingTab(sharingState(askingToDeleteHistory = true)),
+            "3.7-location-sharing-child-without-control" to
+                sharingTab(sharingState(LocationStates.olasSharing, me = LocationStates.olaSignedIn)),
+            "6.1-location-setup-location" to setup(SetupStep.Location, number = 1),
+            "6.2-location-setup-background" to setup(SetupStep.Background, number = 2),
+            "6.3-location-setup-battery" to setup(SetupStep.Battery, number = 3, phone = PhoneReadiness(unusedAppRestrictions = true)),
+            "6.4-location-setup-xiaomi" to setup(SetupStep.Maker, number = 4, phone = PhoneReadiness(maker = PhoneMaker.Xiaomi)),
+            "6.4-location-setup-physical-activity" to setup(SetupStep.PhysicalActivity, number = null),
+            "6.5-location-may-stop-map" to
+                mapTab(mapState(), banner = { SharingMayStopBannerContent(MissingSetting.Background, onFix = {}) }),
+            "6.5-location-may-stop-sharing" to
+                sharingTab(
+                    sharingState(),
+                    topCard = { SharingMayStopCardContent(everythingMissing, backgroundOption = "Allow all the time", onFix = {}) },
+                ),
+        )
+
+    @Test
+    fun everyScreenLooksAsRecorded() {
+        val failures = mutableListOf<String>()
+        val systemTimeZone = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+        try {
+            scenes.forEach { (key, scene) ->
+                listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+                    val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
+                    try {
+                        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+                            setContent { LocationHost(mode) { scene() } }
+                            waitForIdle()
+                            onAllNodes(isRoot()).onLast().captureRoboImage(path)
+                        }
+                    } catch (error: AssertionError) {
+                        failures += "$path: ${error.message}"
+                    } catch (error: Exception) {
+                        fail("$path couldn't be rendered", error)
+                    }
+                }
+            }
+        } finally {
+            java.util.TimeZone.setDefault(systemTimeZone)
+        }
+        assertTrue(failures.isEmpty(), "These screenshots differ from the recorded ones:\n${failures.joinToString("\n")}")
+    }
+
+    private companion object {
+        const val WIDTH = 360
+        const val HEIGHT = 780
+    }
+}

@@ -83,6 +83,9 @@ kotlin {
             // ProcessLifecycleOwner: the live-updates socket is open only in the foreground.
             implementation(libs.androidx.lifecycle.process)
             implementation(libs.tink.android)
+            // The family's map in both builds (docs/location/maps.md#map-libraries). Android only: the JVM target
+            // that runs the tests draws a plain stand-in, with no native map engine.
+            implementation(libs.maplibre.compose)
             // Push in both builds (docs/notifications/decisions/0008). Its JVM Tink holds the same classes as
             // tink-android, which decrypts its pushes as well on Android.
             val connector = libs.unifiedpush.connector.get()

@@ -54,6 +54,8 @@ const sharing = (overrides: Partial<LocationSharing> = {}): LocationSharing => (
   checkInRecipients: [TOMEK],
   noticeShown: true,
   historyDays: 7,
+  // Everyone has access; the server leaves out the caller, which the page does too.
+  membersWithAccess: members.map(({ id }) => id),
   ...overrides,
 });
 
@@ -386,6 +388,18 @@ describe("the Sharing tab", () => {
         },
       ]);
     });
+  });
+
+  it("offers only members with access to Location, as the server refuses the others", async () => {
+    locationApi(sharing({ membersWithAccess: [TOMEK, EWA, JAN] }));
+    openSharing();
+
+    const whoSees = within(await screen.findByRole("region", { name: "Who sees you" }));
+    expect(whoSees.getByRole("switch", { name: "Jan" })).toBeVisible();
+    expect(whoSees.queryByRole("switch", { name: "Ola" })).toBeNull();
+    const chips = within(screen.getByRole("group", { name: "Check-ins" }));
+    expect(chips.getByRole("button", { name: "Jan" })).toBeVisible();
+    expect(chips.queryByRole("button", { name: "Ola" })).toBeNull();
   });
 
   it.each([

@@ -15,6 +15,8 @@
     <!-- The location service, a foreground service of type location (docs/location/android.md#the-location-service). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Android's direct dialog that turns battery optimisation off, in both builds (docs/location/android.md#permissions-in-steps). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Starts the location service again after a reboot (docs/location/android.md#the-location-service). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 

@@ -1,0 +1,353 @@
+package com.nothomealone.location.map
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.ui.theme.NhaRadius
+import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.minimumTouchTarget
+import com.nothomealone.ui.theme.tappable
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonArray
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+import org.maplibre.compose.camera.CameraFit
+import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.expressions.dsl.asNumber
+import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.expressions.dsl.convertToColor
+import org.maplibre.compose.expressions.dsl.dp
+import org.maplibre.compose.expressions.dsl.exponential
+import org.maplibre.compose.expressions.dsl.feature
+import org.maplibre.compose.expressions.dsl.interpolate
+import org.maplibre.compose.expressions.dsl.times
+import org.maplibre.compose.expressions.dsl.zoom
+import org.maplibre.compose.expressions.value.LineCap
+import org.maplibre.compose.expressions.value.LineJoin
+import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.layers.CircleLayer
+import org.maplibre.compose.layers.LineLayer
+import org.maplibre.compose.map.MapRuntime
+import org.maplibre.compose.map.MapState
+import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.createMapRuntime
+import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.overlay.AttributionDefaults
+import org.maplibre.compose.overlay.AttributionLinks
+import org.maplibre.compose.resource.MapRequestInterceptor
+import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.util.DpPadding
+import org.maplibre.spatialk.geojson.BoundingBox
+import org.maplibre.spatialk.geojson.Position
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * The family's map drawn with MapLibre Compose, in both builds (docs/location/maps.md#map-libraries): the
+ * accuracy rings and a day's path as layers of the map, the markers as Compose drawn over their spots, and
+ * the attribution in the corner. North stays up, as on the web: no rotating or tilting by accident. It draws
+ * only a spec with a style, as `FamilyMapArea` shows why there is no map until there is one.
+ */
+object MapLibreFamilyMap :
+    FamilyMapRenderer,
+    SignOutCleaner {
+    /** The server and session the last map drew with, which the request interceptor reads from network threads. */
+    private val session = AtomicReference(MapSession(serverOrigin = "", bearerToken = null))
+
+    /**
+     * One runtime for the app's life, as MapLibre's default is, so the map's cache is shared and nothing is
+     * closed under a map. Its interceptor is fixed when it is made, so it reads the session as it is now.
+     */
+    private val runtime: MapRuntime by lazy {
+        createMapRuntime {
+            requestInterceptor =
+                MapRequestInterceptor(headers = { request ->
+                    val current = session.get()
+                    mapRequestHeaders(request.url, current.serverOrigin, current.bearerToken)
+                })
+        }
+    }
+
+    /** The session ends with sign-out, so a map still loading sends it no more. */
+    override suspend fun clear() {
+        session.set(MapSession(serverOrigin = "", bearerToken = null))
+    }
+
+    private val northUp =
+        MapInteractions(MapInteractions.Standard) {
+            camera {
+                rotate { enabled = false }
+                pitch { enabled = false }
+            }
+        }
+
+    @Composable
+    override fun Draw(
+        spec: FamilyMapSpec,
+        markers: List<MapMarker>,
+        path: MapPath?,
+        focus: MapFocus,
+        onMarkerClick: (markerId: String) -> Unit,
+        modifier: Modifier,
+    ) {
+        // Never without one: FamilyMapRenderers.hasMap.
+        val style = spec.style ?: return
+        // Set while composing, before the map is shown and asks for its style, so the first request goes
+        // signed in; setting the same value again on recomposition changes nothing.
+        session.set(MapSession(spec.serverOrigin, spec.bearerToken))
+        val baseStyle =
+            when (style) {
+                is MapStyle.Url -> BaseStyle.Uri(style.url)
+                is MapStyle.Document -> BaseStyle.Json(style.json)
+            }
+        val rings = remember(markers) { accuracyRings(markers).toString() }
+        val mapState =
+            rememberMapState(runtime = runtime, baseStyle = baseStyle) {
+                if (path != null && path.points.size > 1) {
+                    val route = remember(path) { lineOf(path.points).toString() }
+                    LineLayer(
+                        id = "nha-path",
+                        source = rememberGeoJsonSource(GeoJsonData.JsonString(route)),
+                        color = const(path.colour),
+                        opacity = const(PATH_OPACITY),
+                        width = const(NhaSpacing.space1),
+                        cap = const(LineCap.Round),
+                        join = const(LineJoin.Round),
+                    )
+                }
+                CircleLayer(
+                    id = "nha-accuracy",
+                    source = rememberGeoJsonSource(GeoJsonData.JsonString(rings)),
+                    // The accuracy stays the same on the ground: twice the size at each zoom.
+                    radius =
+                        interpolate(
+                            exponential(2f),
+                            zoom(),
+                            0 to feature["radius0"].asNumber().dp,
+                            MAX_ZOOM to (feature["radius0"].asNumber() * const(MAX_ZOOM_SCALE)).dp,
+                        ),
+                    color = feature["colour"].convertToColor(),
+                    opacity = const(RING_FILL_OPACITY),
+                    strokeColor = feature["colour"].convertToColor(),
+                    strokeWidth = const(NhaSpacing.spacePx),
+                    strokeOpacity = const(RING_STROKE_OPACITY),
+                )
+            }
+        FrameCamera(mapState, focus, everythingShown(markers, path))
+        MaplibreMap(
+            modifier = modifier,
+            state = mapState,
+            interactions = northUp,
+            overlay = {
+                // The member whose card is open is drawn last, over the others.
+                markers.sortedBy { it.selected }.forEach { marker ->
+                    key(marker.id) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .placedAt(Position(marker.position.longitude, marker.position.latitude))
+                                    .minimumTouchTarget()
+                                    .tappable { onMarkerClick(marker.id) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MapMarkerPin(marker)
+                        }
+                    }
+                }
+                // "© OpenStreetMap" in the corner of every map, linking to its copyright page
+                // (docs/location/maps.md#attribution).
+                AttributionLinks(
+                    attributions = listOf(spec.attribution),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(NhaSpacing.space2)
+                            .background(AttributionDefaults.ContainerColor, RoundedCornerShape(NhaRadius.xs))
+                            .padding(horizontal = NhaSpacing.space1Point5, vertical = NhaSpacing.space0Point5),
+                )
+            },
+        )
+    }
+
+    /**
+     * Moves the camera to what [focus] shows: once there is something to show, again when its
+     * [intent][MapFocus.intent] changes, and never as positions move, so the member's own panning stays. The
+     * first move jumps; later ones ease.
+     */
+    @Composable
+    private fun FrameCamera(
+        mapState: MapState,
+        focus: MapFocus,
+        everything: MapBounds?,
+    ) {
+        val framed = remember(mapState) { FramedOnce() }
+        val latestFocus by rememberUpdatedState(focus)
+        val latestEverything by rememberUpdatedState(everything)
+        LaunchedEffect(mapState, focus.intent, everything == null) {
+            while (true) {
+                try {
+                    if (mapState.frame(latestFocus, latestEverything, animate = framed.value)) framed.value = true
+                    return@LaunchedEffect
+                } catch (moved: CancellationException) {
+                    // The map moved to another surface or engine mid-move, which MapLibre ends as a cancellation of
+                    // the move alone: while this effect still runs and nothing was framed yet, frame again, or the
+                    // camera stays at 0,0. A later move cut short stays so, as the member may have panned.
+                    ensureActive()
+                    if (framed.value) throw moved
+                    delay(REFRAME_DELAY_MS)
+                }
+            }
+        }
+    }
+
+    /** Moves the camera to what [focus] shows; false while there is nothing to show yet. */
+    private suspend fun MapState.frame(
+        focus: MapFocus,
+        everything: MapBounds?,
+        animate: Boolean,
+    ): Boolean {
+        when {
+            focus is MapFocus.On -> showAt(focus.position, FOCUS_ZOOM, animate)
+            everything == null -> return false
+            everything.isPoint -> showAt(everything.centre, EVERYONE_MAX_ZOOM, animate)
+            else -> fit(everything, animate)
+        }
+        return true
+    }
+
+    private suspend fun MapState.showAt(
+        position: LatLng,
+        zoom: Double,
+        animate: Boolean,
+    ) {
+        val center = Position(position.longitude, position.latitude)
+        if (animate) {
+            animateCamera(CameraUpdate(center = center, zoom = zoom))
+        } else {
+            setCameraPosition(cameraPosition.copy(center = center, zoom = zoom))
+        }
+    }
+
+    private suspend fun MapState.fit(
+        bounds: MapBounds,
+        animate: Boolean,
+    ) {
+        val box = BoundingBox(west = bounds.west, south = bounds.south, east = bounds.east, north = bounds.north)
+        val padding = DpPadding(EVERYONE_PADDING, EVERYONE_PADDING, EVERYONE_PADDING, EVERYONE_PADDING)
+        val fitted =
+            try {
+                cameraForBounds(box, CameraFit(fitPadding = padding))
+            } catch (error: IllegalStateException) {
+                // The engine can't frame these bounds: the camera stays where it is. A cancellation is one too.
+                if (error is CancellationException) throw error
+                return
+            }
+        // A few members close together are shown as one would be, not from a metre away.
+        showAt(
+            LatLng(fitted.center.latitude, fitted.center.longitude),
+            min(fitted.zoom, EVERYONE_MAX_ZOOM),
+            animate,
+        )
+    }
+}
+
+/** The server a map loads from and the session that goes with each request to it, never to another origin. */
+private data class MapSession(
+    val serverOrigin: String,
+    val bearerToken: String?,
+)
+
+/** Whether the camera was moved once already, so later moves ease; read and written by its effect only. */
+private class FramedOnce {
+    var value = false
+}
+
+/** Each marker's accuracy ring, its radius at zoom 0 in dp, which the layer doubles per zoom, and its colour. */
+private fun accuracyRings(markers: List<MapMarker>): JsonObject =
+    featureCollection(
+        markers.map { marker ->
+            buildJsonObject {
+                put("type", "Feature")
+                putJsonObject("geometry") {
+                    put("type", "Point")
+                    putJsonArray("coordinates") {
+                        add(marker.position.longitude)
+                        add(marker.position.latitude)
+                    }
+                }
+                putJsonObject("properties") {
+                    val metresPerDp = EQUATOR_METRES_PER_DP * cos(Math.toRadians(marker.position.latitude))
+                    put("radius0", marker.accuracyMeters / metresPerDp)
+                    put("colour", cssColour(marker.colour))
+                }
+            }
+        },
+    )
+
+/** A day's path as one line, oldest point first. */
+private fun lineOf(points: List<LatLng>): JsonObject =
+    featureCollection(
+        listOf(
+            buildJsonObject {
+                put("type", "Feature")
+                putJsonObject("geometry") {
+                    put("type", "LineString")
+                    putJsonArray("coordinates") {
+                        points.forEach { point ->
+                            addJsonArray {
+                                add(point.longitude)
+                                add(point.latitude)
+                            }
+                        }
+                    }
+                }
+                putJsonObject("properties") {}
+            },
+        ),
+    )
+
+private fun featureCollection(features: List<JsonObject>): JsonObject =
+    buildJsonObject {
+        put("type", "FeatureCollection")
+        put("features", buildJsonArray { features.forEach(::add) })
+    }
+
+/** A colour as the style's expressions read it, opaque: the layers set their own opacity. */
+private fun cssColour(colour: Color): String =
+    "rgb(${(colour.red * 255).roundToInt()}, ${(colour.green * 255).roundToInt()}, ${(colour.blue * 255).roundToInt()})"
+
+/** The Earth's circumference over the 512 dp world MapLibre draws at zoom 0: metres per dp at the equator. */
+private const val EQUATOR_METRES_PER_DP = 40_075_016.686 / 512
+
+/** The deepest zoom the ring's radius is interpolated to, and its scale there. */
+private const val MAX_ZOOM = 24
+private const val MAX_ZOOM_SCALE = 16_777_216f
+
+/** A breath before framing again on a map that just moved, so a map moving on and on never spins. */
+private const val REFRAME_DELAY_MS = 100L
+
+private const val PATH_OPACITY = 0.85f
+private const val RING_FILL_OPACITY = 0.12f
+private const val RING_STROKE_OPACITY = 0.5f

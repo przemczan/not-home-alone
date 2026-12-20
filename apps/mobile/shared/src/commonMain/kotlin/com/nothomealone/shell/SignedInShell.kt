@@ -34,6 +34,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.LocalLinkedModules
 import com.nothomealone.links.linkedModulesOf
 import com.nothomealone.location.phone.LocationNoticeSlot
+import com.nothomealone.location.setup.StepsOnFirstOpenSlot
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModulesOnBackStack
@@ -199,6 +200,8 @@ internal fun SignedInShell(
     NotificationAskSlot(onToday = onToday && onTabRoot, ask = notificationAsk)
     // Once, over every screen, when a Child without control first shares (design 3.8).
     LocationNoticeSlot()
+    // Once on this install, when a Child without control first opens the app with sharing set (design 6).
+    StepsOnFirstOpenSlot(navigation)
     // Over every screen and sheet: a write waiting for a recent sign-in asks here, wherever it was made.
     ConfirmItsYouHost()
 }

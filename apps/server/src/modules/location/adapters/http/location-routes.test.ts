@@ -132,8 +132,28 @@ describe("GET /api/v1/location/sharing", () => {
       noticeShown: false,
       historyDays: 7,
     };
-    expect(await sharingOf(family, parent)).toEqual(defaults);
-    expect(await sharingOf(family, child)).toEqual({ ...defaults, decidesOwnLocation: false });
+    expect(await sharingOf(family, parent)).toEqual({
+      ...defaults,
+      membersWithAccess: [child.member.id],
+    });
+    expect(await sharingOf(family, child)).toEqual({
+      ...defaults,
+      decidesOwnLocation: false,
+      membersWithAccess: [parent.member.id],
+    });
+  });
+
+  it("lists as membersWithAccess the other members with view or edit, not those with none", async () => {
+    const family = await locationFamily();
+    const parent = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const viewOnly = await family.makeSignedInMember({ role: "child" });
+    const withNone = await family.makeSignedInMember({ role: "child" });
+    await setPermission(family, parent, viewOnly, "view");
+    await setPermission(family, parent, withNone, "none");
+
+    expect(await sharingOf(family, parent)).toEqual(
+      expect.objectContaining({ membersWithAccess: [viewOnly.member.id] }),
+    );
   });
 });
 
@@ -164,6 +184,7 @@ describe("PUT /api/v1/location/sharing", () => {
       checkInRecipients: [viewer.member.id, other.member.id],
       noticeShown: false,
       historyDays: 7,
+      membersWithAccess: expect.arrayContaining([viewer.member.id, other.member.id]),
     });
     expect(await sharingOf(family, parent)).toEqual(saved);
     expect(family.published).toEqual([
@@ -269,6 +290,7 @@ describe("PUT /api/v1/location/sharing", () => {
       decidesOwnLocation: false,
       noticeShown: false,
       historyDays: 7,
+      membersWithAccess: expect.arrayContaining([parent.member.id, sibling.member.id]),
     });
   });
 

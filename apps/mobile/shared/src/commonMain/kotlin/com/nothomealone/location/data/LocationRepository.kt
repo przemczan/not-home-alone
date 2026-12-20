@@ -1,0 +1,298 @@
+package com.nothomealone.location.data
+
+import com.nothomealone.api.models.CreateTemporaryShareRequest
+import com.nothomealone.api.models.SetLocationWatchingRequest
+import com.nothomealone.auth.SessionState
+import com.nothomealone.data.api.ApiProblemException
+import com.nothomealone.data.api.NotSignedInException
+import com.nothomealone.data.api.SignedInApi
+import com.nothomealone.data.api.TokenProvider
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.QueryCache
+import com.nothomealone.data.cache.mapContent
+import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.members.MembersQueries
+import com.nothomealone.members.MembersRepository
+import com.nothomealone.modules.ModuleKeys
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlin.time.Instant
+
+/**
+ * The family map (docs/location/spec.md, api.md) through the QueryCache, in memory only
+ * (docs/mobile-app/decisions/0006): who shares with the member, the family's map, a member's history by day,
+ * and the member's own sharing settings with what changes them. A live event invalidates what it makes out of
+ * date ([com.nothomealone.location.LocationModuleEntry]); each change here keeps what it changed up to date.
+ *
+ * Each change fails as the generated API does: an [ApiProblemException] for an answer outside 2xx, such as
+ * `/problems/shared-device`, [NotSignedInException] while signed out, and a network error offline.
+ */
+interface LocationRepository {
+    /**
+     * Every member the caller may see on the map, the caller left out, named and coloured as the family list
+     * has them, in the server's order; loading until both lists are in.
+     */
+    val membersOnMap: Flow<LoadState<List<MemberOnMap>>>
+
+    /** How many days of positions the family keeps, as an admin set it; 0 keeps the newest only. */
+    val historyDays: Flow<LoadState<Int>>
+
+    /** The member's own sharing settings, which carry the days of history kept too. */
+    val sharing: Flow<LoadState<SharingSettings>>
+
+    /** The family's map in [look], with what the renderer needs to load it from the signed-in server. */
+    fun mapSpec(look: MapLook): Flow<LoadState<FamilyMapSpec>>
+
+    /**
+     * [memberId]'s positions on [day] in [timeZone], from its midnight to the next, oldest first: only times
+     * they shared with the caller. A member who doesn't share with the caller now fails as [isNotSharedWithYou].
+     */
+    fun history(
+        memberId: String,
+        day: LocalDate,
+        timeZone: TimeZone,
+    ): Flow<LoadState<List<PathPoint>>>
+
+    /** Pull to refresh and "Try again" on the list: the map's members and the family list that names them. */
+    suspend fun refreshMembersOnMap()
+
+    suspend fun refreshMapSpec(look: MapLook)
+
+    suspend fun refreshHistory(
+        memberId: String,
+        day: LocalDate,
+        timeZone: TimeZone,
+    )
+
+    /** Pull to refresh and "Try again" on the Sharing tab: the member's settings and the family list that names them. */
+    suspend fun refreshSharing()
+
+    /** Replaces the member's sharing settings with [change]; answers them as the server keeps them now. */
+    suspend fun changeSharing(change: SharingChange): SharingSettings
+
+    /** Lets [memberIds] see the member until [until], or until it is ended when null; [sharing] loads it in. */
+    suspend fun shareForAWhile(
+        memberIds: List<String>,
+        until: Instant?,
+    ): TemporaryShare
+
+    /** Ends one of the member's "Share my location for a while" now. */
+    suspend fun endTemporaryShare(shareId: String)
+
+    /** Deletes every position kept for [memberId], their newest too: the member's own, or a Child's by a Parent. */
+    suspend fun deleteHistory(memberId: String)
+
+    /**
+     * Tells the server which members the open map shows, so their phones send more often while it's open; an
+     * empty list says the map closed (docs/location/api.md#watching).
+     */
+    suspend fun setWatching(memberIds: List<String>)
+}
+
+/** Location's QueryCache keys; every one is under the module's key, so switching it off loads them all again. */
+object LocationQueries {
+    const val ROOT = ModuleKeys.LOCATION
+
+    /** Who shares with the caller, and what the caller is shown of each. */
+    const val MEMBERS = "$ROOT/members"
+
+    /** The family's map in every look; [map] names one. */
+    const val MAP = "$ROOT/map"
+
+    /** Every member's history, whatever the day; [history] names one. */
+    const val HISTORY = "$ROOT/history"
+
+    /** The member's own sharing settings, with the days of history kept. */
+    const val SHARING = "$ROOT/sharing"
+
+    fun map(look: MapLook): String = "$MAP/${look.flavor.name.lowercase()}/${look.language}"
+
+    fun history(memberId: String): String = "$HISTORY/$memberId"
+
+    // The day's bounds are midnights in the time zone, so a day in another zone is other positions.
+    fun history(
+        memberId: String,
+        day: LocalDate,
+        timeZone: TimeZone,
+    ): String = "${history(memberId)}/$day/${timeZone.id}"
+}
+
+/** Whether a history was refused because the member doesn't share with the caller now. */
+fun isNotSharedWithYou(cause: Throwable?): Boolean = (cause as? ApiProblemException)?.problem?.type == NOT_SHARED_WITH_YOU_PROBLEM
+
+/**
+ * Whether the last load of a history was refused as [isNotSharedWithYou], with nothing loaded or over a path
+ * loaded before: the member stopped sharing since, so the screen shows that rather than the stale path.
+ */
+fun LoadState<*>.isNotSharedWithYou(): Boolean =
+    when (this) {
+        is LoadState.Content -> isNotSharedWithYou(staleError)
+        is LoadState.Error -> isNotSharedWithYou(cause)
+        LoadState.Loading -> false
+    }
+
+private const val NOT_SHARED_WITH_YOU_PROBLEM = "/problems/not-shared-with-you"
+
+class ApiLocationRepository(
+    private val queryCache: QueryCache,
+    private val signedInApi: SignedInApi,
+    membersRepository: MembersRepository,
+    private val session: StateFlow<SessionState>,
+    private val tokenProvider: TokenProvider,
+) : LocationRepository {
+    // Made once, so screens collecting them again share one load.
+    private val memberLocations: Flow<LoadState<List<MemberLocation>>> =
+        queryCache.observe(LocationQueries.MEMBERS) {
+            signedInApi
+                .api()
+                .listLocationMembers()
+                .body()
+                .members
+                .map { it.toMemberLocation() }
+        }
+
+    override val membersOnMap: Flow<LoadState<List<MemberOnMap>>> =
+        combine(memberLocations, membersRepository.members) { locations, members ->
+            bothLoaded(locations, members) { located, family -> membersOnMapOf(located, family, viewerId()) }
+        }
+
+    override val sharing: Flow<LoadState<SharingSettings>> =
+        queryCache.observe(LocationQueries.SHARING) {
+            signedInApi
+                .api()
+                .getLocationSharing()
+                .body()
+                .toSharingSettings()
+        }
+
+    override val historyDays: Flow<LoadState<Int>> = sharing.map { state -> state.mapContent { it.historyDays } }
+
+    override fun mapSpec(look: MapLook): Flow<LoadState<FamilyMapSpec>> =
+        queryCache.observe(LocationQueries.map(look)) {
+            val origin = signedIn().server.origin
+            signedInApi
+                .api()
+                .getLocationMap(look.flavor.toApiFlavor(), look.language)
+                .body()
+                .toFamilyMapSpec(serverOrigin = origin, bearerToken = tokenProvider.bearerToken())
+        }
+
+    override fun history(
+        memberId: String,
+        day: LocalDate,
+        timeZone: TimeZone,
+    ): Flow<LoadState<List<PathPoint>>> =
+        queryCache.observe(LocationQueries.history(memberId, day, timeZone)) {
+            signedInApi
+                .api()
+                .getLocationHistory(
+                    memberId = memberId,
+                    from = day.atStartOfDayIn(timeZone),
+                    to = day.plus(1, DateTimeUnit.DAY).atStartOfDayIn(timeZone),
+                ).body()
+                .positions
+                .map { it.toPathPoint() }
+        }
+
+    override suspend fun refreshMembersOnMap() {
+        queryCache.refresh(LocationQueries.MEMBERS)
+        queryCache.refresh(MembersQueries.MEMBERS)
+    }
+
+    override suspend fun refreshMapSpec(look: MapLook) = queryCache.refresh(LocationQueries.map(look))
+
+    override suspend fun refreshHistory(
+        memberId: String,
+        day: LocalDate,
+        timeZone: TimeZone,
+    ) = queryCache.refresh(LocationQueries.history(memberId, day, timeZone))
+
+    override suspend fun refreshSharing() {
+        queryCache.refresh(LocationQueries.SHARING)
+        queryCache.refresh(MembersQueries.MEMBERS)
+    }
+
+    // The answer is the settings whole, so they show without loading again.
+    override suspend fun changeSharing(change: SharingChange): SharingSettings {
+        val settings =
+            signedInApi
+                .api()
+                .changeLocationSharing(change.toRequest())
+                .body()
+                .toSharingSettings()
+        queryCache.put(LocationQueries.SHARING, settings)
+        return settings
+    }
+
+    override suspend fun shareForAWhile(
+        memberIds: List<String>,
+        until: Instant?,
+    ): TemporaryShare {
+        val share =
+            signedInApi
+                .api()
+                .createTemporaryShare(CreateTemporaryShareRequest(memberIds, until))
+                .body()
+                .toTemporaryShare()
+        queryCache.refresh(LocationQueries.SHARING)
+        return share
+    }
+
+    override suspend fun endTemporaryShare(shareId: String) {
+        signedInApi.api().deleteTemporaryShare(shareId)
+        queryCache.refresh(LocationQueries.SHARING)
+    }
+
+    // Their newest position goes too: a Parent deleting a Child's sees them leave the map's list.
+    override suspend fun deleteHistory(memberId: String) {
+        signedInApi.api().deleteLocationHistory(memberId)
+        queryCache.invalidate(LocationQueries.history(memberId))
+        queryCache.invalidate(LocationQueries.MEMBERS)
+    }
+
+    override suspend fun setWatching(memberIds: List<String>) {
+        signedInApi.api().setLocationWatching(SetLocationWatchingRequest(memberIds))
+    }
+
+    private fun signedIn(): SessionState.SignedIn = session.value as? SessionState.SignedIn ?: throw NotSignedInException()
+
+    private fun viewerId(): String? = (session.value as? SessionState.SignedIn)?.member?.id
+}
+
+/**
+ * [merge]d from both states once both have loaded, with the older time and either's stale error: what failed
+ * first shows, and either still loading keeps the screen loading.
+ */
+private fun <A, B, R> bothLoaded(
+    first: LoadState<A>,
+    second: LoadState<B>,
+    merge: (A, B) -> R,
+): LoadState<R> =
+    when {
+        first is LoadState.Error -> {
+            LoadState.Error(first.cause)
+        }
+
+        second is LoadState.Error -> {
+            LoadState.Error(second.cause)
+        }
+
+        first is LoadState.Content && second is LoadState.Content -> {
+            LoadState.Content(
+                merge(first.data, second.data),
+                minOf(first.loadedAt, second.loadedAt),
+                first.staleError ?: second.staleError,
+            )
+        }
+
+        else -> {
+            LoadState.Loading
+        }
+    }

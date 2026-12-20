@@ -65,6 +65,9 @@ export const locationSharingSchema = z
     historyDays: historyDaysSchema.describe(
       "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only.",
     ),
+    membersWithAccess: memberListSchema.describe(
+      "The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add.",
+    ),
   })
   .describe("The caller's own sharing settings (docs/location/spec.md#who-sees-whom).");
 export type LocationSharing = z.infer<typeof locationSharingSchema>;

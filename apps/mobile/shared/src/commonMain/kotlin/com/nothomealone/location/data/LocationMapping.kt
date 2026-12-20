@@ -1,0 +1,161 @@
+package com.nothomealone.location.data
+
+import com.nothomealone.api.apis.DefaultApi
+import com.nothomealone.api.models.ChangeLocationSharing200Response
+import com.nothomealone.api.models.ChangeLocationSharing200ResponseTemporarySharesInner
+import com.nothomealone.api.models.ChangeLocationSharingRequest
+import com.nothomealone.api.models.CreateTemporaryShare201Response
+import com.nothomealone.api.models.GetLocationHistory200ResponsePositionsInner
+import com.nothomealone.api.models.GetLocationMap200Response
+import com.nothomealone.api.models.GetLocationMap200ResponseStyleAnyOf
+import com.nothomealone.api.models.GetLocationMap200ResponseStyleAnyOf1
+import com.nothomealone.api.models.GetLocationSharing200Response
+import com.nothomealone.api.models.GetLocationSharing200ResponseTemporarySharesInner
+import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInner
+import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatest
+import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceName
+import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf
+import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf1
+import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.map.LatLng
+import com.nothomealone.location.map.MapSource
+import com.nothomealone.location.map.MapStyle
+import com.nothomealone.members.Member
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlin.time.Instant
+
+/** What the server says of one member on the caller's map, before the family list names them. */
+internal data class MemberLocation(
+    val memberId: String,
+    val sharing: SharingState,
+    val pausedUntil: Instant?,
+    val latest: LatestPosition?,
+)
+
+internal fun ListLocationMembers200ResponseMembersInner.toMemberLocation(): MemberLocation =
+    MemberLocation(
+        memberId = memberId,
+        sharing =
+            when (state) {
+                ListLocationMembers200ResponseMembersInner.State.sharing -> SharingState.Sharing
+                ListLocationMembers200ResponseMembersInner.State.paused -> SharingState.Paused
+                ListLocationMembers200ResponseMembersInner.State.notMinusSharing -> SharingState.NotSharing
+                ListLocationMembers200ResponseMembersInner.State.locationMinusOff -> SharingState.LocationOff
+            },
+        pausedUntil = pausedUntil,
+        latest = latest?.toLatestPosition(),
+    )
+
+private fun ListLocationMembers200ResponseMembersInnerLatest.toLatestPosition(): LatestPosition =
+    LatestPosition(
+        position = LatLng(latitude, longitude),
+        accuracyMeters = accuracyM,
+        recordedAt = recordedAt,
+        batteryPercent = batteryPercent?.toInt(),
+        placeName = placeName?.toPlaceName(),
+    )
+
+private fun ListLocationMembers200ResponseMembersInnerLatestPlaceName.toPlaceName(): PlaceName? =
+    when (val name = actualInstance) {
+        is ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf -> PlaceName.AtPlace(name.name)
+        is ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf1 -> PlaceName.Near(name.road, name.area)
+        else -> null
+    }
+
+/**
+ * The members on [viewerId]'s map, each named from [members]: the viewer's own position isn't drawn
+ * (assumption 2), and a member the family list doesn't know yet waits for it to load again.
+ */
+internal fun membersOnMapOf(
+    locations: List<MemberLocation>,
+    members: List<Member>,
+    viewerId: String?,
+): List<MemberOnMap> {
+    val byId = members.associateBy { it.id }
+    return locations
+        .filter { it.memberId != viewerId }
+        .mapNotNull { location ->
+            byId[location.memberId]?.let { member ->
+                MemberOnMap(member, location.sharing, location.pausedUntil, location.latest)
+            }
+        }
+}
+
+internal fun GetLocationHistory200ResponsePositionsInner.toPathPoint(): PathPoint =
+    PathPoint(position = LatLng(latitude, longitude), accuracyMeters = accuracyM, recordedAt = recordedAt)
+
+/** The map as the server describes it, with the [serverOrigin] and [bearerToken] its own requests go with. */
+internal fun GetLocationMap200Response.toFamilyMapSpec(
+    serverOrigin: String,
+    bearerToken: String?,
+): FamilyMapSpec =
+    FamilyMapSpec(
+        source =
+            when (source) {
+                GetLocationMap200Response.Source.mapMinusFile -> MapSource.MapFile
+                GetLocationMap200Response.Source.openfreemap -> MapSource.OpenFreeMap
+                GetLocationMap200Response.Source.maptiler -> MapSource.MapTiler
+                GetLocationMap200Response.Source.stadia -> MapSource.Stadia
+            },
+        // A map that isn't ready has nothing to draw, whatever style it names.
+        style = style?.actualInstance?.takeIf { ready }?.toMapStyle(),
+        attribution = attribution,
+        googleMapsInPlayApp = googleMapsInPlayApp,
+        serverOrigin = serverOrigin,
+        bearerToken = bearerToken,
+    )
+
+private fun Any.toMapStyle(): MapStyle? =
+    when (this) {
+        is GetLocationMap200ResponseStyleAnyOf -> MapStyle.Url(url)
+        is GetLocationMap200ResponseStyleAnyOf1 -> MapStyle.Document(JsonObject(document.mapValues { it.value ?: JsonNull }).toString())
+        else -> null
+    }
+
+internal fun MapFlavor.toApiFlavor(): DefaultApi.FlavorGetLocationMap =
+    when (this) {
+        MapFlavor.Light -> DefaultApi.FlavorGetLocationMap.light
+        MapFlavor.Dark -> DefaultApi.FlavorGetLocationMap.dark
+    }
+
+internal fun GetLocationSharing200Response.toSharingSettings(): SharingSettings =
+    SharingSettings(
+        shareWith = shareWith,
+        pausedUntil = pausedUntil,
+        stopped = stopped,
+        temporaryShares = temporaryShares.map { it.toTemporaryShare() },
+        checkInRecipients = checkInRecipients,
+        historyDays = historyDays,
+        decidesOwnLocation = decidesOwnLocation,
+        membersWithAccess = membersWithAccess.toSet(),
+    )
+
+private fun GetLocationSharing200ResponseTemporarySharesInner.toTemporaryShare(): TemporaryShare =
+    TemporaryShare(id, memberIds, from, until)
+
+/** The settings a change answers with, the same as a load's. */
+internal fun ChangeLocationSharing200Response.toSharingSettings(): SharingSettings =
+    SharingSettings(
+        shareWith = shareWith,
+        pausedUntil = pausedUntil,
+        stopped = stopped,
+        temporaryShares = temporaryShares.map { it.toTemporaryShare() },
+        checkInRecipients = checkInRecipients,
+        historyDays = historyDays,
+        decidesOwnLocation = decidesOwnLocation,
+        membersWithAccess = membersWithAccess.toSet(),
+    )
+
+private fun ChangeLocationSharing200ResponseTemporarySharesInner.toTemporaryShare(): TemporaryShare =
+    TemporaryShare(id, memberIds, from, until)
+
+internal fun CreateTemporaryShare201Response.toTemporaryShare(): TemporaryShare = TemporaryShare(id, memberIds, from, until)
+
+internal fun SharingChange.toRequest(): ChangeLocationSharingRequest =
+    ChangeLocationSharingRequest(
+        shareWith = shareWith,
+        pausedUntil = pausedUntil,
+        stopped = stopped,
+        checkInRecipients = checkInRecipients,
+    )

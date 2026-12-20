@@ -39,6 +39,7 @@ import kotlinx.serialization.encoding.*
  * @param checkInRecipients The members the caller's check-ins go to unless they pick others.
  * @param noticeShown Whether the app showed the one-time notice that the caller's sharing started.
  * @param historyDays How many days of positions the family keeps, as an admin set it; 0 keeps the newest only.
+ * @param membersWithAccess The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add.
  * @param decidesOwnLocation For a Child only: whether a Parent let them decide about their own location (\"Decides about their own location\").
  */
 @Serializable
@@ -65,6 +66,9 @@ data class GetLocationSharing200Response (
 
     /* How many days of positions the family keeps, as an admin set it; 0 keeps the newest only. */
     @SerialName(value = "historyDays") @Required val historyDays: kotlin.Int,
+
+    /* The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add. */
+    @SerialName(value = "membersWithAccess") @Required val membersWithAccess: kotlin.collections.List<kotlin.String>,
 
     /* For a Child only: whether a Parent let them decide about their own location (\"Decides about their own location\"). */
     @SerialName(value = "decidesOwnLocation") val decidesOwnLocation: kotlin.Boolean? = null

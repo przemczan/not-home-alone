@@ -1,0 +1,175 @@
+package com.nothomealone.location
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.google.android.gms.maps.CameraUpdate
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.JointType
+import com.google.android.gms.maps.model.LatLngBounds
+import com.google.android.gms.maps.model.RoundCap
+import com.google.maps.android.compose.CameraPositionState
+import com.google.maps.android.compose.Circle
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.MarkerComposable
+import com.google.maps.android.compose.Polyline
+import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
+import com.nothomealone.location.map.EVERYONE_MAX_ZOOM
+import com.nothomealone.location.map.EVERYONE_PADDING
+import com.nothomealone.location.map.FOCUS_ZOOM
+import com.nothomealone.location.map.FamilyMapRenderer
+import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.map.LatLng
+import com.nothomealone.location.map.MapBounds
+import com.nothomealone.location.map.MapFocus
+import com.nothomealone.location.map.MapMarker
+import com.nothomealone.location.map.MapMarkerPin
+import com.nothomealone.location.map.MapPath
+import com.nothomealone.location.map.everythingShown
+import com.google.android.gms.maps.model.LatLng as GoogleLatLng
+
+/**
+ * The family's map drawn with Google Maps, in the Play build when the admin chose it and the build has a key
+ * (docs/location/maps.md#a-hosted-map): the same rings, path and markers as MapLibre's, with Google's own
+ * attribution. North stays up, and Google's buttons stay off, as the screen has its own.
+ */
+object GoogleFamilyMap : FamilyMapRenderer {
+    // Google draws its own map, so it needs no style of the family's.
+    override val drawsFromStyle: Boolean = false
+
+    private val uiSettings =
+        MapUiSettings(
+            compassEnabled = false,
+            indoorLevelPickerEnabled = false,
+            mapToolbarEnabled = false,
+            myLocationButtonEnabled = false,
+            rotationGesturesEnabled = false,
+            tiltGesturesEnabled = false,
+            zoomControlsEnabled = false,
+        )
+
+    @Composable
+    override fun Draw(
+        spec: FamilyMapSpec,
+        markers: List<MapMarker>,
+        path: MapPath?,
+        focus: MapFocus,
+        onMarkerClick: (markerId: String) -> Unit,
+        modifier: Modifier,
+    ) {
+        val camera = rememberCameraPositionState()
+        // A fit to bounds needs the map's size, which it has once loaded.
+        var loaded by remember { mutableStateOf(false) }
+        val density = LocalDensity.current
+        val everything = everythingShown(markers, path)
+        val padding = with(density) { EVERYONE_PADDING.roundToPx() }
+        val framed = remember { FramedOnce() }
+        val latestFocus by rememberUpdatedState(focus)
+        val latestEverything by rememberUpdatedState(everything)
+        // Framed again only when what the member asked to see changes, never as positions move, so their panning stays.
+        LaunchedEffect(loaded, focus.intent, everything == null) {
+            if (!loaded) return@LaunchedEffect
+            val animate = framed.value
+            val focusNow = latestFocus
+            val everythingNow = latestEverything
+            when {
+                focusNow is MapFocus.On -> camera.showAt(focusNow.position, FOCUS_ZOOM, animate)
+                everythingNow == null -> return@LaunchedEffect
+                everythingNow.isPoint -> camera.showAt(everythingNow.centre, EVERYONE_MAX_ZOOM, animate)
+                else -> camera.fit(everythingNow, padding, animate)
+            }
+            framed.value = true
+        }
+
+        GoogleMap(
+            modifier = modifier,
+            cameraPositionState = camera,
+            uiSettings = uiSettings,
+            onMapLoaded = { loaded = true },
+        ) {
+            if (path != null && path.points.size > 1) {
+                Polyline(
+                    points = path.points.map { it.google() },
+                    color = path.colour.copy(alpha = PATH_OPACITY),
+                    width = with(density) { 4.dp.toPx() },
+                    startCap = RoundCap(),
+                    endCap = RoundCap(),
+                    jointType = JointType.ROUND,
+                )
+            }
+            markers.forEach { marker ->
+                Circle(
+                    center = marker.position.google(),
+                    radius = marker.accuracyMeters,
+                    fillColor = marker.colour.copy(alpha = RING_FILL_OPACITY),
+                    strokeColor = marker.colour.copy(alpha = RING_STROKE_OPACITY),
+                    strokeWidth = with(density) { 1.dp.toPx() },
+                )
+            }
+            markers.forEach { marker ->
+                MarkerComposable(
+                    marker,
+                    state = rememberUpdatedMarkerState(marker.position.google()),
+                    anchor = Offset(0.5f, 0.5f),
+                    // The member whose card is open is drawn over the others.
+                    zIndex = if (marker.selected) 1f else 0f,
+                    onClick = {
+                        onMarkerClick(marker.id)
+                        true
+                    },
+                ) {
+                    MapMarkerPin(marker)
+                }
+            }
+        }
+    }
+
+    private suspend fun CameraPositionState.showAt(
+        position: LatLng,
+        zoom: Double,
+        animate: Boolean,
+    ) {
+        show(CameraUpdateFactory.newLatLngZoom(position.google(), zoom.toFloat()), animate)
+    }
+
+    private suspend fun CameraPositionState.fit(
+        bounds: MapBounds,
+        paddingPx: Int,
+        animate: Boolean,
+    ) {
+        show(CameraUpdateFactory.newLatLngBounds(bounds.google(), paddingPx), animate)
+        // Google has no zoom limit for a fit: a few members close together are shown as one would be.
+        if (position.zoom > EVERYONE_MAX_ZOOM) show(CameraUpdateFactory.zoomTo(EVERYONE_MAX_ZOOM.toFloat()), animate)
+    }
+
+    /** Moves the camera, easing unless it is the first move, which jumps (the shortest duration Google takes). */
+    private suspend fun CameraPositionState.show(
+        update: CameraUpdate,
+        animate: Boolean,
+    ) {
+        if (animate) animate(update) else animate(update, durationMs = 1)
+    }
+}
+
+/** Whether the camera was moved once already, so later moves ease; read and written by its effect only. */
+private class FramedOnce {
+    var value = false
+}
+
+private fun LatLng.google() = GoogleLatLng(latitude, longitude)
+
+private fun MapBounds.google() = LatLngBounds(GoogleLatLng(south, west), GoogleLatLng(north, east))
+
+private const val PATH_OPACITY = 0.85f
+private const val RING_FILL_OPACITY = 0.12f
+private const val RING_STROKE_OPACITY = 0.5f

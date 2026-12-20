@@ -29,6 +29,7 @@ import com.nothomealone.live.KtorLiveTransport
 import com.nothomealone.live.LiveEventStream
 import com.nothomealone.live.LiveTransport
 import com.nothomealone.live.LiveUpdatesClient
+import com.nothomealone.location.locationModule
 import com.nothomealone.location.phone.locationPhoneModule
 import com.nothomealone.members.ApiMembersRepository
 import com.nothomealone.members.MembersRepository
@@ -79,6 +80,7 @@ val appModule: Module =
             rewardsModule,
             commentsModule,
             pushModule,
+            locationModule,
             locationPhoneModule,
         )
         single { BearerTokenStore(get()) } binds arrayOf(TokenProvider::class, SignOutCleaner::class)

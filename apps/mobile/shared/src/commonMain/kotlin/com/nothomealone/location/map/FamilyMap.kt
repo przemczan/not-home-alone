@@ -1,0 +1,144 @@
+package com.nothomealone.location.map
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import org.koin.compose.koinInject
+
+/** A point on the map, in degrees (WGS 84). */
+data class LatLng(
+    val latitude: Double,
+    val longitude: Double,
+)
+
+/** Where the family's map comes from (docs/location/maps.md): its own map file, or the hosted map an admin chose. */
+enum class MapSource { MapFile, OpenFreeMap, MapTiler, Stadia }
+
+/** The map's style, as `GET /api/v1/location/map` gives it: a URL to load, or the style document itself. */
+sealed interface MapStyle {
+    data class Url(
+        val url: String,
+    ) : MapStyle
+
+    /** The style document as JSON text. */
+    data class Document(
+        val json: String,
+    ) : MapStyle
+}
+
+/**
+ * The family's map as the server describes it, with what the renderer needs to load it from the signed-in
+ * server: its [serverOrigin] and the session's [bearerToken], which goes with every request to that origin
+ * and never to a hosted provider's (docs/location/decisions/0005).
+ */
+data class FamilyMapSpec(
+    val source: MapSource,
+    /** Null while there is no map to draw, such as before the family's map file is made. */
+    val style: MapStyle?,
+    /** The attribution to show, as HTML with links. */
+    val attribution: String,
+    /** Whether the admin chose Google Maps for the `play` build's app. */
+    val googleMapsInPlayApp: Boolean,
+    val serverOrigin: String,
+    val bearerToken: String?,
+) {
+    // Never the session in a log or a crash report.
+    override fun toString(): String =
+        "FamilyMapSpec(source=$source, style=$style, attribution=$attribution, googleMapsInPlayApp=$googleMapsInPlayApp, " +
+            "serverOrigin=$serverOrigin, bearerToken=${bearerToken?.let { "<redacted>" }})"
+}
+
+/** A member's position on the map: a dot of their [colour] with their [initials], ringed by its accuracy. */
+data class MapMarker(
+    val id: String,
+    val position: LatLng,
+    val accuracyMeters: Double,
+    val initials: String,
+    val colour: Color,
+    /** The member whose card is open. */
+    val selected: Boolean = false,
+    /** A position too old to trust, drawn faded (design 2, "Last seen"). */
+    val stale: Boolean = false,
+)
+
+/** A member's route for a day of history, oldest point first. */
+data class MapPath(
+    val points: List<LatLng>,
+    val colour: Color,
+)
+
+/** What the camera shows: every marker and the path, or one point close up. */
+sealed interface MapFocus {
+    /**
+     * What the member asked to see, without where it is now: the camera frames again only when this changes,
+     * never as a position moves or a path grows, so their own panning and zooming stay.
+     */
+    val intent: Any
+
+    /** Every marker and the path, framed again when [key] changes, such as the day a history shows. */
+    data class Everything(
+        val key: Any? = null,
+    ) : MapFocus {
+        override val intent: Any get() = this
+    }
+
+    /** [position] close up, framed again only when it follows another [key], such as another member. */
+    data class On(
+        val position: LatLng,
+        val key: String,
+    ) : MapFocus {
+        override val intent: Any get() = Following(key)
+    }
+}
+
+private data class Following(
+    val key: String,
+)
+
+/** One way of drawing the family's map: MapLibre Compose in both builds, Google Maps in `play`. */
+interface FamilyMapRenderer {
+    /** Whether it draws the family's [MapStyle], so has no map without one; Google Maps draws its own. */
+    val drawsFromStyle: Boolean get() = true
+
+    @Composable
+    fun Draw(
+        spec: FamilyMapSpec,
+        markers: List<MapMarker>,
+        path: MapPath?,
+        focus: MapFocus,
+        onMarkerClick: (markerId: String) -> Unit,
+        modifier: Modifier,
+    )
+}
+
+/**
+ * The renderers the build has: [mapLibre] always, and [googleMaps] only in a `play` build made with a Google
+ * Maps API key, as the SDK reads its key only from the manifest (docs/location/maps.md#prototypes-for-the-build).
+ */
+data class FamilyMapRenderers(
+    val mapLibre: FamilyMapRenderer,
+    val googleMaps: FamilyMapRenderer? = null,
+) {
+    /** Google Maps where the admin chose it and the build has it; MapLibre otherwise. */
+    fun forSpec(spec: FamilyMapSpec): FamilyMapRenderer = googleMaps?.takeIf { spec.googleMapsInPlayApp } ?: mapLibre
+
+    /**
+     * Whether there is a map to show: not while the renderer [spec] takes needs a style it has none of yet, such
+     * as before the family's map file is made, which Google Maps never waits for.
+     */
+    fun hasMap(spec: FamilyMapSpec): Boolean = spec.style != null || !forSpec(spec).drawsFromStyle
+}
+
+/** The family's map, drawn by the renderer the build and the admin's choice give (docs/location/maps.md#map-libraries). */
+@Composable
+fun FamilyMap(
+    spec: FamilyMapSpec,
+    markers: List<MapMarker>,
+    modifier: Modifier = Modifier,
+    path: MapPath? = null,
+    focus: MapFocus = MapFocus.Everything(),
+    onMarkerClick: (markerId: String) -> Unit = {},
+    renderers: FamilyMapRenderers = koinInject(),
+) {
+    renderers.forSpec(spec).Draw(spec, markers, path, focus, onMarkerClick, modifier)
+}

@@ -446,6 +446,142 @@
       "channel": "Udostępnianie lokalizacji",
       "title": "Udostępniasz swoją lokalizację",
       "text": "Udostępniasz lokalizację: {{names}}"
+    },
+    "map": {
+      "setUpOnWeb": "Wybierz obszar mapy w ustawieniach Lokalizacji, w przeglądarce."
+    },
+    "card": {
+      "metres": "{{metres}} m"
+    },
+    "history": {
+      "otherDay": "{{weekday}}, {{date}}"
+    },
+    "sharing": {
+      "phoneSends": "Lokalizację wysyła ten telefon.",
+      "withParentsBody_one": "{{names}} widzi, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania.",
+      "withParentsBody_few": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania.",
+      "withParentsBody_many": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania.",
+      "withParentsBody_other": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania.",
+      "withParentsBodyNobody": "Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania.",
+      "sharedDevice": "Ten telefon jest zalogowany jako urządzenie współdzielone, więc nie może włączyć udostępniania ani dodać nikogo nowego."
+    },
+    "setup": {
+      "stepOf": "Krok {{step}} z {{count}}",
+      "optional": "Opcjonalnie",
+      "continue": "Dalej",
+      "notNow": "Nie teraz",
+      "noThanks": "Nie, dziękuję",
+      "later": "Później",
+      "skip": "Pomiń",
+      "done": "Gotowe",
+      "open": "Otwórz",
+      "location": {
+        "title": "Udostępniaj lokalizację rodzinie",
+        "lead": "NotHomeAlone potrzebuje twojej lokalizacji, aby pokazać cię na rodzinnej mapie. Za chwilę zapyta o nią Android.",
+        "chooseTitle": "Tylko osoby, które wybierzesz",
+        "chooseBody": "Dla wszystkich jest wyłączone, dopóki kogoś nie włączysz.",
+        "pauseTitle": "Wstrzymaj lub zatrzymaj w każdej chwili",
+        "pauseBody": "Na karcie Udostępnianie, w tym telefonie albo w przeglądarce.",
+        "inSightTitle": "Zawsze na widoku",
+        "inSightBody": "Dopóki lokalizacja jest udostępniana, telefon pokazuje powiadomienie.",
+        "parentsTitle": "Rodzice widzą, gdzie jesteś",
+        "parentsBody": "Na razie decydują o tym rodzice. Później mogą pozwolić decydować tobie.",
+        "childrenTitle": "Inne dzieci tylko wtedy, gdy wybierzesz",
+        "childrenBody": "Dla każdego jest wyłączone, dopóki go nie włączysz."
+      },
+      "background": {
+        "title": "Udostępniaj, gdy aplikacja jest zamknięta",
+        "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.",
+        "choose": "Na następnym ekranie wybierz „{{option}}”.",
+        "allowAllTheTime": "Zezwalaj zawsze",
+        "withoutTitle": "Bez tego",
+        "withoutBody": "Udostępnianie zatrzyma się po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację, a „Zlokalizuj teraz” będzie wymagać dotknięcia na tym telefonie."
+      },
+      "battery": {
+        "title": "Nie pozwól Androidowi zatrzymać udostępniania",
+        "lead": "Aby oszczędzać baterię, Android zatrzymuje aplikacje, których według niego nie używasz. Te przełączniki utrzymają udostępnianie.",
+        "optimisationTitle": "Optymalizacja baterii wyłączona",
+        "optimisationHint": "Za chwilę zapyta Android",
+        "unusedTitle": "„Wstrzymuj aktywność w aplikacji, jeśli nie jest używana”: wyłączone",
+        "unusedHint": "Na stronie aplikacji w Ustawieniach",
+        "done": "Zrobione"
+      },
+      "maker": {
+        "title_one": "{{count}} ustawienie na telefonie {{maker}}",
+        "title_few": "{{count}} ustawienia na telefonie {{maker}}",
+        "title_many": "{{count}} ustawień na telefonie {{maker}}",
+        "title_other": "{{count}} ustawienia na telefonie {{maker}}",
+        "lead": "Telefony {{maker}} zamykają aplikacje działające w tle, dopóki tego nie zmienisz.",
+        "autostart": {
+          "title": "Autostart",
+          "hint": "Włącz go dla NotHomeAlone"
+        },
+        "xiaomiBatterySaver": {
+          "title": "Oszczędzanie baterii",
+          "hint": "Wybierz „Bez ograniczeń”"
+        },
+        "huaweiAppLaunch": {
+          "title": "Uruchamianie aplikacji",
+          "hint": "Wyłącz „Zarządzaj automatycznie” dla NotHomeAlone, a potem włącz wszystkie trzy przełączniki"
+        },
+        "samsungNeverSleeping": {
+          "title": "Aplikacje nigdy nieusypiane",
+          "hint": "Dodaj NotHomeAlone w Baterii, w sekcji Limity użycia w tle"
+        },
+        "samsungAppBattery": {
+          "title": "Bateria aplikacji: bez ograniczeń",
+          "hint": "Na stronie aplikacji wybierz Bateria, a potem „Bez ograniczeń”"
+        },
+        "colorosBackground": {
+          "title": "Aktywność w tle",
+          "hint": "Na stronie aplikacji wybierz Bateria i zezwól na aktywność w tle"
+        },
+        "vivoBackgroundPower": {
+          "title": "Wysokie zużycie energii w tle",
+          "hint": "Na stronie aplikacji wybierz Bateria i zezwól na wysokie zużycie energii w tle"
+        },
+        "lockInRecents": {
+          "title": "Zablokuj aplikację w ostatnich",
+          "hint": "Otwórz ostatnie aplikacje, przytrzymaj NotHomeAlone i dotknij kłódki."
+        }
+      },
+      "activity": {
+        "title": "Oszczędzaj baterię, gdy się nie ruszasz",
+        "lead": "Z uprawnieniem „Aktywność fizyczna” Android informuje NotHomeAlone, gdy zaczynasz iść lub jechać, więc telefon rzadziej sprawdza lokalizację, gdy się nie ruszasz.",
+        "notNeededTitle": "Niepotrzebne do udostępniania",
+        "notNeededBody": "Udostępnianie działa tak samo bez tego."
+      }
+    },
+    "mayStop": {
+      "title": "Udostępnianie może się zatrzymać",
+      "bannerTitle": "Udostępnianie może się zatrzymać.",
+      "body": "Udostępniasz lokalizację, ale ten telefon może przestać ją wysyłać.",
+      "fix": "Napraw",
+      "locationPermission": {
+        "title": "Dostęp do lokalizacji",
+        "hint": "Zezwól NotHomeAlone na używanie lokalizacji",
+        "banner": "Dostęp do lokalizacji jest wyłączony."
+      },
+      "locationOff": {
+        "title": "Lokalizacja jest wyłączona",
+        "hint": "Włącz lokalizację",
+        "banner": "Lokalizacja jest wyłączona."
+      },
+      "background": {
+        "title": "Lokalizacja w tle",
+        "hint": "Wybierz „{{option}}”",
+        "banner": "Lokalizacja w tle jest wyłączona."
+      },
+      "batteryOptimisation": {
+        "title": "Optymalizacja baterii",
+        "hint": "Android może zatrzymać aplikację",
+        "banner": "Optymalizacja baterii jest włączona."
+      },
+      "batterySaver": {
+        "title": "Oszczędzanie baterii jest włączone",
+        "hint": "Wyłącza lokalizację, gdy ekran jest wygaszony",
+        "banner": "Oszczędzanie baterii jest włączone."
+      }
     }
   }
 }

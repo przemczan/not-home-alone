@@ -28,6 +28,7 @@ export class GetLocationSharing {
     const member = memberOf(this.#members, actor);
     const sharing = this.#sharing.read(actor.familyId).sharingOf(actor.memberId);
     return ownSharingOf(
+      this.#members,
       member,
       sharing,
       this.#familySettings.historyDays(actor.familyId),

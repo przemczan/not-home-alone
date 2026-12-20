@@ -1,0 +1,347 @@
+package com.nothomealone.location.sharing
+
+import com.nothomealone.auth.Family
+import com.nothomealone.auth.SessionState
+import com.nothomealone.auth.SignedInMember
+import com.nothomealone.auth.testServer
+import com.nothomealone.data.api.ApiProblem
+import com.nothomealone.data.api.ApiProblemException
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.FakeLocationRepository
+import com.nothomealone.location.LocationStates
+import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.members.Member
+import com.nothomealone.members.MembersRepository
+import com.nothomealone.modules.ModulePermission
+import io.ktor.http.Headers
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LocationSharingViewModelTest {
+    private val members =
+        object : MembersRepository {
+            override val members: Flow<LoadState<List<Member>>> = flowOf(LoadState.Content(LocationStates.family, LocationStates.LOADED_AT))
+        }
+
+    private val clock =
+        object : Clock {
+            override fun now(): Instant = LocationStates.NOW
+        }
+
+    @BeforeTest
+    fun setMain() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun reset() {
+        Dispatchers.resetMain()
+    }
+
+    /** The Sharing tab of [me] on [repository], its notices gathered in [notices]. */
+    private class Tab(
+        val model: LocationSharingViewModel,
+        val repository: FakeLocationRepository,
+        val notices: List<SharingNotice>,
+    ) {
+        val shown: YourSharing get() = (model.uiState.value.sharing as LoadState.Content).data
+        val switchedOn: Int get() = notices.count { it == SharingNotice.SwitchedOn }
+    }
+
+    private fun TestScope.tab(
+        sharing: SharingSettings = LocationStates.annasSharing,
+        me: SignedInMember = LocationStates.annaSignedIn,
+        permission: ModulePermission = ModulePermission.Edit,
+    ): Tab {
+        val repository = FakeLocationRepository(sharing = sharing)
+        val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, me, Family("Nowakowie")))
+        val model = LocationSharingViewModel(repository, members, session, flowOf(permission), clock, TimeZone.UTC)
+        val notices = mutableListOf<SharingNotice>()
+        // Keeps the state flow live and gathers the notices, as the screen does.
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.notices.collect { notices += it } }
+        return Tab(model, repository, notices)
+    }
+
+    @Test
+    fun showsWhomTheMemberSharesWithAndWhoSeesThem() =
+        runTest {
+            val shown = tab().shown
+
+            assertEquals(listOf("Tomek", "Ewa"), shown.chosen.map { it.displayName })
+            assertEquals(listOf("Tomek", "Jan", "Ewa"), shown.seeing.map { it.displayName })
+            assertEquals(listOf("Ola"), shown.shareForAWhileCandidates.map { it.displayName })
+            assertTrue(shown.on)
+            assertFalse(shown.childWithoutControl)
+        }
+
+    @Test
+    fun offersOnlyMembersWithAccessToLocation() =
+        runTest {
+            val shown = tab(sharing = LocationStates.annasSharing.copy(membersWithAccess = setOf("m3", "m4", "m5"))).shown
+
+            assertEquals(listOf("Tomek", "Jan", "Ewa"), shown.choosable.map { it.displayName })
+            assertEquals(emptyList(), shown.shareForAWhileCandidates)
+        }
+
+    @Test
+    fun choosingWhomSavesTheSettingsWhole() =
+        runTest {
+            val tab = tab()
+
+            tab.model.onShareWith("m2", on = true)
+
+            assertEquals(listOf("m3", "m5", "m2"), tab.shown.settings.shareWith)
+            assertEquals(listOf("m3", "m4"), tab.shown.settings.checkInRecipients)
+            assertEquals(0, tab.switchedOn)
+        }
+
+    @Test
+    fun theFirstMemberChosenSwitchesSharingOn() =
+        runTest {
+            val tab = tab(sharing = LocationStates.nobodyChosen)
+            assertFalse(tab.shown.on)
+
+            tab.model.onShareWith("m3", on = true)
+
+            assertTrue(tab.shown.on)
+            assertEquals(1, tab.switchedOn)
+        }
+
+    @Test
+    fun pausingForAnHourEndsAnHourFromNow() =
+        runTest {
+            val tab = tab()
+
+            tab.model.onPause(PauseLength.Hour, LocalTime(18, 0))
+
+            assertEquals(Instant.parse("2026-12-19T15:35:00Z"), tab.shown.pausedUntil)
+            assertEquals(listOf<SharingNotice>(SharingNotice.Paused), tab.notices)
+        }
+
+    @Test
+    fun pausingUntilATimeThatPassedTodayEndsTomorrow() =
+        runTest {
+            val tab = tab()
+
+            tab.model.onPause(PauseLength.UntilTime, LocalTime(8, 0))
+
+            assertEquals(Instant.parse("2026-12-20T08:00:00Z"), tab.shown.pausedUntil)
+        }
+
+    @Test
+    fun resumingEndsThePauseAndSwitchesSharingOn() =
+        runTest {
+            val tab = tab(sharing = LocationStates.annasPause)
+            assertFalse(tab.shown.on)
+
+            tab.model.onResume()
+
+            assertEquals(null, tab.shown.pausedUntil)
+            assertEquals(1, tab.switchedOn)
+        }
+
+    @Test
+    fun stoppingLeavesNoPauseAndUndoPutsThePauseBack() =
+        runTest {
+            val tab = tab(sharing = LocationStates.annasPause)
+
+            tab.model.onStop()
+
+            assertTrue(tab.shown.stopped)
+            assertEquals(null, tab.shown.settings.pausedUntil)
+            val stopped = assertIs<SharingNotice.Stopped>(tab.notices.single())
+
+            tab.model.onUndoStop(stopped.pausedBefore)
+
+            assertFalse(tab.shown.stopped)
+            assertEquals(Instant.parse("2026-12-19T18:00:00Z"), tab.shown.pausedUntil)
+            // Back to a pause: nothing goes on yet.
+            assertEquals(0, tab.switchedOn)
+        }
+
+    @Test
+    fun sharingAgainAfterAStopSwitchesSharingOn() =
+        runTest {
+            val tab = tab(sharing = LocationStates.annasSharing.copy(stopped = true))
+
+            tab.model.onShareAgain()
+
+            assertFalse(tab.shown.stopped)
+            assertEquals(listOf<SharingNotice>(SharingNotice.SwitchedOn), tab.notices)
+        }
+
+    @Test
+    fun aRefusedChangeGoesBackAndSaysWhy() =
+        runTest {
+            val tab = tab()
+            val refused = ApiProblemException(ApiProblem("/problems/shared-device", "Shared device", 403), Headers.Empty)
+            tab.repository.failure = refused
+
+            tab.model.onShareWith("m2", on = true)
+
+            assertEquals(listOf("m3", "m5"), tab.shown.settings.shareWith)
+            assertEquals(listOf<SharingNotice>(SharingNotice.Failed(refused)), tab.notices)
+            assertFalse(tab.model.uiState.value.busy)
+        }
+
+    @Test
+    fun sharingForAWhileAddsTheMembersUntilTheEndPicked() =
+        runTest {
+            val tab = tab()
+
+            tab.model.onShareForAWhile(listOf("m2"), ShareLength.UntilTime, LocalTime(18, 0))
+
+            assertEquals("shareForAWhile m2 until 2026-12-19T18:00:00Z", tab.repository.calls.single())
+            assertEquals(listOf("m4", "m2"), tab.shown.temporaryShares.flatMap { it.memberIds })
+            // Anna shared already.
+            assertEquals(listOf<SharingNotice>(SharingNotice.SharedForAWhile), tab.notices)
+        }
+
+    @Test
+    fun aTemporaryShareUntilStoppedHasNoEnd() =
+        runTest {
+            val tab = tab()
+
+            tab.model.onShareForAWhile(listOf("m2"), ShareLength.UntilStopped, LocalTime(18, 0))
+
+            assertEquals("shareForAWhile m2 until null", tab.repository.calls.single())
+        }
+
+    @Test
+    fun sharingForAWhileWithNobodyElseSwitchesSharingOn() =
+        runTest {
+            val tab = tab(sharing = LocationStates.nobodyChosen)
+
+            tab.model.onShareForAWhile(listOf("m3"), ShareLength.Hour, LocalTime(18, 0))
+
+            assertEquals(listOf(SharingNotice.SharedForAWhile, SharingNotice.SwitchedOn), tab.notices)
+        }
+
+    @Test
+    fun endingATemporaryShareTakesItAway() =
+        runTest {
+            val tab = tab()
+
+            tab.model.onEndTemporaryShare("s-jan")
+
+            assertEquals(listOf("endTemporaryShare s-jan"), tab.repository.calls)
+            assertEquals(emptyList(), tab.shown.temporaryShares)
+        }
+
+    @Test
+    fun aTemporaryShareThatEndedIsNoLongerShown() =
+        runTest {
+            val ended = LocationStates.annasSharing.temporaryShares.map { it.copy(until = LocationStates.NOW) }
+
+            val shown = tab(sharing = LocationStates.annasSharing.copy(temporaryShares = ended)).shown
+
+            assertEquals(emptyList(), shown.temporaryShares)
+        }
+
+    @Test
+    fun deletingTheHistoryAsksFirstThenDeletesTheMembersOwn() =
+        runTest {
+            val tab = tab()
+
+            tab.model.onDeleteHistory()
+            assertTrue(tab.model.uiState.value.askingToDeleteHistory)
+
+            tab.model.onDeleteHistoryConfirmed()
+
+            assertFalse(tab.model.uiState.value.askingToDeleteHistory)
+            assertEquals(listOf("deleteHistory m1"), tab.repository.calls)
+            assertEquals(listOf<SharingNotice>(SharingNotice.HistoryDeleted), tab.notices)
+        }
+
+    @Test
+    fun cancellingTheDeleteDeletesNothing() =
+        runTest {
+            val tab = tab()
+
+            tab.model.onDeleteHistory()
+            tab.model.onDeleteHistoryDismissed()
+
+            assertFalse(tab.model.uiState.value.askingToDeleteHistory)
+            assertEquals(emptyList(), tab.repository.calls)
+        }
+
+    @Test
+    fun aChildWithoutControlSharesWithEveryParentAndChoosesOnlyTheOtherChildren() =
+        runTest {
+            val shown = tab(sharing = LocationStates.olasSharing, me = LocationStates.olaSignedIn).shown
+
+            assertTrue(shown.childWithoutControl)
+            assertTrue(shown.on)
+            assertEquals(listOf("Anna", "Tomek", "Ewa"), shown.parents.map { it.displayName })
+            assertEquals(listOf("Jan"), shown.choosable.map { it.displayName })
+            assertEquals(listOf("Jan"), shown.shareForAWhileCandidates.map { it.displayName })
+        }
+
+    @Test
+    fun aChildWithoutControlKeepsNoPauseOrStopTheServerStillHolds() =
+        runTest {
+            val held = LocationStates.olasSharing.copy(stopped = true, pausedUntil = Instant.parse("2026-12-19T18:00:00Z"))
+            val tab = tab(sharing = held, me = LocationStates.olaSignedIn)
+            assertFalse(tab.shown.stopped)
+            assertEquals(null, tab.shown.pausedUntil)
+
+            tab.model.onShareWith("m4", on = true)
+
+            assertEquals(
+                "changeSharing SharingChange(shareWith=[m4], pausedUntil=null, stopped=false, checkInRecipients=[m1, m3])",
+                tab.repository.calls.single(),
+            )
+            // Ola shared with her Parents already.
+            assertEquals(0, tab.switchedOn)
+        }
+
+    @Test
+    fun aChildWithControlSharesAsAParentDoes() =
+        runTest {
+            val shown = tab(sharing = LocationStates.olasSharing.copy(decidesOwnLocation = true), me = LocationStates.olaSignedIn).shown
+
+            assertFalse(shown.childWithoutControl)
+            assertTrue(shown.childWithControl)
+            assertFalse(shown.on)
+            assertEquals(listOf("Anna", "Tomek", "Jan", "Ewa"), shown.choosable.map { it.displayName })
+        }
+
+    @Test
+    fun viewOnlyCantShare() =
+        runTest {
+            assertFalse(tab(permission = ModulePermission.View).shown.canEdit)
+        }
+
+    @Test
+    fun tryAgainLoadsTheSharingAndTheFamilyAgain() =
+        runTest {
+            val tab = tab()
+
+            tab.model.refresh()
+
+            // The settings and the family list both (ApiLocationRepositorySharingTest).
+            assertEquals(listOf("refreshSharing"), tab.repository.calls)
+        }
+}

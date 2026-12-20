@@ -414,6 +414,138 @@
       "channel": "Location sharing",
       "title": "Sharing your location",
       "text": "Sharing your location with {{names}}"
+    },
+    "map": {
+      "setUpOnWeb": "Pick the area it covers in the Location settings, on the web."
+    },
+    "card": {
+      "metres": "{{metres}} m"
+    },
+    "history": {
+      "otherDay": "{{weekday}}, {{date}}"
+    },
+    "sharing": {
+      "phoneSends": "This phone sends your location.",
+      "withParentsBody_one": "{{names}} sees where you are. A parent decides this for you, so you can't pause or stop it here.",
+      "withParentsBody_other": "{{names}} see where you are. A parent decides this for you, so you can't pause or stop it here.",
+      "withParentsBodyNobody": "A parent decides this for you, so you can't pause or stop it here.",
+      "sharedDevice": "This phone is signed in as a shared device, so it can't switch sharing on or add anyone."
+    },
+    "setup": {
+      "stepOf": "Step {{step}} of {{count}}",
+      "optional": "Optional",
+      "continue": "Continue",
+      "notNow": "Not now",
+      "noThanks": "No thanks",
+      "later": "Later",
+      "skip": "Skip",
+      "done": "Done",
+      "open": "Open",
+      "location": {
+        "title": "Share your location with your family",
+        "lead": "NotHomeAlone needs your location to show you on the family map. Android asks for it next.",
+        "chooseTitle": "Only the people you choose",
+        "chooseBody": "Everyone is off until you turn them on.",
+        "pauseTitle": "Pause or stop at any time",
+        "pauseBody": "From the Sharing tab, on this phone or on the web.",
+        "inSightTitle": "Always in sight",
+        "inSightBody": "A notification shows while your location is shared.",
+        "parentsTitle": "Your Parents see where you are",
+        "parentsBody": "Your Parents decide this for now, and can let you decide later.",
+        "childrenTitle": "Other Children only if you choose",
+        "childrenBody": "Each is off until you turn them on."
+      },
+      "background": {
+        "title": "Keep sharing when the app is closed",
+        "disclosure": "NotHomeAlone collects location data to enable the family map, place alerts and \"locate now\" even when the app is closed or not in use.",
+        "choose": "On the next screen, choose \"{{option}}\".",
+        "allowAllTheTime": "Allow all the time",
+        "withoutTitle": "Without it",
+        "withoutBody": "Sharing stops when your phone restarts or Android closes the app, and \"locate now\" needs a tap on this phone."
+      },
+      "battery": {
+        "title": "Don't let Android stop sharing",
+        "lead": "To save battery, Android stops apps it thinks you don't use. These switches keep your sharing on.",
+        "optimisationTitle": "Battery optimisation off",
+        "optimisationHint": "Android asks next",
+        "unusedTitle": "Pause app activity if unused: off",
+        "unusedHint": "On the app's page in Settings",
+        "done": "Done"
+      },
+      "maker": {
+        "title_one": "{{count}} setting on your {{maker}}",
+        "title_other": "{{count}} settings on your {{maker}}",
+        "lead": "{{maker}} phones close apps in the background unless you change these.",
+        "autostart": {
+          "title": "Autostart",
+          "hint": "Turn it on for NotHomeAlone"
+        },
+        "xiaomiBatterySaver": {
+          "title": "Battery saver",
+          "hint": "Choose \"No restrictions\""
+        },
+        "huaweiAppLaunch": {
+          "title": "App launch",
+          "hint": "Turn off \"Manage automatically\" for NotHomeAlone, then turn on all three switches"
+        },
+        "samsungNeverSleeping": {
+          "title": "Never sleeping apps",
+          "hint": "Add NotHomeAlone in Battery, under Background usage limits"
+        },
+        "samsungAppBattery": {
+          "title": "App battery: Unrestricted",
+          "hint": "On the app's page, choose Battery, then \"Unrestricted\""
+        },
+        "colorosBackground": {
+          "title": "Background activity",
+          "hint": "On the app's page, choose Battery, then allow background activity"
+        },
+        "vivoBackgroundPower": {
+          "title": "High background power use",
+          "hint": "On the app's page, choose Battery, then allow high background power use"
+        },
+        "lockInRecents": {
+          "title": "Lock the app in recent apps",
+          "hint": "Open recent apps, press and hold NotHomeAlone, then tap the lock."
+        }
+      },
+      "activity": {
+        "title": "Save battery while you're still",
+        "lead": "With \"Physical activity\", Android tells NotHomeAlone when you start walking or driving, so your phone checks your location less often while you're still.",
+        "notNeededTitle": "Not needed to share",
+        "notNeededBody": "Sharing works the same without it."
+      }
+    },
+    "mayStop": {
+      "title": "Sharing may stop",
+      "bannerTitle": "Sharing may stop.",
+      "body": "You're sharing your location, but this phone may stop sending it.",
+      "fix": "Fix",
+      "locationPermission": {
+        "title": "Location access",
+        "hint": "Allow NotHomeAlone to use your location",
+        "banner": "Location access is off."
+      },
+      "locationOff": {
+        "title": "Location is off",
+        "hint": "Turn on Location",
+        "banner": "Location is off."
+      },
+      "background": {
+        "title": "Background location",
+        "hint": "Choose \"{{option}}\"",
+        "banner": "Background location is off."
+      },
+      "batteryOptimisation": {
+        "title": "Battery optimisation",
+        "hint": "Android may stop the app",
+        "banner": "Battery optimisation is on."
+      },
+      "batterySaver": {
+        "title": "Battery Saver is on",
+        "hint": "It stops location while the screen is off",
+        "banner": "Battery Saver is on."
+      }
     }
   }
 }

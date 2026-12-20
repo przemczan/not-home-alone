@@ -70,10 +70,11 @@ Nominatim's public server.
 
 - **Web:** MapLibre GL JS 6, in a chunk loaded only on the map's route; its
   ESM build loads its worker by URL, which fits `worker-src 'self'`.
-- **Android, both builds:** MapLibre Compose, pinned to one version, on
-  MapLibre Native Android. A `FamilyMap` composable in common code draws the
-  map; `play` binds a Google Maps version, used only when the admin chose
-  Google Maps.
+- **Android, both builds:** MapLibre Compose, pinned to one version, which
+  draws with MapLibre Native's engine through its own runtime (the OpenGL
+  one), not the MapLibre Native Android SDK. A `FamilyMap` composable in
+  common code draws the map; `play` binds a Google Maps version, used only
+  when the admin chose Google Maps and the build has a key.
 
 ## Place names
 
@@ -101,7 +102,12 @@ Each with its fallback ([0005 › For the build](decisions/0005-maps-and-place-n
 
 - MapLibre Compose sending the session with each tile request. Fallback:
   MapLibre Native Android's map view inside Compose with an `OkHttpClient`
-  adding the `Authorization` header.
+  adding the `Authorization` header. **As built (14.6):** no fallback is
+  needed. MapLibre Compose 0.20.0 (pinned to Kotlin 2.4.20 and Compose 1.12)
+  draws with its own native runtime (the OpenGL one), and its request
+  interceptor adds the `Authorization` header to the style, tile, glyph and
+  sprite requests going to the signed-in server, never to a hosted
+  provider's.
 - Place names from the tiles on a few real positions. Fallback: only the
   family's places are named. **As built (14.3):** it works. The nearest named
   road within 100 m comes from the zoom 15 tile, and the area from the zoom 12
@@ -124,4 +130,11 @@ Each with its fallback ([0005 › For the build](decisions/0005-maps-and-place-n
   `build.protomaps.com`. If they say no, the default source changes and the
   code stays as it is.
 - Google Maps in the `play` build: the API key and its Google Cloud project,
-  and whether the SDK reads a key set at run time.
+  and whether the SDK reads a key set at run time. **As built (14.6):** it
+  doesn't. The SDK reads its key only from the manifest, so a family can't
+  set one at run time. The publisher's key is the build-time Gradle property
+  `nha.googleMapsApiKey` of the `play` build; with it empty, the Play app
+  draws MapLibre even when the admin chose Google Maps. **Open, for the
+  user:** creating the key in a Google Cloud project, restricted to the
+  Android app `com.notnullsoft.nothomealone` and the release signing
+  certificates.

@@ -13,6 +13,8 @@ import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.AppDatabaseConstructor
 import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.SystemAppLocales
+import com.nothomealone.location.map.FamilyMapRenderers
+import com.nothomealone.location.map.PlainFamilyMap
 import com.nothomealone.location.phone.BatteryLevel
 import com.nothomealone.location.phone.JvmLocationServiceControl
 import com.nothomealone.location.phone.JvmLocationSource
@@ -22,6 +24,8 @@ import com.nothomealone.location.phone.LocationServiceControl
 import com.nothomealone.location.phone.LocationSource
 import com.nothomealone.location.phone.MovementDetector
 import com.nothomealone.location.phone.PhoneLocationMonitor
+import com.nothomealone.location.setup.JvmPhoneSetup
+import com.nothomealone.location.setup.PhoneSetup
 import com.nothomealone.notifications.push.NoNotificationPermission
 import com.nothomealone.notifications.push.NoPushConnector
 import com.nothomealone.notifications.push.NotificationPermission
@@ -53,7 +57,8 @@ import java.nio.file.Files
  * file, secrets and the database stay in memory, upload copies and saved files go to fresh temporary folders,
  * no browser, account picker or share sheet opens, places "open" in a [JvmMapsLauncher], text is "shared" to a [JvmTextSharer], the app is online and in the foreground, and it ships no
  * libraries to list, and push has no distributor. Location gives no fixes and senses no movement or battery,
- * and its service only says whether it was started.
+ * its service only says whether it was started, and the phone lacks nothing for it. The map is a plain
+ * stand-in, with no map engine.
  */
 actual val platformModule: Module =
     module {
@@ -87,7 +92,9 @@ actual val platformModule: Module =
         single { BatteryLevel { null } }
         single<PhoneLocationMonitor> { JvmPhoneLocationMonitor() }
         single<LocationServiceControl> { JvmLocationServiceControl() }
+        single<PhoneSetup> { JvmPhoneSetup }
         single { LocationJournal.None }
+        single { FamilyMapRenderers(mapLibre = PlainFamilyMap) }
     }
 
 private object NoBrowser : BrowserLauncher {

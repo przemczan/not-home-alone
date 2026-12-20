@@ -260,6 +260,7 @@ function locationApi({
     checkInRecipients: [],
     noticeShown: true,
     historyDays,
+    membersWithAccess: [],
   };
   return familyApi({
     "GET /api/v1/modules": () => ({

@@ -158,7 +158,11 @@ function SharingSettings({
 
   // A Child decides only once a Parent let them; for anyone else the server leaves it out.
   const withoutControl = viewer.role === "child" && sharing.decidesOwnLocation !== true;
-  const others = members.filter((member) => member.id !== viewer.id && member.state !== "removed");
+  // Only members with view or edit on Location may be named: the server refuses the others.
+  const withAccess = new Set(sharing.membersWithAccess);
+  const others = members.filter(
+    (member) => member.id !== viewer.id && member.state !== "removed" && withAccess.has(member.id),
+  );
   const byId = new Map(members.map((member) => [member.id, member]));
   const namesOf = (ids: readonly string[]) =>
     ids.flatMap((id) => {

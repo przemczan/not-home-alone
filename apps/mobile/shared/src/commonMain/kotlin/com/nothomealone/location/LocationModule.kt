@@ -1,0 +1,160 @@
+package com.nothomealone.location
+
+import androidx.navigation.NavGraphBuilder
+import com.nothomealone.auth.AuthRepository
+import com.nothomealone.di.AppScope
+import com.nothomealone.links.AppLink
+import com.nothomealone.live.LiveProtocol
+import com.nothomealone.location.data.ApiLocationRepository
+import com.nothomealone.location.data.LocationQueries
+import com.nothomealone.location.data.LocationRepository
+import com.nothomealone.location.data.MapWatching
+import com.nothomealone.location.phone.LocationSharingStarter
+import com.nothomealone.location.setup.LocationSetupViewModel
+import com.nothomealone.location.setup.SharingMayStopViewModel
+import com.nothomealone.location.setup.SharingSwitchedOn
+import com.nothomealone.location.setup.StepsBeforeSharing
+import com.nothomealone.location.setup.StepsOnFirstOpen
+import com.nothomealone.location.setup.childWithoutControl
+import com.nothomealone.location.setup.phoneShouldShare
+import com.nothomealone.location.sharing.LocationSharingViewModel
+import com.nothomealone.location.ui.history.LocationHistoryViewModel
+import com.nothomealone.location.ui.map.LocationMapViewModel
+import com.nothomealone.members.MembersRepository
+import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.TabPlace
+import com.nothomealone.notifications.push.PushRegistrar
+import com.nothomealone.notifications.push.PushState
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_map_pin
+import com.nothomealone.resources.location_name
+import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.time.deviceTimeZone
+import com.nothomealone.time.nowEachMinute
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.scope.Scope
+import org.koin.dsl.bind
+import org.koin.dsl.module
+
+/** Location's live event types (packages/contracts/src/location/events.ts). */
+object LocationEvents {
+    const val MEMBER_SHOWN = "location.member-shown"
+    const val MEMBER_HIDDEN = "location.member-hidden"
+    const val POSITION_CHANGED = "location.position-changed"
+}
+
+/**
+ * Location in the shell (design 1): its More row, its screens, and what each live event loads again, as the
+ * web's location-surface.tsx maps them. Each of its events is about one member, whose position or whose state
+ * shown to the caller changed: the map's list and every history, as the app's invalidations are by event type.
+ */
+object LocationModuleEntry : ModuleEntry {
+    override val key: String = ModuleKeys.LOCATION
+
+    override val tab: ModuleTab = ModuleTab(Res.string.location_name, Res.drawable.ic_map_pin, TabPlace.More, order = 3)
+
+    override val rootRoute: Any = LocationRoute()
+
+    override fun NavGraphBuilder.graph(navigator: ShellNavigator) = locationGraph(navigator)
+
+    override val invalidations: Map<String, Set<String>> =
+        listOf(
+            LocationEvents.MEMBER_SHOWN,
+            LocationEvents.MEMBER_HIDDEN,
+            LocationEvents.POSITION_CHANGED,
+        ).associateWith { setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY) } +
+            mapOf(
+                LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
+                LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),
+            )
+
+    override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
+
+    /**
+     * `/location/members/<id>/history` opens the member's history, and `/location/sharing` their own sharing,
+     * pushed, as the ongoing notification opens it; `/location`, with or without a member, and the admins' settings
+     * open the map.
+     */
+    override fun routeForLink(link: AppLink): Any? {
+        val segments = link.segmentsAfter(webPath)
+        return when {
+            segments == listOf(SHARING_PATH) -> LocationSharingRoute
+            segments.size == 3 && segments[0] == MEMBERS_PATH && segments[2] == HISTORY_PATH -> LocationHistoryRoute(segments[1])
+            else -> null
+        }
+    }
+
+    private const val SHARING_PATH = "sharing"
+    private const val MEMBERS_PATH = "members"
+    private const val HISTORY_PATH = "history"
+}
+
+val locationModule: Module =
+    module {
+        single { LocationModuleEntry } bind ModuleEntry::class
+        single<LocationRepository> { ApiLocationRepository(get(), get(), get(), get<AuthRepository>().session, get()) }
+        // Sends in the app's scope, so the empty list a closing map sends still goes.
+        single { MapWatching(get(), get<AppScope>()) }
+        viewModel { LocationMapViewModel(get(), get()) }
+        // A member's history, by the route's member id, on the phone's clock.
+        viewModel { params ->
+            LocationHistoryViewModel(params.get(), get(), get(), get<AuthRepository>().session, get(), deviceTimeZone())
+        }
+        viewModel {
+            LocationSharingViewModel(
+                repository = get(),
+                members = get(),
+                session = get<AuthRepository>().session,
+                permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+                clock = get(),
+                timeZone = deviceTimeZone(),
+            )
+        }
+        // Sharing went on from the Sharing tab: design 6's steps first while the phone needs any, else it starts at once.
+        single<SharingSwitchedOn> { StepsBeforeSharing(get(), get<LocationSharingStarter>()::switchedOn) }
+        viewModel {
+            LocationSetupViewModel(
+                phone = get(),
+                startSharing = get<LocationSharingStarter>()::switchedOn,
+                childWithoutControl = childWithoutControl(get<AuthRepository>().session, get<LocationRepository>().sharing),
+            )
+        }
+        // "Sharing may stop" names what is missing only while this phone should share.
+        viewModel {
+            SharingMayStopViewModel(
+                phone = get(),
+                shares = phoneShouldShareFrom(this),
+                startSharing = get<LocationSharingStarter>()::switchedOn,
+            )
+        }
+        single {
+            val session = get<AuthRepository>().session
+            StepsOnFirstOpen(
+                phone = get(),
+                session = session,
+                childShares =
+                    combine(childWithoutControl(session, get<LocationRepository>().sharing), phoneShouldShareFrom(this)) { child, shares ->
+                        child && shares
+                    },
+            )
+        }
+    }
+
+private fun phoneShouldShareFrom(scope: Scope): Flow<Boolean> =
+    with(scope) {
+        phoneShouldShare(
+            settings = get<LocationRepository>().sharing,
+            members = get<MembersRepository>().members,
+            session = get<AuthRepository>().session,
+            permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+            sharedDevice = get<PushRegistrar>().state.map { it == PushState.SharedDevice },
+            now = nowEachMinute(get()),
+        )
+    }

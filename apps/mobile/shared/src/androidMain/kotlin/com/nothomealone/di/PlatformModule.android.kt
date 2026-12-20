@@ -16,6 +16,8 @@ import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.AndroidSystemAppLocales
 import com.nothomealone.language.SystemAppLocales
+import com.nothomealone.location.map.FamilyMapRenderers
+import com.nothomealone.location.map.MapLibreFamilyMap
 import com.nothomealone.location.phone.AndroidBatteryLevel
 import com.nothomealone.location.phone.AndroidLocationServiceControl
 import com.nothomealone.location.phone.AndroidPhoneLocationMonitor
@@ -28,6 +30,8 @@ import com.nothomealone.location.phone.LogcatLocationJournal
 import com.nothomealone.location.phone.MovementDetector
 import com.nothomealone.location.phone.PhoneLocationMonitor
 import com.nothomealone.location.phone.SignificantMotionDetector
+import com.nothomealone.location.setup.AndroidPhoneSetup
+import com.nothomealone.location.setup.PhoneSetup
 import com.nothomealone.notifications.push.AndroidNotificationPermission
 import com.nothomealone.notifications.push.AndroidPushConnector
 import com.nothomealone.notifications.push.NotificationPermission
@@ -98,8 +102,14 @@ actual val platformModule: Module =
         single<PhoneLocationMonitor> { AndroidPhoneLocationMonitor(get()) }
         // LocationService tells it when it runs.
         single { AndroidLocationServiceControl(get()) } bind LocationServiceControl::class
+        // The F-Droid build's, without "Physical activity"; the Play build's flavor module offers it (docs/location/android.md).
+        single<PhoneSetup> { AndroidPhoneSetup(get(), get(), offersPhysicalActivity = false) }
         // The measuring build's module, loaded later, replaces it (docs/location/measuring.md).
         single<LocationJournal> { LogcatLocationJournal }
+        // MapLibre in both builds; the Play build's flavor module adds Google Maps (docs/location/maps.md#map-libraries).
+        single { FamilyMapRenderers(mapLibre = MapLibreFamilyMap) }
+        // Its tile requests carry the session, which ends with sign-out.
+        single { MapLibreFamilyMap } bind SignOutCleaner::class
     }
 
 private const val DATABASE_FILE = "nothomealone.db"

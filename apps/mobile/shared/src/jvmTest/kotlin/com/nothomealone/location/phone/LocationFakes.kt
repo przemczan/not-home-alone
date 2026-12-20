@@ -119,6 +119,7 @@ fun sharingJson(
     noticeShown = noticeShown,
     historyDays = 7,
     decidesOwnLocation = decidesOwnLocation,
+    membersWithAccess = emptyList(),
 )
 
 /** A source whose fixes the test [deliver]s, to whichever request is collected now. */

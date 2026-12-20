@@ -38,6 +38,10 @@ telephoto = "0.19.0"
 googleid = "1.2.1"
 # The fused provider and activity transitions, in the Play build only (docs/location/decisions/0003).
 play-services-location = "21.3.0"
+# Newer versions need Kotlin 2.4.21 and Compose 1.13, past what docs/mobile-app/decisions/0001 pins (docs/location/maps.md#map-libraries).
+maplibre-compose = "0.20.0"
+# Google Maps in the Play build only, when the admin chose it (docs/location/maps.md#a-hosted-map).
+maps-compose = "9.0.1"
 koin = "4.2.2"
 koin-compiler = "1.2.4"
 kotlinx-coroutines = "1.11.0"
@@ -107,6 +111,9 @@ ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
 ktor-server-websockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibre-compose" }
+maplibre-compose-runtime-opengl = { module = "org.maplibre.compose:maplibre-compose-runtime-opengl-android", version.ref = "maplibre-compose" }
+maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = "maps-compose" }
 markdown = { module = "org.jetbrains:markdown", version.ref = "markdown" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

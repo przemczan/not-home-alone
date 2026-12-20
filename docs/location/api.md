@@ -83,7 +83,7 @@ unless the platform has them.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `GET /api/v1/location/sharing` | view | → `{ shareWith, pausedUntil, stopped, temporaryShares, checkInRecipients, decidesOwnLocation?, noticeShown, historyDays }` |
+| `GET /api/v1/location/sharing` | view | → `{ shareWith, pausedUntil, stopped, temporaryShares, checkInRecipients, decidesOwnLocation?, noticeShown, historyDays, membersWithAccess }` |
 | `PUT /api/v1/location/sharing` | edit | `{ shareWith, pausedUntil, stopped, checkInRecipients }` → 200, the same shape |
 | `POST /api/v1/location/temporary-shares` | edit | `{ memberIds, until }` (`until` empty for "until I stop") → 201 |
 | `DELETE /api/v1/location/temporary-shares/:shareId` | edit | → 204 |
@@ -97,6 +97,8 @@ unless the platform has them.
 - `shareWith`, a temporary share's `memberIds` and `checkInRecipients` take
   only members with view or edit; others are 422. A member the list already
   names stays in it when set to none, so the settings as read save again.
+  `membersWithAccess` lists the other members with view or edit, so the app
+  and the web offer only them.
 - A session signed in as a shared device can't switch sharing on: 403
   `shared-device` ([android.md](android.md#the-location-service)).
 - `control`, read or set, on a member who isn't a Child, or by a Child, is 403 `forbidden`.

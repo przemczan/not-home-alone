@@ -22,9 +22,12 @@ export interface OwnSharing {
   readonly noticeShown: boolean;
   /** How many days of positions the family keeps. */
   readonly historyDays: number;
+  /** The other members with view or edit: the only ones the caller may add to a list. */
+  readonly membersWithAccess: readonly string[];
 }
 
 export function ownSharingOf(
+  members: Members,
   member: LocationMember,
   sharing: MemberSharing,
   historyDays: number,
@@ -42,6 +45,10 @@ export function ownSharingOf(
     ...(member.role === "child" ? { decidesOwnLocation: settings.decidesOwnLocation } : {}),
     noticeShown: settings.noticeShownAt !== null,
     historyDays,
+    membersWithAccess: members
+      .list()
+      .filter((viewer) => isEligibleViewer(member, viewer))
+      .map((viewer) => viewer.memberId),
   };
 }
 
