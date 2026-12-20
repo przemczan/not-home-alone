@@ -147,16 +147,31 @@ ntfy. Plug the located phone into a computer and run:
 adb logcat -s NHA-Location
 ```
 
-On the asker's map, open the member's card and tap **Locate now**. Try each
-case, a minute apart (the server allows one ask a minute):
+Test on a Pixel and an older Samsung, each with the `play` build and then
+the `fdroid` build. For `fdroid`, install ntfy first and pick it as the push
+distributor. The server must run a version with the locate route.
 
-1. **The service runs** (sharing on, app open or in the background).
-2. **The service doesn't run, background location granted:** stop sharing,
-   then switch it on again from the web, or force-stop the app.
-3. **Screen off a few minutes, Doze** (`adb shell dumpsys deviceidle force-idle`),
-   and **the app swiped away**.
-4. **Background location declined:** the notification waits; tap it.
-5. **ntfy:** the same cases, with ntfy's `RAISE_TO_FOREGROUND` on and off.
+On the asker's map, open the member's card and tap **Locate now**. Try each
+case in this order, a minute apart (the server allows one ask a minute):
+
+1. **Foreground:** the app is open on the map.
+2. **Background:** press Home, wait a minute.
+3. **Swiped away:** swipe the app out of Recents, wait a minute.
+4. **Dozing:** screen off and unplugged for at least 5 minutes. Or, plugged
+   in: `adb shell dumpsys battery unplug && adb shell dumpsys deviceidle force-idle`,
+   then ask; afterwards `adb shell dumpsys deviceidle unforce && adb shell dumpsys battery reset`.
+5. **Service off:** stop sharing in the app and swipe the app away, then, as
+   the same member on the web app, switch sharing on again in Location ›
+   Sharing. The server now says the member shares while the phone's service
+   doesn't run. Ask. With background location granted, the push starts the
+   service, which keeps running once it hears the member shares.
+6. **Tap fallback:** set the app's location permission to "Only while using
+   the app", then stop the service as in case 5: stop sharing in the app,
+   swipe the app away, and switch sharing on from the web. Ask, then tap the
+   notification.
+
+On `fdroid`, run the cases with ntfy's defaults, then cases 3–5 again with
+its `RAISE_TO_FOREGROUND` switched the other way.
 
 Each push logs `locate now: push received (priority=unknown, doze=on|off, bucket=…)`,
 then the path it took: `service running, live mode`, `service started from
@@ -173,8 +188,17 @@ On the server, look for `Locate now pushed` (or `Locate now refused: …`) and
 
 **What good looks like:** the notification "Anna asked where you are" shows
 silently, the position moves on the asker's map within 10–20 seconds, and
-"Locating…" ends. Without a tap, cases 1–3 should all locate; note the phone,
+"Locating…" ends. Without a tap, cases 1–5 should all locate; note the phone,
 the build and the lines for any case that waits for a tap.
+
+### Results
+
+Not run yet: the real-phone test is planned for when the location build is
+finished. Record each run here, one row per phone, build and case, with the
+`locate now:` lines of any case that didn't locate without a tap.
+
+| Phone | Build | Case | Located without a tap | Seconds | Silent | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
 
 ## Changing the values
 
