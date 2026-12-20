@@ -63,13 +63,16 @@ data class MemberPin(
     /** A Child's location off, or a phone that stopped sending: drawn faded (design 2.1). */
     val faded: Boolean,
     val selected: Boolean,
+    /** "Locate now" asks their phone: the marker pulses (design 1.3). */
+    val locating: Boolean = false,
 )
 
-/** The markers of everyone [members] draws on the map at [now], with [selectedId]'s marked. */
+/** The markers of everyone [members] draws on the map at [now], with [selectedId]'s marked and [locatingIds]' pulsing. */
 fun memberPins(
     members: MapMembers,
     selectedId: String?,
     now: Instant,
+    locatingIds: Set<String> = emptySet(),
 ): List<MemberPin> =
     members.onMap.mapNotNull { onMap ->
         onMap.latest?.let { latest ->
@@ -81,6 +84,7 @@ fun memberPins(
                 accuracyMeters = latest.accuracyMeters,
                 faded = onMap.sharing == SharingState.LocationOff || isStale(latest.recordedAt, now),
                 selected = onMap.member.id == selectedId,
+                locating = onMap.member.id in locatingIds,
             )
         }
     }

@@ -1,5 +1,5 @@
 import type { HistoryDays } from "@nothomealone/contracts";
-import { Alert, Avatar, Icon, cn } from "@nothomealone/design-system";
+import { Alert, Avatar, Button, Icon, cn } from "@nothomealone/design-system";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatRecent } from "../../shell/format-moment.ts";
@@ -16,6 +16,7 @@ import {
   type MemberLine,
 } from "./member-location.tsx";
 import { historyHref, mapPath } from "./paths.ts";
+import type { LocateNow } from "./use-locate-now.ts";
 
 /** One of the card's facts: a small label over its value. */
 function Fact({ label, children }: { readonly label: string; readonly children: ReactNode }) {
@@ -36,10 +37,12 @@ export function MemberCard({
   person,
   now,
   historyDays,
+  locate,
 }: {
   readonly person: LocationPerson;
   readonly now: Date;
   readonly historyDays: HistoryDays | undefined;
+  readonly locate: LocateNow;
 }) {
   const { t, i18n } = useTranslation("location");
   const memberLine = useMemberLine(now);
@@ -58,6 +61,8 @@ export function MemberCard({
   const off = state === "location-off";
   const sharesNow = state === "sharing" || off;
   const shown = sharesNow ? latest : undefined;
+  const phase = locate.phaseOf(memberId, latest?.recordedAt);
+  const failure = locate.failureOf(memberId);
   const headingId = "location-member-card";
 
   return (
@@ -130,6 +135,22 @@ export function MemberCard({
 
         {sharesNow && (
           <div className="flex flex-wrap gap-2">
+            {/* Kept with the location off too: the phone may answer once it is back (design 2.2). */}
+            <Button
+              loading={phase === "locating"}
+              iconLeft={<Icon name="locate-fixed" size={14} />}
+              onClick={() => {
+                locate.locate(memberId, latest?.recordedAt);
+              }}
+            >
+              {t(
+                phase === "locating"
+                  ? "locate.locating"
+                  : phase === "no-answer"
+                    ? "locate.again"
+                    : "locate.action",
+              )}
+            </Button>
             <RouterButtonLink
               to={historyHref(memberId)}
               variant="secondary"
@@ -139,6 +160,25 @@ export function MemberCard({
             </RouterButtonLink>
           </div>
         )}
+
+        {phase === "locating" && (
+          <p role="status" className="m-0 type-body-sm text-muted-foreground">
+            {t("locate.asking", { name })}
+          </p>
+        )}
+        {phase === "no-answer" && (
+          <Alert tone="warning" title={t("locate.noAnswer.title")}>
+            {latest === undefined
+              ? t("locate.noAnswer.bodyNeverSeen", { name })
+              : t("locate.noAnswer.body", {
+                  name,
+                  ago: ago(latest.recordedAt),
+                  time: time.format(new Date(latest.recordedAt)),
+                })}
+            <span className="mt-1 block">{t("locate.noAnswer.note")}</span>
+          </Alert>
+        )}
+        {failure !== undefined && <Alert tone="warning" title={t(`locate.${failure}`, { name })} />}
 
         {shown !== undefined && !off && (
           <p className="m-0 flex gap-2 type-body-sm text-muted-foreground">

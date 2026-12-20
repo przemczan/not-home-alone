@@ -73,6 +73,11 @@ export function setLocationWatching(memberIds: readonly string[]): Promise<void>
   return callRoute(locationRoutes.setLocationWatching, { body: { memberIds: [...memberIds] } });
 }
 
+/** "Locate now": asks the member's phone for a fresh position; a newer position is the answer. */
+export function locateLocationMember(memberId: string): Promise<void> {
+  return callRoute(locationRoutes.locateLocationMember, { params: { memberId } });
+}
+
 /**
  * The caller's own sharing settings, with the days of history the family keeps, which any member
  * who may view Location reads here.

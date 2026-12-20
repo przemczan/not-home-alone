@@ -185,6 +185,13 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
   // A session the command ends still ends its push subscription here.
   const sessionEnded = new SessionEndedHook();
   const familySettings = new FamilySettings({ db: database.db, familyId });
+  // Accounts is built below; recipients are read only at delivery.
+  const recipients = accountRecipients(
+    () => accounts.listMembers,
+    familyId,
+    dependencies.defaultLanguage,
+    () => familySettings.current().timeZone,
+  );
   const webPush = createWebPushPlatform({
     db: database.db,
     familyId,
@@ -194,6 +201,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     defaultLanguage: dependencies.defaultLanguage,
     sessionEnded,
     activeSessionIds: { list: () => accounts.sessionIds(familyId) },
+    recipients,
     ...(dependencies.pushSender === undefined ? {} : { sender: dependencies.pushSender }),
     logger,
   });
@@ -227,13 +235,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     clock,
     registry: new ModuleRegistry([]),
     moduleAccess: noModuleAccess,
-    // Accounts is built next; recipients are read only at delivery.
-    recipients: accountRecipients(
-      () => accounts.listMembers,
-      familyId,
-      dependencies.defaultLanguage,
-      () => familySettings.current().timeZone,
-    ),
+    recipients,
     publishChanged: () => undefined,
     logger,
     channels,

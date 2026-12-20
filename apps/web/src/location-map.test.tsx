@@ -292,6 +292,8 @@ describe("the family map", () => {
     );
     expect(screen.getByText(/^Last seen 33 min ago · /)).toBeVisible();
     expect(screen.queryByText("Accuracy")).toBeNull();
+    // "Locate now" stays: the phone may answer once location is back (design 2.2).
+    expect(screen.getByRole("button", { name: "Locate now" })).toBeEnabled();
 
     // And a row.
     await user.click(screen.getByRole("link", { name: "Back to the list" }));

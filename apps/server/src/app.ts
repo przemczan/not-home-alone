@@ -316,6 +316,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         startedNotifications().modulePort.markRead(reading);
       },
     },
+    // Web push is built below; a module pushes only once serving.
+    appPush: { send: (request) => webPush.appPush.send(request) },
     email: { sender: email.sender, layout: email.layout },
     audit: auditLog,
     reminders: {
@@ -365,6 +367,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     isOn: (moduleKey) => modules.switches.isOn(moduleKey),
     permissionFor: (member, moduleKey) => modules.permissions.permissionFor(member, moduleKey),
   };
+  // Accounts is built below; the members are read only at delivery or a request.
+  const recipients = accountRecipients(
+    () => accounts.listMembers,
+    deps.familyId,
+    config.defaultLanguage,
+    () => familySettings.current().timeZone,
+  );
   const webPush = createWebPushPlatform({
     db: deps.db.db,
     familyId: deps.familyId,
@@ -375,17 +384,11 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     sessionEnded,
     // Accounts is built below; the sweep runs only once the app is built.
     activeSessionIds: { list: () => accounts.sessionIds(deps.familyId) },
+    recipients,
     ...(deps.pushSender === undefined ? {} : { sender: deps.pushSender }),
     ...(deps.pushResolver === undefined ? {} : { resolver: deps.pushResolver }),
     logger: deps.logger,
   });
-  // Accounts is built below; the members are read only at delivery or a request.
-  const recipients = accountRecipients(
-    () => accounts.listMembers,
-    deps.familyId,
-    config.defaultLanguage,
-    () => familySettings.current().timeZone,
-  );
   notifications = createNotificationsPlatform({
     db: deps.db.db,
     familyId: deps.familyId,

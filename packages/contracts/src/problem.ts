@@ -258,6 +258,12 @@ export const problemTypes = {
    */
   notSharedWithYou: "/problems/not-shared-with-you",
   /**
+   * "Locate now" has no phone to ask: the member has no device signed in to the mobile app with
+   * push on, so the position updates when their phone next sends
+   * (docs/location/decisions/0007-live-position-and-locate-now.md). Answered with 409.
+   */
+  noPhoneToReach: "/problems/no-phone-to-reach",
+  /**
    * The family has no map file yet, so there are no tiles to serve; an admin picks an area first
    * (docs/location/maps.md#the-map-file). Answered with 404.
    */

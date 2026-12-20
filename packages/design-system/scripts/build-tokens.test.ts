@@ -236,11 +236,12 @@ describe("build-tokens", () => {
     }
   });
 
-  it("writes the dark variant, the type utilities and the spinner, and nothing of the source brand", () => {
+  it("writes the dark variant, the type utilities and the animations, and nothing of the source brand", () => {
     const css = renderThemeCss(source);
     expect(css).toContain("@custom-variant dark");
     for (const style of typeStyles(source)) expect(css).toContain(`@utility type-${style.name} {`);
     expect(css).toContain("@keyframes nha-spin");
+    expect(css).toContain("@keyframes nha-ping");
     // Spelled in two parts so the repository's brand check doesn't flag this test itself.
     expect(css).not.toContain(["nn", "s-"].join(""));
   });

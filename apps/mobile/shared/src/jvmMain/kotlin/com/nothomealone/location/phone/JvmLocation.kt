@@ -30,6 +30,12 @@ class JvmLocationServiceControl : LocationServiceControl {
         running.value = true
     }
 
+    override fun startToLocate(): ServiceStart {
+        if (running.value) return ServiceStart.AlreadyRunning
+        running.value = true
+        return ServiceStart.Started
+    }
+
     override fun stop() {
         running.value = false
     }

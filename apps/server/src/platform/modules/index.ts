@@ -35,6 +35,7 @@ export {
   type PermissionChangedContext,
   type RoleDefaults,
 } from "./module-definition.ts";
+export type { AppPushRequest, ModuleAppPush } from "../notifications/web-push/app-push.ts";
 export type {
   ByteRange,
   FileStorage,

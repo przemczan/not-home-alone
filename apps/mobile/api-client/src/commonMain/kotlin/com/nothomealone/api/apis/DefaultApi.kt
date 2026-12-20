@@ -6181,6 +6181,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * \&quot;Locate now\&quot;: asks the member&#39;s phone for a fresh position by a push of its own, outside quiet hours and the notification settings, which puts the phone in live mode for a few minutes. At most one per caller and member a minute, &#x60;rate-limited&#x60; past it. A member who doesn&#39;t share with the caller now, or the caller themselves, is &#x60;not-shared-with-you&#x60;; a member with no phone signed in to the app with push on is &#x60;no-phone-to-reach&#x60;, and the position updates when their phone next sends.
+     * @param memberId A member&#39;s id.
+     * @return void
+     */
+    open suspend fun locateLocationMember(memberId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/members/{memberId}/locate".replace("{" + "memberId" + "}", "$memberId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Makes the caller a new feed link, ending their old one at once, and answers its address: the only time it is answered.
      * @param makeCalendarFeedLinkRequest What the new link holds.
      * @return MakeCalendarFeedLink201Response

@@ -6,12 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withStarted
 import com.nothomealone.auth.AppLinkInbox
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.share.sharedContentBundle
 import com.nothomealone.chat.share.sharedContentFrom
 import com.nothomealone.chat.share.sharedContentOf
 import com.nothomealone.notifications.push.NotificationTaps
+import com.nothomealone.notifications.push.PushActions
 import com.nothomealone.notifications.push.notificationTap
 import com.nothomealone.platform.ShownActivity
 import kotlinx.coroutines.launch
@@ -23,7 +25,8 @@ import org.koin.java.KoinJavaComponent.get
  * Send to. It is the same activity, not one of its own in the sharing app's task, so the sign-in's return,
  * the uploads and the conversation the share opens all stay on the app's own task; Close on Send to moves
  * that task back, which shows the app that shared again. A tap on a shown push opens it too, and waits in
- * [NotificationTaps] for the shell like a share.
+ * [NotificationTaps] for the shell like a share; a push with an action, such as "locate now", is handed to
+ * its handler once the activity is on screen, as Android lets a foreground app start its service.
  */
 class MainActivity : ComponentActivity() {
     private val shareInbox: ShareInbox get() = get(ShareInbox::class.java)
@@ -74,6 +77,8 @@ class MainActivity : ComponentActivity() {
     private fun deliverNotificationTap(intent: Intent?) {
         val tap = intent?.notificationTap() ?: return
         get<NotificationTaps>(NotificationTaps::class.java).deliver(tap)
+        val handler = get<PushActions>(PushActions::class.java).handlerOf(tap.action) ?: return
+        lifecycleScope.launch { withStarted { handler.onTap() } }
     }
 
     private companion object {

@@ -22,9 +22,11 @@ import com.nothomealone.location.sharing.LocationSharingUiState
 import com.nothomealone.location.ui.history.LocationHistoryActions
 import com.nothomealone.location.ui.history.LocationHistoryContent
 import com.nothomealone.location.ui.history.LocationHistoryUiState
+import com.nothomealone.location.ui.map.LocateStep
 import com.nothomealone.location.ui.map.LocationMapActions
 import com.nothomealone.location.ui.map.LocationMapContent
 import com.nothomealone.location.ui.map.LocationMapUiState
+import com.nothomealone.location.ui.map.MemberLocate
 import com.nothomealone.ui.components.BottomSheetValue
 import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.components.rememberSnackbarHostState
@@ -34,9 +36,10 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Duration.Companion.minutes
 
 /**
- * Location's Map tab (design 1.1, 1.2, 2.1, 2.2, 2.3 and 2.5), a member's history (1.4), the Sharing tab with its
+ * Location's Map tab (design 1.1, 1.2, 1.3 "No answer yet", 2.1, 2.2, 2.3 and 2.5), a member's history (1.4), the Sharing tab with its
  * sheets and confirm (3.1 to 3.5 and 3.7), and the Android setup's steps and "Sharing may stop" (6.1 to 6.5)
  * in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`: their Content with a fixed
  * state, at a fixed now, in UTC, the map drawn by the plain renderer.
@@ -132,6 +135,12 @@ class LocationScreenshotTest {
         mapOf(
             "1.1-location-map" to mapTab(mapState()),
             "1.2-location-member-card" to mapTab(mapState(selected = "m2")),
+            "1.3-location-locate-no-answer" to
+                mapTab(
+                    mapState(selected = "m4").copy(
+                        locates = mapOf("m4" to MemberLocate(LocateStep.NoAnswer, shownAt = LocationStates.NOW - 12.minutes)),
+                    ),
+                ),
             "1.4-location-history" to history,
             "2.1-location-member-states" to mapTab(mapState(LocationStates.everyState)),
             "2.2-location-off-card" to mapTab(mapState(LocationStates.everyState, selected = "m2")),

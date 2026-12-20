@@ -1,4 +1,4 @@
-import { ErrorState, LoadingState, PageLayout } from "@nothomealone/design-system";
+import { ErrorState, Icon, LoadingState, PageLayout } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,7 @@ import { MemberList } from "./member-list.tsx";
 import { isStale, useAgo } from "./member-location.tsx";
 import { memberOnMapHref } from "./paths.ts";
 import { useClock } from "./use-clock.ts";
+import { useLocateNow, type LocateNow } from "./use-locate-now.ts";
 
 /** The server forgets a map that stops renewing; it renews every minute (docs/location/api.md). */
 const WATCH_RENEW_MS = 60_000;
@@ -79,7 +80,11 @@ export function LocationSplit({
 }
 
 /** The markers of everyone on the map, greyed with why for a silent phone or a location off. */
-function useMarkers(sharing: readonly LocationPerson[], now: Date): readonly MapMarker[] {
+function useMarkers(
+  sharing: readonly LocationPerson[],
+  now: Date,
+  locating: (person: LocationPerson) => boolean,
+): readonly MapMarker[] {
   const { t } = useTranslation("location");
   const ago = useAgo(now);
   const formatRecent = useFormatRecent(now);
@@ -105,9 +110,39 @@ function useMarkers(sharing: readonly LocationPerson[], now: Date): readonly Map
         latitude: latest.latitude,
         accuracyM: latest.accuracyM,
         faded,
+        locating: locating(person),
       },
     ];
   });
+}
+
+/** "Locating Jan…" over the map, for each member whose phone is being asked. */
+function LocatingChips({ names }: { readonly names: readonly string[] }) {
+  const { t } = useTranslation("location");
+  if (names.length === 0) return null;
+  return (
+    <div
+      role="status"
+      className="pointer-events-none absolute top-3 left-3 flex flex-col items-start gap-2"
+    >
+      {names.map((name) => (
+        <span
+          key={name}
+          className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 type-caption font-semibold text-foreground shadow-md"
+        >
+          <Icon name="loader-circle" size={14} className="animate-spin" />
+          {t("locate.locatingName", { name })}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Whether the person's phone is being asked for a position now. */
+function isLocating(locate: LocateNow, person: LocationPerson): boolean {
+  return (
+    locate.phaseOf(person.location.memberId, person.location.latest?.recordedAt) === "locating"
+  );
 }
 
 /**
@@ -122,7 +157,8 @@ export function MapPage({ memberId }: { readonly memberId?: string | undefined }
   const historyDays = useLocationSharing().data?.historyDays;
 
   const sharing = people?.sharing ?? [];
-  const markers = useMarkers(sharing, now);
+  const locate = useLocateNow();
+  const markers = useMarkers(sharing, now, (person) => isLocating(locate, person));
   useWatching(people === undefined ? undefined : markers.map((marker) => marker.id));
 
   const selected = [...sharing, ...(people?.notOnMap ?? [])].find(
@@ -147,7 +183,7 @@ export function MapPage({ memberId }: { readonly memberId?: string | undefined }
   } else if (selected === undefined) {
     pane = <MemberList people={people} now={now} />;
   } else {
-    pane = <MemberCard person={selected} now={now} historyDays={historyDays} />;
+    pane = <MemberCard person={selected} now={now} historyDays={historyDays} locate={locate} />;
   }
 
   return (
@@ -159,13 +195,18 @@ export function MapPage({ memberId }: { readonly memberId?: string | undefined }
       <LocationSplit
         pane={pane}
         map={
-          <FamilyMap
-            markers={markers}
-            selectedId={selected === undefined ? undefined : memberId}
-            onSelect={(id) => {
-              void navigate({ href: memberOnMapHref(id) });
-            }}
-          />
+          <>
+            <FamilyMap
+              markers={markers}
+              selectedId={selected === undefined ? undefined : memberId}
+              onSelect={(id) => {
+                void navigate({ href: memberOnMapHref(id) });
+              }}
+            />
+            <LocatingChips
+              names={sharing.filter((person) => isLocating(locate, person)).map((p) => p.name)}
+            />
+          </>
         }
       />
     </PageLayout>

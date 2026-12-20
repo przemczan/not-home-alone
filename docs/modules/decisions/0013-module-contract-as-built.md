@@ -194,6 +194,15 @@ is a `ComponentType<TodayCardProps>`, and Today renders the cards of visible
 modules in navigation order, with a link card for each visible module without
 one.
 
+**Update, 2026-12-20** ([location 0007](../../location/decisions/0007-live-position-and-locate-now.md)):
+`ModulePlatform.appPush` is a `ModuleAppPush` with one call, `send({ memberId,
+namespace, titleKey, params?, link, tag, action })`, for a push to a member's
+mobile app outside the notification types: no switches or quiet hours, not in
+the in-app list, never emailed. It goes through web push's sender and queue to
+the member's `mobile-app` registrations only, its title in their language,
+with high urgency and a TTL of 2 minutes, and answers at once how many it
+queued: 0 for none or a disabled member. Location's "locate now" uses it.
+
 **The registries.** There are two lists, one per side:
 
 - `apps/server/src/modules.ts` lists the server's modules, and it is the only

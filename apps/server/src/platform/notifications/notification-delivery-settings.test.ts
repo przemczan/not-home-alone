@@ -97,6 +97,7 @@ function setup(kind: PushSubscriptionKind) {
     defaultLanguage: "en",
     sessionEnded: new SessionEndedHook(),
     activeSessionIds: { list: () => [] },
+    recipients: { find: () => [] },
     sender,
     logger: silentLogger,
   });

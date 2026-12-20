@@ -283,6 +283,8 @@ private fun ShowTappedNotification(
         if (!modulesKnown) return@LaunchedEffect
         navigation.openFromNotification(tap.link)
         taps.opened(tap)
+        // A push with an action, such as "locate now", has no in-app notification to mark.
+        if (tap.action != null) return@LaunchedEffect
         scope.launch {
             try {
                 repository.markRead(tap.id)

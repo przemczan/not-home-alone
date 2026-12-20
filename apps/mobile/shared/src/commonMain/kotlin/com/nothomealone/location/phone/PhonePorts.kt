@@ -56,6 +56,30 @@ interface LocationServiceControl {
     /** Starts the service; nothing when it runs already, or when Android doesn't let the app start it now. */
     fun start()
 
+    /**
+     * Starts the service for "locate now" alone: a run that goes live and stops once live mode ends, unless
+     * the server said meanwhile that the member shares ([SharingSession.run]). Nothing when it runs already.
+     */
+    fun startToLocate(): ServiceStart
+
     /** Stops the service; nothing when it doesn't run. */
     fun stop()
+}
+
+/** What came of asking for the service to start. */
+sealed interface ServiceStart {
+    /** Asked: Android lets it start, though the service itself may still be refused its foreground start. */
+    data object Started : ServiceStart
+
+    data object AlreadyRunning : ServiceStart
+
+    /** Android refused it, [why] as the exception or the missing permission says, for the log. */
+    data class Refused(
+        val why: String,
+    ) : ServiceStart
+}
+
+/** Whether the member let the app take positions with no screen of its own open: background location. */
+fun interface BackgroundLocationPermission {
+    fun granted(): Boolean
 }

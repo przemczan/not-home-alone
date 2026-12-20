@@ -11,6 +11,7 @@ import {
 } from "../../../../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../../../../test-support/unused-disk-space.ts";
 import { unusedEmail } from "../../../../../test-support/unused-email.ts";
+import { unusedAppPush } from "../../../../../test-support/unused-app-push.ts";
 import { unusedLinks } from "../../../../../test-support/unused-links.ts";
 import { unusedMapsFolder } from "../../../../../test-support/unused-maps-folder.ts";
 import { unusedMedia } from "../../../../../test-support/unused-media.ts";
@@ -186,6 +187,7 @@ function definitionOn(
       logger: silentLogger,
       modules: { isOn: () => true },
       links: unusedLinks,
+      appPush: unusedAppPush,
       members: {
         find: () => undefined,
         list: () => parents,

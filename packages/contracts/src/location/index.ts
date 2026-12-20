@@ -42,6 +42,7 @@ export {
   historyDaysSchema,
   historyPositionSchema,
   latestPositionSchema,
+  LOCATE_ANSWER_WAIT_SECONDS,
   LOCATION_MEMBER_LIST_MAX,
   LOCATION_MODULE_KEY,
   LOCATION_UPLOAD_MAX,

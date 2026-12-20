@@ -46,6 +46,11 @@ object LogcatLocationJournal : LocationJournal {
             is JournalEvent.PhoneStateSent -> {
                 Log.d(LOCATION_LOG_TAG, "phone state ${event.state.wire}")
             }
+
+            // At INFO, so a real phone's test of "locate now" reads which path each push took (docs/location/measuring.md).
+            is JournalEvent.Locate -> {
+                Log.i(LOCATION_LOG_TAG, "locate now: ${event.step}")
+            }
         }
     }
 }

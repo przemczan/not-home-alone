@@ -1,5 +1,10 @@
 package com.nothomealone.location.map
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -7,9 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import com.composeunstyled.Text
@@ -21,7 +28,9 @@ import com.nothomealone.ui.theme.NhaTheme
 /**
  * A member's spot on the map, the same in every renderer: a dot of their colour with a white edge, which reads
  * over any basemap, and their initials. The member whose card is open is larger and ringed in their colour; a
- * stale position is faded. Only drawn: the renderer places it and makes it tappable.
+ * stale position is faded; while "locate now" asks the member's phone a ring of their colour pulses out of the
+ * dot (design 1.3). Only drawn: the renderer places it and makes it tappable. Google Maps draws a marker once as
+ * a picture, so there the ring stands still.
  */
 @Composable
 fun MapMarkerPin(
@@ -36,9 +45,11 @@ fun MapMarkerPin(
         } else {
             Modifier
         }
+    val pulse = if (marker.locating) pulse(marker.colour) else Modifier
     Box(
         modifier =
             modifier
+                .then(pulse)
                 .alpha(if (marker.stale) STALE_ALPHA else 1f)
                 .then(ring)
                 .size(if (marker.selected) NhaSpacing.space10 else NhaSpacing.space8)
@@ -58,7 +69,31 @@ fun MapMarkerPin(
     }
 }
 
+/** A ring of [colour] growing out of the dot and fading, again and again, drawn past the pin's own bounds. */
+@Composable
+private fun pulse(colour: Color): Modifier {
+    val transition = rememberInfiniteTransition(label = "locating")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Restart),
+        label = "locating pulse",
+    )
+    return Modifier.drawBehind {
+        drawCircle(
+            color = colour.copy(alpha = PULSE_ALPHA * (1f - progress)),
+            radius = size.minDimension / 2 * (1f + PULSE_GROWTH * progress),
+        )
+    }
+}
+
 /** A stale position shows, but plainly isn't where the member is now (design 2, "Last seen"). */
 private const val STALE_ALPHA = 0.5f
 
 private const val SELECTED_RING_ALPHA = 0.35f
+
+private const val PULSE_MILLIS = 1_400
+private const val PULSE_ALPHA = 0.45f
+
+/** How far past the dot the ring grows, as a share of its radius. */
+private const val PULSE_GROWTH = 1.2f

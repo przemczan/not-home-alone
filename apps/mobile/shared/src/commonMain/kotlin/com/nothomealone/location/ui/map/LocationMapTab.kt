@@ -84,6 +84,7 @@ fun LocationMapTab(
                 onSelect = viewModel::select,
                 onOpenHistory = { navigator.push(LocationHistoryRoute(it)) },
                 onShareMyLocation = onShareMyLocation,
+                onLocate = viewModel::locate,
             ),
         banner = { SharingMayStopBanner() },
     )
@@ -99,6 +100,8 @@ internal class LocationMapActions(
     val onSelect: (memberId: String?) -> Unit = {},
     val onOpenHistory: (memberId: String) -> Unit = {},
     val onShareMyLocation: () -> Unit = {},
+    /** "Locate now" or "Locate again" on a member's card. */
+    val onLocate: (memberId: String) -> Unit = {},
 )
 
 /**
@@ -146,7 +149,7 @@ private fun MembersMap(
     onSelect: (memberId: String) -> Unit,
 ) {
     val members = (uiState.members as? LoadState.Content)?.data
-    val pins = members?.let { memberPins(it, uiState.selectedMemberId, now) }.orEmpty()
+    val pins = members?.let { memberPins(it, uiState.selectedMemberId, now, uiState.locatingIds) }.orEmpty()
     val focusOn =
         uiState.selected
             ?.takeIf { it.onMap }
@@ -173,6 +176,7 @@ private fun MemberPin.toMarker(): MapMarker =
         colour = memberColor(colour).color,
         selected = selected,
         stale = faded,
+        locating = locating,
     )
 
 /** The sheet's content: the list, or the open card, in each state of the list. */
@@ -212,6 +216,8 @@ private fun MembersSheet(
                 timeZone = timeZone,
                 onClose = { actions.onSelect(null) },
                 onOpenHistory = actions.onOpenHistory,
+                locate = uiState.locates[selected.member.id],
+                onLocate = actions.onLocate,
             )
         }
     }

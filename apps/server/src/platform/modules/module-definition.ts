@@ -19,6 +19,7 @@ import type {
   NotificationRecipient,
 } from "../notifications/notification-recipients.ts";
 import type { ModuleReminders, ReminderEntry } from "../notifications/reminders.ts";
+import type { ModuleAppPush } from "../notifications/web-push/app-push.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 import type { ModuleUploads } from "../storage/uploads/module-uploads.ts";
 
@@ -409,6 +410,12 @@ export interface ModulePlatform {
   readonly media: ModuleMedia;
   /** Sends the module's notifications, and withdraws them when their item goes. */
   readonly notifications: ModuleNotifications;
+  /**
+   * Pushes to a member's mobile app outside the notification types, such as Location's "locate
+   * now" (docs/location/decisions/0007-live-position-and-locate-now.md): to the app's registrations
+   * only, past the switches and quiet hours, never in the in-app list or emailed.
+   */
+  readonly appPush: ModuleAppPush;
   /**
    * Sends an email in the shared layout, only while an admin has set a mail server
    * (docs/architecture/decisions/0020-email.md).

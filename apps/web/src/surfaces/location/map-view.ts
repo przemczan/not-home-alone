@@ -16,6 +16,8 @@ export interface MapMarker {
    * location off ("Location off · 14:02").
    */
   readonly faded?: { readonly icon: IconName; readonly label: string } | undefined;
+  /** Their phone is being asked for a fresh position ("Locate now"): the marker pulses. */
+  readonly locating?: boolean | undefined;
 }
 
 /** A member's path for a day, oldest first, drawn in their colour. */

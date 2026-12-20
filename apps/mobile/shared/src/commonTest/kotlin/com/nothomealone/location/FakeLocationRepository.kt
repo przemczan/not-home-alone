@@ -124,4 +124,12 @@ class FakeLocationRepository(
     override suspend fun setWatching(memberIds: List<String>) {
         calls += "setWatching ${memberIds.joinToString(",")}"
     }
+
+    /** What "locate now" throws while set, apart from [failure]. */
+    var locateFailure: Exception? = null
+
+    override suspend fun locate(memberId: String) {
+        calls += "locate $memberId"
+        locateFailure?.let { throw it }
+    }
 }

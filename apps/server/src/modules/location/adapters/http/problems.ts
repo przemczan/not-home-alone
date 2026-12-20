@@ -7,6 +7,7 @@ import {
   InvalidHistoryRange,
   InvalidMapArea,
   InvalidTemporaryShare,
+  LocateTooSoon,
   LocationAdminOnly,
   LocationError,
   LocationMemberNotAllowed,
@@ -15,6 +16,7 @@ import {
   MapSourceChanged,
   MapSourceUnavailable,
   NoMapFile,
+  NoPhoneToReach,
   NotEnoughSpace,
   NotSharedWithYou,
   SharedDevice,
@@ -45,6 +47,16 @@ export function problemOf(error: unknown): unknown {
   }
   if (error instanceof NotSharedWithYou) {
     return new HttpProblem(403, problemTypes.notSharedWithYou, { detail: error.message });
+  }
+  if (error instanceof LocateTooSoon) {
+    // As the platform's RateLimiter answers: the seconds until the caller may ask again.
+    return new HttpProblem(429, problemTypes.rateLimited, {
+      detail: error.message,
+      headers: { "retry-after": String(error.retryAfterSeconds) },
+    });
+  }
+  if (error instanceof NoPhoneToReach) {
+    return new HttpProblem(409, problemTypes.noPhoneToReach, { detail: error.message });
   }
   if (error instanceof TemporaryShareNotFound || error instanceof LocationMemberNotFound) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });

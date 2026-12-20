@@ -26,11 +26,24 @@ import com.nothomealone.location.ui.memberLine
 import com.nothomealone.location.ui.placeNameText
 import com.nothomealone.notifications.recentTime
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_clock
 import com.nothomealone.resources.ic_history
 import com.nothomealone.resources.ic_info
+import com.nothomealone.resources.ic_locate_fixed
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_map_pin_off
 import com.nothomealone.resources.ic_x
+import com.nothomealone.resources.location_locate_action
+import com.nothomealone.resources.location_locate_again
+import com.nothomealone.resources.location_locate_asking
+import com.nothomealone.resources.location_locate_failed
+import com.nothomealone.resources.location_locate_locating
+import com.nothomealone.resources.location_locate_no_answer_body
+import com.nothomealone.resources.location_locate_no_answer_body_never_seen
+import com.nothomealone.resources.location_locate_no_answer_note
+import com.nothomealone.resources.location_locate_no_answer_title
+import com.nothomealone.resources.location_locate_no_phone
+import com.nothomealone.resources.location_locate_too_soon
 import com.nothomealone.resources.location_map_card_accuracy
 import com.nothomealone.resources.location_map_card_accuracy_note
 import com.nothomealone.resources.location_map_card_back
@@ -70,7 +83,9 @@ import kotlin.time.Instant
 /**
  * A member's card in the sheet over the map (design 1.2): where they are, how long ago and when, their accuracy and
  * battery, how long the family keeps history, and History. For a Child whose location is off, a warning saying so
- * (design 2.2); for a member not on the map, what the member is shown instead. "Locate now" comes with 14.7.
+ * (design 2.2); for a member not on the map, what the member is shown instead. For a member who shares now,
+ * "Locate now" beside History, with where [locate] stands (design 1.3): "Locating…", "No answer yet" with the
+ * last time seen and "Locate again", or why the server refused.
  */
 @Composable
 internal fun MemberCard(
@@ -81,6 +96,8 @@ internal fun MemberCard(
     onClose: () -> Unit,
     onOpenHistory: (memberId: String) -> Unit,
     modifier: Modifier = Modifier,
+    locate: MemberLocate? = null,
+    onLocate: (memberId: String) -> Unit = {},
 ) {
     val off = onMap.sharing == SharingState.LocationOff
     val sharesNow = onMap.sharing == SharingState.Sharing || off
@@ -97,6 +114,8 @@ internal fun MemberCard(
     ) {
         CardHeading(onMap, onClose)
         if (off) LocationOffWarning(onMap, now, timeZone)
+        // Design 1.3 shows it under the heading, where the member looks first.
+        if (sharesNow) locate?.let { LocateAlert(it.step, onMap, now, timeZone) }
         if (shown == null) {
             MemberLineText(memberLine(onMap, now, timeZone))
         } else {
@@ -104,15 +123,99 @@ internal fun MemberCard(
         }
         if (shown != null && !off) Facts(shown, historyDays)
         if (sharesNow) {
-            Button(
-                text = stringResource(Res.string.location_map_card_open_history),
-                onClick = { onOpenHistory(onMap.member.id) },
-                variant = ButtonVariant.Secondary,
-                leadingIcon = Res.drawable.ic_history,
-                modifier = Modifier.testTag("location-card-history"),
-            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
+                LocateButton(locate?.step, onClick = { onLocate(onMap.member.id) }, modifier = Modifier.weight(1f))
+                Button(
+                    text = stringResource(Res.string.location_map_card_open_history),
+                    onClick = { onOpenHistory(onMap.member.id) },
+                    variant = ButtonVariant.Secondary,
+                    leadingIcon = Res.drawable.ic_history,
+                    modifier = Modifier.weight(1f).testTag("location-card-history"),
+                )
+            }
+            when (locate?.step) {
+                LocateStep.Locating -> {
+                    Note(stringResource(Res.string.location_locate_asking, onMap.member.displayName))
+                }
+
+                LocateStep.NoAnswer -> {
+                    Note(stringResource(Res.string.location_locate_no_answer_note))
+                }
+
+                else -> {}
+            }
         }
         if (shown != null && !off) AccuracyNote()
+    }
+}
+
+/** "Locate now"; "Locating…" with a spinner while asked; "Locate again" after no answer. */
+@Composable
+private fun LocateButton(
+    step: LocateStep?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        text =
+            stringResource(
+                when (step) {
+                    LocateStep.Locating -> Res.string.location_locate_locating
+                    LocateStep.NoAnswer -> Res.string.location_locate_again
+                    else -> Res.string.location_locate_action
+                },
+            ),
+        onClick = onClick,
+        leadingIcon = Res.drawable.ic_locate_fixed,
+        loading = step == LocateStep.Locating,
+        modifier = modifier.testTag("location-card-locate"),
+    )
+}
+
+/** "No answer yet" with the last time seen, or why the phone couldn't be asked; nothing while locating. */
+@Composable
+private fun LocateAlert(
+    step: LocateStep,
+    onMap: MemberOnMap,
+    now: Instant,
+    timeZone: TimeZone,
+) {
+    val name = onMap.member.displayName
+    val modifier = Modifier.fillMaxWidth().testTag("location-card-locate-alert")
+    when (step) {
+        LocateStep.Locating -> {}
+
+        LocateStep.NoAnswer -> {
+            val seen = onMap.latest?.recordedAt
+            Alert(
+                title = stringResource(Res.string.location_locate_no_answer_title),
+                text =
+                    if (seen == null) {
+                        stringResource(Res.string.location_locate_no_answer_body_never_seen, name)
+                    } else {
+                        stringResource(
+                            Res.string.location_locate_no_answer_body,
+                            name,
+                            agoText(seen, now, timeZone),
+                            clockTime(seen, timeZone),
+                        )
+                    },
+                icon = Res.drawable.ic_clock,
+                modifier = modifier,
+            )
+        }
+
+        LocateStep.NoPhone -> {
+            Alert(text = stringResource(Res.string.location_locate_no_phone, name), modifier = modifier)
+        }
+
+        LocateStep.TooSoon -> {
+            Alert(text = stringResource(Res.string.location_locate_too_soon), modifier = modifier)
+        }
+
+        LocateStep.Failed -> {
+            Alert(text = stringResource(Res.string.location_locate_failed, name), variant = AlertVariant.Warning, modifier = modifier)
+        }
     }
 }
 
@@ -255,11 +358,15 @@ private fun FactValue(text: String) {
 }
 
 @Composable
-private fun AccuracyNote() {
+private fun AccuracyNote() = Note(stringResource(Res.string.location_map_card_accuracy_note))
+
+/** A small muted line with an info icon under the card's buttons. */
+@Composable
+private fun Note(text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
         Icon(icon = Res.drawable.ic_info, contentDescription = null, size = NhaSpacing.space4, tint = NhaTheme.colors.mutedForeground)
         Text(
-            text = stringResource(Res.string.location_map_card_accuracy_note),
+            text = text,
             style = NhaTheme.typography.bodySm,
             color = NhaTheme.colors.mutedForeground,
         )

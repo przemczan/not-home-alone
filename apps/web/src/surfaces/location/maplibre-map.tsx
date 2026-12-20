@@ -350,13 +350,21 @@ function MarkerPin({
   );
   const pinContent = (
     <>
-      <Avatar
-        name={marker.name}
-        {...(marker.avatarUrl === undefined ? {} : { src: marker.avatarUrl })}
-        color={marker.colour}
-        size="md"
-        className={cn("shadow-md", selected && "ring-4")}
-      />
+      <span className="relative flex">
+        {marker.locating === true && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 animate-ping rounded-full bg-primary motion-reduce:animate-none motion-reduce:opacity-30"
+          />
+        )}
+        <Avatar
+          name={marker.name}
+          {...(marker.avatarUrl === undefined ? {} : { src: marker.avatarUrl })}
+          color={marker.colour}
+          size="md"
+          className={cn("relative shadow-md", selected && "ring-4")}
+        />
+      </span>
       <span aria-hidden="true" className="-mt-1 size-2 rotate-45 bg-card shadow-sm" />
     </>
   );

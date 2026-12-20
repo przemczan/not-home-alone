@@ -22,15 +22,29 @@ class AndroidLocationServiceControl(
 
     override fun start() {
         if (runningNow.value || !context.hasLocationPermission()) return
+        tryStart(Intent(context, LocationService::class.java))
+    }
+
+    override fun startToLocate(): ServiceStart {
+        if (runningNow.value) return ServiceStart.AlreadyRunning
+        if (!context.hasLocationPermission()) return ServiceStart.Refused("no location permission")
+        val refused = tryStart(Intent(context, LocationService::class.java).putExtra(LocationService.EXTRA_LOCATE_ONLY, true))
+        return refused?.let { ServiceStart.Refused(it.toString()) } ?: ServiceStart.Started
+    }
+
+    /** Asks Android to start the service; answers what it refused with, logged, or null. */
+    private fun tryStart(intent: Intent): Exception? =
         try {
-            ContextCompat.startForegroundService(context, Intent(context, LocationService::class.java))
+            ContextCompat.startForegroundService(context, intent)
+            null
         } catch (refused: IllegalStateException) {
             // ForegroundServiceStartNotAllowedException, an IllegalStateException, on Android 12 and newer.
             Log.w(LOCATION_LOG_TAG, "the location service may not start now", refused)
+            refused
         } catch (refused: SecurityException) {
             Log.w(LOCATION_LOG_TAG, "the location service may not start now", refused)
+            refused
         }
-    }
 
     override fun stop() {
         context.stopService(Intent(context, LocationService::class.java))

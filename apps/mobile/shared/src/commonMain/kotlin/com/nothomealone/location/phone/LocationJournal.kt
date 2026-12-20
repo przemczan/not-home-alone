@@ -59,6 +59,12 @@ sealed interface JournalEvent {
         override val at: Instant,
         val state: PhoneLocationState,
     ) : JournalEvent
+
+    /** A step of "locate now" on this phone, such as which path a push took ([LocateNow]). */
+    data class Locate(
+        override val at: Instant,
+        val step: String,
+    ) : JournalEvent
 }
 
 /**

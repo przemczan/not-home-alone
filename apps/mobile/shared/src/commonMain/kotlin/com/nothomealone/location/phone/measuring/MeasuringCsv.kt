@@ -27,6 +27,9 @@ enum class RowEvent(
     Refused("refused"),
     Dropped("dropped"),
     PhoneStateSent("phone-state"),
+
+    /** A step of "locate now". */
+    Locate("locate"),
 }
 
 /** One row of `journal.csv`: a [JournalEvent] without positions, and the battery read with it. */
@@ -123,6 +126,10 @@ object MeasuringCsv {
 
             is JournalEvent.PhoneStateSent -> {
                 JournalRow(event.at, RowEvent.PhoneStateSent, battery = battery, detail = event.state.wire)
+            }
+
+            is JournalEvent.Locate -> {
+                JournalRow(event.at, RowEvent.Locate, battery = battery, detail = event.step)
             }
         }
 

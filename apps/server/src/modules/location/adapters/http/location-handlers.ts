@@ -26,6 +26,7 @@ import type {
   LocationSettings,
   SettingsCaller,
 } from "../../application/location-settings.ts";
+import type { LocateMember } from "../../application/locate-now.ts";
 import type { MapDownloadState } from "../../application/map-downloads.ts";
 import type { MarkLocationNoticeShown } from "../../application/mark-location-notice-shown.ts";
 import type { OwnSharing } from "../../application/own-sharing.ts";
@@ -65,6 +66,7 @@ export interface LocationServices {
   readonly listLocationMembers: ListLocationMembers;
   readonly getLocationHistory: GetLocationHistory;
   readonly setLocationWatching: SetLocationWatching;
+  readonly locateLocationMember: LocateMember;
   readonly deleteLocationHistory: DeleteLocationHistory;
   readonly getLocationTile: GetLocationTile;
   readonly getLocationMap: GetLocationMap;
@@ -190,6 +192,12 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
           body.memberIds,
         );
         return { status: 204 };
+      }),
+    ),
+    moduleRoute(locationRoutes.locateLocationMember, async ({ params }, context) =>
+      answeringProblems(() => {
+        services.locateLocationMember.execute(actorOf(context), params.memberId);
+        return { status: 202 };
       }),
     ),
     moduleRoute(locationRoutes.deleteLocationHistory, async ({ params }, context) =>

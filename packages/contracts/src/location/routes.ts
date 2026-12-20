@@ -259,6 +259,12 @@ export type HistoryPosition = z.infer<typeof historyPositionSchema>;
 
 const memberParamsSchema = z.strictObject({ memberId: locationMemberIdSchema });
 
+/**
+ * How long a map shows "Locating…" before "No answer yet", in seconds
+ * (docs/location/decisions/0007-live-position-and-locate-now.md).
+ */
+export const LOCATE_ANSWER_WAIT_SECONDS = 60;
+
 /** The Location module's routes (docs/location/api.md#routes). */
 export const locationRoutes = {
   getLocationSharing: defineRoute({
@@ -423,6 +429,17 @@ export const locationRoutes = {
         .describe("What the map shows."),
     },
     responses: { 204: noContent("Kept for the next minutes.") },
+  }),
+  locateLocationMember: defineRoute({
+    method: "post",
+    path: "/api/v1/location/members/:memberId/locate",
+    operationId: "locateLocationMember",
+    description:
+      "\"Locate now\": asks the member's phone for a fresh position by a push of its own, outside quiet hours and the notification settings, which puts the phone in live mode for a few minutes. At most one per caller and member a minute, `rate-limited` past it. A member who doesn't share with the caller now, or the caller themselves, is `not-shared-with-you`; a member with no phone signed in to the app with push on is `no-phone-to-reach`, and the position updates when their phone next sends.",
+    module: LOCATION_MODULE_KEY,
+    access: "view",
+    request: { params: memberParamsSchema },
+    responses: { 202: noContent("The phone is asked; a newer position answers it.") },
   }),
   deleteLocationHistory: defineRoute({
     method: "delete",

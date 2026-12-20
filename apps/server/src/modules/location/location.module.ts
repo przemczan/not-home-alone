@@ -6,12 +6,14 @@ import {
   type ModuleNotificationType,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { RateLimiter } from "../../platform/http/rate-limit.ts";
 import { PlatformLocationAudit } from "./adapters/audit/platform-location-audit.ts";
 import { locationRouteHandlers } from "./adapters/http/location-handlers.ts";
 import { LiveLocationChanges } from "./adapters/live-updates/live-location-changes.ts";
 import { PmtilesMapTiles } from "./adapters/maps/pmtiles-map-tiles.ts";
 import { ProtomapsStyles } from "./adapters/maps/protomaps-style.ts";
 import { TileNearNames } from "./adapters/maps/tile-near-names.ts";
+import { PlatformLocatePush } from "./adapters/notifications/platform-locate-push.ts";
 import {
   CHILD_LOCATION_OFF,
   CONTROL_HANDED_OVER,
@@ -37,6 +39,7 @@ import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-ru
 import { ChangeLocationSharing } from "./application/change-location-sharing.ts";
 import { FamilySharing } from "./application/family-sharing.ts";
 import { GetLocationSharing } from "./application/get-location-sharing.ts";
+import { LOCATE_ASKS_PER_MEMBER, LocateMember } from "./application/locate-now.ts";
 import { LocationOffWatch } from "./application/location-off.ts";
 import { MarkLocationNoticeShown } from "./application/mark-location-notice-shown.ts";
 import { GetLocationControl, SetLocationControl } from "./application/set-location-control.ts";
@@ -208,6 +211,15 @@ export function createLocationModule(
         clock: platform.clock,
       }),
       setLocationWatching: new SetLocationWatching({ watching, clock: platform.clock }),
+      locateLocationMember: new LocateMember({
+        members,
+        sharing,
+        push: new PlatformLocatePush(platform.appPush),
+        // In memory, as watching is: a restart forgets the minute, which only allows one more ask.
+        limit: new RateLimiter([LOCATE_ASKS_PER_MEMBER], platform.clock),
+        log: platform.logger,
+        clock: platform.clock,
+      }),
       deleteLocationHistory: new DeleteLocationHistory({
         members,
         sharing,

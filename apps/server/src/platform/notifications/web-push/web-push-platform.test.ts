@@ -22,6 +22,7 @@ function setup(kind: PushSubscriptionKind = "browser") {
     defaultLanguage: "en",
     sessionEnded,
     activeSessionIds: { list: () => [...liveSessions] },
+    recipients: { find: () => [] },
     sender: new FakePushSender(),
     logger: silentLogger,
   });

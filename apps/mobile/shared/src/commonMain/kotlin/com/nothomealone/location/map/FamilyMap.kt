@@ -59,6 +59,8 @@ data class MapMarker(
     val selected: Boolean = false,
     /** A position too old to trust, drawn faded (design 2, "Last seen"). */
     val stale: Boolean = false,
+    /** "Locate now" asks the member's phone: a ring pulses around the dot (design 1.3). */
+    val locating: Boolean = false,
 )
 
 /** A member's route for a day of history, oldest point first. */

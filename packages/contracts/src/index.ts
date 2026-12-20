@@ -271,7 +271,9 @@ export {
 export {
   PUSH_PAYLOAD_MAX_BYTES,
   PUSH_TOPIC_LENGTH,
+  pushActions,
   pushPayloadSchema,
+  type PushAction,
   type PushPayload,
 } from "./notifications/push-payload.ts";
 export {

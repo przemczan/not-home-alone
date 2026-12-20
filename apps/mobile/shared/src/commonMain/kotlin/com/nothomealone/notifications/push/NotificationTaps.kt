@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.asStateFlow
 data class NotificationTap(
     val id: String,
     val link: String,
+    /** The push's [PushPayload.action]; a push with one is no in-app notification, so [id] marks nothing read. */
+    val action: String? = null,
 )
 
 /**

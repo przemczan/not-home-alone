@@ -379,6 +379,25 @@
       "settingsLabel": "A Child's location goes off"
     }
   },
+  "locate": {
+    "action": "Locate now",
+    "again": "Locate again",
+    "locating": "Locating…",
+    "locatingName": "Locating {{name}}…",
+    "asking": "Asking {{name}}'s phone for a fresh position.",
+    "noAnswer": {
+      "title": "No answer yet",
+      "body": "{{name}}'s phone hasn't answered. Last seen {{ago}}, at {{time}}.",
+      "bodyNeverSeen": "{{name}}'s phone hasn't answered.",
+      "note": "The phone may be off, without a connection, or not sharing in the background."
+    },
+    "noPhone": "{{name}}'s phone can't be asked now. The position updates when it next sends.",
+    "tooSoon": "You asked a moment ago. Try again in a minute.",
+    "failed": "Couldn't ask {{name}}'s phone. Try again.",
+    "push": {
+      "title": "{{name}} asked where you are"
+    }
+  },
   "control": {
     "title": "Decides about their own location",
     "description": "On: {{name}} chooses whom to share with, and may pause or stop. Parents then see \"Paused until …\" or \"Not sharing\", never nothing. Off: {{name}} shares with every Parent.",
@@ -409,6 +428,10 @@
       "body": "{{names}}, your parents, can see where you are on the family map. While it shares, your phone shows a notification.",
       "parentDecides": "A parent decides this for you. Ask them if you'd like to talk about it.",
       "ok": "OK"
+    },
+    "locate": {
+      "channel": "Locate now",
+      "channelDescription": "When someone in the family asks where you are."
     },
     "notification": {
       "channel": "Location sharing",

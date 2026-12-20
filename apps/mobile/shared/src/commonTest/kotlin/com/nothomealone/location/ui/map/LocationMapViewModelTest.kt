@@ -1,9 +1,12 @@
 package com.nothomealone.location.ui.map
 
+import com.nothomealone.data.api.ApiProblem
+import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.FakeLocationRepository
 import com.nothomealone.location.LocationStates
 import com.nothomealone.location.data.MapWatching
+import io.ktor.http.Headers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,6 +23,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -147,5 +152,141 @@ class LocationMapViewModelTest {
             model(repository).refresh()
 
             assertEquals(listOf("refreshMembersOnMap"), repository.calls)
+        }
+
+    /** Tomek's newest position, [ago] before [LocationStates.NOW]: the one shown, or a newer one his phone sent. */
+    private fun tomekSeen(ago: Duration) =
+        LocationStates.sharing.map {
+            if (it.member.id == "m3") LocationStates.onMap(it.member, ago = ago, place = null, battery = 90) else it
+        }
+
+    private fun problem(
+        status: Int,
+        type: String,
+    ) = ApiProblemException(ApiProblem(type = type, title = "Problem", status = status), Headers.Empty)
+
+    @Test
+    fun locateAsksTheServerAndShowsLocatingWithAPulsingMarker() =
+        runTest {
+            val repository = FakeLocationRepository()
+            val model = model(repository)
+
+            model.locate("m3")
+            runCurrent()
+
+            assertEquals(listOf("locate m3"), repository.calls)
+            assertEquals(
+                LocateStep.Locating,
+                model.uiState.value.locates["m3"]
+                    ?.step,
+            )
+            assertEquals(setOf("m3"), model.uiState.value.locatingIds)
+        }
+
+    @Test
+    fun aNewerPositionEndsLocating() =
+        runTest {
+            val repository = FakeLocationRepository()
+            val model = model(repository)
+            model.locate("m3")
+            runCurrent()
+
+            repository.membersState.value = LoadState.Content(tomekSeen(ago = 0.seconds), LocationStates.LOADED_AT)
+
+            assertNull(model.uiState.value.locates["m3"])
+            assertEquals(emptySet(), model.uiState.value.locatingIds)
+        }
+
+    @Test
+    fun theSamePositionLoadedAgainDoesNotEndIt() =
+        runTest {
+            val repository = FakeLocationRepository()
+            val model = model(repository)
+            model.locate("m3")
+            runCurrent()
+
+            repository.membersState.value = LoadState.Content(tomekSeen(ago = 5.minutes), LocationStates.LOADED_AT)
+
+            assertEquals(
+                LocateStep.Locating,
+                model.uiState.value.locates["m3"]
+                    ?.step,
+            )
+        }
+
+    @Test
+    fun withoutANewerPositionWithinTheWaitItSaysNoAnswerAndAsksAgain() =
+        runTest {
+            val repository = FakeLocationRepository()
+            val model = model(repository)
+            model.locate("m3")
+            runCurrent()
+
+            advanceTimeBy(LOCATE_ANSWER_WAIT - 1.seconds)
+            assertEquals(
+                LocateStep.Locating,
+                model.uiState.value.locates["m3"]
+                    ?.step,
+            )
+            advanceTimeBy(2.seconds)
+            assertEquals(
+                LocateStep.NoAnswer,
+                model.uiState.value.locates["m3"]
+                    ?.step,
+            )
+
+            model.locate("m3")
+            runCurrent()
+            assertEquals(
+                LocateStep.Locating,
+                model.uiState.value.locates["m3"]
+                    ?.step,
+            )
+            assertEquals(listOf("locate m3", "locate m3"), repository.calls)
+        }
+
+    @Test
+    fun aPositionAfterNoAnswerClearsIt() =
+        runTest {
+            val repository = FakeLocationRepository()
+            val model = model(repository)
+            model.locate("m3")
+            runCurrent()
+            advanceTimeBy(LOCATE_ANSWER_WAIT + 1.seconds)
+
+            repository.membersState.value = LoadState.Content(tomekSeen(ago = 0.seconds), LocationStates.LOADED_AT)
+
+            assertNull(model.uiState.value.locates["m3"])
+        }
+
+    @Test
+    fun theServerRefusingSaysWhy() =
+        runTest {
+            val refusals =
+                listOf(
+                    problem(409, "/problems/no-phone-to-reach") to LocateStep.NoPhone,
+                    problem(429, "/problems/rate-limited") to LocateStep.TooSoon,
+                    problem(403, "/problems/not-shared-with-you") to LocateStep.Failed,
+                    IllegalStateException("offline") to LocateStep.Failed,
+                )
+            for ((failure, step) in refusals) {
+                val repository = FakeLocationRepository()
+                repository.locateFailure = failure
+                val model = model(repository)
+
+                model.locate("m3")
+                runCurrent()
+
+                assertEquals(
+                    step,
+                    model.uiState.value.locates["m3"]
+                        ?.step,
+                    "$failure",
+                )
+                assertTrue(
+                    model.uiState.value.locatingIds
+                        .isEmpty(),
+                )
+            }
         }
 }

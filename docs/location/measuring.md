@@ -105,14 +105,14 @@ Each run gives up to four files: `journal.csv`, `fixes.csv` and their
 | Column | What it holds |
 | --- | --- |
 | `time` | When it happened, ISO 8601 in UTC |
-| `event` | `service-started`, `service-stopped`, `mode`, `fixes` (one wake-up), `upload`, `refused`, `dropped`, `phone-state` |
+| `event` | `service-started`, `service-stopped`, `mode`, `fixes` (one wake-up), `upload`, `refused`, `dropped`, `phone-state`, `locate` |
 | `mode` | `still`, `moving` or `live`, for `mode`, `fixes` and `upload` |
 | `count` | Fixes delivered, positions uploaded, refused or dropped |
 | `accuracy_min_m`, `accuracy_median_m`, `accuracy_max_m` | The accuracy of a delivery's fixes, in metres |
 | `battery_percent` | The battery level |
 | `charge_uah` | The charge left in µAh; empty when the phone doesn't say |
 | `charging` | `true` when plugged in |
-| `detail` | Why the service stopped, an upload's outcome (`stored`, `retry`, …), why positions were dropped or refused, the phone state |
+| `detail` | Why the service stopped, an upload's outcome (`stored`, `retry`, …), why positions were dropped or refused, the phone state, a "locate now" step |
 
 `fixes.csv` has one row for each position: `taken_at`, `mode`, `latitude`,
 `longitude`, `accuracy_m`. Open it on a map to see where the positions
@@ -134,6 +134,47 @@ Compare each column with the [Modes table](android.md#modes):
 - **Everywhere:** no failed uploads while the phone is online, and a 90th
   percentile accuracy that still puts the member in the right place on the
   map.
+
+## Testing "locate now"
+
+Whether each path of [0007](decisions/0007-live-position-and-locate-now.md#for-the-build)
+works can only be seen on real phones. You need two members who share with
+each other: the asker on the web app or another phone, and the located phone
+with a `play` build (FCM, the embedded distributor) or an `fdroid` build with
+ntfy. Plug the located phone into a computer and run:
+
+```sh
+adb logcat -s NHA-Location
+```
+
+On the asker's map, open the member's card and tap **Locate now**. Try each
+case, a minute apart (the server allows one ask a minute):
+
+1. **The service runs** (sharing on, app open or in the background).
+2. **The service doesn't run, background location granted:** stop sharing,
+   then switch it on again from the web, or force-stop the app.
+3. **Screen off a few minutes, Doze** (`adb shell dumpsys deviceidle force-idle`),
+   and **the app swiped away**.
+4. **Background location declined:** the notification waits; tap it.
+5. **ntfy:** the same cases, with ntfy's `RAISE_TO_FOREGROUND` on and off.
+
+Each push logs `locate now: push received (priority=unknown, doze=on|off, bucket=…)`,
+then the path it took: `service running, live mode`, `service started from
+the push`, `start refused (<exception>), waiting for a tap` or `no
+background permission, waiting for a tap`; a tap logs `notification tapped`
+and `started from the tap`. The connector doesn't pass on FCM's priority, so
+it reads `unknown`; Doze and the standby bucket say what Android allowed. A
+start refused inside the service logs `the location service may not run now`.
+A run started by the push ends with `service stopped: LocateEnded` unless the
+member shares. The debug build logs these as `locate` rows of the journal.
+
+On the server, look for `Locate now pushed` (or `Locate now refused: …`) and
+`App push sent` at info level.
+
+**What good looks like:** the notification "Anna asked where you are" shows
+silently, the position moves on the asker's map within 10–20 seconds, and
+"Locating…" ends. Without a tap, cases 1–3 should all locate; note the phone,
+the build and the lines for any case that waits for a tap.
 
 ## Changing the values
 

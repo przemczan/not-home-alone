@@ -45,6 +45,10 @@ import org.koin.core.component.inject
  *   [SharingSession] waits while the session is starting and ends once nobody is signed in.
  * - **Sticky:** Android starts it again after killing it, and it shares on.
  *
+ * - **For "locate now" alone** ([EXTRA_LOCATE_ONLY]): the run goes live and stops once live mode ends,
+ *   unless the server said meanwhile that the member shares ([SharingSession.run]). Android starting it
+ *   again after a kill gives no intent, so that run is an ordinary one, which stops unless the member shares.
+ *
  * Android may refuse the foreground start, on Android 12 and newer from the background, on 14 and newer
  * without the location permission; it then stops at once. No wake lock: location callbacks wake the app
  * themselves.
@@ -72,7 +76,10 @@ class LocationService :
             stopSelf()
             return START_NOT_STICKY
         }
-        if (sharing == null) sharing = scope.launch { share() }
+        if (sharing == null) {
+            val locateOnly = intent?.getBooleanExtra(EXTRA_LOCATE_ONLY, false) == true
+            sharing = scope.launch { share(locateOnly) }
+        }
         return START_STICKY
     }
 
@@ -113,12 +120,12 @@ class LocationService :
     }
 
     /** One run, then the service stops: the session said why, or something failed, which the log keeps. */
-    private suspend fun share() {
+    private suspend fun share(locateOnly: Boolean) {
         try {
             if (auth.session.value == SessionState.Starting) auth.restore()
             coroutineScope {
                 val viewers = launch { showViewers() }
-                get<SharingSession>().run()
+                get<SharingSession>().run(locateOnly)
                 // Done before the notification goes, so it doesn't come back.
                 viewers.cancel()
             }
@@ -177,8 +184,11 @@ class LocationService :
             PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
 
-    private companion object {
-        const val CHANNEL = "location.sharing"
-        const val NOTIFICATION_ID = 1
+    internal companion object {
+        /** A run for "locate now" alone, which [AndroidLocationServiceControl.startToLocate] asks for. */
+        const val EXTRA_LOCATE_ONLY = "com.nothomealone.location.LOCATE_ONLY"
+
+        private const val CHANNEL = "location.sharing"
+        private const val NOTIFICATION_ID = 1
     }
 }

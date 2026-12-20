@@ -15,6 +15,7 @@ import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.SystemAppLocales
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.PlainFamilyMap
+import com.nothomealone.location.phone.BackgroundLocationPermission
 import com.nothomealone.location.phone.BatteryLevel
 import com.nothomealone.location.phone.JvmLocationServiceControl
 import com.nothomealone.location.phone.JvmLocationSource
@@ -92,6 +93,7 @@ actual val platformModule: Module =
         single { BatteryLevel { null } }
         single<PhoneLocationMonitor> { JvmPhoneLocationMonitor() }
         single<LocationServiceControl> { JvmLocationServiceControl() }
+        single { BackgroundLocationPermission { true } }
         single<PhoneSetup> { JvmPhoneSetup }
         single { LocationJournal.None }
         single { FamilyMapRenderers(mapLibre = PlainFamilyMap) }

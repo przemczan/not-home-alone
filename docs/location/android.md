@@ -130,6 +130,12 @@ are", in a silent channel of its own, then:
   for live mode and stops it after, unless sharing is on;
 - otherwise: tapping the notification starts it.
 
+A run the push or the tap starts is live from its start, and like any run
+sends nothing until the server says the member shares. It stops when live
+mode ends, dropping what it took, unless the server said so by then. Each
+step is logged, so a real phone shows which path a push took
+([measuring.md](measuring.md#testing-locate-now)).
+
 An app that predates `action` shows the notification and does nothing else.
 
 ## For the build

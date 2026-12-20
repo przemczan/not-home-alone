@@ -72,7 +72,7 @@ object MeasuringSummary {
                     row.mode?.let { totals.getValue(it).addUpload(row) }
                 }
 
-                RowEvent.Refused, RowEvent.Dropped, RowEvent.PhoneStateSent -> {}
+                RowEvent.Refused, RowEvent.Dropped, RowEvent.PhoneStateSent, RowEvent.Locate -> {}
             }
             previous = row
         }

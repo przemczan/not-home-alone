@@ -21,6 +21,7 @@ import com.nothomealone.location.map.MapLibreFamilyMap
 import com.nothomealone.location.phone.AndroidBatteryLevel
 import com.nothomealone.location.phone.AndroidLocationServiceControl
 import com.nothomealone.location.phone.AndroidPhoneLocationMonitor
+import com.nothomealone.location.phone.BackgroundLocationPermission
 import com.nothomealone.location.phone.BatteryLevel
 import com.nothomealone.location.phone.LocationJournal
 import com.nothomealone.location.phone.LocationManagerSource
@@ -30,6 +31,7 @@ import com.nothomealone.location.phone.LogcatLocationJournal
 import com.nothomealone.location.phone.MovementDetector
 import com.nothomealone.location.phone.PhoneLocationMonitor
 import com.nothomealone.location.phone.SignificantMotionDetector
+import com.nothomealone.location.phone.hasBackgroundLocationPermission
 import com.nothomealone.location.setup.AndroidPhoneSetup
 import com.nothomealone.location.setup.PhoneSetup
 import com.nothomealone.notifications.push.AndroidNotificationPermission
@@ -102,6 +104,10 @@ actual val platformModule: Module =
         single<PhoneLocationMonitor> { AndroidPhoneLocationMonitor(get()) }
         // LocationService tells it when it runs.
         single { AndroidLocationServiceControl(get()) } bind LocationServiceControl::class
+        single {
+            val context = get<Context>()
+            BackgroundLocationPermission { context.hasBackgroundLocationPermission() }
+        }
         // The F-Droid build's, without "Physical activity"; the Play build's flavor module offers it (docs/location/android.md).
         single<PhoneSetup> { AndroidPhoneSetup(get(), get(), offersPhysicalActivity = false) }
         // The measuring build's module, loaded later, replaces it (docs/location/measuring.md).

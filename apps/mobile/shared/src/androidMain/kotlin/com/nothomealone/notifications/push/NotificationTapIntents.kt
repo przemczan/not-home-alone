@@ -6,6 +6,9 @@ import android.content.Intent
 object NotificationTapExtras {
     const val ID = "com.nothomealone.notification.ID"
     const val LINK = "com.nothomealone.notification.LINK"
+
+    /** The push's action, such as `locate`; absent for a notification. */
+    const val ACTION = "com.nothomealone.notification.ACTION"
 }
 
 /**
@@ -16,5 +19,5 @@ fun Intent.notificationTap(): NotificationTap? {
     if (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     val id = getStringExtra(NotificationTapExtras.ID) ?: return null
     val link = getStringExtra(NotificationTapExtras.LINK) ?: return null
-    return NotificationTap(id = id, link = link)
+    return NotificationTap(id = id, link = link, action = getStringExtra(NotificationTapExtras.ACTION))
 }

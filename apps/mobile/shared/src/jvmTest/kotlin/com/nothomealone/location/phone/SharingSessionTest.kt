@@ -471,4 +471,56 @@ class SharingSessionTest {
             assertEquals(listOf("stored"), rig.journal.of<JournalEvent.Uploaded>().map { it.outcome })
             assertEquals(JournalEvent.ServiceStopped(rig.clock.now(), "SharingOff"), events.last())
         }
+
+    private fun TestScope.startedToLocate(rig: Rig): Deferred<StopReason> =
+        async { rig.session.run(locateOnly = true) }.also { runCurrent() }
+
+    @Test
+    fun aRunToLocateGoesLiveAndSharesOnOnceTheServerSaysTheMemberShares() =
+        runTest {
+            val rig = Rig(this)
+            val run = startedToLocate(rig)
+            assertEquals(LocationMode.Live, rig.session.mode.value)
+
+            deliver(rig)
+            assertEquals(listOf(listOf("id-1")), rig.uploaded)
+
+            after(LocationTuning.liveFor + 1.minutes)
+            assertFalse(run.isCompleted)
+            assertTrue(rig.session.mode.value != LocationMode.Live)
+            run.cancel()
+        }
+
+    @Test
+    fun aRunToLocateTheServerNeverAnsweredStopsWithLiveModeAndDropsOnlyWhatItQueued() =
+        runTest {
+            val rig = Rig(this)
+            rig.queue.add(rig.queued(1), LocationTuning.QUEUE_CAP)
+            rig.whyNot = { throw IOException("No route to host") }
+            val run = startedToLocate(rig)
+            deliver(rig)
+            assertEquals(2, rig.queue.count())
+
+            after(LocationTuning.liveFor)
+
+            assertEquals(StopReason.LocateEnded, run.await())
+            assertEquals(emptyList(), rig.api.uploads)
+            assertEquals(listOf("q1"), rig.queue.positions.map { it.id })
+        }
+
+    @Test
+    fun aRunToLocateSendsNothingForAMemberWhoDoesNotShare() =
+        runTest {
+            for (reason in listOf(StopReason.SharingPaused, StopReason.SharingOff)) {
+                val rig = Rig(this)
+                rig.whyNot = { reason }
+                val run = startedToLocate(rig)
+
+                deliver(rig)
+
+                assertEquals(reason, run.await())
+                assertEquals(emptyList(), rig.api.uploads, "$reason")
+                assertEquals(0, rig.queue.count(), "$reason")
+            }
+        }
 }

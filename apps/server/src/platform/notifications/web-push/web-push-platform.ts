@@ -5,8 +5,10 @@ import type { HourlyChore } from "../../hourly-chores.ts";
 import type { SessionEndedHook } from "../../http/caller.ts";
 import type { RouteHandlers } from "../../http/routes.ts";
 import type { Logger } from "../../logger.ts";
+import type { NotificationRecipients } from "../notification-recipients.ts";
 import { NotificationTextRenderer } from "../notification-text.ts";
 import { SendQueue } from "../send-queue.ts";
+import { AppPush } from "./app-push.ts";
 import { systemHostResolver, type HostResolver } from "./public-address.ts";
 import type { PushSender } from "./push-sender.ts";
 import { PushSubscriptions } from "./push-subscriptions.ts";
@@ -39,6 +41,8 @@ export interface WebPushPlatformDependencies {
   /** Told when a session ends, which ends its subscription. */
   readonly sessionEnded: SessionEndedHook;
   readonly activeSessionIds: ActiveSessionIds;
+  /** The members an app push reaches, in their language; read only at sending. */
+  readonly recipients: Pick<NotificationRecipients, "find">;
   /** web-push's by default; tests pass a fake, which reaches no push service. */
   readonly sender?: PushSender;
   /**
@@ -55,6 +59,8 @@ export interface WebPushPlatformDependencies {
  */
 export interface WebPushPlatform {
   readonly channel: WebPushChannel;
+  /** Pushes to a member's mobile app outside the notification types, the modules' `appPush`. */
+  readonly appPush: AppPush;
   readonly handlers: RouteHandlers;
   readonly subscriptions: PushSubscriptions;
   /** The hourly chore that deletes subscriptions whose session is gone. */
@@ -79,11 +85,15 @@ export function createWebPushPlatform(dependencies: WebPushPlatformDependencies)
   dependencies.sessionEnded.onSessionEnded((sessionId) => {
     subscriptions.removeForSession(sessionId);
   });
+  const sender = dependencies.sender ?? new WebPushSender(vapidKeys, { resolver });
+  const texts = new NotificationTextRenderer(dependencies.defaultLanguage);
   return {
-    channel: new WebPushChannel({
+    channel: new WebPushChannel({ subscriptions, sender, texts, queue, clock, logger }),
+    appPush: new AppPush({
+      recipients: dependencies.recipients,
       subscriptions,
-      sender: dependencies.sender ?? new WebPushSender(vapidKeys, { resolver }),
-      texts: new NotificationTextRenderer(dependencies.defaultLanguage),
+      sender,
+      texts,
       queue,
       clock,
       logger,

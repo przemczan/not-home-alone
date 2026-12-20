@@ -16,6 +16,7 @@ import type {
   LiveEventFields,
   PublishOptions,
 } from "../../../../platform/live-updates/live-events.ts";
+import type { Logger } from "../../../../platform/logger.ts";
 import type {
   ModuleDefinition,
   ModuleDiskSpace,
@@ -52,6 +53,8 @@ export interface LocationFamilyOptions {
   readonly mapSources?: FakeMapSources;
   /** The data volume as the module sees it; the test app's, with ample free space, by default. */
   readonly diskSpace?: ModuleDiskSpace;
+  /** The app's logger, such as one a test reads the lines of; a silent one by default. */
+  readonly logger?: Logger;
 }
 
 /** A family whose location module records what it publishes. */
@@ -76,7 +79,10 @@ export async function locationFamily(given: LocationFamilyOptions = {}): Promise
     return definition;
   };
   const others = instanceModules.filter((module) => module !== locationModule);
-  const family = await makeFamily({ modules: [...others, recording] });
+  const family = await makeFamily({
+    modules: [...others, recording],
+    ...(given.logger === undefined ? {} : { logger: given.logger }),
+  });
   families.push(family);
   if (definition === undefined) throw new Error("The app made no location module.");
   return { ...family, published, definition };

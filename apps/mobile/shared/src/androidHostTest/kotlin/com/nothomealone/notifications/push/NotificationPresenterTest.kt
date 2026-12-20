@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -119,6 +120,34 @@ class NotificationPresenterTest {
             val tap = shadowOf(onlyShown().contentIntent).savedIntent
             assertEquals(context.packageName, tap.component?.packageName)
             assertEquals(NotificationTap(id = "n-42", link = "/chat/room-1"), tap.notificationTap())
+        }
+
+    @Test
+    fun aPushWithAnActionShowsSilentlyInItsOwnChannelAndItsTapCarriesTheAction() =
+        runBlocking {
+            val locate =
+                PushPayload(
+                    v = PushPayload.VERSION,
+                    id = "p-1",
+                    namespace = "location",
+                    title = "Anna asked where you are",
+                    body = "",
+                    link = "/location",
+                    tag = "location:locate",
+                    action = PushPayload.ACTION_LOCATE,
+                )
+
+            presenter.show(locate, ActionChannel(id = "location.locate", name = "Locate now", description = "When someone asks."))
+
+            val channel = manager.getNotificationChannel("action.location.locate")
+            assertEquals("Locate now", channel.name.toString())
+            assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+            assertNull(channel.sound)
+            assertFalse(channel.shouldVibrate())
+            assertNull(manager.getNotificationChannel("module.location"))
+            assertEquals("action.location.locate", onlyShown().channelId)
+            val tap = shadowOf(onlyShown().contentIntent).savedIntent
+            assertEquals(NotificationTap(id = "p-1", link = "/location", action = "locate"), tap.notificationTap())
         }
 
     private fun onlyShown(): Notification = manager.activeNotifications.single().notification

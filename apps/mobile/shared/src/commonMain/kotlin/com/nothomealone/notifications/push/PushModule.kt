@@ -28,6 +28,8 @@ val pushModule: Module =
             )
         } bind SignOutCleaner::class
         single { NotificationTaps() }
+        // Each feature's actions, such as location's "locate now" (docs/notifications/spec.md#push-payload).
+        single { PushActions(getAll()) }
         single { NotificationAsk(get(), get(), get()) }
         // Settings › Notifications draws it above quiet hours (design 5.2).
         single { PushDeviceSection(get()) } bind NotificationsDeviceSection::class

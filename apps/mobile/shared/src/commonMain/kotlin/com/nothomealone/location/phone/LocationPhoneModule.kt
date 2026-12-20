@@ -2,13 +2,16 @@ package com.nothomealone.location.phone
 
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.data.local.AppDatabase
+import com.nothomealone.notifications.push.PushActionHandler
 import org.koin.core.module.Module
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /**
  * Sharing the phone's location (docs/location/android.md): what starts the `location` service, and a
  * [SharingSession] for each of its runs. The platform module gives the phone's side: the [LocationSource],
- * [MovementDetector], [BatteryLevel], [PhoneLocationMonitor], [LocationServiceControl] and [LocationJournal].
+ * [MovementDetector], [BatteryLevel], [PhoneLocationMonitor], [LocationServiceControl], [BackgroundLocationPermission]
+ * and [LocationJournal]. "Locate now" handles its push's action for notifications.
  */
 val locationPhoneModule: Module =
     module {
@@ -17,6 +20,9 @@ val locationPhoneModule: Module =
         single { PositionUploader(get()) }
         single { PhoneStateReporter(get(), get<AuthRepository>().session, get(), get()) }
         single { LiveRequests(get()) }
+        single {
+            LocateNow(liveRequests = get(), service = get(), background = get(), journal = get(), clock = get())
+        } bind PushActionHandler::class
         single { SharingStatus(get(), get(), get<AuthRepository>().session, get()) }
         single { LocationNotice(get(), get()) }
         single<SharingCheck> { ServerSharingCheck(get(), get()) }

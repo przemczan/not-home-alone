@@ -243,7 +243,8 @@ mobile app: `pushPayloadSchema` in
   title: string,     // rendered in the recipient's language
   body: string,      // empty for none
   link: string,      // a web path; "/notifications" when the notification has none
-  tag: string }      // "<namespace>:<itemId>", or the notification's id with no item
+  tag: string,       // "<namespace>:<itemId>", or the notification's id with no item
+  action?: "locate" } // the mobile app's only; none for a notification
 ```
 
 - **Readers ignore fields they don't know**, so a field may be added in the
@@ -251,6 +252,12 @@ mobile app: `pushPayloadSchema` in
   shows a generic notification for it.
 - **`namespace`** is for the app's notification channel per module; the web
   ignores it.
+- **`action`** asks the mobile app to do something besides showing the push.
+  `locate` is "locate now"
+  ([location 0007](../location/decisions/0007-live-position-and-locate-now.md)):
+  not a notification type, so its `id` is no in-app notification's, and it goes
+  to the member's `mobile-app` registrations only. An app that doesn't know
+  `action` shows the push and does nothing else.
 - **Size:** the encoded JSON stays under 3,000 bytes with the longest title and
   body, well under what FCM and APNs take.
 - **`Topic`:** every push, browser or app, carries the `Topic` header: the

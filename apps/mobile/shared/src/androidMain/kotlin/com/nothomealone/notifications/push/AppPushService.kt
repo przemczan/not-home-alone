@@ -12,7 +12,8 @@ import org.unifiedpush.android.connector.data.PushMessage
 /**
  * Where the distributor's answers and pushes reach the app, through the connector, which decrypts each
  * push with the registration's keys. The app module's manifest declares it. A push the connector couldn't
- * decrypt, or one this app can't read, is dropped.
+ * decrypt, or one this app can't read, is dropped. A push with an action is shown in its handler's channel,
+ * then handed to the handler, such as location's "locate now".
  */
 class AppPushService :
     PushService(),
@@ -20,6 +21,7 @@ class AppPushService :
     private val registrar: PushRegistrar by inject()
     private val presenter: NotificationPresenter by inject()
     private val scope: AppScope by inject()
+    private val actions: PushActions by inject()
 
     override fun onNewEndpoint(
         endpoint: PushEndpoint,
@@ -40,7 +42,17 @@ class AppPushService :
     ) {
         if (!message.decrypted) return
         val payload = PushPayload.parse(message.content) ?: return
-        scope.launch { presenter.show(payload) }
+        val handler = actions.handlerOf(payload.action)
+        if (handler == null) {
+            scope.launch { presenter.show(payload) }
+            return
+        }
+        // Read now, while the push is the reason the app runs.
+        val delivery = pushDelivery(this)
+        scope.launch {
+            presenter.show(payload, handler.channel())
+            handler.onPush(delivery)
+        }
     }
 
     override fun onRegistrationFailed(

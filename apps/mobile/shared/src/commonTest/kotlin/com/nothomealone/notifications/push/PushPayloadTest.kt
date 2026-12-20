@@ -50,6 +50,38 @@ class PushPayloadTest {
     }
 
     @Test
+    fun aNotificationHasNoAction() {
+        assertNull(PushPayload.parse(EXAMPLE.encodeToByteArray())?.action)
+    }
+
+    @Test
+    fun readsTheLocateAction() {
+        val payload = PushPayload.parse(LOCATE.encodeToByteArray())
+
+        assertEquals(
+            PushPayload(
+                v = 1,
+                id = "0b6f1c2e-5d4a-4f7e-9a51-3c2d1e0f9a8b",
+                namespace = "location",
+                title = "Anna asked where you are",
+                body = "",
+                link = "/location",
+                tag = "location:locate",
+                action = PushPayload.ACTION_LOCATE,
+            ),
+            payload,
+        )
+    }
+
+    @Test
+    fun anActionItDoesNotKnowIsNoneSoThePushIsOnlyShown() {
+        val payload = PushPayload.parse(LOCATE.replace(""""action":"locate"""", """"action":"ring"""").encodeToByteArray())
+
+        assertEquals("Anna asked where you are", payload?.title)
+        assertNull(payload?.action)
+    }
+
+    @Test
     fun dropsWhatIsNotJson() {
         assertNull(PushPayload.parse("not json".encodeToByteArray()))
         assertNull(PushPayload.parse(byteArrayOf(0xC3.toByte(), 0x28)))
@@ -60,5 +92,10 @@ class PushPayloadTest {
         const val EXAMPLE =
             """{"v":1,"id":"n1","namespace":"chat","title":"Anna mentioned you","body":"Are you coming tonight?",""" +
                 """"link":"/chat/conversations/c1","tag":"chat:c1"}"""
+
+        /** "Locate now", as the server sends it (docs/location/decisions/0007-live-position-and-locate-now.md). */
+        const val LOCATE =
+            """{"v":1,"id":"0b6f1c2e-5d4a-4f7e-9a51-3c2d1e0f9a8b","namespace":"location","title":"Anna asked where you are",""" +
+                """"body":"","link":"/location","tag":"location:locate","action":"locate"}"""
     }
 }

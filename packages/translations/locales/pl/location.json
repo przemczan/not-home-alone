@@ -407,6 +407,25 @@
       "settingsLabel": "Lokalizacja dziecka się wyłącza"
     }
   },
+  "locate": {
+    "action": "Zlokalizuj teraz",
+    "again": "Zlokalizuj ponownie",
+    "locating": "Lokalizowanie…",
+    "locatingName": "Lokalizowanie: {{name}}…",
+    "asking": "Prosimy telefon ({{name}}) o świeżą pozycję.",
+    "noAnswer": {
+      "title": "Jeszcze bez odpowiedzi",
+      "body": "Telefon ({{name}}) jeszcze nie odpowiedział. Ostatnia pozycja {{ago}}, o {{time}}.",
+      "bodyNeverSeen": "Telefon ({{name}}) jeszcze nie odpowiedział.",
+      "note": "Telefon może być wyłączony, bez połączenia albo nie udostępniać lokalizacji w tle."
+    },
+    "noPhone": "Nie można teraz zapytać telefonu ({{name}}). Pozycja zaktualizuje się, gdy telefon następnym razem ją wyśle.",
+    "tooSoon": "Pytanie zostało wysłane przed chwilą. Spróbuj ponownie za minutę.",
+    "failed": "Nie udało się zapytać telefonu ({{name}}). Spróbuj ponownie.",
+    "push": {
+      "title": "{{name}} pyta, gdzie jesteś"
+    }
+  },
   "control": {
     "title": "Decyduje o swojej lokalizacji",
     "description": "Włączone: {{name}} wybiera, komu udostępniać lokalizację, i może wstrzymać lub zatrzymać udostępnianie. Rodzice widzą wtedy „Wstrzymane do …” albo „Nie udostępnia”, nigdy nic. Wyłączone: {{name}} udostępnia lokalizację każdemu Rodzicowi.",
@@ -441,6 +460,10 @@
       "body": "{{names}}, czyli Twoi rodzice, widzą na rodzinnej mapie, gdzie jesteś. Dopóki lokalizacja jest udostępniana, telefon pokazuje powiadomienie.",
       "parentDecides": "Tę decyzję podejmuje za Ciebie rodzic. Jeśli chcesz o tym porozmawiać, daj mu znać.",
       "ok": "OK"
+    },
+    "locate": {
+      "channel": "Zlokalizuj teraz",
+      "channelDescription": "Gdy ktoś z rodziny pyta, gdzie jesteś."
     },
     "notification": {
       "channel": "Udostępnianie lokalizacji",

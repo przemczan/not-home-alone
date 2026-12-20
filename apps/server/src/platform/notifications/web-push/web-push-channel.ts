@@ -7,25 +7,23 @@ import {
   type NotificationChannel,
 } from "../notification-channel.ts";
 import type { SendQueue } from "../send-queue.ts";
-import type { NotificationTextLimits, NotificationTextRenderer } from "../notification-text.ts";
-import type { PushDelivery, PushSender } from "./push-sender.ts";
+import type { NotificationTextRenderer } from "../notification-text.ts";
+import {
+  PUSH_BODY_MAX_LENGTH,
+  PUSH_TEXT_LIMITS,
+  PUSH_TITLE_MAX_LENGTH,
+  pushToDevice,
+} from "./push-delivery.ts";
+import type { PushSender } from "./push-sender.ts";
 import type { PushSubscriptionRecord, PushSubscriptions } from "./push-subscriptions.ts";
-import { topicOf } from "./push-topic.ts";
+
+export { PUSH_BODY_MAX_LENGTH, PUSH_TITLE_MAX_LENGTH };
 
 /**
  * Six hours: a reminder shown hours late misleads more than it helps, and the in-app list keeps it
  * (docs/notifications/decisions/0005-web-push.md).
  */
 export const PUSH_TTL_SECONDS = 6 * 60 * 60;
-
-/** The longest title a push shows; lock screens cut longer ones anyway. */
-export const PUSH_TITLE_MAX_LENGTH = 120;
-export const PUSH_BODY_MAX_LENGTH = 240;
-
-const PUSH_TEXT_LIMITS: NotificationTextLimits = {
-  titleMaxLength: PUSH_TITLE_MAX_LENGTH,
-  bodyMaxLength: PUSH_BODY_MAX_LENGTH,
-};
 
 /** Where a push with no link of its own leads. */
 const NOTIFICATIONS_PATH = "/notifications";
@@ -72,36 +70,25 @@ export class WebPushChannel implements NotificationChannel {
     notification: DeliveredNotification,
     subscription: PushSubscriptionRecord,
   ): Promise<void> {
-    const { subscriptions, sender, clock, logger } = this.#dependencies;
-    const payload = this.#payloadOf(notification);
-    const delivery: PushDelivery = {
-      ttlSeconds: PUSH_TTL_SECONDS,
-      urgency: "high",
-      topic: topicOf(payload.tag),
-    };
-    const result = await sender.send(subscription, JSON.stringify(payload), delivery);
-    switch (result.outcome) {
-      case "sent":
-        subscriptions.markSent(subscription.id, clock.now());
-        return;
-      case "gone":
-        subscriptions.removeById(subscription.id);
-        logger.info(
-          { subscriptionId: subscription.id, status: result.status },
-          "Removed a push subscription its push service says is gone",
-        );
-        return;
-      case "failed":
-        logger.warn(
-          {
-            subscriptionId: subscription.id,
-            notificationId: notification.id,
-            status: result.status,
-            reason: result.reason,
-          },
-          "A push service refused a push",
-        );
-        return;
+    const result = await pushToDevice(
+      this.#dependencies,
+      subscription,
+      this.#payloadOf(notification),
+      {
+        ttlSeconds: PUSH_TTL_SECONDS,
+        urgency: "high",
+      },
+    );
+    if (result.outcome === "failed") {
+      this.#dependencies.logger.warn(
+        {
+          subscriptionId: subscription.id,
+          notificationId: notification.id,
+          status: result.status,
+          reason: result.reason,
+        },
+        "A push service refused a push",
+      );
     }
   }
 

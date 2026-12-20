@@ -94,6 +94,13 @@ interface LocationRepository {
      * empty list says the map closed (docs/location/api.md#watching).
      */
     suspend fun setWatching(memberIds: List<String>)
+
+    /**
+     * "Locate now": asks [memberId]'s phone for a fresh position, which comes as a newer position on the map
+     * (docs/location/decisions/0007-live-position-and-locate-now.md). Fails as [isNoPhoneToReach] without a
+     * phone to ask, [isRateLimited] when asked again within a minute.
+     */
+    suspend fun locate(memberId: String)
 }
 
 /** Location's QueryCache keys; every one is under the module's key, so switching it off loads them all again. */
@@ -138,7 +145,15 @@ fun LoadState<*>.isNotSharedWithYou(): Boolean =
         LoadState.Loading -> false
     }
 
+/** Whether "locate now" was refused because the member has no phone the server can push to (409). */
+fun isNoPhoneToReach(cause: Throwable?): Boolean = (cause as? ApiProblemException)?.problem?.type == NO_PHONE_TO_REACH_PROBLEM
+
+/** Whether "locate now" was refused because the caller asked for the member within the last minute (429). */
+fun isRateLimited(cause: Throwable?): Boolean = (cause as? ApiProblemException)?.problem?.type == RATE_LIMITED_PROBLEM
+
 private const val NOT_SHARED_WITH_YOU_PROBLEM = "/problems/not-shared-with-you"
+private const val NO_PHONE_TO_REACH_PROBLEM = "/problems/no-phone-to-reach"
+private const val RATE_LIMITED_PROBLEM = "/problems/rate-limited"
 
 class ApiLocationRepository(
     private val queryCache: QueryCache,
@@ -259,6 +274,10 @@ class ApiLocationRepository(
 
     override suspend fun setWatching(memberIds: List<String>) {
         signedInApi.api().setLocationWatching(SetLocationWatchingRequest(memberIds))
+    }
+
+    override suspend fun locate(memberId: String) {
+        signedInApi.api().locateLocationMember(memberId)
     }
 
     private fun signedIn(): SessionState.SignedIn = session.value as? SessionState.SignedIn ?: throw NotSignedInException()

@@ -108,3 +108,21 @@ export class MapSourceChanged extends LocationError {
 
 /** A written map file failed its check, so it never replaced the one serving. */
 export class MapCheckFailed extends LocationError {}
+
+/** The caller asked the member's phone for a position within the last minute already. */
+export class LocateTooSoon extends LocationError {
+  /** When the caller may ask again, in whole seconds, at least 1. */
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterMs: number) {
+    super("You asked for this member's position a moment ago. Try again in a minute.");
+    this.retryAfterSeconds = Math.max(1, Math.ceil(retryAfterMs / 1000));
+  }
+}
+
+/** The member has no phone signed in to the app with push on, so "locate now" reaches nobody. */
+export class NoPhoneToReach extends LocationError {
+  constructor() {
+    super("This member's phone can't be asked now. The position updates when it next sends.");
+  }
+}

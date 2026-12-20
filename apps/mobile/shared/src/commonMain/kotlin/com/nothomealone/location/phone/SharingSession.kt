@@ -20,7 +20,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -45,6 +48,9 @@ enum class StopReason {
 
     /** The session is a shared device's, which never shares (accounts 0007). */
     SharedDevice,
+
+    /** A run for "locate now" alone ended with live mode, the server never having said the member shares. */
+    LocateEnded,
 }
 
 /**
@@ -66,6 +72,12 @@ enum class StopReason {
  *   the phone live; one saying sharing is paused or off ends the run with the queue cleared, as do 403 and a
  *   switched-off module.
  * - **Phone state:** sent through [PhoneStateReporter] as the [PhoneLocationMonitor] sees it change.
+ * - **For "locate now" alone** (`run(locateOnly = true)`, the service started by the push while it didn't
+ *   run): live from the start; once live mode ends it stops, the positions it queued removed unsent, unless
+ *   the [SharingCheck] said by then that the member shares, which makes it an ordinary run, as the app would
+ *   have started anyway (docs/location/decisions/0007-live-position-and-locate-now.md). Like any run it sends
+ *   nothing before the check, and stops with the queue cleared when the check or an answer says sharing is
+ *   paused or off, so a member who doesn't share is never located.
  *
  * Everything it does goes to the [LocationJournal], which the measuring build reads (docs/location/measuring.md).
  */
@@ -90,14 +102,23 @@ class SharingSession(
     private val backoff = ReconnectBackoff(random, firstStep = LocationTuning.retryFirst, maxStep = LocationTuning.retryMax)
     private val wakes = Channel<Unit>(Channel.CONFLATED)
     private val reconnects = Channel<Unit>(Channel.CONFLATED)
+
+    @Volatile
     private var mayShare = false
+
+    /** The ids a locate-only run queued, removed unsent if it ends without the server saying the member shares. */
+    private val queuedToLocate = mutableSetOf<String>()
+    private val queuedToLocateLock = Mutex()
+    private var locateOnly = false
 
     /** The mode it takes fixes in now. */
     val mode: StateFlow<LocationMode> = switcher.mode
 
-    /** Shares until something says to stop, and answers what. */
-    suspend fun run(): StopReason {
+    /** Shares until something says to stop, and answers what; [locateOnly] for a run "locate now" started. */
+    suspend fun run(locateOnly: Boolean = false): StopReason {
+        this.locateOnly = locateOnly
         journal.record(JournalEvent.ServiceStarted(clock.now()))
+        if (locateOnly) switcher.goLive()
         val reason =
             try {
                 coroutineScope {
@@ -112,6 +133,7 @@ class SharingSession(
                     launch { onReconnect() }
                     launch { stop.complete(signedOut()) }
                     launch { stop.complete(sendLoop()) }
+                    if (locateOnly) launch { stop.complete(endOfLocate()) }
                     stop.await().also { coroutineContext.cancelChildren() }
                 }
             } catch (cancelled: CancellationException) {
@@ -161,6 +183,7 @@ class SharingSession(
                     batteryPercent = batteryPercent,
                 )
             }
+        if (locateOnly && !mayShare) queuedToLocateLock.withLock { queuedToLocate += positions.map { it.id } }
         val dropped = queue.add(positions, LocationTuning.QUEUE_CAP)
         if (dropped > 0) journal.record(JournalEvent.Dropped(clock.now(), dropped, QUEUE_FULL))
         if (mode != LocationMode.Moving) wakes.trySend(Unit)
@@ -205,6 +228,18 @@ class SharingSession(
                 wakes.trySend(Unit)
                 phoneState.flush()
             }
+    }
+
+    /**
+     * A locate-only run's end: once live mode ends, unless the server said meanwhile that the member shares,
+     * which keeps it running as an ordinary run.
+     */
+    private suspend fun endOfLocate(): StopReason {
+        mode.first { it == LocationMode.Live }
+        mode.first { it != LocationMode.Live }
+        if (mayShare) awaitCancellation()
+        queue.remove(queuedToLocateLock.withLock { queuedToLocate.toList() })
+        return StopReason.LocateEnded
     }
 
     /** Once the session ends; while it is still being read, as after a reboot, it waits. */
