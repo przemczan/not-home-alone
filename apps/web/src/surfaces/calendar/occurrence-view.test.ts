@@ -8,8 +8,8 @@ const NEW_YORK = "America/New_York";
 const EVENT_ID = "0b7a3c52-4f0e-4a8e-9d55-2f6d6c1e9a10";
 
 const colours = memberColoursOf([
-  { id: "ann", colour: "red" },
-  { id: "bob", colour: "orange" },
+  { id: "ann", colour: "red", customColour: null },
+  { id: "bob", colour: "orange", customColour: null },
 ]);
 
 const turnsLabel = (count: number) => `Turns ${String(count)}`;

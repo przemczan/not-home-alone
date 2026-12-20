@@ -1,6 +1,6 @@
 import type { Language } from "@nothomealone/translations";
 import { InvalidMemberDetails } from "./errors.ts";
-import type { Birthday, MemberColour } from "./profile.ts";
+import type { Birthday, CustomMemberColour, MemberColour } from "./profile.ts";
 import type { SignInMethodCount } from "./sign-in-methods.ts";
 
 /** docs/accounts-and-access/decisions/0009-roles.md: two fixed roles. */
@@ -42,12 +42,14 @@ export interface Member {
    */
   readonly timeZone: string | null;
   readonly colour: MemberColour;
+  /** A colour the member picked themselves, shown instead of `colour`; null shows `colour`. */
+  readonly customColour: CustomMemberColour | null;
   readonly birthday: Birthday | null;
   /** The stored file of the member's avatar photo; null shows their initials in their colour. */
   readonly avatarFileId: string | null;
   /**
    * When the member left or was removed; null while they are in the family. A removed member keeps
-   * only their display name and colour, so shared items and history still name them
+   * only their display name and colours, so shared items and history still name them
    * (docs/accounts-and-access/decisions/0014-leaving-and-removing.md).
    */
   readonly removedAt: Date | null;
@@ -98,6 +100,7 @@ export function newMember(
     | "pendingEmail"
     | "language"
     | "timeZone"
+    | "customColour"
     | "birthday"
     | "avatarFileId"
     | "removedAt"
@@ -119,6 +122,7 @@ export function newMember(
     pendingEmail: null,
     language: null,
     timeZone: null,
+    customColour: null,
     birthday: null,
     avatarFileId: null,
     removedAt: null,

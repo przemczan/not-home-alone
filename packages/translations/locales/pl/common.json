@@ -767,7 +767,15 @@
     "teal": "Morski",
     "blue": "Niebieski",
     "violet": "Fioletowy",
-    "pink": "Różowy"
+    "pink": "Różowy",
+    "custom": "Własny kolor",
+    "pickerTitle": "Wybierz swój kolor",
+    "pickerHue": "Odcień",
+    "pickerShade": "Nasycenie i jasność",
+    "hex": "Kod koloru",
+    "hexInvalid": "Użyj formatu #rrggbb, np. #3a7bd5.",
+    "pickerApply": "Użyj tego koloru",
+    "pickerCancel": "Anuluj"
   },
   "secondFactorPrompt": {
     "title": "Dodaj klucz dostępu lub aplikację uwierzytelniającą",

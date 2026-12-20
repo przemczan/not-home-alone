@@ -407,6 +407,13 @@
       "when": 1797762066588,
       "tag": "0057_release_check_include_betas",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "6",
+      "when": 1797787197161,
+      "tag": "0058_member_custom_colour",
+      "breakpoints": true
     }
   ]
 }

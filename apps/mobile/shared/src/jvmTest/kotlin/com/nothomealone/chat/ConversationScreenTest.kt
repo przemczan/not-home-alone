@@ -19,11 +19,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.SystemBack
 import com.nothomealone.chat.ChatStates.ANNA
+import com.nothomealone.chat.ChatStates.DM_JAN
 import com.nothomealone.chat.ChatStates.GENERAL
 import com.nothomealone.chat.ChatStates.GRANDMA
 import com.nothomealone.chat.ChatStates.JAN
 import com.nothomealone.chat.ChatStates.TOMEK
 import com.nothomealone.chat.data.ChatDrafts
+import com.nothomealone.chat.data.ConversationMessages
 import com.nothomealone.chat.data.TypingStore
 import com.nothomealone.chat.ui.ChatNotice
 import com.nothomealone.chat.ui.ConversationContent
@@ -79,13 +81,13 @@ class ConversationScreenTest {
         JvmFilePickers.hasCamera = true
     }
 
-    private fun ComposeUiTest.showConversation() {
+    private fun ComposeUiTest.showConversation(conversationId: String = GENERAL) {
         val clock =
             object : Clock {
                 override fun now(): Instant = ChatStates.NOW
             }
         val typingStore = TypingStore(CoroutineScope(UnconfinedTestDispatcher()))
-        model = ConversationViewModel(GENERAL, repository, ChatDrafts(), typingStore, uploadQueue, FakeFileTransfers(), clock)
+        model = ConversationViewModel(conversationId, repository, ChatDrafts(), typingStore, uploadQueue, FakeFileTransfers(), clock)
         setContent {
             back.Provide {
                 NhaTheme {
@@ -117,6 +119,48 @@ class ConversationScreenTest {
     }
 
     private fun ComposeUiTest.action(text: String) = onNode(hasText(text) and hasRole(Role.Button))
+
+    private fun messageButton(name: String) = hasContentDescription("Message $name") and hasRole(Role.Button)
+
+    @Test
+    fun anotherMembersAvatarOpensTheirDirectMessageNeverTheViewersOwnOrARemovedMembers() =
+        runComposeUiTest {
+            repository.messagesState(GENERAL).value =
+                LoadState.Content(
+                    ConversationMessages(
+                        ChatStates.generalMessages + ChatStates.message("g7", GRANDMA, "Love you all", "2026-12-16T09:20:00Z"),
+                        hasOlder = false,
+                    ),
+                    LOADED_AT,
+                )
+            showConversation()
+
+            onNode(messageButton("Anna")).assertDoesNotExist()
+            onNode(messageButton("Grandma")).assertDoesNotExist()
+            onNode(messageButton("Jan")).performClick()
+            waitForIdle()
+
+            assertEquals("openDirectMessage $JAN", repository.calls.last())
+            assertEquals(DM_JAN, runBlocking { model.opened.first() })
+        }
+
+    @Test
+    fun theOtherMembersAvatarInTheirDirectMessageOpensNothing() =
+        runComposeUiTest {
+            repository.conversationState(DM_JAN).value = LoadState.Content(ChatStates.directMessage(DM_JAN, JAN), LOADED_AT)
+            repository.messagesState(DM_JAN).value =
+                LoadState.Content(
+                    ConversationMessages(
+                        listOf(ChatStates.message("d1", JAN, "Can I stay up late?", "2026-12-16T09:15:00Z", conversationId = DM_JAN)),
+                        hasOlder = false,
+                    ),
+                    LOADED_AT,
+                )
+            showConversation(DM_JAN)
+
+            onNode(hasText("Can I stay up late?")).assertExists()
+            onNode(messageButton("Jan")).assertDoesNotExist()
+        }
 
     @Test
     fun replyPutsTheStripOverTheTextAndItsXKeepsTheText() =

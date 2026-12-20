@@ -119,11 +119,40 @@ describe("CalendarView", () => {
 
   it("tints an event in its member's colour, and one without a colour in the neutral tone", () => {
     renderCalendar({ view: "list" });
-    expect(eventNamed("Dentist").className).toContain(
-      "bg-member-teal-subtle text-member-teal-foreground border-member-teal",
+    const dentist = eventNamed("Dentist");
+    expect(dentist.className).toContain(
+      "bg-(--nha-member-tint) text-(--nha-member-text) border-(--nha-member-strong)",
     );
-    expect(eventNamed("Dentist").className).toContain("border-s-4");
+    expect(dentist.className).toContain("border-s-4");
+    expect(dentist.style.getPropertyValue("--nha-member-tint")).toBe(
+      "var(--nha-member-teal-subtle)",
+    );
     expect(eventNamed("Trip").className).toContain("bg-neutral-subtle text-neutral-foreground");
+    expect(eventNamed("Trip").style.getPropertyValue("--nha-member-tint")).toBe("");
+  });
+
+  it("draws an event in a custom colour, and follows a change of it", () => {
+    const { rerender, onRangeChange, onEventOpen } = renderCalendar({
+      view: "list",
+      events: [{ ...events[0]!, colour: "#3a7bd5" }],
+    });
+    expect(eventNamed("Dentist").style.getPropertyValue("--nha-member-strong")).toBe("#3a7bd5");
+    expect(eventNamed("Dentist").style.getPropertyValue("--nha-member-tint")).toBe(
+      "color-mix(in srgb, #3a7bd5 var(--nha-member-custom-tint-amount), var(--nha-card))",
+    );
+    rerender(
+      <CalendarView
+        view="list"
+        date="2026-12-14"
+        now="2026-12-14T10:30"
+        locale="en"
+        labels={labels}
+        events={[{ ...events[0]!, colour: "#0f0f0f" }]}
+        onRangeChange={onRangeChange}
+        onEventOpen={onEventOpen}
+      />,
+    );
+    expect(eventNamed("Dentist").style.getPropertyValue("--nha-member-strong")).toBe("#0f0f0f");
   });
 
   it("names an event by its title first, with the time and a lock on a private one", () => {
@@ -234,9 +263,9 @@ describe("CalendarView", () => {
       expect(dotsOf("2026-12-16")).toEqual(["red", "blue", "pink", "green"]);
       // The trip's end is exclusive.
       expect(dotsOf("2026-12-17")).toEqual([]);
-      expect(cellOf(container, "2026-12-15").querySelector("[data-dot]")?.className).toContain(
-        "bg-member-red",
-      );
+      const dot = cellOf(container, "2026-12-15").querySelector<HTMLElement>("[data-dot]");
+      expect(dot?.className).toContain("bg-(--nha-member-strong)");
+      expect(dot?.style.getPropertyValue("--nha-member-strong")).toBe("var(--nha-member-red)");
       expect(screen.queryByRole("button", { name: /^Dentist/, hidden: true })).toBeNull();
     });
 

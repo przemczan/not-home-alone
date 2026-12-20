@@ -2,6 +2,7 @@ import {
   MESSAGE_TEXT_MAX_LENGTH,
   QUICK_REACTIONS,
   mentionedMemberIds,
+  shownMemberColour,
   type ChatConversation,
   type ChatMessage,
   type ChatReadPosition,
@@ -54,6 +55,7 @@ import { MessageText } from "./message-text.tsx";
 import { messageElementId } from "./show-message.ts";
 import { useLongPress } from "./use-long-press.ts";
 import { useChatMembers, type ChatMembers } from "./use-chat-members.ts";
+import { useStartDirectMessage, type StartDirectMessage } from "./use-start-direct-message.ts";
 
 /** Today, Yesterday, or the day's date, in the page's language. */
 function useDayLabel(): (at: Date) => string {
@@ -122,6 +124,8 @@ export function MessageList({
   const messages = useMessages(conversationId);
   const readPositions = useReadPositions(conversationId);
   const members = useChatMembers();
+  // One for the list, so a second avatar clicked while the first opens waits for it too.
+  const { start } = useStartDirectMessage();
   const dayLabel = useDayLabel();
   const newestSeen = useRef<string | undefined>(undefined);
   const newMessagesLine = useRef<HTMLDivElement>(null);
@@ -204,6 +208,8 @@ export function MessageList({
                         members={members}
                         grouped={positionIn(index, block.messages.length)}
                         highlighted={message.id === highlighted}
+                        // In a direct message the other member's is the one already open.
+                        {...(conversation.kind === "direct" ? {} : { onMessageAuthor: start })}
                         onReply={onReply}
                         onShowMessage={onShowMessage}
                       />
@@ -252,7 +258,7 @@ function NoMessagesYet({
       <Avatar
         size="xl"
         name={name}
-        {...(other === undefined ? {} : { color: other.colour })}
+        {...(other === undefined ? {} : { color: shownMemberColour(other) })}
         {...(other === undefined || other.avatarUrl === null ? {} : { src: other.avatarUrl })}
         className="mb-2"
       />
@@ -299,7 +305,7 @@ function SeenBy({
         members={seenBy.map((member) => ({
           id: member.id,
           name: member.displayName,
-          color: member.colour,
+          color: shownMemberColour(member),
           ...(member.avatarUrl === null ? {} : { src: member.avatarUrl }),
         }))}
       />
@@ -309,7 +315,8 @@ function SeenBy({
 
 /**
  * One message: its row, with the message it replies to, its reactions and its actions as its
- * flags allow, or the form editing it.
+ * flags allow, or the form editing it. Another active member's avatar opens the direct message
+ * with them when `onMessageAuthor` is given.
  */
 function Message({
   conversation,
@@ -317,6 +324,7 @@ function Message({
   members,
   grouped,
   highlighted,
+  onMessageAuthor,
   onReply,
   onShowMessage,
 }: {
@@ -325,6 +333,7 @@ function Message({
   readonly members: ChatMembers;
   readonly grouped: ChatMessageGrouped;
   readonly highlighted: boolean;
+  readonly onMessageAuthor?: StartDirectMessage["start"];
   readonly onReply: (message: ChatMessage) => void;
   readonly onShowMessage: (messageId: string) => void;
 }) {
@@ -420,6 +429,15 @@ function Message({
   const close = () => {
     setOpen(undefined);
   };
+  const avatar = (
+    <Avatar
+      size={wide ? "lg" : "md"}
+      // Initials from the plain name, never from the removed mark.
+      name={author?.displayName ?? name}
+      {...(author === undefined ? {} : { color: shownMemberColour(author) })}
+      {...(author === undefined || author.avatarUrl === null ? {} : { src: author.avatarUrl })}
+    />
+  );
 
   return (
     <>
@@ -429,17 +447,23 @@ function Message({
         sender={{
           name,
           // The avatar carries the member's colour; the name and the text don't (0007).
-          avatar: (
-            <Avatar
-              size={wide ? "lg" : "md"}
-              // Initials from the plain name, never from the removed mark.
-              name={author?.displayName ?? name}
-              {...(author === undefined ? {} : { color: author.colour })}
-              {...(author === undefined || author.avatarUrl === null
-                ? {}
-                : { src: author.avatarUrl })}
-            />
-          ),
+          // Never one's own, nor a removed member's: the server opens no direct message with them.
+          avatar:
+            onMessageAuthor === undefined || own || author?.state !== "active" ? (
+              avatar
+            ) : (
+              <button
+                type="button"
+                aria-label={t("direct.message", { name: author.displayName })}
+                // The avatar keeps its size in the row; hit-area reaches the 44px touch target.
+                className="relative hit-area flex cursor-pointer rounded-full border-0 bg-transparent p-0 transition-opacity duration-fast ease-out hover:opacity-80 active:opacity-70"
+                onClick={() => {
+                  onMessageAuthor({ id: author.id, name: author.displayName });
+                }}
+              >
+                {avatar}
+              </button>
+            ),
         }}
         grouped={grouped}
         highlighted={highlighted}

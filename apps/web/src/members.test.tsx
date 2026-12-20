@@ -22,6 +22,7 @@ const anna: Member = {
   isAdmin: true,
   state: "active",
   colour: "red",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };
@@ -33,6 +34,7 @@ const piotr: Member = {
   isAdmin: false,
   state: "active",
   colour: "yellow",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };
@@ -44,6 +46,7 @@ const ola: Member = {
   isAdmin: false,
   state: "setup-pending",
   colour: "blue",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };
@@ -55,6 +58,7 @@ const kuba: Member = {
   isAdmin: false,
   state: "disabled",
   colour: "teal",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };
@@ -68,6 +72,7 @@ const ewa: Member = {
   isAdmin: false,
   state: "removed",
   colour: "green",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 };
@@ -108,6 +113,7 @@ const zosia: AddedMember = {
     isAdmin: false,
     state: "setup-pending",
     colour: "green",
+    customColour: null,
     avatarUrl: null,
     birthday: null,
   },

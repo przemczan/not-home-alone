@@ -20,8 +20,10 @@ export interface Navigation {
   readonly bottomBar: readonly Destination[];
   /** The More sheet's entries: the modules past the bar, Members, and Settings for an admin. */
   readonly moreSheet: readonly Destination[];
-  /** The side bar from 768px: every destination. */
+  /** The side bar from 768px: Today, the modules and Members. */
   readonly sideBar: readonly Destination[];
+  /** The side bar's avatar menu, between the theme and Sign out: Settings for an admin. */
+  readonly sideBarAccountMenu: readonly Destination[];
 }
 
 /** The modules that fit in the bottom bar beside Today and More. */
@@ -64,6 +66,7 @@ export function moduleDestination(surface: WebSurface): Destination {
  * Lays out the navigation for the member. `visible` are the surfaces they see, in navigation
  * order (`visibleSurfaces` leaves out the modules switched off and those they have none on).
  * Members, and Settings for an admin, are always in the More sheet, so the phone always has More.
+ * From 768px Settings is in the avatar menu at the side bar's foot instead.
  */
 export function navigationFor(visible: readonly WebSurface[], isAdmin: boolean): Navigation {
   const modules = visible.map(moduleDestination);
@@ -71,7 +74,8 @@ export function navigationFor(visible: readonly WebSurface[], isAdmin: boolean):
   return {
     bottomBar: [todayDestination, ...modules.slice(0, MODULES_BESIDE_MORE)],
     moreSheet: [...modules.slice(MODULES_BESIDE_MORE), membersDestination, ...settings],
-    sideBar: [todayDestination, ...modules, membersDestination, ...settings],
+    sideBar: [todayDestination, ...modules, membersDestination],
+    sideBarAccountMenu: settings,
   };
 }
 

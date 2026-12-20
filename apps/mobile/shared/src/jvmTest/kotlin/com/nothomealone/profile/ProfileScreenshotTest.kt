@@ -53,6 +53,12 @@ class ProfileScreenshotTest {
                     clickOnUiThread(hasText("Email address") and hasRole(Role.Button))
                     waitFor(hasText("Confirm") and hasRole(Role.Button))
                 },
+            "4.1-profile-custom-colour" to Scene(ProfileContentStates.loaded(ProfileContentStates.anna.copy(colour = "#3a7bd5"))),
+            "4.1-colour-picker" to
+                Scene(ProfileContentStates.loaded(ProfileContentStates.anna.copy(colour = "#3a7bd5"))) {
+                    clickOnUiThread(hasContentDescription("Custom colour") and hasRole(Role.RadioButton))
+                    waitFor(hasText("Use this colour") and hasRole(Role.Button))
+                },
             "4.2-photo-sheet" to
                 Scene(ProfileContentStates.loaded(ProfileContentStates.anna)) {
                     // As a tap on the phone does, which leaves no focus ring behind.

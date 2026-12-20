@@ -1,4 +1,9 @@
-import type { Birthday, Member, SignedInMember } from "@nothomealone/contracts";
+import {
+  shownMemberColour,
+  type Birthday,
+  type Member,
+  type SignedInMember,
+} from "@nothomealone/contracts";
 import {
   Alert,
   Avatar,
@@ -126,7 +131,7 @@ function MemberDetails({
             <Avatar
               size="xl"
               name={member.displayName}
-              color={member.colour}
+              color={shownMemberColour(member)}
               {...(member.avatarUrl === null ? {} : { src: member.avatarUrl })}
             />
           </span>

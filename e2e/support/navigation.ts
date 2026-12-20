@@ -4,14 +4,20 @@ import { isPhone } from "./layout.ts";
 /**
  * Opens a destination, by its name, the way a member would at the page's width: on a phone
  * through the bottom bar, else the More sheet (the modules past the bar, Members and Settings);
- * from 768px through the side bar.
+ * from 768px through the side bar, else its avatar menu (Settings).
  */
 export async function goTo(page: Page, destination: string): Promise<void> {
   const nav = page.getByRole("navigation", { name: "Główne" });
   await expect(nav).toBeVisible();
   const navLink = nav.getByRole("link", { name: destination });
-  if (!isPhone(page) || (await navLink.count()) > 0) {
+  if ((await navLink.count()) > 0) {
     await navLink.click();
+    return;
+  }
+
+  if (!isPhone(page)) {
+    await page.getByRole("button", { name: /^Konto: / }).click();
+    await page.getByRole("menuitem", { name: destination }).click();
     return;
   }
 

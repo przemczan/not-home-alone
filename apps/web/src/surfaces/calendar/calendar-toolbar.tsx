@@ -1,4 +1,4 @@
-import type { Member } from "@nothomealone/contracts";
+import { shownMemberColour, type Member } from "@nothomealone/contracts";
 import {
   Button,
   calendarViewKinds,
@@ -6,6 +6,7 @@ import {
   cn,
   Icon,
   IconButton,
+  memberColourTones,
   SegmentedControl,
   Switch,
   Tag,
@@ -14,7 +15,6 @@ import {
 import type { TFunction } from "i18next";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { memberColourSwatches } from "../../shell/profile/colour-field.tsx";
 import type { CalendarSearchChange } from "./calendar-search.ts";
 import { TimeZoneNote } from "./shown-time-zone.tsx";
 import { stepDate, viewTitle } from "./view-dates.ts";
@@ -209,7 +209,10 @@ function CalendarFilters({
                   icon={
                     <span
                       aria-hidden="true"
-                      className={cn("size-2.5 rounded-full", memberColourSwatches[member.colour])}
+                      className="size-2.5 rounded-full bg-(--nha-member-strong)"
+                      style={{
+                        "--nha-member-strong": memberColourTones(shownMemberColour(member)).strong,
+                      }}
                     />
                   }
                   onClick={() => {

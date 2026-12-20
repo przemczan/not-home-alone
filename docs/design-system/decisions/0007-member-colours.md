@@ -5,6 +5,8 @@ parent, may change it in the profile. It shows on avatars, calendar events,
 task assignees and the member filter.
 
 - **Status:** agreed, 2026-12-12, in [Grilling: design system: brand colours, tone, mobile-first and themes](/tasks/fdee8427-0ce5-4e58-9da9-776973b4f1d6).
+  Changed 2026-12-20: besides the eight, a member may pick any colour with a
+  colour picker ([Web/mobile improvements](/tasks/c8ae7b02-529e-4482-a978-a5749ec86fde)).
 
 ## Context
 
@@ -27,6 +29,13 @@ each passing AA in both themes.
 - **Changeable:** the member changes it in the profile. A parent changes a
   child's ([accounts 0012](../../accounts-and-access/decisions/0012-parent-manages-child.md)).
   Two members may pick the same colour.
+- **Custom:** instead of one of the eight, the member may pick any colour,
+  stored as `#rrggbb`. Its tint and text tone are mixed from it
+  ([spec](../spec.md#member-colours)). A new member is still given one of
+  the eight. The API carries it as `customColour` beside `colour`, which
+  stays one of the eight, so an app released before custom colours keeps
+  working and shows that one ([architecture 0006](../../architecture/decisions/0006-api-shape-and-versioning.md)).
+  Choosing one of the eight clears the custom colour.
 - **Where it shows:**
   - the avatar: initials in the text tone on the tint, and a ring in the
     strong tone, around a photo too;

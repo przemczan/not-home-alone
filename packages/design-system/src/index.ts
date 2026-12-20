@@ -66,4 +66,13 @@ export * from "./layouts/AuthLayout/index.ts";
 // The public helpers only: lib/ also holds internals (toCssLength) that stay inside the package.
 export { breakpointQueries } from "./lib/breakpoints.ts";
 export { cn } from "./lib/cn.ts";
+export {
+  isCustomMemberColour,
+  memberColours,
+  memberColourTones,
+  type CustomMemberColour,
+  type MemberColour,
+  type MemberColourTones,
+  type NamedMemberColour,
+} from "./lib/memberColour.ts";
 export { useMediaQuery } from "./lib/useMediaQuery.ts";

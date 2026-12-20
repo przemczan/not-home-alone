@@ -37,7 +37,8 @@ import kotlinx.serialization.encoding.*
  * @param role A member's role: a Parent or a Child.
  * @param isAdmin Whether the member is an admin; only a Parent may be one.
  * @param language A UI language, as an ISO 639-1 code.
- * @param colour The member's colour, on their avatar and, later, their calendar events.
+ * @param colour The member's colour, one of the eight, on their avatar and their calendar events. With a `customColour` it is the one shown by an app that doesn't know custom colours.
+ * @param customColour A colour the member picked themselves, as `#rrggbb` in lowercase.
  * @param avatarUrl Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour.
  * @param passwordChangeRequired The member signed in with a one-time password and must set a new one before anything else.
  * @param secondFactorEnrolmentRequired The member is marked admin but has no second factor, or no recovery codes yet: they act as a Parent until they add one and save their codes. Always false in demo mode, where no admin needs them.
@@ -65,8 +66,11 @@ data class GetSession200ResponseOneOfMember (
     /* A UI language, as an ISO 639-1 code. */
     @SerialName(value = "language") @Required val language: GetSession200ResponseOneOfMember.Language?,
 
-    /* The member's colour, on their avatar and, later, their calendar events. */
+    /* The member's colour, one of the eight, on their avatar and their calendar events. With a `customColour` it is the one shown by an app that doesn't know custom colours. */
     @SerialName(value = "colour") @Required val colour: GetSession200ResponseOneOfMember.Colour,
+
+    /* A colour the member picked themselves, as `#rrggbb` in lowercase. */
+    @SerialName(value = "customColour") @Required val customColour: kotlin.String?,
 
     /* Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour. */
     @SerialName(value = "avatarUrl") @Required val avatarUrl: kotlin.String?,
@@ -105,7 +109,7 @@ data class GetSession200ResponseOneOfMember (
         override fun toString(): kotlin.String = value
     }
     /**
-     * The member's colour, on their avatar and, later, their calendar events.
+     * The member's colour, one of the eight, on their avatar and their calendar events. With a `customColour` it is the one shown by an app that doesn't know custom colours.
      *
      * Values: red,orange,yellow,green,teal,blue,violet,pink
      */

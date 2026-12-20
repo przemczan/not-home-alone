@@ -346,7 +346,8 @@ an admin switches a module on or off ([modules 0004](../modules/decisions/0004-w
 - **Profile** ([0013](decisions/0013-profile-and-avatar.md)): display name;
   username, unique, changeable; optional email, confirmed by a link
   ([0027](decisions/0027-confirmed-email.md)); language; **member colour**,
-  assigned on joining and changed by the member or their parent
+  assigned on joining and changed by the member or their parent, one of
+  eight or a custom colour of their own
   ([design-system 0007](../design-system/decisions/0007-member-colours.md)).
 - **Time zone** ([0025](decisions/0025-member-time-zone.md)): optional, the
   member's own on their own profile, like language. Without one, the member

@@ -1,4 +1,8 @@
-import { ROOM_NAME_MAX_LENGTH, type ChatConversation } from "@nothomealone/contracts";
+import {
+  ROOM_NAME_MAX_LENGTH,
+  shownMemberColour,
+  type ChatConversation,
+} from "@nothomealone/contracts";
 import {
   Alert,
   Avatar,
@@ -153,7 +157,7 @@ function MembersButton({
         members={shown.map((member) => ({
           id: member.id,
           name: member.displayName,
-          color: member.colour,
+          color: shownMemberColour(member),
           ...(member.avatarUrl === null ? {} : { src: member.avatarUrl }),
         }))}
       />
@@ -453,7 +457,7 @@ function MembersDrawer({
               <li key={memberId} className="flex min-h-row items-center gap-3">
                 <Avatar
                   name={nameOf(memberId)}
-                  {...(member === undefined ? {} : { color: member.colour })}
+                  {...(member === undefined ? {} : { color: shownMemberColour(member) })}
                   {...(member === undefined || member.avatarUrl === null
                     ? {}
                     : { src: member.avatarUrl })}

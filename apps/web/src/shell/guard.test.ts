@@ -13,6 +13,7 @@ const signedIn: Session = {
     isAdmin: true,
     language: null,
     colour: "teal",
+    customColour: null,
     avatarUrl: null,
     passwordChangeRequired: false,
     secondFactorEnrolmentRequired: false,

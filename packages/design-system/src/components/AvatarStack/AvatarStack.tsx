@@ -1,5 +1,6 @@
 import { cn } from "../../lib/cn.ts";
-import { Avatar, type MemberColour } from "../Avatar/Avatar.tsx";
+import type { MemberColour } from "../../lib/memberColour.ts";
+import { Avatar } from "../Avatar/Avatar.tsx";
 
 /** One member of an `AvatarStack`. */
 export interface AvatarStackMember {

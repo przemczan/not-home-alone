@@ -54,9 +54,14 @@ describe("navigationFor", () => {
 
     expect(ids(navigation.moreSheet)).not.toContain("settings");
     expect(ids(navigation.sideBar)).not.toContain("settings");
+    expect(ids(navigation.sideBarAccountMenu)).toEqual([]);
   });
 
-  it("puts every destination in the side bar", () => {
+  it("puts Settings in the side bar's avatar menu rather than the side bar", () => {
+    expect(ids(navigationFor(allModules, true).sideBarAccountMenu)).toEqual(["settings"]);
+  });
+
+  it("puts Today, every module and Members in the side bar", () => {
     expect(ids(navigationFor(allModules, true).sideBar)).toEqual([
       "today",
       "shopping-list",
@@ -65,7 +70,6 @@ describe("navigationFor", () => {
       "tasks",
       "notes",
       "members",
-      "settings",
     ]);
   });
 
@@ -86,7 +90,8 @@ describe("navigationFor", () => {
 });
 
 describe("activeDestination", () => {
-  const { sideBar } = navigationFor(allModules, true);
+  const { moreSheet, bottomBar } = navigationFor(allModules, true);
+  const destinations = [...bottomBar, ...moreSheet];
 
   it.each([
     ["/", "today"],
@@ -95,10 +100,10 @@ describe("activeDestination", () => {
     ["/members", "members"],
     ["/settings/modules", "settings"],
   ])("puts %s under %s", (pathname, id) => {
-    expect(activeDestination(sideBar, pathname)?.id).toBe(id);
+    expect(activeDestination(destinations, pathname)?.id).toBe(id);
   });
 
   it("finds none for a page outside the navigation", () => {
-    expect(activeDestination(sideBar, "/sign-in")).toBeUndefined();
+    expect(activeDestination(destinations, "/sign-in")).toBeUndefined();
   });
 });

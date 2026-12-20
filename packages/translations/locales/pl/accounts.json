@@ -769,9 +769,7 @@
       "birthdayNoYear": "Bez roku",
       "birthdaySave": "Zapisz",
       "birthdayRemove": "Usuń urodziny",
-      "deleteAccountSupporting": "Opuszczenie rodziny odbywa się w przeglądarce.",
-      "manageChildren": "Zarządzaj dziećmi",
-      "manageChildrenSupporting": "Profile, uprawnienia i logowanie dzieci."
+      "deleteAccountSupporting": "Opuszczenie rodziny odbywa się w przeglądarce."
     },
     "intro": "Jak widzi cię rodzina i w jakim języku widzisz aplikację.",
     "loadFailed": "Nie udało się wczytać profilu.",

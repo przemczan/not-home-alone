@@ -1,4 +1,4 @@
-import type { MemberColour } from "../Avatar/Avatar.tsx";
+import type { MemberColour } from "../../lib/memberColour.ts";
 
 /** The views the calendar shows: a time grid of a day or a week, a month grid, or a list. */
 export const calendarViewKinds = ["month", "week", "day", "list"] as const;

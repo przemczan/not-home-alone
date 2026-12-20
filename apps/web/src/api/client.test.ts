@@ -123,6 +123,7 @@ describe("callRoute when a route needs a recent sign-in", () => {
       isAdmin: false,
       state: "setup-pending",
       colour: "green",
+      customColour: null,
       avatarUrl: null,
       birthday: null,
     },

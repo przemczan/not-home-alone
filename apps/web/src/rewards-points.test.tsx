@@ -45,6 +45,7 @@ const member = (
   isAdmin: role === "parent",
   state,
   colour: "green",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 });

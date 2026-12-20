@@ -105,6 +105,7 @@ describe("migrate", () => {
         "0055_release_check_tag",
         "0056_sso_facebook_microsoft",
         "0057_release_check_include_betas",
+        "0058_member_custom_colour",
       ],
       snapshot: undefined,
     });
@@ -229,6 +230,7 @@ describe("migrate", () => {
       "0055_release_check_tag",
       "0056_sso_facebook_microsoft",
       "0057_release_check_include_betas",
+      "0058_member_custom_colour",
     ]);
     database.sqlite.close();
   });
@@ -867,9 +869,10 @@ describe("migrate", () => {
 
       migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
 
-      // A later migration adds the pending email, which members without an email leave empty.
+      // Later migrations add the pending email, which members without an email leave empty, and
+      // the custom colour, which no member has picked yet.
       expect(database.sqlite.prepare("SELECT * FROM members ORDER BY id").all()).toEqual(
-        members.map((member) => ({ ...member, pending_email: null })),
+        members.map((member) => ({ ...member, pending_email: null, custom_colour: null })),
       );
       // No row means the defaults; a row is one per member, and only the allowed choices fit.
       expect(database.sqlite.prepare("SELECT * FROM task_reminder_settings").all()).toEqual([]);
@@ -1796,6 +1799,61 @@ describe("migrate", () => {
       expect(
         database.sqlite.prepare("SELECT latest_version, include_betas FROM release_checks").all(),
       ).toEqual([{ latest_version: "1.3.0", include_betas: 0 }]);
+      database.sqlite.close();
+    });
+
+    it("keeps members as they were, with no custom colour, and takes a #rrggbb one after", async () => {
+      const before = "0058_member_custom_colour";
+      const previousRelease = join(root, "before-member-custom-colour");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, {
+        migrationsFolder: previousRelease,
+        backupsFolder: paths.backups,
+        logger,
+      });
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour,
+            email, language, time_zone, birthday_day, birthday_month, birthday_year)
+          VALUES ('anna', 'family', 'anna', 'Anna', 'parent', 1, 0, 'teal',
+            'anna@example.com', 'pl', 'Europe/Warsaw', 14, 7, 1985);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour, removed_at)
+          VALUES ('ola', 'family', 'removed:ola', 'Ola', 'child', 0, 0, 'pink', 5);
+      `);
+      const rows = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM members ORDER BY id")
+        .all();
+
+      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+
+      expect(database.sqlite.prepare("SELECT * FROM members ORDER BY id").all()).toEqual(
+        rows.map((row) => ({ ...row, custom_colour: null })),
+      );
+      database.sqlite.exec(`UPDATE members SET custom_colour = '#1a2b3c' WHERE id = 'anna'`);
+      expect(
+        database.sqlite.prepare("SELECT id, colour, custom_colour FROM members ORDER BY id").all(),
+      ).toEqual([
+        { id: "anna", colour: "teal", custom_colour: "#1a2b3c" },
+        { id: "ola", colour: "pink", custom_colour: null },
+      ]);
+      for (const customColour of ["#1A2B3C", "#1a2b3", "#1a2b3c4", "1a2b3c7", "black", ""]) {
+        expect(() =>
+          database.sqlite.exec(
+            `UPDATE members SET custom_colour = '${customColour}' WHERE id = 'anna'`,
+          ),
+        ).toThrow(/CHECK constraint failed/);
+      }
+      // The colour stays one of the eight, which an app released before custom colours reads.
+      expect(() =>
+        database.sqlite.exec(`UPDATE members SET colour = '#1a2b3c' WHERE id = 'anna'`),
+      ).toThrow(/CHECK constraint failed/);
       database.sqlite.close();
     });
 

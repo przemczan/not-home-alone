@@ -305,6 +305,20 @@ One pattern for every form
 - Eight colours. A new member gets the first one no member uses (repeating
   past eight); the member, or their parent, changes it in the profile
   ([0007](decisions/0007-member-colours.md)).
+- **Custom:** the member may instead pick any colour with a colour picker,
+  stored as `#rrggbb` in lowercase beside the member's one of the eight,
+  which an older app shows instead ([0007](decisions/0007-member-colours.md)). It is the strong tone; its tint and text
+  tone are mixed from it in the sRGB space, the same on the web and the app:
+
+  | Custom colour | Light | Dark |
+  |---|---|---|
+  | Strong | the picked colour | the picked colour |
+  | Tint | 12% picked on `--nha-card` | 25% picked on `--nha-card` |
+  | Text | 40% picked on black | 40% picked on white |
+
+  A picked colour is the member's own choice, so it carries no contrast
+  guarantee; the mix keeps the initials readable on their tint for most
+  colours.
 - Shown on the avatar (initials in the text tone on the tint, and a ring in
   the strong tone, around a photo too), on calendar events (tint, text tone
   and a strong bar), on task assignees and in the member filter. Never on
@@ -335,11 +349,12 @@ One pattern for every form
   the first three modules on; More is always there, as Members (and Settings,
   for an admin) are only in its sheet on a phone.
 - The avatar menu holds the member's own pages (Profile, Sign-in methods,
-  Notifications, Sign-ins, Sessions), the theme and Sign out; never Members
-  or Settings.
+  Notifications, Sign-ins, Sessions), the theme and Sign out; never Members.
+  From 768px it also holds Settings, for an admin, between the theme and
+  Sign out; on a phone Settings stays in the More sheet.
 - Each tab has an icon and a label; the active tab is in Ember (`--nha-indicator`); unread
   counts show as a badge, "99+" above 99, as the bell's.
-- **From 768px:** a side bar with every destination.
+- **From 768px:** a side bar with Today, every module and Members.
 
 ## Header
 

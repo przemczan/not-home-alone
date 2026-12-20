@@ -78,8 +78,42 @@ export const memberColours = [
 ] as const;
 export const memberColourSchema = z
   .enum(memberColours)
-  .describe("The member's colour, on their avatar and, later, their calendar events.");
+  .describe(
+    "The member's colour, one of the eight, on their avatar and their calendar events. With a `customColour` it is the one shown by an app that doesn't know custom colours.",
+  );
 export type MemberColour = z.infer<typeof memberColourSchema>;
+
+/**
+ * A colour the member picked themselves (0007): `#rrggbb`, in lowercase. It is a field of its own
+ * beside `colour`, so an app released before custom colours still reads `colour` as one of the
+ * eight (docs/architecture/decisions/0006-api-shape-and-versioning.md: additive in `v1`).
+ */
+export const customMemberColourSchema = z
+  .templateLiteral(["#", z.string().regex(/^[0-9a-f]{6}$/)])
+  .describe("A colour the member picked themselves, as `#rrggbb` in lowercase.");
+export type CustomMemberColour = z.infer<typeof customMemberColourSchema>;
+
+/** The colour a member's avatar and events show: their custom colour, or else one of the eight. */
+export type ShownMemberColour = MemberColour | CustomMemberColour;
+
+/** Whether `colour` is one the member picked themselves rather than one of the eight. */
+export function isCustomMemberColour(colour: ShownMemberColour): colour is CustomMemberColour {
+  return colour.startsWith("#");
+}
+
+/** The colour `member` shows: the one they picked themselves, or else their one of the eight. */
+export function shownMemberColour(member: {
+  readonly colour: MemberColour;
+  readonly customColour: CustomMemberColour | null;
+}): ShownMemberColour {
+  return member.customColour ?? member.colour;
+}
+
+const memberCustomColourSchema = customMemberColourSchema
+  .nullable()
+  .describe(
+    "A colour the member picked themselves, shown instead of `colour`; null when they use one of the eight.",
+  );
 
 export const BIRTHDAY_YEAR_MIN = 1900;
 
@@ -144,6 +178,7 @@ export const signedInMemberSchema = z
       .nullable()
       .describe("The member's language; null means the instance's default language."),
     colour: memberColourSchema,
+    customColour: memberCustomColourSchema,
     avatarUrl: avatarUrlSchema,
     passwordChangeRequired: z
       .boolean()
@@ -267,6 +302,7 @@ export const memberSchema = z
     isAdmin: z.boolean().describe("Whether the member is an admin; only a Parent may be one."),
     state: memberStateSchema,
     colour: memberColourSchema,
+    customColour: memberCustomColourSchema,
     avatarUrl: avatarUrlSchema,
     birthday: birthdaySchema
       .nullable()

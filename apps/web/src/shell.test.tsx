@@ -243,26 +243,34 @@ describe("the bottom bar", () => {
 });
 
 describe("the side bar", () => {
-  it("replaces the bottom bar at desktop width, with every destination", async () => {
+  it("replaces the bottom bar at desktop width, with Today, every module and Members", async () => {
     atDesktopWidth();
     signedInWith(fiveSurfaces);
     renderApp("/", fiveSurfaces);
 
     const nav = await screen.findByRole("navigation", { name: "Main" });
     await waitFor(() => {
-      expect(linkNames(nav)).toEqual([
-        "Today",
-        "One",
-        "Two",
-        "Three",
-        "Four",
-        "Five",
-        "Members",
-        "Settings",
-      ]);
+      expect(linkNames(nav)).toEqual(["Today", "One", "Two", "Three", "Four", "Five", "Members"]);
     });
     expect(within(nav).queryByRole("button", { name: "More" })).toBeNull();
     expect(screen.getAllByRole("navigation", { name: "Main" })).toHaveLength(1);
+  });
+
+  it("puts Settings in the avatar menu, between the theme and Sign out", async () => {
+    atDesktopWidth();
+    signedInWith(fiveSurfaces);
+    const { user } = renderApp("/", fiveSurfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Account: Anna" }));
+    const menu = within(screen.getByRole("menu"));
+    const items = menu.getAllByRole("menuitem").map((item) => item.textContent.trim());
+    expect(items.slice(-2)).toEqual(["Settings", "Sign out"]);
+    const settings = menu.getByRole("menuitem", { name: "Settings" });
+    expect(
+      menu.getByRole("menuitemradio", { name: "Dark" }).compareDocumentPosition(settings),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await user.click(settings);
+    expect(await screen.findByRole("list", { name: "Modules" })).toBeVisible();
   });
 
   it("shows a module's unread count, 99+ above 99", async () => {

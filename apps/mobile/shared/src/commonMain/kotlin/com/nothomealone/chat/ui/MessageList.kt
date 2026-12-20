@@ -37,6 +37,7 @@ import com.nothomealone.chat.data.MessageFile
 import com.nothomealone.chat.ui.components.ChatMessage
 import com.nothomealone.chat.ui.components.MessageAttachments
 import com.nothomealone.members.Member
+import com.nothomealone.members.MemberState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_messages_load_older
 import com.nothomealone.resources.chat_messages_new_messages
@@ -72,6 +73,11 @@ internal class MessageRowActions(
     val onDownload: (MessageFile) -> Unit = {},
     /** A tap on a link the member may open, with its path. */
     val onOpenLink: (path: String) -> Unit = {},
+    /**
+     * A tap on another active member's avatar: the direct message with them opens. Null where none would,
+     * as in a direct message, where the other member's is the one open.
+     */
+    val onOpenDirectMessage: ((Member) -> Unit)? = null,
 )
 
 /** Where the list is: the loaded rows, whether older ones are left, and what is being loaded or lifted. */
@@ -130,9 +136,10 @@ internal fun MessageList(
                 is ConversationItem.Item -> {
                     val message = item.message
                     val onLongPress = { actions.onLongPress(message, tops[message.id] ?: 0f) }
+                    val author = people.byId[message.authorId]
                     ChatMessage(
                         message = message,
-                        author = people.byId[message.authorId],
+                        author = author,
                         viewerId = people.viewerId,
                         position = item.position,
                         time = clockTime(message.createdAt, timeZone),
@@ -142,6 +149,11 @@ internal fun MessageList(
                         onOpenQuote = jump::jumpTo,
                         onOpenLink = actions.onOpenLink,
                         onReply = actions.onReply?.let { reply -> { reply(message) } },
+                        // Never the viewer's own, nor a removed member's: the server opens no direct message with them.
+                        onOpenAuthor =
+                            author
+                                ?.takeIf { it.state == MemberState.Active && it.id != people.viewerId }
+                                ?.let { member -> actions.onOpenDirectMessage?.let { open -> { open(member) } } },
                         seenBy = item.seenBy.mapNotNull(people.byId::get),
                         highlighted = jump.highlighted == message.id,
                         attachments =

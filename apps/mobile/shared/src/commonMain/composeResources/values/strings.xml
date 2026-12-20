@@ -531,8 +531,6 @@
   <string name="accounts_profile_mobile_email_on_web">Change it, or use a linked account's email, on the web</string>
   <string name="accounts_profile_mobile_keep_editing">Keep editing</string>
   <string name="accounts_profile_mobile_language_for_notifications">%1$s · also for notifications</string>
-  <string name="accounts_profile_mobile_manage_children">Manage children</string>
-  <string name="accounts_profile_mobile_manage_children_supporting">Your children's profiles, permissions and sign-in.</string>
   <string name="accounts_profile_mobile_open_on_web">Open on the web</string>
   <string name="accounts_profile_mobile_photo_unreadable">This photo couldn't be opened. Choose another.</string>
   <string name="accounts_profile_mobile_rotate">Rotate</string>
@@ -1460,9 +1458,17 @@
   <string name="common_account_title">Account</string>
   <string name="common_app_name">NotHomeAlone</string>
   <string name="common_colours_blue">Blue</string>
+  <string name="common_colours_custom">Custom colour</string>
   <string name="common_colours_green">Green</string>
+  <string name="common_colours_hex">Colour code</string>
+  <string name="common_colours_hex_invalid">Use #rrggbb, such as #3a7bd5.</string>
   <string name="common_colours_label">Colour</string>
   <string name="common_colours_orange">Orange</string>
+  <string name="common_colours_picker_apply">Use this colour</string>
+  <string name="common_colours_picker_cancel">Cancel</string>
+  <string name="common_colours_picker_hue">Hue</string>
+  <string name="common_colours_picker_shade">Saturation and brightness</string>
+  <string name="common_colours_picker_title">Pick your colour</string>
   <string name="common_colours_pink">Pink</string>
   <string name="common_colours_red">Red</string>
   <string name="common_colours_teal">Teal</string>

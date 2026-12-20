@@ -1,5 +1,6 @@
 import { cva } from "class-variance-authority";
 import { cn } from "../../lib/cn.ts";
+import { memberColourTones, type MemberColour } from "../../lib/memberColour.ts";
 
 const avatarVariants = cva(
   "inline-grid flex-none place-items-center overflow-hidden rounded-full",
@@ -37,46 +38,6 @@ const palette = [
   "bg-destructive-subtle text-destructive-text",
 ] as const;
 
-/** docs/design-system/spec.md#member-colours: the eight member colours. */
-export const memberColours = [
-  "red",
-  "orange",
-  "yellow",
-  "green",
-  "teal",
-  "blue",
-  "violet",
-  "pink",
-] as const;
-export type MemberColour = (typeof memberColours)[number];
-
-/**
- * Each member colour's initials (text tone on the tint) and ring (strong tone), spelled out so
- * Tailwind finds every class.
- */
-const memberColourClasses = {
-  red: { initials: "bg-member-red-subtle text-member-red-foreground", ring: "ring-member-red" },
-  orange: {
-    initials: "bg-member-orange-subtle text-member-orange-foreground",
-    ring: "ring-member-orange",
-  },
-  yellow: {
-    initials: "bg-member-yellow-subtle text-member-yellow-foreground",
-    ring: "ring-member-yellow",
-  },
-  green: {
-    initials: "bg-member-green-subtle text-member-green-foreground",
-    ring: "ring-member-green",
-  },
-  teal: { initials: "bg-member-teal-subtle text-member-teal-foreground", ring: "ring-member-teal" },
-  blue: { initials: "bg-member-blue-subtle text-member-blue-foreground", ring: "ring-member-blue" },
-  violet: {
-    initials: "bg-member-violet-subtle text-member-violet-foreground",
-    ring: "ring-member-violet",
-  },
-  pink: { initials: "bg-member-pink-subtle text-member-pink-foreground", ring: "ring-member-pink" },
-} as const satisfies Record<MemberColour, { initials: string; ring: string }>;
-
 /** Up to `count` initials, from the first words of the name. */
 export function initialsOf(name: string, count = 2): string {
   return name
@@ -101,8 +62,9 @@ export interface AvatarProps {
   /** Image URL; without it the avatar shows the initials. */
   src?: string;
   /**
-   * The member's colour: initials in its text tone on its tint, and a ring in its strong tone,
-   * around a photo too. Without it the initials take a colour from the name's hash, and no ring.
+   * The member's colour, one of the eight or a custom `#rrggbb`: initials in its text tone on its
+   * tint, and a ring in its strong tone, around a photo too. Without it the initials take a colour
+   * from the name's hash, and no ring.
    */
   color?: MemberColour;
   /**
@@ -117,8 +79,10 @@ export interface AvatarProps {
 /** The fill behind the photo or initials, and the ring when the member has a colour. */
 function colourClasses(name: string, src: string | undefined, color: MemberColour | undefined) {
   if (color === undefined) return src ? "bg-neutral-subtle" : palette[paletteIndexOf(name)];
-  const { initials, ring } = memberColourClasses[color];
-  return cn("ring-2 ring-offset-1 ring-offset-card", ring, src ? "bg-neutral-subtle" : initials);
+  return cn(
+    "ring-2 ring-(--nha-member-strong) ring-offset-1 ring-offset-card",
+    src ? "bg-neutral-subtle" : "bg-(--nha-member-tint) text-(--nha-member-text)",
+  );
 }
 
 /**
@@ -130,6 +94,7 @@ function colourClasses(name: string, src: string | undefined, color: MemberColou
  */
 export function Avatar({ name = "", src, color, size = "md", className }: AvatarProps) {
   const labelled = name.trim() !== "";
+  const tones = color === undefined ? undefined : memberColourTones(color);
   return (
     <span
       role={labelled ? "img" : undefined}
@@ -137,6 +102,11 @@ export function Avatar({ name = "", src, color, size = "md", className }: Avatar
       aria-hidden={labelled ? undefined : true}
       title={labelled ? name : undefined}
       className={cn(avatarVariants({ size }), colourClasses(name, src, color), className)}
+      style={{
+        "--nha-member-strong": tones?.strong,
+        "--nha-member-tint": tones?.tint,
+        "--nha-member-text": tones?.text,
+      }}
     >
       {src ? (
         <img src={src} alt="" className="size-full object-cover" />

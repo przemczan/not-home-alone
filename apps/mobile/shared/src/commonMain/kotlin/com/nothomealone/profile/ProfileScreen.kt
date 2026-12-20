@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nothomealone.admin.MembersRoute
 import com.nothomealone.profile.image.rememberPhotoSource
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.RefreshOnReturn
@@ -53,8 +52,6 @@ internal fun ProfileScreen(
                 onTimeZoneChosen = viewModel::onTimeZoneChosen,
                 onBirthdayChosen = viewModel::onBirthdayChosen,
                 onOpenDeleteAccount = viewModel::onOpenDeleteAccount,
-                // "Manage children", for Parents (accounts-and-access 0012): Members, where they manage the Children.
-                onOpenManageChildren = { navigator.push(MembersRoute) },
                 onSignOut = viewModel::onSignOut,
                 onConfirmSignOut = viewModel::onConfirmSignOut,
                 onCancelSignOut = viewModel::onCancelSignOut,

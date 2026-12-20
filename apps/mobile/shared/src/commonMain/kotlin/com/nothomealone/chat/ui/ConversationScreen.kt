@@ -22,8 +22,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.chat.ConversationRoute
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.Conversation
+import com.nothomealone.chat.data.ConversationKind
 import com.nothomealone.chat.data.ConversationMessages
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageFile
@@ -32,6 +34,7 @@ import com.nothomealone.chat.ui.components.viewerImages
 import com.nothomealone.chat.upload.PickedFile
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.platform.plainTextClipEntry
 import com.nothomealone.platform.systemConfirmsCopy
@@ -62,7 +65,8 @@ import kotlin.time.Instant
 
 /**
  * Design 7.2: one conversation, [ConversationContent] wired to its [ConversationViewModel], which marks
- * it read while the screen is resumed; failures and copies show as snackbars.
+ * it read while the screen is resumed; failures and copies show as snackbars, and a direct message opened
+ * from an avatar is pushed at once.
  */
 @Composable
 fun ConversationScreen(
@@ -76,6 +80,7 @@ fun ConversationScreen(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     ChatNotices(notices = viewModel.notices, snackbar = snackbar)
+    LaunchedEffect(viewModel) { viewModel.opened.collect { navigator.push(ConversationRoute(it)) } }
     LifecycleResumeEffect(viewModel) {
         viewModel.onResumed()
         onPauseOrDispose { viewModel.onPaused() }
@@ -126,6 +131,7 @@ internal fun conversationActionsOf(
     onRemoveUpload = viewModel::onRemoveUpload,
     onDownload = viewModel::onDownload,
     onShare = viewModel::onShare,
+    onOpenDirectMessage = viewModel::onOpenDirectMessage,
 )
 
 /** What the conversation screen's controls do: [ConversationScreen] wires them; tests pass only those they follow. */
@@ -157,6 +163,8 @@ internal class ConversationScreenActions(
     val onDownload: (MessageFile) -> Unit = {},
     /** The image viewer's Share. */
     val onShare: (MessageFile) -> Unit = {},
+    /** A tap on another active member's avatar by their message: the direct message with them opens. */
+    val onOpenDirectMessage: (Member) -> Unit = {},
 )
 
 /**
@@ -309,6 +317,8 @@ private fun ConversationBody(
                         onOpenImage = onOpenImage,
                         onDownload = actions.onDownload,
                         onOpenLink = actions.onOpenLink,
+                        // In a direct message the other member's is the one already open.
+                        onOpenDirectMessage = actions.onOpenDirectMessage.takeIf { conversation.kind != ConversationKind.Direct },
                     ),
                 onRetry = actions.onRefresh,
             )

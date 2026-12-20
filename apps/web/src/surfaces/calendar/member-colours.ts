@@ -1,15 +1,18 @@
-import type {
-  CalendarBirthdayItem,
-  CalendarOccurrence,
-  Member,
-  MemberColour,
+import {
+  shownMemberColour,
+  type CalendarBirthdayItem,
+  type CalendarOccurrence,
+  type Member,
+  type ShownMemberColour,
 } from "@nothomealone/contracts";
 
 /** The members' colours by id, in family order: the order they were added. */
-export type MemberColours = ReadonlyMap<string, MemberColour>;
+export type MemberColours = ReadonlyMap<string, ShownMemberColour>;
 
-export function memberColoursOf(members: readonly Pick<Member, "id" | "colour">[]): MemberColours {
-  return new Map(members.map((member) => [member.id, member.colour]));
+export function memberColoursOf(
+  members: readonly Pick<Member, "id" | "colour" | "customColour">[],
+): MemberColours {
+  return new Map(members.map((member) => [member.id, shownMemberColour(member)]));
 }
 
 type Whose =
@@ -26,8 +29,8 @@ function membersOf(occurrence: Whose): readonly string[] {
 
 /** An occurrence's colours: one to draw it in, and a dot for each member it belongs to. */
 export interface OccurrenceColours {
-  readonly colour: MemberColour | null;
-  readonly dots: readonly MemberColour[];
+  readonly colour: ShownMemberColour | null;
+  readonly dots: readonly ShownMemberColour[];
 }
 
 /**

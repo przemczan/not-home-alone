@@ -302,7 +302,7 @@ class AuthRepository(
                             GetSession200ResponseOneOfMember.Role.child -> MemberRole.Child
                         },
                     language = session.member.language?.value,
-                    colour = session.member.colour.value,
+                    colour = session.member.customColour ?: session.member.colour.value,
                     avatarUrl = session.member.avatarUrl,
                     secondFactorEnrolmentRequired = session.member.secondFactorEnrolmentRequired,
                     recoveryCodesRequired = session.member.recoveryCodesRequired,

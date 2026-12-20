@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { ORIGIN } from "./support/instance.ts";
+import { memberColourStyle } from "./support/members.ts";
 
 /** An 8×6 PNG photo, which the server crops to a 512 px square avatar. */
 const PHOTO = Buffer.from(
@@ -87,7 +88,7 @@ test("a Parent sets a Child's colour, birthday and photo, which Members shows", 
       .getByRole("list", { name: "Osoby" })
       .getByRole("link", { name: new RegExp(`^${displayName}`) })
       .getByRole("img", { name: displayName, exact: true, includeHidden: true });
-    await expect(avatar).toHaveClass(/ring-member-violet/);
+    await expect(avatar).toHaveAttribute("style", memberColourStyle("violet"));
     await expect(avatar.locator("img")).toHaveAttribute(
       "src",
       new RegExp(`^(${ORIGIN})?/api/v1/files/[0-9a-f-]{36}$`),

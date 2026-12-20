@@ -751,9 +751,7 @@
       "birthdayNoYear": "No year",
       "birthdaySave": "Save",
       "birthdayRemove": "Remove birthday",
-      "deleteAccountSupporting": "Leaving the family happens on the web.",
-      "manageChildren": "Manage children",
-      "manageChildrenSupporting": "Your children's profiles, permissions and sign-in."
+      "deleteAccountSupporting": "Leaving the family happens on the web."
     },
     "intro": "How the family sees you, and the language the app is in for you.",
     "loadFailed": "The profile couldn't be loaded.",

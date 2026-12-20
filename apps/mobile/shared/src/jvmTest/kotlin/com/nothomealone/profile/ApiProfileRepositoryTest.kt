@@ -46,10 +46,11 @@ class ApiProfileRepositoryTest {
         avatarUrl: String = "null",
         pendingEmail: String = "null",
         emailConfirmationAvailable: Boolean = false,
+        customColour: String = "null",
     ) = """
         {"id":"m1","username":"anna","displayName":"Anna","role":"parent","isAdmin":true,"state":"active",
-         "colour":"blue","avatarUrl":$avatarUrl,"birthday":$birthday,"email":"anna@example.com","pendingEmail":$pendingEmail,
-         "emailConfirmationAvailable":$emailConfirmationAvailable,
+         "colour":"blue","customColour":$customColour,"avatarUrl":$avatarUrl,"birthday":$birthday,
+         "email":"anna@example.com","pendingEmail":$pendingEmail,"emailConfirmationAvailable":$emailConfirmationAvailable,
          "language":$language,"timeZone":$timeZone}
         """.trimIndent()
 
@@ -168,6 +169,18 @@ class ApiProfileRepositoryTest {
         }
 
     @Test
+    fun aCustomColourIsTheOneShown() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture, { profileJson(customColour = "\"#3a7bd5\"") })
+
+            repository.profile.test {
+                skipItems(1)
+                assertEquals("#3a7bd5", assertIs<LoadState.Content<Profile>>(awaitItem()).data.colour)
+            }
+        }
+
+    @Test
     fun aMissingLanguageAndZoneStayNull() =
         runTest {
             val fixture = SignedInFixture(backgroundScope, directory)
@@ -234,6 +247,17 @@ class ApiProfileRepositoryTest {
             repository.change(ProfileChange.NameAndColour("Ania", "teal"))
 
             assertJson("""{"displayName":"Ania","colour":"teal"}""", fixture.requests.single { it.method == "PATCH" }.body)
+        }
+
+    @Test
+    fun aPickedColourIsSentAsTheCustomColour() =
+        runTest {
+            val fixture = SignedInFixture(backgroundScope, directory)
+            val repository = repository(fixture)
+
+            repository.change(ProfileChange.NameAndColour("Ania", "#3A7BD5"))
+
+            assertJson("""{"displayName":"Ania","customColour":"#3a7bd5"}""", fixture.requests.single { it.method == "PATCH" }.body)
         }
 
     @Test

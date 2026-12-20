@@ -1,5 +1,6 @@
 import { cn } from "../../lib/cn.ts";
-import { Avatar, type MemberColour } from "../Avatar/index.ts";
+import type { MemberColour } from "../../lib/memberColour.ts";
+import { Avatar } from "../Avatar/index.ts";
 import { Icon } from "../Icon/index.ts";
 import { IconButton } from "../IconButton/index.ts";
 import type { MentionSegment } from "../MentionInput/index.ts";

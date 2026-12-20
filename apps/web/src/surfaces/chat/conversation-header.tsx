@@ -1,4 +1,4 @@
-import type { ChatConversation } from "@nothomealone/contracts";
+import { shownMemberColour, type ChatConversation } from "@nothomealone/contracts";
 import { Avatar, Badge, Icon, useMediaQuery } from "@nothomealone/design-system";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,7 +54,7 @@ export function ConversationHeader({
         <Avatar
           size={wide ? "lg" : "md"}
           name={name}
-          {...(other === undefined ? {} : { color: other.colour })}
+          {...(other === undefined ? {} : { color: shownMemberColour(other) })}
           {...(other === undefined || other.avatarUrl === null ? {} : { src: other.avatarUrl })}
         />
       ) : (

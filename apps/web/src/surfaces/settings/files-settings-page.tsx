@@ -4,6 +4,7 @@ import {
   FREE_SPACE_RESERVE_MAX_BYTES,
   FREE_SPACE_RESERVE_MIN_BYTES,
   problemTypes,
+  shownMemberColour,
   type FileSettings,
   type Member,
   type StorageUse,
@@ -156,7 +157,7 @@ function ModuleStorageTable({
                   <Avatar
                     size="sm"
                     name={member?.displayName ?? label}
-                    {...(member === undefined ? {} : { color: member.colour })}
+                    {...(member === undefined ? {} : { color: shownMemberColour(member) })}
                     {...(member === undefined || member.avatarUrl === null
                       ? {}
                       : { src: member.avatarUrl })}

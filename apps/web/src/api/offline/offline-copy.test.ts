@@ -30,6 +30,7 @@ function signedInAs(memberId: string): Session {
       isAdmin: false,
       language: null,
       colour: "teal",
+      customColour: null,
       avatarUrl: null,
       passwordChangeRequired: false,
       secondFactorEnrolmentRequired: false,

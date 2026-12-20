@@ -34,7 +34,8 @@ import kotlinx.serialization.encoding.*
  *
  * @param displayName The name the family sees, 1–60 characters.
  * @param username A new username, unique on the instance in any case; `username-taken` otherwise.
- * @param colour The member's colour, on their avatar and, later, their calendar events.
+ * @param colour One of the eight colours; it clears a custom colour, unless the same change sets `customColour`.
+ * @param customColour A colour the member picked themselves, as `#rrggbb` in lowercase.
  * @param birthday
  * @param language A UI language, as an ISO 639-1 code.
  * @param timeZone The member's IANA time zone, such as `Europe/Warsaw`; null follows the family's. A zone the server doesn't know is `validation-failed`.
@@ -49,8 +50,11 @@ data class UpdateOwnProfileRequest (
     /* A new username, unique on the instance in any case; `username-taken` otherwise. */
     @SerialName(value = "username") val username: kotlin.String? = null,
 
-    /* The member's colour, on their avatar and, later, their calendar events. */
+    /* One of the eight colours; it clears a custom colour, unless the same change sets `customColour`. */
     @SerialName(value = "colour") val colour: UpdateOwnProfileRequest.Colour? = null,
+
+    /* A colour the member picked themselves, as `#rrggbb` in lowercase. */
+    @SerialName(value = "customColour") val customColour: kotlin.String? = null,
 
     @SerialName(value = "birthday") val birthday: ListMembers200ResponseMembersInnerBirthday? = null,
 
@@ -63,7 +67,7 @@ data class UpdateOwnProfileRequest (
 ) {
 
     /**
-     * The member's colour, on their avatar and, later, their calendar events.
+     * One of the eight colours; it clears a custom colour, unless the same change sets `customColour`.
      *
      * Values: red,orange,yellow,green,teal,blue,violet,pink
      */

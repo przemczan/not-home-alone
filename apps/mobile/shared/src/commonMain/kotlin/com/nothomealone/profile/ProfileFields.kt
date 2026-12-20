@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -58,12 +59,11 @@ import com.nothomealone.resources.accounts_profile_mobile_birthday_not_set
 import com.nothomealone.resources.accounts_profile_mobile_change_photo
 import com.nothomealone.resources.accounts_profile_mobile_delete_account_supporting
 import com.nothomealone.resources.accounts_profile_mobile_language_for_notifications
-import com.nothomealone.resources.accounts_profile_mobile_manage_children
-import com.nothomealone.resources.accounts_profile_mobile_manage_children_supporting
 import com.nothomealone.resources.accounts_profile_time_zone_family_named
 import com.nothomealone.resources.accounts_profile_time_zone_label
 import com.nothomealone.resources.accounts_validation_display_name
 import com.nothomealone.resources.common_colours_blue
+import com.nothomealone.resources.common_colours_custom
 import com.nothomealone.resources.common_colours_green
 import com.nothomealone.resources.common_colours_label
 import com.nothomealone.resources.common_colours_orange
@@ -77,6 +77,7 @@ import com.nothomealone.resources.common_languages_pl
 import com.nothomealone.resources.ic_camera
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_external_link
+import com.nothomealone.resources.ic_palette
 import com.nothomealone.resources.mobile_notifications_day_and_month
 import com.nothomealone.shell.memberColor
 import com.nothomealone.today.monthName
@@ -91,10 +92,14 @@ import com.nothomealone.ui.components.Input
 import com.nothomealone.ui.components.ListRow
 import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.Spinner
+import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.Rgb
 import com.nothomealone.ui.theme.nhaFocusRing
+import com.nothomealone.ui.theme.toRgb
+import kotlinx.coroutines.launch
 import kotlinx.datetime.Month
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -234,14 +239,18 @@ internal fun DisplayNameField(
 }
 
 /**
- * All eight member colours, four to a row, as one radio group: the chosen one ringed and ticked. Two
- * members may share a colour, so none is ever left out.
+ * All eight member colours, four to a row, and "Custom colour" below them, as one radio group: the chosen
+ * one ringed and ticked. Two members may share a colour, so none is ever left out. "Custom colour" opens
+ * the colour picker, starting from the colour now, and a colour picked there comes back as `#rrggbb`.
  */
 @Composable
 internal fun ColourField(
     colour: String,
     onColourChange: (String) -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    val picker = rememberBottomSheetState()
+    val custom = colour.takeIf { Rgb.parse(it) != null }
     Field(label = stringResource(Res.string.common_colours_label)) {
         Column(
             modifier = Modifier.offset(x = -SWATCH_INSET).selectableGroup(),
@@ -261,6 +270,52 @@ internal fun ColourField(
                     }
                 }
             }
+            val customLabel = stringResource(Res.string.common_colours_custom)
+            // Opened in full, so the code field and "Use this colour" show under the square.
+            val openPicker: () -> Unit = { scope.launch { picker.expand() } }
+            if (custom != null) {
+                ColourSwatch(name = custom, label = customLabel, selected = true, onClick = openPicker)
+            } else {
+                NewColourSwatch(label = customLabel, onClick = openPicker)
+            }
+        }
+    }
+    ColourPickerSheet(state = picker, initial = memberColor(colour).color.toRgb(), onColourChosen = onColourChange)
+}
+
+/** "Custom colour" before one is picked: a palette in a hairline circle, as [ColourSwatch] is laid out. */
+@Composable
+private fun NewColourSwatch(
+    label: String,
+    onClick: () -> Unit,
+) {
+    val colors = NhaTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier =
+            Modifier
+                .size(NhaSpacing.space12)
+                .selectable(
+                    selected = false,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                ).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(SWATCH_RING)
+                    .nhaFocusRing(interactionSource, CircleShape)
+                    .padding(NhaSpacing.space1)
+                    .clip(CircleShape)
+                    .background(colors.card)
+                    .border(NhaBorderWidth.borderWidth, colors.borderStrong, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon = Res.drawable.ic_palette, contentDescription = null, size = NhaSpacing.space5, tint = colors.mutedForeground)
         }
     }
 }
@@ -376,23 +431,10 @@ internal fun PendingEmailLine(
     }
 }
 
-/** Managing children, for Parents, which pushes Members; and deleting the account, which stays on the web. */
+/** Deleting the account, which stays on the web. Parents manage their Children in Settings › Members. */
 @Composable
-internal fun WebLinksCard(
-    isParent: Boolean,
-    onOpenManageChildren: () -> Unit,
-    onOpenDeleteAccount: () -> Unit,
-) {
+internal fun DeleteAccountCard(onOpenDeleteAccount: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        if (isParent) {
-            ListRow(
-                title = stringResource(Res.string.accounts_profile_mobile_manage_children),
-                supportingText = stringResource(Res.string.accounts_profile_mobile_manage_children_supporting),
-                trailing = { ListRowChevron() },
-                onClick = onOpenManageChildren,
-            )
-            RowDivider()
-        }
         ListRow(
             title = stringResource(Res.string.accounts_profile_delete_account_title),
             supportingText = stringResource(Res.string.accounts_profile_mobile_delete_account_supporting),

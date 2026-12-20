@@ -1,8 +1,13 @@
-import { cn, EmptyState, Icon, type CalendarViewEvent } from "@nothomealone/design-system";
+import {
+  cn,
+  EmptyState,
+  Icon,
+  memberColourTones,
+  type CalendarViewEvent,
+} from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { memberColourSwatches } from "../../shell/profile/colour-field.tsx";
 import { PrivateMark } from "./event-parts.tsx";
 import { newEventPath } from "./paths.ts";
 import { addDays, formatDayHeading } from "./time.ts";
@@ -55,8 +60,12 @@ export function DayEventRows({
               aria-hidden="true"
               className={cn(
                 "size-2.5 flex-none rounded-full",
-                event.colour === null ? "bg-subtle-foreground" : memberColourSwatches[event.colour],
+                event.colour === null ? "bg-subtle-foreground" : "bg-(--nha-member-strong)",
               )}
+              style={{
+                "--nha-member-strong":
+                  event.colour === null ? undefined : memberColourTones(event.colour).strong,
+              }}
             />
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="type-body font-semibold wrap-anywhere">{event.title}</span>{" "}

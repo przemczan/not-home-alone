@@ -8,6 +8,8 @@ four or fewer modules are on.
   Changed 2026-12-17: Members and Settings left the avatar menu for the More
   sheet, so More stays with any number of modules and the bar holds Today
   and three modules at most ([spec › Navigation](../spec.md#navigation)).
+  Changed 2026-12-20: from 768px Settings left the side bar for the avatar
+  menu at its foot, between the theme and Sign out.
 
 ## Context
 

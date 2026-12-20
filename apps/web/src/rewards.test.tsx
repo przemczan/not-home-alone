@@ -43,6 +43,7 @@ const member = (id: string, displayName: string, role: Member["role"]): Member =
   isAdmin: role === "parent",
   state: "active",
   colour: "green",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 });

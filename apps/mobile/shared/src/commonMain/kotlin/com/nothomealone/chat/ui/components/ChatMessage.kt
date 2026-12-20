@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,6 +63,7 @@ import com.nothomealone.links.ModuleLink
 import com.nothomealone.links.moduleLinkLabel
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.chat_direct_message
 import com.nothomealone.resources.chat_files_count
 import com.nothomealone.resources.chat_messages_deleted
 import com.nothomealone.resources.chat_messages_edited
@@ -118,7 +120,8 @@ import kotlin.math.roundToInt
  * A long-press calls [onLongPress]: the screen lifts the message, ticks and opens its actions. Given
  * [onReply], swiping the row right past a threshold replies, the web's Reply; with reduced motion it
  * snaps back rather than springing. Screen readers hear the message as one node, "Anna, 08:10, text",
- * with Reply and Message actions as its actions. [highlighted] rings it, as after a jump to it.
+ * with Reply and Message actions as its actions. [highlighted] rings it, as after a jump to it. Given
+ * [onOpenAuthor], the avatar is a button, "Message Anna", that opens the direct message with the author.
  */
 @Composable
 fun ChatMessage(
@@ -134,6 +137,7 @@ fun ChatMessage(
     onOpenLink: (path: String) -> Unit,
     modifier: Modifier = Modifier,
     onReply: (() -> Unit)? = null,
+    onOpenAuthor: (() -> Unit)? = null,
     seenBy: List<Member> = emptyList(),
     highlighted: Boolean = false,
     attachments: (@Composable () -> Unit)? = null,
@@ -160,6 +164,7 @@ fun ChatMessage(
                 highlighted = highlighted,
                 onLongPress = onLongPress,
                 onReply = if (canReply) onReply else null,
+                onOpenAuthor = onOpenAuthor,
                 onToggleReaction = onToggleReaction,
                 onOpenQuote = onOpenQuote,
                 onOpenLink = onOpenLink,
@@ -195,6 +200,7 @@ private fun MessageRow(
     highlighted: Boolean,
     onLongPress: () -> Unit,
     onReply: (() -> Unit)?,
+    onOpenAuthor: (() -> Unit)?,
     onToggleReaction: (emoji: String) -> Unit,
     onOpenQuote: (messageId: String) -> Unit,
     onOpenLink: (path: String) -> Unit,
@@ -256,7 +262,15 @@ private fun MessageRow(
                 ),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
     ) {
-        Gutter(author = author, name = name, heads = heads, time = time, timeShown = timeShown)
+        Gutter(
+            author = author,
+            name = name,
+            heads = heads,
+            time = time,
+            timeShown = timeShown,
+            onOpen = onOpenAuthor,
+            onLongPress = onLongPress,
+        )
         Column(modifier = Modifier.weight(1f)) {
             if (heads) {
                 Header(name = name, own = own, time = time, pinned = message.pinned != null)
@@ -309,7 +323,10 @@ private fun MessageRow(
     }
 }
 
-/** The avatar on the first message of a group; on the others, the time once the message is tapped. */
+/**
+ * The avatar on the first message of a group, a button calling [onOpen] when given; on the others, the time
+ * once the message is tapped.
+ */
 @Composable
 private fun Gutter(
     author: Member?,
@@ -317,12 +334,20 @@ private fun Gutter(
     heads: Boolean,
     time: String,
     timeShown: Boolean,
+    onOpen: (() -> Unit)?,
+    onLongPress: () -> Unit,
 ) {
     Box(modifier = Modifier.width(AvatarSize.Sm.diameter), contentAlignment = Alignment.TopEnd) {
         if (heads) {
-            // The header names the author; the avatar adds nothing for a screen reader.
-            Box(modifier = Modifier.padding(top = NhaSpacing.space0Point5).clearAndSetSemantics {}) {
-                Avatar(name = name, color = memberColor(author?.colour), size = AvatarSize.Sm, photoUrl = author?.avatarUrl)
+            Box(modifier = Modifier.padding(top = NhaSpacing.space0Point5)) {
+                if (onOpen == null) {
+                    // The header names the author; the avatar adds nothing for a screen reader.
+                    Box(modifier = Modifier.clearAndSetSemantics {}) {
+                        Avatar(name = name, color = memberColor(author?.colour), size = AvatarSize.Sm, photoUrl = author?.avatarUrl)
+                    }
+                } else {
+                    AuthorButton(author = author, name = name, onOpen = onOpen, onLongPress = onLongPress)
+                }
             }
         } else {
             // Hidden rather than left out, so screen readers hear every message's time.
@@ -336,6 +361,47 @@ private fun Gutter(
         }
     }
 }
+
+/**
+ * The author's avatar as a button, "Message Anna", dimmed while pressed. It keeps its 32 dp so the row
+ * doesn't move; Compose's touch bounds reach the 48 dp target around it where nothing nearer takes the
+ * touch. It takes the row's long-press too, which its own click handling would otherwise swallow.
+ */
+@Composable
+private fun AuthorButton(
+    author: Member?,
+    name: String,
+    onOpen: () -> Unit,
+    onLongPress: () -> Unit,
+) {
+    val label = stringResource(Res.string.chat_direct_message, author?.displayName ?: name)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    Box(
+        modifier =
+            Modifier
+                .nhaFocusRing(interactionSource, CircleShape)
+                .alpha(if (pressed) PRESSED_ALPHA else 1f)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onLongClick = onLongPress,
+                    onClick = onOpen,
+                ).semantics { contentDescription = label },
+    ) {
+        Avatar(
+            name = name,
+            color = memberColor(author?.colour),
+            size = AvatarSize.Sm,
+            photoUrl = author?.avatarUrl,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+    }
+}
+
+/** How far a pressed avatar dims, as the web's hover and pressed opacity. */
+private const val PRESSED_ALPHA = 0.7f
 
 /** The name, the viewer's own in Ember text, then the time and, on a pinned message, "Pinned". */
 @Composable

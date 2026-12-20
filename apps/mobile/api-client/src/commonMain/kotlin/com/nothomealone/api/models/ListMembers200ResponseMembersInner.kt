@@ -38,7 +38,8 @@ import kotlinx.serialization.encoding.*
  * @param role A member's role: a Parent or a Child.
  * @param isAdmin Whether the member is an admin; only a Parent may be one.
  * @param state Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared.
- * @param colour The member's colour, on their avatar and, later, their calendar events.
+ * @param colour The member's colour, one of the eight, on their avatar and their calendar events. With a `customColour` it is the one shown by an app that doesn't know custom colours.
+ * @param customColour A colour the member picked themselves, as `#rrggbb` in lowercase.
  * @param avatarUrl Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour.
  * @param birthday
  */
@@ -64,8 +65,11 @@ data class ListMembers200ResponseMembersInner (
     /* Whether the member can sign in: `active`, `setup-pending` until they use their set-up link, `disabled` by a Parent or an admin, or `removed`: they left or were removed, and only their display name and colour stay, for the items and history they shared. */
     @SerialName(value = "state") @Required val state: ListMembers200ResponseMembersInner.State,
 
-    /* The member's colour, on their avatar and, later, their calendar events. */
+    /* The member's colour, one of the eight, on their avatar and their calendar events. With a `customColour` it is the one shown by an app that doesn't know custom colours. */
     @SerialName(value = "colour") @Required val colour: ListMembers200ResponseMembersInner.Colour,
+
+    /* A colour the member picked themselves, as `#rrggbb` in lowercase. */
+    @SerialName(value = "customColour") @Required val customColour: kotlin.String?,
 
     /* Where the member's avatar photo downloads, as `/api/v1/files/<id>`; null when they have none and their initials show in their colour. */
     @SerialName(value = "avatarUrl") @Required val avatarUrl: kotlin.String?,
@@ -99,7 +103,7 @@ data class ListMembers200ResponseMembersInner (
         override fun toString(): kotlin.String = value
     }
     /**
-     * The member's colour, on their avatar and, later, their calendar events.
+     * The member's colour, one of the eight, on their avatar and their calendar events. With a `customColour` it is the one shown by an app that doesn't know custom colours.
      *
      * Values: red,orange,yellow,green,teal,blue,violet,pink
      */

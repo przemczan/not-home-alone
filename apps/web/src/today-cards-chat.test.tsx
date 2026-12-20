@@ -34,6 +34,7 @@ const member = (id: string, displayName: string): Member => ({
   isAdmin: false,
   state: "active",
   colour: "green",
+  customColour: null,
   avatarUrl: null,
   birthday: null,
 });

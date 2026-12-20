@@ -60,7 +60,9 @@ test("a phone gets the bottom bar, and no side bar", async ({ browser }) => {
   expect(await cspViolations()).toEqual([]);
 });
 
-test("from desktop width the side bar holds every destination", async ({ browser }) => {
+test("from desktop width the side bar holds every destination, and its avatar menu Settings", async ({
+  browser,
+}) => {
   const [page] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
   const cspViolations = await watchCspViolations(page);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -78,13 +80,17 @@ test("from desktop width the side bar holds every destination", async ({ browser
     "Nagrody",
     "Notatki",
     "Osoby",
-    "Ustawienia",
   ]) {
     await expect(nav.getByRole("link", { name })).toBeVisible();
   }
+  await expect(nav.getByRole("link", { name: "Ustawienia" })).toHaveCount(0);
   const sideBar = await nav.boundingBox();
   expect(sideBar?.x, "the side bar's left").toBe(0);
   expect(sideBar?.height, "the side bar's height").toBeGreaterThan(400);
+
+  await page.getByRole("button", { name: /^Konto: / }).click();
+  await page.getByRole("menuitem", { name: "Ustawienia" }).click();
+  await expect(page.getByRole("heading", { name: "Ustawienia", level: 1 })).toBeVisible();
   expect(await cspViolations()).toEqual([]);
 });
 

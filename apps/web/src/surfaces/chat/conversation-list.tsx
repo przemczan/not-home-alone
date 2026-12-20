@@ -1,4 +1,8 @@
-import type { ChatConversation, ConversationKind } from "@nothomealone/contracts";
+import {
+  shownMemberColour,
+  type ChatConversation,
+  type ConversationKind,
+} from "@nothomealone/contracts";
 import {
   Avatar,
   Badge,
@@ -257,7 +261,7 @@ function PersonRowContent({
     <>
       <Avatar
         name={person.name}
-        {...(member === undefined ? {} : { color: member.colour })}
+        {...(member === undefined ? {} : { color: shownMemberColour(member) })}
         {...(member === undefined || member.avatarUrl === null ? {} : { src: member.avatarUrl })}
         className={cn(person.removed && "opacity-60")}
       />

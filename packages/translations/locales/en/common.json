@@ -755,7 +755,15 @@
     "teal": "Teal",
     "blue": "Blue",
     "violet": "Violet",
-    "pink": "Pink"
+    "pink": "Pink",
+    "custom": "Custom colour",
+    "pickerTitle": "Pick your colour",
+    "pickerHue": "Hue",
+    "pickerShade": "Saturation and brightness",
+    "hex": "Colour code",
+    "hexInvalid": "Use #rrggbb, such as #3a7bd5.",
+    "pickerApply": "Use this colour",
+    "pickerCancel": "Cancel"
   },
   "secondFactorPrompt": {
     "title": "Add a passkey or an authenticator app",

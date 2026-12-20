@@ -206,7 +206,7 @@ class ApiAdminRepositoryTest {
                 "GET /api/v1/members",
                 """{"members":[${memberJson()},
                    {"id":"m3","username":"ola","displayName":"Ola","role":"parent","isAdmin":true,"state":"removed",
-                    "colour":"pink","avatarUrl":null,"birthday":{"day":1,"month":2}}]}""",
+                    "colour":"pink","customColour":"#e0457b","avatarUrl":null,"birthday":{"day":1,"month":2}}]}""",
             )
 
             assertEquals(
@@ -219,7 +219,8 @@ class ApiAdminRepositoryTest {
                         role = MemberRole.Parent,
                         isAdmin = true,
                         state = MemberState.Removed,
-                        colour = "pink",
+                        // The colour they picked shows instead of the named one.
+                        colour = "#e0457b",
                         avatarUrl = null,
                         birthday = Birthday(day = 1, month = 2),
                     ),
@@ -370,6 +371,18 @@ class ApiAdminRepositoryTest {
                 """{"username":"tom","colour":"green","birthday":{"day":4,"month":6}}""",
                 "PATCH /api/v1/members/m2/profile",
             )
+        }
+
+    @Test
+    fun aPickedColourIsSentAsTheCustomColourAndShown() =
+        runTest {
+            val repository = repository()
+            answer("PATCH /api/v1/members/m2/profile", profileJson(customColour = "\"#3a7bd5\""))
+
+            val profile = repository.changeMemberProfile("m2", MemberProfileChange(colour = "#3a7bd5"))
+
+            assertBody("""{"customColour":"#3a7bd5"}""", "PATCH /api/v1/members/m2/profile")
+            assertEquals("#3a7bd5", profile.member.colour)
         }
 
     @Test
@@ -745,15 +758,17 @@ class ApiAdminRepositoryTest {
         state: String = "active",
         isAdmin: Boolean = false,
     ) = """{"id":"m2","username":"tomek","displayName":"Tomek","role":"child","isAdmin":$isAdmin,"state":"$state",
-           "colour":"teal","avatarUrl":"/api/v1/files/f1","birthday":{"day":3,"month":5,"year":2015}}"""
+           "colour":"teal","customColour":null,"avatarUrl":"/api/v1/files/f1",
+           "birthday":{"day":3,"month":5,"year":2015}}"""
 
     private fun profileJson(
         birthday: String = """{"day":3,"month":5,"year":2015}""",
         displayName: String = "Tomek",
         avatarUrl: String = "\"/api/v1/files/f1\"",
+        customColour: String = "null",
     ) = """{"id":"m2","username":"tomek","displayName":"$displayName","role":"child","isAdmin":false,"state":"active",
-           "colour":"teal","avatarUrl":$avatarUrl,"birthday":$birthday,"email":"tomek@example.com","pendingEmail":null,
-           "emailConfirmationAvailable":true,"language":null,"timeZone":null}"""
+           "colour":"teal","customColour":$customColour,"avatarUrl":$avatarUrl,"birthday":$birthday,
+           "email":"tomek@example.com","pendingEmail":null,"emailConfirmationAvailable":true,"language":null,"timeZone":null}"""
 
     private fun issuedJson(email: String) = """{"invitation":$INVITATION,"url":"$JOIN_URL","email":$email}"""
 

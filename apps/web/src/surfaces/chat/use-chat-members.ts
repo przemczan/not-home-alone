@@ -1,4 +1,4 @@
-import type { ChatConversation, Member } from "@nothomealone/contracts";
+import { shownMemberColour, type ChatConversation, type Member } from "@nothomealone/contracts";
 import type { MentionCandidate } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
@@ -65,7 +65,7 @@ export function useChatMembers(): ChatMembers {
         .map((member) => ({
           memberId: member.id,
           name: member.displayName,
-          color: member.colour,
+          color: shownMemberColour(member),
           ...(member.avatarUrl === null ? {} : { avatarUrl: member.avatarUrl }),
         })),
     conversationName: (conversation) => {

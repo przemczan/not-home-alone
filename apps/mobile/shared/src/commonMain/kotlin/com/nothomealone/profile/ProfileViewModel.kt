@@ -3,7 +3,6 @@ package com.nothomealone.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.auth.AuthRepository
-import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
@@ -347,9 +346,6 @@ data class ProfileUiState(
         }
 
     val hasPhoto: Boolean get() = pendingPhoto != null || avatarPhotoUrl != null
-
-    /** "Manage children" shows only to Parents. */
-    val isParent: Boolean get() = loaded?.role == MemberRole.Parent
 
     companion object {
         /** The contracts' `DISPLAY_NAME_MAX_LENGTH`. */

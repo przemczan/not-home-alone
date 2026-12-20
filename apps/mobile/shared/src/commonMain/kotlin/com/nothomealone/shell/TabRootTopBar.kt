@@ -38,6 +38,7 @@ import com.nothomealone.ui.theme.MinimumTouchTarget
 import com.nothomealone.ui.theme.NhaMemberColor
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColourOf
 import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -154,20 +155,8 @@ private fun LogoMark() {
     )
 }
 
-/** The member colour named [name], such as `teal`; teal when it has none yet. */
+/** The member colour [name] stands for in the theme, such as `teal` or a picked `#rrggbb`, by [memberColourOf]. */
 @Composable
-fun memberColor(name: String?): NhaMemberColor {
-    val members = NhaTheme.colors.members
-    return when (name) {
-        "red" -> members.red
-        "orange" -> members.orange
-        "yellow" -> members.yellow
-        "green" -> members.green
-        "blue" -> members.blue
-        "violet" -> members.violet
-        "pink" -> members.pink
-        else -> members.teal
-    }
-}
+fun memberColor(name: String?): NhaMemberColor = memberColourOf(name, NhaTheme.colors)
 
 private const val HALF = 0.5f

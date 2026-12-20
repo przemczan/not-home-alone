@@ -357,6 +357,24 @@ class AuthRepositoryTest {
         }
 
     @Test
+    fun aColourTheMemberPickedIsTheOneShown() =
+        runTest {
+            setUp()
+            val session = signedInSessionJson(customColour = "\"#3a7bd5\"")
+            handler = { request ->
+                when ("${request.method.value} ${request.url.encodedPath}") {
+                    "POST /api/v1/app-sign-in/token" -> json("""{"token":"tok-1","session":$session}""")
+                    "GET /api/v1/session" -> json(session)
+                    else -> respond("", HttpStatusCode.NotFound)
+                }
+            }
+
+            assertTrue(signIn())
+
+            assertEquals("#3a7bd5", assertIs<SessionState.SignedIn>(repository.session.value).member.colour)
+        }
+
+    @Test
     fun aProfileKeptBeforeTheSecondStepFlagsStillRestores() =
         runTest {
             setUp()

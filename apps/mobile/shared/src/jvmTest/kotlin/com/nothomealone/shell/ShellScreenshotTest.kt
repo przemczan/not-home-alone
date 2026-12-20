@@ -168,7 +168,7 @@ class ShellScreenshotTest {
             ) { (member, colour) ->
                 val (id, name) = member
                 """{"id":"$id","username":"${name.lowercase()}","displayName":"$name","role":"parent","isAdmin":false,""" +
-                    """"state":"active","colour":"$colour","avatarUrl":null,"birthday":null}"""
+                    """"state":"active","colour":"$colour","customColour":null,"avatarUrl":null,"birthday":null}"""
             }
 
         /** Today's events on the Calendar card of 3.1, as the design has them. */

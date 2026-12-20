@@ -13,16 +13,24 @@ interface SideBarProps {
   /** The family's name, or "NotHomeAlone" without one. */
   readonly familyName: string | undefined;
   readonly account: MemberAccount;
-  /** Every destination, in order. */
+  /** Its destinations, in order. */
   readonly destinations: readonly Destination[];
+  /** The destinations its avatar menu leads to besides the member's own pages. */
+  readonly accountMenuDestinations: readonly Destination[];
   readonly unreadCounts: UnreadCounts;
 }
 
 /**
  * The frame's side from 768px, where there is no top bar: the mark, the family name and the bell
- * on top, every destination, and the member's avatar menu at the foot (spec.md › Header).
+ * on top, the destinations, and the member's avatar menu at the foot (spec.md › Header).
  */
-export function SideBar({ familyName, account, destinations, unreadCounts }: SideBarProps) {
+export function SideBar({
+  familyName,
+  account,
+  destinations,
+  accountMenuDestinations,
+  unreadCounts,
+}: SideBarProps) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -57,7 +65,9 @@ export function SideBar({ familyName, account, destinations, unreadCounts }: Sid
           <NotificationsBell />
         </div>
       }
-      footer={<AccountMenu account={account} trigger="row" />}
+      footer={
+        <AccountMenu account={account} trigger="row" destinations={accountMenuDestinations} />
+      }
       label={t("nav.label")}
       sections={[{ items }]}
       {...(active === undefined ? {} : { activeId: active.id })}
