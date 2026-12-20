@@ -16,6 +16,15 @@ export interface ChildLocationOff {
   readonly parentIds: readonly string[];
 }
 
+/** A member arrived at or left a place, for the members who chose to be told and are shared with. */
+export interface PlaceAlertNotice {
+  readonly kind: "arrived" | "left";
+  readonly placeId: string;
+  readonly placeName: string;
+  readonly memberName: string;
+  readonly recipientIds: readonly string[];
+}
+
 /** The module's notifications (docs/location/spec.md#notifications). */
 export interface LocationNotifications {
   /** Tells the other Parents that the Parent let the Child decide about their own location. */
@@ -24,6 +33,10 @@ export interface LocationNotifications {
   controlTakenBack(change: ControlChange): Promise<void>;
   /** Tells the Parents at once that the Child's phone reported their location off. */
   childLocationOff(off: ChildLocationOff): Promise<void>;
+  /** Tells the recipients that the member arrived at or left the place. */
+  placeAlert(notice: PlaceAlertNotice): Promise<void>;
+  /** Takes back the notifications about a deleted place. */
+  placeDeleted(placeId: string): void;
 }
 
 /**

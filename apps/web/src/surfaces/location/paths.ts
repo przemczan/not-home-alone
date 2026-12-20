@@ -12,6 +12,25 @@ export const sharingPath: string = `${mapPath}/sharing`;
 /** The family's Location settings: history kept and the map. Admins only. */
 export const locationSettingsPath: string = `${mapPath}/settings`;
 
+/** The family's places, the Places tab. */
+export const placesPath: string = `${mapPath}/places`;
+
+/** Adding a place by its pin. */
+export const newPlacePath: string = `${placesPath}/new`;
+
+/**
+ * A place on the map with the caller's alerts for it: what the server's link target, search
+ * results and arrive and leave notifications open.
+ */
+export function placeHref(placeId: string): string {
+  return `${placesPath}/${encodeURIComponent(placeId)}`;
+}
+
+/** Changing a place's name, pin or radius. */
+export function editPlaceHref(placeId: string): string {
+  return `${placeHref(placeId)}/edit`;
+}
+
 /** What the map shows: `?member=` the member whose card is open. */
 export interface MapSearch {
   readonly member?: string;

@@ -126,3 +126,20 @@ export class NoPhoneToReach extends LocationError {
     super("This member's phone can't be asked now. The position updates when it next sends.");
   }
 }
+
+/** There is no such place in the family, or it was deleted. */
+export class PlaceNotFound extends LocationError {
+  constructor() {
+    super("There is no such place in the family.");
+  }
+}
+
+/** Only a place's creator, a Parent or an admin deletes it. */
+export class PlaceDeletionNotAllowed extends LocationError {
+  constructor() {
+    super("Only the member who added this place, a Parent or an admin deletes it.");
+  }
+}
+
+/** An alert list that can't be stored as it is, such as a place and a person named twice. */
+export class InvalidPlaceAlerts extends LocationError {}

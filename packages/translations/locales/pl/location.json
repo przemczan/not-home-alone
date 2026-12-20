@@ -211,7 +211,8 @@
   },
   "tabs": {
     "map": "Mapa",
-    "sharing": "Udostępnianie"
+    "sharing": "Udostępnianie",
+    "places": "Miejsca"
   },
   "states": {
     "justNow": "Przed chwilą",
@@ -405,6 +406,16 @@
       "locationOffBody": "W telefonie dziecka {{childName}} wyłączono lokalizację",
       "permissionRevokedBody": "Telefon dziecka {{childName}} nie pozwala już aplikacji korzystać z lokalizacji",
       "settingsLabel": "Lokalizacja dziecka się wyłącza"
+    },
+    "arrived": {
+      "title": "{{memberName}}: {{placeName}}",
+      "body": "{{memberName}} jest teraz w miejscu {{placeName}}",
+      "settingsLabel": "Ktoś pojawia się w miejscu"
+    },
+    "left": {
+      "title": "{{memberName}} opuszcza: {{placeName}}",
+      "body": "{{memberName}} nie jest już w miejscu {{placeName}}",
+      "settingsLabel": "Ktoś opuszcza miejsce"
     }
   },
   "locate": {
@@ -605,6 +616,74 @@
         "hint": "Wyłącza lokalizację, gdy ekran jest wygaszony",
         "banner": "Oszczędzanie baterii jest włączone."
       }
+    }
+  },
+  "places": {
+    "title": "Miejsca",
+    "listLabel": "Miejsca rodziny",
+    "loading": "Wczytywanie miejsc…",
+    "loadFailed": "Nie udało się wczytać miejsc.",
+    "retry": "Spróbuj ponownie",
+    "empty": {
+      "title": "Nie ma jeszcze miejsc",
+      "body": "Dodaj dom, szkołę albo trening, a potem wybierz, o czyim przyjściu lub wyjściu chcesz wiedzieć."
+    },
+    "add": "Dodaj miejsce",
+    "metres": "{{count}} m",
+    "kilometres": "{{count}} km",
+    "alertsOn_one": "{{count}} powiadomienie włączone",
+    "alertsOn_few": "{{count}} powiadomienia włączone",
+    "alertsOn_many": "{{count}} powiadomień włączonych",
+    "alertsOn_other": "{{count}} powiadomienia włączone",
+    "noAlerts": "Bez powiadomień",
+    "form": {
+      "newTitle": "Nowe miejsce",
+      "editTitle": "Edytuj miejsce",
+      "name": "Nazwa",
+      "nameRequired": "Nadaj miejscu nazwę.",
+      "radius": "Promień",
+      "pinHint": "Przesuń mapę, aby pinezka wskazała miejsce. Powiadomienia o nim każdy wybiera sam; do tego czasu żadne nie są włączone.",
+      "save": "Zapisz miejsce",
+      "saveChanges": "Zapisz",
+      "cancel": "Anuluj",
+      "saveFailed": "Nie udało się zapisać miejsca."
+    },
+    "place": {
+      "back": "Wróć do miejsc",
+      "edit": "Edytuj miejsce",
+      "addedBy": "Dodane przez: {{name}}",
+      "addedByRemoved": "Dodane przez usuniętego członka rodziny",
+      "hereNow_one": "Teraz tutaj: {{names}}",
+      "hereNow_few": "Teraz tutaj: {{names}}",
+      "hereNow_many": "Teraz tutaj: {{names}}",
+      "hereNow_other": "Teraz tutaj: {{names}}",
+      "gone": {
+        "title": "Tego miejsca już nie ma",
+        "body": "Ktoś je usunął albo link jest błędny."
+      }
+    },
+    "alerts": {
+      "title": "Twoje powiadomienia",
+      "description": "Dostajesz je tylko ty.",
+      "person": "Osoba",
+      "arrives": "Przyjście",
+      "leaves": "Wyjście",
+      "notSharing": "Teraz ci nie udostępnia",
+      "arrivesLabel": "Powiadom mnie, gdy {{name}} pojawi się w miejscu {{place}}",
+      "leavesLabel": "Powiadom mnie, gdy {{name}} opuści miejsce {{place}}",
+      "nobody": "Nikt ci jeszcze nie udostępnia lokalizacji, więc nie ma o kim powiadamiać.",
+      "loadFailed": "Nie udało się wczytać powiadomień.",
+      "saveFailed": "Nie udało się zapisać powiadomień."
+    },
+    "delete": {
+      "action": "Usuń miejsce",
+      "title": "Usunąć: {{name}}?",
+      "body": "{{name}} zniknie z mapy całej rodziny razem z powiadomieniami wszystkich o przyjściach i wyjściach.",
+      "confirm": "Usuń miejsce",
+      "cancel": "Anuluj",
+      "deleted": "Usunięto: {{name}}",
+      "failed": "Nie udało się usunąć miejsca.",
+      "forbidden": "Miejsce może usunąć tylko osoba, która je dodała, Rodzic albo administrator."
     }
   }
 }

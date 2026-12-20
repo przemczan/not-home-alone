@@ -94,7 +94,7 @@ class NotificationsRepositoryTest {
                 repository.refreshList()
                 assertEquals(3, awaitContent().notifications.size)
 
-                server.requests.clear()
+                server.forgetRequests()
                 server.pages +=
                     null to pageJson(listOf(notificationJson("n3", "2026-12-16T09:12:00Z", readAt = "2026-12-16T10:00:00Z")), "c1")
                 repository.markRead("n3")

@@ -9,6 +9,7 @@ import {
   Map as MapLibre,
   Marker,
   setWorkerUrl,
+  type ExpressionSpecification,
   type GeoJSONSource,
 } from "maplibre-gl";
 // MapLibre's ESM build finds its worker next to itself with `new URL(…, import.meta.url)`, which
@@ -19,12 +20,20 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { tokenColour } from "./map-appearance.ts";
-import type { MapLibreStyle, MapMarker, MapPath, MapViewProps } from "./map-view.ts";
+import type {
+  MapLibreStyle,
+  MapMarker,
+  MapPath,
+  MapPlace,
+  MapSpot,
+  MapViewProps,
+} from "./map-view.ts";
 
 setWorkerUrl(workerUrl);
 
 const ACCURACY_SOURCE = "nha-accuracy";
 const PATH_SOURCE = "nha-path";
+const PLACES_SOURCE = "nha-places";
 
 /** The Earth's circumference over a 512px world at zoom 0: metres per pixel at the equator. */
 const EQUATOR_METRES_PER_PIXEL = 40_075_016.686 / 512;
@@ -39,6 +48,22 @@ const EASE_MS = 400;
 
 type GeoJsonData = Parameters<GeoJSONSource["setData"]>[0];
 
+/** A radius in metres on the ground as pixels at zoom 0, which a layer doubles per zoom. */
+function radiusAtZoom0(metres: number, latitude: number): number {
+  return metres / (EQUATOR_METRES_PER_PIXEL * Math.cos((latitude * Math.PI) / 180));
+}
+
+/** A circle's radius that stays the same on the ground: twice the pixels at each zoom. */
+const groundRadius: ExpressionSpecification = [
+  "interpolate",
+  ["exponential", 2],
+  ["zoom"],
+  0,
+  ["get", "radius0"],
+  24,
+  ["*", ["get", "radius0"], 2 ** 24],
+];
+
 /** Each marker's accuracy ring, its radius at zoom 0 in pixels, which the layer doubles per zoom. */
 function accuracyData(markers: readonly MapMarker[]): GeoJsonData {
   return {
@@ -47,12 +72,27 @@ function accuracyData(markers: readonly MapMarker[]): GeoJsonData {
       type: "Feature",
       geometry: { type: "Point", coordinates: [marker.longitude, marker.latitude] },
       properties: {
-        radius0:
-          marker.accuracyM /
-          (EQUATOR_METRES_PER_PIXEL * Math.cos((marker.latitude * Math.PI) / 180)),
+        radius0: radiusAtZoom0(marker.accuracyM, marker.latitude),
         colour: tokenColour(
           marker.faded === undefined ? `member-${marker.colour}` : "subtle-foreground",
         ),
+      },
+    })),
+  };
+}
+
+/** Each place's circle: faint, or stronger for the place open or being changed. */
+function placesData(places: readonly MapPlace[]): GeoJsonData {
+  return {
+    type: "FeatureCollection",
+    features: places.map((place) => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [place.longitude, place.latitude] },
+      properties: {
+        radius0: radiusAtZoom0(place.radiusM, place.latitude),
+        colour: tokenColour("primary"),
+        fill: place.emphasised === true ? 0.18 : 0.08,
+        stroke: place.emphasised === true ? 2 : 1,
       },
     })),
   };
@@ -77,10 +117,24 @@ function pathData(path: MapPath | undefined): GeoJsonData {
   };
 }
 
-/** The rings and the path, under the markers; added once the map's style loaded. */
+/** The places, the rings and the path, under the markers; added once the map's style loaded. */
 function addOverlays(map: MapLibre): void {
+  map.addSource(PLACES_SOURCE, { type: "geojson", data: placesData([]) });
   map.addSource(ACCURACY_SOURCE, { type: "geojson", data: accuracyData([]) });
   map.addSource(PATH_SOURCE, { type: "geojson", data: pathData(undefined) });
+  map.addLayer({
+    id: PLACES_SOURCE,
+    type: "circle",
+    source: PLACES_SOURCE,
+    paint: {
+      "circle-radius": groundRadius,
+      "circle-color": ["get", "colour"],
+      "circle-opacity": ["get", "fill"],
+      "circle-stroke-color": ["get", "colour"],
+      "circle-stroke-width": ["get", "stroke"],
+      "circle-stroke-opacity": 0.7,
+    },
+  });
   map.addLayer({
     id: PATH_SOURCE,
     type: "line",
@@ -93,16 +147,8 @@ function addOverlays(map: MapLibre): void {
     type: "circle",
     source: ACCURACY_SOURCE,
     paint: {
-      // The accuracy in metres stays the same on the ground: twice the pixels at each zoom.
-      "circle-radius": [
-        "interpolate",
-        ["exponential", 2],
-        ["zoom"],
-        0,
-        ["get", "radius0"],
-        24,
-        ["*", ["get", "radius0"], 2 ** 24],
-      ],
+      // The accuracy in metres stays the same on the ground.
+      "circle-radius": groundRadius,
       "circle-color": ["get", "colour"],
       "circle-opacity": 0.12,
       "circle-stroke-color": ["get", "colour"],
@@ -113,7 +159,7 @@ function addOverlays(map: MapLibre): void {
 }
 
 /** Every spot shown: the markers and the path. */
-function spotsOf(markers: readonly MapMarker[], path: MapPath | undefined) {
+function spotsOf(markers: readonly MapMarker[], path: MapPath | undefined): MapSpot[] {
   return [
     ...markers.map((marker) => [marker.longitude, marker.latitude] as const),
     ...(path?.coordinates ?? []),
@@ -121,11 +167,7 @@ function spotsOf(markers: readonly MapMarker[], path: MapPath | undefined) {
 }
 
 /** Frames everyone shown; one spot alone is centred, close up. */
-function showEveryone(
-  map: MapLibre,
-  spots: readonly (readonly [number, number])[],
-  animate: boolean,
-): void {
+function showEveryone(map: MapLibre, spots: readonly MapSpot[], animate: boolean): void {
   const [first] = spots;
   if (first === undefined) return;
   const bounds = spots.reduce(
@@ -152,6 +194,9 @@ export function MaplibreMap({
   frameKey,
   selectedId,
   onSelect,
+  places,
+  frameSpots,
+  onCentreChange,
   label,
 }: MapViewProps) {
   const { t } = useTranslation("location");
@@ -211,20 +256,44 @@ export function MaplibreMap({
     void map?.getSource<GeoJSONSource>(PATH_SOURCE)?.setData(pathData(path));
   }, [map, path]);
 
-  const spots = spotsOf(markers, path);
+  useEffect(() => {
+    void map?.getSource<GeoJSONSource>(PLACES_SOURCE)?.setData(placesData(places ?? []));
+  }, [map, places]);
+
+  // Read through a ref, so a new callback each render doesn't subscribe again.
+  const centreChanged = useRef(onCentreChange);
+  useEffect(() => {
+    centreChanged.current = onCentreChange;
+  });
+  useEffect(() => {
+    if (map === undefined) return undefined;
+    const tell = () => {
+      const { lng, lat } = map.getCenter();
+      centreChanged.current?.({ longitude: lng, latitude: lat });
+    };
+    tell();
+    map.on("move", tell);
+    return () => {
+      map.off("move", tell);
+    };
+  }, [map]);
+
+  const spots =
+    frameSpots !== undefined && frameSpots.length > 0 ? frameSpots : spotsOf(markers, path);
   const hasSpots = spots.length > 0;
 
-  // Frames everyone once there is someone to show: the whole path when there is one, else the
-  // member picked, close up. A new `frameKey`, such as another day, frames again; otherwise the
-  // member moves the map themselves.
+  // Frames everyone once there is someone to show: the spots asked for, such as a place's circle,
+  // else the whole path when there is one, else the member picked, close up. A new `frameKey`,
+  // such as another day, frames again; otherwise the member moves the map themselves.
   const framed = useRef<{ readonly map: MapLibre; readonly key: string | undefined }>(undefined);
   useEffect(() => {
     if (map === undefined || !hasSpots) return;
     if (framed.current?.map === map && framed.current.key === frameKey) return;
     framed.current = { map, key: frameKey };
     const selected = markers.find((marker) => marker.id === selectedId);
-    if (path !== undefined || selected === undefined) showEveryone(map, spots, false);
-    else map.jumpTo({ center: [selected.longitude, selected.latitude], zoom: CLOSE_ZOOM });
+    if (path !== undefined || selected === undefined || frameSpots !== undefined) {
+      showEveryone(map, spots, false);
+    } else map.jumpTo({ center: [selected.longitude, selected.latitude], zoom: CLOSE_ZOOM });
   });
 
   // A member picked from the list or a marker is brought into view, once per pick: their next
@@ -259,6 +328,10 @@ export function MaplibreMap({
           />
         </div>
       )}
+      {map !== undefined &&
+        places?.map((place) =>
+          place.name === undefined ? null : <PlaceLabel key={place.id} map={map} place={place} />,
+        )}
       {map !== undefined &&
         markers.map((marker) => (
           <MarkerPin
@@ -396,6 +469,37 @@ function MarkerPin({
         </button>
       )}
     </div>,
+    element,
+  );
+}
+
+/** A place's name on its circle; MapLibre places the element, React draws into it. */
+function PlaceLabel({ map, place }: { readonly map: MapLibre; readonly place: MapPlace }) {
+  const [element] = useState(() => document.createElement("div"));
+  const [label] = useState(() => new Marker({ element, anchor: "center" }));
+
+  const { longitude, latitude } = place;
+  useEffect(() => {
+    label.setLngLat([longitude, latitude]);
+  }, [label, longitude, latitude]);
+
+  useEffect(() => {
+    label.addTo(map);
+    return () => {
+      label.remove();
+    };
+  }, [label, map]);
+
+  return createPortal(
+    <span
+      className={cn(
+        "pointer-events-none inline-flex items-center gap-1 rounded-sm bg-card px-1.5 py-0.5 type-caption font-semibold whitespace-nowrap shadow-sm",
+        place.emphasised === true ? "text-foreground" : "text-muted-foreground",
+      )}
+    >
+      <Icon name="map-pin" size={14} />
+      {place.name}
+    </span>,
     element,
   );
 }

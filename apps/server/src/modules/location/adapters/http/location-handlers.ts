@@ -1,8 +1,10 @@
 import {
   historyDayChoices,
   locationMapRoutes,
+  locationPlaceRoutes,
   locationRoutes,
   locationSettingsRoutes,
+  PLACE_RADIUS_DEFAULT_M,
   problemTypes,
   type HistoryDays,
   type HistoryPosition,
@@ -11,6 +13,8 @@ import {
   type LocationSettings as LocationSettingsBody,
   type MapDownload as MapDownloadBody,
   type MapFile as MapFileBody,
+  type Place as PlaceBody,
+  type PlaceAlert as PlaceAlertBody,
   type LocationSharing as LocationSharingBody,
   type PositionPlaceName,
   type TemporaryShare as TemporaryShareBody,
@@ -31,6 +35,14 @@ import type { MapDownloadState } from "../../application/map-downloads.ts";
 import type { MarkLocationNoticeShown } from "../../application/mark-location-notice-shown.ts";
 import type { OwnSharing } from "../../application/own-sharing.ts";
 import type {
+  AddPlace,
+  ChangePlace,
+  DeletePlace,
+  GetPlaceAlerts,
+  ListPlaces,
+  SetPlaceAlerts,
+} from "../../application/places.ts";
+import type {
   GetLocationControl,
   SetLocationControl,
 } from "../../application/set-location-control.ts";
@@ -48,6 +60,7 @@ import type {
   CreateTemporaryShare,
   DeleteTemporaryShare,
 } from "../../application/temporary-shares.ts";
+import type { PlaceAlert, PlaceDeleter, StoredPlace } from "../../domain/places.ts";
 import type { Position } from "../../domain/positions.ts";
 import type { InstalledMapFile } from "../../ports/map-file.ts";
 import type { TemporaryShare } from "../../domain/who-sees-whom.ts";
@@ -71,6 +84,17 @@ export interface LocationServices {
   readonly getLocationTile: GetLocationTile;
   readonly getLocationMap: GetLocationMap;
   readonly locationSettings: LocationSettings;
+  readonly places: PlaceServices;
+}
+
+/** The services of the places and alerts routes (docs/location/places.md). */
+export interface PlaceServices {
+  readonly listLocationPlaces: ListPlaces;
+  readonly addLocationPlace: AddPlace;
+  readonly changeLocationPlace: ChangePlace;
+  readonly deleteLocationPlace: DeletePlace;
+  readonly getLocationPlaceAlerts: GetPlaceAlerts;
+  readonly setLocationPlaceAlerts: SetPlaceAlerts;
 }
 
 /**
@@ -144,8 +168,8 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
       }),
     ),
     moduleRoute(locationRoutes.uploadLocationPositions, async ({ body }, context) =>
-      answeringProblems(() => {
-        const result = services.uploadLocationPositions.execute(
+      answeringProblems(async () => {
+        const result = await services.uploadLocationPositions.execute(
           actorOf(context),
           body.positions.map((position) => ({
             ...position,
@@ -235,7 +259,75 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
       })),
     ),
     ...settingsRouteHandlers(services.locationSettings),
+    ...placeRouteHandlers(services.places),
   ];
+}
+
+/** The family's places and each member's own alerts. */
+function placeRouteHandlers(places: PlaceServices): ModuleRoute[] {
+  return [
+    moduleRoute(locationPlaceRoutes.listLocationPlaces, async (_request, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: { places: places.listLocationPlaces.execute(actorOf(context)).map(placeBody) },
+      })),
+    ),
+    moduleRoute(locationPlaceRoutes.addLocationPlace, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 201,
+        body: placeBody(
+          places.addLocationPlace.execute(actorOf(context), {
+            ...body,
+            radiusM: body.radiusM ?? PLACE_RADIUS_DEFAULT_M,
+          }),
+        ),
+      })),
+    ),
+    moduleRoute(locationPlaceRoutes.changeLocationPlace, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: placeBody(places.changeLocationPlace.execute(actorOf(context), params.placeId, body)),
+      })),
+    ),
+    moduleRoute(locationPlaceRoutes.deleteLocationPlace, async ({ params }, context) =>
+      answeringProblems(() => {
+        places.deleteLocationPlace.execute(placeDeleterOf(context), params.placeId);
+        return { status: 204 };
+      }),
+    ),
+    moduleRoute(locationPlaceRoutes.getLocationPlaceAlerts, async (_request, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: { alerts: places.getLocationPlaceAlerts.execute(actorOf(context)).map(alertBody) },
+      })),
+    ),
+    moduleRoute(locationPlaceRoutes.setLocationPlaceAlerts, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: {
+          alerts: places.setLocationPlaceAlerts
+            .execute(actorOf(context), body.alerts)
+            .map(alertBody),
+        },
+      })),
+    ),
+  ];
+}
+
+/** The caller as a place's deletion reads them: an admin may delete any place. */
+function placeDeleterOf(context: RequestContext): Actor & PlaceDeleter {
+  if (context.caller === null) throw new HttpProblem(401, problemTypes.signInRequired);
+  return { ...actorOf(context), isAdmin: context.caller.isAdmin };
+}
+
+function placeBody(place: StoredPlace): PlaceBody {
+  const { id, name, latitude, longitude, radiusM, createdBy } = place;
+  return { id, name, latitude, longitude, radiusM, createdBy };
+}
+
+function alertBody(alert: PlaceAlert): PlaceAlertBody {
+  const { placeId, memberId, onArrive, onLeave } = alert;
+  return { placeId, memberId, onArrive, onLeave };
 }
 
 /** The family's Location settings and the map download, an admin's. */

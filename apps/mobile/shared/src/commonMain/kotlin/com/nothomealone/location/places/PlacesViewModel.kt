@@ -1,0 +1,90 @@
+package com.nothomealone.location.places
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.nothomealone.auth.SessionState
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.mapContent
+import com.nothomealone.location.data.LocationRepository
+import com.nothomealone.location.data.Place
+import com.nothomealone.location.data.PlaceAlert
+import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.members.Member
+import com.nothomealone.members.MemberState
+import com.nothomealone.members.MembersRepository
+import com.nothomealone.modules.ModulePermission
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+/**
+ * The Places tab (design 4.1): the family's places, each with how many of the member's own alerts are on for it,
+ * counting only the people a place's screen has a row for, and whether the member may add one, which needs edit
+ * on Location.
+ */
+class PlacesViewModel(
+    private val repository: LocationRepository,
+    membersRepository: MembersRepository,
+    session: StateFlow<SessionState>,
+    permission: Flow<ModulePermission?>,
+) : ViewModel() {
+    val uiState: StateFlow<PlacesUiState> =
+        combine(
+            repository.places,
+            repository.placeAlerts,
+            repository.sharing,
+            membersRepository.members,
+            combine(session, permission, ::Pair),
+        ) { places, alerts, sharing, members, (signedIn, modulePermission) ->
+            val loadedAlerts = (alerts as? LoadState.Content)?.data
+            val settings = (sharing as? LoadState.Content)?.data
+            val family = (members as? LoadState.Content)?.data
+            val me = (signedIn as? SessionState.SignedIn)?.member?.id
+            // Counted once the alerts, the settings and the family list are all in.
+            val shown = if (settings != null && family != null) alerted(family, settings, me).mapTo(HashSet()) { it.id } else null
+            val count = { placeId: String -> if (loadedAlerts != null && shown != null) alertsOn(placeId, loadedAlerts, shown) else null }
+            PlacesUiState(
+                places = places.mapContent { list -> list.map { PlaceRow(it, count(it.id)) } },
+                canEdit = modulePermission == ModulePermission.Edit,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlacesUiState())
+
+    /** Pull to refresh and "Try again". */
+    suspend fun refresh() = repository.refreshPlaces()
+
+    private companion object {
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}
+
+data class PlacesUiState(
+    val places: LoadState<List<PlaceRow>> = LoadState.Loading,
+    /** Edit on Location: "Add place" shows. */
+    val canEdit: Boolean = false,
+)
+
+/** A place in the list, with how many of the member's switches are on for it; null while their alerts or whom they are about don't load. */
+data class PlaceRow(
+    val place: Place,
+    val alertsOn: Int?,
+)
+
+/**
+ * How many of the member's switches, arrive and leave each, are on for [placeId]: "4 alerts on". Only alerts about
+ * [memberIds] count, those the place's screen has a row for ([alerted]); one about a member removed or without
+ * Location access is kept but shows nowhere.
+ */
+fun alertsOn(
+    placeId: String,
+    alerts: List<PlaceAlert>,
+    memberIds: Set<String>,
+): Int = alerts.filter { it.placeId == placeId && it.memberId in memberIds }.sumOf { it.switchesOn }
+
+/** Whom the member's alerts can be about, a row each on a place's screen: every other member, not removed, with Location access. */
+internal fun alerted(
+    members: List<Member>,
+    settings: SharingSettings,
+    meId: String?,
+): List<Member> = members.filter { it.id != meId && it.state != MemberState.Removed && it.id in settings.membersWithAccess }

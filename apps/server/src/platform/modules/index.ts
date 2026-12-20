@@ -34,6 +34,7 @@ export {
   type Permission,
   type PermissionChangedContext,
   type RoleDefaults,
+  type SearchContext,
 } from "./module-definition.ts";
 export type { AppPushRequest, ModuleAppPush } from "../notifications/web-push/app-push.ts";
 export type {

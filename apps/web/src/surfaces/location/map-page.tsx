@@ -1,8 +1,8 @@
-import { ErrorState, Icon, LoadingState, PageLayout } from "@nothomealone/design-system";
+import { cn, ErrorState, Icon, LoadingState, PageLayout } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { setLocationWatching, useLocationSharing } from "../../api/location.ts";
+import { setLocationWatching, useLocationPlaces, useLocationSharing } from "../../api/location.ts";
 import { useFormatRecent } from "../../shell/format-moment.ts";
 import { FamilyMap } from "./family-map.tsx";
 import { LocationHeader } from "./location-header.tsx";
@@ -12,6 +12,7 @@ import { MemberCard } from "./member-card.tsx";
 import { MemberList } from "./member-list.tsx";
 import { isStale, useAgo } from "./member-location.tsx";
 import { memberOnMapHref } from "./paths.ts";
+import { mapPlacesOf } from "./places.ts";
 import { useClock } from "./use-clock.ts";
 import { useLocateNow, type LocateNow } from "./use-locate-now.ts";
 
@@ -59,20 +60,30 @@ function useWatching(memberIds: readonly string[] | undefined): void {
   );
 }
 
-/** The split view: the pane (list or card) beside the map; on a phone the map above the pane. */
+/**
+ * The split view: the pane (list or card) beside the map; on a phone the map above the pane, or
+ * the pane alone when the map isn't needed there.
+ */
 export function LocationSplit({
   pane,
   map,
+  mapOnPhone = true,
 }: {
   readonly pane: ReactNode;
   readonly map: ReactNode;
+  readonly mapOnPhone?: boolean;
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col border-0 border-t border-solid border-border md:flex-row lg:rounded-lg lg:border lg:shadow-sm">
       <div className="min-h-0 flex-1 overflow-y-auto md:w-80 md:flex-none md:border-0 md:border-r md:border-solid md:border-border lg:rounded-l-lg">
         {pane}
       </div>
-      <div className="relative order-first h-72 flex-none overflow-hidden md:order-none md:h-auto md:flex-1 lg:rounded-r-lg">
+      <div
+        className={cn(
+          "relative order-first h-72 flex-none overflow-hidden md:order-none md:block md:h-auto md:flex-1 lg:rounded-r-lg",
+          !mapOnPhone && "hidden",
+        )}
+      >
         {map}
       </div>
     </div>
@@ -80,7 +91,7 @@ export function LocationSplit({
 }
 
 /** The markers of everyone on the map, greyed with why for a silent phone or a location off. */
-function useMarkers(
+export function useMarkers(
   sharing: readonly LocationPerson[],
   now: Date,
   locating: (person: LocationPerson) => boolean,
@@ -155,6 +166,11 @@ export function MapPage({ memberId }: { readonly memberId?: string | undefined }
   const navigate = useNavigate();
   const { people, error, retry, retrying } = useLocationPeople();
   const historyDays = useLocationSharing().data?.historyDays;
+  const places = useLocationPlaces().data?.places;
+  const mapPlaces = useMemo(
+    () => (places === undefined ? undefined : mapPlacesOf(places)),
+    [places],
+  );
 
   const sharing = people?.sharing ?? [];
   const locate = useLocateNow();
@@ -198,6 +214,7 @@ export function MapPage({ memberId }: { readonly memberId?: string | undefined }
           <>
             <FamilyMap
               markers={markers}
+              places={mapPlaces}
               selectedId={selected === undefined ? undefined : memberId}
               onSelect={(id) => {
                 void navigate({ href: memberOnMapHref(id) });

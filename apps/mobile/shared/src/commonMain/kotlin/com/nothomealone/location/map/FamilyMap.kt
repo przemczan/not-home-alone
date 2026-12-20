@@ -69,7 +69,24 @@ data class MapPath(
     val colour: Color,
 )
 
-/** What the camera shows: every marker and the path, or one point close up. */
+/** One of the family's places on the map: a circle of its radius around its pin, in [colour]. */
+data class MapPlace(
+    val id: String,
+    val centre: LatLng,
+    val radiusMeters: Double,
+    val colour: Color,
+)
+
+/**
+ * Where the camera is now: the point in the middle of the map, and how many metres a dp spans there, so a circle
+ * drawn over the map, such as a new place's around the pin, has the radius it has on the ground.
+ */
+data class MapCamera(
+    val centre: LatLng,
+    val metresPerDp: Double,
+)
+
+/** What the camera shows: every marker and the path, one point close up, or a place's circle whole. */
 sealed interface MapFocus {
     /**
      * What the member asked to see, without where it is now: the camera frames again only when this changes,
@@ -91,6 +108,15 @@ sealed interface MapFocus {
     ) : MapFocus {
         override val intent: Any get() = Following(key)
     }
+
+    /** The circle of [radiusMeters] around [centre] whole, such as a place's, framed again only when it follows another [key]. */
+    data class Area(
+        val centre: LatLng,
+        val radiusMeters: Double,
+        val key: String,
+    ) : MapFocus {
+        override val intent: Any get() = Following(key)
+    }
 }
 
 private data class Following(
@@ -102,6 +128,10 @@ interface FamilyMapRenderer {
     /** Whether it draws the family's [MapStyle], so has no map without one; Google Maps draws its own. */
     val drawsFromStyle: Boolean get() = true
 
+    /**
+     * Draws the map with [places] under the [markers]; [onCameraMove], when given, hears where the camera is
+     * once the map shows and again as it moves.
+     */
     @Composable
     fun Draw(
         spec: FamilyMapSpec,
@@ -109,6 +139,8 @@ interface FamilyMapRenderer {
         path: MapPath?,
         focus: MapFocus,
         onMarkerClick: (markerId: String) -> Unit,
+        places: List<MapPlace>,
+        onCameraMove: ((MapCamera) -> Unit)?,
         modifier: Modifier,
     )
 }
@@ -140,7 +172,9 @@ fun FamilyMap(
     path: MapPath? = null,
     focus: MapFocus = MapFocus.Everything(),
     onMarkerClick: (markerId: String) -> Unit = {},
+    places: List<MapPlace> = emptyList(),
+    onCameraMove: ((MapCamera) -> Unit)? = null,
     renderers: FamilyMapRenderers = koinInject(),
 ) {
-    renderers.forSpec(spec).Draw(spec, markers, path, focus, onMarkerClick, modifier)
+    renderers.forSpec(spec).Draw(spec, markers, path, focus, onMarkerClick, places, onCameraMove, modifier)
 }

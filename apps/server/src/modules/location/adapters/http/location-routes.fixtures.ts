@@ -95,7 +95,7 @@ export function expectProblem(response: InjectResponse, status: number, type: Pr
 }
 
 export interface Call {
-  readonly method: "GET" | "POST" | "PUT" | "DELETE";
+  readonly method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   readonly url: string;
   readonly payload?: object;
 }

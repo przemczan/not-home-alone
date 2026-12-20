@@ -225,6 +225,8 @@ const formsAllowed: Readonly<Record<string, string>> = {
   "shell/settings-form-section.tsx": "a Settings card that saves on its own",
   "surfaces/location/map-file-sections.tsx":
     "the map area picker in Location settings, which measures the area on Enter",
+  "surfaces/location/place-form-page.tsx":
+    "a place's name and radius beside the map its pin is dropped on, which is the page itself",
   "surfaces/account/notification-settings-sections.tsx":
     "the Quiet hours card, which saves on its own",
   "surfaces/calendar/reminder-settings-section.tsx":

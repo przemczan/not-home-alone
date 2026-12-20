@@ -10,6 +10,9 @@ import com.nothomealone.location.data.LocationQueries
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapWatching
 import com.nothomealone.location.phone.LocationSharingStarter
+import com.nothomealone.location.places.PlaceFormViewModel
+import com.nothomealone.location.places.PlaceViewModel
+import com.nothomealone.location.places.PlacesViewModel
 import com.nothomealone.location.setup.LocationSetupViewModel
 import com.nothomealone.location.setup.SharingMayStopViewModel
 import com.nothomealone.location.setup.SharingSwitchedOn
@@ -48,12 +51,16 @@ object LocationEvents {
     const val MEMBER_SHOWN = "location.member-shown"
     const val MEMBER_HIDDEN = "location.member-hidden"
     const val POSITION_CHANGED = "location.position-changed"
+    const val PLACE_CHANGED = "location.place-changed"
+    const val PLACE_DELETED = "location.place-deleted"
 }
 
 /**
  * Location in the shell (design 1): its More row, its screens, and what each live event loads again, as the
- * web's location-surface.tsx maps them. Each of its events is about one member, whose position or whose state
+ * web's location-surface.tsx maps them. A member's event is about one member, whose position or whose state
  * shown to the caller changed: the map's list and every history, as the app's invalidations are by event type.
+ * A place's event loads the places again, the caller's alerts (a deleted place's go with it) and the map's list,
+ * whose lines name the places.
  */
 object LocationModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.LOCATION
@@ -70,6 +77,9 @@ object LocationModuleEntry : ModuleEntry {
             LocationEvents.MEMBER_HIDDEN,
             LocationEvents.POSITION_CHANGED,
         ).associateWith { setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY) } +
+            listOf(LocationEvents.PLACE_CHANGED, LocationEvents.PLACE_DELETED).associateWith {
+                setOf(LocationQueries.PLACES, LocationQueries.PLACE_ALERTS, LocationQueries.MEMBERS)
+            } +
             mapOf(
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),
@@ -78,20 +88,22 @@ object LocationModuleEntry : ModuleEntry {
     override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
 
     /**
-     * `/location/members/<id>/history` opens the member's history, and `/location/sharing` their own sharing,
-     * pushed, as the ongoing notification opens it; `/location`, with or without a member, and the admins' settings
-     * open the map.
+     * `/location/members/<id>/history` opens the member's history, `/location/places/<id>` the place, as an arrive
+     * or leave alert opens it, and `/location/sharing` their own sharing, pushed, as the ongoing notification opens
+     * it; `/location`, with or without a member, and the admins' settings open the map.
      */
     override fun routeForLink(link: AppLink): Any? {
         val segments = link.segmentsAfter(webPath)
         return when {
             segments == listOf(SHARING_PATH) -> LocationSharingRoute
+            segments.size == 2 && segments[0] == PLACES_PATH -> LocationPlaceRoute(segments[1])
             segments.size == 3 && segments[0] == MEMBERS_PATH && segments[2] == HISTORY_PATH -> LocationHistoryRoute(segments[1])
             else -> null
         }
     }
 
     private const val SHARING_PATH = "sharing"
+    private const val PLACES_PATH = "places"
     private const val MEMBERS_PATH = "members"
     private const val HISTORY_PATH = "history"
 }
@@ -107,6 +119,26 @@ val locationModule: Module =
         viewModel { params ->
             LocationHistoryViewModel(params.get(), get(), get(), get<AuthRepository>().session, get(), deviceTimeZone())
         }
+        viewModel {
+            PlacesViewModel(
+                repository = get(),
+                membersRepository = get(),
+                session = get<AuthRepository>().session,
+                permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+            )
+        }
+        // A place, by the route's place id.
+        viewModel { params ->
+            PlaceViewModel(
+                placeId = params.get(),
+                repository = get(),
+                membersRepository = get(),
+                session = get<AuthRepository>().session,
+                permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+            )
+        }
+        // New place without a place id, Edit place with the route's.
+        viewModel { params -> PlaceFormViewModel(params.getOrNull(), get(), get<AuthRepository>().session) }
         viewModel {
             LocationSharingViewModel(
                 repository = get(),

@@ -29,6 +29,8 @@ import com.nothomealone.api.models.AddCalendarEventCommentRequest
 import com.nothomealone.api.models.AddChatMembersRequest
 import com.nothomealone.api.models.AddChecklistItem201Response
 import com.nothomealone.api.models.AddChecklistItemRequest
+import com.nothomealone.api.models.AddLocationPlace201Response
+import com.nothomealone.api.models.AddLocationPlaceRequest
 import com.nothomealone.api.models.AddMember201Response
 import com.nothomealone.api.models.AddMember201ResponseSetupLink
 import com.nothomealone.api.models.AddMemberRequest
@@ -54,6 +56,8 @@ import com.nothomealone.api.models.ChangeFamilySettings200Response
 import com.nothomealone.api.models.ChangeFamilySettingsRequest
 import com.nothomealone.api.models.ChangeFileSettings200Response
 import com.nothomealone.api.models.ChangeFileSettingsRequest
+import com.nothomealone.api.models.ChangeLocationPlace200Response
+import com.nothomealone.api.models.ChangeLocationPlaceRequest
 import com.nothomealone.api.models.ChangeLocationSettings200Response
 import com.nothomealone.api.models.ChangeLocationSettingsRequest
 import com.nothomealone.api.models.ChangeLocationSharing200Response
@@ -123,6 +127,7 @@ import com.nothomealone.api.models.GetInstance200Response
 import com.nothomealone.api.models.GetLocationControl200Response
 import com.nothomealone.api.models.GetLocationHistory200Response
 import com.nothomealone.api.models.GetLocationMap200Response
+import com.nothomealone.api.models.GetLocationPlaceAlerts200Response
 import com.nothomealone.api.models.GetLocationSettings200Response
 import com.nothomealone.api.models.GetLocationSharing200Response
 import com.nothomealone.api.models.GetMemberPermissions200Response
@@ -174,6 +179,7 @@ import com.nothomealone.api.models.ListChecklistItems200Response
 import com.nothomealone.api.models.ListEnabledSsoProviders200Response
 import com.nothomealone.api.models.ListInvitations200Response
 import com.nothomealone.api.models.ListLocationMembers200Response
+import com.nothomealone.api.models.ListLocationPlaces200Response
 import com.nothomealone.api.models.ListMemberSsoLinks200Response
 import com.nothomealone.api.models.ListMembers200Response
 import com.nothomealone.api.models.ListMembers200ResponseMembersInner
@@ -224,6 +230,7 @@ import com.nothomealone.api.models.SendTestEmailRequest
 import com.nothomealone.api.models.SetCalendarReminderSettings200Response
 import com.nothomealone.api.models.SetLocationControlRequest
 import com.nothomealone.api.models.SetLocationPhoneStateRequest
+import com.nothomealone.api.models.SetLocationPlaceAlerts200Response
 import com.nothomealone.api.models.SetLocationWatchingRequest
 import com.nothomealone.api.models.SetMemberAdminRequest
 import com.nothomealone.api.models.SetMemberDisabledRequest
@@ -455,6 +462,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
             "/api/v1/notes/notes/{noteId}/checklist-items".replace("{" + "noteId" + "}", "$noteId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Adds a place by its pin, with a radius of 50 to 1000 metres, 150 when left out. It turns on no alerts, for its creator or anyone else.
+     * @param addLocationPlaceRequest A place to add, by its pin.
+     * @return AddLocationPlace201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun addLocationPlace(addLocationPlaceRequest: AddLocationPlaceRequest): HttpResponse<AddLocationPlace201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = addLocationPlaceRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/places",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -1121,6 +1161,40 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/settings/files",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Renames a place, moves its pin or changes its radius, each field on its own. Who is inside it now follows at once, without alerts. An unknown place is &#x60;not-found&#x60;.
+     * @param placeId A place&#39;s id.
+     * @param changeLocationPlaceRequest The fields to change, at least one; a field left out stays as it is.
+     * @return ChangeLocationPlace200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeLocationPlace(placeId: kotlin.String, changeLocationPlaceRequest: ChangeLocationPlaceRequest): HttpResponse<ChangeLocationPlace200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeLocationPlaceRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PATCH,
+            "/api/v1/location/places/{placeId}".replace("{" + "placeId" + "}", "$placeId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -2353,6 +2427,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
             "/api/v1/location/members/{memberId}/history".replace("{" + "memberId" + "}", "$memberId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Deletes a place for the whole family, with everyone&#39;s alerts for it. Only its creator, a Parent or an admin may; anyone else is &#x60;forbidden&#x60;. An unknown place is &#x60;not-found&#x60;.
+     * @param placeId A place&#39;s id.
+     * @return void
+     */
+    open suspend fun deleteLocationPlace(placeId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/location/places/{placeId}".replace("{" + "placeId" + "}", "$placeId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -3656,6 +3762,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/location/map",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Gives the caller&#39;s own arrive and leave alerts. An alert about a member who doesn&#39;t share with the caller now is kept, and sends nothing until they share again.
+     * @return GetLocationPlaceAlerts200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getLocationPlaceAlerts(): HttpResponse<GetLocationPlaceAlerts200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/place-alerts",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -5547,6 +5685,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/location/members",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Lists the family&#39;s places, which everyone with view or edit sees.
+     * @return ListLocationPlaces200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listLocationPlaces(): HttpResponse<ListLocationPlaces200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/places",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -7609,6 +7779,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/location/phone-state",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Replaces the caller&#39;s alerts with the whole list. An unknown place is &#x60;not-found&#x60;; a member without view or edit on location, a removed or unknown one, or the caller is &#x60;location-member-not-allowed&#x60;; a place and person named twice is &#x60;validation-failed&#x60;.
+     * @param getLocationPlaceAlerts200Response The caller&#39;s own arrive and leave alerts; only the caller gets them.
+     * @return SetLocationPlaceAlerts200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setLocationPlaceAlerts(getLocationPlaceAlerts200Response: GetLocationPlaceAlerts200Response): HttpResponse<SetLocationPlaceAlerts200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = getLocationPlaceAlerts200Response
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/place-alerts",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

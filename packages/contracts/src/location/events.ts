@@ -1,4 +1,5 @@
 import { defineLiveEvent, type LiveEventPayload } from "../live-updates/events.ts";
+import { placeIdSchema } from "./places.ts";
 import { locationMemberIdSchema } from "./routes.ts";
 
 /**
@@ -26,7 +27,23 @@ export const positionChangedEvent = defineLiveEvent("location.position-changed",
   memberId: locationMemberIdSchema,
 });
 
+/** A place was added or changed. Everyone with view hears it; the places refetch. */
+export const placeChangedEvent = defineLiveEvent("location.place-changed", {
+  placeId: placeIdSchema,
+});
+
+/** A place was deleted, with everyone's alerts for it. Everyone with view hears it. */
+export const placeDeletedEvent = defineLiveEvent("location.place-deleted", {
+  placeId: placeIdSchema,
+});
+
 /** Every live event of Location; they carry ids only. */
-export const locationEvents = [memberShownEvent, memberHiddenEvent, positionChangedEvent] as const;
+export const locationEvents = [
+  memberShownEvent,
+  memberHiddenEvent,
+  positionChangedEvent,
+  placeChangedEvent,
+  placeDeletedEvent,
+] as const;
 
 export type LocationLiveEvent = LiveEventPayload<(typeof locationEvents)[number]>;

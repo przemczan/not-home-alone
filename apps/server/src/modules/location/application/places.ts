@@ -1,0 +1,188 @@
+import { randomUUID } from "node:crypto";
+import { PlaceDeletionNotAllowed, PlaceNotFound } from "../domain/errors.ts";
+import {
+  alertsToStore,
+  byName,
+  changedPlace,
+  mayDeletePlace,
+  movesTheEdge,
+  type PlaceAlert,
+  type PlaceChange,
+  type PlaceDeleter,
+  type StoredPlace,
+} from "../domain/places.ts";
+import type { Clock } from "../ports/clock.ts";
+import type { LocationChanges } from "../ports/location-changes.ts";
+import type { LocationNotifications } from "../ports/location-notifications.ts";
+import type { Members } from "../ports/members.ts";
+import type { PlaceAlertRepository, PlaceRepository } from "../ports/place-repository.ts";
+import type { TransactionRunner } from "../ports/transaction-runner.ts";
+import type { Actor } from "./actor.ts";
+import { allowedViewerIds, memberOf } from "./own-sharing.ts";
+import type { PlacePresence } from "./place-presence.ts";
+
+/** What the places' services work with. */
+export interface PlacesDependencies {
+  readonly members: Members;
+  readonly places: PlaceRepository;
+  readonly alerts: PlaceAlertRepository;
+  readonly presence: PlacePresence;
+  readonly transactions: TransactionRunner;
+  readonly changes: LocationChanges;
+  readonly notifications: LocationNotifications;
+  readonly clock: Clock;
+}
+
+/** A place to add, by its pin and radius. */
+export interface NewPlace {
+  readonly name: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly radiusM: number;
+}
+
+/** The family's places, by name, which everyone with view or edit sees (docs/location/places.md). */
+export class ListPlaces {
+  readonly #places: PlaceRepository;
+
+  constructor(dependencies: Pick<PlacesDependencies, "places">) {
+    this.#places = dependencies.places;
+  }
+
+  execute(actor: Actor): readonly StoredPlace[] {
+    return byName(this.#places.list(actor.familyId));
+  }
+}
+
+/**
+ * Adds a place, created by the caller. It turns on no alerts; who is inside it already is set from
+ * each member's newest position, without alerts (location 0009).
+ */
+export class AddPlace {
+  readonly #dependencies: PlacesDependencies;
+
+  constructor(dependencies: PlacesDependencies) {
+    this.#dependencies = dependencies;
+  }
+
+  execute(actor: Actor, request: NewPlace): StoredPlace {
+    const { places, presence, transactions, changes, clock } = this.#dependencies;
+    const place: StoredPlace = {
+      id: randomUUID(),
+      name: request.name,
+      latitude: request.latitude,
+      longitude: request.longitude,
+      radiusM: request.radiusM,
+      createdBy: actor.memberId,
+    };
+    transactions.run(() => {
+      places.add(actor.familyId, place, clock.now());
+      presence.settle(actor.familyId, place);
+    });
+    changes.placeChanged(place.id);
+    return place;
+  }
+}
+
+/**
+ * Renames a place, moves its pin or changes its radius. Who is inside it follows at once, without
+ * alerts.
+ */
+export class ChangePlace {
+  readonly #dependencies: PlacesDependencies;
+
+  constructor(dependencies: PlacesDependencies) {
+    this.#dependencies = dependencies;
+  }
+
+  /** Throws `PlaceNotFound` for an unknown place. */
+  execute(actor: Actor, placeId: string, change: PlaceChange): StoredPlace {
+    const { places, presence, transactions, changes, clock } = this.#dependencies;
+    const changed = transactions.run(() => {
+      const place = places.find(actor.familyId, placeId);
+      if (place === undefined) throw new PlaceNotFound();
+      const after = changedPlace(place, change);
+      places.change(actor.familyId, after, clock.now());
+      if (movesTheEdge(place, after)) presence.settle(actor.familyId, after);
+      return after;
+    });
+    changes.placeChanged(changed.id);
+    return changed;
+  }
+}
+
+/** Deletes a place for the whole family, with everyone's alerts for it and presence in it. */
+export class DeletePlace {
+  readonly #dependencies: PlacesDependencies;
+
+  constructor(dependencies: PlacesDependencies) {
+    this.#dependencies = dependencies;
+  }
+
+  /**
+   * Throws `PlaceNotFound` for an unknown place, `PlaceDeletionNotAllowed` for a caller who is
+   * neither its creator, a Parent nor an admin.
+   */
+  execute(actor: Actor & PlaceDeleter, placeId: string): void {
+    const { places, transactions, changes, notifications } = this.#dependencies;
+    transactions.run(() => {
+      const place = places.find(actor.familyId, placeId);
+      if (place === undefined) throw new PlaceNotFound();
+      if (!mayDeletePlace(place, actor)) throw new PlaceDeletionNotAllowed();
+      places.delete(actor.familyId, placeId);
+    });
+    changes.placeDeleted(placeId);
+    notifications.placeDeleted(placeId);
+  }
+}
+
+/** The caller's own arrive and leave alerts. */
+export class GetPlaceAlerts {
+  readonly #alerts: PlaceAlertRepository;
+
+  constructor(dependencies: Pick<PlacesDependencies, "alerts">) {
+    this.#alerts = dependencies.alerts;
+  }
+
+  execute(actor: Actor): readonly PlaceAlert[] {
+    return this.#alerts.listOf(actor.familyId, actor.memberId);
+  }
+}
+
+/**
+ * Replaces the caller's alerts with the whole list, answering it as stored: one with neither arrive
+ * nor leave on isn't kept. An alert about a member who doesn't share with the caller now is kept,
+ * and sends nothing until they share again (location 0009).
+ */
+export class SetPlaceAlerts {
+  readonly #dependencies: PlacesDependencies;
+
+  constructor(dependencies: PlacesDependencies) {
+    this.#dependencies = dependencies;
+  }
+
+  /**
+   * Throws `InvalidPlaceAlerts` for a place and a person named twice, `LocationMemberNotAllowed`
+   * for a member who is unknown, removed, without view or edit or the caller, and `PlaceNotFound`
+   * for an unknown place. A member the list as saved names already is kept unchecked, as the
+   * sharing list's are, so the list sent back as read is never refused for them.
+   */
+  execute(actor: Actor, alerts: readonly PlaceAlert[]): readonly PlaceAlert[] {
+    const { members, places, transactions } = this.#dependencies;
+    const toStore = alertsToStore(alerts);
+    return transactions.run(() => {
+      const caller = memberOf(members, actor);
+      const saved = this.#dependencies.alerts.listOf(actor.familyId, actor.memberId);
+      allowedViewerIds(
+        members,
+        caller,
+        alerts.map((alert) => alert.memberId),
+        saved.map((alert) => alert.memberId),
+      );
+      const known = new Set(places.list(actor.familyId).map((place) => place.id));
+      if (alerts.some((alert) => !known.has(alert.placeId))) throw new PlaceNotFound();
+      this.#dependencies.alerts.replace(actor.familyId, actor.memberId, toStore);
+      return this.#dependencies.alerts.listOf(actor.familyId, actor.memberId);
+    });
+  }
+}

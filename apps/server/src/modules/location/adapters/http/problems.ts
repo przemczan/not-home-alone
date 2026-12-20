@@ -6,6 +6,7 @@ import {
   HistoryDeletionNotAllowed,
   InvalidHistoryRange,
   InvalidMapArea,
+  InvalidPlaceAlerts,
   InvalidTemporaryShare,
   LocateTooSoon,
   LocationAdminOnly,
@@ -19,6 +20,8 @@ import {
   NoPhoneToReach,
   NotEnoughSpace,
   NotSharedWithYou,
+  PlaceDeletionNotAllowed,
+  PlaceNotFound,
   SharedDevice,
   TemporaryShareNotFound,
 } from "../../domain/errors.ts";
@@ -41,7 +44,8 @@ export function problemOf(error: unknown): unknown {
   if (
     error instanceof ControlNotAllowed ||
     error instanceof HistoryDeletionNotAllowed ||
-    error instanceof LocationAdminOnly
+    error instanceof LocationAdminOnly ||
+    error instanceof PlaceDeletionNotAllowed
   ) {
     return new HttpProblem(403, problemTypes.forbidden, { detail: error.message });
   }
@@ -58,13 +62,18 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof NoPhoneToReach) {
     return new HttpProblem(409, problemTypes.noPhoneToReach, { detail: error.message });
   }
-  if (error instanceof TemporaryShareNotFound || error instanceof LocationMemberNotFound) {
+  if (
+    error instanceof TemporaryShareNotFound ||
+    error instanceof LocationMemberNotFound ||
+    error instanceof PlaceNotFound
+  ) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
   }
   if (
     error instanceof InvalidTemporaryShare ||
     error instanceof InvalidHistoryRange ||
-    error instanceof InvalidMapArea
+    error instanceof InvalidMapArea ||
+    error instanceof InvalidPlaceAlerts
   ) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }

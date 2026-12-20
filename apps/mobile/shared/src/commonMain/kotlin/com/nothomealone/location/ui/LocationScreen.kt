@@ -14,11 +14,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.nothomealone.location.LocationTab
+import com.nothomealone.location.places.LocationPlacesTab
 import com.nothomealone.location.sharing.LocationSharingTab
 import com.nothomealone.location.ui.map.LocationMapTab
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.location_name
 import com.nothomealone.resources.location_tabs_map
+import com.nothomealone.resources.location_tabs_places
 import com.nothomealone.resources.location_tabs_sharing
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.TabRootTopBar
@@ -27,7 +29,7 @@ import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** Location's root, opened from More (design 1), on [initialTab]: the family map or the member's own sharing. */
+/** Location's root, opened from More (design 1), on [initialTab]: the family map, the places or the member's own sharing. */
 @Composable
 fun LocationScreen(
     initialTab: LocationTab,
@@ -37,6 +39,7 @@ fun LocationScreen(
     LocationRoot(tab = tab, onTabChosen = { tab = it }) { shown ->
         when (shown) {
             LocationTab.Map -> LocationMapTab(navigator = navigator, onShareMyLocation = { tab = LocationTab.Sharing })
+            LocationTab.Places -> LocationPlacesTab(navigator = navigator)
             LocationTab.Sharing -> LocationSharingTab(navigator = navigator)
         }
     }
@@ -57,7 +60,7 @@ internal fun LocationRoot(
     }
 }
 
-/** Map and Sharing; Places joins them with 14.8. */
+/** Map, Places and Sharing (design 4.1). */
 @Composable
 private fun LocationTabs(
     tab: LocationTab,
@@ -66,6 +69,7 @@ private fun LocationTabs(
     val labels =
         mapOf(
             LocationTab.Map to stringResource(Res.string.location_tabs_map),
+            LocationTab.Places to stringResource(Res.string.location_tabs_places),
             LocationTab.Sharing to stringResource(Res.string.location_tabs_sharing),
         )
     SegmentedControl(

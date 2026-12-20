@@ -1,10 +1,12 @@
 import { LOCATION_MODULE_KEY } from "@nothomealone/contracts";
 import type { ModulePlatform } from "../../../../platform/modules/index.ts";
+import { placePath } from "../../domain/places.ts";
 import type {
   ChildLocationOff,
   ControlChange,
   LocationNotifications,
   LocationOffReminders,
+  PlaceAlertNotice,
 } from "../../ports/location-notifications.ts";
 
 // The notification types' names, `location.<name>` in full, as location.module.ts declares them.
@@ -12,6 +14,9 @@ export const CONTROL_HANDED_OVER = "control-handed-over";
 export const CONTROL_TAKEN_BACK = "control-taken-back";
 /** Its own body says 2 hours passed without a position; the phone's reports have bodies of their own. */
 export const CHILD_LOCATION_OFF = "child-location-off";
+/** A place alert's types; each is about the place, its item id. */
+export const ARRIVED = "arrived";
+export const LEFT = "left";
 /** What the Child reads when a Parent takes the decision back: their own words, not the Parents'. */
 export const CONTROL_TAKEN_BACK_CHILD_BODY_KEY = "notifications.controlTakenBack.childBody";
 
@@ -60,6 +65,21 @@ export class PlatformLocationNotifications implements LocationNotifications {
       bodyKey: CHILD_LOCATION_OFF_BODY_KEYS[off.reason],
       link: LOCATION_PATH,
     });
+  }
+
+  async placeAlert(notice: PlaceAlertNotice): Promise<void> {
+    if (notice.recipientIds.length === 0) return;
+    await this.#notifications.notify({
+      type: `${LOCATION_MODULE_KEY}.${notice.kind === "arrived" ? ARRIVED : LEFT}`,
+      recipients: { kind: "members", memberIds: notice.recipientIds },
+      itemId: notice.placeId,
+      params: { memberName: notice.memberName, placeName: notice.placeName },
+      link: placePath(notice.placeId),
+    });
+  }
+
+  placeDeleted(placeId: string): void {
+    this.#notifications.withdraw({ moduleKey: LOCATION_MODULE_KEY, itemId: placeId });
   }
 
   async #toOtherParents(name: string, change: ControlChange): Promise<void> {

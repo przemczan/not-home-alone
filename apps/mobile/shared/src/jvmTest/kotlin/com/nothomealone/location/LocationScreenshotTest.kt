@@ -1,12 +1,23 @@
 package com.nothomealone.location
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.places.LocationPlacesActions
+import com.nothomealone.location.places.LocationPlacesContent
+import com.nothomealone.location.places.PlaceActions
+import com.nothomealone.location.places.PlaceContent
+import com.nothomealone.location.places.PlaceFormActions
+import com.nothomealone.location.places.PlaceFormContent
+import com.nothomealone.location.places.PlaceFormUiState
+import com.nothomealone.location.places.PlaceUiState
+import com.nothomealone.location.places.PlacesUiState
 import com.nothomealone.location.setup.LocationSetupActions
 import com.nothomealone.location.setup.LocationSetupContent
 import com.nothomealone.location.setup.LocationSetupUiState
@@ -40,7 +51,8 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * Location's Map tab (design 1.1, 1.2, 1.3 "No answer yet", 2.1, 2.2, 2.3 and 2.5), a member's history (1.4), the Sharing tab with its
- * sheets and confirm (3.1 to 3.5 and 3.7), and the Android setup's steps and "Sharing may stop" (6.1 to 6.5)
+ * sheets and confirm (3.1 to 3.5 and 3.7), the Places tab, a place, its form and its delete confirm (4.1 to 4.4), and the Android
+ * setup's steps and "Sharing may stop" (6.1 to 6.5)
  * in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`: their Content with a fixed
  * state, at a fixed now, in UTC, the map drawn by the plain renderer.
  */
@@ -127,6 +139,42 @@ class LocationScreenshotTest {
             )
         }
 
+    private fun placesTab(uiState: PlacesUiState): @Composable () -> Unit =
+        { OnPlacesTab { LocationPlacesContent(uiState = uiState, actions = LocationPlacesActions()) } }
+
+    private fun place(uiState: PlaceUiState): @Composable () -> Unit =
+        {
+            PlaceContent(
+                uiState = uiState,
+                map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
+                renderers = plainRenderers,
+                actions = PlaceActions(),
+            )
+        }
+
+    /** Design 4.2's new place, or 4.4's School at [radius] when [editing], the pin at Ola's school. */
+    private fun placeForm(
+        name: String,
+        editing: Boolean,
+        radius: Int,
+    ): @Composable () -> Unit =
+        {
+            PlaceFormContent(
+                uiState =
+                    PlaceFormUiState(
+                        editing = editing,
+                        place = LoadState.Content(LocationStates.school, LocationStates.LOADED_AT),
+                        start = LocationStates.school.centre,
+                        centre = LocationStates.school.centre,
+                        radiusMeters = radius,
+                    ),
+                name = remember { TextFieldState(name) },
+                map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
+                renderers = plainRenderers,
+                actions = PlaceFormActions(),
+            )
+        }
+
     /** Every setting "Sharing may stop" names (design 6.5). */
     private val everythingMissing =
         listOf(MissingSetting.Background, MissingSetting.BatteryOptimisation, MissingSetting.LocationOff, MissingSetting.BatterySaver)
@@ -154,6 +202,12 @@ class LocationScreenshotTest {
             "3.5-location-delete-history" to sharingTab(sharingState(askingToDeleteHistory = true)),
             "3.7-location-sharing-child-without-control" to
                 sharingTab(sharingState(LocationStates.olasSharing, me = LocationStates.olaSignedIn)),
+            "4.1-location-places" to placesTab(placesState()),
+            "4.1-location-places-empty" to placesTab(placesState(emptyList())),
+            "4.2-location-new-place" to placeForm(name = "Ewa's", editing = false, radius = 150),
+            "4.3-location-place" to place(schoolState()),
+            "4.4-location-edit-place" to placeForm(name = "School", editing = true, radius = 300),
+            "4.4-location-delete-place" to place(schoolState(askingToDelete = true)),
             "6.1-location-setup-location" to setup(SetupStep.Location, number = 1),
             "6.2-location-setup-background" to setup(SetupStep.Background, number = 2),
             "6.3-location-setup-battery" to setup(SetupStep.Battery, number = 3, phone = PhoneReadiness(unusedAppRestrictions = true)),

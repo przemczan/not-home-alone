@@ -101,6 +101,33 @@ interface LocationRepository {
      * phone to ask, [isRateLimited] when asked again within a minute.
      */
     suspend fun locate(memberId: String)
+
+    /** The family's places, in the server's order (docs/location/places.md). */
+    val places: Flow<LoadState<List<Place>>>
+
+    /** The caller's own arrive and leave alerts, every place's. */
+    val placeAlerts: Flow<LoadState<List<PlaceAlert>>>
+
+    /** Pull to refresh and "Try again" on the places: the places, the caller's alerts and who is where. */
+    suspend fun refreshPlaces()
+
+    /** Adds a place for the whole family; answers it as the server keeps it. */
+    suspend fun addPlace(draft: PlaceDraft): Place
+
+    /** Moves, renames or resizes [placeId]; answers it as the server keeps it now. */
+    suspend fun changePlace(
+        placeId: String,
+        draft: PlaceDraft,
+    ): Place
+
+    /**
+     * Deletes [placeId] with everyone's alerts for it: only its creator, a Parent or an admin, others failing as
+     * [isForbidden].
+     */
+    suspend fun deletePlace(placeId: String)
+
+    /** Replaces the caller's alerts with [alerts], whole; answers them as the server keeps them now. */
+    suspend fun setPlaceAlerts(alerts: List<PlaceAlert>): List<PlaceAlert>
 }
 
 /** Location's QueryCache keys; every one is under the module's key, so switching it off loads them all again. */
@@ -118,6 +145,12 @@ object LocationQueries {
 
     /** The member's own sharing settings, with the days of history kept. */
     const val SHARING = "$ROOT/sharing"
+
+    /** The family's places. */
+    const val PLACES = "$ROOT/places"
+
+    /** The caller's own alerts for the places. */
+    const val PLACE_ALERTS = "$ROOT/place-alerts"
 
     fun map(look: MapLook): String = "$MAP/${look.flavor.name.lowercase()}/${look.language}"
 
@@ -145,6 +178,9 @@ fun LoadState<*>.isNotSharedWithYou(): Boolean =
         LoadState.Loading -> false
     }
 
+/** Whether deleting a place was refused as it is for its creator, a Parent or an admin only (403). */
+fun isForbidden(cause: Throwable?): Boolean = (cause as? ApiProblemException)?.problem?.type == FORBIDDEN_PROBLEM
+
 /** Whether "locate now" was refused because the member has no phone the server can push to (409). */
 fun isNoPhoneToReach(cause: Throwable?): Boolean = (cause as? ApiProblemException)?.problem?.type == NO_PHONE_TO_REACH_PROBLEM
 
@@ -154,6 +190,7 @@ fun isRateLimited(cause: Throwable?): Boolean = (cause as? ApiProblemException)?
 private const val NOT_SHARED_WITH_YOU_PROBLEM = "/problems/not-shared-with-you"
 private const val NO_PHONE_TO_REACH_PROBLEM = "/problems/no-phone-to-reach"
 private const val RATE_LIMITED_PROBLEM = "/problems/rate-limited"
+private const val FORBIDDEN_PROBLEM = "/problems/forbidden"
 
 class ApiLocationRepository(
     private val queryCache: QueryCache,
@@ -278,6 +315,82 @@ class ApiLocationRepository(
 
     override suspend fun locate(memberId: String) {
         signedInApi.api().locateLocationMember(memberId)
+    }
+
+    override val places: Flow<LoadState<List<Place>>> =
+        queryCache.observe(LocationQueries.PLACES) {
+            signedInApi
+                .api()
+                .listLocationPlaces()
+                .body()
+                .places
+                .map { it.toPlace() }
+        }
+
+    override val placeAlerts: Flow<LoadState<List<PlaceAlert>>> =
+        queryCache.observe(LocationQueries.PLACE_ALERTS) {
+            signedInApi
+                .api()
+                .getLocationPlaceAlerts()
+                .body()
+                .alerts
+                .map { it.toPlaceAlert() }
+        }
+
+    override suspend fun refreshPlaces() {
+        queryCache.refresh(LocationQueries.PLACES)
+        queryCache.refresh(LocationQueries.PLACE_ALERTS)
+        queryCache.refresh(LocationQueries.MEMBERS)
+    }
+
+    // A place's name shows in the map's lines too ("At School"), so the members load again with the places.
+    override suspend fun addPlace(draft: PlaceDraft): Place {
+        val place =
+            signedInApi
+                .api()
+                .addLocationPlace(draft.toAddRequest())
+                .body()
+                .toPlace()
+        placesChanged()
+        return place
+    }
+
+    override suspend fun changePlace(
+        placeId: String,
+        draft: PlaceDraft,
+    ): Place {
+        val place =
+            signedInApi
+                .api()
+                .changeLocationPlace(placeId, draft.toChangeRequest())
+                .body()
+                .toPlace()
+        placesChanged()
+        return place
+    }
+
+    override suspend fun deletePlace(placeId: String) {
+        signedInApi.api().deleteLocationPlace(placeId)
+        placesChanged()
+        queryCache.invalidate(LocationQueries.PLACE_ALERTS)
+    }
+
+    // The answer is the list whole, so it shows without loading again.
+    override suspend fun setPlaceAlerts(alerts: List<PlaceAlert>): List<PlaceAlert> {
+        val saved =
+            signedInApi
+                .api()
+                .setLocationPlaceAlerts(alerts.toAlertsRequest())
+                .body()
+                .alerts
+                .map { it.toPlaceAlert() }
+        queryCache.put(LocationQueries.PLACE_ALERTS, saved)
+        return saved
+    }
+
+    private fun placesChanged() {
+        queryCache.invalidate(LocationQueries.PLACES)
+        queryCache.invalidate(LocationQueries.MEMBERS)
     }
 
     private fun signedIn(): SessionState.SignedIn = session.value as? SessionState.SignedIn ?: throw NotSignedInException()

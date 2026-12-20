@@ -1,17 +1,24 @@
 import {
   LOCATION_MODULE_KEY,
   locationMapRoutes,
+  locationPlaceRoutes,
   locationRoutes,
   locationSettingsRoutes,
+  type AddPlace,
   type ChangeLocationSettings,
   type ChangeLocationSharing,
+  type ChangePlace,
   type CreateTemporaryShare,
   type LocationSettings,
   type LocationSharing,
   type MapArea,
   type MapFlavor,
+  type Place,
+  type PlaceAlert,
+  type PlaceAlerts,
 } from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 import { callRoute } from "./client.ts";
 
 /**
@@ -39,6 +46,12 @@ export const locationSharingQueryKey = [...locationQueryKey, "sharing"] as const
 
 /** The family's Location settings, an admin's. */
 export const locationSettingsQueryKey = [...locationQueryKey, "settings"] as const;
+
+/** The family's places. */
+export const locationPlacesQueryKey = [...locationQueryKey, "places"] as const;
+
+/** The caller's own arrive and leave alerts. */
+export const locationPlaceAlertsQueryKey = [...locationQueryKey, "place-alerts"] as const;
 
 /** How often the settings are read while a map download runs, to show its progress. */
 const DOWNLOAD_PROGRESS_INTERVAL_MS = 2_000;
@@ -219,4 +232,131 @@ export function useDownloadLocationMap() {
       callRoute(locationSettingsRoutes.downloadLocationMap, { body: { area } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: locationSettingsQueryKey }),
   });
+}
+
+/** The family's places, by name. */
+export function useLocationPlaces() {
+  return useQuery({
+    queryKey: locationPlacesQueryKey,
+    queryFn: () => callRoute(locationPlaceRoutes.listLocationPlaces),
+  });
+}
+
+/** The places list with a place added or replaced, by name as the server sorts them. */
+function withPlace(places: readonly Place[], place: Place): Place[] {
+  return [...places.filter((other) => other.id !== place.id), place].toSorted((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+}
+
+/** Puts the place the server answered into the list at once, then reads the list again. */
+function usePlaceSaved() {
+  const queryClient = useQueryClient();
+  return async (place: Place) => {
+    queryClient.setQueryData<{ places: Place[] }>(locationPlacesQueryKey, (old) =>
+      old === undefined ? old : { places: withPlace(old.places, place) },
+    );
+    await queryClient.invalidateQueries({ queryKey: locationPlacesQueryKey });
+  };
+}
+
+/** Adds a place by its pin; it turns on no alerts. */
+export function useAddLocationPlace() {
+  const saved = usePlaceSaved();
+  return useMutation({
+    mutationFn: (place: AddPlace) =>
+      callRoute(locationPlaceRoutes.addLocationPlace, { body: place }),
+    onSuccess: saved,
+  });
+}
+
+/** Renames a place, moves its pin or changes its radius. */
+export function useChangeLocationPlace(placeId: string) {
+  const saved = usePlaceSaved();
+  return useMutation({
+    mutationFn: (change: ChangePlace) =>
+      callRoute(locationPlaceRoutes.changeLocationPlace, { params: { placeId }, body: change }),
+    onSuccess: saved,
+  });
+}
+
+/**
+ * Deletes a place for the whole family, with everyone's alerts for it. The place leaves the list at
+ * once; the lists are read again without waiting, so the page can go back to the places straight
+ * away.
+ */
+export function useDeleteLocationPlace(placeId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => callRoute(locationPlaceRoutes.deleteLocationPlace, { params: { placeId } }),
+    onSuccess: () => {
+      queryClient.setQueryData<{ places: Place[] }>(locationPlacesQueryKey, (old) =>
+        old === undefined ? old : { places: old.places.filter((place) => place.id !== placeId) },
+      );
+      void queryClient.invalidateQueries({ queryKey: locationPlacesQueryKey });
+      void queryClient.invalidateQueries({ queryKey: locationPlaceAlertsQueryKey });
+    },
+  });
+}
+
+/** The caller's own arrive and leave alerts. */
+export function useLocationPlaceAlerts() {
+  return useQuery({
+    queryKey: locationPlaceAlertsQueryKey,
+    queryFn: () => callRoute(locationPlaceRoutes.getLocationPlaceAlerts),
+  });
+}
+
+const placeAlertsMutationKey = [...locationPlaceAlertsQueryKey, "set"] as const;
+
+/**
+ * Replaces the caller's alerts with the whole list. `save` changes the newest list, shows it at
+ * once and sends it; saves run one after another, so a quick second switch is sent after the first
+ * and keeps it. One that fails with none after it puts back the list before it; either way the
+ * alerts are read again.
+ */
+export function useSetLocationPlaceAlerts() {
+  const queryClient = useQueryClient();
+  // The list last sent while saves are under way: a refetch landing meanwhile may show an older one.
+  const latest = useRef<PlaceAlert[]>(undefined);
+  const isLast = () => queryClient.isMutating({ mutationKey: placeAlertsMutationKey }) <= 1;
+  const mutation = useMutation({
+    mutationKey: placeAlertsMutationKey,
+    scope: { id: "location-place-alerts" },
+    mutationFn: ({ alerts }: { alerts: PlaceAlert[]; previous: PlaceAlerts | undefined }) =>
+      callRoute(locationPlaceRoutes.setLocationPlaceAlerts, { body: { alerts } }),
+    onSuccess: (answer: PlaceAlerts) => {
+      // A later save already shows its own list; the last one to land sets the server's.
+      if (isLast()) queryClient.setQueryData<PlaceAlerts>(locationPlaceAlertsQueryKey, answer);
+    },
+    onError: async (_error, { previous }) => {
+      // With saves queued after it, the list before is out of date: the server's is read instead.
+      if (isLast()) queryClient.setQueryData<PlaceAlerts>(locationPlaceAlertsQueryKey, previous);
+      // A place deleted by someone else fails the whole list: the places are read again too.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: locationPlaceAlertsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: locationPlacesQueryKey }),
+      ]);
+    },
+    onSettled: () => {
+      if (isLast()) latest.current = undefined;
+    },
+  });
+  return {
+    save: (change: (alerts: readonly PlaceAlert[]) => PlaceAlert[]) => {
+      const previous = queryClient.getQueryData<PlaceAlerts>(locationPlaceAlertsQueryKey);
+      const base = latest.current ?? previous?.alerts;
+      if (base === undefined) return;
+      // The server refuses the whole list when one of its places is gone.
+      const places = queryClient.getQueryData<{ places: Place[] }>(locationPlacesQueryKey)?.places;
+      const alerts = change(base).filter(
+        (alert) => places?.some((place) => place.id === alert.placeId) ?? true,
+      );
+      latest.current = alerts;
+      void queryClient.cancelQueries({ queryKey: locationPlaceAlertsQueryKey });
+      queryClient.setQueryData<PlaceAlerts>(locationPlaceAlertsQueryKey, { alerts });
+      mutation.mutate({ alerts, previous });
+    },
+    error: mutation.error,
+  };
 }

@@ -11,8 +11,12 @@ import kotlin.test.assertTrue
 
 class LocationModuleEntryTest {
     private val mapAndHistory = setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY)
+    private val places = setOf(LocationQueries.PLACES, LocationQueries.PLACE_ALERTS, LocationQueries.MEMBERS)
 
-    /** What each live event loads again: a member's position or state changed, so the list and their history. */
+    /**
+     * What each live event loads again: a member's position or state changed, so the list and their history; a place
+     * changed or went, so the places, the member's alerts and the map's lines naming the places.
+     */
     @Test
     fun eachLiveEventLoadsAgainWhatItMakesOutOfDate() {
         val table =
@@ -20,6 +24,8 @@ class LocationModuleEntryTest {
                 "location.member-shown" to mapAndHistory,
                 "location.member-hidden" to mapAndHistory,
                 "location.position-changed" to mapAndHistory,
+                "location.place-changed" to places,
+                "location.place-deleted" to places,
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),
             )
@@ -31,7 +37,7 @@ class LocationModuleEntryTest {
     fun itSubscribesToItsOwnEventsOnlyNotThePlatforms() {
         val events = LocationModuleEntry.liveEvents
 
-        assertEquals(3, events.size)
+        assertEquals(5, events.size)
         assertTrue(events.all { it.startsWith("location.") })
         LiveProtocol.platformEvents.forEach { assertTrue(it !in events, it) }
     }
@@ -54,9 +60,17 @@ class LocationModuleEntryTest {
         assertEquals(LocationSharingRoute, route("/location/sharing"))
     }
 
+    /** An arrive or leave alert's link, and a place's link from another module, open the place. */
+    @Test
+    fun aPlaceLinkOpensThePlace() {
+        assertEquals(LocationPlaceRoute("p-school"), route("/location/places/p-school"))
+    }
+
     @Test
     fun anyOtherLocationLinkOpensTheMap() {
-        listOf("/location", "/location?member=m2", "/location/settings", "/location/members/m2").forEach { assertNull(route(it), it) }
+        listOf("/location", "/location?member=m2", "/location/settings", "/location/members/m2", "/location/places").forEach {
+            assertNull(route(it), it)
+        }
     }
 
     private fun route(path: String): Any? = LocationModuleEntry.routeForLink(assertNotNull(AppLink.parse(path), path))

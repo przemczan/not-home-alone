@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.nothomealone.ui.theme.NhaSpacing
@@ -17,7 +18,8 @@ import com.nothomealone.ui.theme.tappable
 /**
  * The map where no map engine runs, the JVM that runs the tests (docs/mobile-app/decisions/0010): a muted
  * area with the markers in a row, so a screenshot shows the screen around the map, and the same pixels on
- * every machine.
+ * every machine. Places aren't drawn; a camera centred on the point or area the focus shows is reported once, at a fixed
+ * scale, so a circle drawn over the map shows as on a phone.
  */
 object PlainFamilyMap : FamilyMapRenderer {
     @Composable
@@ -27,8 +29,19 @@ object PlainFamilyMap : FamilyMapRenderer {
         path: MapPath?,
         focus: MapFocus,
         onMarkerClick: (markerId: String) -> Unit,
+        places: List<MapPlace>,
+        onCameraMove: ((MapCamera) -> Unit)?,
         modifier: Modifier,
     ) {
+        val centre =
+            when (focus) {
+                is MapFocus.On -> focus.position
+                is MapFocus.Area -> focus.centre
+                is MapFocus.Everything -> null
+            }
+        LaunchedEffect(centre, onCameraMove) {
+            if (centre != null) onCameraMove?.invoke(MapCamera(centre, PLAIN_METRES_PER_DP))
+        }
         Box(
             modifier = modifier.fillMaxSize().background(NhaTheme.colors.muted).padding(NhaSpacing.space4),
             contentAlignment = Alignment.Center,
@@ -49,3 +62,6 @@ object PlainFamilyMap : FamilyMapRenderer {
         }
     }
 }
+
+/** The plain map's scale: a place of 150 m is a circle of 75 dp. */
+private const val PLAIN_METRES_PER_DP = 2.0

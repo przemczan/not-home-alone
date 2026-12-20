@@ -5,6 +5,8 @@ import com.nothomealone.auth.SignedInMember
 import com.nothomealone.location.data.LatestPosition
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.PathPoint
+import com.nothomealone.location.data.Place
+import com.nothomealone.location.data.PlaceAlert
 import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.data.SharingState
@@ -42,7 +44,7 @@ object LocationStates {
      */
     val sharing =
         listOf(
-            onMap(ola, ago = 3.minutes, place = PlaceName.AtPlace("School"), battery = 64, at = LatLng(52.2297, 21.0122)),
+            onMap(ola, ago = 3.minutes, place = PlaceName.AtPlace("School", SCHOOL_ID), battery = 64, at = LatLng(52.2297, 21.0122)),
             onMap(tomek, ago = 5.minutes, place = PlaceName.Near("Chmielna", null), battery = 91, at = LatLng(52.2310, 21.0100)),
             onMap(jan, ago = 12.minutes, place = PlaceName.Near("Wilanowska", "Mokotów"), battery = 14, at = LatLng(52.1900, 21.0200)),
         )
@@ -50,9 +52,38 @@ object LocationStates {
     /** Design 2.1: Ola's location off, Tomek silent for 3 hours, Jan paused until 18:00 and Ewa not sharing. */
     val everyState =
         listOf(
-            onMap(ola, ago = 33.minutes, place = PlaceName.AtPlace("School"), battery = 40, sharing = SharingState.LocationOff),
+            onMap(ola, ago = 33.minutes, place = PlaceName.AtPlace("School", SCHOOL_ID), battery = 40, sharing = SharingState.LocationOff),
             onMap(tomek, ago = 3.hours, place = PlaceName.Near("Chmielna", null), battery = 9),
             MemberOnMap(jan, SharingState.Paused, pausedUntil = Instant.parse("2026-12-19T18:00:00Z"), latest = null),
+            MemberOnMap(ewa, SharingState.NotSharing, pausedUntil = null, latest = null),
+        )
+
+    const val SCHOOL_ID = "p-school"
+    const val HOME_ID = "p-home"
+    const val POOL_ID = "p-pool"
+
+    /** Design 4.1: School, added by Tomek; Home, by Anna; the swimming pool, by Ewa. */
+    val school = Place(SCHOOL_ID, "School", LatLng(52.2297, 21.0122), radiusMeters = 150, createdBy = "m3")
+    val home = Place(HOME_ID, "Home", LatLng(52.2200, 21.0000), radiusMeters = 100, createdBy = "m1")
+    val pool = Place(POOL_ID, "Swimming pool", LatLng(52.2400, 21.0300), radiusMeters = 200, createdBy = "m5")
+    val places = listOf(school, home, pool)
+
+    /** Design 4.3: Anna's alerts, 4 on for School (Ola both, Jan and Ewa arriving) and 2 for Home; none for the pool. */
+    val annasAlerts =
+        listOf(
+            PlaceAlert(SCHOOL_ID, "m2", onArrive = true, onLeave = true),
+            PlaceAlert(SCHOOL_ID, "m4", onArrive = true, onLeave = false),
+            PlaceAlert(SCHOOL_ID, "m5", onArrive = true, onLeave = false),
+            PlaceAlert(HOME_ID, "m2", onArrive = true, onLeave = false),
+            PlaceAlert(HOME_ID, "m4", onArrive = true, onLeave = false),
+        )
+
+    /** Design 4.3: Ola at School, Tomek and Jan sharing elsewhere, Ewa not sharing with Anna now. */
+    val atSchool =
+        listOf(
+            onMap(ola, ago = 3.minutes, place = PlaceName.AtPlace("School", SCHOOL_ID), battery = 64, at = LatLng(52.2297, 21.0122)),
+            onMap(tomek, ago = 5.minutes, place = PlaceName.Near("Chmielna", null), battery = 91, at = LatLng(52.2310, 21.0100)),
+            onMap(jan, ago = 12.minutes, place = PlaceName.Near("Wilanowska", "Mokotów"), battery = 14, at = LatLng(52.1900, 21.0200)),
             MemberOnMap(ewa, SharingState.NotSharing, pausedUntil = null, latest = null),
         )
 

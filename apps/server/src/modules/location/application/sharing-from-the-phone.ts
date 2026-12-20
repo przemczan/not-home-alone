@@ -26,6 +26,7 @@ import type { Actor } from "./actor.ts";
 import type { FamilySharing } from "./family-sharing.ts";
 import { isWatchedForLocationOff, parentsWhoSee, type LocationOffWatch } from "./location-off.ts";
 import { memberOf } from "./own-sharing.ts";
+import type { PlacePresence, PlaceTransition } from "./place-presence.ts";
 import type { Watching } from "./watching.ts";
 
 /** A fix as the phone sends it; the server adds whose it is and when it arrived. */
@@ -49,13 +50,16 @@ export interface SharingFromThePhoneDependencies {
   readonly transactions: TransactionRunner;
   readonly changes: LocationChanges;
   readonly notifications: LocationNotifications;
+  readonly presence: PlacePresence;
   readonly clock: Clock;
 }
 
 /**
  * Stores a batch of the phone's queue (docs/location/api.md#routes, location 0004 and 0006): every
  * position is refused while the member doesn't share, one refused on its own is named, and the
- * newest updates the member's newest position, which the viewers hear of after it commits.
+ * newest updates the member's newest position, which the viewers hear of after it commits. The
+ * positions newer than the member's previous newest are checked against the family's places in the
+ * order they were taken, and the arrive and leave alerts go once it commits (location 0009).
  */
 export class UploadPositions {
   readonly #dependencies: SharingFromThePhoneDependencies;
@@ -64,7 +68,7 @@ export class UploadPositions {
     this.#dependencies = dependencies;
   }
 
-  execute(actor: Actor, uploaded: readonly UploadedPosition[]): UploadResult {
+  async execute(actor: Actor, uploaded: readonly UploadedPosition[]): Promise<UploadResult> {
     const { positions, sharing, transactions, changes, watching, clock } = this.#dependencies;
     const now = clock.now();
     const { familyId, memberId } = actor;
@@ -76,7 +80,7 @@ export class UploadPositions {
       const viewerIds = sharingViewerIds(member, memberSharing, snapshot.members, now);
       if (state !== "on") {
         const refused = uploaded.map(({ id }) => ({ id, reason: "not-sharing" as const }));
-        return { refused, state, viewerIds, changed: false };
+        return { refused, state, viewerIds, changed: false, member, transitions: [] };
       }
       const historyDays = this.#dependencies.settings.historyDays(familyId);
       const refused: { id: string; reason: PositionRefusal }[] = [];
@@ -92,6 +96,12 @@ export class UploadPositions {
       const latest = positions.latestOf(familyId, memberId);
       const changed =
         newest !== undefined && (latest === undefined || newest.recordedAt > latest.recordedAt);
+      const transitions = this.#dependencies.presence.follow(
+        familyId,
+        memberId,
+        takenAfter(accepted, latest),
+        viewerIds,
+      );
       if (changed) {
         positions.saveLatest(familyId, newest);
         this.#dependencies.locationOff.follow(
@@ -102,15 +112,38 @@ export class UploadPositions {
           now,
         );
       }
-      return { refused, state, viewerIds, changed };
+      return { refused, state, viewerIds, changed, member, transitions };
     });
     if (outcome.changed) changes.positionChanged(outcome.viewerIds, memberId);
+    await this.#tell(outcome.member.displayName, outcome.transitions);
     return {
       refused: outcome.refused,
       watched: watching.isWatched(familyId, memberId, outcome.viewerIds, now),
       sharing: outcome.state,
     };
   }
+
+  async #tell(memberName: string, transitions: readonly PlaceTransition[]): Promise<void> {
+    for (const { kind, place, recipientIds } of transitions) {
+      await this.#dependencies.notifications.placeAlert({
+        kind,
+        placeId: place.id,
+        placeName: place.name,
+        memberName,
+        recipientIds,
+      });
+    }
+  }
+}
+
+/** The positions taken after the member's previous newest, oldest first. */
+function takenAfter(
+  accepted: readonly Position[],
+  latest: Position | undefined,
+): readonly Position[] {
+  return accepted
+    .filter((position) => latest === undefined || position.recordedAt > latest.recordedAt)
+    .toSorted((a, b) => a.recordedAt.getTime() - b.recordedAt.getTime());
 }
 
 /**

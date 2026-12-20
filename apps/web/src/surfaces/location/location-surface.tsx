@@ -1,19 +1,28 @@
 import {
   LOCATION_MODULE_KEY,
-  locationEvents,
   memberHiddenEvent,
   memberShownEvent,
+  placeChangedEvent,
+  placeDeletedEvent,
   positionChangedEvent,
   type LiveEvent,
 } from "@nothomealone/contracts";
 import type { QueryKey } from "@tanstack/react-query";
 import { createRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { locationHistoryQueryKey, locationMembersQueryKey } from "../../api/location.ts";
+import {
+  locationHistoryQueryKey,
+  locationMembersQueryKey,
+  locationPlaceAlertsQueryKey,
+  locationPlacesQueryKey,
+} from "../../api/location.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { HistoryPage } from "./history-page.tsx";
 import { LocationSettingsPage } from "./location-settings-page.tsx";
 import { MapPage } from "./map-page.tsx";
+import { EditPlacePage, NewPlacePage } from "./place-form-page.tsx";
+import { PlacePage } from "./place-page.tsx";
+import { PlacesPage } from "./places-page.tsx";
 import {
   validateHistorySearch,
   validateMapSearch,
@@ -28,7 +37,9 @@ import { LocationTodayCard } from "./today-card.tsx";
  * history, of any day. Events carry ids only, so the screens refetch. A malformed event refetches
  * the map and every history rather than a made-up key.
  */
-function memberQueries(definition: (typeof locationEvents)[number]) {
+function memberQueries(
+  definition: typeof memberShownEvent | typeof memberHiddenEvent | typeof positionChangedEvent,
+) {
   return (event: LiveEvent): readonly QueryKey[] => {
     const parsed = definition.schema.safeParse(event);
     return parsed.success
@@ -38,9 +49,20 @@ function memberQueries(definition: (typeof locationEvents)[number]) {
 }
 
 /**
+ * A place was added, changed or deleted: the places, the caller's alerts (a deleted place's go
+ * with it) and the map's members, whose place names come from the places.
+ */
+const placeQueries = (): readonly QueryKey[] => [
+  locationPlacesQueryKey,
+  locationPlaceAlertsQueryKey,
+  locationMembersQueryKey,
+];
+
+/**
  * Location: the family map at `/location?member=…`, a member's history at
- * `/location/members/<id>/history?day=…`, the member's own sharing at `/location/sharing`, and the
- * family's settings, an admin's, at `/location/settings`.
+ * `/location/members/<id>/history?day=…`, the family's places at `/location/places` (a place at
+ * `/location/places/<id>`), the member's own sharing at `/location/sharing`, and the family's
+ * settings, an admin's, at `/location/settings`.
  */
 export const locationSurface: WebSurface = {
   key: LOCATION_MODULE_KEY,
@@ -72,9 +94,33 @@ export const locationSurface: WebSurface = {
       const id: string = memberId;
       return <HistoryPage key={id} memberId={id} day={search.day} />;
     }
+    const placeRoute = createRoute({
+      getParentRoute: () => parent,
+      path: "places/$placeId",
+      component: PlaceRoute,
+    });
+    function PlaceRoute(): ReactNode {
+      const { placeId } = placeRoute.useParams();
+      const id: string = placeId;
+      return <PlacePage key={id} placeId={id} />;
+    }
+    const editPlaceRoute = createRoute({
+      getParentRoute: () => parent,
+      path: "places/$placeId/edit",
+      component: EditPlaceRoute,
+    });
+    function EditPlaceRoute(): ReactNode {
+      const { placeId } = editPlaceRoute.useParams();
+      const id: string = placeId;
+      return <EditPlacePage key={id} placeId={id} />;
+    }
     return [
       mapRoute,
       historyRoute,
+      createRoute({ getParentRoute: () => parent, path: "places", component: PlacesPage }),
+      createRoute({ getParentRoute: () => parent, path: "places/new", component: NewPlacePage }),
+      placeRoute,
+      editPlaceRoute,
       createRoute({ getParentRoute: () => parent, path: "sharing", component: SharingPage }),
       createRoute({
         getParentRoute: () => parent,
@@ -89,5 +135,7 @@ export const locationSurface: WebSurface = {
     [positionChangedEvent.type]: memberQueries(positionChangedEvent),
     [memberShownEvent.type]: memberQueries(memberShownEvent),
     [memberHiddenEvent.type]: memberQueries(memberHiddenEvent),
+    [placeChangedEvent.type]: placeQueries,
+    [placeDeletedEvent.type]: placeQueries,
   },
 };

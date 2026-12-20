@@ -191,7 +191,8 @@
   },
   "tabs": {
     "map": "Map",
-    "sharing": "Sharing"
+    "sharing": "Sharing",
+    "places": "Places"
   },
   "states": {
     "justNow": "Just now",
@@ -377,6 +378,16 @@
       "locationOffBody": "Location is switched off on {{childName}}'s phone",
       "permissionRevokedBody": "{{childName}}'s phone no longer lets the app use location",
       "settingsLabel": "A Child's location goes off"
+    },
+    "arrived": {
+      "title": "{{memberName}} arrived at {{placeName}}",
+      "body": "{{memberName}} is at {{placeName}} now",
+      "settingsLabel": "Someone arrives at a place"
+    },
+    "left": {
+      "title": "{{memberName}} left {{placeName}}",
+      "body": "{{memberName}} is no longer at {{placeName}}",
+      "settingsLabel": "Someone leaves a place"
     }
   },
   "locate": {
@@ -569,6 +580,70 @@
         "hint": "It stops location while the screen is off",
         "banner": "Battery Saver is on."
       }
+    }
+  },
+  "places": {
+    "title": "Places",
+    "listLabel": "The family's places",
+    "loading": "Loading places…",
+    "loadFailed": "Couldn't load the places.",
+    "retry": "Try again",
+    "empty": {
+      "title": "No places yet",
+      "body": "Add home, school or training, then choose whom you're told about when they arrive or leave."
+    },
+    "add": "Add place",
+    "metres": "{{count}} m",
+    "kilometres": "{{count}} km",
+    "alertsOn_one": "{{count}} alert on",
+    "alertsOn_other": "{{count}} alerts on",
+    "noAlerts": "No alerts",
+    "form": {
+      "newTitle": "New place",
+      "editTitle": "Edit place",
+      "name": "Name",
+      "nameRequired": "Give the place a name.",
+      "radius": "Radius",
+      "pinHint": "Move the map to put the pin where the place is. Alerts for it are each member's choice, none until chosen.",
+      "save": "Save place",
+      "saveChanges": "Save",
+      "cancel": "Cancel",
+      "saveFailed": "Couldn't save the place."
+    },
+    "place": {
+      "back": "Back to places",
+      "edit": "Edit place",
+      "addedBy": "Added by {{name}}",
+      "addedByRemoved": "Added by a removed member",
+      "hereNow_one": "{{names}} is here now",
+      "hereNow_other": "{{names}} are here now",
+      "gone": {
+        "title": "This place is gone",
+        "body": "Someone deleted it, or the link is wrong."
+      }
+    },
+    "alerts": {
+      "title": "Your alerts",
+      "description": "Only you get them.",
+      "person": "Person",
+      "arrives": "Arrives",
+      "leaves": "Leaves",
+      "notSharing": "Not sharing with you now",
+      "arrivesLabel": "Tell me when {{name}} arrives at {{place}}",
+      "leavesLabel": "Tell me when {{name}} leaves {{place}}",
+      "nobody": "Nobody shares with you yet, so there's nobody to be told about.",
+      "loadFailed": "Couldn't load your alerts.",
+      "saveFailed": "Couldn't save your alerts."
+    },
+    "delete": {
+      "action": "Delete place",
+      "title": "Delete {{name}}?",
+      "body": "{{name}} goes from the map for the whole family, with everyone's arrive and leave alerts for it.",
+      "confirm": "Delete place",
+      "cancel": "Cancel",
+      "deleted": "{{name}} deleted",
+      "failed": "Couldn't delete the place.",
+      "forbidden": "Only whoever added the place, a Parent or an admin can delete it."
     }
   }
 }

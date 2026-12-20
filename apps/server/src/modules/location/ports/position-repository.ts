@@ -1,5 +1,4 @@
 import type { HostedMap } from "../domain/hosted-maps.ts";
-import type { Place } from "../domain/place-names.ts";
 import type { PhoneStateReport, Position } from "../domain/positions.ts";
 
 /** The history, `location_positions`, and each member's newest position, `location_latest`. */
@@ -27,11 +26,6 @@ export interface PhoneStateRepository {
   /** Every member's report in the family, by member id. */
   list(familyId: string): ReadonlyMap<string, PhoneStateReport>;
   save(familyId: string, memberId: string, report: PhoneStateReport): void;
-}
-
-/** The family's places, as place names read them: `location_places`. */
-export interface PlaceRepository {
-  list(familyId: string): readonly Place[];
 }
 
 /** The family's settings set by admins: `location_settings`. */

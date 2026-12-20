@@ -27,6 +27,42 @@ export interface MapPath {
   readonly coordinates: readonly (readonly [number, number])[];
 }
 
+/** One of the family's places: a circle of its radius on the ground, labelled with its name. */
+export interface MapPlace {
+  readonly id: string;
+  /** Its label; none for a place whose pin is still being dropped. */
+  readonly name?: string | undefined;
+  readonly longitude: number;
+  readonly latitude: number;
+  readonly radiusM: number;
+  /** Drawn stronger: the place open or being changed. The others are faint. */
+  readonly emphasised?: boolean | undefined;
+}
+
+/** A spot to frame, `[longitude, latitude]`. */
+export type MapSpot = readonly [number, number];
+
+/** Metres in a degree of latitude, near enough for framing a circle. */
+const METRES_PER_DEGREE = 111_320;
+
+/** The spots that frame a place's whole circle: its box's corners. */
+export function circleSpots(
+  place: Pick<MapPlace, "longitude" | "latitude" | "radiusM">,
+): MapSpot[] {
+  const dLat = place.radiusM / METRES_PER_DEGREE;
+  const dLng = dLat / Math.max(Math.cos((place.latitude * Math.PI) / 180), 0.01);
+  return [
+    [place.longitude - dLng, place.latitude - dLat],
+    [place.longitude + dLng, place.latitude + dLat],
+  ];
+}
+
+/** Where the map's middle is. */
+export interface MapCentre {
+  readonly longitude: number;
+  readonly latitude: number;
+}
+
 /** A style document as MapLibre takes it. */
 type StyleDocument = Exclude<MapOptions["style"], string | undefined>;
 
@@ -72,6 +108,12 @@ export interface MapViewProps {
   readonly selectedId?: string | undefined;
   /** A marker was clicked; without it the markers are only shown. */
   readonly onSelect?: ((id: string) => void) | undefined;
+  /** The family's places, under the markers. */
+  readonly places?: readonly MapPlace[] | undefined;
+  /** What to frame instead of the markers and the path, such as a place's circle. */
+  readonly frameSpots?: readonly MapSpot[] | undefined;
+  /** Told where the map's middle is once it is drawn and as it moves, for a pin kept there. */
+  readonly onCentreChange?: ((centre: MapCentre) => void) | undefined;
   /** Names the map for screen readers. */
   readonly label: string;
 }

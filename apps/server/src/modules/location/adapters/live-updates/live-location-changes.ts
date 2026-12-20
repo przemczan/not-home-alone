@@ -1,6 +1,8 @@
 import {
   memberHiddenEvent,
   memberShownEvent,
+  placeChangedEvent,
+  placeDeletedEvent,
   positionChangedEvent,
   type LocationLiveEvent,
 } from "@nothomealone/contracts";
@@ -12,7 +14,10 @@ function onlyViewer(viewerId: string): PublishOptions {
   return { audience: { kind: "members", memberIds: [viewerId] } };
 }
 
-/** Sends the changes to who sees whom to open screens as the module's live events. */
+/** Everyone with view on the module: places are shared items. */
+const everyoneWithView: PublishOptions = { audience: { kind: "module" } };
+
+/** Sends the changes to who sees whom, and to places, to open screens as the module's live events. */
 export class LiveLocationChanges implements LocationChanges {
   readonly #events: LiveEvents<LocationLiveEvent>;
 
@@ -35,5 +40,13 @@ export class LiveLocationChanges implements LocationChanges {
       { type: positionChangedEvent.type, memberId },
       { audience: { kind: "members", memberIds } },
     );
+  }
+
+  placeChanged(placeId: string): void {
+    this.#events.publish({ type: placeChangedEvent.type, placeId }, everyoneWithView);
+  }
+
+  placeDeleted(placeId: string): void {
+    this.#events.publish({ type: placeDeletedEvent.type, placeId }, everyoneWithView);
   }
 }

@@ -20,9 +20,10 @@ enum class SharingState {
 
 /** Where a position is, in words: a family place, or the road and area near it (docs/location/maps.md#place-names). */
 sealed interface PlaceName {
-    /** "At School": the position is inside one of the family's places. */
+    /** "At School": the position is inside one of the family's places, [placeId]. */
     data class AtPlace(
         val name: String,
+        val placeId: String,
     ) : PlaceName
 
     /** "near Marszałkowska, Śródmieście": the nearest named road and the area it lies in, either of them unknown. */

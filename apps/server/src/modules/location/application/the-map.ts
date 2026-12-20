@@ -21,11 +21,11 @@ import type { RequestOrigin, LocationAudit } from "../ports/location-audit.ts";
 import type { LocationChanges } from "../ports/location-changes.ts";
 import type { Members } from "../ports/members.ts";
 import type { NearName, NearNames } from "../ports/near-names.ts";
+import type { PlaceList } from "../ports/place-repository.ts";
 import type {
   Families,
   LocationSettingsRepository,
   PhoneStateRepository,
-  PlaceRepository,
   PositionRepository,
 } from "../ports/position-repository.ts";
 import type { SharingPeriodRepository } from "../ports/sharing-repository.ts";
@@ -59,7 +59,7 @@ export class ListLocationMembers {
   readonly #sharing: FamilySharing;
   readonly #positions: PositionRepository;
   readonly #phoneStates: PhoneStateRepository;
-  readonly #places: PlaceRepository;
+  readonly #places: PlaceList;
   readonly #nearNames: NearNames;
   readonly #clock: Clock;
 
@@ -68,7 +68,7 @@ export class ListLocationMembers {
     readonly sharing: FamilySharing;
     readonly positions: PositionRepository;
     readonly phoneStates: PhoneStateRepository;
-    readonly places: PlaceRepository;
+    readonly places: PlaceList;
     readonly nearNames: NearNames;
     readonly clock: Clock;
   }) {

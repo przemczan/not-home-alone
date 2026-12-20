@@ -1,6 +1,10 @@
 package com.nothomealone.location.data
 
 import com.nothomealone.api.apis.DefaultApi
+import com.nothomealone.api.models.AddLocationPlace201Response
+import com.nothomealone.api.models.AddLocationPlaceRequest
+import com.nothomealone.api.models.ChangeLocationPlace200Response
+import com.nothomealone.api.models.ChangeLocationPlaceRequest
 import com.nothomealone.api.models.ChangeLocationSharing200Response
 import com.nothomealone.api.models.ChangeLocationSharing200ResponseTemporarySharesInner
 import com.nothomealone.api.models.ChangeLocationSharingRequest
@@ -9,6 +13,8 @@ import com.nothomealone.api.models.GetLocationHistory200ResponsePositionsInner
 import com.nothomealone.api.models.GetLocationMap200Response
 import com.nothomealone.api.models.GetLocationMap200ResponseStyleAnyOf
 import com.nothomealone.api.models.GetLocationMap200ResponseStyleAnyOf1
+import com.nothomealone.api.models.GetLocationPlaceAlerts200Response
+import com.nothomealone.api.models.GetLocationPlaceAlerts200ResponseAlertsInner
 import com.nothomealone.api.models.GetLocationSharing200Response
 import com.nothomealone.api.models.GetLocationSharing200ResponseTemporarySharesInner
 import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInner
@@ -16,6 +22,7 @@ import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLat
 import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceName
 import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf
 import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf1
+import com.nothomealone.api.models.ListLocationPlaces200ResponsePlacesInner
 import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.map.MapSource
@@ -58,7 +65,7 @@ private fun ListLocationMembers200ResponseMembersInnerLatest.toLatestPosition():
 
 private fun ListLocationMembers200ResponseMembersInnerLatestPlaceName.toPlaceName(): PlaceName? =
     when (val name = actualInstance) {
-        is ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf -> PlaceName.AtPlace(name.name)
+        is ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf -> PlaceName.AtPlace(name.name, name.placeId)
         is ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf1 -> PlaceName.Near(name.road, name.area)
         else -> null
     }
@@ -158,4 +165,27 @@ internal fun SharingChange.toRequest(): ChangeLocationSharingRequest =
         pausedUntil = pausedUntil,
         stopped = stopped,
         checkInRecipients = checkInRecipients,
+    )
+
+internal fun ListLocationPlaces200ResponsePlacesInner.toPlace(): Place =
+    Place(id = id, name = name, centre = LatLng(latitude, longitude), radiusMeters = radiusM.toInt(), createdBy = createdBy)
+
+internal fun AddLocationPlace201Response.toPlace(): Place =
+    Place(id = id, name = name, centre = LatLng(latitude, longitude), radiusMeters = radiusM.toInt(), createdBy = createdBy)
+
+internal fun ChangeLocationPlace200Response.toPlace(): Place =
+    Place(id = id, name = name, centre = LatLng(latitude, longitude), radiusMeters = radiusM.toInt(), createdBy = createdBy)
+
+internal fun PlaceDraft.toAddRequest(): AddLocationPlaceRequest =
+    AddLocationPlaceRequest(name = name, latitude = centre.latitude, longitude = centre.longitude, radiusM = radiusMeters)
+
+internal fun PlaceDraft.toChangeRequest(): ChangeLocationPlaceRequest =
+    ChangeLocationPlaceRequest(name = name, latitude = centre.latitude, longitude = centre.longitude, radiusM = radiusMeters)
+
+internal fun GetLocationPlaceAlerts200ResponseAlertsInner.toPlaceAlert(): PlaceAlert = PlaceAlert(placeId, memberId, onArrive, onLeave)
+
+/** The caller's whole list of alerts, as `PUT /place-alerts` takes it. */
+internal fun List<PlaceAlert>.toAlertsRequest(): GetLocationPlaceAlerts200Response =
+    GetLocationPlaceAlerts200Response(
+        map { GetLocationPlaceAlerts200ResponseAlertsInner(it.placeId, it.memberId, it.onArrive, it.onLeave) },
     )

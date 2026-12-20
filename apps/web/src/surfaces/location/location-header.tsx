@@ -4,14 +4,14 @@ import { useTranslation } from "react-i18next";
 import { useSession } from "../../api/session.ts";
 import { actsAsAdmin } from "../../shell/acts-as-admin.ts";
 import { RouterIconButtonLink } from "../../shell/router-button-link.tsx";
-import { locationSettingsPath, mapPath, sharingPath } from "./paths.ts";
+import { locationSettingsPath, mapPath, placesPath, sharingPath } from "./paths.ts";
 
-/** The Location tabs: the family map and the member's own sharing. Places come with 14.8. */
-export type LocationTab = "map" | "sharing";
+/** The Location tabs: the family map, the family's places and the member's own sharing. */
+export type LocationTab = "map" | "places" | "sharing";
 
 /**
- * Location's page header: its title, the Map and Sharing tabs, and for an admin a way to the
- * family's Location settings.
+ * Location's page header: its title, the Map, Places and Sharing tabs, and for an admin a way to
+ * the family's Location settings.
  */
 export function LocationHeader({ current }: { readonly current: LocationTab }) {
   const { t } = useTranslation("location");
@@ -36,6 +36,7 @@ export function LocationHeader({ current }: { readonly current: LocationTab }) {
         value={current}
         tabs={[
           { value: "map", href: mapPath, label: t("tabs.map") },
+          { value: "places", href: placesPath, label: t("tabs.places") },
           { value: "sharing", href: sharingPath, label: t("tabs.sharing") },
         ]}
         renderLink={({ href, children, ...rest }) => (

@@ -6,9 +6,17 @@ import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.data.MemberOnMap
+import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.PlainFamilyMap
+import com.nothomealone.location.places.AlertRow
+import com.nothomealone.location.places.PlaceDetails
+import com.nothomealone.location.places.PlaceRow
+import com.nothomealone.location.places.PlaceUiState
+import com.nothomealone.location.places.PlacesUiState
+import com.nothomealone.location.places.alertsOn
 import com.nothomealone.location.sharing.LocationSharingUiState
 import com.nothomealone.location.sharing.YourSharing
 import com.nothomealone.location.ui.LocationRoot
@@ -53,6 +61,55 @@ internal fun OnMapTab(content: @Composable () -> Unit) {
 @Composable
 internal fun OnSharingTab(content: @Composable () -> Unit) {
     LocationRoot(tab = LocationTab.Sharing, onTabChosen = {}) { content() }
+}
+
+/** Location's root on its Places tab, with [content] under the tabs. */
+@Composable
+internal fun OnPlacesTab(content: @Composable () -> Unit) {
+    LocationRoot(tab = LocationTab.Places, onTabChosen = {}) { content() }
+}
+
+/** The Places tab's state with the design's places and Anna's alerts, as she may add one. */
+internal fun placesState(places: List<Place> = LocationStates.places): PlacesUiState =
+    PlacesUiState(
+        places =
+            LoadState.Content(
+                places.map { PlaceRow(it, alertsOn(it.id, LocationStates.annasAlerts, LocationStates.annasSharing.membersWithAccess)) },
+                LocationStates.LOADED_AT,
+            ),
+        canEdit = true,
+    )
+
+/** Design 4.3: School as Anna sees it, Ola there now, Ewa not sharing with her, with the delete confirm when [askingToDelete]. */
+internal fun schoolState(askingToDelete: Boolean = false): PlaceUiState {
+    val onMap = LocationStates.atSchool.associateBy { it.member.id }
+    return PlaceUiState(
+        place =
+            LoadState.Content(
+                PlaceDetails(
+                    place = LocationStates.school,
+                    addedBy = LocationStates.tomek,
+                    hereNow = listOfNotNull(onMap["m2"]),
+                    mayEdit = true,
+                    mayDelete = true,
+                ),
+                LocationStates.LOADED_AT,
+            ),
+        alerts =
+            LoadState.Content(
+                LocationStates.family.drop(1).map { member ->
+                    val alert = LocationStates.annasAlerts.find { it.placeId == LocationStates.SCHOOL_ID && it.memberId == member.id }
+                    AlertRow(
+                        member = member,
+                        sharesWithYou = onMap[member.id]?.sharing != SharingState.NotSharing,
+                        onArrive = alert?.onArrive == true,
+                        onLeave = alert?.onLeave == true,
+                    )
+                },
+                LocationStates.LOADED_AT,
+            ),
+        askingToDelete = askingToDelete,
+    )
 }
 
 /** The Sharing tab's state of [me] with [settings] loaded, at the design's now. */

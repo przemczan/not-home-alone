@@ -146,9 +146,23 @@ export interface ModuleTodayCard {
   readonly reads: readonly ModuleRouteDefinition[];
 }
 
-/** The module's results in the search across modules (product 0014); filled by the part that builds that search. */
+/** What a module's search is asked with: the member who searches, and the words they typed. */
+export interface SearchContext {
+  readonly familyId: string;
+  readonly member: ModuleMemberHolder;
+  /** As the member typed it, trimmed; never empty. */
+  readonly query: string;
+}
+
+/**
+ * The module's results in the search across modules (product 0014). The search itself comes with
+ * a later part; `find` is what it will call, asked only while the module is on and the member's
+ * permission on it isn't none, as a link target is.
+ */
 export interface ModuleSearch {
   readonly key: string;
+  /** The items the member sees that match the query, best first, each as a link to it shows. */
+  find(context: SearchContext): readonly LinkedItem[];
 }
 
 /** What a module's link target is asked with: the member who reads the link, and the item's id. */

@@ -18,6 +18,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /** A notification as `GET /api/v1/notifications` answers it. */
 fun notificationJson(
@@ -43,13 +44,15 @@ private fun String?.jsonOrNull(): String = this?.let { "\"$it\"" } ?: "null"
 
 /**
  * A server of notifications on a MockEngine: [pages] by cursor (null for the first), every request in
- * [requests] with its body, and the cursors in [failingCursors] answering 500.
+ * [requests] with its body until [forgetRequests], and the cursors in [failingCursors] answering 500.
  */
 class NotificationsServer(
     var pages: Map<String?, String>,
     var unreadCount: Int = 0,
 ) {
-    val requests = mutableListOf<Pair<HttpRequestData, String>>()
+    // The client answers on its own thread while a test may be reading: each read takes a snapshot.
+    private val asked = MutableStateFlow(emptyList<Pair<HttpRequestData, String>>())
+    val requests: List<Pair<HttpRequestData, String>> get() = asked.value
     val failingCursors = mutableSetOf<String?>()
 
     /** Whether marking read answers 500. */
@@ -57,7 +60,7 @@ class NotificationsServer(
     val queryCache = QueryCache()
     private val client =
         testApiClient { request ->
-            requests += request to request.body.toByteArray().decodeToString()
+            asked.update { it + (request to request.body.toByteArray().decodeToString()) }
             answer(request)
         }
     val repository =
@@ -77,6 +80,10 @@ class NotificationsServer(
             requests
                 .filter { (request) -> request.method == HttpMethod.Get && request.url.encodedPath == "/api/v1/notifications" }
                 .map { (request) -> request.url.parameters["cursor"] }
+
+    fun forgetRequests() {
+        asked.value = emptyList()
+    }
 
     private fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         val path = request.url.encodedPath

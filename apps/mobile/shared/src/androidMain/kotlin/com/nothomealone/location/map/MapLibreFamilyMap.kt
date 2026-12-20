@@ -8,11 +8,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
@@ -21,6 +25,7 @@ import com.nothomealone.ui.theme.tappable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonArray
@@ -30,6 +35,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import org.maplibre.compose.camera.CameraFit
+import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expressions.dsl.asNumber
 import org.maplibre.compose.expressions.dsl.const
@@ -62,12 +68,13 @@ import org.maplibre.spatialk.geojson.Position
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
  * The family's map drawn with MapLibre Compose, in both builds (docs/location/maps.md#map-libraries): the
- * accuracy rings and a day's path as layers of the map, the markers as Compose drawn over their spots, and
- * the attribution in the corner. North stays up, as on the web: no rotating or tilting by accident. It draws
+ * places' circles, the accuracy rings and a day's path as layers of the map, the markers as Compose drawn over
+ * their spots, and the attribution in the corner. North stays up, as on the web: no rotating or tilting by accident. It draws
  * only a spec with a style, as `FamilyMapArea` shows why there is no map until there is one.
  */
 object MapLibreFamilyMap :
@@ -110,6 +117,8 @@ object MapLibreFamilyMap :
         path: MapPath?,
         focus: MapFocus,
         onMarkerClick: (markerId: String) -> Unit,
+        places: List<MapPlace>,
+        onCameraMove: ((MapCamera) -> Unit)?,
         modifier: Modifier,
     ) {
         // Never without one: FamilyMapRenderers.hasMap.
@@ -123,8 +132,19 @@ object MapLibreFamilyMap :
                 is MapStyle.Document -> BaseStyle.Json(style.json)
             }
         val rings = remember(markers) { accuracyRings(markers).toString() }
+        val circles = remember(places) { placeCircles(places).toString() }
         val mapState =
             rememberMapState(runtime = runtime, baseStyle = baseStyle) {
+                CircleLayer(
+                    id = "nha-places",
+                    source = rememberGeoJsonSource(GeoJsonData.JsonString(circles)),
+                    radius = groundRadius(),
+                    color = feature["colour"].convertToColor(),
+                    opacity = const(PLACE_FILL_OPACITY),
+                    strokeColor = feature["colour"].convertToColor(),
+                    strokeWidth = const(NhaSpacing.space0Point5),
+                    strokeOpacity = const(PLACE_STROKE_OPACITY),
+                )
                 if (path != null && path.points.size > 1) {
                     val route = remember(path) { lineOf(path.points).toString() }
                     LineLayer(
@@ -140,14 +160,7 @@ object MapLibreFamilyMap :
                 CircleLayer(
                     id = "nha-accuracy",
                     source = rememberGeoJsonSource(GeoJsonData.JsonString(rings)),
-                    // The accuracy stays the same on the ground: twice the size at each zoom.
-                    radius =
-                        interpolate(
-                            exponential(2f),
-                            zoom(),
-                            0 to feature["radius0"].asNumber().dp,
-                            MAX_ZOOM to (feature["radius0"].asNumber() * const(MAX_ZOOM_SCALE)).dp,
-                        ),
+                    radius = groundRadius(),
                     color = feature["colour"].convertToColor(),
                     opacity = const(RING_FILL_OPACITY),
                     strokeColor = feature["colour"].convertToColor(),
@@ -155,7 +168,9 @@ object MapLibreFamilyMap :
                     strokeOpacity = const(RING_STROKE_OPACITY),
                 )
             }
-        FrameCamera(mapState, focus, everythingShown(markers, path))
+        val framed = remember(mapState) { FramedOnce() }
+        FrameCamera(mapState, framed, focus, everythingShown(markers, path))
+        if (onCameraMove != null) ReportCamera(mapState, framed, onCameraMove)
         MaplibreMap(
             modifier = modifier,
             state = mapState,
@@ -199,10 +214,10 @@ object MapLibreFamilyMap :
     @Composable
     private fun FrameCamera(
         mapState: MapState,
+        framed: FramedOnce,
         focus: MapFocus,
         everything: MapBounds?,
     ) {
-        val framed = remember(mapState) { FramedOnce() }
         val latestFocus by rememberUpdatedState(focus)
         val latestEverything by rememberUpdatedState(everything)
         LaunchedEffect(mapState, focus.intent, everything == null) {
@@ -222,6 +237,27 @@ object MapLibreFamilyMap :
         }
     }
 
+    /**
+     * Tells [onCameraMove] where the camera is, as it is now and on each move, once it was [framed] or the member
+     * moved it: never the map's own first view at 0,0, which is no spot anyone chose.
+     */
+    @Composable
+    private fun ReportCamera(
+        mapState: MapState,
+        framed: FramedOnce,
+        onCameraMove: (MapCamera) -> Unit,
+    ) {
+        val latest by rememberUpdatedState(onCameraMove)
+        LaunchedEffect(mapState) {
+            snapshotFlow { mapState.cameraPosition to (framed.value || mapState.cameraMoveReason == CameraMoveReason.Gesture) }
+                .dropWhile { (_, chosen) -> !chosen }
+                .collect { (position, _) ->
+                    val centre = LatLng(position.center.latitude, position.center.longitude)
+                    latest(MapCamera(centre, metresPerDp(centre.latitude, position.zoom)))
+                }
+        }
+    }
+
     /** Moves the camera to what [focus] shows; false while there is nothing to show yet. */
     private suspend fun MapState.frame(
         focus: MapFocus,
@@ -230,9 +266,10 @@ object MapLibreFamilyMap :
     ): Boolean {
         when {
             focus is MapFocus.On -> showAt(focus.position, FOCUS_ZOOM, animate)
+            focus is MapFocus.Area -> fit(focus.bounds(), animate, AREA_PADDING, FOCUS_ZOOM)
             everything == null -> return false
             everything.isPoint -> showAt(everything.centre, EVERYONE_MAX_ZOOM, animate)
-            else -> fit(everything, animate)
+            else -> fit(everything, animate, EVERYONE_PADDING, EVERYONE_MAX_ZOOM)
         }
         return true
     }
@@ -253,9 +290,11 @@ object MapLibreFamilyMap :
     private suspend fun MapState.fit(
         bounds: MapBounds,
         animate: Boolean,
+        room: Dp,
+        maxZoom: Double,
     ) {
         val box = BoundingBox(west = bounds.west, south = bounds.south, east = bounds.east, north = bounds.north)
-        val padding = DpPadding(EVERYONE_PADDING, EVERYONE_PADDING, EVERYONE_PADDING, EVERYONE_PADDING)
+        val padding = DpPadding(room, room, room, room)
         val fitted =
             try {
                 cameraForBounds(box, CameraFit(fitPadding = padding))
@@ -264,10 +303,10 @@ object MapLibreFamilyMap :
                 if (error is CancellationException) throw error
                 return
             }
-        // A few members close together are shown as one would be, not from a metre away.
+        // Never closer than [maxZoom]: a few members close together are shown as one would be, not from a metre away.
         showAt(
             LatLng(fitted.center.latitude, fitted.center.longitude),
-            min(fitted.zoom, EVERYONE_MAX_ZOOM),
+            min(fitted.zoom, maxZoom),
             animate,
         )
     }
@@ -279,32 +318,56 @@ private data class MapSession(
     val bearerToken: String?,
 )
 
-/** Whether the camera was moved once already, so later moves ease; read and written by its effect only. */
+/**
+ * Whether the camera was moved once already, so later moves ease and its position is one to report; written by
+ * the framing effect only.
+ */
 private class FramedOnce {
-    var value = false
+    var value by mutableStateOf(false)
 }
+
+/** A circle's radius in dp from its `radius0`, its radius at zoom 0: the same on the ground, twice the size at each zoom. */
+private fun groundRadius() =
+    interpolate(
+        exponential(2f),
+        zoom(),
+        0 to feature["radius0"].asNumber().dp,
+        MAX_ZOOM to (feature["radius0"].asNumber() * const(MAX_ZOOM_SCALE)).dp,
+    )
 
 /** Each marker's accuracy ring, its radius at zoom 0 in dp, which the layer doubles per zoom, and its colour. */
 private fun accuracyRings(markers: List<MapMarker>): JsonObject =
-    featureCollection(
-        markers.map { marker ->
-            buildJsonObject {
-                put("type", "Feature")
-                putJsonObject("geometry") {
-                    put("type", "Point")
-                    putJsonArray("coordinates") {
-                        add(marker.position.longitude)
-                        add(marker.position.latitude)
-                    }
-                }
-                putJsonObject("properties") {
-                    val metresPerDp = EQUATOR_METRES_PER_DP * cos(Math.toRadians(marker.position.latitude))
-                    put("radius0", marker.accuracyMeters / metresPerDp)
-                    put("colour", cssColour(marker.colour))
-                }
+    featureCollection(markers.map { circleFeature(it.position, it.accuracyMeters, it.colour) })
+
+/** Each place's circle, as the accuracy rings are drawn. */
+private fun placeCircles(places: List<MapPlace>): JsonObject =
+    featureCollection(places.map { circleFeature(it.centre, it.radiusMeters, it.colour) })
+
+private fun circleFeature(
+    centre: LatLng,
+    radiusMeters: Double,
+    colour: Color,
+): JsonObject =
+    buildJsonObject {
+        put("type", "Feature")
+        putJsonObject("geometry") {
+            put("type", "Point")
+            putJsonArray("coordinates") {
+                add(centre.longitude)
+                add(centre.latitude)
             }
-        },
-    )
+        }
+        putJsonObject("properties") {
+            put("radius0", radiusMeters / metresPerDp(centre.latitude, zoom = 0.0))
+            put("colour", cssColour(colour))
+        }
+    }
+
+/** How many metres a dp spans at [latitude] and [zoom], on MapLibre's 512 dp world. */
+private fun metresPerDp(
+    latitude: Double,
+    zoom: Double,
+): Double = EQUATOR_METRES_PER_DP * cos(Math.toRadians(latitude)) / 2.0.pow(zoom)
 
 /** A day's path as one line, oldest point first. */
 private fun lineOf(points: List<LatLng>): JsonObject =
@@ -351,3 +414,5 @@ private const val REFRAME_DELAY_MS = 100L
 private const val PATH_OPACITY = 0.85f
 private const val RING_FILL_OPACITY = 0.12f
 private const val RING_STROKE_OPACITY = 0.5f
+private const val PLACE_FILL_OPACITY = 0.14f
+private const val PLACE_STROKE_OPACITY = 0.8f

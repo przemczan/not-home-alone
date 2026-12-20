@@ -3,6 +3,8 @@ package com.nothomealone.location
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.nothomealone.location.places.PlaceFormScreen
+import com.nothomealone.location.places.PlaceScreen
 import com.nothomealone.location.setup.LocationSetupScreen
 import com.nothomealone.location.sharing.LocationSharingScreen
 import com.nothomealone.location.ui.LocationScreen
@@ -10,8 +12,8 @@ import com.nothomealone.location.ui.history.LocationHistoryScreen
 import com.nothomealone.shell.ShellNavigator
 import kotlinx.serialization.Serializable
 
-/** Location's tabs on its root (design 1): Places joins them with 14.8. */
-enum class LocationTab { Map, Sharing }
+/** Location's tabs on its root (design 1 and 4.1). */
+enum class LocationTab { Map, Places, Sharing }
 
 /**
  * Design 1 and 3: Location's root, opened from More, on its [tab]. The route keeps the tab by its name, as a route's
@@ -39,6 +41,22 @@ data class LocationHistoryRoute(
 @Serializable
 data object LocationSharingRoute
 
+/** Design 4.3: a place and the member's alerts for it, pushed from the Places tab or a link to `/location/places/<id>`. */
+@Serializable
+data class LocationPlaceRoute(
+    val placeId: String,
+)
+
+/** Design 4.2: a new place, by pin, pushed from the Places tab. */
+@Serializable
+data object LocationNewPlaceRoute
+
+/** Design 4.4: changing a place, pushed from its screen. */
+@Serializable
+data class LocationEditPlaceRoute(
+    val placeId: String,
+)
+
 /** Design 6: the steps that let the phone share in the background, pushed when sharing goes on. */
 @Serializable
 data object LocationSetupRoute
@@ -51,4 +69,9 @@ fun NavGraphBuilder.locationGraph(navigator: ShellNavigator) {
     }
     composable<LocationSharingRoute> { LocationSharingScreen(navigator = navigator) }
     composable<LocationSetupRoute> { LocationSetupScreen(navigator = navigator) }
+    composable<LocationPlaceRoute> { entry -> PlaceScreen(placeId = entry.toRoute<LocationPlaceRoute>().placeId, navigator = navigator) }
+    composable<LocationNewPlaceRoute> { PlaceFormScreen(placeId = null, navigator = navigator) }
+    composable<LocationEditPlaceRoute> { entry ->
+        PlaceFormScreen(placeId = entry.toRoute<LocationEditPlaceRoute>().placeId, navigator = navigator)
+    }
 }

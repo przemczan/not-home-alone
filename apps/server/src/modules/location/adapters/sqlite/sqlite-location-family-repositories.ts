@@ -3,16 +3,14 @@ import { phoneStates, type PhoneState } from "@nothomealone/contracts";
 import type { Db } from "../../../../platform/database/open.ts";
 import { families } from "../../../../platform/database/schema.ts";
 import type { HostedMap } from "../../domain/hosted-maps.ts";
-import type { Place } from "../../domain/place-names.ts";
 import type { PhoneStateReport } from "../../domain/positions.ts";
 import type {
   Families,
   LocationSettingsChange,
   LocationSettingsRepository,
   PhoneStateRepository,
-  PlaceRepository,
 } from "../../ports/position-repository.ts";
-import { locationPlaces, locationSettings, locationSharing } from "./schema.ts";
+import { locationSettings, locationSharing } from "./schema.ts";
 
 /** The history an admin's family keeps until they set another (docs/location/data.md#history). */
 export const DEFAULT_HISTORY_DAYS = 7;
@@ -70,28 +68,6 @@ export class SqlitePhoneStateRepository implements PhoneStateRepository {
 
 function isPhoneState(value: string): value is PhoneState {
   return (phoneStates as readonly string[]).includes(value);
-}
-
-export class SqlitePlaceRepository implements PlaceRepository {
-  readonly #db: Db;
-
-  constructor(db: Db) {
-    this.#db = db;
-  }
-
-  list(familyId: string): readonly Place[] {
-    return this.#db
-      .select({
-        id: locationPlaces.id,
-        name: locationPlaces.name,
-        latitude: locationPlaces.latitude,
-        longitude: locationPlaces.longitude,
-        radiusM: locationPlaces.radiusM,
-      })
-      .from(locationPlaces)
-      .where(eq(locationPlaces.familyId, familyId))
-      .all();
-  }
 }
 
 export class SqliteLocationSettingsRepository implements LocationSettingsRepository {

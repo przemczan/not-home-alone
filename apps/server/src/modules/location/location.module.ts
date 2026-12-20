@@ -15,9 +15,11 @@ import { ProtomapsStyles } from "./adapters/maps/protomaps-style.ts";
 import { TileNearNames } from "./adapters/maps/tile-near-names.ts";
 import { PlatformLocatePush } from "./adapters/notifications/platform-locate-push.ts";
 import {
+  ARRIVED,
   CHILD_LOCATION_OFF,
   CONTROL_HANDED_OVER,
   CONTROL_TAKEN_BACK,
+  LEFT,
   PlatformLocationNotifications,
   PlatformLocationOffReminders,
 } from "./adapters/notifications/platform-location-notifications.ts";
@@ -29,8 +31,12 @@ import {
   SqliteFamilies,
   SqliteLocationSettingsRepository,
   SqlitePhoneStateRepository,
-  SqlitePlaceRepository,
 } from "./adapters/sqlite/sqlite-location-family-repositories.ts";
+import {
+  SqlitePlaceAlertRepository,
+  SqlitePlacePresenceRepository,
+  SqlitePlaceRepository,
+} from "./adapters/sqlite/sqlite-place-repositories.ts";
 import { SqlitePositionRepository } from "./adapters/sqlite/sqlite-position-repository.ts";
 import { SqliteSharingPeriodRepository } from "./adapters/sqlite/sqlite-sharing-period-repository.ts";
 import { SqliteSharingSettingsRepository } from "./adapters/sqlite/sqlite-sharing-settings-repository.ts";
@@ -42,6 +48,16 @@ import { GetLocationSharing } from "./application/get-location-sharing.ts";
 import { LOCATE_ASKS_PER_MEMBER, LocateMember } from "./application/locate-now.ts";
 import { LocationOffWatch } from "./application/location-off.ts";
 import { MarkLocationNoticeShown } from "./application/mark-location-notice-shown.ts";
+import { PlacePresence } from "./application/place-presence.ts";
+import {
+  AddPlace,
+  ChangePlace,
+  DeletePlace,
+  GetPlaceAlerts,
+  ListPlaces,
+  SetPlaceAlerts,
+} from "./application/places.ts";
+import { PlacesLinkTarget, PlacesSearch } from "./application/places-links.ts";
 import { GetLocationControl, SetLocationControl } from "./application/set-location-control.ts";
 import { SetPhoneState, UploadPositions } from "./application/sharing-from-the-phone.ts";
 import { LocationSettings } from "./application/location-settings.ts";
@@ -65,9 +81,9 @@ import type { Members, NamedLocationMember } from "./ports/members.ts";
 
 /**
  * The composition root of location: the family map's sharing, who sees whom, and a Child's
- * "Decides about their own location", positions, history, the members on the map and the map
- * file's tiles and style (docs/location/spec.md, docs/location/maps.md). Places come with a later
- * part of build-plan 14.
+ * "Decides about their own location", positions, history, the members on the map, the map file's
+ * tiles and style, and the family's places with each member's arrive and leave alerts
+ * (docs/location/spec.md, docs/location/maps.md, docs/location/places.md).
  */
 export function createLocationModule(
   platform: ModulePlatform,
@@ -113,6 +129,24 @@ export function createLocationModule(
   const phoneStates = new SqlitePhoneStateRepository(platform.database.db);
   const families = new SqliteFamilies(platform.database.db);
   const watching = new Watching();
+  const places = new SqlitePlaceRepository(platform.database.db);
+  const placeAlerts = new SqlitePlaceAlertRepository(platform.database.db);
+  const presence = new PlacePresence({
+    places,
+    alerts: placeAlerts,
+    presence: new SqlitePlacePresenceRepository(platform.database.db),
+    positions,
+  });
+  const placeServices = {
+    members,
+    places,
+    alerts: placeAlerts,
+    presence,
+    transactions,
+    changes,
+    notifications,
+    clock: platform.clock,
+  };
   const locationOff = new LocationOffWatch({
     members,
     sharing,
@@ -133,6 +167,7 @@ export function createLocationModule(
     transactions,
     changes,
     notifications,
+    presence,
     clock: platform.clock,
   };
   // One family per instance, so one map file, kept in `<data>/maps/` and read in place. What a
@@ -173,6 +208,11 @@ export function createLocationModule(
     clock: platform.clock,
   });
 
+  function placeExists(placeId: string, recipient: { readonly memberId: string }): boolean {
+    const familyId = families.familyOf(recipient.memberId);
+    return familyId !== undefined && places.find(familyId, placeId) !== undefined;
+  }
+
   return {
     key: LOCATION_MODULE_KEY,
     nameKey: "name",
@@ -198,7 +238,7 @@ export function createLocationModule(
         sharing,
         positions,
         phoneStates,
-        places: new SqlitePlaceRepository(platform.database.db),
+        places,
         nearNames,
         clock: platform.clock,
       }),
@@ -237,6 +277,14 @@ export function createLocationModule(
         styles: new ProtomapsStyles(platform.instanceOrigin),
       }),
       locationSettings: locationSettingsService,
+      places: {
+        listLocationPlaces: new ListPlaces(placeServices),
+        addLocationPlace: new AddPlace(placeServices),
+        changeLocationPlace: new ChangePlace(placeServices),
+        deleteLocationPlace: new DeletePlace(placeServices),
+        getLocationPlaceAlerts: new GetPlaceAlerts(placeServices),
+        setLocationPlaceAlerts: new SetPlaceAlerts(placeServices),
+      },
     }),
     // A hosted map's style, tiles, fonts and sprites load from its provider's origins
     // (docs/location/maps.md#a-hosted-map); the map file's from the instance alone.
@@ -250,8 +298,14 @@ export function createLocationModule(
         // Asked at delivery and when the 2-hour reminder comes: told only while it still holds.
         itemVisibleTo: (childId, recipient) => locationOff.stillOff(childId, recipient.memberId),
       },
+      // About the place: told only while it still exists. Who arrived or left was shared with the
+      // recipient when it happened, which a later pause doesn't take back.
+      { ...notificationType(ARRIVED, "arrived"), itemVisibleTo: placeExists },
+      { ...notificationType(LEFT, "left"), itemVisibleTo: placeExists },
     ],
     todayCards: [{ key: "who-is-where", reads: [locationRoutes.listLocationMembers] }],
+    search: new PlacesSearch(places),
+    linkTarget: new PlacesLinkTarget(places),
     hourlyChores: [{ name: "location history purge", run: () => purge.run() }],
     // A position is personal, never a shared item kept under their name: everything of the
     // member's goes, as sharer and as viewer; the places they created stay
