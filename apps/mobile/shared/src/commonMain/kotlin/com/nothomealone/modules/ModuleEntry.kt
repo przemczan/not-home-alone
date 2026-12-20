@@ -14,8 +14,8 @@ import org.jetbrains.compose.resources.StringResource
  * One of the server's modules in the app (docs/mobile-app/decisions/0009 and 0013). Each module registers
  * its own in Koin, `single { … } bind ModuleEntry::class`, and plugs into the shell without changing it:
  * its tab, its screens, the live events it listens to and what they invalidate, its count, its Today
- * card, its banner and the action it offers on other modules' items. The shell shows a module only while
- * it is on with a permission other than none.
+ * card, its banner, the action it offers on other modules' items and the picker of places it offers their
+ * forms. The shell shows a module only while it is on with a permission other than none.
  *
  * Until a module has screens in the app, a [ComingSoonModule] stands in for it, registered on its own line
  * in [placeholderModules]. The shell keeps one entry per [key], and an entry that isn't a
@@ -70,6 +70,13 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
      * (docs/mobile-app/decisions/0025).
      */
     val itemAction: ItemActionSlot? get() = null
+
+    /**
+     * The picker of places the module offers other modules' forms, such as Location's family places for a Calendar
+     * event's place; null for none. The shell gives a form the first one whose module is open to the member with
+     * its [PlacePickerSlot.needs].
+     */
+    val placePicker: PlacePickerSlot? get() = null
 
     /**
      * The web path the module's pages are under, `/<key>` by default, as the web app has them. A link under

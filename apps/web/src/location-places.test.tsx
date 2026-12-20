@@ -11,6 +11,7 @@ import {
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { chatSurface } from "./surfaces/chat/chat-surface.tsx";
 import { locationSurface } from "./surfaces/location/location-surface.tsx";
 import type { MapCentre, MapViewProps } from "./surfaces/location/map-view.ts";
 import {
@@ -660,6 +661,45 @@ describe("a place and the caller's alerts", () => {
     renderApp(`/location/places/${SCHOOL}`, [locationSurface]);
 
     expect(await screen.findByRole("heading", { name: "This place is gone" })).toBeVisible();
+  });
+});
+
+/** The places with Location's edit, and Chat on, or off, with the permission given. */
+function withChat(chat: "none" | "view" | "edit", chatOn = true): ApiRoutes {
+  return placesApi({
+    routes: {
+      "GET /api/v1/modules": () => ({
+        modules: [
+          { key: "location", on: true, requires: [], permission: "edit" },
+          { key: "chat", on: chatOn, requires: [], permission: chat },
+        ],
+      }),
+      "GET /api/v1/chat/conversations": () => ({ conversations: [] }),
+    },
+  });
+}
+
+describe("Send to chat on a place", () => {
+  it("is offered at the pane's foot while Chat is on with edit, beside Delete, and opens its dialog", async () => {
+    stubApi(withChat("edit"));
+    const { user } = renderApp(`/location/places/${SCHOOL}`, [locationSurface, chatSurface]);
+
+    const send = await screen.findByRole("button", { name: "Send to chat" });
+    expect(screen.getByRole("button", { name: "Delete place" })).toBeVisible();
+    await user.click(send);
+    expect(await screen.findByRole("dialog", { name: "Send to chat" })).toBeVisible();
+  });
+
+  it.each([
+    { state: "Chat's permission view", chat: "view" as const, on: true },
+    { state: "Chat's permission none", chat: "none" as const, on: true },
+    { state: "Chat switched off", chat: "edit" as const, on: false },
+  ])("isn't offered with $state", async ({ chat, on }) => {
+    stubApi(withChat(chat, on));
+    renderApp(`/location/places/${SCHOOL}`, [locationSurface, chatSurface]);
+
+    expect(await screen.findByRole("button", { name: "Delete place" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Send to chat" })).toBeNull();
   });
 });
 

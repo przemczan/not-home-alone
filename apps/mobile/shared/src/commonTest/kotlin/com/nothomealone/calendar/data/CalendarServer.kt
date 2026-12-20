@@ -25,7 +25,7 @@ import kotlin.time.Instant
 
 /** A weekly event as the event routes answer it, at its occurrence of 2026-12-21 18:00 in Warsaw. */
 const val EVENT_JSON: String =
-    """{"id":"e1","occurrence":"2026-12-21T18:00","title":"Swimming","description":"Bring towels","place":"Pool",""" +
+    """{"id":"e1","occurrence":"2026-12-21T18:00","title":"Swimming","description":"Bring towels","place":"Pool","placeLink":null,""" +
         """"category":"sport","private":false,"ownerId":"m1",""" +
         """"participants":[{"memberId":"m1","displayName":"Anna Nowak","removed":false},""" +
         """{"memberId":"m9","displayName":"Ola","removed":true}],""" +
@@ -37,7 +37,7 @@ const val EVENT_JSON: String =
 /** The occurrences of 2026-12-21: a timed event's and a profile birthday. */
 const val OCCURRENCES_JSON: String =
     """{"occurrences":[""" +
-        """{"kind":"event","eventId":"e1","occurrence":"2026-12-21T18:00","title":"Swimming","place":"Pool",""" +
+        """{"kind":"event","eventId":"e1","occurrence":"2026-12-21T18:00","title":"Swimming","place":"Pool","placeLink":null,""" +
         """"category":"sport","private":false,"ownerId":"m1","participantIds":["m1","m2"],"repeats":true,""" +
         """"allDay":false,"start":"2026-12-21T18:00","end":"2026-12-21T19:00","timeZone":"Europe/Warsaw",""" +
         """"startsAt":"2026-12-21T17:00:00Z","endsAt":"2026-12-21T18:00:00Z","turns":null},""" +
@@ -90,6 +90,9 @@ class CalendarServer {
     /** What the member's reminders route answers, [MY_REMINDERS_JSON] unless a test changes it. */
     var myReminders: String = MY_REMINDERS_JSON
 
+    /** What the event routes answer, [EVENT_JSON] unless a test changes it. */
+    var eventJson: String = EVENT_JSON
+
     // Each load a second after the last, so loading again shows as a new state.
     val queryCache =
         QueryCache(
@@ -133,7 +136,7 @@ class CalendarServer {
             path.endsWith("/comments") && request.method == HttpMethod.Post -> json(ADDED_COMMENT_JSON, HttpStatusCode.Created)
             path.endsWith("/comments") && request.method == HttpMethod.Get -> json(COMMENTS_JSON)
             request.method == HttpMethod.Delete -> respond("", HttpStatusCode.NoContent)
-            else -> json(EVENT_JSON)
+            else -> json(eventJson)
         }
     }
 

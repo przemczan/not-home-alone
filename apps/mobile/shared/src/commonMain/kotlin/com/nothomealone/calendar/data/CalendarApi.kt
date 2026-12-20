@@ -43,7 +43,7 @@ internal class CalendarApi(
 
 /**
  * The change route's body: [scope] and [occurrence] only when given, and in `changes` each field set, with
- * `repeat` and `birthYear` an explicit null when cleared.
+ * `repeat`, `birthYear` and `placeLink` an explicit null when cleared.
  */
 internal fun changeRequestBody(
     changes: CalendarEventChanges,
@@ -62,6 +62,7 @@ private fun CalendarEventChanges.toChangesJson(): JsonObject {
         buildMap {
             if (repeat != null && repeat.value == null) put("repeat", JsonNull)
             if (birthYear != null && birthYear.value == null) put("birthYear", JsonNull)
+            if (placeLink != null && placeLink.value == null) put("placeLink", JsonNull)
         }
     return JsonObject(set + cleared)
 }

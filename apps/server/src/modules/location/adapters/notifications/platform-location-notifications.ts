@@ -1,7 +1,9 @@
 import { LOCATION_MODULE_KEY } from "@nothomealone/contracts";
 import type { ModulePlatform } from "../../../../platform/modules/index.ts";
 import { placePath } from "../../domain/places.ts";
+import type { CheckInPlace } from "../../domain/check-ins.ts";
 import type {
+  CheckInNotice,
   ChildLocationOff,
   ControlChange,
   LocationNotifications,
@@ -17,8 +19,27 @@ export const CHILD_LOCATION_OFF = "child-location-off";
 /** A place alert's types; each is about the place, its item id. */
 export const ARRIVED = "arrived";
 export const LEFT = "left";
+/**
+ * A check-in's type. It declares no body of its own: each notification names the one of its text
+ * and place name, as the readers' clients render a key and its params with no nesting.
+ */
+export const CHECK_IN = "check-in";
 /** What the Child reads when a Parent takes the decision back: their own words, not the Parents'. */
 export const CONTROL_TAKEN_BACK_CHILD_BODY_KEY = "notifications.controlTakenBack.childBody";
+
+/** A check-in's body, by its place name's kind, then its text: `notifications.checkIn.near.home`. */
+function checkInBodyKey(text: string, place: CheckInPlace): string {
+  const kind = { place: "atPlace", near: "near", unnamed: "unnamed" }[place.kind];
+  return `notifications.checkIn.${kind}.${text}`;
+}
+
+/**
+ * What opens a check-in: the map with the sender's card open. The map takes no position of its
+ * own, so it shows the sender's latest, which the check-in's position usually is.
+ */
+function senderOnMapPath(senderId: string): string {
+  return `${LOCATION_PATH}?${new URLSearchParams({ member: senderId }).toString()}`;
+}
 
 /** The app's path of a Child's page, where a Parent sees their "Decides about their own location". */
 function childPagePath(childId: string): string {
@@ -75,6 +96,27 @@ export class PlatformLocationNotifications implements LocationNotifications {
       itemId: notice.placeId,
       params: { memberName: notice.memberName, placeName: notice.placeName },
       link: placePath(notice.placeId),
+    });
+  }
+
+  checkIn(notice: CheckInNotice): Promise<void> {
+    const { position, place } = notice;
+    return this.#notifications.notify({
+      type: `${LOCATION_MODULE_KEY}.${CHECK_IN}`,
+      recipients: { kind: "members", memberIds: notice.recipientIds },
+      // The row keeps the position, as location stores nothing of a check-in (docs/location/api.md).
+      params: {
+        memberName: notice.senderName,
+        text: notice.text,
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracyM: position.accuracyM,
+        recordedAt: position.recordedAt.toISOString(),
+        ...(place.kind === "place" ? { place: place.place.name, placeId: place.place.id } : {}),
+        ...(place.kind === "near" ? { near: place.near } : {}),
+      },
+      bodyKey: checkInBodyKey(notice.text, place),
+      link: senderOnMapPath(notice.senderId),
     });
   }
 

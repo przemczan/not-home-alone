@@ -22,6 +22,7 @@ import { LocationSettingsPage } from "./location-settings-page.tsx";
 import { MapPage } from "./map-page.tsx";
 import { EditPlacePage, NewPlacePage } from "./place-form-page.tsx";
 import { PlacePage } from "./place-page.tsx";
+import { LocationPlacePicker } from "./place-picker.tsx";
 import { PlacesPage } from "./places-page.tsx";
 import {
   validateHistorySearch,
@@ -131,6 +132,9 @@ export const locationSurface: WebSurface = {
   },
   todayCard: LocationTodayCard,
   settingsScreen: LocationSettingsPage,
+  // The family's places, for another module's form, such as a Calendar event's place; seeing them
+  // needs view, as the places list does.
+  placePicker: { needs: "view", Picker: LocationPlacePicker },
   liveQueries: {
     [positionChangedEvent.type]: memberQueries(positionChangedEvent),
     [memberShownEvent.type]: memberQueries(memberShownEvent),

@@ -44,9 +44,18 @@ import com.nothomealone.calendar.view.EVENT_DESCRIPTION_MAX_LENGTH
 import com.nothomealone.calendar.view.EVENT_PLACE_MAX_LENGTH
 import com.nothomealone.calendar.view.EVENT_TITLE_MAX_LENGTH
 import com.nothomealone.calendar.view.EventDraft
+import com.nothomealone.calendar.view.PlaceField
+import com.nothomealone.calendar.view.PlaceKind
+import com.nothomealone.calendar.view.placeField
 import com.nothomealone.calendar.view.withCategory
+import com.nothomealone.calendar.view.withEventLinkCleared
 import com.nothomealone.calendar.view.withParticipant
+import com.nothomealone.calendar.view.withPlaceKind
+import com.nothomealone.calendar.view.withPlaceLink
 import com.nothomealone.calendar.view.withStart
+import com.nothomealone.links.ModuleLink
+import com.nothomealone.links.ResolvedLink
+import com.nothomealone.modules.PlacePickerSlot
 import com.nothomealone.profile.TimeZoneSheet
 import com.nothomealone.repeat.RepeatSheet
 import com.nothomealone.repeat.repeatSummaryText
@@ -74,6 +83,11 @@ import com.nothomealone.resources.calendar_form_participant_not_allowed
 import com.nothomealone.resources.calendar_form_participants
 import com.nothomealone.resources.calendar_form_participants_private
 import com.nothomealone.resources.calendar_form_place
+import com.nothomealone.resources.calendar_form_place_kind
+import com.nothomealone.resources.calendar_form_place_kinds_link
+import com.nothomealone.resources.calendar_form_place_kinds_text
+import com.nothomealone.resources.calendar_form_place_link_clear
+import com.nothomealone.resources.calendar_form_place_link_not_available
 import com.nothomealone.resources.calendar_form_private
 import com.nothomealone.resources.calendar_form_private_hint
 import com.nothomealone.resources.calendar_form_repeat_not_on_start
@@ -88,6 +102,7 @@ import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_repeat
 import com.nothomealone.shell.memberColor
+import com.nothomealone.shell.placepicker.rememberPlacePicker
 import com.nothomealone.ui.components.Alert
 import com.nothomealone.ui.components.AlertVariant
 import com.nothomealone.ui.components.Avatar
@@ -95,6 +110,7 @@ import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.BottomSheet
 import com.nothomealone.ui.components.BottomSheetState
 import com.nothomealone.ui.components.Button
+import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Chip
 import com.nothomealone.ui.components.DateField
 import com.nothomealone.ui.components.Dialog
@@ -102,6 +118,7 @@ import com.nothomealone.ui.components.DialogAction
 import com.nothomealone.ui.components.Field
 import com.nothomealone.ui.components.Input
 import com.nothomealone.ui.components.PickerField
+import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.Switch
 import com.nothomealone.ui.components.TimeField
 import com.nothomealone.ui.components.rememberBottomSheetState
@@ -113,10 +130,10 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * Design 10.7: the event form for [request] in a full-height sheet, [EventFormContent] wired to [viewModel]. It
- * opens as it is composed; a save answers the event the server returned through [onSaved] and closes it, and
- * [onDismiss] follows once the sheet closed, saved or not. The host gives each opening its own
- * [com.nothomealone.shell.OwnViewModelStore], so a form opened again starts afresh.
+ * Design 10.7: the event form for [request] in a full-height sheet, [EventFormContent] wired to [viewModel], with the
+ * [placePicker] another module offers, if any. It opens as it is composed; a save answers the event the server
+ * returned through [onSaved] and closes it, and [onDismiss] follows once the sheet closed, saved or not. The host
+ * gives each opening its own [com.nothomealone.shell.OwnViewModelStore], so a form opened again starts afresh.
  */
 @Composable
 fun EventFormSheet(
@@ -124,6 +141,7 @@ fun EventFormSheet(
     onDismiss: () -> Unit,
     onSaved: (CalendarEvent) -> Unit,
     viewModel: EventFormViewModel = koinViewModel(key = "event-form-$request") { parametersOf(request) },
+    placePicker: PlacePickerSlot? = rememberPlacePicker(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val state = rememberBottomSheetState(fullHeight = true)
@@ -139,6 +157,7 @@ fun EventFormSheet(
         state = state,
         uiState = uiState,
         eventTitle = (request as? EventFormRequest.Edit)?.event?.title.orEmpty(),
+        placePicker = placePicker,
         actions =
             EventFormActions(
                 onDismiss = onDismiss,
@@ -166,10 +185,11 @@ class EventFormActions(
 
 /**
  * The form as drawn from [uiState], in the sheet [state] moves: the title, then When (All day, Starts and Ends,
- * Repeat), who takes part, a new event's own reminders of the member, the place, the category with a Birthday's
- * year of birth, a timed event's time zone, Private on a new event and the description; "Make the event", or
- * "Save changes", at the foot. Each field shows its error from [EventFormUiState.errors]. Closing with changes
- * asks first; a save of the repeating event [eventTitle] asks its scope ([ScopeDialog]).
+ * Repeat), who takes part, a new event's own reminders of the member, the place (written, or picked with the
+ * [placePicker] another module offers), the category with a Birthday's year of birth, a timed event's time zone,
+ * Private on a new event and the description; "Make the event", or "Save changes", at the foot. Each field shows its
+ * error from [EventFormUiState.errors]. Closing with changes asks first; a save of the repeating event [eventTitle]
+ * asks its scope ([ScopeDialog]).
  */
 @Composable
 internal fun EventFormContent(
@@ -177,6 +197,7 @@ internal fun EventFormContent(
     uiState: EventFormUiState,
     eventTitle: String,
     actions: EventFormActions,
+    placePicker: PlacePickerSlot? = null,
 ) {
     val scope = rememberCoroutineScope()
     var discarding by remember { mutableStateOf(false) }
@@ -226,7 +247,7 @@ internal fun EventFormContent(
                     onChosenChange = actions.onRemindersChange,
                 )
             }
-            PlaceField(initial = draft.place, onDraftChange = actions.onDraftChange)
+            PlaceFields(uiState = uiState, picker = placePicker, onDraftChange = actions.onDraftChange)
             CategoryField(draft = draft, isNew = uiState.isNew, onDraftChange = actions.onDraftChange)
             if (draft.category == EventCategory.Birthday) {
                 BirthYearField(
@@ -414,13 +435,97 @@ private fun ParticipantsField(
     }
 }
 
+/**
+ * The place: written, or, while another module offers a [picker] of places, picked there, as the member switches
+ * ("Place given as"). The event's own link the member can't open, or with no picker to change it, shows as its chip
+ * with Clear.
+ */
 @Composable
-private fun PlaceField(
+private fun PlaceFields(
+    uiState: EventFormUiState,
+    picker: PlacePickerSlot?,
+    onDraftChange: (EventDraft.() -> EventDraft) -> Unit,
+) {
+    val draft = uiState.draft
+    val shown = draft.placeField(uiState.eventPlaceLink, hasPicker = picker != null)
+    val label = stringResource(Res.string.calendar_form_place)
+    val error =
+        stringResource(Res.string.calendar_form_place_link_not_available).takeIf { EventFieldError.PlaceLinkNotAvailable in uiState.errors }
+    Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space3)) {
+        if (picker != null) PlaceKindField(kind = if (shown == PlaceField.Text) PlaceKind.Text else PlaceKind.Link, onDraftChange)
+        when (shown) {
+            PlaceField.Text -> {
+                PlaceTextField(initial = draft.place, error = error, onDraftChange = onDraftChange)
+            }
+
+            PlaceField.Picker -> {
+                picker?.Picker(
+                    label = label,
+                    value = draft.placeLink,
+                    onChange = { link -> onDraftChange { withPlaceLink(link) } },
+                    modifier = Modifier.testTag("event-form-place-picker"),
+                    error = error,
+                )
+            }
+
+            is PlaceField.Kept -> {
+                KeptPlace(label, shown.link, error, onClear = { onDraftChange { withEventLinkCleared(hasPicker = picker != null) } })
+            }
+        }
+    }
+}
+
+/** "Place given as": Write it, or Family place. */
+@Composable
+private fun PlaceKindField(
+    kind: PlaceKind,
+    onDraftChange: (EventDraft.() -> EventDraft) -> Unit,
+) {
+    val labels =
+        mapOf(
+            PlaceKind.Text to stringResource(Res.string.calendar_form_place_kinds_text),
+            PlaceKind.Link to stringResource(Res.string.calendar_form_place_kinds_link),
+        )
+    Field(label = stringResource(Res.string.calendar_form_place_kind)) {
+        SegmentedControl(
+            options = PlaceKind.entries,
+            selected = kind,
+            onSelectedChange = { chosen -> onDraftChange { withPlaceKind(chosen) } },
+            optionLabel = { labels.getValue(it) },
+            modifier = Modifier.fillMaxWidth().testTag("event-form-place-kind"),
+        )
+    }
+}
+
+/** The event's own place link as its chip, which the form doesn't open, with Clear. */
+@Composable
+private fun KeptPlace(
+    label: String,
+    link: ResolvedLink,
+    error: String?,
+    onClear: () -> Unit,
+) {
+    Field(label = label, error = error) {
+        Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2), verticalAlignment = Alignment.CenterVertically) {
+            ModuleLink(link = link, onOpen = null, modifier = Modifier.weight(1f).testTag("event-form-place-link"))
+            Button(
+                text = stringResource(Res.string.calendar_form_place_link_clear),
+                onClick = onClear,
+                variant = ButtonVariant.Ghost,
+                modifier = Modifier.testTag("event-form-place-link-clear"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaceTextField(
     initial: String,
+    error: String?,
     onDraftChange: (EventDraft.() -> EventDraft) -> Unit,
 ) {
     val text = rememberDraftText(initial) { place -> onDraftChange { copy(place = place) } }
-    Field(label = stringResource(Res.string.calendar_form_place)) { control ->
+    Field(label = stringResource(Res.string.calendar_form_place), error = error) { control ->
         Input(
             state = text,
             field = control,

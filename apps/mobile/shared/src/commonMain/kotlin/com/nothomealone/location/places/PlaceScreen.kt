@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.links.StoredLink
 import com.nothomealone.location.LocationEditPlaceRoute
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.map.FamilyMap
@@ -47,6 +48,8 @@ import com.nothomealone.location.sharing.MemberAvatar
 import com.nothomealone.location.sharing.namesOf
 import com.nothomealone.location.ui.FamilyMapArea
 import com.nothomealone.location.ui.rememberMapLook
+import com.nothomealone.modules.ActionItem
+import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_map_pin_off
 import com.nothomealone.resources.ic_pencil
@@ -77,6 +80,10 @@ import com.nothomealone.resources.location_places_place_gone_title
 import com.nothomealone.resources.location_places_place_here_now
 import com.nothomealone.resources.location_places_title
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.itemactions.ItemActionMenuItems
+import com.nothomealone.shell.itemactions.ItemActionRouter
+import com.nothomealone.shell.itemactions.ItemActions
+import com.nothomealone.shell.itemactions.rememberItemActions
 import com.nothomealone.shell.memberColor
 import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
@@ -108,7 +115,8 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * Design 4.3, a place and the member's alerts for it, pushed from the Places tab or a link: [PlaceContent] wired to
- * [viewModel]. Once the place is deleted the screen goes back; a refused change says why.
+ * [viewModel], with the actions other modules offer on the place, such as Send to chat. Once the place is deleted the
+ * screen goes back; a refused change says why.
  */
 @Composable
 fun PlaceScreen(
@@ -116,11 +124,16 @@ fun PlaceScreen(
     navigator: ShellNavigator,
     viewModel: PlaceViewModel = koinViewModel(key = "location-place-$placeId") { parametersOf(placeId) },
     renderers: FamilyMapRenderers = koinInject(),
+    itemActionRouter: ItemActionRouter = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val look = rememberMapLook()
     val map by remember(look) { viewModel.map(look) }.collectAsStateWithLifecycle(LoadState.Loading)
     val snackbar = rememberSnackbarHostState()
+    val itemActions =
+        (uiState.place as? LoadState.Content)?.data?.let { details ->
+            rememberPlaceItemActions(details.place.id, details.place.name, navigator, snackbar, itemActionRouter)
+        }
     LaunchedEffect(viewModel) {
         viewModel.notices.collect { notice ->
             when (notice) {
@@ -145,6 +158,7 @@ fun PlaceScreen(
         map = map,
         renderers = renderers,
         snackbar = snackbar,
+        itemActions = itemActions,
         actions =
             PlaceActions(
                 onBack = navigator::back,
@@ -159,6 +173,23 @@ fun PlaceScreen(
             ),
     )
 }
+
+/** The actions other modules offer on the place [placeId], named [name]: a place is the family's, never private. */
+@Composable
+internal fun rememberPlaceItemActions(
+    placeId: String,
+    name: String,
+    navigator: ShellNavigator,
+    snackbar: SnackbarHostState,
+    router: ItemActionRouter = koinInject(),
+): ItemActions =
+    rememberItemActions(
+        item = ActionItem(StoredLink(ModuleKeys.LOCATION, placeId), name),
+        private = false,
+        navigator = navigator,
+        snackbar = snackbar,
+        router = router,
+    )
 
 /** What the place's controls do: [PlaceScreen] wires them; tests pass only those they follow. */
 internal class PlaceActions(
@@ -176,9 +207,10 @@ internal class PlaceActions(
 )
 
 /**
- * The place on a phone (design 4.3): its name in the top bar with the pencil and, for whoever may delete it, the
- * menu with "Delete place"; a small map centred on its circle; "150 m · Added by Tomek · Ola is here now"; and the
- * member's own alerts, a row per person. Over it, the delete confirm (4.4).
+ * The place on a phone (design 4.3): its name in the top bar with the pencil and the menu, which holds the
+ * [itemActions] other modules offer on it, such as Send to chat, and "Delete place" for whoever may delete it; a
+ * small map centred on its circle; "150 m · Added by Tomek · Ola is here now"; and the member's own alerts, a row per
+ * person. Over it, the delete confirm (4.4) and the open item action's sheet.
  */
 @Composable
 internal fun PlaceContent(
@@ -188,13 +220,14 @@ internal fun PlaceContent(
     actions: PlaceActions,
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState = rememberSnackbarHostState(),
+    itemActions: ItemActions? = null,
 ) {
     val details = (uiState.place as? LoadState.Content)?.data
     Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
         TopBar(
             title = details?.place?.name ?: stringResource(Res.string.location_places_title),
             navigation = { TopBarBackButton(onClick = actions.onBack) },
-            actions = { if (details != null) PlaceTopBarActions(details, uiState.deleting, actions) },
+            actions = { if (details != null) PlaceTopBarActions(details, uiState.deleting, actions, itemActions) },
             modifier = Modifier.fillMaxWidth(),
         )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -217,14 +250,19 @@ internal fun PlaceContent(
         }
     }
     details?.let { DeletePlaceDialog(it.place.name, uiState.askingToDelete, actions) }
+    itemActions?.OpenSheet()
 }
 
-/** The pencil, for a member with edit, and the menu with "Delete place", for whoever may delete the place. */
+/**
+ * The pencil, for a member with edit, and the menu with the actions other modules offer, then "Delete place", for
+ * whoever may delete the place; no menu when it would be empty.
+ */
 @Composable
 private fun PlaceTopBarActions(
     details: PlaceDetails,
     deleting: Boolean,
     actions: PlaceActions,
+    itemActions: ItemActions?,
 ) {
     if (details.mayEdit) {
         IconButton(
@@ -234,20 +272,24 @@ private fun PlaceTopBarActions(
             modifier = Modifier.testTag("location-place-edit"),
         )
     }
-    if (details.mayDelete) {
+    val offered = itemActions?.takeIf { it.menuItems.isNotEmpty() }
+    if (details.mayDelete || offered != null) {
         var open by remember { mutableStateOf(false) }
         OverflowMenu(expanded = open, onExpandedChange = { open = it }, modifier = Modifier.testTag("location-place-more")) {
-            MenuItem(
-                text = stringResource(Res.string.location_places_delete_action),
-                onClick = {
-                    open = false
-                    actions.onDelete()
-                },
-                icon = Res.drawable.ic_trash_2,
-                destructive = true,
-                enabled = !deleting,
-                modifier = Modifier.testTag("location-place-delete"),
-            )
+            if (offered != null) ItemActionMenuItems(offered, onPick = { open = false })
+            if (details.mayDelete) {
+                MenuItem(
+                    text = stringResource(Res.string.location_places_delete_action),
+                    onClick = {
+                        open = false
+                        actions.onDelete()
+                    },
+                    icon = Res.drawable.ic_trash_2,
+                    destructive = true,
+                    enabled = !deleting,
+                    modifier = Modifier.testTag("location-place-delete"),
+                )
+            }
         }
     }
 }

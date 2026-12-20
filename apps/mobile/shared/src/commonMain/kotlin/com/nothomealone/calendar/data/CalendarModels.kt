@@ -1,6 +1,8 @@
 package com.nothomealone.calendar.data
 
 import com.nothomealone.data.api.FieldChange
+import com.nothomealone.links.ResolvedLink
+import com.nothomealone.links.StoredLink
 import com.nothomealone.repeat.Repeat
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
@@ -41,6 +43,7 @@ sealed interface CalendarItem {
         /** The occurrence's key, its original start on the event's wall clock; null when it doesn't repeat. */
         val occurrence: String?,
         val title: String,
+        /** Where the event is, as text; empty for none or a [placeLink]. */
         val place: String,
         val category: EventCategory,
         val private: Boolean,
@@ -59,6 +62,8 @@ sealed interface CalendarItem {
         val endsAt: Instant?,
         /** On a Birthday event, the age turned that day when its year of birth is known. */
         val turns: Int?,
+        /** Where the event is, as a link to another module's item, such as a family place; null for none. */
+        val placeLink: ResolvedLink? = null,
     ) : CalendarItem
 
     /** A member's profile birthday, changed only in their profile; it opens their profile. */
@@ -92,6 +97,7 @@ data class CalendarEvent(
     val occurrence: String?,
     val title: String,
     val description: String,
+    /** Where the event is, as text; empty for none or a [placeLink]. */
     val place: String,
     val category: EventCategory,
     val private: Boolean,
@@ -109,6 +115,8 @@ data class CalendarEvent(
     val changed: Boolean,
     /** A Birthday event's year of birth. */
     val birthYear: Int?,
+    /** Where the event is, as a link to another module's item, such as a family place, as the member sees it now. */
+    val placeLink: ResolvedLink? = null,
 )
 
 /** Which occurrences of a repeating event a change or a delete takes (design 10.8). */
@@ -140,11 +148,13 @@ data class NewCalendarEvent(
     val private: Boolean,
     val repeat: Repeat?,
     val birthYear: Int?,
+    /** The place picked as a link, never with a [place] text; null for none. */
+    val placeLink: StoredLink? = null,
 )
 
 /**
- * What the form changes in an event; a field left null stays as it is. [repeat] and [birthYear] can also be
- * cleared, which the server reads as an explicit null, so each is a [FieldChange].
+ * What the form changes in an event; a field left null stays as it is. [repeat], [birthYear] and [placeLink] can
+ * also be cleared, which the server reads as an explicit null, so each is a [FieldChange].
  */
 data class CalendarEventChanges(
     val title: String? = null,
@@ -159,6 +169,7 @@ data class CalendarEventChanges(
     val participantIds: List<String>? = null,
     val repeat: FieldChange<Repeat>? = null,
     val birthYear: FieldChange<Int>? = null,
+    val placeLink: FieldChange<StoredLink>? = null,
 )
 
 /** The form errors the server answers by code, each shown on its field (design 10.7). */
@@ -169,6 +180,9 @@ enum class EventFormError(
     RepeatNotOnStart("repeat-not-on-start"),
     BirthYearNotAllowed("birth-year-not-allowed"),
     ParticipantNotAllowed("participant-not-allowed"),
+
+    /** The place picked can't be any more, as it was deleted meanwhile: a reason of `validation-failed`. */
+    PlaceLinkNotAvailable("link-not-available"),
     ;
 
     companion object {

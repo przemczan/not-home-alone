@@ -6,6 +6,7 @@ import {
   type ChangedOccurrence,
   type EventCategory,
   type EventFields,
+  type PlaceLink,
   type Repeat,
   type SeriesChanges,
 } from "../domain/event.ts";
@@ -15,6 +16,8 @@ export interface FieldChanges {
   readonly title?: string | undefined;
   readonly description?: string | undefined;
   readonly place?: string | undefined;
+  /** The place as a link, or null for none. */
+  readonly placeLink?: PlaceLink | null | undefined;
   readonly category?: EventCategory | undefined;
   readonly allDay?: boolean | undefined;
   readonly startLocal?: string | undefined;
@@ -43,6 +46,7 @@ export function seriesChangesOf(
   if (changes.title !== undefined) made.title = changes.title;
   if (changes.description !== undefined) made.description = changes.description;
   if (changes.place !== undefined) made.place = changes.place;
+  if (changes.placeLink !== undefined) made.placeLink = changes.placeLink;
   if (changes.category !== undefined) made.category = changes.category;
   if (changes.allDay !== undefined) made.allDay = changes.allDay;
   if (changes.startLocal !== undefined) made.startLocal = changes.startLocal;
@@ -75,6 +79,7 @@ export function sharedChanges(changes: SeriesChanges): Partial<EventFields> {
   if (changes.title !== undefined) shared.title = changes.title;
   if (changes.description !== undefined) shared.description = changes.description;
   if (changes.place !== undefined) shared.place = changes.place;
+  if (changes.placeLink !== undefined) shared.placeLink = changes.placeLink;
   if (changes.category !== undefined) shared.category = changes.category;
   if (changes.participantIds !== undefined) shared.participantIds = changes.participantIds;
   return shared;

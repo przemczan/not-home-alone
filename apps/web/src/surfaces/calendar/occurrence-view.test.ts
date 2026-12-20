@@ -20,6 +20,7 @@ const occurrence = (overrides: Partial<CalendarOccurrence> = {}): CalendarOccurr
   occurrence: null,
   title: "Swimming",
   place: "",
+  placeLink: null,
   category: "other",
   private: false,
   ownerId: "ann",

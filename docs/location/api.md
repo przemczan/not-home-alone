@@ -111,7 +111,18 @@ unless the platform has them.
 
 - It sends the `check-in` notification ([spec](spec.md#notifications)) and
   stores nothing of its own; the notification row keeps the position in its
-  params. `postToChat` while Chat is off is 409 `module-switched-off`.
+  params. The notification's link is `/location?member=<sender id>`, and its
+  body key is `notifications.checkIn.<kind>.<text>`, where kind is `atPlace`,
+  `near` or `unnamed` and text is `arrived`, `on-my-way`, `home`, `left` or
+  `ok`.
+- A recipient who is unknown, removed, without view or edit on location, or
+  the sender is 422 `location-member-not-allowed`, with their ids in
+  `reasons`.
+- `postToChat` also posts a message to the family chat through the platform's
+  family post ([modules 0019](../modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md)),
+  in the same transaction as the notification. It is checked first, and
+  nothing is sent when it is refused: Chat off is 409 `module-switched-off`,
+  and no edit on chat is 403 `module-permission-too-low`.
 
 **Places**
 

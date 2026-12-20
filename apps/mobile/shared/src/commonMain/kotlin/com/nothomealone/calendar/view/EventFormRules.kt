@@ -6,6 +6,8 @@ import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.EventScope
 import com.nothomealone.calendar.data.NewCalendarEvent
 import com.nothomealone.data.api.FieldChange
+import com.nothomealone.links.ResolvedLink
+import com.nothomealone.links.StoredLink
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
 import com.nothomealone.repeat.withFirstDate
@@ -36,10 +38,14 @@ private const val NEW_EVENT_MINUTES = 60L
 private val ALL_DAY_START_TIME = LocalTime(9, 0)
 private val ALL_DAY_END_TIME = LocalTime(10, 0)
 
+/** How an event's place is given: written as text, or picked as a link to another module's item, such as a family place. */
+enum class PlaceKind { Text, Link }
+
 /** An event as the form holds it. */
 data class EventDraft(
     val title: String,
     val description: String,
+    /** The place as written; kept while a place is picked, for when the member writes it again. */
     val place: String,
     val category: EventCategory,
     val allDay: Boolean,
@@ -57,6 +63,14 @@ data class EventDraft(
     val repeat: Repeat?,
     /** A Birthday's year of birth; null for none. */
     val birthYear: Int?,
+    val placeKind: PlaceKind = PlaceKind.Text,
+    /** The place picked, as a link; null for none. */
+    val placeLink: StoredLink? = null,
+    /**
+     * Whether the event's own place link stays as it is: until the member picks another or clears it, so one they
+     * can't open now, whose item they don't know, is never sent.
+     */
+    val keepsEventLink: Boolean = false,
 ) {
     /** The start as it is compared: an all-day event's starts at its first day's midnight. */
     val start: LocalDateTime get() = startDate.atClock(if (allDay) LocalTime(0, 0) else startTime)
@@ -167,8 +181,60 @@ fun eventDraftOf(
         private = event.private,
         repeat = event.repeat,
         birthYear = event.birthYear,
+        placeKind = if (event.placeLink == null) PlaceKind.Text else PlaceKind.Link,
+        placeLink = storedLinkOf(event.placeLink),
+        keepsEventLink = event.placeLink != null,
     )
 }
+
+/** The stored link a resolved one names, while the member may open it; null otherwise. */
+private fun storedLinkOf(link: ResolvedLink?): StoredLink? = (link as? ResolvedLink.Available)?.let { StoredLink(it.moduleKey, it.itemId) }
+
+/** Whether the link [picked] is the one the event has, [current]. */
+private fun sameLink(
+    picked: StoredLink?,
+    current: ResolvedLink?,
+): Boolean = if (picked == null || current == null) picked == null && current == null else picked == storedLinkOf(current)
+
+/** How the form shows the place (design 10.7, as the web's PlaceField). */
+sealed interface PlaceField {
+    /** The text field. */
+    data object Text : PlaceField
+
+    /** The picker another module offers. */
+    data object Picker : PlaceField
+
+    /** The event's own link as its chip, with Clear: one the member can't open, or with no picker to change it. */
+    data class Kept(
+        val link: ResolvedLink,
+    ) : PlaceField
+}
+
+/**
+ * The place's field for the draft of an event whose place link is [eventLink], with or without a picker of places
+ * another module offers ([hasPicker]): without one, a link the member cleared leaves the text to write.
+ */
+fun EventDraft.placeField(
+    eventLink: ResolvedLink?,
+    hasPicker: Boolean,
+): PlaceField {
+    val kept = eventLink?.takeIf { keepsEventLink && placeKind == PlaceKind.Link }
+    return when {
+        kept != null && (!hasPicker || kept !is ResolvedLink.Available) -> PlaceField.Kept(kept)
+        placeKind == PlaceKind.Link && hasPicker -> PlaceField.Picker
+        else -> PlaceField.Text
+    }
+}
+
+/** The place given as [kind]; what was written or picked the other way stays, for when the member switches back. */
+fun EventDraft.withPlaceKind(kind: PlaceKind): EventDraft = copy(placeKind = kind)
+
+/** The place [link] picked, or none, in place of the event's own. */
+fun EventDraft.withPlaceLink(link: StoredLink?): EventDraft = copy(placeLink = link, keepsEventLink = false)
+
+/** Clear on the event's own link: none picked then, and the text to write when no picker can pick another. */
+fun EventDraft.withEventLinkCleared(hasPicker: Boolean): EventDraft =
+    copy(placeLink = null, keepsEventLink = false, placeKind = if (hasPicker) PlaceKind.Link else PlaceKind.Text)
 
 /**
  * Moves the start to [date] at [time], and the end with it, so the event keeps its length; a repeat stays on the
@@ -240,7 +306,10 @@ private fun EventDraft.endText(): String = if (allDay) eventLocalDate(endDate) e
 /** A year of birth for a Birthday alone. */
 private fun EventDraft.sentBirthYear(): Int? = birthYear.takeIf { category == EventCategory.Birthday }
 
-/** The new event, every field given, so the server's defaults never surprise the member. */
+/**
+ * The new event, every field given, so the server's defaults never surprise the member. Its place is the text written
+ * or the link picked, with the text empty, as an event has one or the other, never both.
+ */
 fun newEventOf(draft: EventDraft): NewCalendarEvent =
     NewCalendarEvent(
         title = draft.title.trim(),
@@ -248,7 +317,8 @@ fun newEventOf(draft: EventDraft): NewCalendarEvent =
         start = draft.startText(),
         end = draft.endText(),
         description = draft.description.trim(),
-        place = draft.place.trim(),
+        place = if (draft.placeKind == PlaceKind.Link) "" else draft.place.trim(),
+        placeLink = draft.placeLink.takeIf { draft.placeKind == PlaceKind.Link },
         category = draft.category,
         timeZone = draft.timeZone.takeUnless { draft.allDay },
         participantIds = draft.participantIds,
@@ -268,8 +338,9 @@ private fun timesChanged(
 
 /**
  * What the member changed in [event], alone: a field left as it was isn't sent; the times go together, and an
- * all-day event sends no zone, which the server can't clear. A repeat stopped and a year of birth emptied are
- * sent as [FieldChange] of null; an event that stops being a Birthday drops its year of birth on the server.
+ * all-day event sends no zone, which the server can't clear. A repeat stopped, a year of birth emptied and a place
+ * link cleared are sent as [FieldChange] of null; an event that stops being a Birthday drops its year of birth on
+ * the server. The event's own place link, kept, is never sent, as the member may not know its item.
  */
 fun changesOf(
     event: CalendarEvent,
@@ -277,6 +348,7 @@ fun changesOf(
 ): CalendarEventChanges {
     val next = newEventOf(draft)
     val times = timesChanged(event, draft)
+    val linkKept = (draft.placeKind == PlaceKind.Link && draft.keepsEventLink) || sameLink(next.placeLink, event.placeLink)
     return CalendarEventChanges(
         title = next.title.takeIf { it != event.title },
         description = next.description.takeIf { it != event.description },
@@ -289,6 +361,7 @@ fun changesOf(
         participantIds = next.participantIds.takeIf { it.toSet() != keptParticipants(event).toSet() },
         repeat = FieldChange(next.repeat).takeIf { next.repeat != event.repeat },
         birthYear = FieldChange(next.birthYear).takeIf { draft.category == EventCategory.Birthday && next.birthYear != event.birthYear },
+        placeLink = FieldChange(next.placeLink).takeUnless { linkKept },
     )
 }
 

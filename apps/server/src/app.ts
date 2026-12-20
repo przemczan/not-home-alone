@@ -338,6 +338,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       () => accounts.listMembers,
       () => modules.permissions,
       deps.familyId,
+      config.defaultLanguage,
     ),
     instanceOrigin: origin,
     mapsFolder: dataPaths(config.dataDir).maps,
@@ -354,6 +355,11 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     modules: { isOn: (moduleKey) => modules.switches.isOn(moduleKey) },
     // As the switches: built below, and asked only once serving.
     links: { resolve: (member, link) => modules.links.resolve(member, link) },
+    // As the links: the module that takes family posts is among those built below.
+    familyPosts: {
+      refusal: (member) => modules.familyPosts.refusal(member),
+      post: (post) => modules.familyPosts.post(post),
+    },
   };
   const modules = createModulesPlatform({
     modules: deps.modules.map((createModule) => createModule(platform)),

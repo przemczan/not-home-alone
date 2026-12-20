@@ -416,6 +416,31 @@
       "title": "{{memberName}} opuszcza: {{placeName}}",
       "body": "{{memberName}} nie jest już w miejscu {{placeName}}",
       "settingsLabel": "Ktoś opuszcza miejsce"
+    },
+    "checkIn": {
+      "title": "{{memberName}} melduje się",
+      "atPlace": {
+        "arrived": "Jestem na miejscu · {{place}}",
+        "on-my-way": "Jestem w drodze · {{place}}",
+        "home": "Jestem w domu · {{place}}",
+        "left": "Wychodzę · {{place}}",
+        "ok": "Wszystko OK · {{place}}"
+      },
+      "near": {
+        "arrived": "Jestem na miejscu · w pobliżu: {{near}}",
+        "on-my-way": "Jestem w drodze · w pobliżu: {{near}}",
+        "home": "Jestem w domu · w pobliżu: {{near}}",
+        "left": "Wychodzę · w pobliżu: {{near}}",
+        "ok": "Wszystko OK · w pobliżu: {{near}}"
+      },
+      "unnamed": {
+        "arrived": "Jestem na miejscu",
+        "on-my-way": "Jestem w drodze",
+        "home": "Jestem w domu",
+        "left": "Wychodzę",
+        "ok": "Wszystko OK"
+      },
+      "settingsLabel": "Ktoś się melduje"
     }
   },
   "locate": {
@@ -685,5 +710,39 @@
       "failed": "Nie udało się usunąć miejsca.",
       "forbidden": "Miejsce może usunąć tylko osoba, która je dodała, Rodzic albo administrator."
     }
+  },
+  "checkIn": {
+    "open": "Zamelduj się",
+    "title": "Zamelduj się",
+    "sentWithPosition": "Wysyłane z Twoim położeniem",
+    "waitingForPosition": "Ustalanie Twojego położenia…",
+    "noPosition": "Twoje położenie nie jest jeszcze znane. Sprawdź, czy lokalizacja jest włączona.",
+    "texts": {
+      "arrived": "Jestem na miejscu",
+      "on-my-way": "Jestem w drodze",
+      "home": "Jestem w domu",
+      "left": "Wychodzę",
+      "ok": "Wszystko OK"
+    },
+    "to": "Do",
+    "pickRecipients": "Wybierz co najmniej jedną osobę.",
+    "noOneToTell": "Nikt inny nie widzi jeszcze mapy.",
+    "postToChat": "Opublikuj też na czacie rodziny",
+    "postToChatHint": "Przeczytają to wszyscy w kanale Ogólny, nie tylko wybrane osoby.",
+    "send": "Wyślij „{{text}}”",
+    "sent": "Wysłano meldunek",
+    "failed": "Nie udało się wysłać meldunku.",
+    "chatOff": "Czat rodziny jest wyłączony, więc meldunek nie został wysłany. Wyślij go bez publikowania na czacie.",
+    "chatNotAllowed": "Nie możesz pisać na czacie rodziny, więc meldunek nie został wysłany. Wyślij go bez publikowania na czacie.",
+    "recipientNotAllowed": "Ktoś z wybranych nie widzi już mapy. Wybierz ponownie.",
+    "chatPost": "{{text}} · {{place}}"
+  },
+  "placePicker": {
+    "none": "Brak",
+    "loading": "Wczytywanie miejsc…",
+    "loadFailed": "Nie udało się wczytać miejsc.",
+    "retry": "Spróbuj ponownie",
+    "empty": "Rodzina nie ma jeszcze miejsc. Dodaj je w Lokalizacji.",
+    "unlisted": "Miejsce, którego nie ma już na liście"
   }
 }

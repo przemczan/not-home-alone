@@ -128,6 +128,13 @@ interface LocationRepository {
 
     /** Replaces the caller's alerts with [alerts], whole; answers them as the server keeps them now. */
     suspend fun setPlaceAlerts(alerts: List<PlaceAlert>): List<PlaceAlert>
+
+    /**
+     * Sends [checkIn] to the members it names and, when asked, to the family chat. A recipient who may no longer see
+     * the map fails as [isLocationMemberNotAllowed]; posting to a chat that is switched off as [isModuleSwitchedOff],
+     * or that the member may not post in as [isModulePermissionTooLow], and nothing is sent then.
+     */
+    suspend fun sendCheckIn(checkIn: CheckIn)
 }
 
 /** Location's QueryCache keys; every one is under the module's key, so switching it off loads them all again. */
@@ -187,10 +194,24 @@ fun isNoPhoneToReach(cause: Throwable?): Boolean = (cause as? ApiProblemExceptio
 /** Whether "locate now" was refused because the caller asked for the member within the last minute (429). */
 fun isRateLimited(cause: Throwable?): Boolean = (cause as? ApiProblemException)?.problem?.type == RATE_LIMITED_PROBLEM
 
+/** Whether a check-in was refused because a member picked may no longer see the map, or never could (422). */
+fun isLocationMemberNotAllowed(cause: Throwable?): Boolean =
+    (cause as? ApiProblemException)?.problem?.type == LOCATION_MEMBER_NOT_ALLOWED_PROBLEM
+
+/** Whether a check-in posted to the family chat was refused because chat is switched off (409). */
+fun isModuleSwitchedOff(cause: Throwable?): Boolean = (cause as? ApiProblemException)?.problem?.type == MODULE_SWITCHED_OFF_PROBLEM
+
+/** Whether a check-in posted to the family chat was refused because the member may not post in it (403). */
+fun isModulePermissionTooLow(cause: Throwable?): Boolean =
+    (cause as? ApiProblemException)?.problem?.type == MODULE_PERMISSION_TOO_LOW_PROBLEM
+
 private const val NOT_SHARED_WITH_YOU_PROBLEM = "/problems/not-shared-with-you"
 private const val NO_PHONE_TO_REACH_PROBLEM = "/problems/no-phone-to-reach"
 private const val RATE_LIMITED_PROBLEM = "/problems/rate-limited"
 private const val FORBIDDEN_PROBLEM = "/problems/forbidden"
+private const val LOCATION_MEMBER_NOT_ALLOWED_PROBLEM = "/problems/location-member-not-allowed"
+private const val MODULE_SWITCHED_OFF_PROBLEM = "/problems/module-switched-off"
+private const val MODULE_PERMISSION_TOO_LOW_PROBLEM = "/problems/module-permission-too-low"
 
 class ApiLocationRepository(
     private val queryCache: QueryCache,
@@ -386,6 +407,11 @@ class ApiLocationRepository(
                 .map { it.toPlaceAlert() }
         queryCache.put(LocationQueries.PLACE_ALERTS, saved)
         return saved
+    }
+
+    // It stores nothing of its own, so nothing loads again.
+    override suspend fun sendCheckIn(checkIn: CheckIn) {
+        signedInApi.api().sendLocationCheckIn(checkIn.toRequest())
     }
 
     private fun placesChanged() {

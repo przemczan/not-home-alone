@@ -41,6 +41,11 @@ async function writeMigrations(folder: string, migrations: Record<string, string
   }
 }
 
+/** A calendar event's row as later migrations keep it: with no place link, added by 0060. */
+function withoutPlaceLink(row: Record<string, unknown>): Record<string, unknown> {
+  return { ...row, place_link_module: null, place_link_item_id: null };
+}
+
 describe("migrate", () => {
   it("creates the tables on a fresh database, then applies nothing", () => {
     const database = openDatabase(IN_MEMORY);
@@ -107,6 +112,7 @@ describe("migrate", () => {
         "0057_release_check_include_betas",
         "0058_location",
         "0059_location_hosted_map",
+        "0060_calendar_place_links",
       ],
       snapshot: undefined,
     });
@@ -243,6 +249,7 @@ describe("migrate", () => {
       "0057_release_check_include_betas",
       "0058_location",
       "0059_location_hosted_map",
+      "0060_calendar_place_links",
     ]);
     database.sqlite.close();
   });
@@ -938,11 +945,15 @@ describe("migrate", () => {
           VALUES ('event', 'family', 'parent', 'Swimming', '', '', 'event', 0, 0,
             '2026-12-14T17:00', '2026-12-14T18:00', 'Europe/Warsaw', 1, 2, 0, 0);
       `);
-      const events = database.sqlite.prepare("SELECT * FROM calendar_events").all();
+      const events = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM calendar_events")
+        .all();
 
       migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
 
-      expect(database.sqlite.prepare("SELECT * FROM calendar_events").all()).toEqual(events);
+      expect(database.sqlite.prepare("SELECT * FROM calendar_events").all()).toEqual(
+        events.map(withoutPlaceLink),
+      );
       // No row means the defaults; None is null, and only the offered choices fit.
       expect(database.sqlite.prepare("SELECT * FROM calendar_reminder_settings").all()).toEqual([]);
       database.sqlite.exec(`
@@ -1015,12 +1026,14 @@ describe("migrate", () => {
           VALUES ('changed', 'family', 'parent', 'series', '2026-12-21T17:00', 'Swimming', '', '',
             'event', 0, 0, '2026-12-21T18:00', '2026-12-21T19:00', 'Europe/Warsaw', 3, 4, 0, 0);
       `);
-      const events = database.sqlite.prepare("SELECT * FROM calendar_events ORDER BY id").all();
+      const events = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM calendar_events ORDER BY id")
+        .all();
 
       migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
 
       expect(database.sqlite.prepare("SELECT * FROM calendar_events ORDER BY id").all()).toEqual(
-        events,
+        events.map(withoutPlaceLink),
       );
       expect(database.sqlite.prepare("SELECT * FROM calendar_event_comments").all()).toEqual([]);
       database.sqlite.exec(`
@@ -1070,11 +1083,15 @@ describe("migrate", () => {
           VALUES ('event', 'family', 'parent', 'Swimming', '', '', 'event', 0, 0,
             '2026-12-14T17:00', '2026-12-14T18:00', 'Europe/Warsaw', 1, 2, 0, 0);
       `);
-      const events = database.sqlite.prepare("SELECT * FROM calendar_events").all();
+      const events = database.sqlite
+        .prepare<[], Record<string, unknown>>("SELECT * FROM calendar_events")
+        .all();
 
       migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
 
-      expect(database.sqlite.prepare("SELECT * FROM calendar_events").all()).toEqual(events);
+      expect(database.sqlite.prepare("SELECT * FROM calendar_events").all()).toEqual(
+        events.map(withoutPlaceLink),
+      );
       expect(database.sqlite.prepare("SELECT * FROM calendar_feed_links").all()).toEqual([]);
       const insertLink = database.sqlite.prepare(
         `INSERT INTO calendar_feed_links (id, family_id, member_id, secret_hash, only_taking_part, created_at)

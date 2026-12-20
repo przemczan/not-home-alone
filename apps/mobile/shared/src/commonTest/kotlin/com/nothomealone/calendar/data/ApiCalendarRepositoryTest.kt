@@ -5,6 +5,8 @@ import com.nothomealone.comments.Comment
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.FieldChange
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.links.ResolvedLink
+import com.nothomealone.links.StoredLink
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
 import io.ktor.http.ContentType
@@ -14,6 +16,8 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -195,6 +199,52 @@ class ApiCalendarRepositoryTest {
             val refused = assertFailsWith<EventFormException> { repository.createEvent(newEvent) }
 
             assertEquals(EventFormError.RepeatNotOnStart, refused.error)
+        }
+
+    @Test
+    fun aPlaceLinkNoLongerAvailableBecomesItsFormError() =
+        runTest {
+            server.problem = """{"type":"/problems/validation-failed","title":"Refused","status":400,"reasons":["link-not-available"]}"""
+
+            val refused = assertFailsWith<EventFormException> { repository.createEvent(newEvent) }
+
+            assertEquals(EventFormError.PlaceLinkNotAvailable, refused.error)
+        }
+
+    @Test
+    fun aNewEventSendsThePlacePickedAsALink() =
+        runTest {
+            repository.createEvent(newEvent.copy(place = "", placeLink = StoredLink("location", "p1")))
+
+            val body = Json.parseToJsonElement(server.lastBody).jsonObject
+            assertEquals(JsonPrimitive(""), body["place"])
+            assertEquals(Json.parseToJsonElement("""{"module":"location","itemId":"p1"}"""), body["placeLink"])
+        }
+
+    @Test
+    fun aChangeSendsAPlaceLinkPickedOrClearedAsNull() =
+        runTest {
+            repository.changeEvent("e1", CalendarEventChanges(placeLink = FieldChange(StoredLink("location", "p1"))), null, null)
+            assertJson("""{"changes":{"placeLink":{"module":"location","itemId":"p1"}}}""", server.lastBody)
+
+            repository.changeEvent("e1", CalendarEventChanges(place = "Pool", placeLink = FieldChange(null)), null, null)
+            assertJson("""{"changes":{"place":"Pool","placeLink":null}}""", server.lastBody)
+        }
+
+    @Test
+    fun anEventsPlaceLinkIsResolvedForTheMember() =
+        runTest {
+            server.eventJson =
+                EVENT_JSON.replace(
+                    """"placeLink":null""",
+                    """"placeLink":{"state":"available","module":"location","itemId":"p1","title":"School","path":"/location/places/p1"}""",
+                )
+
+            repository.event("e1", "2026-12-21T18:00").test {
+                assertIs<LoadState.Loading>(awaitItem())
+                val event = assertIs<LoadState.Content<CalendarEvent>>(awaitItem()).data
+                assertEquals(ResolvedLink.Available("location", "p1", "School", "/location/places/p1"), event.placeLink)
+            }
         }
 
     @Test

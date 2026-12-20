@@ -161,6 +161,10 @@ tasks.withType<org.jmailen.gradle.kotlinter.tasks.ConfigurableKtLintTask>().conf
 // NotificationTypeLabelsTest reads the server's notification type declarations and the translations, and
 // PushPayloadContractTest the push payload's contract, so a change to any of them runs the tests again.
 tasks.named<Test>("jvmTest") {
+    // Skia's native memory grows with each screenshot test, past the heap, until the test JVM ends: a fresh JVM
+    // every 100 classes keeps it within the run environment's memory.
+    maxHeapSize = "512m"
+    forkEvery = 100
     // The screenshot tests draw emoji with the font fontconfig falls back to: only the pinned fonts of
     // src/jvmTest/fonts are found, never the machine's, so every machine draws the same pixels.
     val fonts = file("src/jvmTest/fonts")

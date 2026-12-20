@@ -84,6 +84,13 @@
     "timeZoneHint": "Początek i koniec są według zegara tej strefy.",
     "category": "Kategoria",
     "place": "Miejsce",
+    "placeKind": "Miejsce podane jako",
+    "placeKinds": {
+      "text": "Wpisz",
+      "link": "Miejsce rodziny"
+    },
+    "placeLinkClear": "Wyczyść",
+    "placeLinkNotAvailable": "Tego miejsca nie można już wybrać. Wybierz inne albo je wpisz.",
     "description": "Opis",
     "optional": "(opcjonalnie)",
     "private": "Prywatne",

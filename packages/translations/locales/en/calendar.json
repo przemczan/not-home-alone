@@ -84,6 +84,13 @@
     "timeZoneHint": "The start and end are on this zone's clock.",
     "category": "Category",
     "place": "Place",
+    "placeKind": "Place given as",
+    "placeKinds": {
+      "text": "Write it",
+      "link": "Family place"
+    },
+    "placeLinkClear": "Clear",
+    "placeLinkNotAvailable": "That place can't be picked any more. Pick another, or write it.",
     "description": "Description",
     "optional": "(optional)",
     "private": "Private",

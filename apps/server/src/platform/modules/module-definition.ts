@@ -5,6 +5,7 @@ import type {
   ResolvedLink,
   StoredLink,
 } from "@nothomealone/contracts";
+import type { Language } from "@nothomealone/translations";
 import type { AuditLog } from "../audit/audit-log.ts";
 import type { Clock } from "../clock.ts";
 import type { Database, Db } from "../database/open.ts";
@@ -193,6 +194,50 @@ export interface ModuleLinkTarget {
   resolve(context: LinkTargetContext): LinkedItem | undefined;
 }
 
+/**
+ * A message into the family's shared conversation, such as a check-in posted to the family chat
+ * (docs/modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md).
+ */
+export interface FamilyPost {
+  readonly familyId: string;
+  /** Who posts it, as whom it shows. */
+  readonly author: ModuleMemberHolder;
+  /** The message's plain text, trimmed and not empty. */
+  readonly text: string;
+  /** A link to an item, such as a family place; never to something only the author may open. */
+  readonly link?: StoredLink | undefined;
+}
+
+/**
+ * How a module takes family posts from the others, such as chat into its General conversation:
+ * one module fills it, and the platform routes posts to it while it is on and the author has
+ * `needs` on it, so the posting module never names it.
+ */
+export interface ModuleFamilyPostTarget {
+  /** The author's permission on this module a post needs. */
+  readonly needs: Exclude<Permission, "none">;
+  /**
+   * Posts the message as its author, through the module's own rules, inside the caller's open
+   * transaction on the shared connection; anything it sends out, such as a push, waits in the
+   * answer's `afterCommit`. It throws when its own rules refuse, which rolls the caller's
+   * transaction back.
+   */
+  post(post: FamilyPost): FamilyPosted;
+}
+
+/**
+ * What a family post leaves for its caller: only the caller knows when its transaction commits, so
+ * the target can't send anything out itself.
+ */
+export interface FamilyPosted {
+  /**
+   * What the target sends out once the caller's transaction committed, such as its live events and
+   * its notifications; never called after a rollback. It never rejects: a channel that fails is
+   * the target's to log.
+   */
+  afterCommit(): Promise<void>;
+}
+
 /** One member's files in a module, removed members included. */
 export interface MemberStorageUse {
   readonly memberId: string;
@@ -302,6 +347,8 @@ export interface ModuleDefinition {
   readonly search?: ModuleSearch;
   /** How links to the module's items resolve, for a module whose items other modules link to. */
   readonly linkTarget?: ModuleLinkTarget;
+  /** Takes family posts from the other modules; at most one module fills it. */
+  readonly familyPost?: ModuleFamilyPostTarget;
   readonly settings?: ModuleSettings;
   readonly partSwitches?: readonly ModulePartSwitch[];
   /** The files the module keeps, for a module that stores files. */
@@ -339,6 +386,11 @@ export interface ModuleMember {
   readonly birthday: ModuleMemberBirthday | null;
   /** When the member joined the family, such as where chat's unread messages start for them. */
   readonly joinedAt: Date;
+  /**
+   * The member's language, or the instance's default while they chose none, for text a module
+   * writes in their name, such as Location's check-in posted to the family chat.
+   */
+  readonly language: Language;
 }
 
 /** A profile birthday as a module sees it. */
@@ -406,6 +458,27 @@ export interface ModuleLinks {
   resolve(member: ModuleMemberHolder, link: StoredLink): ResolvedLink;
 }
 
+/**
+ * Why a member can't post to the family now: no module takes family posts or it is switched off,
+ * or the member's permission on it is below what a post needs.
+ */
+export type FamilyPostRefusal = "switched-off" | "permission-too-low";
+
+/**
+ * Posts to the family's shared conversation through whichever module takes family posts
+ * (docs/modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md), so a module
+ * that posts, such as Location's check-ins, never imports or names it.
+ */
+export interface ModuleFamilyPosts {
+  /** Why the member can't post now, or undefined when they can: checked before anything is sent. */
+  refusal(member: ModuleMemberHolder): FamilyPostRefusal | undefined;
+  /**
+   * Posts in the caller's open transaction, as `ModuleFamilyPostTarget.post` does, and answers what
+   * the caller runs once it commits; throws `FamilyPostRefused` when `refusal` would answer one.
+   */
+  post(post: FamilyPost): FamilyPosted;
+}
+
 /** The platform's ports, which it gives each module's composition root. */
 export interface ModulePlatform {
   /** The instance's database, which the module's SQLite adapters keep its own tables in. */
@@ -450,6 +523,8 @@ export interface ModulePlatform {
   readonly modules: ModuleSwitchStates;
   /** Resolves links to other modules' items, for a module that stores links. */
   readonly links: ModuleLinks;
+  /** Posts to the family's shared conversation, for a module that posts there. */
+  readonly familyPosts: ModuleFamilyPosts;
   /**
    * Where members reach the instance, such as `https://family.example`, for a link a module gives
    * out to be opened elsewhere, such as the calendar's feed link.

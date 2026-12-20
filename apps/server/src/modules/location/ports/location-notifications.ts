@@ -1,3 +1,5 @@
+import type { CheckInPlace, CheckInPosition } from "../domain/check-ins.ts";
+
 /** A change of a Child's "Decides about their own location", by a Parent. */
 export interface ControlChange {
   readonly parentId: string;
@@ -25,6 +27,17 @@ export interface PlaceAlertNotice {
   readonly recipientIds: readonly string[];
 }
 
+/** A check-in, for the members the sender picked. */
+export interface CheckInNotice {
+  readonly senderId: string;
+  readonly senderName: string;
+  /** One of the app's fixed check-in texts, by its key, such as `home`. */
+  readonly text: string;
+  readonly position: CheckInPosition;
+  readonly place: CheckInPlace;
+  readonly recipientIds: readonly string[];
+}
+
 /** The module's notifications (docs/location/spec.md#notifications). */
 export interface LocationNotifications {
   /** Tells the other Parents that the Parent let the Child decide about their own location. */
@@ -35,6 +48,14 @@ export interface LocationNotifications {
   childLocationOff(off: ChildLocationOff): Promise<void>;
   /** Tells the recipients that the member arrived at or left the place. */
   placeAlert(notice: PlaceAlertNotice): Promise<void>;
+  /**
+   * Tells the recipients of the check-in, the position kept in the notification. Unlike the others
+   * it is called inside the check-in's transaction, as its last step: the in-app rows are written
+   * in it, a throw rolls the check-in's chat post back, and the pushes, which can't be taken back,
+   * leave only once the transaction is done, as it holds the thread till then. What it answers
+   * settles once every channel has, never rejecting for a channel's failure.
+   */
+  checkIn(notice: CheckInNotice): Promise<void>;
   /** Takes back the notifications about a deleted place. */
   placeDeleted(placeId: string): void;
 }

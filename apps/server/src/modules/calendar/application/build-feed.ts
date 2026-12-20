@@ -5,6 +5,7 @@ import type {
   ChangedOccurrence,
   EventFields,
   EventSeries,
+  PlaceLink,
 } from "../domain/event.ts";
 import { addDays, addDuration, durationOf, instantOf, isTimeZone } from "../domain/event-time.ts";
 import {
@@ -20,11 +21,13 @@ import { hasOccurrencesLeft, lastOccurrenceKey, toRRule } from "../domain/recurr
 import { timeZoneBlock } from "../domain/time-zone-blocks.ts";
 import type { EventRepository } from "../ports/event-repository.ts";
 import type { Members } from "../ports/members.ts";
+import type { PlaceLinks } from "../ports/place-links.ts";
 
 /** What a feed is read from, each through the module's connection. */
 export interface FeedSources {
   readonly events: Pick<EventRepository, "seenFrom">;
   readonly members: Pick<Members, "list">;
+  readonly placeLinks: PlaceLinks;
 }
 
 /** Whose feed, and how it is written. */
@@ -32,6 +35,8 @@ export interface FeedRequest {
   readonly familyId: string;
   /** The member whose link it is: the feed holds what they may see. */
   readonly memberId: string;
+  /** Their role, which their place links are resolved with, as they would see them. */
+  readonly role: "parent" | "child";
   /** Only the events they take part in, and every profile birthday. */
   readonly onlyTakingPart: boolean;
   /** The calendar's name in the phone, as X-WR-CALNAME. */
@@ -79,11 +84,17 @@ interface FeedScope {
   readonly request: FeedRequest;
   /** A year before now: nothing that ended before it goes in. */
   readonly cutoff: Date;
+  /** An event's place, as LOCATION writes it. */
+  readonly placeOf: (fields: Pick<EventFields, "place" | "placeLink">) => string;
 }
 
 /** The member's feed (docs/calendar/spec.md#the-ical-feed). */
 export function buildFeed(sources: FeedSources, request: FeedRequest): BuiltFeed {
-  const scope = { request, cutoff: yearBefore(request.now) };
+  const scope: FeedScope = {
+    request,
+    cutoff: yearBefore(request.now),
+    placeOf: placesFor(sources.placeLinks, request),
+  };
   const entries = [
     ...sources.events
       .seenFrom(request.familyId, request.memberId, scope.cutoff)
@@ -115,6 +126,30 @@ function header(calendarName: string): string[] {
     property("REFRESH-INTERVAL", REFRESH, { VALUE: "DURATION" }),
     property("X-PUBLISHED-TTL", REFRESH),
   ];
+}
+
+/**
+ * An event's place as the feed's member sees it: its text, or its link's title while they may
+ * open the item, else none. Each item is resolved once a feed. Being an admin adds nothing to a
+ * module permission, so the member is resolved as one who isn't.
+ */
+function placesFor(
+  placeLinks: PlaceLinks,
+  request: FeedRequest,
+): (fields: Pick<EventFields, "place" | "placeLink">) => string {
+  const member = { memberId: request.memberId, role: request.role, isAdmin: false };
+  const titles = new Map<string, string>();
+  const titleOf = (link: PlaceLink): string => {
+    const key = `${link.module}:${link.itemId}`;
+    let title = titles.get(key);
+    if (title === undefined) {
+      title = placeLinks.availableTitle(member, link) ?? "";
+      titles.set(key, title);
+    }
+    return title;
+  };
+  return (fields) =>
+    fields.place !== "" || fields.placeLink === null ? fields.place : titleOf(fields.placeLink);
 }
 
 function yearBefore(now: Date): Date {
@@ -184,7 +219,7 @@ function eventEntry(event: CalendarEvent, deleted: readonly string[], scope: Fee
       ...times(event),
       ...repeat,
       ...deleted.map((key) => timeProperty("EXDATE", key, event)),
-      ...fieldsOf(event, event.private),
+      ...fieldsOf(event, event.private, scope),
     ]),
   };
 }
@@ -200,7 +235,7 @@ function changedEntry(event: CalendarEvent, one: ChangedOccurrence, scope: FeedS
       ...identity(event.id, one.updatedAt, scope.request.host),
       recurrenceId,
       ...times(one),
-      ...fieldsOf(one, event.private),
+      ...fieldsOf(one, event.private, scope),
     ]),
   };
 }
@@ -214,7 +249,7 @@ function detachedEntry(event: CalendarEvent, one: ChangedOccurrence, scope: Feed
     lines: component("VEVENT", [
       ...identity(one.id, one.updatedAt, scope.request.host),
       ...times(one),
-      ...fieldsOf(one, event.private),
+      ...fieldsOf(one, event.private, scope),
     ]),
   };
 }
@@ -257,11 +292,12 @@ function zonesOf(fields: Pick<EventFields, "allDay" | "timeZone">): string[] {
 }
 
 /** What the phone shows of it: never comments, reminders or who takes part. */
-function fieldsOf(fields: EventFields, isPrivate: boolean): string[] {
+function fieldsOf(fields: EventFields, isPrivate: boolean, scope: FeedScope): string[] {
+  const place = scope.placeOf(fields);
   return [
     textProperty("SUMMARY", fields.title),
     ...(fields.description === "" ? [] : [textProperty("DESCRIPTION", fields.description)]),
-    ...(fields.place === "" ? [] : [textProperty("LOCATION", fields.place)]),
+    ...(place === "" ? [] : [textProperty("LOCATION", place)]),
     textProperty("CATEGORIES", fields.category),
     ...(isPrivate ? [property("CLASS", "PRIVATE")] : []),
   ];

@@ -335,15 +335,17 @@ note, a task or a calendar event
 
 ## Send to chat
 
-A shopping list, a shared note, a task and a calendar event have a "Send to
-chat" action in their ⋯ menu. It posts a message that holds a link to the
+A shopping list, a shared note, a task, a calendar event and a family place
+have a "Send to chat" action: in their ⋯ menu, and on the web's place page
+as a button at the pane's foot. It posts a message that holds a link to the
 item, in a conversation the member picks.
 
 - **Where it shows:** only while chat is switched on and the member has edit
   on chat, as posting needs edit. Never on a private item (a private list,
-  note, task or event). Sending also needs view on the item's own module.
-  Each module's spec says where its menu item sits.
-- **The dialog** is shared by the four modules: a dialog from 768px, a bottom
+  note, task or event); a family place is never private. Sending also needs
+  view on the item's own module. Each module's spec says where its action
+  sits.
+- **The dialog** is shared by the five modules: a dialog from 768px, a bottom
   sheet on a phone. It previews the item as a link chip and lists only
   existing conversations where the member can post (`can.post`): the rooms,
   General first and preselected, then the people (direct messages), named as
@@ -364,6 +366,16 @@ item, in a conversation the member picks.
   reload.
 - **Offline:** the menu item and Send are disabled, with "Needs a connection".
   Nothing waits in an outbox.
+- **Family post:** Location's check-in may also be posted to General by a
+  member with edit on chat, as a message with their own words ("I'm home · At
+  Home") and a link to the family place when they are at one, never their
+  position. Chat offers it to the platform's `familyPost` slot, so Location
+  never names chat: the post is checked before anything is sent (chat switched
+  off, or no edit on it, refuses the check-in), it commits with the check-in's
+  notification or not at all, and its live event and notifications go out after
+  that. General is made if nobody has listed the conversations yet
+  ([modules 0019](../modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md),
+  [location spec](../location/spec.md#features)).
 - **How it is built:** chat offers the dialog through the web surface's
   `itemAction` slot. The shell only routes it, and never names chat. It hides
   the action while chat isn't open to the member, on private items and on

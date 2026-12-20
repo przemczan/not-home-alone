@@ -30,6 +30,7 @@ import com.nothomealone.calendar.view.newEventOf
 import com.nothomealone.calendar.view.problems
 import com.nothomealone.calendar.view.withPrivate
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.links.ResolvedLink
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import kotlinx.coroutines.CancellationException
@@ -71,7 +72,16 @@ data class ScopeQuestion(
 )
 
 /** What a field of the form shows as its error: a problem found before sending, or the server's refusal. */
-enum class EventFieldError { NeedsTitle, EndsBeforeStart, RepeatNotOnStart, BirthYearNotAllowed, ParticipantNotAllowed }
+enum class EventFieldError {
+    NeedsTitle,
+    EndsBeforeStart,
+    RepeatNotOnStart,
+    BirthYearNotAllowed,
+    ParticipantNotAllowed,
+
+    /** The place picked can't be any more. */
+    PlaceLinkNotAvailable,
+}
 
 /**
  * The event form (design 10.7) for [request], as the web's event-form.tsx: the draft, the checks made before
@@ -260,6 +270,7 @@ class EventFormViewModel(
             memberId = memberId,
             familyZone = familyZone,
             reminders = state.reminders ?: defaultReminders(state.draft),
+            eventPlaceLink = (request as? EventFormRequest.Edit)?.event?.placeLink,
         )
 
     /**
@@ -314,6 +325,7 @@ private fun errorsOf(state: FormState): Set<EventFieldError> {
         }
         if (server == EventFormError.RepeatNotOnStart) add(EventFieldError.RepeatNotOnStart)
         if (server == EventFormError.ParticipantNotAllowed) add(EventFieldError.ParticipantNotAllowed)
+        if (server == EventFormError.PlaceLinkNotAvailable) add(EventFieldError.PlaceLinkNotAvailable)
     }
 }
 
@@ -337,6 +349,8 @@ data class EventFormUiState(
     val familyZone: String = "",
     /** The member's own reminders on a new event: as chosen, else the ones their default gives them. */
     val reminders: List<ReminderChoice> = emptyList(),
+    /** The place link of the event edited, as the member sees it now; null for a new event or one without. */
+    val eventPlaceLink: ResolvedLink? = null,
 ) {
     /** The kind of reminders the event offers. */
     val reminderKind: ReminderKind get() = draft.reminderKind

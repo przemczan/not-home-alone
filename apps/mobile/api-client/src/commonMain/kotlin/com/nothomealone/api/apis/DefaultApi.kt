@@ -227,6 +227,7 @@ import com.nothomealone.api.models.ReplaceOneTimePasswordRequest
 import com.nothomealone.api.models.SaveNote200Response
 import com.nothomealone.api.models.SaveNoteRequest
 import com.nothomealone.api.models.SendBackTaskRequest
+import com.nothomealone.api.models.SendLocationCheckInRequest
 import com.nothomealone.api.models.SendTestEmailRequest
 import com.nothomealone.api.models.SetCalendarReminderSettings200Response
 import com.nothomealone.api.models.SetLocationControlRequest
@@ -7727,6 +7728,38 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Sends a check-in: the &#x60;check-in&#x60; notification to each member picked, with the text, the position and its place name, and, with &#x60;postToChat&#x60;, a message in the family chat. Only the mobile app calls it. A recipient without view or edit on location, removed, unknown or the caller is &#x60;location-member-not-allowed&#x60;. With &#x60;postToChat&#x60;, the family chat switched off is &#x60;module-switched-off&#x60; (409) and no edit on it &#x60;module-permission-too-low&#x60;; nothing is sent then. It stores nothing of its own.
+     * @param sendLocationCheckInRequest A check-in from the phone.
+     * @return void
+     */
+    open suspend fun sendLocationCheckIn(sendLocationCheckInRequest: SendLocationCheckInRequest): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = sendLocationCheckInRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/check-ins",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**

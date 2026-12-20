@@ -381,6 +381,8 @@ function fieldColumnsOf(fields: EventFields) {
     title: fields.title,
     description: fields.description,
     place: fields.place,
+    placeLinkModule: fields.placeLink?.module ?? null,
+    placeLinkItemId: fields.placeLink?.itemId ?? null,
     category: fields.category,
     allDay: fields.allDay,
     startLocal: fields.startLocal,
@@ -419,6 +421,10 @@ function fieldsOf(row: EventRow, participantIds: readonly string[]): EventFields
     title: row.title,
     description: row.description,
     place: row.place,
+    placeLink:
+      row.placeLinkModule === null || row.placeLinkItemId === null
+        ? null
+        : { module: row.placeLinkModule, itemId: row.placeLinkItemId },
     category: categoryOf(row.category),
     allDay: row.allDay,
     startLocal: row.startLocal,

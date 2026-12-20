@@ -8,7 +8,12 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.checkin.CheckInActions
+import com.nothomealone.location.checkin.CheckInPosition
+import com.nothomealone.location.checkin.CheckInSheet
+import com.nothomealone.location.checkin.CheckInUiState
 import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.phone.LocationFix
 import com.nothomealone.location.places.LocationPlacesActions
 import com.nothomealone.location.places.LocationPlacesContent
 import com.nothomealone.location.places.PlaceActions
@@ -51,7 +56,8 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * Location's Map tab (design 1.1, 1.2, 1.3 "No answer yet", 2.1, 2.2, 2.3 and 2.5), a member's history (1.4), the Sharing tab with its
- * sheets and confirm (3.1 to 3.5 and 3.7), the Places tab, a place, its form and its delete confirm (4.1 to 4.4), and the Android
+ * sheets and confirm (3.1 to 3.5 and 3.7), the Places tab, a place, its form and its delete confirm (4.1 to 4.4), Check in and its
+ * sheet (5.1), and the Android
  * setup's steps and "Sharing may stop" (6.1 to 6.5)
  * in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`: their Content with a fixed
  * state, at a fixed now, in UTC, the map drawn by the plain renderer.
@@ -63,6 +69,8 @@ class LocationScreenshotTest {
         map: FamilyMapSpec = LocationStates.readyMap,
         canSetUpMap: Boolean = false,
         banner: @Composable () -> Unit = {},
+        checkIn: CheckInUiState? = null,
+        checkInOpen: Boolean = false,
     ): @Composable () -> Unit =
         {
             OnMapTab {
@@ -72,12 +80,30 @@ class LocationScreenshotTest {
                     canSetUpMap = canSetUpMap,
                     now = LocationStates.NOW,
                     renderers = plainRenderers,
-                    actions = LocationMapActions(),
+                    actions = LocationMapActions(onCheckIn = checkIn?.let { {} }),
                     timeZone = TimeZone.UTC,
                     banner = banner,
                 )
             }
+            if (checkIn != null) {
+                val state = rememberBottomSheetState(if (checkInOpen) BottomSheetValue.Expanded else BottomSheetValue.Hidden)
+                CheckInSheet(state = state, uiState = checkIn, actions = CheckInActions())
+            }
         }
+
+    /** Design 5.1: Anna's check-in, her position known, to Tomek and Jan, as her own recipients, chat on. */
+    private val annasCheckIn =
+        CheckInUiState(
+            canCheckIn = true,
+            recipients =
+                LoadState.Content(
+                    listOf(LocationStates.ola, LocationStates.tomek, LocationStates.jan, LocationStates.ewa),
+                    LocationStates.LOADED_AT,
+                ),
+            picked = listOf("m3", "m4"),
+            position = CheckInPosition.Found(LocationFix(52.2297, 21.0122, 12.0, LocationStates.NOW)),
+            mayPostToChat = true,
+        )
 
     private val history: @Composable () -> Unit = {
         LocationHistoryContent(
@@ -190,6 +216,8 @@ class LocationScreenshotTest {
                     ),
                 ),
             "1.4-location-history" to history,
+            "5.1-location-check-in" to mapTab(mapState(), checkIn = annasCheckIn),
+            "5.1-location-check-in-sheet" to mapTab(mapState(), checkIn = annasCheckIn, checkInOpen = true),
             "2.1-location-member-states" to mapTab(mapState(LocationStates.everyState)),
             "2.2-location-off-card" to mapTab(mapState(LocationStates.everyState, selected = "m2")),
             "2.3-location-nobody-shares" to mapTab(mapState(emptyList())),

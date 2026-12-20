@@ -75,6 +75,13 @@ export interface WebSurface {
    * items or a private one, so the item's module never imports this one.
    */
   readonly itemAction?: ItemActionSlot;
+  /**
+   * A picker of places the module offers other modules' forms, such as Location's family places
+   * for a Calendar event's place (docs/modules/decisions/0019-slots-offered-through-the-shell-and-
+   * the-platform.md). The shell gives it to a form while this module is open to the member with
+   * `needs`, so the form's module never imports this one.
+   */
+  readonly placePicker?: PlacePickerSlot;
 }
 
 /** What the Today page gives a module's card: the module as its navigation entry shows it. */
@@ -109,6 +116,25 @@ export interface ItemActionDialogProps {
   readonly onClose: () => void;
 }
 
+/** A picker of places a module offers other modules' forms, which the shell routes to them. */
+export interface PlacePickerSlot {
+  /** The member's permission on the offering module the picker needs. */
+  readonly needs: Exclude<Permission, "none">;
+  /** The picker, rendered in the form in place of the place's text field while a place is picked. */
+  readonly Picker: ComponentType<PlacePickerProps>;
+}
+
+/** What a form tells a place picker: the place picked now, and where to give a new one. */
+export interface PlacePickerProps {
+  /** The place picked now, as a link to it; null for none. */
+  readonly value: StoredLink | null;
+  /** Called with the place picked, or null once the member clears it. */
+  readonly onChange: (value: StoredLink | null) => void;
+  /** The form field's id, for its label. */
+  readonly id?: string;
+  readonly disabled?: boolean;
+}
+
 /** The query of a module's unread count, which its live queries keep up to date. */
 export interface UnreadCountQuery {
   readonly queryKey: QueryKey;
@@ -129,6 +155,22 @@ export function moduleAccess(key: string, modules: readonly ModuleEntry[]): Modu
   // None hides the module as if it didn't exist, so it says nothing of the switch (0009).
   if (module === undefined || module.permission === "none") return "not-available";
   return module.on ? "open" : "switched-off";
+}
+
+const permissionRank: Readonly<Record<Permission, number>> = { none: 0, view: 1, edit: 2 };
+
+/**
+ * Whether the module is open to the member with at least `needs`, as a slot it offers other
+ * modules asks (modules 0008 and 0016).
+ */
+export function moduleOpenWith(
+  key: string,
+  needs: Permission,
+  modules: readonly ModuleEntry[],
+): boolean {
+  if (moduleAccess(key, modules) !== "open") return false;
+  const permission = modules.find((entry) => entry.key === key)?.permission ?? "none";
+  return permissionRank[permission] >= permissionRank[needs];
 }
 
 /** The surfaces the member sees in navigation: their module is on and their permission isn't none. */

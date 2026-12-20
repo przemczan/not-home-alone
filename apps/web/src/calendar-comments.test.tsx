@@ -51,6 +51,7 @@ const event = (overrides: Partial<CalendarEvent> = {}): CalendarEvent => ({
   title: "Dentist",
   description: "",
   place: "",
+  placeLink: null,
   category: "appointment",
   private: false,
   ownerId: ANNA,

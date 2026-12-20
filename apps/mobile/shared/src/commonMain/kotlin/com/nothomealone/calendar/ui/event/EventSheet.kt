@@ -35,6 +35,7 @@ import com.nothomealone.calendar.view.asksScope
 import com.nothomealone.calendar.view.deleteScopes
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.links.ModuleLink
 import com.nothomealone.links.StoredLink
 import com.nothomealone.members.Member
 import com.nothomealone.modules.ActionItem
@@ -156,6 +157,7 @@ fun EventSheet(
                 onDelete = viewModel::onDelete,
                 onShare = viewModel::onShare,
                 onOpenPlace = viewModel::onOpenPlace,
+                onOpenLink = navigator::openLink,
                 onRefresh = viewModel::refresh,
                 onSetReminders = viewModel::onSetReminders,
                 onResetReminders = viewModel::onResetReminders,
@@ -196,6 +198,8 @@ class EventSheetActions(
     val onDelete: (CalendarEvent, EventScope?) -> Unit = { _, _ -> },
     val onShare: (CalendarEvent) -> Unit = {},
     val onOpenPlace: (String) -> Unit = {},
+    /** Opens a linked place in the app, at its path, as any link to another module's item opens. */
+    val onOpenLink: (path: String) -> Unit = {},
     val onRefresh: suspend () -> Unit = {},
     /** Sets the member's own reminders, for every repeat; none turns them off. */
     val onSetReminders: (List<ReminderChoice>) -> Unit = {},
@@ -207,9 +211,9 @@ class EventSheetActions(
 
 /**
  * The event as drawn from [uiState], in the sheet [state] moves: its title, category and Private, then When on
- * the wall clock of [shownZone], the repeat in words, the place, which opens the maps app, who takes part, a
- * Birthday's year of birth, the member's own reminders ([MyRemindersRow]), the description and Comments with how
- * many there are. Delete and Edit sit at the foot, each as [CalendarPermissions] allow it; the overflow holds Share,
+ * the wall clock of [shownZone], the repeat in words, the place, written, which opens the maps app, or linked, which
+ * opens in the app, who takes part, a Birthday's year of birth, the member's own reminders ([MyRemindersRow]), the
+ * description and Comments with how many there are. Delete and Edit sit at the foot, each as [CalendarPermissions] allow it; the overflow holds Share,
  * for the member's own private event, then the [itemActions] other modules offer (such as Send to chat).
  * Delete asks first: of a repeating event, which occurrences ([ScopeDialog]). [snackbar]'s snackbars show over the
  * sheet's foot.
@@ -273,7 +277,14 @@ private fun EventDetails(
     val time = eventWhen(event, shownZone)
     ListRow(title = time.day, supportingText = time.times, leading = { RowIcon(Res.drawable.ic_clock) })
     event.repeat?.let { ListRow(title = repeatSummaryText(it), leading = { RowIcon(Res.drawable.ic_repeat) }) }
-    if (event.place.isNotBlank()) {
+    val placeLink = event.placeLink
+    if (placeLink != null) {
+        ModuleLink(
+            link = placeLink,
+            onOpen = actions.onOpenLink,
+            modifier = Modifier.padding(horizontal = NhaSpacing.space5, vertical = NhaSpacing.space2).testTag("event-place-link"),
+        )
+    } else if (event.place.isNotBlank()) {
         ListRow(
             title = event.place,
             leading = { RowIcon(Res.drawable.ic_map_pin) },

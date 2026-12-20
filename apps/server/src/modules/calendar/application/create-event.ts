@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { CalendarEvent, EventCategory, Repeat } from "../domain/event.ts";
+import type { CalendarEvent, EventCategory, PlaceLink, Repeat } from "../domain/event.ts";
 import { mayMake } from "../domain/event-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { validated } from "./field-changes.ts";
 import { checkParticipants } from "./participants.ts";
+import { checkPlaceLink } from "./place-link.ts";
 import { firstOccurrence, shownAt, type ShownEvent } from "./shown-event.ts";
 import { requireAllowed } from "./visible-event.ts";
 import type { CalendarWriting } from "./writing.ts";
@@ -13,6 +14,8 @@ export interface NewEventRequest {
   readonly title: string;
   readonly description?: string | undefined;
   readonly place?: string | undefined;
+  /** The place as a link instead of text; none when left out. */
+  readonly placeLink?: PlaceLink | null | undefined;
   /** `event` when left out. */
   readonly category?: EventCategory | undefined;
   readonly allDay: boolean;
@@ -39,11 +42,12 @@ export class CreateEvent {
 
   /**
    * Throws `CalendarActionNotAllowed` without edit, `ParticipantNotAllowed` for a member who may
-   * not take part, and `EventEndsBeforeStart`, `RepeatNotOnStart`, `BirthYearNotAllowed` and
+   * not take part, `PlaceLinkNotAvailable` for a place link they may not open, and `EventEndsBeforeStart`, `RepeatNotOnStart`, `BirthYearNotAllowed` and
    * `InvalidEvent` for fields the rules refuse.
    */
   execute(actor: Actor, request: NewEventRequest): ShownEvent {
-    const { events, transactions, changes, members, timeZones, clock, reminders } = this.#writing;
+    const { events, transactions, changes, members, timeZones, placeLinks, clock, reminders } =
+      this.#writing;
     requireAllowed(mayMake(actor), "make");
     const shown = transactions.run(() => {
       const at = clock.now();
@@ -55,6 +59,7 @@ export class CreateEvent {
         title: request.title,
         description: request.description ?? "",
         place: request.place ?? "",
+        placeLink: request.placeLink ?? null,
         category: request.category ?? "event",
         allDay: request.allDay,
         startLocal: request.startLocal,
@@ -68,6 +73,7 @@ export class CreateEvent {
       };
       validated(event);
       checkParticipants(members, event.participantIds);
+      checkPlaceLink(placeLinks, actor, event.placeLink);
       const series = { event, changedOccurrences: [], exclusions: [] };
       events.save(series);
       reminders.syncEvent(actor.familyId, event.id);

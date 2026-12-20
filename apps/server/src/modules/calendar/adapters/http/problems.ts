@@ -18,9 +18,13 @@ import {
   InvalidReminderChoice,
   OccurrenceNotFound,
   ParticipantNotAllowed,
+  PlaceLinkNotAvailable,
   RepeatNotOnStart,
   UnknownMention,
 } from "../../domain/errors.ts";
+
+/** The reason a `validation-failed` problem gives for a place link the saver doesn't see as available. */
+export const LINK_NOT_AVAILABLE_REASON = "link-not-available";
 
 /** The problem answered for a calendar error; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
@@ -68,6 +72,12 @@ export function problemOf(error: unknown): unknown {
   // mention does (docs/calendar/spec.md, Comments).
   if (error instanceof InvalidComment) {
     return new HttpProblem(422, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  if (error instanceof PlaceLinkNotAvailable) {
+    return new HttpProblem(400, problemTypes.validationFailed, {
+      detail: error.message,
+      reasons: [LINK_NOT_AVAILABLE_REASON],
+    });
   }
   // The contract's schemas check each field alone; whether they fit together is the domain's.
   if (

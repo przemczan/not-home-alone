@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.CreateCalendarEventRequestPlaceLink
 import com.nothomealone.api.models.CreateCalendarEventRequestRepeat
 
 import kotlinx.serialization.*
@@ -35,6 +36,7 @@ import kotlinx.serialization.encoding.*
  * @param title The event's title, 1–120 characters once trimmed.
  * @param description The event's description, at most 2000 characters once trimmed; empty for none.
  * @param place Where the event is, at most 200 characters once trimmed; empty for none.
+ * @param placeLink
  * @param category The event's category, from a fixed list; `event` when not chosen.
  * @param allDay Whether the event takes whole days.
  * @param start A time on the event's own wall clock: `YYYY-MM-DD` for an all-day event, `YYYY-MM-DDTHH:mm` for a timed one.
@@ -56,6 +58,8 @@ data class ChangeCalendarEventRequestChanges (
 
     /* Where the event is, at most 200 characters once trimmed; empty for none. */
     @SerialName(value = "place") val place: kotlin.String? = null,
+
+    @SerialName(value = "placeLink") val placeLink: CreateCalendarEventRequestPlaceLink? = null,
 
     /* The event's category, from a fixed list; `event` when not chosen. */
     @SerialName(value = "category") val category: ChangeCalendarEventRequestChanges.Category? = null,

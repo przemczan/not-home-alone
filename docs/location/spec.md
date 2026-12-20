@@ -143,7 +143,10 @@ The first version ([0008](decisions/0008-first-version-and-later.md#decision)):
   arrived", "I'm home"); the members they pick, with view or edit, get a
   notification with the position and its place name. Quiet hours and each
   member's switches apply. The sender may also post it to the family chat
-  while Chat is on. Check-ins are sent from the Android app, as only the app
+  while Chat is on and they have edit on it, to General, in their own
+  language and linked to the family place when they are at one, never with
+  their position ([modules 0019](../modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md)).
+  Both are sent or neither. Check-ins are sent from the Android app, as only the app
   takes positions ([0004](decisions/0004-sending-and-offline-queue.md#decision)).
   The check-in texts offered come with the
   [screen design](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
@@ -172,7 +175,7 @@ phone by push ([notifications 0008](../notifications/decisions/0008-mobile-app-p
 | --- | --- | --- | --- |
 | `arrived` | each member who chose it for that person and place, while that person shares with them | who arrived at which place | [0009](decisions/0009-places-and-alerts.md) |
 | `left` | the same, for leaving | who left which place | [0009](decisions/0009-places-and-alerts.md) |
-| `check-in` | the members the sender picked | who checked in, the text, and the place name or "near …"; opens the map at the position | [0008](decisions/0008-first-version-and-later.md) |
+| `check-in` | the members the sender picked | who checked in, the text, and the place name or "near …"; opens the map with the sender's card open (`/location?member=<id>`) | [0008](decisions/0008-first-version-and-later.md) |
 | `child-location-off` | every Parent with view or edit, for a Child without control | the Child's location went off and why, if known | [0002](decisions/0002-child-control-and-consent.md) |
 | `control-handed-over` | every other Parent | which Parent let which Child decide about their own location | [0002](decisions/0002-child-control-and-consent.md) |
 | `control-taken-back` | the Child and every other Parent | which Parent took the decision back | [0002](decisions/0002-child-control-and-consent.md) |

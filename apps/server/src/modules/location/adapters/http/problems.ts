@@ -1,6 +1,7 @@
 import { problemTypes } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import {
+  CheckInChatRefused,
   ChildWithoutControl,
   ControlNotAllowed,
   HistoryDeletionNotAllowed,
@@ -34,6 +35,13 @@ export function problemOf(error: unknown): unknown {
       detail: error.message,
       reasons: error.memberIds,
     });
+  }
+  if (error instanceof CheckInChatRefused) {
+    // As the route gate answers for chat's own routes, though a 409 here: the check-in's route is
+    // on, only the chat it asked to post to isn't (docs/location/api.md › Check-ins).
+    return error.refusal === "switched-off"
+      ? new HttpProblem(409, problemTypes.moduleSwitchedOff, { detail: error.message })
+      : new HttpProblem(403, problemTypes.modulePermissionTooLow, { detail: error.message });
   }
   if (error instanceof ChildWithoutControl) {
     return new HttpProblem(403, problemTypes.childWithoutControl, { detail: error.message });

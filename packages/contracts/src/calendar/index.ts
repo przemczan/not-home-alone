@@ -53,6 +53,7 @@ export {
   eventDescriptionSchema,
   eventLocalTimeSchema,
   eventParticipantSchema,
+  eventPlaceLinkSchema,
   eventPlaceSchema,
   eventScopes,
   eventScopeSchema,

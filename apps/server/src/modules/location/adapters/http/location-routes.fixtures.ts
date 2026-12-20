@@ -21,6 +21,7 @@ import type {
   ModuleDefinition,
   ModuleDiskSpace,
   ModuleFactory,
+  ModulePlatform,
 } from "../../../../platform/modules/index.ts";
 import { apiHeaders } from "../../../../test-support/test-app.ts";
 import { FakeMapSources } from "../../index.fixtures.ts";
@@ -55,6 +56,8 @@ export interface LocationFamilyOptions {
   readonly diskSpace?: ModuleDiskSpace;
   /** The app's logger, such as one a test reads the lines of; a silent one by default. */
   readonly logger?: Logger;
+  /** Ports to give the module in place of the platform's, such as one that fails. */
+  readonly ports?: (platform: ModulePlatform) => Partial<ModulePlatform>;
 }
 
 /** A family whose location module records what it publishes. */
@@ -67,6 +70,7 @@ export async function locationFamily(given: LocationFamilyOptions = {}): Promise
       {
         ...platform,
         ...(given.diskSpace === undefined ? {} : { diskSpace: given.diskSpace }),
+        ...given.ports?.(platform),
         liveEvents: {
           publish(event, options) {
             published.push({ event, options });

@@ -25,6 +25,7 @@ package com.nothomealone.api.models
 
 import com.nothomealone.api.models.CreateCalendarEvent201ResponseParticipantsInner
 import com.nothomealone.api.models.CreateCalendarEventRequestRepeat
+import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -37,7 +38,8 @@ import kotlinx.serialization.encoding.*
  * @param occurrence An occurrence of a repeating event, by its original start on the event's wall clock.
  * @param title The event's title.
  * @param description The event's description; empty for none.
- * @param place Where the event is; empty for none.
+ * @param place Where the event is, as text; empty for none or a place link.
+ * @param placeLink
  * @param category The event's category, from a fixed list; `event` when not chosen.
  * @param `private` Whether only its owner sees the event; nobody else takes part in a private one.
  * @param ownerId The member who made the event.
@@ -70,8 +72,10 @@ data class CreateCalendarEvent201Response (
     /* The event's description; empty for none. */
     @SerialName(value = "description") @Required val description: kotlin.String,
 
-    /* Where the event is; empty for none. */
+    /* Where the event is, as text; empty for none or a place link. */
     @SerialName(value = "place") @Required val place: kotlin.String,
+
+    @SerialName(value = "placeLink") @Required val placeLink: ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink?,
 
     /* The event's category, from a fixed list; `event` when not chosen. */
     @SerialName(value = "category") @Required val category: CreateCalendarEvent201Response.Category,

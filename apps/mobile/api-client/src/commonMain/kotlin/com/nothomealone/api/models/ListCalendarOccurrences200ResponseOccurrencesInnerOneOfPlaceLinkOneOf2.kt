@@ -36,10 +36,10 @@ import kotlinx.serialization.encoding.*
  */
 @Serializable
 
-data class ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf2 (
+data class ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLinkOneOf2 (
 
     /* The item is gone, private to someone else, or the member has none on its module. */
-    @SerialName(value = "state") @Required val state: ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf2.State,
+    @SerialName(value = "state") @Required val state: ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLinkOneOf2.State,
 
     /* The module's key, in kebab-case, such as `shopping-list`. */
     @SerialName(value = "module") @Required val module: kotlin.String?

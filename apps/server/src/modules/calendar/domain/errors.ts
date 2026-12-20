@@ -75,6 +75,17 @@ export class InvalidEvent extends CalendarError {
   override readonly name = "InvalidEvent";
 }
 
+/**
+ * A place link the saver may not open: its module off or not theirs to see, or the item gone or
+ * another's (docs/modules/decisions/0017-links-as-built.md).
+ */
+export class PlaceLinkNotAvailable extends CalendarError {
+  override readonly name = "PlaceLinkNotAvailable";
+  constructor() {
+    super("The place's link isn't one you may open.");
+  }
+}
+
 /** A reminder choice the rules refuse: a time not offered, more than 3, or one twice. */
 export class InvalidReminderChoice extends CalendarError {
   override readonly name = "InvalidReminderChoice";

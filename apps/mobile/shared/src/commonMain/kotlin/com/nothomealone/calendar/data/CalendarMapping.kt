@@ -18,8 +18,11 @@ import com.nothomealone.api.models.GetCalendarEvent200Response
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInner
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1
+import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 import com.nothomealone.api.models.ListCalendarParticipants200ResponseParticipantsInner
 import com.nothomealone.api.models.ShareCalendarEvent200Response
+import com.nothomealone.links.toApiStoredLink
+import com.nothomealone.links.toResolvedLink
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
 import kotlinx.datetime.DayOfWeek
@@ -52,6 +55,7 @@ private fun ListCalendarOccurrences200ResponseOccurrencesInnerOneOf.toOccurrence
         startsAt = startsAt,
         endsAt = endsAt,
         turns = turns?.toInt(),
+        placeLink = placeLink?.toResolvedLink(),
     )
 
 private fun ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1.toProfileBirthday(): CalendarItem.ProfileBirthday =
@@ -83,6 +87,7 @@ internal fun GetCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
         repeat,
         changed,
         birthYear?.toInt(),
+        placeLink,
     )
 
 internal fun CreateCalendarEvent201Response.toCalendarEvent(): CalendarEvent =
@@ -105,6 +110,7 @@ internal fun CreateCalendarEvent201Response.toCalendarEvent(): CalendarEvent =
         repeat,
         changed,
         birthYear?.toInt(),
+        placeLink,
     )
 
 internal fun ChangeCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
@@ -127,6 +133,7 @@ internal fun ChangeCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
         repeat,
         changed,
         birthYear?.toInt(),
+        placeLink,
     )
 
 internal fun ShareCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
@@ -149,6 +156,7 @@ internal fun ShareCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
         repeat,
         changed,
         birthYear?.toInt(),
+        placeLink,
     )
 
 @Suppress("LongParameterList")
@@ -171,6 +179,7 @@ private fun eventOf(
     repeat: CreateCalendarEventRequestRepeat?,
     changed: Boolean,
     birthYear: Int?,
+    placeLink: ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink?,
 ): CalendarEvent =
     CalendarEvent(
         id = id,
@@ -191,6 +200,7 @@ private fun eventOf(
         repeat = repeat?.toRepeat(),
         changed = changed,
         birthYear = birthYear,
+        placeLink = placeLink?.toResolvedLink(),
     )
 
 private fun CreateCalendarEvent201ResponseParticipantsInner.toEventParticipant(): EventParticipant? =
@@ -283,6 +293,7 @@ internal fun NewCalendarEvent.toCreateRequest(): CreateCalendarEventRequest =
         end = end,
         description = description,
         place = place,
+        placeLink = placeLink?.toApiStoredLink(),
         category = CreateCalendarEventRequest.Category.valueOf(category.apiValue),
         timeZone = timeZone.takeUnless { allDay },
         participants = participantIds,
@@ -300,6 +311,7 @@ internal fun CalendarEventChanges.toApiChanges(): ChangeCalendarEventRequestChan
         title = title,
         description = description,
         place = place,
+        placeLink = placeLink?.value?.toApiStoredLink(),
         category = category?.let { ChangeCalendarEventRequestChanges.Category.valueOf(it.apiValue) },
         allDay = allDay,
         start = start,

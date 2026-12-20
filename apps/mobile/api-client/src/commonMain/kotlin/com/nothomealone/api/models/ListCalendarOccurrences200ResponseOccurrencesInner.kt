@@ -25,6 +25,7 @@ package com.nothomealone.api.models
 
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1
+import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*

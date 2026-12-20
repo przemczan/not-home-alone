@@ -42,6 +42,7 @@ import { NotifiedItems } from "./application/notified-items.ts";
 import { OpenDirectMessage } from "./application/open-direct-message.ts";
 import { PinMessage } from "./application/pin-message.ts";
 import { PostMessage } from "./application/post-message.ts";
+import { PostToGeneral } from "./application/post-to-general.ts";
 import { PrepareFiles } from "./application/prepare-files.ts";
 import { ReactToMessage } from "./application/react-to-message.ts";
 import { ReadChatFile } from "./application/read-chat-file.ts";
@@ -94,6 +95,14 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
   const notifiedItems = new NotifiedItems(chats);
   const reading = { chats, members };
   const writing = { ...reading, transactions, changes, clock: platform.clock };
+  const postMessage = new PostMessage({
+    ...writing,
+    notifications,
+    readings,
+    files: filePreparer,
+    linkedItems,
+  });
+  const postToGeneral = new PostToGeneral({ ...writing, postMessage });
   const messageNotificationType = (name: string, keyName: string): ModuleNotificationType => ({
     name,
     titleKey: `notifications.${keyName}.title`,
@@ -126,13 +135,7 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
           conversationDeletion,
         }),
         listMessages: new ListMessages(reading),
-        postMessage: new PostMessage({
-          ...writing,
-          notifications,
-          readings,
-          files: filePreparer,
-          linkedItems,
-        }),
+        postMessage,
         editMessage: new EditMessage(writing),
         deleteMessage: new DeleteMessage({ ...writing, messageDeletion }),
         reactToMessage: new ReactToMessage(writing),
@@ -150,6 +153,13 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
       platform.files,
     ),
     eventTypes: chatEvents,
+    // Other modules' posts to the family, such as Location's check-ins, go to General, as their
+    // author, who needs edit as for a post of their own.
+    familyPost: {
+      needs: "edit",
+      post: ({ familyId, author, text, link }) =>
+        postToGeneral.execute({ familyId, ...author }, { text, link: link ?? null }),
+    },
     // In the app and by web push only, never by email (docs/chat/decisions/0006-no-email.md); a
     // message notification is one a conversation, a mention one a message.
     notificationTypes: [

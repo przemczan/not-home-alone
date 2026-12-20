@@ -13,9 +13,11 @@ import { LiveLocationChanges } from "./adapters/live-updates/live-location-chang
 import { PmtilesMapTiles } from "./adapters/maps/pmtiles-map-tiles.ts";
 import { ProtomapsStyles } from "./adapters/maps/protomaps-style.ts";
 import { TileNearNames } from "./adapters/maps/tile-near-names.ts";
+import { PlatformCheckInChat } from "./adapters/family-posts/platform-check-in-chat.ts";
 import { PlatformLocatePush } from "./adapters/notifications/platform-locate-push.ts";
 import {
   ARRIVED,
+  CHECK_IN,
   CHILD_LOCATION_OFF,
   CONTROL_HANDED_OVER,
   CONTROL_TAKEN_BACK,
@@ -59,6 +61,7 @@ import {
 } from "./application/places.ts";
 import { PlacesLinkTarget, PlacesSearch } from "./application/places-links.ts";
 import { GetLocationControl, SetLocationControl } from "./application/set-location-control.ts";
+import { SendCheckIn } from "./application/send-check-in.ts";
 import { SetPhoneState, UploadPositions } from "./application/sharing-from-the-phone.ts";
 import { LocationSettings } from "./application/location-settings.ts";
 import { GetLocationMap, GetLocationTile } from "./application/the-map-source.ts";
@@ -285,6 +288,14 @@ export function createLocationModule(
         getLocationPlaceAlerts: new GetPlaceAlerts(placeServices),
         setLocationPlaceAlerts: new SetPlaceAlerts(placeServices),
       },
+      sendLocationCheckIn: new SendCheckIn({
+        members,
+        places,
+        nearNames,
+        chat: new PlatformCheckInChat(platform.familyPosts, platform.members),
+        notifications,
+        transactions,
+      }),
     }),
     // A hosted map's style, tiles, fonts and sprites load from its provider's origins
     // (docs/location/maps.md#a-hosted-map); the map file's from the instance alone.
@@ -302,6 +313,14 @@ export function createLocationModule(
       // recipient when it happened, which a later pause doesn't take back.
       { ...notificationType(ARRIVED, "arrived"), itemVisibleTo: placeExists },
       { ...notificationType(LEFT, "left"), itemVisibleTo: placeExists },
+      // To the members the sender picked, who had view or edit when it was sent. Each names the
+      // body of its text and place name itself.
+      {
+        name: CHECK_IN,
+        titleKey: "notifications.checkIn.title",
+        settingsLabelKey: "notifications.checkIn.settingsLabel",
+        audience: "members",
+      },
     ],
     todayCards: [{ key: "who-is-where", reads: [locationRoutes.listLocationMembers] }],
     search: new PlacesSearch(places),

@@ -2,6 +2,7 @@ package com.nothomealone.calendar
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
@@ -28,6 +29,13 @@ import com.nothomealone.calendar.data.EventScope
 import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.calendar.ui.event.EventFormRequest
 import com.nothomealone.calendar.ui.event.EventFormSheet
+import com.nothomealone.data.api.FieldChange
+import com.nothomealone.links.ResolvedLink
+import com.nothomealone.links.StoredLink
+import com.nothomealone.modules.ModulePermission
+import com.nothomealone.modules.PlacePickerSlot
+import com.nothomealone.ui.components.Button
+import com.nothomealone.ui.components.Field
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
@@ -40,6 +48,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The event form's own behaviour (design 10.7 and 10.8), on its view model over the fake repository. */
@@ -63,13 +72,20 @@ class EventFormSheetTest {
     private fun test(
         request: EventFormRequest,
         repository: FakeCalendarRepository = CalendarFixture.repository(),
+        placePicker: PlacePickerSlot? = null,
         block: ComposeUiTest.(FakeCalendarRepository) -> Unit,
     ) = runDesktopComposeUiTest(width = 360, height = 2000) {
         val viewModel = CalendarFixture.formViewModel(request, repository)
         setContent {
             NhaTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    EventFormSheet(request = request, onDismiss = { dismissed++ }, onSaved = { saved += it }, viewModel = viewModel)
+                    EventFormSheet(
+                        request = request,
+                        onDismiss = { dismissed++ },
+                        onSaved = { saved += it },
+                        viewModel = viewModel,
+                        placePicker = placePicker,
+                    )
                 }
             }
         }
@@ -189,6 +205,105 @@ class EventFormSheetTest {
             // The next whole hour in Warsaw after 12:00.
             assertEquals("2026-12-21T13:00", created.start)
             assertEquals(listOf("Ice skating"), saved.map { it.title })
+        }
+
+    /** A picker of places offered as another module's would be: a button per place, picking it as a link. */
+    private class TestPlacePicker : PlacePickerSlot {
+        override val needs: ModulePermission = ModulePermission.View
+
+        @Composable
+        override fun Picker(
+            label: String,
+            value: StoredLink?,
+            onChange: (StoredLink?) -> Unit,
+            modifier: Modifier,
+            error: String?,
+        ) {
+            Field(label = label, error = error, modifier = modifier) {
+                Button(
+                    text = "Pick School (${value?.itemId ?: "none"})",
+                    onClick = { onChange(StoredLink("places", "school")) },
+                )
+            }
+        }
+    }
+
+    private val school = StoredLink("places", "school")
+
+    @Test
+    fun withoutAPickerThePlaceIsWrittenOnly() =
+        test(EventFormRequest.New()) {
+            onNode(hasTestTag("event-form-place-kind")).assertDoesNotExist()
+        }
+
+    @Test
+    fun aNewEventsPlaceIsPickedAsALinkWithNoText() =
+        test(EventFormRequest.New(), placePicker = TestPlacePicker()) { repository ->
+            onNode(title).performTextInput("Ice skating")
+            onNode(hasContentDescription("Place") and hasSetTextAction()).performTextInput("Rink")
+            onNode(hasText("Family place")).performClick()
+            waitForIdle()
+            onNode(hasText("Pick School (none)")).performClick()
+            waitForIdle()
+            onNode(hasTestTag("event-form-save")).performClick()
+
+            waitUntil(timeoutMillis = 5_000) { dismissed == 1 }
+            val created = repository.created.single()
+            assertEquals("", created.place)
+            assertEquals(school, created.placeLink)
+        }
+
+    @Test
+    fun writingThePlaceAgainSendsTheTextAndNoLink() =
+        test(EventFormRequest.New(), placePicker = TestPlacePicker()) { repository ->
+            onNode(title).performTextInput("Ice skating")
+            onNode(hasText("Family place")).performClick()
+            waitForIdle()
+            onNode(hasText("Pick School (none)")).performClick()
+            onNode(hasText("Write it")).performClick()
+            waitForIdle()
+            onNode(hasContentDescription("Place") and hasSetTextAction()).performTextInput("Rink")
+            onNode(hasTestTag("event-form-save")).performClick()
+
+            waitUntil(timeoutMillis = 5_000) { dismissed == 1 }
+            val created = repository.created.single()
+            assertEquals("Rink", created.place)
+            assertNull(created.placeLink)
+        }
+
+    @Test
+    fun anEventsLinkTheMemberCantOpenShowsWithClear() =
+        test(
+            EventFormRequest.Edit(CalendarFixture.dentist.copy(placeLink = ResolvedLink.NotAvailable("places"))),
+            placePicker = TestPlacePicker(),
+        ) { repository ->
+            onNode(hasTestTag("event-form-place-link")).assertExists()
+            onNode(hasTestTag("event-form-place-link-clear")).performClick()
+            waitForIdle()
+            onNode(hasText("Pick School (none)")).assertExists()
+            onNode(hasTestTag("event-form-save")).performClick()
+
+            waitUntil(timeoutMillis = 5_000) { dismissed == 1 }
+            assertEquals(
+                FieldChange<StoredLink>(null),
+                repository.changes
+                    .single()
+                    .changes.placeLink,
+            )
+        }
+
+    @Test
+    fun aPlaceNoLongerAvailableShowsOnTheField() =
+        test(EventFormRequest.New(), placePicker = TestPlacePicker()) { repository ->
+            repository.failNextSave(EventFormError.PlaceLinkNotAvailable)
+            onNode(title).performTextInput("Ice skating")
+            onNode(hasText("Family place")).performClick()
+            waitForIdle()
+            onNode(hasText("Pick School (none)")).performClick()
+            onNode(hasTestTag("event-form-save")).performClick()
+
+            waitFor(hasText("That place can't be picked any more. Pick another, or write it."))
+            assertEquals(0, dismissed)
         }
 
     private fun chip(text: String): SemanticsMatcher = hasText(text) and hasRole(Role.Checkbox)

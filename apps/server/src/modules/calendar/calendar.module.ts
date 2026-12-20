@@ -13,6 +13,7 @@ import {
 import { CryptoFeedSecrets } from "./adapters/crypto/feed-secret.ts";
 import { calendarRouteHandlers } from "./adapters/http/calendar-handlers.ts";
 import { feedRouteHandlers } from "./adapters/http/feed-handlers.ts";
+import { PlatformPlaceLinks } from "./adapters/links/platform-place-links.ts";
 import { LiveCalendarChanges } from "./adapters/live-updates/live-calendar-changes.ts";
 import {
   MENTIONED,
@@ -107,12 +108,15 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
   });
   const feedLinks = new SqliteFeedLinkRepository(platform.database.db);
   const feedSecrets = new CryptoFeedSecrets();
+  // Resolved through the shared connection, so inside a change's transaction.
+  const placeLinks = new PlatformPlaceLinks(platform.links);
   const writing: CalendarWriting = {
     events,
     transactions,
     changes: new LiveCalendarChanges(platform.liveEvents),
     members,
     timeZones,
+    placeLinks,
     clock: platform.clock,
     reminders,
     comments,
@@ -200,6 +204,7 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
           deleteComment: new DeleteComment(writing),
         },
         members,
+        placeLinks,
       ),
       ...feedRouteHandlers(
         {
@@ -216,6 +221,7 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
             secrets: feedSecrets,
             events,
             members,
+            placeLinks,
             throttle: new FeedThrottle(platform.clock),
             clock: platform.clock,
             calendarName: FEED_CALENDAR_NAME,

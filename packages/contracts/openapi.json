@@ -30448,7 +30448,87 @@
                               "title": { "type": "string", "description": "The event's title." },
                               "place": {
                                 "type": "string",
-                                "description": "Where the event is; empty for none."
+                                "description": "Where the event is, as text; empty for none or a place link."
+                              },
+                              "placeLink": {
+                                "anyOf": [
+                                  {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "state": {
+                                            "type": "string",
+                                            "const": "available",
+                                            "description": "The member may open the item."
+                                          },
+                                          "module": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                            "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                          },
+                                          "itemId": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 64,
+                                            "description": "The linked item's id, in its own module."
+                                          },
+                                          "title": {
+                                            "type": "string",
+                                            "maxLength": 200,
+                                            "description": "The item's title as it is now; empty when the item has none."
+                                          },
+                                          "path": {
+                                            "type": "string",
+                                            "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                          }
+                                        },
+                                        "required": ["state", "module", "itemId", "title", "path"],
+                                        "additionalProperties": false,
+                                        "description": "A link the member may open, with the item's title and address."
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "state": {
+                                            "type": "string",
+                                            "const": "switched-off",
+                                            "description": "The item's module is switched off."
+                                          },
+                                          "module": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                            "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                          }
+                                        },
+                                        "required": ["state", "module"],
+                                        "additionalProperties": false,
+                                        "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "state": {
+                                            "type": "string",
+                                            "const": "not-available",
+                                            "description": "The item is gone, private to someone else, or the member has none on its module."
+                                          },
+                                          "module": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                            "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                          }
+                                        },
+                                        "required": ["state", "module"],
+                                        "additionalProperties": false,
+                                        "description": "A link the member can't open: shown as plain text, with no title."
+                                      }
+                                    ],
+                                    "description": "A stored link as one member sees it now."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "Its place as a link, resolved for the caller; null when its place is text or none."
                               },
                               "category": {
                                 "type": "string",
@@ -30548,6 +30628,7 @@
                               "occurrence",
                               "title",
                               "place",
+                              "placeLink",
                               "category",
                               "private",
                               "ownerId",
@@ -30998,6 +31079,31 @@
                     "maxLength": 200,
                     "description": "Where the event is, at most 200 characters once trimmed; empty for none."
                   },
+                  "placeLink": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "module": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                            "description": "The key of the module the linked item is in."
+                          },
+                          "itemId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "description": "The linked item's id, in its own module."
+                          }
+                        },
+                        "required": ["module", "itemId"],
+                        "additionalProperties": false,
+                        "description": "A link to another module's item, as it is stored: never its title or address."
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "Where the event is, as a link to an item such as one of the family's places; null for none. Never with a `place` text: both is `validation-failed`. One the caller can't open is `validation-failed` with the reason `link-not-available`."
+                  },
                   "category": {
                     "type": "string",
                     "enum": [
@@ -31409,7 +31515,87 @@
                     },
                     "place": {
                       "type": "string",
-                      "description": "Where the event is; empty for none."
+                      "description": "Where the event is, as text; empty for none or a place link."
+                    },
+                    "placeLink": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "available",
+                                  "description": "The member may open the item."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                },
+                                "itemId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "description": "The linked item's id, in its own module."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 200,
+                                  "description": "The item's title as it is now; empty when the item has none."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                }
+                              },
+                              "required": ["state", "module", "itemId", "title", "path"],
+                              "additionalProperties": false,
+                              "description": "A link the member may open, with the item's title and address."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "switched-off",
+                                  "description": "The item's module is switched off."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "not-available",
+                                  "description": "The item is gone, private to someone else, or the member has none on its module."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link the member can't open: shown as plain text, with no title."
+                            }
+                          ],
+                          "description": "A stored link as one member sees it now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its place as a link, resolved for the caller; null when its place is text or none."
                     },
                     "category": {
                       "type": "string",
@@ -31856,6 +32042,7 @@
                     "title",
                     "description",
                     "place",
+                    "placeLink",
                     "category",
                     "private",
                     "ownerId",
@@ -31981,7 +32168,87 @@
                     },
                     "place": {
                       "type": "string",
-                      "description": "Where the event is; empty for none."
+                      "description": "Where the event is, as text; empty for none or a place link."
+                    },
+                    "placeLink": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "available",
+                                  "description": "The member may open the item."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                },
+                                "itemId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "description": "The linked item's id, in its own module."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 200,
+                                  "description": "The item's title as it is now; empty when the item has none."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                }
+                              },
+                              "required": ["state", "module", "itemId", "title", "path"],
+                              "additionalProperties": false,
+                              "description": "A link the member may open, with the item's title and address."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "switched-off",
+                                  "description": "The item's module is switched off."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "not-available",
+                                  "description": "The item is gone, private to someone else, or the member has none on its module."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link the member can't open: shown as plain text, with no title."
+                            }
+                          ],
+                          "description": "A stored link as one member sees it now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its place as a link, resolved for the caller; null when its place is text or none."
                     },
                     "category": {
                       "type": "string",
@@ -32428,6 +32695,7 @@
                     "title",
                     "description",
                     "place",
+                    "placeLink",
                     "category",
                     "private",
                     "ownerId",
@@ -32545,6 +32813,31 @@
                         "type": "string",
                         "maxLength": 200,
                         "description": "Where the event is, at most 200 characters once trimmed; empty for none."
+                      },
+                      "placeLink": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "module": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                "description": "The key of the module the linked item is in."
+                              },
+                              "itemId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "The linked item's id, in its own module."
+                              }
+                            },
+                            "required": ["module", "itemId"],
+                            "additionalProperties": false,
+                            "description": "A link to another module's item, as it is stored: never its title or address."
+                          },
+                          { "type": "null" }
+                        ],
+                        "description": "Where the event is, as a link to an item such as one of the family's places; null for none. Never with a `place` text: both is `validation-failed`. One the caller can't open is `validation-failed` with the reason `link-not-available`."
                       },
                       "category": {
                         "type": "string",
@@ -32957,7 +33250,87 @@
                     },
                     "place": {
                       "type": "string",
-                      "description": "Where the event is; empty for none."
+                      "description": "Where the event is, as text; empty for none or a place link."
+                    },
+                    "placeLink": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "available",
+                                  "description": "The member may open the item."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                },
+                                "itemId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "description": "The linked item's id, in its own module."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 200,
+                                  "description": "The item's title as it is now; empty when the item has none."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                }
+                              },
+                              "required": ["state", "module", "itemId", "title", "path"],
+                              "additionalProperties": false,
+                              "description": "A link the member may open, with the item's title and address."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "switched-off",
+                                  "description": "The item's module is switched off."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "not-available",
+                                  "description": "The item is gone, private to someone else, or the member has none on its module."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link the member can't open: shown as plain text, with no title."
+                            }
+                          ],
+                          "description": "A stored link as one member sees it now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its place as a link, resolved for the caller; null when its place is text or none."
                     },
                     "category": {
                       "type": "string",
@@ -33404,6 +33777,7 @@
                     "title",
                     "description",
                     "place",
+                    "placeLink",
                     "category",
                     "private",
                     "ownerId",
@@ -33602,7 +33976,87 @@
                     },
                     "place": {
                       "type": "string",
-                      "description": "Where the event is; empty for none."
+                      "description": "Where the event is, as text; empty for none or a place link."
+                    },
+                    "placeLink": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "available",
+                                  "description": "The member may open the item."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                },
+                                "itemId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "description": "The linked item's id, in its own module."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 200,
+                                  "description": "The item's title as it is now; empty when the item has none."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                }
+                              },
+                              "required": ["state", "module", "itemId", "title", "path"],
+                              "additionalProperties": false,
+                              "description": "A link the member may open, with the item's title and address."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "switched-off",
+                                  "description": "The item's module is switched off."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "not-available",
+                                  "description": "The item is gone, private to someone else, or the member has none on its module."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link the member can't open: shown as plain text, with no title."
+                            }
+                          ],
+                          "description": "A stored link as one member sees it now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its place as a link, resolved for the caller; null when its place is text or none."
                     },
                     "category": {
                       "type": "string",
@@ -34049,6 +34503,7 @@
                     "title",
                     "description",
                     "place",
+                    "placeLink",
                     "category",
                     "private",
                     "ownerId",
@@ -60715,6 +61170,125 @@
               }
             }
           },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/check-ins": {
+      "post": {
+        "operationId": "sendLocationCheckIn",
+        "description": "Sends a check-in: the `check-in` notification to each member picked, with the text, the position and its place name, and, with `postToChat`, a message in the family chat. Only the mobile app calls it. A recipient without view or edit on location, removed, unknown or the caller is `location-member-not-allowed`. With `postToChat`, the family chat switched off is `module-switched-off` (409) and no edit on it `module-permission-too-low`; nothing is sent then. It stores nothing of its own.",
+        "x-module": "location",
+        "x-access": "edit",
+        "x-app-only": true,
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "A check-in from the phone.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "enum": ["arrived", "on-my-way", "home", "left", "ok"],
+                    "description": "Which of the fixed check-in texts the member sends."
+                  },
+                  "recipientIds": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A member's id."
+                    },
+                    "description": "The members told, each with view or edit on location, never the sender."
+                  },
+                  "position": {
+                    "type": "object",
+                    "properties": {
+                      "latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90,
+                        "description": "Degrees."
+                      },
+                      "longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180,
+                        "description": "Degrees."
+                      },
+                      "accuracyM": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "The fix's accuracy radius, in metres."
+                      },
+                      "recordedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                        "description": "When the phone took the fix."
+                      }
+                    },
+                    "required": ["latitude", "longitude", "accuracyM", "recordedAt"],
+                    "additionalProperties": false,
+                    "description": "Where the member is, as the phone took it for this check-in."
+                  },
+                  "postToChat": {
+                    "type": "boolean",
+                    "description": "Whether it is also posted to the family chat, for everyone in it to read."
+                  }
+                },
+                "required": ["text", "recipientIds", "position", "postToChat"],
+                "additionalProperties": false,
+                "description": "A check-in from the phone."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "The check-in is sent." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {

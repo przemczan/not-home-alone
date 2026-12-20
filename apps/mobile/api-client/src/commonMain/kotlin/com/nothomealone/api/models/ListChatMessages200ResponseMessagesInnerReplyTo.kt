@@ -23,7 +23,7 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLink
+import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -59,7 +59,7 @@ data class ListChatMessages200ResponseMessagesInnerReplyTo (
     /* Its first file's name; null when it has none, or once it is deleted. */
     @SerialName(value = "firstFileName") @Required val firstFileName: kotlin.String?,
 
-    @SerialName(value = "link") @Required val link: ListChatConversations200ResponseConversationsInnerLastMessageLink?,
+    @SerialName(value = "link") @Required val link: ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink?,
 
     /* Whether the message replied to is deleted, or gone with its data. */
     @SerialName(value = "deleted") @Required val deleted: kotlin.Boolean

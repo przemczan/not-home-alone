@@ -21,6 +21,7 @@ function draft(overrides: Partial<EventDraft> = {}): EventDraft {
     title: "Swimming",
     description: "",
     place: "",
+    placeLink: null,
     category: "sport",
     allDay: false,
     // A Monday.
@@ -61,6 +62,13 @@ describe("validateEvent", () => {
         draft({ allDay: true, startLocal: "2026-03-02", endLocal: "2026-03-04", timeZone: null }),
       ),
     ).not.toThrow();
+  });
+
+  it("refuses a place both as text and as a link, and takes either alone", () => {
+    const placeLink = { module: "places", itemId: "pool" };
+    expect(() => validateEvent(draft({ place: "Pool", placeLink }))).toThrow(InvalidEvent);
+    expect(() => validateEvent(draft({ placeLink }))).not.toThrow();
+    expect(() => validateEvent(draft({ place: "Pool" }))).not.toThrow();
   });
 
   it("refuses times that don't fit allDay", () => {
@@ -132,6 +140,7 @@ describe("splitSeries", () => {
       title: "Swimming",
       description: "",
       place: "",
+      placeLink: null,
       category: "sport",
       allDay: false,
       startLocal: "2026-03-23T17:00",

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { timeZoneSchema } from "../family-settings.ts";
+import { resolvedLinkSchema, storedLinkSchema } from "../links.ts";
 import { repeatSchema } from "../repeat.ts";
 import { defineRoute, noContent } from "../route.ts";
 import {
@@ -58,6 +59,21 @@ export const eventPlaceSchema = z
   .trim()
   .max(EVENT_PLACE_MAX_LENGTH)
   .describe("Where the event is, at most 200 characters once trimmed; empty for none.");
+
+/**
+ * An event's place as a link to another module's item, such as one of the family's places
+ * (docs/modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md). An event has
+ * a place written as text or a place link, never both.
+ */
+export const eventPlaceLinkSchema = storedLinkSchema
+  .nullable()
+  .describe(
+    "Where the event is, as a link to an item such as one of the family's places; null for none. Never with a `place` text: both is `validation-failed`. One the caller can't open is `validation-failed` with the reason `link-not-available`.",
+  );
+
+const resolvedPlaceLinkSchema = resolvedLinkSchema
+  .nullable()
+  .describe("Its place as a link, resolved for the caller; null when its place is text or none.");
 
 /** `YYYY-MM-DD` for an all-day event, `YYYY-MM-DDTHH:mm` for a timed one, on the event's wall clock. */
 export const localDateTimePattern = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
@@ -135,7 +151,8 @@ export const calendarEventSchema = z
       .describe("The occurrence shown, by its key; null for an event that doesn't repeat."),
     title: z.string().describe("The event's title."),
     description: z.string().describe("The event's description; empty for none."),
-    place: z.string().describe("Where the event is; empty for none."),
+    place: z.string().describe("Where the event is, as text; empty for none or a place link."),
+    placeLink: resolvedPlaceLinkSchema,
     category: eventCategorySchema,
     private: z
       .boolean()
@@ -166,7 +183,8 @@ export const calendarOccurrenceSchema = z
       .nullable()
       .describe("The occurrence's key; null for an event that doesn't repeat."),
     title: z.string().describe("The event's title."),
-    place: z.string().describe("Where the event is; empty for none."),
+    place: z.string().describe("Where the event is, as text; empty for none or a place link."),
+    placeLink: resolvedPlaceLinkSchema,
     category: eventCategorySchema,
     private: z.boolean().describe("Whether only its owner sees the event."),
     ownerId: memberIdSchema.describe("The member who made the event."),
@@ -259,6 +277,7 @@ export const createCalendarEventSchema = z
     title: eventTitleSchema,
     description: eventDescriptionSchema.optional(),
     place: eventPlaceSchema.optional(),
+    placeLink: eventPlaceLinkSchema.optional(),
     category: eventCategorySchema.optional(),
     allDay: z.boolean().describe("Whether the event takes whole days."),
     start: eventLocalTimeSchema,
@@ -294,6 +313,7 @@ export const calendarEventChangesSchema = z
     title: eventTitleSchema.optional(),
     description: eventDescriptionSchema.optional(),
     place: eventPlaceSchema.optional(),
+    placeLink: eventPlaceLinkSchema.optional(),
     category: eventCategorySchema.optional(),
     allDay: z.boolean().optional().describe("Whether the event takes whole days."),
     start: eventLocalTimeSchema.optional(),

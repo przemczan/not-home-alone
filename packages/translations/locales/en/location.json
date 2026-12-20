@@ -388,6 +388,31 @@
       "title": "{{memberName}} left {{placeName}}",
       "body": "{{memberName}} is no longer at {{placeName}}",
       "settingsLabel": "Someone leaves a place"
+    },
+    "checkIn": {
+      "title": "{{memberName}} checked in",
+      "atPlace": {
+        "arrived": "I've arrived · At {{place}}",
+        "on-my-way": "I'm on my way · At {{place}}",
+        "home": "I'm home · At {{place}}",
+        "left": "I've left · At {{place}}",
+        "ok": "I'm OK · At {{place}}"
+      },
+      "near": {
+        "arrived": "I've arrived · near {{near}}",
+        "on-my-way": "I'm on my way · near {{near}}",
+        "home": "I'm home · near {{near}}",
+        "left": "I've left · near {{near}}",
+        "ok": "I'm OK · near {{near}}"
+      },
+      "unnamed": {
+        "arrived": "I've arrived",
+        "on-my-way": "I'm on my way",
+        "home": "I'm home",
+        "left": "I've left",
+        "ok": "I'm OK"
+      },
+      "settingsLabel": "Someone checks in"
     }
   },
   "locate": {
@@ -645,5 +670,39 @@
       "failed": "Couldn't delete the place.",
       "forbidden": "Only whoever added the place, a Parent or an admin can delete it."
     }
+  },
+  "checkIn": {
+    "open": "Check in",
+    "title": "Check in",
+    "sentWithPosition": "Sent with your position",
+    "waitingForPosition": "Finding your position…",
+    "noPosition": "Your position isn't known yet. Check that location is on.",
+    "texts": {
+      "arrived": "I've arrived",
+      "on-my-way": "I'm on my way",
+      "home": "I'm home",
+      "left": "I've left",
+      "ok": "I'm OK"
+    },
+    "to": "To",
+    "pickRecipients": "Pick at least one person.",
+    "noOneToTell": "Nobody else sees the map yet.",
+    "postToChat": "Also post to the family chat",
+    "postToChatHint": "Everyone in General reads it, not only the people picked.",
+    "send": "Send \"{{text}}\"",
+    "sent": "Check-in sent",
+    "failed": "Couldn't send the check-in.",
+    "chatOff": "The family chat is switched off, so the check-in wasn't sent. Send it without posting to chat.",
+    "chatNotAllowed": "You can't post in the family chat, so the check-in wasn't sent. Send it without posting to chat.",
+    "recipientNotAllowed": "Someone picked can no longer see the map. Pick again.",
+    "chatPost": "{{text}} · {{place}}"
+  },
+  "placePicker": {
+    "none": "None",
+    "loading": "Loading places…",
+    "loadFailed": "Couldn't load the places.",
+    "retry": "Try again",
+    "empty": "No family places yet. Add one in Location.",
+    "unlisted": "A place no longer listed"
   }
 }

@@ -143,3 +143,20 @@ export class PlaceDeletionNotAllowed extends LocationError {
 
 /** An alert list that can't be stored as it is, such as a place and a person named twice. */
 export class InvalidPlaceAlerts extends LocationError {}
+
+/** Why a check-in can't be posted to the family chat: Chat is off, or the sender can't post in it. */
+export type CheckInChatRefusal = "switched-off" | "permission-too-low";
+
+/** A check-in asked to be posted to the family chat, which the sender can't post to now. */
+export class CheckInChatRefused extends LocationError {
+  readonly refusal: CheckInChatRefusal;
+
+  constructor(refusal: CheckInChatRefusal) {
+    super(
+      refusal === "switched-off"
+        ? "The family chat is switched off, so the check-in can't be posted there."
+        : "You can't post in the family chat, so the check-in can't be posted there.",
+    );
+    this.refusal = refusal;
+  }
+}

@@ -14,6 +14,7 @@ import {
   type EventReminderChoice,
   type OwnReminders as OwnRemindersBody,
   type Repeat as RepeatBody,
+  type ResolvedLink,
   type TimedReminderChoice as TimedReminderChoiceBody,
   type UpcomingBirthday,
 } from "@nothomealone/contracts";
@@ -40,7 +41,7 @@ import type {
 import type { ShareEvent } from "../../application/share-event.ts";
 import type { ShownEvent } from "../../application/shown-event.ts";
 import type { EventComment } from "../../domain/comment.ts";
-import type { Repeat } from "../../domain/event.ts";
+import type { PlaceLink, Repeat } from "../../domain/event.ts";
 import type { Occurrence } from "../../domain/recurrence.ts";
 import {
   dayChoice,
@@ -53,6 +54,7 @@ import {
   type TimedReminderChoice,
 } from "../../domain/reminder-choices.ts";
 import type { Member, Members } from "../../ports/members.ts";
+import type { PlatformPlaceLinks } from "../links/platform-place-links.ts";
 import { answeringProblems } from "./problems.ts";
 
 export interface CalendarServices {
@@ -72,6 +74,11 @@ export interface CalendarServices {
   readonly deleteComment: DeleteComment;
 }
 
+type PlaceLinkResolver = Pick<PlatformPlaceLinks, "resolve">;
+
+/** An event's place link as the caller sees it, null for none. */
+type PlaceLinkOf = (link: PlaceLink | null) => ResolvedLink | null;
+
 /**
  * The module's routes, each answered by its application service. The contract names an
  * event's times `start` and `end`; the domain `startLocal` and `endLocal`, mapped here.
@@ -79,18 +86,27 @@ export interface CalendarServices {
 export function calendarRouteHandlers(
   services: CalendarServices,
   members: Pick<Members, "permissionOf">,
+  placeLinks: PlaceLinkResolver,
 ): ModuleRoute[] {
   const actor = (context: RequestContext): Actor => actorOf(callerOf(context), members);
+  const linksOf = (caller: Actor): PlaceLinkOf => resolvedPlaceLinksFor(placeLinks, caller);
+  const shownBody = (caller: Actor, shown: ShownEvent): CalendarEventBody =>
+    eventBody(shown, linksOf(caller));
   return [
     moduleRoute(calendarRoutes.listCalendarOccurrences, async ({ query }, context) =>
       answeringProblems(() => {
-        const occurrences = services.listOccurrences.execute(actor(context), {
+        const caller = actor(context);
+        const occurrences = services.listOccurrences.execute(caller, {
           from: query.from,
           to: query.to,
           timeZone: query.timeZone,
           takingPart: query.takingPart === "true",
         });
-        return { status: 200, body: { occurrences: occurrences.map(itemBody) } };
+        const placeLinkOf = linksOf(caller);
+        return {
+          status: 200,
+          body: { occurrences: occurrences.map((item) => itemBody(item, placeLinkOf)) },
+        };
       }),
     ),
     moduleRoute(calendarRoutes.listUpcomingBirthdays, async ({ query }, context) =>
@@ -109,45 +125,43 @@ export function calendarRouteHandlers(
       })),
     ),
     moduleRoute(calendarRoutes.createCalendarEvent, async ({ body }, context) =>
-      answeringProblems(() => ({
-        status: 201,
-        body: eventBody(
-          services.createEvent.execute(actor(context), {
-            title: body.title,
-            description: body.description,
-            place: body.place,
-            category: body.category,
-            allDay: body.allDay,
-            startLocal: body.start,
-            endLocal: body.end,
-            timeZone: body.timeZone,
-            participantIds: body.participants,
-            private: body.private,
-            repeat: body.repeat,
-            birthYear: body.birthYear,
-          }),
-        ),
-      })),
+      answeringProblems(() => {
+        const caller = actor(context);
+        const shown = services.createEvent.execute(caller, {
+          title: body.title,
+          description: body.description,
+          place: body.place,
+          placeLink: body.placeLink,
+          category: body.category,
+          allDay: body.allDay,
+          startLocal: body.start,
+          endLocal: body.end,
+          timeZone: body.timeZone,
+          participantIds: body.participants,
+          private: body.private,
+          repeat: body.repeat,
+          birthYear: body.birthYear,
+        });
+        return { status: 201, body: shownBody(caller, shown) };
+      }),
     ),
     moduleRoute(calendarRoutes.getCalendarEvent, async ({ params, query }, context) =>
-      answeringProblems(() => ({
-        status: 200,
-        body: eventBody(
-          services.getEvent.execute(actor(context), params.eventId, query.occurrence),
-        ),
-      })),
+      answeringProblems(() => {
+        const caller = actor(context);
+        const shown = services.getEvent.execute(caller, params.eventId, query.occurrence);
+        return { status: 200, body: shownBody(caller, shown) };
+      }),
     ),
     moduleRoute(calendarRoutes.changeCalendarEvent, async ({ params, body }, context) =>
-      answeringProblems(() => ({
-        status: 200,
-        body: eventBody(
-          services.changeEvent.execute(actor(context), params.eventId, {
-            scope: body.scope,
-            occurrence: body.occurrence,
-            changes: fieldChangesOf(body.changes),
-          }),
-        ),
-      })),
+      answeringProblems(() => {
+        const caller = actor(context);
+        const shown = services.changeEvent.execute(caller, params.eventId, {
+          scope: body.scope,
+          occurrence: body.occurrence,
+          changes: fieldChangesOf(body.changes),
+        });
+        return { status: 200, body: shownBody(caller, shown) };
+      }),
     ),
     moduleRoute(calendarRoutes.deleteCalendarEvent, async ({ params, query }, context) =>
       answeringProblems(() => {
@@ -156,10 +170,11 @@ export function calendarRouteHandlers(
       }),
     ),
     moduleRoute(calendarRoutes.shareCalendarEvent, async ({ params }, context) =>
-      answeringProblems(() => ({
-        status: 200,
-        body: eventBody(services.shareEvent.execute(actor(context), params.eventId)),
-      })),
+      answeringProblems(() => {
+        const caller = actor(context);
+        const shown = services.shareEvent.execute(caller, params.eventId);
+        return { status: 200, body: shownBody(caller, shown) };
+      }),
     ),
     moduleRoute(calendarRoutes.getCalendarReminderSettings, async (_request, context) =>
       answeringProblems(() => ({
@@ -256,6 +271,7 @@ function fieldChangesOf(changes: CalendarEventChanges): FieldChanges {
     title: changes.title,
     description: changes.description,
     place: changes.place,
+    placeLink: changes.placeLink,
     category: changes.category,
     allDay: changes.allDay,
     startLocal: changes.start,
@@ -273,7 +289,25 @@ function momentsOf(occurrence: Occurrence): { startsAt: string | null; endsAt: s
   return { startsAt: occurrence.start.toISOString(), endsAt: occurrence.end.toISOString() };
 }
 
-function eventBody(shown: ShownEvent): CalendarEventBody {
+/**
+ * The caller's resolutions of the place links one answer shows, each item resolved once: never
+ * the stored module key and item id, which another reader may see differently.
+ */
+function resolvedPlaceLinksFor(placeLinks: PlaceLinkResolver, caller: Actor): PlaceLinkOf {
+  const resolved = new Map<string, ResolvedLink>();
+  return (link) => {
+    if (link === null) return null;
+    const key = `${link.module}:${link.itemId}`;
+    let answer = resolved.get(key);
+    if (answer === undefined) {
+      answer = placeLinks.resolve(caller, link);
+      resolved.set(key, answer);
+    }
+    return answer;
+  };
+}
+
+function eventBody(shown: ShownEvent, placeLinkOf: PlaceLinkOf): CalendarEventBody {
   const { event, occurrence } = shown;
   return {
     id: event.id,
@@ -281,6 +315,7 @@ function eventBody(shown: ShownEvent): CalendarEventBody {
     title: occurrence.title,
     description: occurrence.description,
     place: occurrence.place,
+    placeLink: placeLinkOf(occurrence.placeLink),
     category: occurrence.category,
     private: event.private,
     ownerId: event.ownerId,
@@ -302,7 +337,7 @@ function eventBody(shown: ShownEvent): CalendarEventBody {
   };
 }
 
-function itemBody(item: CalendarItem): CalendarOccurrenceItem {
+function itemBody(item: CalendarItem, placeLinkOf: PlaceLinkOf): CalendarOccurrenceItem {
   if (item.kind === "birthday") {
     return {
       kind: "birthday",
@@ -323,6 +358,7 @@ function itemBody(item: CalendarItem): CalendarOccurrenceItem {
     occurrence: occurrence.key,
     title: occurrence.title,
     place: occurrence.place,
+    placeLink: placeLinkOf(occurrence.placeLink),
     category: occurrence.category,
     private: occurrence.private,
     ownerId: occurrence.ownerId,

@@ -1,5 +1,6 @@
 import {
   historyDayChoices,
+  locationCheckInRoutes,
   locationMapRoutes,
   locationPlaceRoutes,
   locationRoutes,
@@ -34,6 +35,7 @@ import type { LocateMember } from "../../application/locate-now.ts";
 import type { MapDownloadState } from "../../application/map-downloads.ts";
 import type { MarkLocationNoticeShown } from "../../application/mark-location-notice-shown.ts";
 import type { OwnSharing } from "../../application/own-sharing.ts";
+import type { CheckInSender, SendCheckIn } from "../../application/send-check-in.ts";
 import type {
   AddPlace,
   ChangePlace,
@@ -85,6 +87,7 @@ export interface LocationServices {
   readonly getLocationMap: GetLocationMap;
   readonly locationSettings: LocationSettings;
   readonly places: PlaceServices;
+  readonly sendLocationCheckIn: SendCheckIn;
 }
 
 /** The services of the places and alerts routes (docs/location/places.md). */
@@ -258,9 +261,24 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
         body: await services.getLocationMap.execute(actorOf(context), query),
       })),
     ),
+    moduleRoute(locationCheckInRoutes.sendLocationCheckIn, async ({ body }, context) =>
+      answeringProblems(async () => {
+        await services.sendLocationCheckIn.execute(checkInSenderOf(context), {
+          ...body,
+          position: { ...body.position, recordedAt: new Date(body.position.recordedAt) },
+        });
+        return { status: 201 };
+      }),
+    ),
     ...settingsRouteHandlers(services.locationSettings),
     ...placeRouteHandlers(services.places),
   ];
+}
+
+/** The caller as a check-in's sender: whether they are an admin counts for the chat it posts to. */
+function checkInSenderOf(context: RequestContext): CheckInSender {
+  if (context.caller === null) throw new HttpProblem(401, problemTypes.signInRequired);
+  return { ...actorOf(context), isAdmin: context.caller.isAdmin };
 }
 
 /** The family's places and each member's own alerts. */

@@ -10,6 +10,7 @@ import {
 import { unusedDiskSpace } from "../../../../test-support/unused-disk-space.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../test-support/unused-app-push.ts";
+import { unusedFamilyPosts } from "../../../../test-support/unused-family-posts.ts";
 import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMapsFolder } from "../../../../test-support/unused-maps-folder.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
@@ -481,6 +482,7 @@ describe("deleting the module's data", () => {
       logger: silentLogger,
       modules: { isOn: () => true },
       links: unusedLinks,
+      familyPosts: unusedFamilyPosts,
       appPush: unusedAppPush,
       members: {
         find: () => undefined,

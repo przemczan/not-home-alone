@@ -87,6 +87,7 @@ const event = (overrides: Partial<CalendarEvent> = {}): CalendarEvent => ({
   title: "Dentist",
   description: "",
   place: "",
+  placeLink: null,
   category: "appointment",
   private: false,
   ownerId: ANNA,
@@ -127,6 +128,7 @@ function occurrenceOf(shown: CalendarEvent): CalendarOccurrence {
     occurrence: shown.occurrence,
     title: shown.title,
     place: shown.place,
+    placeLink: shown.placeLink,
     category: shown.category,
     private: shown.private,
     ownerId: shown.ownerId,
@@ -719,6 +721,159 @@ describe("the event's screen", () => {
     expect(
       calls.filter((call) => call.path === `/api/v1/calendar/events/${EVENT_ID}`),
     ).toHaveLength(2);
+  });
+});
+
+describe("an event's place as a family place", () => {
+  const SCHOOL = "72d0b485-93a4-4c23-9465-708192a3b4c5";
+  const HOME = "83e1c596-a4b5-4d34-a576-8192a3b4c5d6";
+  const schoolLink = {
+    state: "available",
+    module: "location",
+    itemId: SCHOOL,
+    title: "School",
+    path: `/location/places/${SCHOOL}`,
+  } as const;
+
+  /** The calendar with edit, and the module offering the family's places open as given. */
+  function withPlaces(places: "view" | "none" | "off"): ApiRoutes {
+    return {
+      ...platform("edit"),
+      "GET /api/v1/modules": () => ({
+        modules: [
+          { key: "calendar", on: true, requires: [], permission: "edit" },
+          {
+            key: "location",
+            on: places !== "off",
+            requires: [],
+            permission: places === "off" ? "view" : places,
+          },
+        ],
+      }),
+      "GET /api/v1/location/places": () => ({
+        places: [
+          {
+            id: HOME,
+            name: "Home",
+            latitude: 52.25,
+            longitude: 21.03,
+            radiusM: 100,
+            createdBy: ANNA,
+          },
+          {
+            id: SCHOOL,
+            name: "School",
+            latitude: 52.2,
+            longitude: 21.0,
+            radiusM: 150,
+            createdBy: ANNA,
+          },
+        ],
+      }),
+    };
+  }
+
+  it("sends a family place picked as its link, with the place's text empty", async () => {
+    const calls = stubApi({
+      ...withPlaces("view"),
+      "POST /api/v1/calendar/events": () =>
+        Response.json(event({ placeLink: schoolLink }), { status: 201 }),
+    });
+    const { user } = renderApp("/calendar/new", surfaces);
+
+    await user.type(await screen.findByRole("textbox", { name: "Title" }), "Dentist");
+    // Written first, then picked: only the place picked is sent.
+    await user.type(screen.getByRole("textbox", { name: /^Place/ }), "Main St 4");
+    await user.click(screen.getByRole("radio", { name: "Family place" }));
+    const picker = await screen.findByRole("combobox", { name: /^Place/ });
+    await waitFor(() => {
+      expect(within(picker).getByRole("option", { name: "School" })).toBeInTheDocument();
+    });
+    await user.selectOptions(picker, "School");
+    await user.click(screen.getByRole("button", { name: "Make the event" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST")).toBe(true);
+    });
+    expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+      place: "",
+      placeLink: { module: "location", itemId: SCHOOL },
+    });
+  });
+
+  it.each([
+    { state: "has none on it", places: "none" as const },
+    { state: "is switched off", places: "off" as const },
+  ])("offers only the written place while the module of places $state", async ({ places }) => {
+    stubApi(withPlaces(places));
+    renderApp("/calendar/new", surfaces);
+
+    expect(await screen.findByRole("textbox", { name: /^Place/ })).toBeVisible();
+    expect(screen.queryByRole("radiogroup", { name: "Place given as" })).toBeNull();
+  });
+
+  it("edits an event with a family place starting on it, and writes a place instead", async () => {
+    const calls = stubApi({
+      ...withPlaces("view"),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event({ placeLink: schoolLink }),
+      [`PATCH /api/v1/calendar/events/${EVENT_ID}`]: () => event({ place: "Main St 4" }),
+    });
+    const { user } = renderApp(`/calendar/events/${EVENT_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit the event" });
+    expect(within(dialog).getByRole("radio", { name: "Family place" })).toBeChecked();
+    await waitFor(() => {
+      expect(within(dialog).getByRole("combobox", { name: /^Place/ })).toHaveValue(SCHOOL);
+    });
+    await user.click(within(dialog).getByRole("radio", { name: "Write it" }));
+    await user.type(within(dialog).getByRole("textbox", { name: /^Place/ }), "Main St 4");
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "PATCH")).toBe(true);
+    });
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+      changes: { place: "Main St 4", placeLink: null },
+    });
+  });
+
+  it("keeps a family place the member can't open, shown as such, until cleared", async () => {
+    const calls = stubApi({
+      ...withPlaces("off"),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () =>
+        event({ placeLink: { state: "switched-off", module: "location" } }),
+      [`PATCH /api/v1/calendar/events/${EVENT_ID}`]: () => event(),
+    });
+    const { user } = renderApp(`/calendar/events/${EVENT_ID}`, surfaces);
+
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit the event" });
+    expect(within(dialog).getByText(/switched off/)).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "Clear" }));
+    // With no picker offered, the place is written again.
+    expect(within(dialog).getByRole("textbox", { name: /^Place/ })).toHaveValue("");
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "PATCH")).toBe(true);
+    });
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+      changes: { placeLink: null },
+    });
+  });
+
+  it("shows a family place on the event's screen as a link to it", async () => {
+    stubApi({
+      ...withPlaces("view"),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event({ placeLink: schoolLink }),
+    });
+    renderApp(`/calendar/events/${EVENT_ID}`, surfaces);
+
+    expect(await screen.findByRole("link", { name: /School/ })).toHaveAttribute(
+      "href",
+      `/location/places/${SCHOOL}`,
+    );
   });
 });
 

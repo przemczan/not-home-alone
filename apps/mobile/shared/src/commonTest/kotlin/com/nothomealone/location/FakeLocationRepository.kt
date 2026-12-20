@@ -1,6 +1,7 @@
 package com.nothomealone.location
 
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.data.CheckIn
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapLook
 import com.nothomealone.location.data.MemberOnMap
@@ -188,6 +189,19 @@ class FakeLocationRepository(
         failure?.let { throw it }
         alertsState.value = LoadState.Content(alerts, LocationStates.LOADED_AT)
         return alerts
+    }
+
+    /** The check-ins sent, in order. */
+    val checkIns = mutableListOf<CheckIn>()
+
+    /** While set, a check-in waits for it before it answers, as a slow server. */
+    var checkInAnswer: CompletableDeferred<Unit>? = null
+
+    override suspend fun sendCheckIn(checkIn: CheckIn) {
+        calls += "sendCheckIn ${checkIn.text} to ${checkIn.recipientIds.joinToString(",")} chat ${checkIn.postToChat}"
+        checkInAnswer?.await()
+        failure?.let { throw it }
+        checkIns += checkIn
     }
 
     private fun currentPlaces(): List<Place> = (placesState.value as LoadState.Content).data

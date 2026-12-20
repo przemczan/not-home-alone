@@ -1,4 +1,9 @@
-import { problemTypes, type Member, type Place } from "@nothomealone/contracts";
+import {
+  LOCATION_MODULE_KEY,
+  problemTypes,
+  type Member,
+  type Place,
+} from "@nothomealone/contracts";
 import {
   Alert,
   Button,
@@ -20,6 +25,7 @@ import {
 import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
+import { useItemActions } from "../../shell/item-actions/use-item-actions.tsx";
 import { memberName } from "../../shell/member-name.ts";
 import { RouterIconButtonLink } from "../../shell/router-button-link.tsx";
 import { FamilyMap } from "./family-map.tsx";
@@ -189,12 +195,23 @@ function DeletePlace({ place }: { readonly place: Place }) {
   );
 }
 
-/** The pane of a place: its line, the caller's alerts and, for whoever may, Delete. */
+/**
+ * The pane of a place: its line, the caller's alerts and, at its foot, the actions other modules
+ * offer on it, such as Send to chat (docs/modules/decisions/0018-item-actions-through-the-
+ * shell.md), each an outline button as the design has it, and Delete for whoever may.
+ */
 function PlacePane({ place }: { readonly place: Place }) {
   const { t } = useTranslation("location");
   const canEdit = useCanEditLocation();
   const mayDelete = useMayDeletePlace(place);
   const { people, error, retry, retrying } = useAlertPeople();
+  // A place is the family's, never private to anyone.
+  const itemActions = useItemActions({
+    link: { module: LOCATION_MODULE_KEY, itemId: place.id },
+    title: place.name,
+    private: false,
+  });
+  const deletes = canEdit && mayDelete;
   const headingId = "location-place";
   return (
     <section aria-labelledby={headingId} className="flex flex-1 flex-col">
@@ -234,11 +251,27 @@ function PlacePane({ place }: { readonly place: Place }) {
           />
         </div>
       )}
-      {canEdit && mayDelete && (
-        <div className="mt-auto flex border-0 border-t border-solid border-border p-4">
-          <DeletePlace place={place} />
+      {deletes || itemActions.menuItems.length > 0 ? (
+        <div className="mt-auto flex flex-wrap gap-2 border-0 border-t border-solid border-border p-4">
+          {itemActions.menuItems.map((action, index) => (
+            <Button
+              // The offered actions keep their order; none is added or taken away while shown.
+              key={index}
+              variant="secondary"
+              className="flex-1"
+              {...(action.icon === undefined ? {} : { iconLeft: action.icon })}
+              disabled={action.disabled === true}
+              onClick={() => {
+                action.onSelect?.();
+              }}
+            >
+              {action.label}
+            </Button>
+          ))}
+          {deletes ? <DeletePlace place={place} /> : null}
         </div>
-      )}
+      ) : null}
+      {itemActions.dialog}
     </section>
   );
 }

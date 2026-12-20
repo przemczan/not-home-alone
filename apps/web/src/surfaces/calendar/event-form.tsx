@@ -10,15 +10,19 @@ import {
   type CreateCalendarEvent,
   type EventCategory,
   type EventScope,
+  type ResolvedLink,
+  type StoredLink,
 } from "@nothomealone/contracts";
 import {
   Alert,
+  Button,
   Checkbox,
   Field,
   FieldGroup,
   FieldRow,
   FormDialog,
   Input,
+  SegmentedControl,
   Select,
   Switch,
   Textarea,
@@ -31,6 +35,8 @@ import {
   useCreateCalendarEvent,
 } from "../../api/calendar.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
+import { ModuleLink } from "../../shell/module-link.tsx";
+import { usePlacePicker } from "../../shell/place-picker/use-place-picker.ts";
 import {
   noRepeat,
   repeatDraftOf,
@@ -46,10 +52,22 @@ import { eventErrorText } from "./event-parts.tsx";
 import { ScopeDialog } from "./scope-dialog.tsx";
 import { wallClockAt, wallClockIn, wallMinutes, type WallClock } from "./time.ts";
 
+/** How the place is given: written as text, or picked as a link to another module's item. */
+type PlaceKind = "text" | "link";
+
 interface Draft {
   readonly title: string;
   readonly description: string;
+  /** The place as written; kept while a place is picked, for when the member writes it again. */
   readonly place: string;
+  readonly placeKind: PlaceKind;
+  /** The place picked, as a link; null for none. */
+  readonly placeLink: StoredLink | null;
+  /**
+   * Whether the event's own place link stays as it is: until the member picks another or clears
+   * it, so one they can't open now, whose item they don't know, is never sent.
+   */
+  readonly keepsEventLink: boolean;
   readonly category: EventCategory;
   readonly allDay: boolean;
   /** `YYYY-MM-DD`. */
@@ -125,6 +143,9 @@ function newDraft(
     title: "",
     description: "",
     place: "",
+    placeKind: "text",
+    placeLink: null,
+    keepsEventLink: false,
     category: "event",
     allDay: picked?.allDay ?? false,
     startDate: start.date,
@@ -163,6 +184,9 @@ function draftOf(event: CalendarEvent, familyZone: string): Draft {
     title: event.title,
     description: event.description,
     place: event.place,
+    placeKind: event.placeLink === null ? "text" : "link",
+    placeLink: storedLinkOf(event.placeLink),
+    keepsEventLink: event.placeLink !== null,
     category: event.category,
     allDay: event.allDay,
     startDate: start.date,
@@ -176,6 +200,31 @@ function draftOf(event: CalendarEvent, familyZone: string): Draft {
     birthYear: event.birthYear === null ? "" : String(event.birthYear),
     anchor: start,
   };
+}
+
+/** The stored link a resolved one names, while the member may open it; null otherwise. */
+function storedLinkOf(link: ResolvedLink | null): StoredLink | null {
+  return link?.state === "available" ? { module: link.module, itemId: link.itemId } : null;
+}
+
+/** Whether the link picked is the one the event has. */
+function sameLink(picked: StoredLink | null, current: ResolvedLink | null): boolean {
+  if (picked === null || current === null) return picked === current;
+  return (
+    current.state === "available" &&
+    current.module === picked.module &&
+    current.itemId === picked.itemId
+  );
+}
+
+/**
+ * The place as it is sent: the text written, or a link picked with the text empty, as an event
+ * has one or the other, never both.
+ */
+function placeOf(draft: Draft): { readonly place: string; readonly placeLink: StoredLink | null } {
+  return draft.placeKind === "link"
+    ? { place: "", placeLink: draft.placeLink }
+    : { place: draft.place.trim(), placeLink: null };
 }
 
 function startOf(draft: Draft): WallClock {
@@ -223,10 +272,13 @@ function birthYearOf(draft: Draft): number | null {
  * birth for a Birthday alone.
  */
 function newEventOf(draft: Draft): CreateCalendarEvent {
+  const { place, placeLink } = placeOf(draft);
   return {
     title: draft.title.trim(),
     description: draft.description.trim(),
-    place: draft.place.trim(),
+    place,
+    // A new event has no link unless one is picked.
+    ...(placeLink === null ? {} : { placeLink }),
     category: draft.category,
     ...timesOf(draft),
     participants: [...draft.participants],
@@ -253,10 +305,14 @@ function changesOf(event: CalendarEvent, draft: Draft): CalendarEventChanges {
     next.end !== event.end ||
     (!next.allDay && next.timeZone !== event.timeZone);
   const repeat = next.repeat ?? null;
+  const { placeLink } = placeOf(draft);
+  const linkKept =
+    (draft.placeKind === "link" && draft.keepsEventLink) || sameLink(placeLink, event.placeLink);
   return {
     ...(next.title === event.title ? {} : { title: next.title }),
     ...(next.description === event.description ? {} : { description: next.description }),
     ...(next.place === event.place ? {} : { place: next.place }),
+    ...(linkKept ? {} : { placeLink }),
     ...(next.category === event.category ? {} : { category: next.category }),
     ...(timesChanged ? timesOf(draft) : {}),
     ...(sameMembers(draft.participants, keptParticipants(event))
@@ -329,6 +385,98 @@ function WhenRow({
   );
 }
 
+/**
+ * The place's field: the text written or, while another module offers a picker of places, a
+ * place picked there, as the member switches. A link the member can't open, or one with no picker
+ * to change it, shows as its chip with Clear.
+ */
+function PlaceField({
+  event,
+  draft,
+  onChange,
+}: {
+  readonly event: CalendarEvent | undefined;
+  readonly draft: Draft;
+  readonly onChange: (fields: Partial<Draft>) => void;
+}) {
+  const { t } = useTranslation("calendar");
+  const picker = usePlacePicker();
+  const kept = draft.keepsEventLink ? (event?.placeLink ?? null) : null;
+  const showsKept =
+    draft.placeKind === "link" &&
+    kept !== null &&
+    (picker === undefined || kept.state !== "available");
+  // Without a picker, a link cleared leaves the text to write.
+  const kind = draft.placeKind === "link" && (picker !== undefined || showsKept) ? "link" : "text";
+  let control: ReactNode = null;
+  if (kind === "text") {
+    control = (
+      <Field label={t("form.place")} optional={t("form.optional")}>
+        <Input
+          autoComplete="off"
+          maxLength={EVENT_PLACE_MAX_LENGTH}
+          value={draft.place}
+          onChange={(input) => {
+            onChange({ place: input.target.value });
+          }}
+        />
+      </Field>
+    );
+  } else if (showsKept) {
+    control = (
+      <div role="group" aria-label={t("form.place")} className="flex min-w-0 flex-col gap-1.5">
+        <span className="type-label text-foreground">{t("form.place")}</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <ModuleLink link={kept} />
+          <Button
+            variant="ghost"
+            onClick={() => {
+              onChange({
+                placeLink: null,
+                keepsEventLink: false,
+                placeKind: picker === undefined ? "text" : "link",
+              });
+            }}
+          >
+            {t("form.placeLinkClear")}
+          </Button>
+        </div>
+      </div>
+    );
+  } else if (picker !== undefined) {
+    const { Picker } = picker;
+    control = (
+      <Field label={t("form.place")} optional={t("form.optional")}>
+        <Picker
+          value={draft.placeLink}
+          onChange={(placeLink) => {
+            onChange({ placeLink, keepsEventLink: false });
+          }}
+        />
+      </Field>
+    );
+  }
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      {picker === undefined ? null : (
+        <SegmentedControl
+          aria-label={t("form.placeKind")}
+          className="self-start"
+          options={[
+            { value: "text", label: t("form.placeKinds.text") },
+            { value: "link", label: t("form.placeKinds.link") },
+          ]}
+          value={kind}
+          onChange={(value) => {
+            onChange({ placeKind: value === "link" ? "link" : "text" });
+          }}
+        />
+      )}
+      {control}
+    </div>
+  );
+}
+
 /** Which fields show their errors: each once the member left it, and all of them on submit. */
 interface Checked {
   readonly title: boolean;
@@ -354,8 +502,8 @@ export interface EventFormProps {
 
 /**
  * Makes an event, or edits one, in the one form dialog (a sheet on a phone): its title; When, its
- * dates and times, zone and repeat; Details, its category, a Birthday's year of birth, place and
- * description; and Who takes part. A change to a repeating event asks first what it is for.
+ * dates and times, zone and repeat; Details, its category, a Birthday's year of birth, place
+ * (written, or picked where another module offers its places) and description; and Who takes part. A change to a repeating event asks first what it is for.
  * Rendered only while open, so each opening starts from the event as it is.
  */
 export function EventForm({
@@ -659,16 +807,7 @@ export function EventForm({
               />
             </Field>
           ) : null}
-          <Field label={t("form.place")} optional={t("form.optional")}>
-            <Input
-              autoComplete="off"
-              maxLength={EVENT_PLACE_MAX_LENGTH}
-              value={draft.place}
-              onChange={(input) => {
-                change({ place: input.target.value });
-              }}
-            />
-          </Field>
+          <PlaceField event={event} draft={draft} onChange={change} />
           <Field label={t("form.description")} optional={t("form.optional")}>
             <Textarea
               rows={3}

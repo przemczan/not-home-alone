@@ -7,10 +7,6 @@ import com.nothomealone.api.models.GetChatConversation200ResponseLastMessage
 import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInner
 import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerCan
 import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessage
-import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLink
-import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf
-import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf1
-import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf2
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInner
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerCan
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerFilesInner
@@ -23,7 +19,7 @@ import com.nothomealone.api.models.OpenChatDirectMessage200Response
 import com.nothomealone.api.models.PostChatMessage201Response
 import com.nothomealone.api.models.PostChatMessage201ResponseFilesInner
 import com.nothomealone.api.models.RenameChatConversation200Response
-import com.nothomealone.links.ResolvedLink
+import com.nothomealone.links.toResolvedLink
 import kotlin.time.Instant
 
 // The generator gives every route its own copy of a conversation and a message; each maps here to one
@@ -294,28 +290,6 @@ private fun PostChatMessage201ResponseFilesInner.toMessageFile(origin: String): 
         width?.toInt(),
         height?.toInt(),
     )
-
-// Every route's link is the same generated one-of. The spec makes its module required; the generator reads it
-// as nullable, and one missing shows as an unknown module.
-private fun ListChatConversations200ResponseConversationsInnerLastMessageLink.toResolvedLink(): ResolvedLink =
-    when (val link = actualInstance) {
-        is ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf -> {
-            ResolvedLink.available(link.module.orEmpty(), link.itemId, link.title, link.path)
-        }
-
-        is ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf1 -> {
-            ResolvedLink.SwitchedOff(link.module.orEmpty())
-        }
-
-        is ListChatConversations200ResponseConversationsInnerLastMessageLinkOneOf2 -> {
-            ResolvedLink.NotAvailable(link.module.orEmpty())
-        }
-
-        // A state this app doesn't know yet is never opened.
-        else -> {
-            ResolvedLink.NotAvailable("")
-        }
-    }
 
 private fun fileKindOf(value: String): MessageFileKind =
     when (value) {

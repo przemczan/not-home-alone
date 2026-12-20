@@ -68,6 +68,7 @@ const dentist: CalendarOccurrence = {
   occurrence: null,
   title: "Dentist",
   place: "",
+  placeLink: null,
   category: "appointment",
   private: false,
   ownerId: ANNA,

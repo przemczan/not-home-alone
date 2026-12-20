@@ -66,7 +66,10 @@ export type Repeat =
 export interface EventFields {
   readonly title: string;
   readonly description: string;
+  /** Where it is, as text; empty for none, and always while it has a place link. */
   readonly place: string;
+  /** Where it is, as a link to another module's item, such as a family place; null for none. */
+  readonly placeLink: PlaceLink | null;
   readonly category: EventCategory;
   readonly allDay: boolean;
   readonly startLocal: string;
@@ -74,6 +77,18 @@ export interface EventFields {
   readonly timeZone: string | null;
   /** The members taking part; never who may edit it (docs/calendar/decisions/0006-edit-and-delete.md). */
   readonly participantIds: readonly string[];
+}
+
+/**
+ * A link to another module's item as an event's place, as it is stored: the module's key and the
+ * item's id, never its title or address, which are resolved for each reader
+ * (docs/modules/decisions/0017-links-as-built.md).
+ */
+export interface PlaceLink {
+  /** The key of the module the item is in. */
+  readonly module: string;
+  /** The item's id, in its own module. */
+  readonly itemId: string;
 }
 
 /** An event, or a repeating event's series, owned by the member who made it. */
@@ -121,12 +136,16 @@ export interface EventDraft extends EventFields {
 
 /**
  * Throws for an event the rules refuse: times that don't fit `allDay`, a zone `Intl` doesn't
- * know, an end before the start, a repeat not on the start or ending before it, or anyone but the
- * owner taking part in a private event. Whether each participant has view or edit is the
- * application's, which knows the members.
+ * know, an end before the start, a repeat not on the start or ending before it, a place both as
+ * text and as a link, or anyone but the owner taking part in a private event. Whether each
+ * participant has view or edit, and whether a place link opens, are the application's, which
+ * knows the members.
  */
 export function validateEvent(draft: EventDraft): void {
   validateTimes(draft);
+  if (draft.place !== "" && draft.placeLink !== null) {
+    throw new InvalidEvent("An event's place is text or a link, never both.");
+  }
   if (draft.repeat !== null) validateRepeat(draft.repeat, draft.startLocal);
   if (draft.private && draft.participantIds.some((memberId) => memberId !== draft.ownerId)) {
     throw new ParticipantNotAllowed("Nobody but its owner takes part in a private event.");
@@ -281,6 +300,7 @@ export function fieldsOf(fields: EventFields): EventFields {
     title: fields.title,
     description: fields.description,
     place: fields.place,
+    placeLink: fields.placeLink,
     category: fields.category,
     allDay: fields.allDay,
     startLocal: fields.startLocal,

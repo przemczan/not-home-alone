@@ -8,6 +8,13 @@ export {
   type LocationLiveEvent,
 } from "./events.ts";
 export {
+  checkInSchema,
+  checkInTexts,
+  locationCheckInRoutes,
+  type CheckIn,
+  type CheckInText,
+} from "./check-ins.ts";
+export {
   addPlaceSchema,
   changePlaceSchema,
   locationPlaceRoutes,

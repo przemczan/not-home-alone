@@ -25,6 +25,7 @@ import {
   type FieldChanges,
 } from "./field-changes.ts";
 import { checkParticipants } from "./participants.ts";
+import { checkPlaceLink } from "./place-link.ts";
 import { firstOccurrence, requiredOccurrence, shownAt, type ShownEvent } from "./shown-event.ts";
 import { requireAllowed, visibleEvent } from "./visible-event.ts";
 import type { CalendarWriting } from "./writing.ts";
@@ -63,7 +64,8 @@ export class ChangeEvent {
   /**
    * Throws `CalendarEventNotFound` for an event the actor doesn't see, `CalendarActionNotAllowed`
    * without edit, `OccurrenceNotFound` for a key that isn't one of the series', `InvalidEvent` for
-   * `this` or `following` without an occurrence or a repeat for one occurrence, and the domain's
+   * `this` or `following` without an occurrence or a repeat for one occurrence,
+   * `PlaceLinkNotAvailable` for a place link newly set that they may not open, and the domain's
    * errors for an event the rules refuse.
    */
   execute(actor: Actor, eventId: string, request: EventChangeRequest): ShownEvent {
@@ -85,6 +87,14 @@ export class ChangeEvent {
     const series = visibleEvent(events, actor, eventId);
     requireAllowed(mayEdit(actor, series.event), "change");
     const { event } = series;
+    const opened =
+      request.occurrence === undefined ? undefined : occurrenceAt(series, request.occurrence);
+    checkPlaceLink(
+      this.#writing.placeLinks,
+      actor,
+      request.changes.placeLink,
+      (opened ?? event).placeLink,
+    );
     const scope = request.scope ?? "series";
     if (event.repeat === null || (scope === "series" && request.occurrence === undefined)) {
       return this.#changeSeries(series, request.changes);

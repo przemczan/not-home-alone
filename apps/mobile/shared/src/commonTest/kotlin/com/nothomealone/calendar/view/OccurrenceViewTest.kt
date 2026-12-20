@@ -8,6 +8,7 @@ import com.nothomealone.calendar.view.CalendarViewFixtures.allDay
 import com.nothomealone.calendar.view.CalendarViewFixtures.member
 import com.nothomealone.calendar.view.CalendarViewFixtures.occurrence
 import com.nothomealone.calendar.view.CalendarViewFixtures.profileBirthday
+import com.nothomealone.links.ResolvedLink
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -97,6 +98,23 @@ class OccurrenceViewTest {
         assertEquals(listOf("orange"), event.dots)
         assertEquals(listOf("bob"), event.participantIds)
         assertEquals(false, event.birthday)
+    }
+
+    @Test
+    fun itsPlaceIsTheTextOrTheTitleOfAPlaceLinkTheMemberMayOpen() {
+        val school = ResolvedLink.Available("location", "school", "School", "/location/places/school")
+        val places =
+            viewEventsOf(
+                listOf(
+                    occurrence(eventId = "written").copy(place = "Pool"),
+                    occurrence(eventId = "linked").copy(placeLink = school),
+                    occurrence(eventId = "gone").copy(placeLink = ResolvedLink.NotAvailable("location")),
+                ),
+                WARSAW,
+                colours,
+            ).map { it.place }
+
+        assertEquals(listOf("Pool", "School", ""), places)
     }
 
     @Test

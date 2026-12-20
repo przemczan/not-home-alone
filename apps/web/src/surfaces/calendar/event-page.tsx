@@ -22,6 +22,7 @@ import {
 } from "../../api/calendar.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
 import { useItemActions } from "../../shell/item-actions/use-item-actions.tsx";
+import { ModuleLink } from "../../shell/module-link.tsx";
 import { repeatSummary } from "../../shell/repeat/repeat-summary.ts";
 import { EventComments } from "./event-comments.tsx";
 import { BackLink, eventErrorText, PrivateMark, whenText } from "./event-parts.tsx";
@@ -300,7 +301,11 @@ function EventFacts({ event }: { readonly event: CalendarEvent }) {
             ...(event.timeZone === null
               ? []
               : [{ label: t("event.timeZone"), value: zoneName(event.timeZone) }]),
-            ...(event.place === "" ? [] : [{ label: t("event.place"), value: event.place }]),
+            ...(event.placeLink !== null
+              ? [{ label: t("event.place"), value: <ModuleLink link={event.placeLink} /> }]
+              : event.place === ""
+                ? []
+                : [{ label: t("event.place"), value: event.place }]),
             { label: t("event.category"), value: t(`categories.${event.category}`) },
             ...(event.category === "birthday" && event.birthYear !== null
               ? [{ label: t("event.birthYear"), value: String(event.birthYear) }]

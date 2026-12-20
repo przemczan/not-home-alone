@@ -2,6 +2,7 @@ import { EARLIEST_BIRTH_YEAR, problemTypes, type CalendarEvent } from "@nothomea
 import { Icon } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { ApiProblem } from "../../api/client.ts";
 import { BackLink as ShellBackLink } from "../../shell/back-link.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { calendarPath } from "./paths.ts";
@@ -40,6 +41,15 @@ export function eventErrorText(error: unknown, t: TFunction<"calendar">, fallbac
       return t("event.forbidden");
     case problemTypes.notFound:
       return t("event.notFound");
+    case problemTypes.validationFailed:
+      // A place picked that the member may no longer open, as it was deleted meanwhile.
+      if (
+        error instanceof ApiProblem &&
+        (error.problem.reasons ?? []).includes("link-not-available")
+      ) {
+        return t("form.placeLinkNotAvailable");
+      }
+      return fallback;
     default: {
       const key = commonErrorKey(error);
       return key === "errors.generic" ? fallback : t(key, { ns: "common" });

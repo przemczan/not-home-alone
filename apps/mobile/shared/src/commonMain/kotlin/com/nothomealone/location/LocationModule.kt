@@ -5,11 +5,13 @@ import com.nothomealone.auth.AuthRepository
 import com.nothomealone.di.AppScope
 import com.nothomealone.links.AppLink
 import com.nothomealone.live.LiveProtocol
+import com.nothomealone.location.checkin.CheckInViewModel
 import com.nothomealone.location.data.ApiLocationRepository
 import com.nothomealone.location.data.LocationQueries
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapWatching
 import com.nothomealone.location.phone.LocationSharingStarter
+import com.nothomealone.location.places.LocationPlacePicker
 import com.nothomealone.location.places.PlaceFormViewModel
 import com.nothomealone.location.places.PlaceViewModel
 import com.nothomealone.location.places.PlacesViewModel
@@ -28,6 +30,7 @@ import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.PlacePickerSlot
 import com.nothomealone.modules.TabPlace
 import com.nothomealone.notifications.push.PushRegistrar
 import com.nothomealone.notifications.push.PushState
@@ -56,11 +59,11 @@ object LocationEvents {
 }
 
 /**
- * Location in the shell (design 1): its More row, its screens, and what each live event loads again, as the
- * web's location-surface.tsx maps them. A member's event is about one member, whose position or whose state
- * shown to the caller changed: the map's list and every history, as the app's invalidations are by event type.
- * A place's event loads the places again, the caller's alerts (a deleted place's go with it) and the map's list,
- * whose lines name the places.
+ * Location in the shell (design 1): its More row, its screens, the picker of the family's places it offers other
+ * modules' forms, and what each live event loads again, as the web's location-surface.tsx maps them. A member's
+ * event is about one member, whose position or whose state shown to the caller changed: the map's list and every
+ * history, as the app's invalidations are by event type. A place's event loads the places again, the caller's alerts
+ * (a deleted place's go with it) and the map's list, whose lines name the places.
  */
 object LocationModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.LOCATION
@@ -70,6 +73,9 @@ object LocationModuleEntry : ModuleEntry {
     override val rootRoute: Any = LocationRoute()
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = locationGraph(navigator)
+
+    /** The family's places, for another module's form, such as a Calendar event's place. */
+    override val placePicker: PlacePickerSlot = LocationPlacePicker
 
     override val invalidations: Map<String, Set<String>> =
         listOf(
@@ -115,6 +121,17 @@ val locationModule: Module =
         // Sends in the app's scope, so the empty list a closing map sends still goes.
         single { MapWatching(get(), get<AppScope>()) }
         viewModel { LocationMapViewModel(get(), get()) }
+        // Check in, from the map: posting to the family chat too is offered only with edit on it.
+        viewModel {
+            CheckInViewModel(
+                repository = get(),
+                members = get(),
+                session = get<AuthRepository>().session,
+                locationPermission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+                chatPermission = get<EnabledModules>().permissionOf(ModuleKeys.CHAT),
+                source = get(),
+            )
+        }
         // A member's history, by the route's member id, on the phone's clock.
         viewModel { params ->
             LocationHistoryViewModel(params.get(), get(), get(), get<AuthRepository>().session, get(), deviceTimeZone())

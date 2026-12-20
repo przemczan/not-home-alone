@@ -210,7 +210,7 @@ class ShellScreenshotTest {
             start: String,
             end: String,
         ): String =
-            """{"kind":"event","eventId":"$id","occurrence":null,"title":"$title","place":"$place",""" +
+            """{"kind":"event","eventId":"$id","occurrence":null,"title":"$title","place":"$place","placeLink":null,""" +
                 """"category":"event","private":false,"ownerId":"m1",""" +
                 """"participantIds":[${participantIds.joinToString(",") { "\"$it\"" }}],"repeats":false,""" +
                 """"allDay":false,"start":"2026-12-15T$start","end":"2026-12-15T$end","timeZone":"UTC",""" +

@@ -35,12 +35,12 @@ private fun moduleName(moduleKey: String): String = LocalLinkedModules.current[m
 
 /**
  * A link to another module's item as a card: one that opens it ([onOpen], with its path) while the member
- * may, muted text saying why not otherwise.
+ * may, muted text saying why not otherwise. With no [onOpen], as in a form, the card names the item only.
  */
 @Composable
 fun ModuleLink(
     link: ResolvedLink,
-    onOpen: (path: String) -> Unit,
+    onOpen: ((path: String) -> Unit)?,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -50,7 +50,7 @@ fun ModuleLink(
                 title = moduleLinkLabel(link),
                 moduleName = moduleName(link.moduleKey),
                 icon = LocalLinkedModules.current[link.moduleKey]?.icon ?: Res.drawable.ic_link,
-                onClick = { onOpen(link.path) },
+                onClick = onOpen?.let { open -> { open(link.path) } },
                 modifier = modifier,
                 onLongClick = onLongClick,
             )

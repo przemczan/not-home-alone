@@ -25,6 +25,7 @@ or off for the whole instance, and the contract every module follows.
 - [0016-required-modules.md](decisions/0016-required-modules.md): a module may require another; switching one off switches off those that need it, never silently.
 - [0017-links-as-built.md](decisions/0017-links-as-built.md): links between modules as built: one link target per module, resolved on every read.
 - [0018-item-actions-through-the-shell.md](decisions/0018-item-actions-through-the-shell.md): a module offers an action on other modules' items through the web surface's `itemAction`; the shell only routes it.
+- [0019-slots-offered-through-the-shell-and-the-platform.md](decisions/0019-slots-offered-through-the-shell-and-the-platform.md): a module offers a capability as a slot another fills: `familyPost` on the server, `placePicker` on the web and Android; the platform or the shell routes it.
 
 ## Research
 

@@ -11,6 +11,7 @@ import {
 import { unusedDiskSpace } from "../../../../test-support/unused-disk-space.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../test-support/unused-app-push.ts";
+import { unusedFamilyPosts } from "../../../../test-support/unused-family-posts.ts";
 import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMapsFolder } from "../../../../test-support/unused-maps-folder.ts";
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
@@ -68,6 +69,7 @@ function event(family: FamilyRows, details: Partial<CalendarEvent> = {}): Calend
     title: "Swimming",
     description: "",
     place: "",
+    placeLink: null,
     category: "sport",
     allDay: false,
     startLocal: "2026-03-10T17:00",
@@ -98,6 +100,7 @@ function changedAt(
     title: series.title,
     description: series.description,
     place: series.place,
+    placeLink: series.placeLink,
     category: series.category,
     allDay: series.allDay,
     startLocal: key,
@@ -150,6 +153,7 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
       logger: silentLogger,
       modules: { isOn: () => true },
       links: unusedLinks,
+      familyPosts: unusedFamilyPosts,
       appPush: unusedAppPush,
       members: {
         find: () => undefined,
@@ -242,6 +246,31 @@ describe("SqliteEventRepository", () => {
     expect(repository.find(family.familyId, series.id)).toEqual(again);
     expect(countOf(opened, "calendar_event_participants", family.familyId)).toBe(1);
     expect(countOf(opened, "calendar_events", family.familyId)).toBe(1);
+  });
+
+  it("keeps a place link on an event and on a changed occurrence, and clears it", () => {
+    const opened = openDatabase();
+    const repository = new SqliteEventRepository(opened.db);
+    const family = familyWithMembers(opened, "ours");
+    const series = event(family, {
+      repeat: daily,
+      placeLink: { module: "places", itemId: "pool" },
+    });
+    const moved = changedAt(series, "2026-03-12T17:00", {
+      placeLink: { module: "places", itemId: "gym" },
+    });
+    const saved: EventSeries = { event: series, changedOccurrences: [moved], exclusions: [] };
+
+    repository.save(saved);
+    expect(repository.find(family.familyId, series.id)).toEqual(saved);
+
+    const cleared: EventSeries = {
+      event: { ...series, placeLink: null, place: "Town hall" },
+      changedOccurrences: [{ ...moved, placeLink: null }],
+      exclusions: [],
+    };
+    repository.save(cleared);
+    expect(repository.find(family.familyId, series.id)).toEqual(cleared);
   });
 
   it("finds no event of another family, and keeps the stored range up to date", () => {

@@ -249,7 +249,10 @@ class ApiCalendarRepository(
 private fun takingPartOf(range: OccurrenceRange): DefaultApi.TakingPartListCalendarOccurrences? =
     DefaultApi.TakingPartListCalendarOccurrences.`true`.takeIf { range.takingPart }
 
-/** Runs [send], turning a refused form, a 4xx problem of one of [EventFormError]'s types, into [EventFormException]. */
+/**
+ * Runs [send], turning a refused form, a 4xx problem of one of [EventFormError]'s types or a place link no longer
+ * available, into [EventFormException].
+ */
 private inline fun <T> refusedForm(send: () -> T): T =
     try {
         send()
@@ -260,8 +263,16 @@ private inline fun <T> refusedForm(send: () -> T): T =
 private fun ApiProblemException.eventFormError(): EventFormError? =
     problem
         .takeIf { it.status in CLIENT_ERRORS && it.type.startsWith(PROBLEM_TYPE_PREFIX) }
-        ?.let { EventFormError.of(it.type.removePrefix(PROBLEM_TYPE_PREFIX)) }
+        ?.let { problem ->
+            // A place picked that can't be any more is a reason of the form's own validation failing.
+            if (problem.type == VALIDATION_FAILED_PROBLEM && EventFormError.PlaceLinkNotAvailable.code in problem.reasons) {
+                EventFormError.PlaceLinkNotAvailable
+            } else {
+                EventFormError.of(problem.type.removePrefix(PROBLEM_TYPE_PREFIX))
+            }
+        }
 
 /** A problem's type is its code under this path (packages/contracts/src/problem.ts). */
 private const val PROBLEM_TYPE_PREFIX = "/problems/"
+private const val VALIDATION_FAILED_PROBLEM = "/problems/validation-failed"
 private val CLIENT_ERRORS = 400..499

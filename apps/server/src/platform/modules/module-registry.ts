@@ -4,6 +4,7 @@ import {
   moduleAccessLevels,
 } from "@nothomealone/contracts";
 import type { ModuleDefinition } from "./module-definition.ts";
+import type { ModuleWithFamilyPost } from "./module-family-posts.ts";
 
 /** Thrown at start when a module's definition breaks the contract; the server then refuses to start. */
 export class ModuleRegistrationError extends Error {
@@ -16,6 +17,7 @@ export class ModuleRegistrationError extends Error {
  */
 export class ModuleRegistry {
   readonly #modules: ReadonlyMap<string, ModuleDefinition>;
+  readonly #familyPostTarget: ModuleWithFamilyPost | undefined;
 
   constructor(definitions: readonly ModuleDefinition[]) {
     const modules = new Map<string, ModuleDefinition>();
@@ -27,11 +29,17 @@ export class ModuleRegistry {
       modules.set(definition.key, definition);
     }
     assertRequirementsValid(modules);
+    this.#familyPostTarget = familyPostTargetOf(modules);
     this.#modules = modules;
   }
 
   all(): readonly ModuleDefinition[] {
     return [...this.#modules.values()];
+  }
+
+  /** The one module that takes family posts, if any. */
+  familyPostTarget(): ModuleWithFamilyPost | undefined {
+    return this.#familyPostTarget;
   }
 
   get(key: string): ModuleDefinition | undefined {
@@ -60,6 +68,21 @@ export class ModuleRegistry {
     reach(key);
     return [...this.#modules.keys()].filter((moduleKey) => dependants.has(moduleKey));
   }
+}
+
+/** The module that takes family posts: at most one may, as a post names none. */
+function familyPostTargetOf(
+  modules: ReadonlyMap<string, ModuleDefinition>,
+): ModuleWithFamilyPost | undefined {
+  const targets = [...modules.values()].filter(
+    (module): module is ModuleWithFamilyPost => module.familyPost !== undefined,
+  );
+  if (targets.length > 1) {
+    throw new ModuleRegistrationError(
+      `Only one module may take family posts; ${targets.map((module) => module.key).join(", ")} do`,
+    );
+  }
+  return targets[0];
 }
 
 /** Every module a module requires is registered, and no module requires itself through others. */

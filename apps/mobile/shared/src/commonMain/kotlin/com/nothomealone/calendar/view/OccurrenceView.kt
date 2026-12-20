@@ -2,6 +2,7 @@ package com.nothomealone.calendar.view
 
 import com.nothomealone.calendar.data.CalendarItem
 import com.nothomealone.calendar.data.EventCategory
+import com.nothomealone.links.ResolvedLink
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -41,7 +42,10 @@ data class ViewEvent(
     val target: ViewTarget,
     /** The event's title, or the member's name on a profile birthday; the screens add the cake and the age. */
     val title: String,
-    /** Where it is; empty when not given, and on a profile birthday. */
+    /**
+     * Where it is: its text, or its place link's title while the member may open it; empty when not given, and on a
+     * profile birthday.
+     */
     val place: String,
     val allDay: Boolean,
     val start: LocalDateTime,
@@ -98,7 +102,7 @@ private fun viewEventOf(
     return ViewEvent(
         target = ViewTarget.Event(occurrence.eventId, occurrence.occurrence),
         title = occurrence.title,
-        place = occurrence.place,
+        place = occurrence.place.ifEmpty { (occurrence.placeLink as? ResolvedLink.Available)?.title.orEmpty() },
         allDay = occurrence.allDay,
         start = start,
         end = end,

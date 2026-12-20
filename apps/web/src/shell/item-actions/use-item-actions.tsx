@@ -1,9 +1,9 @@
-import type { ModuleEntry, Permission, StoredLink } from "@nothomealone/contracts";
+import type { StoredLink } from "@nothomealone/contracts";
 import { Icon, type MenuItem } from "@nothomealone/design-system";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useModules } from "../../api/modules.ts";
-import { moduleAccess, type ItemActionDialogProps, type WebSurface } from "../surfaces.ts";
+import { moduleOpenWith, type ItemActionDialogProps } from "../surfaces.ts";
 import { useOnline } from "../use-online.ts";
 import { useSurfaces } from "./item-actions-context.tsx";
 
@@ -22,15 +22,6 @@ export interface ItemActions {
   readonly menuItems: MenuItem[];
   /** The open action's dialog, to render beside the menu; null while none is open. */
   readonly dialog: ReactNode;
-}
-
-const permissionRank: Readonly<Record<Permission, number>> = { none: 0, view: 1, edit: 2 };
-
-/** Whether the module is open to the member with at least `needs` (modules 0008 and 0016). */
-function offers(surface: WebSurface, needs: Permission, modules: readonly ModuleEntry[]): boolean {
-  if (moduleAccess(surface.key, modules) !== "open") return false;
-  const permission = modules.find((entry) => entry.key === surface.key)?.permission ?? "none";
-  return permissionRank[permission] >= permissionRank[needs];
 }
 
 /**
@@ -54,7 +45,7 @@ export function useItemActions(input: ItemActionsInput): ItemActions {
           (surface) =>
             surface.itemAction !== undefined &&
             surface.key !== input.link.module &&
-            offers(surface, surface.itemAction.needs, modules.data.modules),
+            moduleOpenWith(surface.key, surface.itemAction.needs, modules.data.modules),
         );
 
   const menuItems = offered.flatMap((surface): MenuItem[] => {

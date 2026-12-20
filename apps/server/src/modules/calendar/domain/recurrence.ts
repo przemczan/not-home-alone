@@ -326,6 +326,7 @@ function occurrenceOf(
     title: fields.title,
     description: fields.description,
     place: fields.place,
+    placeLink: fields.placeLink,
     category: fields.category,
     allDay: fields.allDay,
     startLocal: fields.startLocal,

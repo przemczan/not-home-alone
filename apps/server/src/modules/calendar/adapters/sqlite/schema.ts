@@ -55,6 +55,15 @@ export const calendarEvents = sqliteTable(
     description: text("description").notNull(),
     /** Trimmed, at most 200 characters; empty for none. */
     place: text("place").notNull(),
+    /**
+     * Its place as a link to another module's item, such as a family place
+     * (docs/modules/decisions/0017-links-as-built.md): the module's key and the item's id, both set
+     * or both null, and never with a `place` text. The rules are kept in code, not by a CHECK:
+     * adding a table CHECK makes drizzle-kit rebuild the table, which its foreign key to itself
+     * makes risky.
+     */
+    placeLinkModule: text("place_link_module"),
+    placeLinkItemId: text("place_link_item_id"),
     /** One of the domain's fixed categories; a text, so the list can grow without a migration. */
     category: text("category").notNull(),
     /** Only its owner sees a private event; a changed occurrence's is its series'. */

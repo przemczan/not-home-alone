@@ -68,6 +68,7 @@ const occurrence = (overrides: Partial<CalendarOccurrence> = {}): CalendarOccurr
   occurrence: null,
   title: "Dentist",
   place: "",
+  placeLink: null,
   category: "appointment",
   private: false,
   ownerId: ANNA,

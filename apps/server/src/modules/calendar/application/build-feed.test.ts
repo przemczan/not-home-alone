@@ -19,6 +19,7 @@ function event(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
     title: "Swimming",
     description: "",
     place: "",
+    placeLink: null,
     category: "sport",
     allDay: false,
     startLocal: "2026-11-02T17:00",
@@ -84,6 +85,7 @@ function sourcesOf(all: readonly EventSeries[], members: readonly Member[] = [])
       },
     },
     members: { list: () => members },
+    placeLinks: { availableTitle: () => undefined },
   };
 }
 
@@ -91,6 +93,7 @@ function request(overrides: Partial<FeedRequest> = {}): FeedRequest {
   return {
     familyId: "family-1",
     memberId: ME,
+    role: "child",
     onlyTakingPart: false,
     calendarName: "Family, home",
     host: HOST,
@@ -178,6 +181,30 @@ describe("buildFeed", () => {
     const { events } = built([series()]);
     expect(events[0]?.hasProperty("description")).toBe(false);
     expect(events[0]?.hasProperty("location")).toBe(false);
+  });
+
+  it("writes a place link's title as LOCATION while the feed's member opens it, each item resolved once", () => {
+    const asked: string[] = [];
+    const sources: FeedSources = {
+      ...sourcesOf([
+        series({ placeLink: { module: "places", itemId: "pool" } }),
+        series({ id: "event-2", placeLink: { module: "places", itemId: "pool" } }),
+        series({ id: "event-3", placeLink: { module: "places", itemId: "gone" } }),
+      ]),
+      placeLinks: {
+        availableTitle: (reader, link) => {
+          expect(reader).toEqual({ memberId: ME, role: "child", isAdmin: false });
+          asked.push(link.itemId);
+          return link.itemId === "pool" ? "Pool" : undefined;
+        },
+      },
+    };
+    const body = buildFeed(sources, request()).body;
+    const places = [...eventLines(body).values()].map(
+      (lines) => lines.find((line) => line.startsWith("LOCATION")) ?? "",
+    );
+    expect(places.toSorted()).toEqual(["", "LOCATION:Pool", "LOCATION:Pool"]);
+    expect(asked.toSorted()).toEqual(["gone", "pool"]);
   });
 
   it("ends an all-day event the day after its last day", () => {

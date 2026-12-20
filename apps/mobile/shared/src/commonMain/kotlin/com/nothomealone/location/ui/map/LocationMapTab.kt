@@ -1,15 +1,19 @@
 package com.nothomealone.location.ui.map
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,6 +25,10 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.admin.actsAsAdmin
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.LocationHistoryRoute
+import com.nothomealone.location.checkin.CheckInActions
+import com.nothomealone.location.checkin.CheckInNotice
+import com.nothomealone.location.checkin.CheckInSheet
+import com.nothomealone.location.checkin.CheckInViewModel
 import com.nothomealone.location.map.FamilyMap
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.FamilyMapSpec
@@ -31,6 +39,9 @@ import com.nothomealone.location.ui.FamilyMapArea
 import com.nothomealone.location.ui.MapWithSheet
 import com.nothomealone.location.ui.rememberMapLook
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_map_pin
+import com.nothomealone.resources.location_check_in_open
+import com.nothomealone.resources.location_check_in_sent
 import com.nothomealone.resources.location_map_load_failed
 import com.nothomealone.shell.LocalShellChrome
 import com.nothomealone.shell.ShellNavigator
@@ -38,12 +49,19 @@ import com.nothomealone.shell.memberColor
 import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
 import com.nothomealone.time.nowEachMinute
+import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonCircle
 import com.nothomealone.ui.components.SkeletonGroup
+import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.initials
+import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -53,17 +71,33 @@ import kotlin.time.Instant
 /**
  * Design 1.1: the Map tab, [LocationMapContent] wired to [viewModel], with "Sharing may stop" over it. While it is
  * in view the map's members are watched ([LocationMapViewModel.mapShown]); a card's History pushes the member's
- * history, and "Share my location" moves to the Sharing tab with [onShareMyLocation].
+ * history, and "Share my location" moves to the Sharing tab with [onShareMyLocation]. Check in (design 5.1), for a
+ * member with edit, opens its sheet, wired to [checkInViewModel]; once sent, the sheet closes and the tab says so.
  */
 @Composable
 fun LocationMapTab(
     navigator: ShellNavigator,
     onShareMyLocation: () -> Unit,
     viewModel: LocationMapViewModel = koinViewModel(key = "location-map"),
+    checkInViewModel: CheckInViewModel = koinViewModel(key = "location-check-in"),
     clock: Clock = koinInject(),
     renderers: FamilyMapRenderers = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val checkIn by checkInViewModel.uiState.collectAsStateWithLifecycle()
+    val checkInSheet = rememberBottomSheetState()
+    val snackbar = rememberSnackbarHostState()
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(checkInViewModel) {
+        checkInViewModel.notices.collect { notice ->
+            when (notice) {
+                CheckInNotice.Sent -> {
+                    launch { checkInSheet.hide() }
+                    launch { snackbar.show(getString(Res.string.location_check_in_sent)) }
+                }
+            }
+        }
+    }
     val look = rememberMapLook()
     val map by remember(look) { viewModel.map(look) }.collectAsStateWithLifecycle(LoadState.Loading)
     val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
@@ -85,8 +119,29 @@ fun LocationMapTab(
                 onOpenHistory = { navigator.push(LocationHistoryRoute(it)) },
                 onShareMyLocation = onShareMyLocation,
                 onLocate = viewModel::locate,
+                onCheckIn =
+                    if (checkIn.canCheckIn) {
+                        {
+                            checkInViewModel.onOpen()
+                            scope.launch { checkInSheet.show() }
+                        }
+                    } else {
+                        null
+                    },
             ),
         banner = { SharingMayStopBanner() },
+        snackbar = snackbar,
+    )
+    CheckInSheet(
+        state = checkInSheet,
+        uiState = checkIn,
+        actions =
+            CheckInActions(
+                onText = checkInViewModel::onText,
+                onRecipient = checkInViewModel::onRecipient,
+                onPostToChat = checkInViewModel::onPostToChat,
+                onSend = checkInViewModel::onSend,
+            ),
     )
 }
 
@@ -102,13 +157,16 @@ internal class LocationMapActions(
     val onShareMyLocation: () -> Unit = {},
     /** "Locate now" or "Locate again" on a member's card. */
     val onLocate: (memberId: String) -> Unit = {},
+    /** Check in over the map; null hides it, as for a member without edit. */
+    val onCheckIn: (() -> Unit)? = null,
 )
 
 /**
  * The family map filling the tab with the sheet over its lower half (design 1.1 on a phone): the members who
  * share with the member, or the card of the one picked in the list or on the map (1.2). The map has its own
  * states (2.5) and the list its own (2.3, 11.1, 11.7), so either shows while the other can't. [banner] stands
- * above the map.
+ * above the map; Check in (5.1) stands over the map's lower right, just above the sheet, and [snackbar]'s
+ * snackbars over the sheet's foot.
  */
 @Composable
 internal fun LocationMapContent(
@@ -121,21 +179,38 @@ internal fun LocationMapContent(
     modifier: Modifier = Modifier,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     banner: @Composable () -> Unit = {},
+    snackbar: SnackbarHostState = rememberSnackbarHostState(),
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         banner()
-        MapWithSheet(
-            sheetFraction = SHEET_HEIGHT,
-            map = { mapModifier ->
-                FamilyMapArea(map, canSetUpMap, actions.onRetryMap, renderers, modifier = mapModifier) { spec ->
-                    MembersMap(spec, uiState, now, renderers, actions.onSelect)
-                }
-            },
-            sheetModifier = Modifier.testTag("location-sheet"),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) {
-            MembersSheet(uiState, now, timeZone, actions)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            MapWithSheet(
+                sheetFraction = SHEET_HEIGHT,
+                map = { mapModifier ->
+                    FamilyMapArea(map, canSetUpMap, actions.onRetryMap, renderers, modifier = mapModifier) { spec ->
+                        MembersMap(spec, uiState, now, renderers, actions.onSelect)
+                    }
+                },
+                sheetModifier = Modifier.testTag("location-sheet"),
+                overMap = { actions.onCheckIn?.let { CheckInButton(it) } },
+            ) {
+                MembersSheet(uiState, now, timeZone, actions)
+            }
+            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
+    }
+}
+
+/** Check in, at the lower right of the map's part above the sheet. */
+@Composable
+private fun CheckInButton(onClick: () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth().fillMaxHeight(1f - SHEET_HEIGHT), contentAlignment = Alignment.BottomEnd) {
+        Button(
+            text = stringResource(Res.string.location_check_in_open),
+            onClick = onClick,
+            leadingIcon = Res.drawable.ic_map_pin,
+            modifier = Modifier.padding(NhaSpacing.space4).testTag("location-check-in"),
+        )
     }
 }
 

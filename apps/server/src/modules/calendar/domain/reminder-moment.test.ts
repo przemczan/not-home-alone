@@ -23,6 +23,7 @@ function event(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
     title: "Swimming",
     description: "",
     place: "",
+    placeLink: null,
     category: "sport",
     allDay: false,
     startLocal: "2026-03-02T17:00",

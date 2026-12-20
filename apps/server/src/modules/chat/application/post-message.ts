@@ -10,11 +10,11 @@ import {
 import { lastMessageOf } from "../domain/last-message.ts";
 import { mentionIdsOf } from "../domain/mentions.ts";
 import { isDeleted, type Message, type MessageFile, type MessageLink } from "../domain/message.ts";
-import { messageContent } from "../domain/message-content.ts";
+import { messageContent, type MessageContent } from "../domain/message-content.ts";
 import { planMessageNotifications } from "../domain/notification-plan.ts";
 import { movesForward } from "../domain/read-position.ts";
 import type { ChatChanges } from "../ports/chat-changes.ts";
-import type { FilePreparer, PreparedFile } from "../ports/chat-files.ts";
+import type { FilePreparer, PreparedFile, PreparedFiles } from "../ports/chat-files.ts";
 import type { ChatNotifications, PostedMessageNotice } from "../ports/chat-notifications.ts";
 import type { ChatRepository } from "../ports/chat-repository.ts";
 import type { Clock } from "../ports/clock.ts";
@@ -25,6 +25,15 @@ import type { Actor } from "./actor.ts";
 import type { ConversationReadings } from "./conversation-reading.ts";
 import { ruled, seenBy, type SeenConversation } from "./seen-conversation.ts";
 import { showMessage, type ShownSeenMessage } from "./shown-message.ts";
+
+/** A post once its transaction is done: what it answers, and what its notifications say. */
+interface PostedMessage {
+  readonly posted: ShownSeenMessage;
+  readonly notice: PostedMessageNotice;
+}
+
+/** A post with no files: nothing to claim or attach. */
+const noFiles: Pick<PreparedFiles, "files" | "claim"> = { files: [], claim: () => undefined };
 
 /**
  * Posts a message as the member, with text, files, a link or any of them together, perhaps as a
@@ -92,68 +101,101 @@ export class PostMessage {
     // Checked first too, so no image or video is prepared for a post the rules refuse.
     if (content.fileIds.length > 0) this.#postable(actor, conversationId, replyToId, content.link);
     const files = await this.#files.prepare(actor.familyId, actor.memberId, content.fileIds);
-    const at = this.#clock.now();
-    let done: { readonly posted: ShownSeenMessage; readonly notice: PostedMessageNotice };
+    let done: PostedMessage;
     try {
-      done = this.#transactions.run(() => {
-        const seen = this.#postable(actor, conversationId, replyToId, content.link);
-        const message: Message = {
-          id: randomUUID(),
-          familyId: actor.familyId,
-          conversationId,
-          authorId: actor.memberId,
-          text: content.text,
-          createdAt: at,
-          editedAt: null,
-          deletedAt: null,
-          deletedBy: null,
-          replyToId: replyToId ?? null,
-          link: content.link,
-        };
-        this.#chats.addMessage(message);
-        files.claim();
-        this.#chats.addFiles(
-          files.files.map((file, position) => attached(message, file, position)),
-        );
-        const mentionIds = mentionIdsOf(mentionedIds, {
-          authorId: actor.memberId,
-          conversation: seen.conversation,
-          isActiveMember: (memberId) => this.#members.find(memberId) !== undefined,
-        });
-        this.#chats.replaceMentions(actor.familyId, conversationId, message.id, mentionIds);
-        this.#readOwn(actor, message);
-        const conversation = {
-          ...seen.conversation,
-          lastMessageAt: at,
-          lastMessage: lastMessageOf(message, files.files.length),
-        };
-        const posted: ShownSeenMessage = {
-          seen: { ...seen, conversation },
-          message: showMessage(this.#chats, actor.familyId, message),
-        };
-        const notice: PostedMessageNotice = {
-          conversation,
-          messageId: message.id,
-          authorName: this.#members.find(actor.memberId)?.displayName ?? "",
-          fileCount: message.text === "" ? content.fileIds.length : 0,
-          plan: planMessageNotifications({
-            audience: audienceOf(conversation),
-            authorId: actor.memberId,
-            activeMemberIds: this.#members.list().map((member) => member.memberId),
-            mentionedIds: mentionIds,
-            unreadCountOf: (memberId) => this.#readings.unreadCountOf(memberId, conversation),
-          }),
-        };
-        return { posted, notice };
-      });
+      done = this.#transactions.run(() =>
+        this.#add(actor, conversationId, content, files, mentionedIds, replyToId),
+      );
     } catch (error) {
       files.discard();
       throw error;
     }
     files.committed();
+    await this.#sendOut(done);
+    return done.posted;
+  }
+
+  /**
+   * Posts a message of text and perhaps a link, with no files, mentions or reply, inside the
+   * caller's open transaction, such as a family post another module asks for: by the same rules as
+   * {@link execute}, which it throws the errors of. What it sends out waits for `afterCommit`,
+   * which the caller runs once its transaction commits.
+   */
+  postWithin(
+    actor: Actor,
+    conversationId: string,
+    given: { readonly text: string; readonly link: MessageLink | null },
+  ): { readonly posted: ShownSeenMessage; readonly afterCommit: () => Promise<void> } {
+    const content = messageContent(given.text, [], given.link);
+    const done = this.#transactions.run(() =>
+      this.#add(actor, conversationId, content, noFiles, [], undefined),
+    );
+    return { posted: done.posted, afterCommit: async () => this.#sendOut(done) };
+  }
+
+  /** The post itself, in its transaction: the message, its files, mentions and read position. */
+  #add(
+    actor: Actor,
+    conversationId: string,
+    content: MessageContent,
+    files: Pick<PreparedFiles, "files" | "claim">,
+    mentionedIds: readonly string[],
+    replyToId: string | undefined,
+  ): PostedMessage {
+    const at = this.#clock.now();
+    const seen = this.#postable(actor, conversationId, replyToId, content.link);
+    const message: Message = {
+      id: randomUUID(),
+      familyId: actor.familyId,
+      conversationId,
+      authorId: actor.memberId,
+      text: content.text,
+      createdAt: at,
+      editedAt: null,
+      deletedAt: null,
+      deletedBy: null,
+      replyToId: replyToId ?? null,
+      link: content.link,
+    };
+    this.#chats.addMessage(message);
+    files.claim();
+    this.#chats.addFiles(files.files.map((file, position) => attached(message, file, position)));
+    const mentionIds = mentionIdsOf(mentionedIds, {
+      authorId: actor.memberId,
+      conversation: seen.conversation,
+      isActiveMember: (memberId) => this.#members.find(memberId) !== undefined,
+    });
+    this.#chats.replaceMentions(actor.familyId, conversationId, message.id, mentionIds);
+    this.#readOwn(actor, message);
+    const conversation = {
+      ...seen.conversation,
+      lastMessageAt: at,
+      lastMessage: lastMessageOf(message, files.files.length),
+    };
+    const posted: ShownSeenMessage = {
+      seen: { ...seen, conversation },
+      message: showMessage(this.#chats, actor.familyId, message),
+    };
+    const notice: PostedMessageNotice = {
+      conversation,
+      messageId: message.id,
+      authorName: this.#members.find(actor.memberId)?.displayName ?? "",
+      fileCount: message.text === "" ? content.fileIds.length : 0,
+      plan: planMessageNotifications({
+        audience: audienceOf(conversation),
+        authorId: actor.memberId,
+        activeMemberIds: this.#members.list().map((member) => member.memberId),
+        mentionedIds: mentionIds,
+        unreadCountOf: (memberId) => this.#readings.unreadCountOf(memberId, conversation),
+      }),
+    };
+    return { posted, notice };
+  }
+
+  /** Once the post committed: its live event, then its notifications, which never fail it. */
+  async #sendOut(done: PostedMessage): Promise<void> {
     this.#changes.messagePosted(done.posted.seen.conversation, done.posted.message.id);
     await this.#notifications.messagePosted(done.notice);
-    return done.posted;
   }
 
   /**

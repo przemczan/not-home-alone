@@ -1,3 +1,4 @@
+import type { Language } from "@nothomealone/translations";
 import type { ListMembers } from "./modules/accounts/index.ts";
 import type { ModuleMember, ModuleMembers, ModulePermissions } from "./platform/modules/index.ts";
 
@@ -9,6 +10,7 @@ export function accountMembers(
   listMembers: () => ListMembers,
   permissions: () => ModulePermissions,
   familyId: string,
+  defaultLanguage: Language,
 ): ModuleMembers {
   const current = (): ModuleMember[] =>
     listMembers()
@@ -21,6 +23,7 @@ export function accountMembers(
         disabled: member.disabledAt !== null,
         birthday: member.birthday,
         joinedAt: member.createdAt,
+        language: member.language ?? defaultLanguage,
       }));
   return {
     find: (memberId) => current().find((member) => member.memberId === memberId),

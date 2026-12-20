@@ -23,7 +23,7 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLink
+import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -55,7 +55,7 @@ data class GetChatConversation200ResponseLastMessage (
     /* How many files the message carries. */
     @SerialName(value = "fileCount") @Required val fileCount: kotlin.Long,
 
-    @SerialName(value = "link") @Required val link: ListChatConversations200ResponseConversationsInnerLastMessageLink?,
+    @SerialName(value = "link") @Required val link: ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink?,
 
     /* When it was posted. */
     @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant

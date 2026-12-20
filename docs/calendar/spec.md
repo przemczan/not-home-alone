@@ -24,6 +24,21 @@ Open questions are in the [README](README.md#open-questions).
   member; comments with @mentions; send an event to chat. The views are
   FullCalendar 7's, restyled to the design system
   ([design-system 0011](../design-system/decisions/0011-fullcalendar-views.md)).
+- **The place** is text the member writes, or one of the family's places from
+  Location, stored as a link (`placeLink`, a `StoredLink`) and never with a
+  copy of its name. It is resolved on every read for the member asking, as in
+  [modules 0017](../modules/decisions/0017-links-as-built.md). The form's
+  "Place given as" toggle, **Write it** or **Family place**, shows only while a
+  place picker is available: Location is on and the member has view on it, and
+  the shell offers it, so Calendar never imports Location
+  ([modules 0019](../modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md)).
+  Without one the form has the text field only. The event's page and sheet show
+  a place link as a chip ("Not available" or "Location is switched off" when
+  the member can't open it) and the text as it is. A place and a place link
+  together are 400 `validation-failed`, and a place link the member can't open
+  is 400 `validation-failed` with the reason `link-not-available`. Only a link
+  newly set is checked, so changing other fields of an event whose place is
+  gone still works.
 - **The views** ([0009](decisions/0009-calendar-views-as-built.md)): weeks
   start on Monday, and the view, the date and the filters are kept in the
   address. An event shows in the colour of its first participant in family
@@ -267,8 +282,11 @@ From [0002](decisions/0002-ical-feed.md),
   profile birthday. It uses the same view check as the screens.
 - Repeats go as repeat rules, each timed event with its `VTIMEZONE`; comments,
   reminders and participants are left out; events that ended more than 1 year
-  ago go. A changed occurrence the member isn't in is left out of their
-  series, and one they are in of a series they aren't goes in as its own event.
+  ago go. `LOCATION` is the event's text, or the title of its place link,
+  resolved for the feed's member when the feed is read and empty while they
+  can't open the place. A changed occurrence the member isn't in is left out of
+  their series, and one they are in of a series they aren't goes in as its own
+  event.
   The feed isn't translated: a profile birthday's title is English.
 - **The secret:** 256 bits of randomness, only its SHA-256 stored, shown once
   when made, compared in constant time, and cut to the link's public id in
@@ -331,7 +349,10 @@ permissions ([mobile-app design 10](../mobile-app/design/mobile-app.html#a-calen
   ([0007](decisions/0007-recurrence-library.md)), so the phone holds no
   repeat rules of its own; the repeat sheet it shares with Tasks only writes
   one.
-- **An event** opens as a sheet; its place opens the phone's maps app. A
+- **An event** opens as a sheet; a place written as text opens the phone's
+  maps app, and a place link shows as a chip that opens the place on the app's
+  own map. The form has the same "Place given as" toggle as the web, shown only
+  while a place picker is available. A
   profile birthday opens the member's profile instead. A link to
   `/calendar/events/<id>?at=<occurrence>` opens the event's sheet over the
   calendar.

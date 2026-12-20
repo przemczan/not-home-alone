@@ -116,6 +116,7 @@ const grandma: CalendarEvent = {
   title: "Grandma",
   description: "",
   place: "",
+  placeLink: null,
   category: "birthday",
   private: false,
   ownerId: ANNA,

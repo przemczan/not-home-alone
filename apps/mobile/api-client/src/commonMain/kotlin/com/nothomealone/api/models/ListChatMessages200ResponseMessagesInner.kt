@@ -23,7 +23,7 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessageLink
+import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerCan
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerFilesInner
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerPinned
@@ -71,7 +71,7 @@ data class ListChatMessages200ResponseMessagesInner (
     /* Its files, in the order they were attached; empty once it is deleted. */
     @SerialName(value = "files") @Required val files: kotlin.collections.List<ListChatMessages200ResponseMessagesInnerFilesInner>,
 
-    @SerialName(value = "link") @Required val link: ListChatConversations200ResponseConversationsInnerLastMessageLink?,
+    @SerialName(value = "link") @Required val link: ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink?,
 
     /* When it was posted. */
     @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant,

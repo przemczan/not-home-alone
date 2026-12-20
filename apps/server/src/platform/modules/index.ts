@@ -5,6 +5,9 @@ export {
   noFilesToRemove,
   type AccessLostContext,
   type DataRemoved,
+  type FamilyPost,
+  type FamilyPosted,
+  type FamilyPostRefusal,
   type LinkedItem,
   type LinkTargetContext,
   type MemberProfilesChangedContext,
@@ -15,6 +18,8 @@ export {
   type ModuleDefinition,
   type ModuleDiskSpace,
   type ModuleFactory,
+  type ModuleFamilyPosts,
+  type ModuleFamilyPostTarget,
   type ModuleFiles,
   type ModuleLinks,
   type ModuleLinkTarget,
@@ -64,6 +69,7 @@ export {
   type PermissionChangeOrigin,
   type PermissionHolder,
 } from "./module-permissions.ts";
+export { FamilyPostRefused, ModuleFamilyPoster } from "./module-family-posts.ts";
 export { ModuleLinkResolver } from "./module-links.ts";
 export { ModuleRegistrationError, ModuleRegistry } from "./module-registry.ts";
 export { ModuleSwitched } from "./module-switched.ts";
