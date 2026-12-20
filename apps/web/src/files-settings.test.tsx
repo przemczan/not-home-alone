@@ -3,6 +3,7 @@ import {
   MIB,
   problemTypes,
   type FileSettings,
+  type FilesFolder,
   type Member,
   type StorageUse,
 } from "@nothomealone/contracts";
@@ -298,5 +299,226 @@ describe("Settings › Files › Storage use", () => {
     expect(await screen.findByText("Couldn't load the storage use.")).toBeVisible();
     // The settings above still show.
     expect(screen.getByLabelText("Largest file")).toHaveValue("100");
+  });
+});
+
+const folderUrl = `${url}/folder`;
+
+const onDataFolder: FilesFolder = {
+  inUse: "/var/lib/nothomealone",
+  isDataFolder: true,
+  wanted: null,
+  accessNeeded: false,
+  problem: null,
+  freeSpaceBytes: 40 * GIB,
+  installMethod: "script",
+};
+
+const folders: Readonly<Record<string, readonly string[]>> = {
+  "/": ["bin", "mnt", "srv"],
+  "/mnt/": ["backup", "family"],
+  "/mnt/family/": [],
+};
+
+/** Opens Settings › Files as an admin, the server answering the files folder with the routes given. */
+function showFilesFolder(filesFolder: FilesFolder, routes: Parameters<typeof stubApi>[0] = {}) {
+  const calls = stubApi({
+    "GET /api/v1/session": () => signedInAs(),
+    [`GET ${url}`]: () => defaults,
+    [`GET ${folderUrl}`]: () => filesFolder,
+    [`GET ${folderUrl}/suggestions`]: (call) => {
+      const path = call.query.get("path") ?? "";
+      return { path, folders: folders[path] ?? [], truncated: false };
+    },
+    ...routes,
+  });
+  const app = renderApp("/settings/files");
+  return { calls, ...app };
+}
+
+/** The Files folder section once loaded: its field shows only then. */
+async function section() {
+  await screen.findByRole("combobox", { name: "New folder" });
+  return screen.getByRole("region", { name: "Files folder" });
+}
+
+describe("Settings › Files › Files folder", () => {
+  it("shows the data folder in use, with no Use the data folder button", async () => {
+    showFilesFolder(onDataFolder);
+
+    const card = within(await section());
+    expect(card.getByText("The data folder")).toBeVisible();
+    expect(card.getByText("/var/lib/nothomealone")).toBeVisible();
+    expect(card.getByText("40 GB")).toBeVisible();
+    expect(card.queryByText("Next start")).toBeNull();
+    expect(card.queryByRole("button", { name: "Use the data folder" })).toBeNull();
+  });
+
+  it("shows a pending folder and the command that gives the server access, on a script install", async () => {
+    showFilesFolder({
+      ...onDataFolder,
+      wanted: "/mnt/family files",
+      accessNeeded: true,
+    });
+
+    const card = within(await section());
+    expect(card.getByText("/mnt/family files")).toBeVisible();
+    expect(card.getByText("Applies at the next start")).toBeVisible();
+    expect(card.getByText("Give the server access to this folder")).toBeVisible();
+    expect(card.getByText("sudo nothomealone files-folder '/mnt/family files'")).toBeVisible();
+    expect(card.getByRole("button", { name: "Use the data folder" })).toBeVisible();
+  });
+
+  it("shows the Compose mount, the owner and the restart, in a container", async () => {
+    showFilesFolder({
+      ...onDataFolder,
+      installMethod: "container",
+      wanted: "/files",
+      accessNeeded: true,
+    });
+
+    const card = within(await section());
+    expect(card.getByText("- /path/on/host:/files")).toBeVisible();
+    expect(card.getByText("sudo chown 10001:10001 /path/on/host")).toBeVisible();
+    expect(card.getByText("docker compose up -d")).toBeVisible();
+    expect(card.queryByText(/Choose \/files as the folder here/)).toBeNull();
+    expect(card.getByRole("combobox", { name: "New folder" })).toHaveAccessibleDescription(
+      /choose \/files and mount a folder of the server there/,
+    );
+  });
+
+  it("asks a container install to choose /files when another folder is pending", async () => {
+    showFilesFolder({
+      ...onDataFolder,
+      installMethod: "container",
+      wanted: "/data/files",
+      accessNeeded: true,
+    });
+
+    const card = within(await section());
+    expect(card.getByText("- /path/on/host:/data/files")).toBeVisible();
+    expect(
+      card.getByText("Choose /files as the folder here: nothing else in the container uses it."),
+    ).toBeVisible();
+  });
+
+  it("explains why the last start couldn't move the files", async () => {
+    showFilesFolder({
+      ...onDataFolder,
+      wanted: "/mnt/family",
+      problem: "out-of-space",
+    });
+
+    const card = within(await section());
+    expect(card.getByText("The files couldn't move at the last start")).toBeVisible();
+    expect(
+      card.getByText(
+        "The folder's disk has too little room for the files. Free up space, or choose another disk.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("completes the folder from the server's folders and saves it", async () => {
+    const { calls, user } = showFilesFolder(onDataFolder, {
+      [`PUT ${folderUrl}`]: () => ({ ...onDataFolder, wanted: "/mnt/family" }),
+    });
+
+    const card = within(await section());
+    const input = card.getByRole("combobox", { name: "New folder" });
+    await user.type(input, "/m");
+    expect(await screen.findByRole("option", { name: "mnt/" })).toBeVisible();
+    await user.keyboard("{Tab}");
+    expect(input).toHaveValue("/mnt/");
+    expect(await screen.findByRole("option", { name: "family/" })).toBeVisible();
+    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    expect(input).toHaveValue("/mnt/family/");
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+
+    await user.click(card.getByRole("button", { name: "Save changes" }));
+
+    expect(
+      await screen.findByText("Files folder saved. The files move there at the next start."),
+    ).toBeVisible();
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ folder: "/mnt/family" });
+    expect(input).toHaveValue("");
+    expect(card.getByText("/mnt/family")).toBeVisible();
+    // Each folder is listed once; "/mnt/family/" only if the save didn't come first.
+    const listed = calls
+      .filter((call) => call.path === `${folderUrl}/suggestions`)
+      .map((call) => call.query.get("path"));
+    expect(listed.slice(0, 2)).toEqual(["/", "/mnt/"]);
+    expect(new Set(listed).size).toBe(listed.length);
+  });
+
+  it("asks for a folder before sending anything", async () => {
+    const { calls, user } = showFilesFolder(onDataFolder);
+
+    const card = within(await section());
+    await user.click(card.getByRole("button", { name: "Save changes" }));
+
+    expect(card.getByRole("combobox", { name: "New folder" })).toHaveAccessibleDescription(
+      "Enter a folder.",
+    );
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+  });
+
+  it("shows each reason the server refuses the folder for", async () => {
+    const { user } = showFilesFolder(onDataFolder, {
+      [`PUT ${folderUrl}`]: () =>
+        problem(problemTypes.filesFolderRefused, 422, {
+          reasons: ["backup-target-disk", "not-empty"],
+        }),
+    });
+
+    const card = within(await section());
+    const input = card.getByRole("combobox", { name: "New folder" });
+    await user.type(input, "/srv/backups");
+    await user.click(card.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(input).toHaveAccessibleDescription(
+        "This folder is on the backup disk. Choose a folder on another disk, so the backups survive if this disk fails. " +
+          "This folder isn't empty. Choose an empty folder.",
+      );
+    });
+    expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("moves the files back to the data folder", async () => {
+    const { calls, user } = showFilesFolder(
+      { ...onDataFolder, inUse: "/mnt/family", isDataFolder: false },
+      {
+        [`DELETE ${folderUrl}`]: () => ({
+          ...onDataFolder,
+          inUse: "/mnt/family",
+          isDataFolder: false,
+          wanted: "/var/lib/nothomealone",
+        }),
+      },
+    );
+
+    const card = within(await section());
+    expect(card.getByText("/mnt/family")).toBeVisible();
+    await user.click(card.getByRole("button", { name: "Use the data folder" }));
+
+    expect(
+      await screen.findByText("The files move back to the data folder at the next start."),
+    ).toBeVisible();
+    expect(calls.some((call) => call.method === "DELETE" && call.path === folderUrl)).toBe(true);
+    expect(card.getByText("/var/lib/nothomealone")).toBeVisible();
+  });
+
+  it("cancels a pending move when the files are still in the data folder", async () => {
+    const { user } = showFilesFolder(
+      { ...onDataFolder, wanted: "/mnt/family" },
+      { [`DELETE ${folderUrl}`]: () => onDataFolder },
+    );
+
+    const card = within(await section());
+    await user.click(card.getByRole("button", { name: "Use the data folder" }));
+
+    expect(await screen.findByText("Move cancelled. The files stay where they are.")).toBeVisible();
+    expect(card.queryByText("/mnt/family")).toBeNull();
+    expect(card.queryByRole("button", { name: "Use the data folder" })).toBeNull();
   });
 });

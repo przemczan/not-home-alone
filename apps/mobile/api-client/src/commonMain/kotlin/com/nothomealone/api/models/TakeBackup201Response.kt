@@ -25,9 +25,9 @@ package com.nothomealone.api.models
 
 import com.nothomealone.api.models.GetBackups200ResponseFailing
 import com.nothomealone.api.models.GetBackups200ResponseLastArchive
-import com.nothomealone.api.models.GetBackups200ResponseLastSnapshot
 import com.nothomealone.api.models.GetBackups200ResponseSnapshotsInner
 import com.nothomealone.api.models.TakeBackup201ResponseDataVolume
+import com.nothomealone.api.models.TakeBackup201ResponseLastSnapshot
 import com.nothomealone.api.models.TakeBackup201ResponseTarget
 
 import kotlinx.serialization.*
@@ -55,7 +55,7 @@ data class TakeBackup201Response (
 
     @SerialName(value = "failing") @Required val failing: GetBackups200ResponseFailing?,
 
-    @SerialName(value = "lastSnapshot") @Required val lastSnapshot: GetBackups200ResponseLastSnapshot?,
+    @SerialName(value = "lastSnapshot") @Required val lastSnapshot: TakeBackup201ResponseLastSnapshot?,
 
     /* When the daily backup runs next; null when it isn't scheduled. */
     @SerialName(value = "nextRunAt") @Required val nextRunAt: kotlin.time.Instant?,

@@ -51,6 +51,7 @@ export function openServerCommands(options: OpenServerCommandsOptions): OpenedSe
       files,
       dataFolder: config.dataDir,
       paths,
+      installMethod: config.installMethod,
       release: readRelease(defaultReleaseFiles),
       secretKey,
       defaultLanguage: config.defaultLanguage,

@@ -8,6 +8,8 @@ const DATA = "/var/lib/nothomealone";
 const DATA_DEVICE = 10;
 const USB = "/mnt/usb/backups";
 const USB_DEVICE = 20;
+const PHOTOS = "/mnt/photos/nothomealone";
+const PHOTOS_DEVICE = 50;
 
 function systemError(code: string): Error {
   return Object.assign(new Error(code), { code });
@@ -18,6 +20,7 @@ class FakeTargetFs implements TargetFs {
   readonly entries = new Map<string, { device: number; isDirectory: boolean }>([
     [DATA, { device: DATA_DEVICE, isDirectory: true }],
     [USB, { device: USB_DEVICE, isDirectory: true }],
+    [PHOTOS, { device: PHOTOS_DEVICE, isDirectory: true }],
   ]);
   readonly links = new Map<string, string>();
   probeError: Error | undefined;
@@ -64,14 +67,23 @@ function backupTargets(): {
   targets: BackupTargets;
   fs: FakeTargetFs;
   clock: FakeClock;
+  /** The files folders, in use and wanted; the data folder alone at first. */
+  filesFolders: string[];
   reopen: () => BackupTargets;
 } {
   const database = migratedDatabase();
   const fs = new FakeTargetFs();
   const clock = new FakeClock("2026-12-12T10:00:00.000Z");
+  const filesFolders = [DATA];
   const open = (): BackupTargets =>
-    new BackupTargets({ db: database.db, dataFolder: DATA, clock, fs });
-  return { targets: open(), fs, clock, reopen: open };
+    new BackupTargets({
+      db: database.db,
+      dataFolder: DATA,
+      filesFolders: () => filesFolders,
+      clock,
+      fs,
+    });
+  return { targets: open(), fs, clock, filesFolders, reopen: open };
 }
 
 async function expectRefusal(promise: Promise<unknown>, refusal: TargetRefusal): Promise<void> {
@@ -160,6 +172,44 @@ describe("BackupTargets.set", () => {
     await expectRefusal(targets.set("/home/admin"), "same-device");
   });
 
+  it("refuses a folder on the disk of the files folder in use or wanted", async () => {
+    const { targets, fs, filesFolders } = backupTargets();
+    fs.entries.set("/mnt/photos/archives", { device: PHOTOS_DEVICE, isDirectory: true });
+    filesFolders.splice(0, 1, PHOTOS);
+    await expectRefusal(targets.set("/mnt/photos/archives"), "files-folder-device");
+
+    filesFolders.splice(0, 1, DATA, PHOTOS);
+    await expectRefusal(targets.set("/mnt/photos/archives"), "files-folder-device");
+    expect(targets.current()).toBeUndefined();
+  });
+
+  it("refuses a folder inside a files folder or holding one, even through a link", async () => {
+    const { targets, fs, filesFolders } = backupTargets();
+    filesFolders.push(PHOTOS);
+    fs.entries.set(`${PHOTOS}/archives`, { device: 60, isDirectory: true });
+    fs.entries.set("/mnt/photos", { device: 60, isDirectory: true });
+    fs.entries.set("/mnt/link", { device: 60, isDirectory: true });
+    fs.links.set("/mnt/link", `${PHOTOS}/archives`);
+
+    await expectRefusal(targets.set(`${PHOTOS}/archives`), "inside-files-folder");
+    await expectRefusal(targets.set("/mnt/photos"), "inside-files-folder");
+    await expectRefusal(targets.set("/mnt/link"), "inside-files-folder");
+  });
+
+  it("refuses a folder holding a wanted files folder that doesn't exist yet", async () => {
+    const { targets, filesFolders } = backupTargets();
+    filesFolders.push(`${USB}/files`);
+
+    await expectRefusal(targets.set(USB), "inside-files-folder");
+  });
+
+  it("takes a folder off every files folder's disk", async () => {
+    const { targets, filesFolders } = backupTargets();
+    filesFolders.splice(0, 1, PHOTOS);
+
+    await expect(targets.set(USB)).resolves.toMatchObject({ device: USB_DEVICE });
+  });
+
   it("refuses a folder it can't write in", async () => {
     const { targets, fs } = backupTargets();
     fs.probeError = systemError("EACCES");
@@ -192,6 +242,14 @@ describe("BackupTargets.check", () => {
 
     fs.entries.set(USB, { device: DATA_DEVICE, isDirectory: true });
     await expect(targets.check({ ...target, device: DATA_DEVICE }, 1)).resolves.toBe("not-mounted");
+  });
+
+  it("answers not-mounted when a files folder is now on the target's disk", async () => {
+    const { targets, target, fs, filesFolders } = await setUp();
+    fs.entries.set("/mnt/usb/files", { device: USB_DEVICE, isDirectory: true });
+    filesFolders.push("/mnt/usb/files");
+
+    await expect(targets.check(target, 1)).resolves.toBe("not-mounted");
   });
 
   it.each(["EACCES", "EPERM", "EROFS"])(

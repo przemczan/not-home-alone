@@ -392,6 +392,11 @@ function detailsOf(
               : afterPassword,
           });
         }
+        case "files-folder":
+          return t("audit.details.settings.files-folder", {
+            before: change.before.folder,
+            after: change.after.folder,
+          });
       }
       return undefined;
     }

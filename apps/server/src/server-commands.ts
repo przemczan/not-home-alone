@@ -1,3 +1,4 @@
+import type { FilesFolder, InstallMethod } from "@nothomealone/contracts";
 import type { Language } from "@nothomealone/translations";
 import { accountRecipients } from "./account-recipients.ts";
 import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
@@ -37,6 +38,7 @@ import {
 import { SecuritySettings } from "./platform/security/security-settings.ts";
 import { FileSettings } from "./platform/storage/file-settings.ts";
 import type { FileStorage } from "./platform/storage/file-storage.ts";
+import { FilesFolders } from "./platform/storage/files-folder.ts";
 import { StatfsFreeSpace, type FreeSpace } from "./platform/storage/free-space.ts";
 import { FreeSpaceWatch } from "./platform/storage/free-space-watch.ts";
 
@@ -91,12 +93,21 @@ export interface ServerCommandsDependencies {
   readonly origin: string;
   /** The commands store no file; the port is there for the module's avatars and for backups. */
   readonly files: FileStorage;
-  /** `DATA_DIR`, which a backup target must be outside of. */
+  /** `DATA_DIR`, which a backup target and a files folder must be outside of. */
   readonly dataFolder: string;
-  readonly paths: Pick<DataPaths, "backups" | "files">;
+  /** The data folder's paths, with the files folder in use as the running server has them. */
+  readonly paths: Pick<DataPaths, "backups" | "files" | "filesRoot" | "filesFolderState">;
+  /**
+   * How the instance was installed, which a files folder's state names; `script`, as the config's
+   * own default, when left out.
+   */
+  readonly installMethod?: InstallMethod;
   /** The server's release, written in an archive's `backup.json`. */
   readonly release: string;
-  /** The data volume's free space, checked after a backup; the data folder's by default. */
+  /**
+   * The free space checked after a backup: the least of the data folder's and the files folder's
+   * disks by default.
+   */
   readonly freeSpace?: FreeSpace;
   readonly passwordHasher?: PasswordHasher;
   /** The instance's secret key, loaded as the running server loads it. */
@@ -133,6 +144,15 @@ export interface ServerCommands {
   setBackupTarget(folder: string): Promise<BackupTarget>;
   clearBackupTarget(): void;
   currentBackupTarget(): BackupTarget | undefined;
+  /** The files folder in use, and the one the next start of the server moves the files to. */
+  currentFilesFolder(): Promise<FilesFolder>;
+  /**
+   * Keeps the folder for the next start of the server, which moves the files there; throws
+   * `FilesFolderRefusedError` for one it can't use.
+   */
+  chooseFilesFolder(folder: string): Promise<FilesFolder>;
+  /** Moves the files back to the data folder at the next start; cancels a pending move. */
+  useDataFolderForFiles(): Promise<FilesFolder>;
   /**
    * Restores a snapshot or an archive over the data, keeping the current data as a `pre-restore`
    * snapshot (docs/installation/updates-and-backups.md#restore). The caller holds the data
@@ -233,7 +253,9 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
       ? {}
       : { passwordHasher: dependencies.passwordHasher }),
   });
-  const freeSpace = dependencies.freeSpace ?? new StatfsFreeSpace(dependencies.dataFolder);
+  const freeSpace =
+    dependencies.freeSpace ??
+    new StatfsFreeSpace([dependencies.dataFolder, dependencies.paths.filesRoot]);
   const backups = new BackupService({
     database,
     files: dependencies.files,
@@ -254,6 +276,14 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     clock,
     logger,
     holder: "command",
+  });
+  // The state file is the running server's too: a choice here is what Settings › Files shows, and
+  // the server's next start moves the files.
+  const filesFolders = new FilesFolders({
+    dataFolder: dependencies.dataFolder,
+    stateFile: dependencies.paths.filesFolderState,
+    installMethod: dependencies.installMethod ?? "script",
+    backupTarget: () => backups.currentTarget(),
   });
   return {
     setupLink: () => accounts.issueFirstAdminSetupLink.execute(familyId, SERVER_COMMAND_ORIGIN),
@@ -276,6 +306,9 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
       backups.clearTarget();
     },
     currentBackupTarget: () => backups.currentTarget(),
+    currentFilesFolder: () => filesFolders.current(),
+    chooseFilesFolder: (folder) => filesFolders.choose(folder),
+    useDataFolderForFiles: () => filesFolders.useDataFolder(),
     restore: (request) =>
       restoreBackup({
         ...request,

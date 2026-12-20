@@ -29,15 +29,18 @@ test("Settings › Files shows the limits and the free space, and checks what an
   await expect(admin.getByText(/^Wolne miejsce teraz: \d/)).toBeVisible();
   await expectTouchFriendly(admin);
 
+  const saveLimits = admin
+    .getByRole("region", { name: "Limity przesyłania" })
+    .getByRole("button", { name: "Zapisz zmiany" });
   const saved = await sizeLimit.inputValue();
   await sizeLimit.fill("0");
-  await admin.getByRole("button", { name: "Zapisz zmiany" }).click();
+  await saveLimits.click();
   await expect(sizeLimit).toHaveAccessibleDescription("Wpisz co najmniej 1 MB.");
 
   await admin.route(`**${settingsPath}`, async (route) =>
     route.request().method() === "PUT" ? route.fulfill({ json: settings }) : route.fallback(),
   );
   await sizeLimit.fill(saved);
-  await admin.getByRole("button", { name: "Zapisz zmiany" }).click();
+  await saveLimits.click();
   await expect(admin.getByText("Zapisano limity przesyłania.")).toBeVisible();
 });

@@ -83,6 +83,9 @@ import { createDownloadHandlers } from "./platform/storage/download-handlers.ts"
 import { FamilySettings } from "./platform/family-settings.ts";
 import { createFamilySettingsHandlers } from "./platform/family-settings-routes.ts";
 import { dataPaths } from "./platform/paths.ts";
+import { FilesFolders } from "./platform/storage/files-folder.ts";
+import type { FilesFolderStart } from "./platform/storage/files-folder-move.ts";
+import { createFilesFolderHandlers } from "./platform/storage/files-folder-routes.ts";
 import {
   createEmailPlatform,
   createEmailSettingsHandlers,
@@ -150,7 +153,12 @@ export interface AppDependencies {
   readonly events: DomainEventBus;
   /** The storage port, swept before the app is built. */
   readonly files: FileStorage;
-  /** The data volume's free space, which uploads keep the reserve of; the data folder's by default. */
+  /** The files folder this start settled on (`files-folder-move.ts`); the data folder by default. */
+  readonly filesFolder?: FilesFolderStart;
+  /**
+   * The free space uploads keep the reserve of: the least of the data folder's disk and the files
+   * folder's, by default.
+   */
   readonly freeSpace?: FreeSpace;
   /**
    * The instance's secret key (docs/installation/decisions/0008-secret-key-in-archives.md), which
@@ -436,7 +444,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     email: { platform: email, defaultLanguage: config.defaultLanguage },
   });
   const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
-  const freeSpace = deps.freeSpace ?? new StatfsFreeSpace(config.dataDir);
+  const filesFolder = deps.filesFolder ?? { filesRoot: config.dataDir, problem: null };
+  const paths = dataPaths(config.dataDir, filesFolder.filesRoot);
+  const freeSpace = deps.freeSpace ?? new StatfsFreeSpace([config.dataDir, paths.filesRoot]);
   const freeSpaceWatch = new FreeSpaceWatch({
     db: deps.db.db,
     familyId: deps.familyId,
@@ -495,11 +505,20 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     logger: deps.logger,
   });
   hourlyChores.start();
-  const backups = new BackupService({
+  // Each asks the other at call time: a backup target must be off the files folders, and they off it.
+  const filesFolders: FilesFolders = new FilesFolders({
+    dataFolder: config.dataDir,
+    stateFile: paths.filesFolderState,
+    installMethod: config.installMethod,
+    backupTarget: () => backups.currentTarget(),
+    startProblem: filesFolder.problem,
+  });
+  const backups: BackupService = new BackupService({
     database: deps.db,
     files: deps.files,
-    paths: dataPaths(config.dataDir),
+    paths,
     dataFolder: config.dataDir,
+    filesFolders: () => filesFolders.folders(),
     secretKey: deps.secretKey,
     release: deps.release,
     freeSpaceWatch,
@@ -616,6 +635,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         registry: modules.registry,
         db: deps.db.db,
       }),
+      ...createFilesFolderHandlers({ filesFolders, auditLog }),
       ...createEmailSettingsHandlers({
         emailSettings: email.settings,
         sender: email.sender,

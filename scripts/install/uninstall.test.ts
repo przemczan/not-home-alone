@@ -10,7 +10,6 @@ const removed = [
   "usr/local/bin/nothomealone",
   "etc/systemd/system/nothomealone.service",
   "etc/systemd/system/nothomealone-update.service",
-  "etc/systemd/system/nothomealone.service.d",
   "usr/lib/nothomealone",
   "var/lib/nothomealone-update",
   "etc/polkit-1/rules.d/50-nothomealone-update.rules",
@@ -18,12 +17,17 @@ const removed = [
   "etc/caddy/sites/nothomealone.caddyfile",
 ];
 
-/** What --uninstall keeps and --purge removes. */
+/**
+ * What --uninstall keeps and --purge removes. The drop-ins grant the backup target and the files
+ * folder the kept data names, so an install after the uninstall can write them again.
+ */
 const kept = [
   "etc/nothomealone/config.env",
   "etc/nothomealone/credentials/secret.key",
   "var/lib/nothomealone/updates",
   "usr/lib/sysusers.d/nothomealone.conf",
+  "etc/systemd/system/nothomealone.service.d/backup-target.conf",
+  "etc/systemd/system/nothomealone.service.d/files-folder.conf",
 ];
 
 describe("uninstalling", () => {
@@ -40,6 +44,7 @@ describe("uninstalling", () => {
     release = firstInstall(sandbox).release;
     put("etc/systemd/system/nothomealone-update.service");
     put("etc/systemd/system/nothomealone.service.d/backup-target.conf");
+    put("etc/systemd/system/nothomealone.service.d/files-folder.conf");
     put("usr/lib/nothomealone/update-helper.mjs");
     put("var/lib/nothomealone-update/status.json");
     put("etc/polkit-1/rules.d/50-nothomealone-update.rules");
@@ -65,7 +70,7 @@ describe("uninstalling", () => {
       env: { SHIM_ACTIVE_UNITS: "caddy" },
     });
 
-  it("removes the code, units, rules, CLI and update state, and keeps config, key, data and user", () => {
+  it("removes the code, units, rules, CLI and update state, and keeps config, key, data, drop-ins and user", () => {
     const ran = uninstall([]);
 
     expect(ran.status, ran.stderr).toBe(0);
@@ -137,6 +142,7 @@ describe("uninstalling", () => {
       "etc/nothomealone",
       "var/lib/nothomealone",
       "run/nothomealone",
+      "etc/systemd/system/nothomealone.service.d",
     ]) {
       expect(exists(sandbox, path), path).toBe(false);
     }

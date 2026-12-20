@@ -64,9 +64,17 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
 | `/var/lib/nothomealone/files/` | service, 0700 | Uploaded files ([architecture 0008](../architecture/decisions/0008-file-storage.md)) |
 | `/var/lib/nothomealone/files-incoming/` | service, 0700 | Uploads being written, renamed into `files/` once whole ([architecture 0017](../architecture/decisions/0017-write-once-storage-port.md)) |
 | `/var/lib/nothomealone/backups/` | service, 0700 | Snapshots ([0007](decisions/0007-backups.md)) |
+| `/var/lib/nothomealone/files-folder.json` | service, 0600 | The files folder in use and the one wanted next |
+| `<files folder>/` | service, 0700 | Optional, chosen in Settings › Files: then it holds `files/`, `files-incoming/` and `backups/` instead of the three rows above |
 | `/var/lib/nothomealone/updates/` | service, 0700 | Downloaded releases waiting for the helper |
 | `/var/lib/nothomealone-update/` | root, 0755 | The helper's status and work folder |
 | `/run/nothomealone/` | service, 0700 | Runtime folder, holds request files |
+
+Those three rows are the default. With a files folder set, the three stay
+together on its one filesystem, and the data folder keeps `db/` and the rest
+([updates and backups](updates-and-backups.md#the-files-folder)). The unit's
+`ProtectHome=yes` hides `/home` and `/root`, and the service user can't enter a
+desktop's `/media/<user>` automounts: use `/mnt` or `/srv`.
 
 Logs go to journald only. In the container, `/var/lib/nothomealone` is the one
 volume and the key is the one secret ([0002](decisions/0002-install-methods.md)).
@@ -76,7 +84,8 @@ volume and the key is the one secret ([0002](decisions/0002-install-methods.md))
 - `nothomealone.service`: `Type=notify`, its own user, `ProtectSystem=strict`,
   no capabilities, private tmp and devices, `UMask=0077`; listens on
   `127.0.0.1`. It also runs the daily backup ([0007](decisions/0007-backups.md));
-  with a backup target set, a drop-in adds that folder to `ReadWritePaths=`.
+  with a backup target set, a drop-in adds that folder to `ReadWritePaths=`,
+  and `files-folder.conf` does the same for a files folder.
 - `nothomealone-update.service` and `nothomealone-update-apply.service`: the
   helper ([updates](updates-and-backups.md#the-helper-service)). Only the main
   service is enabled.
@@ -101,7 +110,9 @@ volume and the key is the one secret ([0002](decisions/0002-install-methods.md))
 ([0012](decisions/0012-upgrade-and-uninstall.md))
 
 - `--uninstall` removes the code, units, polkit rule, CLI and update state;
-  it keeps config, key, data and the user.
+  it keeps config, key, data and the user, and the unit's drop-ins in
+  `nothomealone.service.d/`, which let the service write the backup target and
+  the files folder that data names.
 - `--purge` removes those too, after the admin types `delete everything`.
 - Caddy stays installed; only NotHomeAlone's own site file is removed.
 

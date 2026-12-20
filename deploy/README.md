@@ -126,7 +126,7 @@ sudo bash /opt/nothomealone/current/installer/install.sh --uninstall
 It removes the code, the units, the `nothomealone` command, the update state and NotHomeAlone's
 Caddy site, and keeps the config, the key, the data, the service user and Caddy itself, so
 installing again brings the family back. `--uninstall --purge` removes those too, the snapshots in
-`/var/lib/nothomealone/backups/` included, once you type `delete everything` on the terminal.
+`/var/lib/nothomealone/backups/` included (a files folder you chose is left alone), once you type `delete everything` on the terminal.
 Archives in the backup target are kept.
 
 ## The `nothomealone` command
@@ -134,16 +134,17 @@ Archives in the backup target are kept.
 Run as root, it runs the server's commands as the service user, in the service's own sandbox and
 with its secret key:
 
-| Command                                                 | What it does                                                        |
-| ------------------------------------------------------- | ------------------------------------------------------------------- |
-| `sudo nothomealone setup-link`                          | Prints a new set-up link for the first admin, while no admin exists |
-| `sudo nothomealone reset-admin <username>`              | Prints a locked-out admin's one-time link                           |
-| `sudo nothomealone backup`                              | Takes a snapshot now                                                |
-| `sudo nothomealone backup-target [<folder> \| --clear]` | Shows, sets or clears the folder snapshots are copied to            |
-| `sudo nothomealone restore <source>`                    | Restores a snapshot or an archive                                   |
-| `sudo nothomealone update-from-ui [on \| off]`          | Shows, or switches on or off, updates from Settings                 |
-| `sudo nothomealone update-recover`                      | Brings back the previous release after an update that was cut off   |
-| `sudo nothomealone update [--version X.Y.Z] [--yes]`    | Installs the newest release, or the one named                       |
+| Command                                                      | What it does                                                          |
+| ------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `sudo nothomealone setup-link`                               | Prints a new set-up link for the first admin, while no admin exists   |
+| `sudo nothomealone reset-admin <username>`                   | Prints a locked-out admin's one-time link                             |
+| `sudo nothomealone backup`                                   | Takes a snapshot now                                                  |
+| `sudo nothomealone backup-target [<folder> \| --clear]`      | Shows, sets or clears the folder snapshots are copied to              |
+| `sudo nothomealone files-folder [<folder> \| --data-folder]` | Shows, sets or moves back the folder for uploaded files and snapshots |
+| `sudo nothomealone restore <source>`                         | Restores a snapshot or an archive                                     |
+| `sudo nothomealone update-from-ui [on \| off]`               | Shows, or switches on or off, updates from Settings                   |
+| `sudo nothomealone update-recover`                           | Brings back the previous release after an update that was cut off     |
+| `sudo nothomealone update [--version X.Y.Z] [--yes]`         | Installs the newest release, or the one named                         |
 
 `update` runs as root itself, not as the service user. In the container, `nothomealone update`
 changes nothing and answers with the container's way: `docker compose pull && docker compose up -d`.
@@ -222,11 +223,45 @@ sudo nothomealone backup-target /mnt/backup-disk/nothomealone
 It refuses a folder on the data folder's own disk ("mount the disk first"), gives the folder to the
 service user (a vfat, exFAT or NTFS disk can't hold that: mount it with `uid=`/`gid=` options or use
 ext4), checks the server can use it, then adds the folder to the service's `ReadWritePaths=` in
-`/etc/systemd/system/nothomealone.service.d/backup-target.conf` and restarts the service.
+`/etc/systemd/system/nothomealone.service.d/backup-target.conf` and restarts the service. The path
+is optional (`ReadWritePaths=-…`), so the service still starts with the disk unplugged.
 `sudo nothomealone backup-target` prints the target, or `not set`;
 `sudo nothomealone backup-target --clear` unsets it and removes the drop-in.
 
 An archive holds everything, the secret key included: keep the disk as private as the server.
+
+## The files folder
+
+An admin can keep the uploaded files and their snapshots on a bigger or external disk, in **Settings
+› Files** (web): `files/`, `files-incoming/` and `backups/` then live in the chosen folder, while the
+data folder keeps `db/` and the rest. The default is the data folder. Mount the disk (an
+`/etc/fstab` line), then choose a folder on it in Settings, or run:
+
+```sh
+sudo nothomealone files-folder /mnt/big-disk/nothomealone
+```
+
+The folder must be empty (a `lost+found` is fine) or hold a NotHomeAlone layout from an earlier
+move, and be on another disk than the backup target. The service hides or empties `/home`, `/root`,
+`/run`, `/tmp` and `/var/tmp`, so the command refuses folders there: use `/mnt` or `/srv`. It gives
+the folder to the service user, adds it to the service's `ReadWritePaths=` in
+`/etc/systemd/system/nothomealone.service.d/files-folder.conf` and restarts the service, whose start
+moves the files. Until they are across, the drop-in keeps the old folder writable too; then only the
+new one stays. Each path is optional (`ReadWritePaths=-…`), so an unmounted disk doesn't stop the
+unit. A stopped service is left stopped: the files move at its next start; run the command again
+after it to narrow the drop-in. `sudo nothomealone files-folder` prints the setting;
+`sudo nothomealone files-folder --data-folder` moves back to the data folder.
+
+The files move at the start, under the data lock: hard links when a link works between the two
+folders, otherwise a copy of each file (which can delay the start; progress is logged every 10
+seconds). The drop-in mounts each folder on its own, so even two folders on one disk are copied. The old folder's
+`files/`, `files-incoming/` and `backups/` are removed once everything is across, and stopping midway
+leaves the old folder whole. If the new folder can't be used at start, the server starts from the old
+one and Settings › Files says why; if the folder in use is on a disk that isn't mounted, it refuses
+to start: mount the disk. The free-space reserve counts the data folder's disk and the files
+folder's disk, the one with the least free. A restore puts the files in the folder in use and keeps
+the setting. Problems and fixes:
+[Problems shown in Settings › Files](../docs/installation/updates-and-backups.md#problems-shown-in-settings--files).
 
 ## Restoring
 

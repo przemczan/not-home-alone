@@ -21,7 +21,9 @@ unless purged ([install research](../research/not-unreachable-install.md#upgrade
   previous release is kept, older ones pruned. A failed update rolls back
   ([0006](0006-update-rollback-with-files.md)).
 - **`--uninstall`:** removes the code, units, polkit rules, CLI and update
-  state; keeps config, key, data and the user.
+  state; keeps config, key, data and the user, and the unit's drop-ins, which
+  grant the backup target and the files folder that data names (amended
+  2026-12-20 with the files folder, [0008](../../architecture/decisions/0008-file-storage.md)).
 - **`--purge`:** removes those too, after the admin types `delete everything`.
 - Caddy, if the install set it up ([0010](0010-outside-access.md)), stays
   installed; only NotHomeAlone's own site file is removed.

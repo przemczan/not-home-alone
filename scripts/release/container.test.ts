@@ -89,8 +89,10 @@ describe("renderCompose", () => {
     expect(rendered).toMatch(/^ {6}PUBLIC_ORIGIN: \$\{PUBLIC_ORIGIN:\?/m);
   });
 
-  it("documents the backup target, UPDATE_CHECK and the update", () => {
+  it("documents the backup target, the files folder, UPDATE_CHECK and the update", () => {
     expect(rendered).toMatch(/^ {6}# - \/mnt\/backup\/nothomealone:\/backup-target$/m);
+    expect(rendered).toMatch(/^ {6}# - \/mnt\/disk\/nothomealone-files:\/files$/m);
+    expect(rendered).toContain("nothomealone files-folder /files");
     expect(rendered).toMatch(/^ {6}UPDATE_CHECK: /m);
     expect(rendered).toContain("false stops every request to GitHub");
     expect(rendered).toContain("docker compose pull && docker compose up -d");

@@ -26,6 +26,8 @@ class FakeHost implements CommandRunner, HostFs {
   readonly calls: { command: string; args: readonly string[] }[] = [];
   readonly files = new Map<string, string>();
   readonly folders = new Map<string, string[]>([[BACKUPS, [SNAPSHOT, OLD_PRE_RESTORE]]]);
+  /** The files folder in use, as the data folder's state file names it; the data folder by default. */
+  filesFolder: string | undefined;
   active = true;
   stopResult = ok;
   startResult = ok;
@@ -86,6 +88,10 @@ class FakeHost implements CommandRunner, HostFs {
   async remove(path: string): Promise<void> {
     this.log.push(`remove ${path}`);
     this.files.delete(path);
+  }
+
+  async backupsFolder(dataDir: string): Promise<string> {
+    return `${this.filesFolder ?? dataDir}/backups`;
   }
 }
 
@@ -333,6 +339,25 @@ describe("hostRestore", () => {
     expect(run.urls[0]).toBe("http://127.0.0.1:9000/api/v1/health");
     expect(run.err).toContain(
       `The data before the restore is kept as /srv/nha/backups/${NEW_PRE_RESTORE}.`,
+    );
+  });
+
+  it("finds the pre-restore snapshot in the files folder in use when it isn't the data folder", async () => {
+    const host = new FakeHost();
+    host.filesFolder = "/mnt/photos/nothomealone";
+    const backups = "/mnt/photos/nothomealone/backups";
+    host.folders.set(backups, [OLD_PRE_RESTORE]);
+    host.dataStep = (fake) => {
+      fake.folder(backups).push(NEW_PRE_RESTORE);
+      return { exitCode: 1, stdout: "", stderr: "The archive is damaged.\n" };
+    };
+    const run = setUp(host);
+
+    expect(await hostRestore(run.options)).toBe(1);
+
+    expect(dataStepArgs(host)).toEqual(expectedArgs(DATA, SNAPSHOT, false));
+    expect(run.err).toContain(
+      `The data before the restore is kept as ${backups}/${NEW_PRE_RESTORE}.`,
     );
   });
 

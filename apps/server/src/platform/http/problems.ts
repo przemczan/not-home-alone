@@ -86,6 +86,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.emailConfirmationInvalid]: "The email confirmation link is not valid",
   [problemTypes.noPendingEmail]: "No email is waiting to be confirmed",
   [problemTypes.linkedEmailUnusable]: "The linked account's email can't be used",
+  [problemTypes.filesFolderRefused]: "The folder can't be the files folder",
 };
 
 export interface ProblemDetails {

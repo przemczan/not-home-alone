@@ -126,6 +126,66 @@ describe("Combobox", () => {
     expect(input().getAttribute("aria-expanded")).toBe("false");
   });
 
+  it('chooses on Tab with completeOnTab "active-or-first": the active option, else the first', async () => {
+    render(<Fruits completeOnTab="active-or-first" closeOnSelect={false} />);
+    await userEvent.type(input(), "ap");
+    await userEvent.tab();
+    expect(input().value).toBe("apple");
+    expect(document.activeElement).toBe(input());
+
+    await userEvent.clear(input());
+    await userEvent.type(input(), "ap{ArrowDown}{ArrowDown}");
+    await userEvent.tab();
+    expect(input().value).toBe("apricot");
+    expect(document.activeElement).toBe(input());
+  });
+
+  it('chooses only the active option on Tab with completeOnTab "active"', async () => {
+    render(
+      <>
+        <Fruits completeOnTab="active" closeOnSelect={false} />
+        <button type="button">Next</button>
+      </>,
+    );
+    await userEvent.type(input(), "ap{ArrowDown}");
+    await userEvent.tab();
+    expect(input().value).toBe("apple");
+    expect(document.activeElement).toBe(input());
+
+    await userEvent.clear(input());
+    await userEvent.type(input(), "ap");
+    await userEvent.tab();
+    expect(input().value).toBe("ap");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Next" }));
+  });
+
+  it("leaves on Tab with completeOnTab when the list is closed or on Shift+Tab", async () => {
+    render(
+      <>
+        <Fruits completeOnTab="active-or-first" />
+        <button type="button">Next</button>
+      </>,
+    );
+    await userEvent.type(input(), "ap{Escape}");
+    await userEvent.tab();
+    expect(input().value).toBe("ap");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Next" }));
+
+    await userEvent.type(input(), "r");
+    await userEvent.tab({ shift: true });
+    expect(input().value).toBe("apr");
+    expect(document.activeElement).not.toBe(input());
+  });
+
+  it("shows the empty row and the footer when given", async () => {
+    render(<Fruits emptyLabel="No fruit" footer="More fruit not shown" />);
+    await userEvent.type(input(), "ch");
+    expect(input().getAttribute("aria-expanded")).toBe("true");
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(screen.getByText("No fruit")).toBeTruthy();
+    expect(screen.getByText("More fruit not shown")).toBeTruthy();
+  });
+
   it("lets Enter submit the form when no option is active", async () => {
     const onSubmit = vi.fn<(event: React.FormEvent) => void>((event) => event.preventDefault());
     const onSelect = vi.fn<(value: string) => void>();

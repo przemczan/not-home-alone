@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { problemMediaType, problemTypes, type ProblemType } from "@nothomealone/contracts";
 import type { LightMyRequestResponse } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -14,7 +17,11 @@ import {
 import { NotAnAdmin } from "./modules/accounts/index.ts";
 import { loadConfig } from "./platform/config.ts";
 import type { EmailMessage, MailSender, MailSendingResult } from "./platform/email/index.ts";
-import { apiHeaders } from "./test-support/test-app.ts";
+import { dataPaths } from "./platform/paths.ts";
+import { FilesFolderRefusedError } from "./platform/storage/files-folder.ts";
+import { createServerCommands, type ServerCommands } from "./server-commands.ts";
+import { FakePushSender } from "./test-support/fake-push-sender.ts";
+import { apiHeaders, silentLogger } from "./test-support/test-app.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const NEW_PASSWORD = "a brand new password for ola";
@@ -669,5 +676,95 @@ describe("reset-admin's alert by email", () => {
     await family.resetAdmin("ola");
 
     expect(mailSender.sent).toEqual([]);
+  });
+});
+
+const filesFolderStateFile = (): string => dataPaths(family.dataDir).filesFolderState;
+
+describe("the files folder commands", () => {
+  let elsewhere: string;
+  let commands: ServerCommands;
+
+  beforeEach(async () => {
+    elsewhere = await mkdtemp(join(tmpdir(), "nothomealone-files-folder-"));
+    // Their own commands on the family's data, as the `files-folder` command opens them.
+    commands = createServerCommands({
+      database: family.database,
+      familyId: family.familyId,
+      clock: family.clock,
+      origin: family.origin,
+      files: family.files,
+      dataFolder: family.dataDir,
+      paths: dataPaths(family.dataDir),
+      installMethod: "container",
+      release: "0.0.0-test",
+      freeSpace: { availableBytes: () => Promise.resolve(1024 ** 4) },
+      secretKey: Buffer.alloc(32, 1),
+      defaultLanguage: loadConfig({}).defaultLanguage,
+      pushSender: new FakePushSender(),
+      logger: silentLogger,
+    });
+  });
+  afterEach(async () => {
+    await rm(elsewhere, { recursive: true, force: true });
+  });
+
+  it("answers the data folder, with nothing pending, before any choice", async () => {
+    await expect(commands.currentFilesFolder()).resolves.toMatchObject({
+      inUse: family.dataDir,
+      isDataFolder: true,
+      wanted: null,
+      installMethod: "container",
+    });
+  });
+
+  it("keeps a chosen folder in the server's state file for its next start", async () => {
+    const chosen = join(elsewhere, "files");
+    await mkdir(chosen);
+
+    await expect(commands.chooseFilesFolder(chosen)).resolves.toMatchObject({
+      inUse: family.dataDir,
+      wanted: chosen,
+      accessNeeded: false,
+    });
+    const state: unknown = JSON.parse(await readFile(filesFolderStateFile(), "utf8"));
+    expect(state).toEqual({
+      inUse: null,
+      wanted: { folder: chosen, device: (await stat(chosen)).dev },
+      leftover: null,
+    });
+    await expect(commands.currentFilesFolder()).resolves.toMatchObject({ wanted: chosen });
+  });
+
+  it("cancels the pending move with the data folder", async () => {
+    await commands.chooseFilesFolder(elsewhere);
+
+    await expect(commands.useDataFolderForFiles()).resolves.toMatchObject({
+      inUse: family.dataDir,
+      wanted: null,
+    });
+  });
+
+  it("refuses a folder inside the data folder, keeping nothing", async () => {
+    const inside = join(family.dataDir, "elsewhere");
+    await mkdir(inside);
+
+    const refused = commands.chooseFilesFolder(inside);
+
+    await expect(refused).rejects.toThrow(FilesFolderRefusedError);
+    await expect(refused).rejects.toMatchObject({ reasons: ["inside-data-folder"] });
+    await expect(commands.currentFilesFolder()).resolves.toMatchObject({ wanted: null });
+  });
+
+  it("refuses a folder inside the backup target, as the server reads it", async () => {
+    const target = join(elsewhere, "backup");
+    await mkdir(join(target, "files"), { recursive: true });
+    family.database.sqlite
+      .prepare("INSERT INTO backup_target (id, folder, device, changed_at) VALUES (1, ?, ?, 0)")
+      .run(target, (await stat(target)).dev);
+
+    await expect(commands.chooseFilesFolder(join(target, "files"))).rejects.toMatchObject({
+      reasons: ["inside-backup-target"],
+    });
   });
 });

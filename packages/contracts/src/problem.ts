@@ -236,6 +236,11 @@ export const problemTypes = {
    * mark it verified. Answered with 409.
    */
   linkedEmailUnusable: "/problems/linked-email-unusable",
+  /**
+   * The folder can't be the files folder; `reasons` holds why, from `filesFolderRefusals`
+   * (docs/architecture/decisions/0008-file-storage.md). Answered with 422.
+   */
+  filesFolderRefused: "/problems/files-folder-refused",
 } as const;
 
 /**

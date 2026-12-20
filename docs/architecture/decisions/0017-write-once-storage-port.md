@@ -4,7 +4,7 @@ The storage port moves a finished upload into `files/` once and never writes
 it again; a deletion is recorded first and unlinked later, never while a
 snapshot is taken. So every file a snapshot's database names is in it.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: API lifecycle: versions, old mobile apps and the OpenAPI file](/tasks/1658340d-fd56-40e6-a19a-b124d8e76e11).
+- **Status:** Amended by [0008](0008-file-storage.md#amendment-2026-12-20-a-files-folder) (`files-incoming/` sits beside `files/` in the files folder, not necessarily in the data folder), 2026-12-20. Agreed, 2026-12-12, in [Grilling: API lifecycle: versions, old mobile apps and the OpenAPI file](/tasks/1658340d-fd56-40e6-a19a-b124d8e76e11).
 
 ## Context
 
@@ -22,8 +22,9 @@ the linking would leave the snapshot naming a file it lacks.
    is written to `<data>/files-incoming/`, fsynced, then renamed to
    `<data>/files/<id>` and made read-only; it is never opened for writing
    again. A new version, such as a resized image, is a new ID.
-2. **Same filesystem:** `files-incoming/` is under the data folder on the same
-   filesystem as `files/`, so the rename is atomic and the hard links work.
+2. **Same filesystem:** `files-incoming/` is beside `files/`, in the same files
+   folder (the data folder by default), so the rename is atomic and the hard
+   links work. `backups/` is on that filesystem too.
 3. **Order of a new file:** the rename into `files/` comes before its row is
    committed. A crash in between leaves a file with no row, which the start
    sweep removes.

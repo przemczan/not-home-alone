@@ -16,11 +16,12 @@ import { createLogger, type Logger } from "./platform/logger.ts";
 import { emptyMediaWork } from "./platform/media/index.ts";
 import { takeInstanceLock, type InstanceLock } from "./platform/instance-lock.ts";
 import { dataPaths, ensureDataFolders, type DataPaths } from "./platform/paths.ts";
+import { settleFilesFolder } from "./platform/storage/files-folder-move.ts";
 import { readRelease, type ReleaseFiles } from "./platform/release.ts";
 import { assertNoInterruptedRestore } from "./platform/restore-marker.ts";
 import { assertNoPendingRestoredKey, loadSecretKey } from "./platform/secret-key.ts";
 import { LocalDiskFileStorage } from "./platform/storage/local-disk-file-storage.ts";
-import { notifyReady } from "./platform/systemd-notify.ts";
+import { extendingStartTimeout, notifyReady } from "./platform/systemd-notify.ts";
 
 /** `apps/server/drizzle/`, one level up from both `src/main.ts` and `dist/main.js`. */
 export const defaultMigrationsFolder = fileURLToPath(new URL("../drizzle/", import.meta.url));
@@ -57,7 +58,8 @@ export interface ServerHandle {
 }
 
 /**
- * Starts the server: config, logger, the data volume's lock, data folders, the secret key, database (snapshot and migrations, before
+ * Starts the server: config, logger, the data volume's lock, the files folder (moving the files to
+ * the one the admin chose), data folders, the secret key, database (snapshot and migrations, before
  * listening), the instance's family, the file storage's start sweep, the media work folder's, the
  * app, then listens and reports ready. Throws, after logging why, when any step fails; a {@link ConfigError} is thrown
  * before there is a logger.
@@ -76,8 +78,15 @@ export async function startServer(
   let files: LocalDiskFileStorage | undefined;
   let app: FastifyInstance | undefined;
   try {
-    const paths = dataPaths(config.dataDir);
-    lock = holdDataFolder(paths, config.dataDir);
+    lock = holdDataFolder(dataPaths(config.dataDir), config.dataDir);
+    const filesFolder = await extendingStartTimeout({ environment, logger }, () =>
+      settleFilesFolder({
+        dataFolder: config.dataDir,
+        stateFile: dataPaths(config.dataDir).filesFolderState,
+        logger,
+      }),
+    );
+    const paths = dataPaths(config.dataDir, filesFolder.filesRoot);
     ensureDataFolders(paths);
     const secretKey = loadSecretKey({ environment, dataDir: config.dataDir });
     assertNoPendingRestoredKey(config.dataDir, secretKey);
@@ -98,6 +107,7 @@ export async function startServer(
       releaseRoot: defaultReleaseRoot,
       events: new DomainEventBus(logger),
       files,
+      filesFolder,
       modules,
       secretKey,
       ssoProtocol: new SsoProtocolByKind({

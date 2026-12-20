@@ -250,7 +250,9 @@ test("a file over the size limit an admin lowered shows the limit in the compose
     { role: "parent", isAdmin: true },
   ]);
   const sizeLimit = admin.getByLabel("Największy plik");
-  const save = admin.getByRole("button", { name: "Zapisz zmiany" });
+  const save = admin
+    .getByRole("region", { name: "Limity przesyłania" })
+    .getByRole("button", { name: "Zapisz zmiany" });
   const saved = admin.getByText("Zapisano limity przesyłania.");
 
   await openFileSettings(admin);

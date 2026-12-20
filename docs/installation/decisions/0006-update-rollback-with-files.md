@@ -4,7 +4,7 @@ Before migrating, an update takes a full backup, the database and the uploaded
 files, and a rollback restores both. This works because the storage port
 writes a file once and never changes it in place.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: installation and the helper service](/tasks/7f60e272-1252-4645-9773-4a9b09063f51).
+- **Status:** Amended by [architecture 0008](../../architecture/decisions/0008-file-storage.md#amendment-2026-12-20-a-files-folder) (the one filesystem is the files folder's), 2026-12-20. Agreed, 2026-12-12, in [Grilling: installation and the helper service](/tasks/7f60e272-1252-4645-9773-4a9b09063f51).
 
 ## Context
 
@@ -26,8 +26,10 @@ say whether a stored file can change.
 - **Write-once rule of the storage port:** a file is written once under its ID
   and never changed in place; a new version is a new file. So the files part of
   a backup is hard links and costs no space.
-- **Same filesystem:** backups live on the same filesystem as the files, under
-  `/var/lib/nothomealone/`, or in the one volume of the container.
+- **Same filesystem:** `files/`, `files-incoming/` and `backups/` live together
+  on one filesystem: the files folder, which is `/var/lib/nothomealone/` (or
+  the one volume of the container) unless an admin chooses another in
+  Settings › Files.
 
 ## Reasons
 

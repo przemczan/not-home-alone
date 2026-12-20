@@ -12,6 +12,7 @@ import { chatRoutes } from "./chat/routes.ts";
 import { emailSettingsRoutes } from "./email-settings.ts";
 import { familySettingsRoutes } from "./family-settings.ts";
 import { fileSettingsRoutes } from "./file-settings.ts";
+import { filesFolderRoutes } from "./files-folder.ts";
 import { filesRoutes } from "./files.ts";
 import { invitationsRoutes } from "./invitations.ts";
 import { memberManagementRoutes } from "./member-management.ts";
@@ -47,6 +48,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(emailConfirmationRoutes),
   ...Object.values(modulesRoutes),
   ...Object.values(fileSettingsRoutes),
+  ...Object.values(filesFolderRoutes),
   ...Object.values(emailSettingsRoutes),
   ...Object.values(backupsRoutes),
   ...Object.values(updatesRoutes),

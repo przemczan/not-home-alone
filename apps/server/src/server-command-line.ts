@@ -1,9 +1,11 @@
+import type { FilesFolder } from "@nothomealone/contracts";
 import { AdminAlreadyExists, NotAnAdmin } from "./modules/accounts/index.ts";
 import {
   BackupBusyError,
   BackupTargetRefusedError,
   SnapshotFailedError,
 } from "./platform/backups/index.ts";
+import { FilesFolderRefusedError } from "./platform/storage/files-folder.ts";
 import type { ServerCommands } from "./server-commands.ts";
 
 export const RESTORE_USAGE = "cli.js restore <snapshot folder | snapshot name | archive.tar>";
@@ -13,6 +15,7 @@ export const USAGE = [
   "       cli.js reset-admin <username>",
   "       cli.js backup [--pre-update]",
   "       cli.js backup-target [<folder> | --clear]",
+  "       cli.js files-folder [<folder> | --data-folder]",
   `       ${RESTORE_USAGE}`,
 ].join("\n");
 
@@ -29,6 +32,9 @@ export type Command = (commands: ServerCommands) => string | Promise<string>;
  *   `pre-update` snapshot instead, before it swaps releases.
  * - `backup-target <folder>` sets the folder off the server, `--clear` unsets it, and alone it
  *   prints the folder, or "not set".
+ * - `files-folder <folder>` keeps the folder for the server's next start, which moves the uploaded
+ *   files and their snapshots there; `--data-folder` moves them back to `DATA_DIR`. Each, and the
+ *   command alone, prints the files folder in use and, on a second line, the move still pending.
  */
 export function commandOf(args: readonly string[]): Command | undefined {
   const [name, argument, ...rest] = args;
@@ -44,6 +50,8 @@ export function commandOf(args: readonly string[]): Command | undefined {
       return backupCommand(argument);
     case "backup-target":
       return backupTargetCommand(argument);
+    case "files-folder":
+      return filesFolderCommand(argument);
     default:
       return undefined;
   }
@@ -68,6 +76,26 @@ function backupTargetCommand(argument: string | undefined): Command {
     };
   }
   return async (commands) => (await commands.setBackupTarget(argument)).folder;
+}
+
+function filesFolderCommand(argument: string | undefined): Command {
+  if (argument === undefined) {
+    return async (commands) => filesFolderLines(await commands.currentFilesFolder());
+  }
+  if (argument === "--data-folder") {
+    return async (commands) => filesFolderLines(await commands.useDataFolderForFiles());
+  }
+  return async (commands) => filesFolderLines(await commands.chooseFilesFolder(argument));
+}
+
+/**
+ * The folder in use alone on the first line, which the script install's wrapper compares after the
+ * restart that moves the files; a pending move on the second.
+ */
+function filesFolderLines(folder: FilesFolder): string {
+  if (folder.wanted === null) return folder.inUse;
+  const access = folder.accessNeeded ? ", once the server can write it" : "";
+  return `${folder.inUse}\nmoves to ${folder.wanted} at the next start${access}`;
 }
 
 /** What a command ends with: its exit code, and what it prints to stdout or stderr. */
@@ -97,6 +125,7 @@ function isRefusal(error: unknown): error is Error {
     error instanceof NotAnAdmin ||
     error instanceof BackupBusyError ||
     error instanceof SnapshotFailedError ||
-    error instanceof BackupTargetRefusedError
+    error instanceof BackupTargetRefusedError ||
+    error instanceof FilesFolderRefusedError
   );
 }

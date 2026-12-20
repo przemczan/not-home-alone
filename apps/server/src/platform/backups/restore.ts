@@ -10,6 +10,7 @@ import {
   rename,
   rm,
   stat,
+  statfs,
 } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import BetterSqlite3 from "better-sqlite3";
@@ -37,7 +38,7 @@ import {
   snapshotDatabasePath,
   snapshotFilesPath,
 } from "./layout.ts";
-import { ArchiveRefusedError, readBackupArchive } from "./tar-reader.ts";
+import { ArchiveRefusedError, readBackupArchive, type ArchiveEntry } from "./tar-reader.ts";
 
 /** Stored files are read-only (docs/architecture/decisions/0017-write-once-storage-port.md). */
 const STORED_FILE_MODE = 0o444;
@@ -83,7 +84,13 @@ export interface RestoreDependencies {
    * replaces the files they have open.
    */
   readonly releaseData: () => Promise<void>;
+  /** The free space of the data folder's disk, which also holds the files unless they are moved. */
   readonly freeSpace: FreeSpace;
+  /**
+   * The free bytes on the disk `folder` is on, `statfs`'s by default: asked for each disk when the
+   * files folder is on another disk than the data folder, as {@link freeSpace} gives one figure.
+   */
+  readonly freeBytesOn?: (folder: string) => Promise<number>;
   readonly clock: Clock;
   readonly logger: Logger;
 }
@@ -107,9 +114,18 @@ type RestoreSource =
   | { readonly kind: "snapshot"; readonly path: string }
   | { readonly kind: "archive"; readonly path: string };
 
-/** What the staging folder holds once whole. */
-interface StagedData {
+/**
+ * A restore's staging folders, both named `.restore-<ts>`: one in the data folder, for the
+ * database and the key, and one in the files folder, for the files, as renaming them into
+ * `files/` must stay on one filesystem. They are one folder while the files are in the data folder.
+ */
+interface StagingFolders {
   readonly folder: string;
+  readonly filesFolder: string;
+}
+
+/** What the staging folders hold once whole. */
+interface StagedData extends StagingFolders {
   readonly database: string;
   readonly files: string;
   /** The restored key, when the source holds one. */
@@ -124,22 +140,28 @@ type KeyChange = "none" | "replace" | "pending";
  * the service user under the data volume's lock: it never stops or starts the service, so it runs
  * as it is in the container (decision 0021). In order:
  *
- * 1. stages the source's database, files and key in `<DATA_DIR>/.restore-<ts>/` and checks the
- *    staged database, refusing a corrupt one or one from a newer release;
+ * 1. stages the source's database and key in `<DATA_DIR>/.restore-<ts>/`, its files in the files
+ *    folder's own (`<files folder>/.restore-<ts>/`, the same one while it is `DATA_DIR`), and
+ *    checks the staged database, refusing a corrupt one or one from a newer release;
  * 2. keeps the current data as a `pre-restore` snapshot, the old key too when it changes;
  * 3. swaps the staged data in under the `restore-in-progress` marker.
+ *
+ * The files go into the files folder in use, as `dependencies.paths` names it; the restore keeps
+ * that setting, which lives in the files folder state file and not in the database, and never
+ * starts a move.
  *
  * Throws {@link RestoreRefusedError} for any failure before the swap, which changes nothing and
  * leaves no staging folder, and {@link RestoreInterruptedError} for one during it.
  */
 export async function restoreBackup(dependencies: RestoreDependencies): Promise<RestoreResult> {
-  const { dataFolder, logger } = dependencies;
+  const { dataFolder, paths, logger } = dependencies;
   const source = await resolveSource(dependencies);
-  await removeDeadStagingFolders(dataFolder);
-  const staging = join(
-    dataFolder,
-    `${RESTORE_STAGING_PREFIX}${fileTimestamp(dependencies.clock.now())}`,
-  );
+  await removeDeadStagingFolders(dependencies);
+  const name = `${RESTORE_STAGING_PREFIX}${fileTimestamp(dependencies.clock.now())}`;
+  const staging: StagingFolders = {
+    folder: join(dataFolder, name),
+    filesFolder: join(paths.filesRoot, name),
+  };
   let kept: Snapshot;
   let staged: StagedData;
   let keyChange: KeyChange;
@@ -153,7 +175,7 @@ export async function restoreBackup(dependencies: RestoreDependencies): Promise<
     kept = await keepCurrentData(dependencies, source, keyChange);
     await dependencies.releaseData();
   } catch (error) {
-    await rm(staging, { recursive: true, force: true });
+    await removeStaging(staging);
     if (error instanceof RestoreRefusedError) throw error;
     throw new RestoreRefusedError(
       `The restore failed before it changed anything: ${messageOf(error)}`,
@@ -218,50 +240,113 @@ function unreadableSourceMessage(path: string, error: unknown): string {
   return `${path} can't be read: ${messageOf(error)}`;
 }
 
-async function removeDeadStagingFolders(dataFolder: string): Promise<void> {
-  for (const name of await readdir(dataFolder)) {
-    if (name.startsWith(RESTORE_STAGING_PREFIX)) {
-      await rm(join(dataFolder, name), { recursive: true, force: true });
+/** The data folder, and the files folder when it is another. */
+function rootsOf(dependencies: RestoreDependencies): readonly string[] {
+  return [...new Set([dependencies.dataFolder, dependencies.paths.filesRoot])];
+}
+
+/** A dead restore's staging folders, in the data folder and in the files folder. */
+async function removeDeadStagingFolders(dependencies: RestoreDependencies): Promise<void> {
+  for (const root of rootsOf(dependencies)) {
+    for (const name of await readdir(root)) {
+      if (name.startsWith(RESTORE_STAGING_PREFIX)) {
+        await rm(join(root, name), { recursive: true, force: true });
+      }
     }
   }
 }
 
+async function removeStaging(staging: StagingFolders): Promise<void> {
+  await rm(staging.filesFolder, { recursive: true, force: true });
+  await rm(staging.folder, { recursive: true, force: true });
+}
+
+/** What staging the source writes: the database into the data folder, the files beside `files/`. */
+interface StagingBytes {
+  readonly database: number;
+  readonly files: number;
+}
+
 /**
- * Asks for the staged copy plus the `pre-restore` copy of the current database. A snapshot's files
- * on the data volume are hard-linked and cost nothing; on another volume they are copied.
+ * Asks for the staged copy plus the `pre-restore` copy of the current database, which goes into
+ * `backups/` beside the files. A snapshot's files on the files folder's disk are hard-linked and
+ * cost nothing; on another disk they are copied. With the files folder on another disk than the
+ * data folder, each disk is asked for its own part.
  */
 async function checkFreeSpace(
   dependencies: RestoreDependencies,
   source: RestoreSource,
 ): Promise<void> {
-  const currentDatabase = await sizeOf(dependencies.paths.database);
-  const staged =
-    source.kind === "archive"
-      ? (await stat(source.path)).size
-      : await snapshotStagingBytes(source.path, dependencies.dataFolder);
-  const needed = staged + currentDatabase + FREE_SPACE_MARGIN_BYTES;
-  const available = await dependencies.freeSpace.availableBytes();
+  const { dataFolder, paths } = dependencies;
+  const currentDatabase = await sizeOf(paths.database);
+  const filesDevice = (await stat(paths.filesRoot)).dev;
+  const staged = await stagingBytes(source, filesDevice);
+  if ((await stat(dataFolder)).dev === filesDevice) {
+    requireFreeSpace(
+      staged.database + staged.files + currentDatabase,
+      await dependencies.freeSpace.availableBytes(),
+      "the data volume",
+    );
+    return;
+  }
+  const freeBytesOn = dependencies.freeBytesOn ?? statfsFreeBytes;
+  requireFreeSpace(
+    staged.database,
+    await freeBytesOn(dataFolder),
+    `the data folder's disk (${dataFolder})`,
+  );
+  requireFreeSpace(
+    staged.files + currentDatabase,
+    await freeBytesOn(paths.filesRoot),
+    `the files folder's disk (${paths.filesRoot})`,
+  );
+}
+
+function requireFreeSpace(bytes: number, available: number, disk: string): void {
+  const needed = bytes + FREE_SPACE_MARGIN_BYTES;
   if (available < needed) {
     throw new RestoreRefusedError(
-      `There isn't enough free space on the data volume for the restore: it needs about ${megabytes(needed)} MB, and ${megabytes(available)} MB are free`,
+      `There isn't enough free space on ${disk} for the restore: it needs about ${megabytes(needed)} MB, and ${megabytes(available)} MB are free`,
     );
   }
 }
 
-async function snapshotStagingBytes(snapshot: string, dataFolder: string): Promise<number> {
-  let bytes = (await stat(snapshotDatabasePath(snapshot))).size;
-  const filesFolder = snapshotFilesPath(snapshot);
-  if ((await stat(filesFolder)).dev === (await stat(dataFolder)).dev) return bytes;
-  for (const name of await readdir(filesFolder)) bytes += await sizeOf(join(filesFolder, name));
-  return bytes;
+async function statfsFreeBytes(folder: string): Promise<number> {
+  const stats = await statfs(folder, { bigint: true });
+  return Number(stats.bavail * stats.bsize);
 }
 
-async function stage(source: RestoreSource, folder: string): Promise<StagedData> {
-  await makePrivateFolder(folder);
+async function stagingBytes(source: RestoreSource, filesDevice: number): Promise<StagingBytes> {
+  if (source.kind === "archive") {
+    const database = await archiveDatabaseBytes(source.path);
+    // The rest is the files, with the tar headers and padding: a little more than they take.
+    return { database, files: (await stat(source.path)).size - database };
+  }
+  const database = (await stat(snapshotDatabasePath(source.path))).size;
+  const filesFolder = snapshotFilesPath(source.path);
+  if ((await stat(filesFolder)).dev === filesDevice) return { database, files: 0 };
+  let files = 0;
+  for (const name of await readdir(filesFolder)) files += await sizeOf(join(filesFolder, name));
+  return { database, files };
+}
+
+/** The archive's database size, read from its headers alone: the bodies are skipped. */
+async function archiveDatabaseBytes(archive: string): Promise<number> {
+  let database = 0;
+  await readArchiveRefusing(archive, (entry) => {
+    if (entry.kind === "database") database = entry.size;
+    return Promise.resolve();
+  });
+  return database;
+}
+
+async function stage(source: RestoreSource, staging: StagingFolders): Promise<StagedData> {
+  await makePrivateFolder(staging.folder);
+  if (staging.filesFolder !== staging.folder) await makePrivateFolder(staging.filesFolder);
   const staged: StagedData = {
-    folder,
-    database: join(folder, SNAPSHOT_DATABASE),
-    files: join(folder, SNAPSHOT_FILES),
+    ...staging,
+    database: join(staging.folder, SNAPSHOT_DATABASE),
+    files: join(staging.filesFolder, SNAPSHOT_FILES),
     key: undefined,
   };
   await makePrivateFolder(staged.files);
@@ -270,7 +355,8 @@ async function stage(source: RestoreSource, folder: string): Promise<StagedData>
       ? await stageSnapshot(source.path, staged)
       : await stageArchive(source.path, staged);
   await syncFolder(staged.files);
-  await syncFolder(folder);
+  if (staging.filesFolder !== staging.folder) await syncFolder(staging.filesFolder);
+  await syncFolder(staging.folder);
   return { ...staged, key };
 }
 
@@ -311,30 +397,38 @@ async function linkOrCopy(from: string, to: string): Promise<void> {
 
 async function stageArchive(archive: string, staged: StagedData): Promise<string | undefined> {
   let key: string | undefined;
+  await readArchiveRefusing(archive, async (entry) => {
+    switch (entry.kind) {
+      case "manifest":
+        return;
+      case "database":
+        await writeStreamedFile(staged.database, entry.body, PRIVATE_FILE_MODE);
+        return;
+      case "file":
+        await writeStreamedFile(join(staged.files, entry.id), entry.body, STORED_FILE_MODE);
+        return;
+      case "secret-key":
+        key = join(staged.folder, ARCHIVE_SECRET_KEY);
+        await writePrivateFile(key, entry.key);
+        return;
+    }
+  });
+  return key;
+}
+
+/** Reads the archive, refusing the restore for an archive that isn't a sound backup. */
+async function readArchiveRefusing(
+  archive: string,
+  onEntry: (entry: ArchiveEntry) => Promise<void>,
+): Promise<void> {
   try {
-    await readBackupArchive(archive, async (entry) => {
-      switch (entry.kind) {
-        case "manifest":
-          return;
-        case "database":
-          await writeStreamedFile(staged.database, entry.body, PRIVATE_FILE_MODE);
-          return;
-        case "file":
-          await writeStreamedFile(join(staged.files, entry.id), entry.body, STORED_FILE_MODE);
-          return;
-        case "secret-key":
-          key = join(staged.folder, ARCHIVE_SECRET_KEY);
-          await writePrivateFile(key, entry.key);
-          return;
-      }
-    });
+    await readBackupArchive(archive, onEntry);
   } catch (error) {
     if (error instanceof ArchiveRefusedError) {
       throw new RestoreRefusedError(error.message, { cause: error });
     }
     throw error;
   }
-  return key;
 }
 
 /**
@@ -472,16 +566,16 @@ async function swap(
   await rm(`${paths.database}-wal`, { force: true });
   await rm(`${paths.database}-shm`, { force: true });
   await rename(staged.database, paths.database);
-  await moveAside(paths.files, join(staged.folder, REPLACED_FILES));
+  await moveAside(paths.files, join(staged.filesFolder, REPLACED_FILES));
   await rename(staged.files, paths.files);
   await emptyFolder(paths.filesIncoming);
   await swapKey(dependencies, staged, keyChange);
   await syncFolder(dirname(paths.database));
   await syncFolder(paths.files);
-  await syncFolder(dataFolder);
+  for (const root of rootsOf(dependencies)) await syncFolder(root);
   await removeRestoreMarker(paths);
-  await rm(staged.folder, { recursive: true, force: true });
-  await syncFolder(dataFolder);
+  await removeStaging(staged);
+  for (const root of rootsOf(dependencies)) await syncFolder(root);
 }
 
 async function swapKey(

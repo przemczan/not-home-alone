@@ -1,9 +1,10 @@
 import { pino } from "pino";
 import { ConfigError, loadConfig } from "./platform/config.ts";
 import { DataInUseError } from "./platform/instance-lock.ts";
-import { dataPaths } from "./platform/paths.ts";
+import { configuredDataPaths } from "./platform/paths.ts";
 import { assertNoInterruptedRestore, InterruptedRestoreError } from "./platform/restore-marker.ts";
 import { SecretKeyError } from "./platform/secret-key.ts";
+import { FilesFolderStateError } from "./platform/storage/files-folder-state.ts";
 import { defaultMigrationsFolder } from "./main.ts";
 import { openServerCommands } from "./open-server-commands.ts";
 import { processRestoreOptions, runRestoreCommand } from "./restore-command.ts";
@@ -28,7 +29,7 @@ async function run(args: readonly string[]): Promise<number> {
     { level: config.logLevel === "info" ? "warn" : config.logLevel },
     process.stderr,
   );
-  const paths = dataPaths(config.dataDir);
+  const paths = configuredDataPaths(config.dataDir);
   assertNoInterruptedRestore(paths);
   const { commands, close } = openServerCommands({
     config,
@@ -52,7 +53,8 @@ function isKnownFailure(error: unknown): error is Error {
     error instanceof ConfigError ||
     error instanceof SecretKeyError ||
     error instanceof InterruptedRestoreError ||
-    error instanceof DataInUseError
+    error instanceof DataInUseError ||
+    error instanceof FilesFolderStateError
   );
 }
 
