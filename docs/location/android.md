@@ -49,8 +49,10 @@ A `location` foreground service runs while the member shares.
 
 ## Modes
 
-Starting values, measured on real phones (Pixel, Samsung, Xiaomi) in the build
-and tuned without a new ADR:
+Starting values, not yet measured. They are measured on real phones and
+tuned without a new ADR after the feature is live, in
+[their own Task](/tasks/8a6c7ad2-0cf9-43e6-b663-abd171956b04)
+([For the build](#for-the-build)):
 
 | Mode | Accuracy | Interval | Batching | Until |
 | --- | --- | --- | --- | --- |
@@ -142,7 +144,11 @@ An app that predates `action` shows the notification and does nothing else.
 
 - Measure battery use and fix quality per mode on real phones, and tune the
   values above ([0003 › For the build](decisions/0003-android-collection.md#for-the-build)),
-  as [measuring.md](measuring.md) says.
+  as [measuring.md](measuring.md) says. **Moved out of the build**, to after
+  the feature is live, in
+  [Location on Android: measure battery and fix quality on real phones, and tune](/tasks/8a6c7ad2-0cf9-43e6-b663-abd171956b04);
+  until then the [Modes table](#modes) holds the starting values, not yet
+  measured.
 - Test the "locate now" push paths on real phones: FCM's priority through the
   embedded distributor, the background start exemption, and ntfy's
   `RAISE_TO_FOREGROUND`; where one fails, the notification's tap starts the

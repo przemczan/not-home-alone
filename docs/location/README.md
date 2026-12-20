@@ -4,6 +4,11 @@ The Location module: members share where they are, so a Parent sees where
 the kids are on a map in the web app and the Android app, with every location
 kept on the family's own server.
 
+**Built** by the Initiative
+[Location: build](/work/initiatives/c78bbd61-7979-482a-9343-4b1d3722ee2d), as
+[build plan part 14](../build-plan.md#14-location). What is left for after
+the feature is live is under [Handed to the build](#handed-to-the-build).
+
 - [spec.md](spec.md): the goal, the module contract, permissions and role defaults, who sees whom, the features, places and alerts, the Today card, notifications, settings, and what comes later.
 - [places.md](places.md): the family's places, who adds and deletes them, the arrive and leave alerts each member picks, how the server checks them, search, the link target, and links with Chat and Calendar.
 - [data.md](data.md): the tables, how long history is kept, who deletes it, a removed member, a switched-off module, and backups.
@@ -41,7 +46,7 @@ kept on the family's own server.
 ## Links
 
 - [Docs index](../README.md)
-- [Location: build](/work/initiatives/c78bbd61-7979-482a-9343-4b1d3722ee2d): the Initiative that builds this module.
+- [Location: build](/work/initiatives/c78bbd61-7979-482a-9343-4b1d3722ee2d): the Initiative that built this module.
 - [Geolocation](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959): the earlier Initiative that researched, decided, specified and designed this module.
 - [product 0012](../product/decisions/0012-later-modules.md): Location planned as a later module.
 - [familyhub.pl overview](../product/research/familyhub-overview.md#features-outside-the-initial-five): familyhub.pl's Location module.
@@ -78,5 +83,10 @@ Each needs its own decision first; the list is in [spec.md › Later and never](
 ## Handed to the build
 
 - Prototypes with their fallbacks: MapLibre Compose sending the session with tile requests, place names from the tiles, merging the world map with a country, and where the map extract comes from ([0005](decisions/0005-maps-and-place-names.md#for-the-build)).
-- Battery and fix quality per mode measured on real phones, and the Play submission ([0003](decisions/0003-android-collection.md#for-the-build)).
+  **Settled** in [14.3 Location: map file and map settings on the server](/tasks/7370de2f-4613-4fbe-9ce3-11c1784ad640) and [14.6 Location on Android: map and permission onboarding](/tasks/b9555002-675d-496b-a02d-5ee8578edda2): each prototype works without its fallback, as [maps.md › Prototypes for the build](maps.md#prototypes-for-the-build) says, except that a map file with only the world names only the family's places. Still open, for the user: asking Protomaps whether many instances may extract from `build.protomaps.com`.
+- Battery and fix quality per mode measured on real phones ([0003](decisions/0003-android-collection.md#for-the-build)).
+  **Moved out of the build**, to after the feature is live, in [Location on Android: measure battery and fix quality on real phones, and tune](/tasks/8a6c7ad2-0cf9-43e6-b663-abd171956b04). The [Modes table](android.md#modes) holds the starting values, not yet measured; the steps are in [measuring.md](measuring.md).
+- The Play submission ([0003](decisions/0003-android-collection.md#for-the-build)).
+  **Settled** in [14.10 Location: Play submission for background location](/tasks/85d59dd8-16d3-446d-b015-6c7f008e82d0): everything Play asks for is in [play-submission.md](play-submission.md), and the user submits it in the Play Console.
 - The "locate now" push paths tested on real phones ([0007](decisions/0007-live-position-and-locate-now.md#for-the-build)).
+  **Steps written** in [Location: test "locate now" push on real phones](/tasks/7c53cee5-2a07-4472-88b3-14fb4e8e1537), in [measuring.md › Testing "locate now"](measuring.md#testing-locate-now). The user runs them after the feature is live and records the results there.

@@ -2,7 +2,7 @@
 
 The build is split into 14 parts, in the order they're built. Each part
 becomes one follow-up Initiative, captured as an Idea in The Office; part 14,
-Location, is built by the Initiative
+Location, was built by the Initiative
 [Location: build](/work/initiatives/c78bbd61-7979-482a-9343-4b1d3722ee2d), in
 sub-parts of one Task each. The walking skeleton comes first and proves the
 module contract and the memory budget with code that stays.
@@ -229,6 +229,21 @@ The Android app shares in the background in the `play` and `fdroid` builds,
 and every position stays on the family's server. It is built in the
 sub-parts below, each the size of one Task.
 
+**Built** by the Initiative
+[Location: build](/work/initiatives/c78bbd61-7979-482a-9343-4b1d3722ee2d),
+each sub-part in its own Task. Left for after the feature is live:
+- Battery and fix quality measured per mode on real phones, and the values
+  tuned, in
+  [Location on Android: measure battery and fix quality on real phones, and tune](/tasks/8a6c7ad2-0cf9-43e6-b663-abd171956b04).
+  Until then the [Modes table](location/android.md#modes) holds the starting
+  values, not yet measured.
+- The "locate now" push paths run on real phones: the steps and an empty
+  Results table are in
+  [measuring.md › Testing "locate now"](location/measuring.md#testing-locate-now).
+- Asking Protomaps whether many instances may extract from
+  `build.protomaps.com`
+  ([maps.md › Prototypes for the build](location/maps.md#prototypes-for-the-build)).
+
 **Cites:** [location/spec.md](location/spec.md), [location/places.md](location/places.md), [location/data.md](location/data.md), [location/api.md](location/api.md), [location/maps.md](location/maps.md), [location/android.md](location/android.md); [location ADRs](location/README.md#decisions); the screens from [Location: screen design for the web app and the Android app](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
 
 **Waits for:** 4 and 5 to start; 12 for 14.3, 11 for 14.4, 8 and 10 for
@@ -301,7 +316,10 @@ settings screen; the Today card; and the "Data licences" entry in About.
 the `location` foreground service with its still, moving and live modes, its
 notification and the one-time notice; the Room queue and batched uploads with
 retries; the phone state; and battery and fix quality measured per mode on a
-Pixel, a Samsung and a Xiaomi, with the values tuned.
+Pixel, a Samsung and a Xiaomi, with the values tuned. The measuring build and
+[measuring.md](location/measuring.md) are built; the measuring itself moved
+to [its own Task](/tasks/8a6c7ad2-0cf9-43e6-b663-abd171956b04), after the
+feature is live.
 
 **Cites:** [location/android.md](location/android.md) (all but Permissions and Locate now); [location 0003](location/decisions/0003-android-collection.md), [0004](location/decisions/0004-sending-and-offline-queue.md); [mobile-app 0006](mobile-app/decisions/0006-secure-storage-cache-offline.md), [0011](mobile-app/decisions/0011-play-and-fdroid-flavors.md).
 
@@ -324,7 +342,10 @@ session with each tile request, and the Google Maps key question.
 **Outcome:** the locate route with its limit and `no-phone-to-reach`; the push
 with `action: "locate"` and its silent channel; the phone switching to live
 mode or starting the service; "Locating…" and "No answer yet" on both maps;
-and the push paths tested on real phones, with the tap as the fallback.
+and the push paths tested on real phones, with the tap as the fallback. The
+steps for that test were written in
+[Location: test "locate now" push on real phones](/tasks/7c53cee5-2a07-4472-88b3-14fb4e8e1537);
+the user runs it after the feature is live.
 
 **Cites:** [location/api.md › Locate now](location/api.md#locate-now), [location/android.md › Locate now](location/android.md#locate-now); [location 0007](location/decisions/0007-live-position-and-locate-now.md); [notifications 0008](notifications/decisions/0008-mobile-app-push.md).
 

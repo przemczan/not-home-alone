@@ -91,8 +91,9 @@ and the app shows plainly what is missing.
   app shares what it gets; the stored accuracy shows it, and the app says
   "Approximate location only".
 - **The numbers change after measuring.** Measuring battery use per mode on a
-  few real phones (Pixel, Samsung, Xiaomi) is a build step. The values here
-  may change then without a new ADR.
+  few real phones (Pixel, Samsung, Xiaomi) comes after the feature is live
+  ([For the build](#for-the-build)). The values here may change then without
+  a new ADR.
 
 **Places are checked on the server** from the positions sent, the same in
 both builds, if the first version has places
@@ -155,7 +156,9 @@ The phone runs no geofencing.
 ## For the build
 
 - Measure battery use and fix quality per mode on real phones, and tune the
-  values above.
+  values above. **Moved out of the build**, to after the feature is live, in
+  [Location on Android: measure battery and fix quality on real phones, and tune](/tasks/8a6c7ad2-0cf9-43e6-b663-abd171956b04);
+  until then the modes table holds the starting values, not yet measured.
 - Prepare the Play submission as a Task of its own: the background location
   declaration ("share your location with your family"), the `location`
   service type declaration, the fine location declaration from 2027-01-27,
