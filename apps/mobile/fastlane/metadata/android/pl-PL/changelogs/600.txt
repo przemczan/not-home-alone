@@ -1,0 +1,4 @@
+Nowości:
+• Sign in with Apple
+• Custom member colours, Settings in the avatar menu, chat avatars open direct messages
+• Update the GitHub APK from within the app
