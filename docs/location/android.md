@@ -135,7 +135,8 @@ An app that predates `action` shows the notification and does nothing else.
 ## For the build
 
 - Measure battery use and fix quality per mode on real phones, and tune the
-  values above ([0003 › For the build](decisions/0003-android-collection.md#for-the-build)).
+  values above ([0003 › For the build](decisions/0003-android-collection.md#for-the-build)),
+  as [measuring.md](measuring.md) says.
 - Test the "locate now" push paths on real phones: FCM's priority through the
   embedded distributor, the background start exemption, and ntfy's
   `RAISE_TO_FOREGROUND`; where one fails, the notification's tap starts the

@@ -64,27 +64,13 @@ data class ChangeLocationSharing200Response (
     @SerialName(value = "noticeShown") @Required val noticeShown: kotlin.Boolean,
 
     /* How many days of positions the family keeps, as an admin set it; 0 keeps the newest only. */
-    @SerialName(value = "historyDays") @Required val historyDays: ChangeLocationSharing200Response.HistoryDays,
+    @SerialName(value = "historyDays") @Required val historyDays: kotlin.Int,
 
     /* For a Child only: whether a Parent let them decide about their own location (\"Decides about their own location\"). */
     @SerialName(value = "decidesOwnLocation") val decidesOwnLocation: kotlin.Boolean? = null
 
 ) {
 
-    /**
-     * How many days of positions the family keeps, as an admin set it; 0 keeps the newest only.
-     *
-     * Values: _0,_1,_7,_14,_30
-     */
-    @Serializable
-    enum class HistoryDays(val value: kotlin.Double) {
-        @SerialName(value = "0.0") _0(0.0),
-        @SerialName(value = "1.0") _1(1.0),
-        @SerialName(value = "7.0") _7(7.0),
-        @SerialName(value = "14.0") _14(14.0),
-        @SerialName(value = "30.0") _30(30.0);
-        override fun toString(): kotlin.String = value.toString()
-    }
 
 }
 

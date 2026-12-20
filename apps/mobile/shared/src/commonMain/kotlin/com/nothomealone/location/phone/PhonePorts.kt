@@ -1,0 +1,61 @@
+package com.nothomealone.location.phone
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
+
+/** What the phone senses of the member moving (docs/location/android.md#modes). */
+enum class MovementSignal {
+    /** Significant motion, or (in `play`) a transition to walking, running, cycling or driving. */
+    Started,
+
+    /** In `play` only: a transition to still. */
+    Stopped,
+}
+
+/**
+ * Tells the location service when the member starts or stops moving: `TYPE_SIGNIFICANT_MOTION` in both
+ * builds, activity transitions as well in `play` when the member granted "Physical activity".
+ */
+interface MovementDetector {
+    /** Signals while collected; none on a phone without the sensors, which stays on time-based fixes. */
+    fun signals(): Flow<MovementSignal>
+
+    /** A phone with no way to sense movement. */
+    object None : MovementDetector {
+        override fun signals(): Flow<MovementSignal> = emptyFlow()
+    }
+}
+
+/** The phone's battery level, read with each fix and sent with it (docs/location/decisions/0008). */
+fun interface BatteryLevel {
+    /** 0–100; null when the phone can't tell. */
+    fun percent(): Int?
+}
+
+/** What the phone sees of its own location, as `PUT /api/v1/location/phone-state` takes it. */
+enum class PhoneLocationState(
+    val wire: String,
+) {
+    Ok("ok"),
+    LocationOff("location-off"),
+    PermissionRevoked("permission-revoked"),
+}
+
+/** Watches location being switched off or the permission revoked, and back (docs/location/android.md#the-location-service). */
+interface PhoneLocationMonitor {
+    /** The state now, and each change after. */
+    val state: StateFlow<PhoneLocationState>
+}
+
+/** Starts and stops the platform's `location` foreground service, which runs while the member shares. */
+interface LocationServiceControl {
+    /** Whether the service runs now. */
+    val running: StateFlow<Boolean>
+
+    /** Starts the service; nothing when it runs already, or when Android doesn't let the app start it now. */
+    fun start()
+
+    /** Stops the service; nothing when it doesn't run. */
+    fun stop()
+}

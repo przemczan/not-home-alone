@@ -28,6 +28,36 @@ describe("fixOpenApi", () => {
     ).toEqual({ type: "integer", description: "Days." });
   });
 
+  it("turns a union of integer consts into an integer, keeping its description", () => {
+    expect(
+      fixOpenApi({
+        description: "Days.",
+        anyOf: [
+          { type: "number", const: 0 },
+          { type: "number", const: 7 },
+        ],
+      }),
+    ).toEqual({ type: "integer", description: "Days." });
+  });
+
+  it("leaves a union of string consts, or of consts with more to them, alone", () => {
+    const document = {
+      a: {
+        anyOf: [
+          { type: "string", const: "on" },
+          { type: "string", const: "off" },
+        ],
+      },
+      b: {
+        anyOf: [
+          { type: "number", const: 1, description: "One." },
+          { type: "number", const: 2 },
+        ],
+      },
+    };
+    expect(fixOpenApi(document)).toEqual(document);
+  });
+
   it("marks an integer whose range goes past 32 bits as int64, anywhere", () => {
     expect(
       fixOpenApi({

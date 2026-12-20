@@ -401,5 +401,19 @@
       "title": "Delete {{name}}'s location history?",
       "body": "This deletes every position kept for {{name}}, the newest one too, so nobody sees where {{name}} was. It can't be undone."
     }
+  },
+  "phone": {
+    "namesAnd": "{{rest}} and {{last}}",
+    "notice": {
+      "title": "You're sharing your location",
+      "body": "{{names}}, your parents, can see where you are on the family map. While it shares, your phone shows a notification.",
+      "parentDecides": "A parent decides this for you. Ask them if you'd like to talk about it.",
+      "ok": "OK"
+    },
+    "notification": {
+      "channel": "Location sharing",
+      "title": "Sharing your location",
+      "text": "Sharing your location with {{names}}"
+    }
   }
 }

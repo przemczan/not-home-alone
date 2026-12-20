@@ -4,6 +4,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.nothomealone.chat.upload.UploadResumeEntity
+import com.nothomealone.location.phone.QueuedPositionEntity
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -29,7 +30,7 @@ class AppDatabaseMigrationTest {
     fun version1OpensWithItsDataAndTheUploadsTable() =
         runTest {
             val path = directory.resolve("nothomealone.db").absolutePath
-            createVersion1(path)
+            createVersion(path, SCHEMA_1, version = 1)
 
             val database = buildAppDatabase(Room.databaseBuilder<AppDatabase>(name = path) { AppDatabaseConstructor.initialize() })
             try {
@@ -57,11 +58,32 @@ class AppDatabaseMigrationTest {
             }
         }
 
-    /** Makes version 1's tables as its exported schema has them, with one list in them. */
-    private fun createVersion1(path: String) {
+    @Test
+    fun version2OpensWithItsDataAndTheLocationQueue() =
+        runTest {
+            val path = directory.resolve("nothomealone.db").absolutePath
+            createVersion(path, SCHEMA_2, version = 2)
+
+            val database = buildAppDatabase(Room.databaseBuilder<AppDatabase>(name = path) { AppDatabaseConstructor.initialize() })
+            try {
+                assertEquals(listOf("Weekly shop"), database.offlineCopyDao().lists().map { it.name })
+                val position = QueuedPositionEntity("p1", 52.2, 21.0, 10.0, 1_000, "moving", 80)
+                database.locationQueueDao().add(listOf(position), cap = 10)
+                assertEquals(listOf(position), database.locationQueueDao().oldest(10))
+            } finally {
+                database.close()
+            }
+        }
+
+    /** Makes the tables of [version] as its exported [schemaFile] has them, with one list in them. */
+    private fun createVersion(
+        path: String,
+        schemaFile: String,
+        version: Int,
+    ) {
         val schema =
             Json
-                .parseToJsonElement(File(SCHEMA_1).readText())
+                .parseToJsonElement(File(schemaFile).readText())
                 .jsonObject
                 .getValue("database")
                 .jsonObject
@@ -78,7 +100,7 @@ class AppDatabaseMigrationTest {
             connection.execSQL(
                 "INSERT INTO offline_lists VALUES ('l1', 'Weekly shop', 'm1', 0, 1, 0, 0, NULL, 0, 0, NULL)",
             )
-            connection.execSQL("PRAGMA user_version = 1")
+            connection.execSQL("PRAGMA user_version = $version")
         } finally {
             connection.close()
         }
@@ -89,5 +111,6 @@ class AppDatabaseMigrationTest {
     private companion object {
         /** Relative to the shared module, where the tests run. */
         const val SCHEMA_1 = "schemas/com.nothomealone.data.local.AppDatabase/1.json"
+        const val SCHEMA_2 = "schemas/com.nothomealone.data.local.AppDatabase/2.json"
     }
 }

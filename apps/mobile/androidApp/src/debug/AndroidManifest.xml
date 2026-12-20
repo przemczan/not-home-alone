@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The debug build only: the location measuring screen and its log's sharing (docs/location/measuring.md). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- A second launcher icon, in a task of its own so it never lands on top of the app's. -->
+        <activity
+            android:name=".measuring.MeasuringActivity"
+            android:exported="true"
+            android:label="Location measuring"
+            android:taskAffinity="${applicationId}.measuring">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Hands the measuring log's CSV files to the app the user shares them with. -->
+        <provider
+            android:name=".measuring.MeasuringFileProvider"
+            android:authorities="${applicationId}.measuring"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/measuring_paths" />
+        </provider>
+    </application>
+</manifest>

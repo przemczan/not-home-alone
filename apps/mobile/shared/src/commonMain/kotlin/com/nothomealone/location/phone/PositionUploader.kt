@@ -1,0 +1,94 @@
+package com.nothomealone.location.phone
+
+import com.nothomealone.api.models.UploadLocationPositions200Response
+import com.nothomealone.api.models.UploadLocationPositionsRequest
+import com.nothomealone.api.models.UploadLocationPositionsRequestPositionsInner
+import com.nothomealone.data.api.ApiProblemException
+import com.nothomealone.data.api.NotSignedInException
+import kotlinx.coroutines.CancellationException
+import kotlin.time.Instant
+
+/** Whether the member shares now, as an upload's answer says: the service stops unless [On]. */
+enum class OwnSharing { On, Paused, Off }
+
+/** What an upload's answer means for the queue (docs/location/decisions/0004-sending-and-offline-queue.md). */
+sealed interface UploadAnswer {
+    /** Stored, but for the positions [refused] names with their reasons by id; the batch leaves the queue. */
+    data class Stored(
+        val refused: Map<String, String>,
+        val watched: Boolean,
+        val sharing: OwnSharing,
+    ) : UploadAnswer
+
+    /** 422: the request as a whole can't be taken, so the batch is dropped and can't block the queue. */
+    data object Malformed : UploadAnswer
+
+    /** 401, or no session: sending stops until the member signs in again. */
+    data object SignedOut : UploadAnswer
+
+    /** 403: the member may no longer share; the queue is cleared and the service stops. */
+    data object NoEdit : UploadAnswer
+
+    /** 404 `module-switched-off`: the queue is cleared and the service stops. */
+    data object ModuleSwitchedOff : UploadAnswer
+
+    /** No answer, or one that says "later": a network error, a timeout, 5xx, 408, 429 or anything unforeseen. */
+    data object Retry : UploadAnswer
+}
+
+/** Sends one batch of the queue through `POST /api/v1/location/positions` and says what its answer means. */
+class PositionUploader(
+    private val api: LocationPhoneApi,
+) {
+    suspend fun upload(batch: List<QueuedPositionEntity>): UploadAnswer =
+        try {
+            val answer = api.uploadPositions(UploadLocationPositionsRequest(batch.map { it.toRequest() }))
+            UploadAnswer.Stored(
+                refused = answer.refused.associate { it.id to it.reason.value },
+                watched = answer.watched,
+                sharing =
+                    when (answer.sharing) {
+                        UploadLocationPositions200Response.Sharing.on -> OwnSharing.On
+                        UploadLocationPositions200Response.Sharing.paused -> OwnSharing.Paused
+                        UploadLocationPositions200Response.Sharing.off -> OwnSharing.Off
+                    },
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: NotSignedInException) {
+            UploadAnswer.SignedOut
+        } catch (problem: ApiProblemException) {
+            answerTo(problem.problem.status, problem.problem.type)
+        } catch (_: Exception) {
+            UploadAnswer.Retry
+        }
+}
+
+internal fun answerTo(
+    status: Int,
+    type: String,
+): UploadAnswer =
+    when {
+        status == UNPROCESSABLE -> UploadAnswer.Malformed
+        status == UNAUTHORIZED -> UploadAnswer.SignedOut
+        status == FORBIDDEN -> UploadAnswer.NoEdit
+        status == NOT_FOUND && type == MODULE_SWITCHED_OFF -> UploadAnswer.ModuleSwitchedOff
+        else -> UploadAnswer.Retry
+    }
+
+private fun QueuedPositionEntity.toRequest() =
+    UploadLocationPositionsRequestPositionsInner(
+        id = id,
+        recordedAt = Instant.fromEpochMilliseconds(recordedAt),
+        latitude = latitude,
+        longitude = longitude,
+        accuracyM = accuracyM,
+        mode = UploadLocationPositionsRequestPositionsInner.Mode.entries.first { it.value == mode },
+        batteryPercent = batteryPercent,
+    )
+
+private const val UNAUTHORIZED = 401
+private const val FORBIDDEN = 403
+private const val NOT_FOUND = 404
+private const val UNPROCESSABLE = 422
+private const val MODULE_SWITCHED_OFF = "/problems/module-switched-off"

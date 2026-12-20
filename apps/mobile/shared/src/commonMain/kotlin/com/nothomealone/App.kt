@@ -22,6 +22,7 @@ import com.nothomealone.auth.SessionState
 import com.nothomealone.chat.upload.TusUploadQueue
 import com.nothomealone.language.ProvideAppLanguage
 import com.nothomealone.live.LiveUpdatesClient
+import com.nothomealone.location.phone.LocationSharingStarter
 import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.appImageLoader
 import com.nothomealone.shell.AppShell
@@ -82,6 +83,9 @@ private fun AppContent(
     val uploadQueue = koinInject<TusUploadQueue>()
     // And chat's uploads: they pause offline, go on when back, and resume what a killed app left on sign-in.
     LaunchedEffect(Unit) { uploadQueue.run() }
+    val locationSharingStarter = koinInject<LocationSharingStarter>()
+    // And the location service: it runs while the member shares, and stops on sign-out or without edit.
+    LaunchedEffect(Unit) { locationSharingStarter.run() }
     VersionRecheck(server = session.server.takeIf { checkedAtStart }, versionGate = versionGate)
 
     Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {

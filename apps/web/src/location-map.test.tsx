@@ -8,7 +8,7 @@ import type {
   MemberColour,
 } from "@nothomealone/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { localDay } from "./shell/format-moment.ts";
 import { locationSurface } from "./surfaces/location/location-surface.tsx";
@@ -36,7 +36,19 @@ vi.mock("./surfaces/location/maplibre-map.tsx", () => ({
   ),
 }));
 
+/**
+ * Mid-afternoon on the viewer's clock, so every position below falls on the same day: run just
+ * after midnight, a time 33 minutes back would read "Yesterday, …".
+ */
+const NOW = new Date(2026, 11, 14, 15, 0);
+
+beforeEach(() => {
+  // Only the clock: the user events still run on real timers.
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -71,7 +83,7 @@ const members: readonly Member[] = [
 ];
 
 const minutesAgo = (minutes: number): string =>
-  new Date(Date.now() - minutes * MINUTE_MS).toISOString();
+  new Date(NOW.getTime() - minutes * MINUTE_MS).toISOString();
 const shortTime = (iso: string): string =>
   new Intl.DateTimeFormat("en", { timeStyle: "short" }).format(new Date(iso));
 
@@ -104,7 +116,7 @@ const family: readonly LocationMember[] = [
   {
     memberId: EWA,
     state: "paused",
-    pausedUntil: new Date(Date.now() + 60 * MINUTE_MS).toISOString(),
+    pausedUntil: new Date(NOW.getTime() + 60 * MINUTE_MS).toISOString(),
   },
   {
     memberId: JAN,
@@ -350,8 +362,7 @@ describe("the family map", () => {
 
 /** Today at `hours:minutes` on the viewer's clock. */
 function todayAt(hours: number, minutes: number): string {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes).toISOString();
+  return new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate(), hours, minutes).toISOString();
 }
 
 function at(time: string, latitude: number, longitude = 21.0): HistoryPosition {

@@ -140,4 +140,5 @@ object ModuleKeys {
     const val TASKS = "tasks"
     const val NOTES = "notes"
     const val REWARDS = "rewards"
+    const val LOCATION = "location"
 }

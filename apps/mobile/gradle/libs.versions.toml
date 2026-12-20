@@ -36,6 +36,8 @@ composeUnstyled = "2.11.0"
 # Pinch, double-tap and pan for the chat image viewer; 0.19's Compose 1.8 floor is under ours (docs/mobile-app/decisions/0001).
 telephoto = "0.19.0"
 googleid = "1.2.1"
+# The fused provider and activity transitions, in the Play build only (docs/location/decisions/0003).
+play-services-location = "21.3.0"
 koin = "4.2.2"
 koin-compiler = "1.2.4"
 kotlinx-coroutines = "1.11.0"
@@ -106,6 +108,7 @@ ktor-server-websockets = { module = "io.ktor:ktor-server-websockets", version.re
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 markdown = { module = "org.jetbrains:markdown", version.ref = "markdown" }
+play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi-compose-desktop = { module = "io.github.takahirom.roborazzi:roborazzi-compose-desktop", version.ref = "roborazzi" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }

@@ -149,6 +149,11 @@ dependencies {
     // FCM as the distributor when the member has none, through Play services with the server's VAPID key: no
     // Firebase project or SDK (docs/notifications/decisions/0008). Its manifest declares its receivers.
     "playImplementation"(libs.unifiedpush.embedded.fcm.distributor)
+    // The fused location provider and activity transitions: Play services, so the Play build's only; the
+    // F-Droid build takes positions through the platform's LocationManager (docs/location/decisions/0003).
+    "playImplementation"(libs.play.services.location)
+    // The debug build's location measuring screen, drawn with Foundation alone (docs/location/measuring.md).
+    debugImplementation(libs.compose.foundation)
 }
 
 /** Fails when a runtime classpath holds a module of a forbidden group, with [problem] as the message. */

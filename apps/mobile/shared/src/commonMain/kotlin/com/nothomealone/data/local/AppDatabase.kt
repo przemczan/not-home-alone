@@ -9,6 +9,8 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.chat.upload.UploadResumeDao
 import com.nothomealone.chat.upload.UploadResumeEntity
+import com.nothomealone.location.phone.LocationQueueDao
+import com.nothomealone.location.phone.QueuedPositionEntity
 import com.nothomealone.shoppinglist.offline.DroppedChangeEntity
 import com.nothomealone.shoppinglist.offline.OfflineCopyDao
 import com.nothomealone.shoppinglist.offline.OfflineItemEntity
@@ -22,7 +24,8 @@ import kotlinx.coroutines.IO
 /**
  * The data the phone keeps on disk (docs/mobile-app/decisions/0006): the shopping list's offline copy and
  * its outbox (live-updates 0007), and chat's uploads to resume (0005). It belongs to the signed-in member,
- * so signing out empties it ([AppDatabaseCleaner]). Version 2 added the uploads.
+ * so signing out empties it ([AppDatabaseCleaner]). Version 2 added the uploads, version 3 the positions
+ * waiting to be sent (docs/location/decisions/0004).
  */
 @Database(
     entities = [
@@ -32,9 +35,10 @@ import kotlinx.coroutines.IO
         OutboxEntity::class,
         DroppedChangeEntity::class,
         UploadResumeEntity::class,
+        QueuedPositionEntity::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -43,6 +47,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun outboxDao(): OutboxDao
 
     abstract fun uploadResumeDao(): UploadResumeDao
+
+    abstract fun locationQueueDao(): LocationQueueDao
 }
 
 /** Room's generated constructor of [AppDatabase], one per platform. */

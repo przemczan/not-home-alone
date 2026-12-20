@@ -19,7 +19,7 @@ class NotHomeAloneApplication : Application() {
                 appDownloadPage = BuildConfig.APP_DOWNLOAD_PAGE,
             ),
         ) {
-            modules(module { single<Context> { this@NotHomeAloneApplication } }, flavorModule)
+            modules(module { single<Context> { this@NotHomeAloneApplication } }, flavorModule, buildTypeModule)
         }.koin.startPush()
     }
 }

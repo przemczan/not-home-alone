@@ -115,6 +115,7 @@ fun CommentsScreen(
     viewModel: CommentsViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    clock: Clock = Clock.System,
 ) {
     val snackbar = rememberSnackbarHostState()
     CommentsNotices(viewModel = viewModel, snackbar = snackbar)
@@ -126,7 +127,7 @@ fun CommentsScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            CommentsThread(viewModel = viewModel, modifier = Modifier.fillMaxSize())
+            CommentsThread(viewModel = viewModel, modifier = Modifier.fillMaxSize(), clock = clock)
             SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
         CommentComposer(

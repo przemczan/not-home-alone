@@ -433,5 +433,19 @@
       "title": "Usunąć historię lokalizacji osoby {{name}}?",
       "body": "Usuniesz wszystkie pozycje zapisane dla osoby {{name}}, także najnowszą, więc nikt nie zobaczy dawnych pozycji tej osoby. Tego nie da się cofnąć."
     }
+  },
+  "phone": {
+    "namesAnd": "{{rest}} i {{last}}",
+    "notice": {
+      "title": "Udostępniasz swoją lokalizację",
+      "body": "{{names}}, czyli Twoi rodzice, widzą na rodzinnej mapie, gdzie jesteś. Dopóki lokalizacja jest udostępniana, telefon pokazuje powiadomienie.",
+      "parentDecides": "Tę decyzję podejmuje za Ciebie rodzic. Jeśli chcesz o tym porozmawiać, daj mu znać.",
+      "ok": "OK"
+    },
+    "notification": {
+      "channel": "Udostępnianie lokalizacji",
+      "title": "Udostępniasz swoją lokalizację",
+      "text": "Udostępniasz lokalizację: {{names}}"
+    }
   }
 }

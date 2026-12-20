@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What "Share log" on the debug build's Location measuring screen hands out: the measuring log only. -->
+<paths>
+    <files-path name="location_measuring" path="location-measuring/" />
+</paths>

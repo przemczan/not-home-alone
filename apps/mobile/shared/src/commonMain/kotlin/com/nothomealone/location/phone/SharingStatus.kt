@@ -1,0 +1,126 @@
+package com.nothomealone.location.phone
+
+import com.nothomealone.api.models.GetLocationSharing200Response
+import com.nothomealone.auth.MemberRole
+import com.nothomealone.auth.SessionState
+import com.nothomealone.auth.SignedInMember
+import com.nothomealone.data.api.NotSignedInException
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
+import com.nothomealone.members.MemberState
+import com.nothomealone.members.MembersRepository
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.location_phone_names_and
+import com.nothomealone.resources.location_phone_notification_text
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.getString
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/**
+ * The member's own sharing as the phone can tell it: whether it is on, whom it shows to ([viewers], for the
+ * service's notification), whether they are a Child without control, and whether the one-time notice was shown.
+ */
+data class OwnSharingStatus(
+    val sharing: OwnSharing,
+    /** The members who see the member's position now, in the family's order; none unless [sharing] is on. */
+    val viewers: List<Member>,
+    /** A Child whom no Parent lets decide: shares with every Parent, can't pause or stop (location 0002). */
+    val childWithoutControl: Boolean,
+    val noticeShown: Boolean,
+)
+
+/**
+ * Reads the member's sharing from `GET /api/v1/location/sharing` and the family's members, to tell whether
+ * the location service should run, with whom it shares, and whether the one-time notice is due; and records
+ * that notice with `POST /api/v1/location/sharing/notice-shown`.
+ */
+class SharingStatus(
+    private val api: LocationPhoneApi,
+    private val members: MembersRepository,
+    private val session: StateFlow<SessionState>,
+    private val clock: Clock,
+) {
+    /** Loads it now; fails as a load does, such as offline. */
+    suspend fun load(): OwnSharingStatus {
+        val me = (session.value as? SessionState.SignedIn ?: throw NotSignedInException()).member
+        val sharing = api.sharing()
+        return ownSharingStatus(me, sharing, family(), clock.now())
+    }
+
+    private suspend fun family(): List<Member> {
+        val state = members.members.first { it !is LoadState.Loading }
+        if (state is LoadState.Error) throw state.cause
+        return (state as LoadState.Content).data
+    }
+
+    /** The one-time notice was shown, so it isn't again on any phone. */
+    suspend fun markNoticeShown() {
+        api.markNoticeShown()
+    }
+}
+
+/**
+ * The server's `ownSharingState` and viewers (apps/server/src/modules/location/domain/who-sees-whom.ts) as
+ * far as the phone can tell: a viewer is any other active member, as the phone doesn't know their permission
+ * on location. A Child without control shares with every Parent and the Children they chose, and can't pause
+ * or stop; anyone else shares with whom they chose, unless stopped or paused. Active temporary shares add
+ * their members. Nobody to see the member is off.
+ */
+internal fun ownSharingStatus(
+    me: SignedInMember,
+    sharing: GetLocationSharing200Response,
+    family: List<Member>,
+    now: Instant,
+): OwnSharingStatus {
+    val childWithoutControl = me.role == MemberRole.Child && sharing.decidesOwnLocation != true
+    val held =
+        when {
+            childWithoutControl -> null
+            sharing.stopped -> OwnSharing.Off
+            sharing.pausedUntil?.let { it > now } == true -> OwnSharing.Paused
+            else -> null
+        }
+    val eligible = family.filter { it.id != me.id && it.state == MemberState.Active }
+    val chosen = sharing.shareWith.toSet()
+    val temporary =
+        sharing.temporaryShares
+            .filter { share -> share.from <= now && share.until.let { it == null || it > now } }
+            .flatMap { it.memberIds }
+            .toSet()
+    val viewers =
+        if (held != null) {
+            emptyList()
+        } else {
+            eligible.filter { viewer ->
+                val base = if (childWithoutControl && viewer.role == MemberRole.Parent) true else viewer.id in chosen
+                base || viewer.id in temporary
+            }
+        }
+    return OwnSharingStatus(
+        sharing = held ?: if (viewers.isEmpty()) OwnSharing.Off else OwnSharing.On,
+        viewers = viewers,
+        childWithoutControl = childWithoutControl,
+        noticeShown = sharing.noticeShown,
+    )
+}
+
+/** [names] as the language lists them, through [and]: "Anna", "Anna and Tomek", "Anna, Tomek and Ewa". */
+inline fun joinNames(
+    names: List<String>,
+    and: (rest: String, last: String) -> String,
+): String =
+    when (names.size) {
+        0 -> ""
+        1 -> names.single()
+        else -> and(names.dropLast(1).joinToString(", "), names.last())
+    }
+
+/** [names] listed in the app's language, outside a screen. */
+suspend fun listNames(names: List<String>): String =
+    joinNames(names) { rest, last -> getString(Res.string.location_phone_names_and, rest, last) }
+
+/** The service's notification's text: "Sharing your location with Anna, Tomek and Ewa". */
+suspend fun sharingNotificationText(viewers: List<Member>): String =
+    getString(Res.string.location_phone_notification_text, listNames(viewers.map { it.displayName }))

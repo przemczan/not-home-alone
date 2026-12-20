@@ -13,6 +13,15 @@ import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.AppDatabaseConstructor
 import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.SystemAppLocales
+import com.nothomealone.location.phone.BatteryLevel
+import com.nothomealone.location.phone.JvmLocationServiceControl
+import com.nothomealone.location.phone.JvmLocationSource
+import com.nothomealone.location.phone.JvmPhoneLocationMonitor
+import com.nothomealone.location.phone.LocationJournal
+import com.nothomealone.location.phone.LocationServiceControl
+import com.nothomealone.location.phone.LocationSource
+import com.nothomealone.location.phone.MovementDetector
+import com.nothomealone.location.phone.PhoneLocationMonitor
 import com.nothomealone.notifications.push.NoNotificationPermission
 import com.nothomealone.notifications.push.NoPushConnector
 import com.nothomealone.notifications.push.NotificationPermission
@@ -43,7 +52,8 @@ import java.nio.file.Files
  * The desktop JVM runs the tests only (docs/mobile-app/decisions/0010): settings go to a fresh temporary
  * file, secrets and the database stay in memory, upload copies and saved files go to fresh temporary folders,
  * no browser, account picker or share sheet opens, places "open" in a [JvmMapsLauncher], text is "shared" to a [JvmTextSharer], the app is online and in the foreground, and it ships no
- * libraries to list, and push has no distributor.
+ * libraries to list, and push has no distributor. Location gives no fixes and senses no movement or battery,
+ * and its service only says whether it was started.
  */
 actual val platformModule: Module =
     module {
@@ -72,6 +82,12 @@ actual val platformModule: Module =
         single<PushConnector> { NoPushConnector }
         single<NotificationPermission> { NoNotificationPermission }
         single<FileTransfers> { JvmFileTransfers(get(), Files.createTempDirectory("nothomealone").toFile()) }
+        single<LocationSource> { JvmLocationSource }
+        single<MovementDetector> { MovementDetector.None }
+        single { BatteryLevel { null } }
+        single<PhoneLocationMonitor> { JvmPhoneLocationMonitor() }
+        single<LocationServiceControl> { JvmLocationServiceControl() }
+        single { LocationJournal.None }
     }
 
 private object NoBrowser : BrowserLauncher {

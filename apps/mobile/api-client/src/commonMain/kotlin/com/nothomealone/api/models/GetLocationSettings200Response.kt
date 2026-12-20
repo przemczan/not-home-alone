@@ -44,7 +44,7 @@ import kotlinx.serialization.encoding.*
 data class GetLocationSettings200Response (
 
     /* How many days of positions are kept; 0 keeps the newest only. */
-    @SerialName(value = "historyDays") @Required val historyDays: GetLocationSettings200Response.HistoryDays,
+    @SerialName(value = "historyDays") @Required val historyDays: kotlin.Int,
 
     @SerialName(value = "mapFile") @Required val mapFile: GetLocationSettings200ResponseMapFile?,
 
@@ -54,20 +54,6 @@ data class GetLocationSettings200Response (
 
 ) {
 
-    /**
-     * How many days of positions are kept; 0 keeps the newest only.
-     *
-     * Values: _0,_1,_7,_14,_30
-     */
-    @Serializable
-    enum class HistoryDays(val value: kotlin.Double) {
-        @SerialName(value = "0.0") _0(0.0),
-        @SerialName(value = "1.0") _1(1.0),
-        @SerialName(value = "7.0") _7(7.0),
-        @SerialName(value = "14.0") _14(14.0),
-        @SerialName(value = "30.0") _30(30.0);
-        override fun toString(): kotlin.String = value.toString()
-    }
 
 }
 

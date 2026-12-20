@@ -1,6 +1,7 @@
 package com.nothomealone.members
 
 import com.nothomealone.api.models.ListMembers200ResponseMembersInner
+import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.data.api.SignedInApi
@@ -18,6 +19,8 @@ data class Member(
     /** Where their photo loads from, a whole URL; null shows their initials. */
     val avatarUrl: String?,
     val state: MemberState,
+    /** A Parent or a Child; null where a screen made the member without it. */
+    val role: MemberRole? = null,
 )
 
 enum class MemberState { Active, SetupPending, Disabled, Removed }
@@ -70,6 +73,11 @@ internal fun ListMembers200ResponseMembersInner.toMember(origin: String): Member
                     ListMembers200ResponseMembersInner.State.setupMinusPending -> MemberState.SetupPending
                     ListMembers200ResponseMembersInner.State.disabled -> MemberState.Disabled
                     ListMembers200ResponseMembersInner.State.removed -> MemberState.Removed
+                },
+            role =
+                when (role) {
+                    ListMembers200ResponseMembersInner.Role.parent -> MemberRole.Parent
+                    ListMembers200ResponseMembersInner.Role.child -> MemberRole.Child
                 },
         )
     }

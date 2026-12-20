@@ -3,7 +3,8 @@
  * and decodes (docs/mobile-app/decisions/0004-generated-api-client.md): it drops
  * `additionalProperties: {}` from schemas that have `properties`, turns number enums into
  * plain integers, dropping their `default`, turns a parameter's union of strings into one
- * string, as the generator wraps the union in a class that a query string can't hold, and marks
+ * string, as the generator wraps the union in a class that a query string can't hold (a union of number
+ * `const`s counts as a number enum), and marks
  * an integer whose range goes past 32 bits as `int64`, as the generator types every other
  * integer as a Kotlin `Int`, which can't decode a size over 2 GB. It also opens the SSO provider kind
  * (`google`, `github`, …, `oidc`) into a plain string: the server may add kinds, and the generator's
@@ -47,12 +48,29 @@ function isEmptyObject(value: JsonValue | undefined): boolean {
   return value !== undefined && isObject(value) && Object.keys(value).length === 0;
 }
 
-/** The schema's enum when it holds only numbers, else null. */
+/**
+ * The schema's enum when it holds only numbers, else null: an `enum`, or a union (`anyOf` or `oneOf`) of
+ * `const`s, as zod writes a union of literals, which the generator would make an enum of `"7.0"`s that
+ * can't decode `7`.
+ */
 function numberEnum(schema: JsonObject): number[] | null {
-  const values = schema["enum"];
+  const values = schema["enum"] ?? constUnion(schema);
   if (!Array.isArray(values) || values.length === 0) return null;
   const numbers = values.filter((value) => typeof value === "number");
   return numbers.length === values.length ? numbers : null;
+}
+
+/** The values of a union (`anyOf` or `oneOf`) whose every option is only a `const` and its type, else undefined. */
+function constUnion(schema: JsonObject): JsonValue[] | undefined {
+  const options = schema["anyOf"] ?? schema["oneOf"];
+  if (!Array.isArray(options)) return undefined;
+  const values: JsonValue[] = [];
+  for (const option of options) {
+    if (!isObject(option) || option["const"] === undefined) return undefined;
+    if (Object.keys(option).some((key) => key !== "const" && key !== "type")) return undefined;
+    values.push(option["const"]);
+  }
+  return values;
 }
 
 /** Whether the schema is a union (`anyOf` or `oneOf`) whose every option is a string. */
@@ -132,6 +150,8 @@ function fixNode(node: JsonObject, counts: { -readonly [K in keyof FixCounts]: n
   }
   if (numbers.every(Number.isInteger)) {
     delete node["enum"];
+    delete node["anyOf"];
+    delete node["oneOf"];
     node["type"] = "integer";
     counts.integerEnums++;
   }

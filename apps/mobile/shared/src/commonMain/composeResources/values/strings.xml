@@ -2322,6 +2322,14 @@
   <string name="location_notifications_control_taken_back_child_body">%1$s decides about your location again</string>
   <string name="location_notifications_control_taken_back_settings_label">A Parent takes the decision back</string>
   <string name="location_notifications_control_taken_back_title">%1$s took back the decision about location</string>
+  <string name="location_phone_names_and">%1$s and %2$s</string>
+  <string name="location_phone_notice_body">%1$s, your parents, can see where you are on the family map. While it shares, your phone shows a notification.</string>
+  <string name="location_phone_notice_ok">OK</string>
+  <string name="location_phone_notice_parent_decides">A parent decides this for you. Ask them if you'd like to talk about it.</string>
+  <string name="location_phone_notice_title">You're sharing your location</string>
+  <string name="location_phone_notification_channel">Location sharing</string>
+  <string name="location_phone_notification_text">Sharing your location with %1$s</string>
+  <string name="location_phone_notification_title">Sharing your location</string>
   <string name="location_settings_open">Location settings</string>
   <string name="location_sharing_check_ins_description">Who gets your check-ins, unless you pick others.</string>
   <string name="location_sharing_check_ins_title">Check-ins</string>

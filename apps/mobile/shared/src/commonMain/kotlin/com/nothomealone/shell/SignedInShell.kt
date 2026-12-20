@@ -33,6 +33,7 @@ import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.LocalLinkedModules
 import com.nothomealone.links.linkedModulesOf
+import com.nothomealone.location.phone.LocationNoticeSlot
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModulesOnBackStack
@@ -72,7 +73,8 @@ import org.koin.compose.koinInject
  * and account sheets, and system back. The bar shows on tab roots only; a pushed screen covers it. A share
  * from another app waiting in the [ShareInbox], delivered now or before a sign-in, pushes Send to (design 7.8);
  * a tapped push waiting in [NotificationTaps] opens what it is about, and the notification ask (design 1.7)
- * opens over Today when [NotificationAsk] says to. Confirm it's you (design 13.6) opens over any screen.
+ * opens over Today when [NotificationAsk] says to. Confirm it's you (design 13.6) opens over any screen, as does
+ * a Child's one-time location notice (design 3.8).
  */
 @Composable
 internal fun SignedInShell(
@@ -195,6 +197,8 @@ internal fun SignedInShell(
     )
     // After the first sign-in, once, while Today shows: not over a screen the member went to on purpose.
     NotificationAskSlot(onToday = onToday && onTabRoot, ask = notificationAsk)
+    // Once, over every screen, when a Child without control first shares (design 3.8).
+    LocationNoticeSlot()
     // Over every screen and sheet: a write waiting for a recent sign-in asks here, wherever it was made.
     ConfirmItsYouHost()
 }

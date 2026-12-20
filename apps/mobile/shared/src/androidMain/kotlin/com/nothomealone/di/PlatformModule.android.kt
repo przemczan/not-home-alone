@@ -16,6 +16,18 @@ import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.language.AndroidSystemAppLocales
 import com.nothomealone.language.SystemAppLocales
+import com.nothomealone.location.phone.AndroidBatteryLevel
+import com.nothomealone.location.phone.AndroidLocationServiceControl
+import com.nothomealone.location.phone.AndroidPhoneLocationMonitor
+import com.nothomealone.location.phone.BatteryLevel
+import com.nothomealone.location.phone.LocationJournal
+import com.nothomealone.location.phone.LocationManagerSource
+import com.nothomealone.location.phone.LocationServiceControl
+import com.nothomealone.location.phone.LocationSource
+import com.nothomealone.location.phone.LogcatLocationJournal
+import com.nothomealone.location.phone.MovementDetector
+import com.nothomealone.location.phone.PhoneLocationMonitor
+import com.nothomealone.location.phone.SignificantMotionDetector
 import com.nothomealone.notifications.push.AndroidNotificationPermission
 import com.nothomealone.notifications.push.AndroidPushConnector
 import com.nothomealone.notifications.push.NotificationPermission
@@ -41,6 +53,7 @@ import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.core.module.Module
+import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
 
@@ -77,6 +90,16 @@ actual val platformModule: Module =
         single<PushConnector> { AndroidPushConnector(get()) }
         single<NotificationPermission> { AndroidNotificationPermission(get(), get()) }
         single { NotificationPresenter(get()) }
+        // Location sharing (docs/location/android.md). The source and movement detector are the F-Droid
+        // build's, which the Play build's flavor module replaces (docs/location/decisions/0003).
+        single<LocationSource> { LocationManagerSource(get()) }
+        single<MovementDetector> { SignificantMotionDetector(get()) }
+        single<BatteryLevel> { AndroidBatteryLevel(get()) }
+        single<PhoneLocationMonitor> { AndroidPhoneLocationMonitor(get()) }
+        // LocationService tells it when it runs.
+        single { AndroidLocationServiceControl(get()) } bind LocationServiceControl::class
+        // The measuring build's module, loaded later, replaces it (docs/location/measuring.md).
+        single<LocationJournal> { LogcatLocationJournal }
     }
 
 private const val DATABASE_FILE = "nothomealone.db"
