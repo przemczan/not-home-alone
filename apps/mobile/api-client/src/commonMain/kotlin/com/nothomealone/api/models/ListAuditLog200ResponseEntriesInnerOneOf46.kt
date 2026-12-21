@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf46Details
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOfActor
 
 import kotlinx.serialization.*
@@ -30,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A location.history-deleted entry.
+ * A update.branch-switched entry.
  *
  * @param id The entry's id.
  * @param at When it happened.
@@ -40,7 +41,7 @@ import kotlinx.serialization.encoding.*
  * @param ip The client's address, when it came through the API.
  * @param userAgent The client's user agent, at most 512 characters, when it sent one.
  * @param type The event's type.
- * @param details A Parent deleted the location history of a Child who doesn't decide about their own location (docs/location/data.md#who-deletes-history).
+ * @param details
  */
 @Serializable
 
@@ -69,8 +70,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf46 (
     /* The event's type. */
     @SerialName(value = "type") @Required val type: ListAuditLog200ResponseEntriesInnerOneOf46.Type,
 
-    /* A Parent deleted the location history of a Child who doesn't decide about their own location (docs/location/data.md#who-deletes-history). */
-    @SerialName(value = "details") @Required val details: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement?>
+    @SerialName(value = "details") @Required val details: ListAuditLog200ResponseEntriesInnerOneOf46Details
 
 ) {
 
@@ -89,11 +89,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf46 (
     /**
      * The event's type.
      *
-     * Values: locationPeriodHistoryMinusDeleted
+     * Values: updatePeriodBranchMinusSwitched
      */
     @Serializable
     enum class Type(val value: kotlin.String) {
-        @SerialName(value = "location.history-deleted") locationPeriodHistoryMinusDeleted("location.history-deleted");
+        @SerialName(value = "update.branch-switched") updatePeriodBranchMinusSwitched("update.branch-switched");
         override fun toString(): kotlin.String = value
     }
 

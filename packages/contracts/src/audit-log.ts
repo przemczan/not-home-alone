@@ -61,6 +61,7 @@ export const auditEventTypes = [
   "admin.reset",
   "update.requested",
   "update.finished",
+  "update.branch-switched",
   "location.history-deleted",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
@@ -652,6 +653,12 @@ export const auditEventSchemas = {
         .describe("Why it didn't succeed, as a reason code; null once it succeeded."),
     })
     .describe("An update from Settings ended."),
+  "update.branch-switched": z
+    .strictObject({
+      fromBranch: z.string().describe("The branch the test instance was on."),
+      toBranch: z.string().describe("The branch it switched to."),
+    })
+    .describe("An admin switched the branch a git-mode test instance builds."),
   "location.history-deleted": noDetails.describe(
     "A Parent deleted the location history of a Child who doesn't decide about their own location (docs/location/data.md#who-deletes-history).",
   ),

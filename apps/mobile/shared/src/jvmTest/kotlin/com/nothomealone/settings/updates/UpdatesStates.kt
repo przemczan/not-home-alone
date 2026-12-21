@@ -122,6 +122,24 @@ object UpdatesStates {
             latest = null,
         )
 
+    /** The same test instance, which may switch to main and two other branches. */
+    val gitBranches =
+        gitNewCommit.copy(
+            git = gitNewCommit.git?.copy(branches = listOf("calendar-sync", "main", "shopping-mode", "widgets")),
+        )
+
+    /** A test instance back on main, as `shopping-mode` was deleted on the remote once merged. */
+    val gitReturnedToMain =
+        gitNewCommit.copy(
+            git =
+                gitNewCommit.git?.copy(
+                    branch = "main",
+                    branches = listOf("main", "widgets"),
+                    returnedToMain = ReturnedToMain("shopping-mode", Instant.parse("2026-12-18T08:30:00Z")),
+                    buildWarning = null,
+                ),
+        )
+
     fun <T> content(data: T): LoadState<T> = LoadState.Content(data, loadedAt)
 
     fun loaded(
@@ -130,7 +148,15 @@ object UpdatesStates {
         checking: Boolean = false,
         checkError: CheckNowError? = null,
         installError: InstallError? = null,
-    ) = UpdatesUiState(overview = content(overview), checking = checking, checkError = checkError, installError = installError, card = card)
+        switchError: SwitchBranchError? = null,
+    ) = UpdatesUiState(
+        overview = content(overview),
+        checking = checking,
+        checkError = checkError,
+        installError = installError,
+        switchError = switchError,
+        card = card,
+    )
 
     fun problem(
         type: String,
@@ -213,6 +239,13 @@ class FakeUpdatesRepository(
             recentSignIn.refuseUnlessRecent()
             installFailure?.let { throw it }
             installAnswer
+        }
+
+    override suspend fun switchBranch(branch: String): RecentSignInResult<UpdatesOverview> =
+        recentSignIn.run(AdminWebPaths.UPDATES) {
+            calls += "switch $branch"
+            recentSignIn.refuseUnlessRecent()
+            checkAnswer
         }
 
     override suspend fun run(): UpdateRun? {

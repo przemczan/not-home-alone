@@ -274,6 +274,7 @@ import com.nothomealone.api.models.StartSsoSignIn200Response
 import com.nothomealone.api.models.StartSsoSignInRequest
 import com.nothomealone.api.models.SwitchModule200Response
 import com.nothomealone.api.models.SwitchModuleRequest
+import com.nothomealone.api.models.SwitchUpdateBranchRequest
 import com.nothomealone.api.models.TakeBackup201Response
 import com.nothomealone.api.models.UndoTaskDone200Response
 import com.nothomealone.api.models.UpdateMemberProfileRequest
@@ -5282,6 +5283,9 @@ open class DefaultApi : ApiClient {
         @SerialName(value = "update.finished")
         updatePeriodFinished("update.finished"),
         
+        @SerialName(value = "update.branch-switched")
+        updatePeriodBranchMinusSwitched("update.branch-switched"),
+        
         @SerialName(value = "location.history-deleted")
         locationPeriodHistoryMinusDeleted("location.history-deleted");
         
@@ -9276,6 +9280,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/modules/{key}/switch".replace("{" + "key" + "}", "$key"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * In git mode, switches the branch updates build: the server has the branch&#39;s migration journal read, and switches only when it lists every migration the database ran, then runs the git check of the new branch and answers the overview. Nothing installs: Update builds the branch. &#x60;branch-migrations-missing&#x60; when the branch lacks a migration the database ran, &#x60;branch-switch-failed&#x60; when the branch can&#39;t be fetched or isn&#39;t allowed, &#x60;update-in-progress&#x60; while a run, a check or a build is active, &#x60;updates-unavailable&#x60; outside git mode or when updates from Settings are off. Admins only, with a recent sign-in.
+     * @param switchUpdateBranchRequest The branch a git-mode test instance switches to.
+     * @return CheckForUpdates200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun switchUpdateBranch(switchUpdateBranchRequest: SwitchUpdateBranchRequest): HttpResponse<CheckForUpdates200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = switchUpdateBranchRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/updates/branch",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

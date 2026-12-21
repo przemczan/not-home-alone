@@ -483,7 +483,8 @@
       },
       "update": {
         "requested": "Zlecono aktualizację",
-        "finished": "Zakończono aktualizację"
+        "finished": "Zakończono aktualizację",
+        "branch-switched": "Zmieniono gałąź"
       },
       "location": {
         "history-deleted": "Usunięto historię lokalizacji"
@@ -655,6 +656,7 @@
       },
       "update": {
         "versions": "Z wersji {{from}} na {{to}}.",
+        "branches": "Z gałęzi {{from}} na {{to}}.",
         "results": {
           "succeeded": "Zainstalowano.",
           "rolled-back": "Przywrócono wersję {{from}}.",

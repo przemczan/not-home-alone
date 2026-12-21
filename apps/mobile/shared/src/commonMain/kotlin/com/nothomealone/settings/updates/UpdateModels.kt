@@ -52,7 +52,7 @@ enum class Architecture { X64, Arm64 }
 /** Where an install's updates come from: signed [Release]s, or on a test instance the latest commit of one [Git] branch. */
 enum class UpdateSource { Release, Git }
 
-/** The branch a test instance in git mode is locked to, and what its last check found. */
+/** The branch a test instance in git mode is on, which updates build, the branches it may switch to, and what its last check found. */
 data class GitSource(
     /** The repository the branch is fetched from, as the installer's config.env names it: a URL or an scp-like path. */
     val repository: String,
@@ -67,6 +67,18 @@ data class GitSource(
     val failure: String?,
     /** A warning of the last build; null when there is none. */
     val buildWarning: String?,
+    /** The remote's branches it may switch to, main among them, as the last check listed them, sorted. */
+    val branches: List<String> = emptyList(),
+    /** The glob of the branches it may switch to besides main; `*` for any. */
+    val allowedBranches: String = "*",
+    /** Set while the instance is back on main because its branch was deleted on the remote; null otherwise. */
+    val returnedToMain: ReturnedToMain? = null,
+)
+
+/** The branch a test instance was on until it was deleted on the remote, and when the instance went back to main. */
+data class ReturnedToMain(
+    val branch: String,
+    val at: Instant,
 )
 
 /** A release published on GitHub. */
@@ -217,6 +229,16 @@ internal data class GitBody(
     val checkedAt: Instant?,
     val failure: String?,
     val buildWarning: String?,
+    // A server from before switching branches sends none of these.
+    val branches: List<String> = emptyList(),
+    val allowedBranches: String = "*",
+    val returnedToMain: ReturnedToMainBody? = null,
+)
+
+@Serializable
+internal data class ReturnedToMainBody(
+    val branch: String,
+    val at: Instant,
 )
 
 @Serializable
@@ -414,6 +436,9 @@ internal fun UpdatesOverviewBody.toOverview(): UpdatesOverview =
                     checkedAt = it.checkedAt,
                     failure = it.failure,
                     buildWarning = it.buildWarning,
+                    branches = it.branches,
+                    allowedBranches = it.allowedBranches,
+                    returnedToMain = it.returnedToMain?.let { returned -> ReturnedToMain(returned.branch, returned.at) },
                 )
             },
         check =

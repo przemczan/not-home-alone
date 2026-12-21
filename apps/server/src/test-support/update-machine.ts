@@ -1,13 +1,19 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   BUILD_UNIT,
+  formatBranchSwitch,
+  formatHead,
+  formatSelectedBranch,
   GIT_CHECK_UNIT,
   helperPaths,
+  parseSwitchRequest,
+  SWITCH_UNIT,
   VERIFY_UNIT,
   type HelperPaths,
 } from "@nothomealone/update-helper";
+import type { Clock } from "../platform/clock.ts";
 import type { Fetch } from "../platform/updates/release-download.ts";
 import { readRunningRelease, type RunningRelease } from "../platform/updates/release-root.ts";
 import type { Systemctl } from "../platform/updates/systemctl.ts";
@@ -106,7 +112,7 @@ export class FakeSystemctl {
   readonly calls: string[][] = [];
   /** What `is-active` prints for the two helper units. */
   unitStates = "inactive\ninactive\n";
-  /** What `is-active` prints for git mode's check or build unit. */
+  /** What `is-active` prints for each of git mode's check, build and switch units. */
   gitUnitState = "inactive";
   startExitCode = 0;
   /** Runs as a unit is started, before the start answers, as the unit itself would. */
@@ -116,8 +122,13 @@ export class FakeSystemctl {
   readonly run: Systemctl = async (args) => {
     this.calls.push([...args]);
     if (args[0] === "is-active") {
-      const gitUnit = args.includes(GIT_CHECK_UNIT) || args.includes(BUILD_UNIT);
-      const stdout = gitUnit ? `${this.gitUnitState}\n` : this.unitStates;
+      const gitUnits = args.filter(
+        (arg) => arg === GIT_CHECK_UNIT || arg === BUILD_UNIT || arg === SWITCH_UNIT,
+      );
+      const stdout =
+        gitUnits.length > 0
+          ? gitUnits.map(() => `${this.gitUnitState}\n`).join("")
+          : this.unitStates;
       const anyActive = stdout.split("\n").includes("active");
       return { exitCode: anyActive ? 0 : 3, stdout };
     }
@@ -133,4 +144,57 @@ export class FakeSystemctl {
       this.#started.set(unit, resolve);
     });
   }
+}
+
+/** A remote branch as the fake switch unit finds it. */
+export interface FakeBranch {
+  readonly commit: string;
+  /** The tags of its migration journal. */
+  readonly migrationTags: readonly string[];
+}
+
+/**
+ * Has `systemctl` start the switch unit as the helper's does: it reads the app's switch request,
+ * looks at a branch of `branches` (refusing one it lacks), and on choose writes selected-branch
+ * and the git check's head.json of the branch.
+ */
+export function fakeSwitchUnit(
+  systemctl: FakeSystemctl,
+  paths: HelperPaths,
+  clock: Clock,
+  branches: ReadonlyMap<string, FakeBranch>,
+): void {
+  systemctl.onStart.set(SWITCH_UNIT, async () => {
+    const request = parseSwitchRequest(
+      await readFile(
+        join(paths.branchSwitchRequestFolder, paths.branchSwitchRequestFileName),
+        "utf8",
+      ),
+    );
+    const at = clock.now().toISOString();
+    const found = branches.get(request.branch);
+    const record = {
+      step: request.step,
+      branch: request.branch,
+      commit: found?.commit ?? null,
+      migrationTags: found?.migrationTags ?? [],
+      failure: found === undefined ? `${request.branch} is not on the remote` : null,
+      at,
+    };
+    await writeFile(paths.branchSwitchFile, formatBranchSwitch(record));
+    if (request.step !== "choose" || found === undefined) return;
+    await writeFile(paths.selectedBranchFile, formatSelectedBranch(request.branch));
+    await writeFile(
+      paths.headFile,
+      formatHead({
+        commit: found.commit,
+        branch: request.branch,
+        version: `1.3.0-dev+${found.commit.slice(0, 7)}`,
+        checkedAt: at,
+        failure: null,
+        branches: [...branches.keys()].toSorted(),
+        returnedToMain: null,
+      }),
+    );
+  });
 }

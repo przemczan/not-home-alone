@@ -9,6 +9,7 @@ import {
   formatStatus,
   PROTOCOL_FORMAT,
   releaseFileNames,
+  SWITCH_UNIT,
   VERIFY_UNIT,
   type HelperPaths,
   type UpdateStatus,
@@ -26,6 +27,7 @@ import {
 import { migratedDatabase, migrationsFolder, silentLogger } from "../../test-support/test-app.ts";
 import { journalTags } from "../database/migration-tags.ts";
 import {
+  fakeSwitchUnit,
   FakeSystemctl,
   MACHINE_COMMIT,
   scriptInstallMachine,
@@ -37,6 +39,7 @@ import type { AuditOrigin } from "../audit/audit-entry.ts";
 import type { Database } from "../database/open.ts";
 import { updateRuns } from "../database/schema.ts";
 import { ensureInstanceFamily } from "../family.ts";
+import { BranchMigrationsMissing } from "./branch-switch.ts";
 import type { Fetch } from "./release-download.ts";
 import {
   HelperUpdateService,
@@ -658,6 +661,7 @@ describe("HelperUpdateService in git mode", () => {
     kind: "git",
     repository: "https://github.com/family-apps/nothomealone.git",
     branch: BRANCH,
+    allowedBranches: "feature/*",
   } as const;
 
   interface GitFixture extends Fixture {
@@ -677,12 +681,19 @@ describe("HelperUpdateService in git mode", () => {
         version: DEV_HEAD,
         checkedAt: clock.now().toISOString(),
         failure: null,
+        branches: [BRANCH, "main"],
+        returnedToMain: null,
       }),
     );
     return {
       ...machine,
       service: (more = {}) =>
-        machine.service({ updateSource, timing: { buildPollMs: 5 }, ...more }),
+        machine.service({
+          updateSource,
+          timing: { buildPollMs: 5, switchPollMs: 1 },
+          buildGroupId: async () => process.getgid?.() ?? 0,
+          ...more,
+        }),
       buildEnds: ({ phase, builtCommit = HEAD_COMMIT, journal }) => {
         machine.systemctl.onStart.set(BUILD_UNIT, async () => {
           const { tarball } = releaseFileNames(DEV_HEAD, architecture);
@@ -753,6 +764,8 @@ describe("HelperUpdateService in git mode", () => {
         version: DEV_RUNNING,
         checkedAt: machine.clock.now().toISOString(),
         failure: null,
+        branches: [BRANCH, "main"],
+        returnedToMain: null,
       }),
     );
     await expect(
@@ -799,5 +812,67 @@ describe("HelperUpdateService in git mode", () => {
     });
     expect(machine.systemctl.calls).not.toContainEqual(startCall(VERIFY_UNIT));
     expect(await filesIn(machine.paths.requestFolder)).toEqual([]);
+  });
+
+  describe("switching the branch", () => {
+    const NEW_BRANCH = "feature/lists";
+    const NEW_COMMIT = "abcdef0123456789abcdef0123456789abcdef01";
+    const tags = journalTags(repositoryJournal);
+    /** A journal that lacks the database's last migration. */
+    const behind = tags.slice(0, -1);
+
+    it("chooses a branch whose journal lists every migration the database ran", async () => {
+      const machine = await gitFixture();
+      fakeSwitchUnit(
+        machine.systemctl,
+        machine.paths,
+        machine.clock,
+        new Map([[NEW_BRANCH, { commit: NEW_COMMIT, migrationTags: [...tags, "9999_next"] }]]),
+      );
+      const service = machine.service();
+
+      await service.switchBranch({ branch: NEW_BRANCH, memberId, origin });
+
+      const starts = machine.systemctl.calls.filter((call) => call.includes("start"));
+      expect(starts).toEqual([startCall(SWITCH_UNIT), startCall(SWITCH_UNIT)]);
+      const record = JSON.parse(await readFile(machine.paths.branchSwitchFile, "utf8"));
+      expect(record).toMatchObject({ step: "choose", branch: NEW_BRANCH, commit: NEW_COMMIT });
+      expect(await readFile(machine.paths.selectedBranchFile, "utf8")).toBe(`${NEW_BRANCH}\n`);
+      const folder = await stat(machine.paths.branchSwitchRequestFolder);
+      expect(folder.mode & 0o7777).toBe(0o750);
+      expect(await filesIn(machine.paths.branchSwitchRequestFolder)).toEqual([]);
+      const audit = machine.database.sqlite
+        .prepare<[], { type: string; details: string }>("SELECT type, details FROM audit_log")
+        .all();
+      expect(audit).toEqual([
+        {
+          type: "update.branch-switched",
+          details: JSON.stringify({ fromBranch: BRANCH, toBranch: NEW_BRANCH }),
+        },
+      ]);
+    });
+
+    it.each([
+      ["a branch", NEW_BRANCH],
+      ["main", "main"],
+    ])("refuses %s that lacks a migration the database ran", async (_case, branch) => {
+      const machine = await gitFixture();
+      fakeSwitchUnit(
+        machine.systemctl,
+        machine.paths,
+        machine.clock,
+        new Map([[branch, { commit: NEW_COMMIT, migrationTags: behind }]]),
+      );
+      const service = machine.service();
+
+      const refusal = service.switchBranch({ branch, memberId, origin });
+
+      await expect(refusal).rejects.toThrow(BranchMigrationsMissing);
+      await expect(refusal).rejects.toMatchObject({ branch, tags: [tags.at(-1)] });
+      const starts = machine.systemctl.calls.filter((call) => call.includes("start"));
+      expect(starts).toEqual([startCall(SWITCH_UNIT)]);
+      await expect(stat(machine.paths.selectedBranchFile)).rejects.toThrow(/ENOENT/);
+      expect(machine.auditTypes()).toEqual([]);
+    });
   });
 });

@@ -208,6 +208,13 @@ export const problemTypes = {
   /** In git mode: the branch's latest commit is the one running, so there is nothing to build. */
   updateSameCommit: "/problems/update-same-commit",
   /**
+   * In git mode: the branch asked for lacks a migration the database ran, so its build couldn't
+   * open the database. Main is refused the same way while it lacks a branch's unreleased one.
+   */
+  branchMigrationsMissing: "/problems/branch-migrations-missing",
+  /** In git mode: the branch couldn't be fetched, or isn't one the instance may switch to. */
+  branchSwitchFailed: "/problems/branch-switch-failed",
+  /**
    * The note's title and text were saved since the version the save started from; nothing was
    * saved. The client reads the note again to show the newer title and text.
    */

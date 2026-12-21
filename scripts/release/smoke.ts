@@ -30,6 +30,7 @@ const unitExposureLimits = [
   { unit: "nothomealone-update-apply.service", limit: 3.0 },
   { unit: "nothomealone-update-git-check.service", limit: 2.0 },
   { unit: "nothomealone-update-build.service", limit: 2.0 },
+  { unit: "nothomealone-update-switch.service", limit: 2.0 },
 ] as const;
 const START_TIMEOUT_MS = 30_000;
 

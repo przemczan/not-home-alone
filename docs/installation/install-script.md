@@ -18,10 +18,16 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
   one-liner adds `--version X.Y.Z` and `--tag TAG`, the release's tag, such
   as `web-1.2.3_mobile-0.4.0`, which `nothomealone update` passes.
 - **Git mode** ([git mode](git-mode.md), [0027](decisions/0027-git-mode-test-instances.md)):
-  `--update-from-git URL --branch NAME`, together, on a first install only.
-  `URL` is `https://…`, `ssh://…` or `git@host:owner/repo(.git)`; the branch is
-  a safe ref name (no `..`, no leading `-`, 255 characters at most). An upgrade
-  warns and ignores them.
+  `--update-from-git URL --branch NAME [--branches GLOB]`, on a first install
+  only. `URL` is `https://…`, `ssh://…` or `git@host:owner/repo(.git)`; the
+  branch, the one the instance starts on, is a safe ref name (no `..`, no
+  leading `-`, 255 characters at most). `--branches` is a glob of the branches
+  Settings may switch to (`*` matches `/` too; `main` is always allowed), and
+  `--branch` must be `main` or match it. An upgrade warns and ignores
+  `--update-from-git` and `--branch`, and refuses `--branches`. Before it
+  changes anything and in its summary, the installer says "Anyone who can push
+  a branch to this repository can run code as root on this instance." and how
+  `--branches` narrows that.
 
 ## Steps
 
@@ -49,9 +55,11 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
 5. **Config** `config.env`, written once on a first install: the public
    address and the default language, asked or given by option
    ([product 0003](../product/decisions/0003-ui-languages.md)). In git mode it
-   also holds `NOTHOMEALONE_UPDATE_SOURCE=git`, `NOTHOMEALONE_UPDATE_REPOSITORY`
-   and `NOTHOMEALONE_UPDATE_BRANCH`; a release install has them as comments.
-   Only root editing the file changes the mode.
+   also holds `NOTHOMEALONE_UPDATE_SOURCE=git`, `NOTHOMEALONE_UPDATE_REPOSITORY`,
+   `NOTHOMEALONE_UPDATE_BRANCH` and, with `--branches`,
+   `NOTHOMEALONE_UPDATE_BRANCHES`; a release install has them as comments.
+   Only root editing the file changes the mode. A git-mode first install also
+   writes the build user's `selected-branch` with the starting branch.
 6. **Units, polkit rule, CLI wrapper** written; the service enabled and
    started. The service migrates the database before it reports ready
    ([architecture 0002](../architecture/decisions/0002-sqlite-database.md)).
@@ -81,7 +89,7 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
 | `/var/lib/nothomealone/updates/` | service, 0700 | Downloaded releases waiting for the helper |
 | `/var/lib/nothomealone-update/` | root, 0755 | The helper's status and work folder |
 | `/run/nothomealone/` | service, 0700 | Runtime folder, holds request files |
-| `/var/lib/nothomealone-build/` | `nothomealone-build` | Git mode only: the build user's home and state: the clone, `head.json`, `built.json`, `build-status.json`, the build's worktree, `out/` (the tarball) and `.ssh/` (a deploy key) |
+| `/var/lib/nothomealone-build/` | `nothomealone-build` | Git mode only: the build user's home and state: the clone, `head.json`, `built.json`, `build-status.json`, `selected-branch` (0640), `switch.json`, the build's worktree, `out/` (the tarball) and `.ssh/` (a deploy key) |
 
 Those three rows are the default. With a files folder set, the three stay
 together on its one filesystem, and the data folder keeps `db/` and the rest
@@ -102,11 +110,13 @@ volume and the key is the one secret ([0002](decisions/0002-install-methods.md))
 - `nothomealone-update.service` and `nothomealone-update-apply.service`: the
   helper ([updates](updates-and-backups.md#the-helper-service)). Only the main
   service is enabled.
-- `nothomealone-update-git-check.service` and `nothomealone-update-build.service`,
-  git mode only: run as `nothomealone-build`, hardened, with the data and the
-  credentials out of reach, and both in the exposure gate. The check fetches the
+- `nothomealone-update-git-check.service`, `nothomealone-update-build.service`
+  and `nothomealone-update-switch.service`, git mode only: run as
+  `nothomealone-build`, hardened, with the data and the credentials out of
+  reach, and all three in the exposure gate. The check fetches the selected
   branch, the build makes the tarball
-  ([git mode](git-mode.md#what-runs)). The polkit rule lets the service user
+  ([git mode](git-mode.md#what-runs)), and the switch looks at or selects a
+  branch ([switching branches](git-mode.md#switching-branches)). The polkit rule lets the service user
   start them, and `update-from-ui off` removes that.
 
 ## Upgrade

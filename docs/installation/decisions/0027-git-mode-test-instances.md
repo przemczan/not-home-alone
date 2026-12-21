@@ -6,7 +6,9 @@ release. The guide is [git mode](../git-mode.md).
 
 - **Status:** accepted by the CTO, 2026-12-21. Amends
   [0005](0005-helper-service.md) and [0013](0013-release-signing.md), whose
-  guarantee holds for release mode only.
+  guarantee holds for release mode only. Amended 2026-12-21: branches can be
+  switched, which widens the guarantee
+  ([amendment](#amendment-2026-12-21-switching-branches)).
 
 ## Context
 
@@ -73,3 +75,30 @@ the branch's code: scripts, dependencies and tests.
   measured yet.
 - Updating from Settings in git mode comes in a later Task; until then
   `sudo nothomealone update` does it.
+
+## Amendment, 2026-12-21: switching branches
+
+A git-mode instance can now switch branches from Settings › Updates
+([switching branches](../git-mode.md#switching-branches)). This widens the
+guarantee.
+
+- **The guarantee:** **anyone who can push a branch to this repository can run
+  code as root on this instance.** `NOTHOMEALONE_UPDATE_BRANCHES` in
+  `config.env` (`--branches` at the first install) is a glob that narrows that
+  to the branches it matches; `main` is always allowed. A compromised app can
+  at most select one of those branches and build and install its head.
+- `NOTHOMEALONE_UPDATE_BRANCH` is the branch the instance starts on. The
+  branch it is on is the build user's `selected-branch`, which only the build
+  user's units write. **The app never writes it,** and passes no argument to a
+  unit. It names a branch only in a switch request, which a third unit,
+  `nothomealone-update-switch.service`, reads as untrusted and checks against
+  the glob.
+- **The repository still comes only from the root-owned `config.env`.**
+- **Verify checks the build's `BRANCH`** against `selected-branch` and the
+  glob.
+- **The tag check in the app is a convenience; the pre-update guard is the
+  safety net.** A switch needs the target branch to know every migration tag
+  the database applied. It can't catch a migration rewritten under the same
+  tag; the guard on the built tarball still runs before every install.
+- When the selected branch is deleted on the remote, the check selects `main`
+  and says so. Nothing installs by itself.

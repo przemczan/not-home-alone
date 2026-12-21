@@ -57,6 +57,7 @@ function iconOf(entry: AuditEntry): IconName {
       return "shield";
     case "update.requested":
     case "update.finished":
+    case "update.branch-switched":
       return "refresh-cw";
     case "location.history-deleted":
       return "trash-2";
@@ -517,6 +518,11 @@ function detailsOf(
         .filter((line) => line !== undefined)
         .join(" ");
     }
+    case "update.branch-switched":
+      return t("audit.details.update.branches", {
+        from: entry.details.fromBranch,
+        to: entry.details.toBranch,
+      });
     default:
       return undefined;
   }

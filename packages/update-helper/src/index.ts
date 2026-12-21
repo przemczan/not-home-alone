@@ -14,7 +14,11 @@ export { readReleaseFile, type ReadReleaseFileOptions } from "./release/archive.
 export { readDevVersion } from "./git/version.ts";
 export { ffmpegRecipeHash } from "./git/ffmpeg-recipe.ts";
 export {
+  isAllowedBranch,
+  isBranchName,
+  MAIN_BRANCH,
   UPDATE_BRANCH_KEY,
+  UPDATE_BRANCHES_KEY,
   UPDATE_REPOSITORY_KEY,
   UPDATE_SOURCE_KEY,
   updateSourceOf,
@@ -22,14 +26,23 @@ export {
   type UpdateSource,
 } from "./update-source.ts";
 export {
+  formatBranchSwitch,
   formatBuilt,
   formatBuildStatus,
   formatHead,
+  formatSwitchRequest,
+  parseBranchSwitch,
   parseBuilt,
   parseBuildStatus,
   parseHead,
+  parseSwitchRequest,
+  type BranchSwitch,
   type BuildPhase,
   type BuildStatus,
   type Built,
   type Head,
+  type ReturnedToMain,
+  type SwitchRequest,
+  type SwitchStep,
 } from "./git/records.ts";
+export { formatSelectedBranch, parseSelectedBranch } from "./git/selected-branch.ts";

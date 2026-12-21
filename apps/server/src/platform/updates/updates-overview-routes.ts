@@ -6,12 +6,13 @@ import {
 } from "@nothomealone/contracts";
 import type { Clock } from "../clock.ts";
 import { HttpProblem } from "../http/problems.ts";
+import { auditOriginOf } from "../http/request-context.ts";
 import type { GitCheck } from "./git-check.ts";
 import { RateLimiter, type RateLimitRule } from "../http/rate-limit.ts";
 import { handle, type RouteHandlers } from "../http/routes.ts";
 import type { ReleaseCheck } from "./release-check.ts";
 import type { UpdateService } from "./update-service.ts";
-import { runAnswer } from "./updates-routes.ts";
+import { refusalOf, runAnswer } from "./updates-routes.ts";
 
 /**
  * How often Check now asks GitHub, or in git mode starts the git check, for the whole instance (docs/installation/decisions/0020-release-check.md):
@@ -42,7 +43,8 @@ export interface UpdatesOverviewDependencies {
  * the release running, the latest release the check kept, the check's state and the last run, and
  * Check now, which answers the overview after the check, even a failed one, as the check keeps it;
  * and the settings, whose change checks again when Check now's limit allows. In git mode the
- * overview answers the branch's latest commit, and Check now starts the git check.
+ * overview answers the branch's latest commit, Check now starts the git check, and the branch
+ * switch answers the overview of the branch switched to.
  */
 export function createUpdatesOverviewHandlers(
   dependencies: UpdatesOverviewDependencies,
@@ -65,7 +67,7 @@ export function createUpdatesOverviewHandlers(
     // A test instance is offered its branch's latest commit, never a release.
     return {
       ...common,
-      ...(await gitCheck.overview({ commit })),
+      ...(await gitCheck.overview({ commit, branch })),
       repository: release.repository,
       source: "git",
       latest: null,
@@ -88,6 +90,19 @@ export function createUpdatesOverviewHandlers(
       );
       checkNowLimiter.record(CHECK_NOW_KEY);
       await activeCheck.check();
+      return { status: 200, body: await overview() };
+    }),
+    ...handle(updatesRoutes.switchUpdateBranch, async ({ body }, context) => {
+      if (context.caller === null) throw new Error("An admin route ran without a caller");
+      try {
+        await updates.switchBranch({
+          branch: body.branch,
+          memberId: context.caller.memberId,
+          origin: auditOriginOf(context),
+        });
+      } catch (error) {
+        throw refusalOf(error) ?? error;
+      }
       return { status: 200, body: await overview() };
     }),
     ...handle(updatesRoutes.getUpdateSettings, () => ({

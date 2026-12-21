@@ -15589,7 +15589,39 @@
                             },
                             "branch": {
                               "type": "string",
-                              "description": "The branch this test instance is locked to."
+                              "description": "The branch this test instance is on, which updates build."
+                            },
+                            "branches": {
+                              "type": "array",
+                              "items": { "type": "string" },
+                              "description": "The remote's branches it may switch to, as the last git check listed them: main and those matching `allowedBranches`, sorted."
+                            },
+                            "allowedBranches": {
+                              "type": "string",
+                              "description": "The glob of the branches it may switch to besides main, config.env's `NOTHOMEALONE_UPDATE_BRANCHES`; `*` for any."
+                            },
+                            "returnedToMain": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "branch": {
+                                      "type": "string",
+                                      "description": "The branch that was deleted."
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                      "description": "When the git check went back to main."
+                                    }
+                                  },
+                                  "required": ["branch", "at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Set when the branch it was on was deleted on the remote (likely merged), so it went back to main; until an install of main. Null otherwise."
                             },
                             "latestCommit": {
                               "anyOf": [
@@ -15635,6 +15667,9 @@
                           "required": [
                             "repository",
                             "branch",
+                            "branches",
+                            "allowedBranches",
+                            "returnedToMain",
                             "latestCommit",
                             "latestVersion",
                             "checkedAt",
@@ -15980,7 +16015,39 @@
                             },
                             "branch": {
                               "type": "string",
-                              "description": "The branch this test instance is locked to."
+                              "description": "The branch this test instance is on, which updates build."
+                            },
+                            "branches": {
+                              "type": "array",
+                              "items": { "type": "string" },
+                              "description": "The remote's branches it may switch to, as the last git check listed them: main and those matching `allowedBranches`, sorted."
+                            },
+                            "allowedBranches": {
+                              "type": "string",
+                              "description": "The glob of the branches it may switch to besides main, config.env's `NOTHOMEALONE_UPDATE_BRANCHES`; `*` for any."
+                            },
+                            "returnedToMain": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "branch": {
+                                      "type": "string",
+                                      "description": "The branch that was deleted."
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                      "description": "When the git check went back to main."
+                                    }
+                                  },
+                                  "required": ["branch", "at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Set when the branch it was on was deleted on the remote (likely merged), so it went back to main; until an install of main. Null otherwise."
                             },
                             "latestCommit": {
                               "anyOf": [
@@ -16026,6 +16093,9 @@
                           "required": [
                             "repository",
                             "branch",
+                            "branches",
+                            "allowedBranches",
+                            "returnedToMain",
                             "latestCommit",
                             "latestVersion",
                             "checkedAt",
@@ -16843,6 +16913,454 @@
         }
       }
     },
+    "/api/v1/updates/branch": {
+      "post": {
+        "operationId": "switchUpdateBranch",
+        "description": "In git mode, switches the branch updates build: the server has the branch's migration journal read, and switches only when it lists every migration the database ran, then runs the git check of the new branch and answers the overview. Nothing installs: Update builds the branch. `branch-migrations-missing` when the branch lacks a migration the database ran, `branch-switch-failed` when the branch can't be fetched or isn't allowed, `update-in-progress` while a run, a check or a build is active, `updates-unavailable` outside git mode or when updates from Settings are off. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The branch a git-mode test instance switches to.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branch": {
+                    "type": "string",
+                    "pattern": "^(?!.*\\.\\.)(?!.*\\/\\/)(?!.*\\/$)(?!.*\\.lock$)[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$",
+                    "description": "The branch to switch to: main, or one of the overview's `git.branches`."
+                  }
+                },
+                "required": ["branch"],
+                "additionalProperties": false,
+                "description": "The branch a git-mode test instance switches to."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Settings › Updates: the release running, the latest release, the check and the last run.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "installMethod": {
+                      "type": "string",
+                      "enum": ["script", "container"],
+                      "description": "How the instance was installed: `script`, or the `container` image."
+                    },
+                    "running": {
+                      "type": "object",
+                      "properties": {
+                        "version": { "type": "string", "description": "The version running." },
+                        "architecture": {
+                          "type": "string",
+                          "enum": ["x64", "arm64"],
+                          "description": "The machine's architecture."
+                        },
+                        "commit": {
+                          "anyOf": [
+                            { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+                            { "type": "null" }
+                          ],
+                          "description": "The full sha of the commit the release was built from; null when unknown."
+                        },
+                        "branch": {
+                          "description": "The branch a development build was made from; null for a release or a beta. Releases aren't offered to a development build.",
+                          "type": ["string", "null"]
+                        }
+                      },
+                      "required": ["version", "architecture", "commit", "branch"],
+                      "additionalProperties": false,
+                      "description": "The release running."
+                    },
+                    "repository": {
+                      "description": "The GitHub repository releases come from, `owner/name`, as the install script's one-liner names it; null for a build that names none.",
+                      "type": ["string", "null"]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": ["release", "git"],
+                      "description": "Where updates come from: `release`, or `git` on a test instance that builds one branch's latest commit."
+                    },
+                    "git": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "repository": {
+                              "type": "string",
+                              "description": "The repository the branch is fetched from, as the installer's config.env names it."
+                            },
+                            "branch": {
+                              "type": "string",
+                              "description": "The branch this test instance is on, which updates build."
+                            },
+                            "branches": {
+                              "type": "array",
+                              "items": { "type": "string" },
+                              "description": "The remote's branches it may switch to, as the last git check listed them: main and those matching `allowedBranches`, sorted."
+                            },
+                            "allowedBranches": {
+                              "type": "string",
+                              "description": "The glob of the branches it may switch to besides main, config.env's `NOTHOMEALONE_UPDATE_BRANCHES`; `*` for any."
+                            },
+                            "returnedToMain": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "branch": {
+                                      "type": "string",
+                                      "description": "The branch that was deleted."
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                      "description": "When the git check went back to main."
+                                    }
+                                  },
+                                  "required": ["branch", "at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Set when the branch it was on was deleted on the remote (likely merged), so it went back to main; until an install of main. Null otherwise."
+                            },
+                            "latestCommit": {
+                              "anyOf": [
+                                { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+                                { "type": "null" }
+                              ],
+                              "description": "The full sha of the branch's latest commit the last check found; null before one."
+                            },
+                            "latestVersion": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})(?:(?:-(?:0|[1-9]\\d{0,8}|\\d*[A-Za-z-][0-9A-Za-z-]{0,19})(?:\\.(?:0|[1-9]\\d{0,8}|\\d*[A-Za-z-][0-9A-Za-z-]{0,19})){0,3})|-dev\\+[0-9a-f]{7})?$",
+                                  "description": "A release's version, such as `1.4.0`, a beta's, such as `1.4.0-beta.1`, or in git mode a development build's, such as `1.5.0-dev+0123abc`."
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "The version a build of the latest commit has, `<next>-dev+<sha7>`; null before one."
+                            },
+                            "checkedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When the git check last ran; null before the first."
+                            },
+                            "failure": {
+                              "anyOf": [
+                                { "type": "string", "maxLength": 2000 },
+                                { "type": "null" }
+                              ],
+                              "description": "Why the last git check failed, as the check words it, such as no access to the repository; null when it didn't."
+                            },
+                            "buildWarning": {
+                              "anyOf": [{ "type": "string", "maxLength": 500 }, { "type": "null" }],
+                              "description": "A warning of the last build, such as its ffmpeg recipe differing from the running release's; null when there is none."
+                            }
+                          },
+                          "required": [
+                            "repository",
+                            "branch",
+                            "branches",
+                            "allowedBranches",
+                            "returnedToMain",
+                            "latestCommit",
+                            "latestVersion",
+                            "checkedAt",
+                            "failure",
+                            "buildWarning"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Git mode: the branch updates come from, its latest commit and the last check."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The branch and its latest commit in git mode; null otherwise."
+                    },
+                    "check": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean",
+                          "description": "Whether the server asks GitHub for releases; `UPDATE_CHECK=false` turns it off."
+                        },
+                        "lastCheckedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "When the last good answer came; null before the first."
+                        },
+                        "lastFailedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "When the last check failed, if it failed after the last good answer; else null."
+                        },
+                        "failure": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["network", "bad-answer", "rate-limited"] },
+                            { "type": "null" }
+                          ],
+                          "description": "Why the last check failed: `network`, a `bad-answer` from GitHub, or `rate-limited` by GitHub; null when it didn't."
+                        }
+                      },
+                      "required": ["enabled", "lastCheckedAt", "lastFailedAt", "failure"],
+                      "additionalProperties": false,
+                      "description": "The release check's state."
+                    },
+                    "latest": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "type": "string",
+                              "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})(?:-(?:0|[1-9]\\d{0,8}|\\d*[A-Za-z-][0-9A-Za-z-]{0,19})(?:\\.(?:0|[1-9]\\d{0,8}|\\d*[A-Za-z-][0-9A-Za-z-]{0,19})){0,3})?$",
+                              "description": "The release's version."
+                            },
+                            "url": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "The release's page on GitHub, with its notes."
+                            },
+                            "notes": {
+                              "type": "string",
+                              "maxLength": 20000,
+                              "description": "The release notes as plain text, cut to 20,000 characters; never HTML."
+                            },
+                            "publishedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When the release was published."
+                            }
+                          },
+                          "required": ["version", "url", "notes", "publishedAt"],
+                          "additionalProperties": false,
+                          "description": "A published release on GitHub."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The latest release the last good check found; null before one, or when there is none."
+                    },
+                    "newer": {
+                      "type": "boolean",
+                      "description": "Whether the latest release is newer than the one running; in git mode, whether the branch's latest commit differs from the one running."
+                    },
+                    "older": {
+                      "type": "boolean",
+                      "description": "Whether the latest release is older than the one running, which Settings never installs."
+                    },
+                    "sameTrack": {
+                      "type": "boolean",
+                      "description": "Whether the latest release is on the running release's image tag track (`0.Y` while the major is 0, else the major), which `docker compose pull` follows."
+                    },
+                    "availability": {
+                      "type": "string",
+                      "enum": ["available", "switched-off", "checks-off", "unsupported"],
+                      "description": "Whether an update can be installed from Settings: `available`, or why not: `switched-off` on the server, `checks-off` by `UPDATE_CHECK=false`, or `unsupported` by this install."
+                    },
+                    "run": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "requestId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "The run's id."
+                            },
+                            "fromVersion": {
+                              "type": "string",
+                              "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})(?:(?:-(?:0|[1-9]\\d{0,8}|\\d*[A-Za-z-][0-9A-Za-z-]{0,19})(?:\\.(?:0|[1-9]\\d{0,8}|\\d*[A-Za-z-][0-9A-Za-z-]{0,19})){0,3})|-dev\\+[0-9a-f]{7})?$",
+                              "description": "The version running when the run was asked for."
+                            },
+                            "toVersion": {
+                              "type": "string",
+                              "pattern": "^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})(?:(?:-(?:0|[1-9]\\d{0,8}|\\d*[A-Za-z-][0-9A-Za-z-]{0,19})(?:\\.(?:0|[1-9]\\d{0,8}|\\d*[A-Za-z-][0-9A-Za-z-]{0,19})){0,3})|-dev\\+[0-9a-f]{7})?$",
+                              "description": "The version the run installs."
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "running",
+                                "succeeded",
+                                "rolled-back",
+                                "failed",
+                                "interrupted"
+                              ],
+                              "description": "`running`, or how it ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted`, which `sudo nothomealone update-recover` finishes."
+                            },
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "downloading",
+                                "building",
+                                "checking",
+                                "backing-up",
+                                "installing",
+                                "restarting",
+                                "rolling-back"
+                              ],
+                              "description": "The step it is at, or the step it ended at: `building` the branch on the server in git mode; the server restarts while `restarting`."
+                            },
+                            "reason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "switched-off",
+                                    "busy",
+                                    "interrupted",
+                                    "bad-request",
+                                    "download-missing",
+                                    "build-failed",
+                                    "too-large",
+                                    "no-space",
+                                    "no-pinned-keys",
+                                    "bad-signature",
+                                    "checksum-mismatch",
+                                    "not-newer",
+                                    "same-commit",
+                                    "wrong-architecture",
+                                    "unsafe-archive",
+                                    "migrations-missing",
+                                    "rollback-unsafe",
+                                    "backup-failed",
+                                    "install-failed",
+                                    "start-failed",
+                                    "unhealthy",
+                                    "rollback-failed"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Why it failed, was rolled back or was interrupted; null while running or once it succeeded."
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "description": "When it was asked for."
+                            },
+                            "finishedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "When it ended; null while it runs."
+                            }
+                          },
+                          "required": [
+                            "requestId",
+                            "fromVersion",
+                            "toVersion",
+                            "state",
+                            "step",
+                            "reason",
+                            "startedAt",
+                            "finishedAt"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The last update run."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last update run; null before the first."
+                    }
+                  },
+                  "required": [
+                    "installMethod",
+                    "running",
+                    "repository",
+                    "source",
+                    "git",
+                    "check",
+                    "latest",
+                    "newer",
+                    "older",
+                    "sameTrack",
+                    "availability",
+                    "run"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Settings › Updates: the release running, the latest release, the check and the last run."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings/family": {
       "get": {
         "operationId": "getFamilySettings",
@@ -17507,6 +18025,7 @@
                 "admin.reset",
                 "update.requested",
                 "update.finished",
+                "update.branch-switched",
                 "location.history-deleted"
               ],
               "description": "The event's type."
@@ -21908,6 +22427,86 @@
                             ],
                             "additionalProperties": false,
                             "description": "A update.finished entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "update.branch-switched",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "fromBranch": {
+                                    "type": "string",
+                                    "description": "The branch the test instance was on."
+                                  },
+                                  "toBranch": {
+                                    "type": "string",
+                                    "description": "The branch it switched to."
+                                  }
+                                },
+                                "required": ["fromBranch", "toBranch"],
+                                "additionalProperties": false,
+                                "description": "An admin switched the branch a git-mode test instance builds."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A update.branch-switched entry."
                           },
                           {
                             "type": "object",
@@ -26363,6 +26962,86 @@
                             ],
                             "additionalProperties": false,
                             "description": "A update.finished entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "update.branch-switched",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "fromBranch": {
+                                    "type": "string",
+                                    "description": "The branch the test instance was on."
+                                  },
+                                  "toBranch": {
+                                    "type": "string",
+                                    "description": "The branch it switched to."
+                                  }
+                                },
+                                "required": ["fromBranch", "toBranch"],
+                                "additionalProperties": false,
+                                "description": "An admin switched the branch a git-mode test instance builds."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A update.branch-switched entry."
                           },
                           {
                             "type": "object",

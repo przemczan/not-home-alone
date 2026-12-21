@@ -51,6 +51,20 @@ export interface HelperPaths {
   /** The build's output: the tarball and built.json, which verify reads by the pinned-read rules. */
   readonly buildOutFolder: string;
   readonly builtFileName: string;
+  /** The branch the instance is on, which only the build user's units write. */
+  readonly selectedBranchFile: string;
+  /** The switch unit's switch.json: what it found on the branch looked at, or why it refused. */
+  readonly branchSwitchFile: string;
+  /**
+   * The folder the app writes the switch request into: the service user's, mode 0750, group
+   * nothomealone-build, so the switch unit reads it. Inside the app's own 0700 runtime folder, so
+   * the switch unit sees it at {@link branchSwitchRequestMount}, where systemd binds it.
+   */
+  readonly branchSwitchRequestFolder: string;
+  /** {@link branchSwitchRequestFolder} as the switch unit sees it. */
+  readonly branchSwitchRequestMount: string;
+  /** The switch request's file name inside its folder. */
+  readonly branchSwitchRequestFileName: string;
 }
 
 export const SERVICE_USER = "nothomealone";
@@ -62,6 +76,7 @@ export const POLKIT_RULE_NAME = "50-nothomealone-update.rules";
 export const BUILD_USER = "nothomealone-build";
 export const GIT_CHECK_UNIT = "nothomealone-update-git-check.service";
 export const BUILD_UNIT = "nothomealone-update-build.service";
+export const SWITCH_UNIT = "nothomealone-update-switch.service";
 
 export const RELEASE_VERSION_FILE = "VERSION";
 export const RELEASE_ARCHITECTURE_FILE = "ARCH";
@@ -104,6 +119,11 @@ export function helperPaths(root = "/"): HelperPaths {
     buildStatusFile: join(buildFolder, "build-status.json"),
     buildOutFolder: join(buildFolder, "out"),
     builtFileName: "built.json",
+    selectedBranchFile: join(buildFolder, "selected-branch"),
+    branchSwitchFile: join(buildFolder, "switch.json"),
+    branchSwitchRequestFolder: join(root, "run/nothomealone/switch-requests"),
+    branchSwitchRequestMount: join(root, "run/nothomealone-switch-requests"),
+    branchSwitchRequestFileName: "switch.json",
   };
 }
 

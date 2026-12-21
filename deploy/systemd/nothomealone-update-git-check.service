@@ -1,10 +1,12 @@
 # Git mode's check (docs/installation/git-mode.md#the-check), installed as
-# /etc/systemd/system/nothomealone-update-git-check.service. It fetches the one branch config.env
-# names into the build user's state folder and writes head.json: the branch's latest commit and
-# the version a build of it gets. It runs no repository code: git runs with hooks off and the
-# version comes from the helper's own code. It refuses outside git mode and while updates from
-# Settings are off. The app may start it, as the polkit rule 50-nothomealone-update.rules lets the
-# service user do, and passes nothing: the repository and branch come from root's config.env only.
+# /etc/systemd/system/nothomealone-update-git-check.service. It fetches the selected branch (the
+# build user's selected-branch, first written from config.env's) into the build user's state
+# folder and writes head.json: the branch's latest commit and the version a build of it gets. When
+# the branch is gone from the remote, it selects main and says so in head.json. It runs no
+# repository code: git runs with hooks off and the version comes from the helper's own code. It
+# refuses outside git mode and while updates from Settings are off. The app may start it, as the
+# polkit rule 50-nothomealone-update.rules lets the service user do, and passes nothing: the
+# repository and the branches that may be chosen come from root's config.env only.
 #
 # The unprivileged nothomealone-build user, no capabilities, with the network git fetches over and
 # the app's data and secret key out of reach. The installer fails above an exposure of 2.0
@@ -17,8 +19,8 @@ Type=oneshot
 ExecStart=/opt/nothomealone/current/node/bin/node --disable-proto=delete /usr/lib/nothomealone/helper/main.js git-check
 User=nothomealone-build
 Group=nothomealone-build
-# Read by PID 1, as the build user can't read config.env: NOTHOMEALONE_UPDATE_SOURCE, _REPOSITORY
-# and _BRANCH.
+# Read by PID 1, as the build user can't read config.env: NOTHOMEALONE_UPDATE_SOURCE, _REPOSITORY,
+# _BRANCH and _BRANCHES.
 EnvironmentFile=/etc/nothomealone/config.env
 Environment=HOME=/var/lib/nothomealone-build
 StateDirectory=nothomealone-build

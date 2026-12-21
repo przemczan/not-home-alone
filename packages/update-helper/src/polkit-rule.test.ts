@@ -9,6 +9,7 @@ import {
   APP_UNIT,
   GIT_CHECK_UNIT,
   BUILD_UNIT,
+  SWITCH_UNIT,
 } from "./paths.ts";
 
 // The rule as the installer copies it into /etc/polkit-1/rules.d/, run as polkitd runs it: a script
@@ -59,9 +60,12 @@ describe("the polkit rule", () => {
     expect(loadRules()).toHaveLength(1);
   });
 
-  it.each([VERIFY_UNIT, GIT_CHECK_UNIT, BUILD_UNIT])("lets the service user start %s", (unit) => {
-    expect(decide({ unit })).toBe(RESULT.YES);
-  });
+  it.each([VERIFY_UNIT, GIT_CHECK_UNIT, BUILD_UNIT, SWITCH_UNIT])(
+    "lets the service user start %s",
+    (unit) => {
+      expect(decide({ unit })).toBe(RESULT.YES);
+    },
+  );
 
   it.each<[string, Request]>([
     ["another user", { user: "alice" }],
@@ -72,6 +76,7 @@ describe("the polkit rule", () => {
     ["stop", { verb: "stop" }],
     ["stopping the build", { unit: BUILD_UNIT, verb: "stop" }],
     ["another user starting the build", { unit: BUILD_UNIT, user: "alice" }],
+    ["another user starting the switch", { unit: SWITCH_UNIT, user: "alice" }],
     ["restart", { verb: "restart" }],
     ["another action", { id: "org.freedesktop.systemd1.manage-unit-files" }],
   ])("decides nothing for %s, leaving polkit's defaults", (_, request) => {

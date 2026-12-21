@@ -1,5 +1,6 @@
 import {
   type GitUpdates,
+  MAIN_BRANCH,
   problemTypes,
   type ReleaseCheckFailure,
   type UpdateRun,
@@ -18,9 +19,12 @@ import {
   Disclosure,
   ProgressBar,
   Section,
+  Select,
   Switch,
   type CopyFieldMessages,
 } from "@nothomealone/design-system";
+import type { TFunction } from "i18next";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblem } from "../../api/client.ts";
 import {
@@ -28,6 +32,7 @@ import {
   useChangeUpdateSettings,
   useCheckForUpdates,
   useInstallUpdate,
+  useSwitchUpdateBranch,
   useUpdateRun,
   useUpdateSettings,
   useUpdates,
@@ -277,6 +282,13 @@ function GitBranch({
       <p className="m-0 type-body break-words">
         <SourceLine branch={git.branch} repository={git.repository} />
       </p>
+      {git.returnedToMain === null ? null : (
+        <Alert tone="info">
+          <span className="break-words">
+            {t("settings.updates.git.returnedToMain", { branch: git.returnedToMain.branch })}
+          </span>
+        </Alert>
+      )}
       <DescriptionList
         items={[
           ...runningItems,
@@ -328,8 +340,103 @@ function GitBranch({
           </span>
         </Alert>
       )}
+      <SwitchBranch git={git} />
     </>
   );
+}
+
+/**
+ * Switches the branch updates build: a picker of the remote's branches it may switch to, and
+ * Switch to main off main. Nothing installs: the new branch's latest commit is then Update's.
+ */
+function SwitchBranch({ git }: { readonly git: GitUpdates }) {
+  const { t } = useTranslation();
+  const switching = useSwitchUpdateBranch();
+  const [chosen, setChosen] = useState("");
+  const others = git.branches.filter((branch) => branch !== git.branch);
+  // A branch picked before the overview changed (switched to, or gone) is no longer offered.
+  const picked = others.includes(chosen) ? chosen : "";
+  const target = switching.variables;
+  const switchTo = (branch: string) => {
+    switching.mutate(branch, {
+      onSuccess: () => {
+        setChosen("");
+      },
+    });
+  };
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {others.length === 0 ? null : (
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
+          <Select
+            label={t("settings.updates.git.switch.label")}
+            placeholder={t("settings.updates.git.switch.placeholder")}
+            options={others}
+            value={picked}
+            disabled={switching.isPending}
+            onChange={setChosen}
+            className="min-w-48 flex-1"
+          />
+          <Button
+            variant="secondary"
+            loading={switching.isPending && target !== MAIN_BRANCH}
+            disabled={picked === "" || switching.isPending}
+            onClick={() => {
+              switchTo(picked);
+            }}
+          >
+            {t("settings.updates.git.switch.button")}
+          </Button>
+        </div>
+      )}
+      {switching.isPending && target !== undefined ? (
+        <p className="m-0 type-body-sm text-muted-foreground" aria-live="polite">
+          {t("settings.updates.git.switch.running", { branch: target })}
+        </p>
+      ) : null}
+      {switching.error === null || target === undefined ? null : (
+        <Alert tone="danger">
+          <span className="break-words">{switchErrorText(t, switching.error, target)}</span>
+        </Alert>
+      )}
+      {git.branch === MAIN_BRANCH ? null : (
+        <div>
+          <Button
+            variant="secondary"
+            loading={switching.isPending && target === MAIN_BRANCH}
+            disabled={switching.isPending}
+            onClick={() => {
+              switchTo(MAIN_BRANCH);
+            }}
+          >
+            {t("settings.updates.git.switch.toMain")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Why the switch to `branch` was refused, in the page's language. */
+function switchErrorText(t: TFunction, error: Error, branch: string): string {
+  switch (problemTypeOf(error)) {
+    case problemTypes.branchMigrationsMissing:
+      return branch === MAIN_BRANCH
+        ? t("settings.updates.git.switch.mainMigrationsMissing")
+        : t("settings.updates.git.switch.migrationsMissing", { branch });
+    case problemTypes.branchSwitchFailed:
+      return error instanceof ApiProblem && error.problem.detail !== undefined
+        ? t("settings.updates.git.switch.failedBecause", { detail: error.problem.detail })
+        : t("settings.updates.git.switch.failed");
+    case problemTypes.updateInProgress:
+      return t("settings.updates.git.switch.inProgress");
+    case problemTypes.updatesUnavailable:
+      return t("settings.updates.git.switch.unavailable");
+    case problemTypes.recentSignInRequired:
+      return t("settings.updates.git.switch.confirmPassword");
+    default:
+      return t(commonErrorKey(error));
+  }
 }
 
 /** Stands in for the branch in its sentence, which is then split around it to set it in bold. */

@@ -30,6 +30,8 @@ const REPOSITORY = "git@github.com:owner/nothomealone.git";
 const BRANCH = "feature/git-mode";
 const gitOptions = [...unattended, "--update-from-git", REPOSITORY, `--branch=${BRANCH}`];
 const BUILD_DIR = "var/lib/nothomealone-build";
+const GUARANTEE =
+  "Anyone who can push a branch to this repository can run code as root on this instance.";
 const GIB_KB = 1024 * 1024;
 
 /** /proc/meminfo under the fake root, with memory and swap in KiB. */
@@ -55,15 +57,22 @@ afterEach(() => {
 });
 
 describe("a first install in git mode", () => {
-  it("writes the three keys, installs git, makes the build folder and runs the first check", () => {
+  it("writes the keys and selected-branch, installs git, makes the build folder and runs the first check", () => {
     fakeMemory(8 * GIB_KB);
-    const { ran } = installVersion(sandbox, "1.0.0", gitOptions, { env: { SHIM_GIT: "missing" } });
+    const { ran } = installVersion(sandbox, "1.0.0", [...gitOptions, "--branches", "feature/*"], {
+      env: { SHIM_GIT: "missing" },
+    });
 
     const config = readText(sandbox, "etc/nothomealone/config.env");
     expect(config).toContain("\nNOTHOMEALONE_UPDATE_SOURCE=git\n");
     expect(config).toContain(`\nNOTHOMEALONE_UPDATE_REPOSITORY=${REPOSITORY}\n`);
     expect(config).toContain(`\nNOTHOMEALONE_UPDATE_BRANCH=${BRANCH}\n`);
+    expect(config).toContain("\nNOTHOMEALONE_UPDATE_BRANCHES=feature/*\n");
     expect(modeOf(sandbox, BUILD_DIR)).toBe("750");
+    const selected = `${BUILD_DIR}/selected-branch`;
+    expect(readText(sandbox, selected)).toBe(`${BRANCH}\n`);
+    expect(modeOf(sandbox, selected)).toBe("640");
+    expect(ownerOf(sandbox, selected)).toBe("nothomealone-build:nothomealone-build");
     expect(ownerOf(sandbox, BUILD_DIR)).toBe("nothomealone-build:nothomealone-build");
     const log = shimLog(sandbox);
     lineIndex(log, "apt-get install -y -q git");
@@ -73,6 +82,11 @@ describe("a first install in git mode", () => {
     expect(log).not.toContain("systemctl start nothomealone-update-build.service");
     expect(ran.stderr).toContain("The check found no commit");
     expect(ran.stdout).toContain("sudo -u nothomealone-build ssh -T git@github.com");
+    // Said before anything changes, and in the summary.
+    expect(ran.stderr).toContain(GUARANTEE);
+    expect(ran.stdout).toContain(
+      `${GUARANTEE}\n--branches feature/* narrows that to the branches it matches; main is always allowed.`,
+    );
   });
 
   it("refuses under 2 GiB of memory plus swap, even with --yes, before changing anything", () => {
@@ -97,6 +111,8 @@ describe("a first install in git mode", () => {
     ["--update-from-git", "file:///srv/repo.git"],
     ["--branch", "-x"],
     ["--branch", "a..b"],
+    // The branch it starts on must be one it may be on.
+    ["--branches", "release/*"],
   ])("refuses %s %s as bad usage", (option, value) => {
     const options = { "--update-from-git": REPOSITORY, "--branch": BRANCH, [option]: value };
     const ran = runScript(sandbox, releaseInstaller(), [
@@ -118,6 +134,15 @@ describe("an upgrade", () => {
     expect(readText(sandbox, "etc/nothomealone/config.env")).toBe(config);
     expect(exists(sandbox, BUILD_DIR)).toBe(false);
     expect(shimLog(sandbox)).not.toContain("systemctl start nothomealone-update-git-check.service");
+
+    // Which branches may be chosen is root's to change in config.env, never an update's.
+    const refused = runScript(sandbox, releaseInstaller(), [
+      ...gitOptions,
+      "--branches",
+      "feature/*",
+    ]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain("--branches is only used on a first install");
   });
 });
 
@@ -186,9 +211,15 @@ fi`,
 
   it("starts the check and the build units, checks the migrations as the service user, and has verify install the build", () => {
     builtHost();
+    // The selected branch, not config.env's, is checked; the check went back to head.json's.
+    writeFileSync(join(sandbox.root, BUILD_DIR, "selected-branch"), "feature/gone\n");
     const ran = update();
 
     expect(ran.status, ran.stderr).toBe(0);
+    expect(ran.stderr).toContain("==> Checking feature/gone of");
+    expect(ran.stderr).toContain(
+      `feature/gone is gone from ${REPOSITORY}, so the check selected ${BRANCH}`,
+    );
     expect(ran.stdout).toContain("state: succeeded");
     const log = shimLog(sandbox);
     const check = lineIndex(log, "systemctl start nothomealone-update-git-check.service");

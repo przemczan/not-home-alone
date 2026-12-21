@@ -603,7 +603,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ? new GitCheck({
           source: gitSource,
           repository: updateSource.repository,
-          branch: updateSource.branch,
+          allowedBranches: updateSource.allowedBranches,
           enabled: config.updateCheck,
           logger: deps.logger,
           ...(deps.gitCheckTiming === undefined ? {} : { timing: deps.gitCheckTiming }),

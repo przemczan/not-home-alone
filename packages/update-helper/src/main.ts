@@ -1,8 +1,8 @@
 // The update helper's entry point, /usr/lib/nothomealone/helper/main.js: `verify` and `apply` for
 // their units, `recover` for `nothomealone update-recover` and `check-installer <folder>` for
-// `nothomealone update`. In git mode (docs/installation/git-mode.md), `git-check` and `build` for
-// their units, run as the build user, which take no argument: what they fetch and build comes from
-// config.env alone.
+// `nothomealone update`. In git mode (docs/installation/git-mode.md), `git-check`, `build` and
+// `switch` for their units, run as the build user, which take no argument: the repository comes
+// from config.env alone, and the branch from the build user's own selected-branch.
 //
 // Every module is imported statically, so all of them are loaded before apply runs the installer,
 // which replaces this folder under the running process.
@@ -13,6 +13,7 @@ import { serviceHealthCheck } from "./health.ts";
 import { checkInstaller } from "./installer-check.ts";
 import { build, systemBuildRunner, systemDownload } from "./git/build.ts";
 import { gitCheck, systemGit } from "./git/check.ts";
+import { branchSwitch } from "./git/switch.ts";
 import { BUILD_USER, helperPaths, SERVICE_USER } from "./paths.ts";
 import { ownerFromPasswd } from "./pinned-file.ts";
 import { recover } from "./recover.ts";
@@ -28,10 +29,11 @@ export interface HelperCommands {
   readonly checkInstaller: (folder: string) => Promise<number>;
   readonly gitCheck: HelperCommand;
   readonly build: HelperCommand;
+  readonly switch: HelperCommand;
 }
 
 export const USAGE =
-  "Usage: main.js verify | apply | recover | check-installer <folder> | git-check | build";
+  "Usage: main.js verify | apply | recover | check-installer <folder> | git-check | build | switch";
 
 const now = () => new Date();
 
@@ -80,6 +82,11 @@ export function systemCommands(): HelperCommands {
     gitCheck: () => gitCheck(gitModeDependencies),
     build: () =>
       build({ ...gitModeDependencies, run: systemBuildRunner, download: systemDownload }),
+    switch: () =>
+      branchSwitch({
+        ...gitModeDependencies,
+        serviceUser: () => ownerFromPasswd(paths.passwdFile, SERVICE_USER),
+      }),
   };
 }
 
@@ -91,6 +98,7 @@ function commandOf(args: readonly string[], commands: HelperCommands): HelperCom
     case "apply":
     case "recover":
     case "build":
+    case "switch":
       return rest.length === 0 ? commands[name] : undefined;
     case "git-check":
       return rest.length === 0 ? commands.gitCheck : undefined;

@@ -76,6 +76,8 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.releaseCheckOff]: "The release check is off",
   [problemTypes.updateNotLatest]: "Only the latest release can be installed",
   [problemTypes.updateSameCommit]: "The branch's latest commit is the one running",
+  [problemTypes.branchMigrationsMissing]: "The branch lacks migrations the database ran",
+  [problemTypes.branchSwitchFailed]: "The branch couldn't be switched to",
   [problemTypes.noteSavedSince]: "The note was saved since you opened it",
   [problemTypes.conversationClosed]: "The conversation takes no new messages",
   [problemTypes.appSignInRedirectInvalid]: "The app link is not allowed",

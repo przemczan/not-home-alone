@@ -83,6 +83,7 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
     result: "rolled-back",
     reason: "unhealthy",
   },
+  "update.branch-switched": { fromBranch: "feature/maps", toBranch: "main" },
   "location.history-deleted": {},
 };
 

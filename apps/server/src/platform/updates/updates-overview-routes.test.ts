@@ -9,6 +9,7 @@ import { formatHead, GIT_CHECK_UNIT } from "@nothomealone/update-helper";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeFamily, type Family } from "../../../test/support/members.ts";
+import { repositoryJournal } from "../../test-support/signed-release.ts";
 import { FakeClock } from "../../test-support/fake-clock.ts";
 import {
   apiHeaders,
@@ -17,12 +18,14 @@ import {
   silentLogger,
 } from "../../test-support/test-app.ts";
 import {
+  fakeSwitchUnit,
   FakeSystemctl,
   MACHINE_COMMIT,
   scriptInstallMachine,
 } from "../../test-support/update-machine.ts";
 import { AuditLog } from "../audit/audit-log.ts";
 import { loadConfig } from "../config.ts";
+import { journalTags } from "../database/migration-tags.ts";
 import { ensureInstanceFamily } from "../family.ts";
 import type { Fetch } from "./release-download.ts";
 import { HelperUpdateService } from "./update-service.ts";
@@ -428,11 +431,11 @@ describe("git mode", () => {
   const NEXT_COMMIT = "abcdef0123456789abcdef0123456789abcdef01";
 
   /** A test instance running BRANCH's MACHINE_COMMIT, whose last git check found HEAD_COMMIT. */
-  async function gitFamily() {
+  async function gitFamily(runningBranch = BRANCH) {
     const machine = await scriptInstallMachine({
       version: "1.3.0-dev+0123456",
       architecture: "arm64",
-      branch: BRANCH,
+      branch: runningBranch,
       gitMode: true,
     });
     const head = (commit: string, checkedAt: string) =>
@@ -442,6 +445,8 @@ describe("git mode", () => {
         version: `1.3.0-dev+${commit.slice(0, 7)}`,
         checkedAt,
         failure: null,
+        branches: [BRANCH, "main"],
+        returnedToMain: null,
       });
     const database = migratedDatabase();
     const familyId = ensureInstanceFamily(database.db);
@@ -470,8 +475,10 @@ describe("git mode", () => {
       updateSource: config.updateSource,
       paths: machine.paths,
       systemctl: systemctl.run,
+      buildGroupId: async () => process.getgid?.() ?? 0,
       clock,
       logger: silentLogger,
+      timing: { switchPollMs: 1 },
     });
     const family = await makeFamily({
       database,
@@ -487,7 +494,7 @@ describe("git mode", () => {
       },
       () => machine.remove(),
     );
-    return { family, github, systemctl, checkedAt };
+    return { family, github, systemctl, checkedAt, machine, clock };
   }
 
   it("answers the branch's latest commit, newer when it isn't the one running", async () => {
@@ -502,6 +509,9 @@ describe("git mode", () => {
       git: {
         repository: `https://github.com/${REPOSITORY}.git`,
         branch: BRANCH,
+        branches: [BRANCH, "main"],
+        allowedBranches: "*",
+        returnedToMain: null,
         latestCommit: HEAD_COMMIT,
         latestVersion: "1.3.0-dev+fedcba9",
         checkedAt,
@@ -512,6 +522,31 @@ describe("git mode", () => {
       newer: true,
     } satisfies Partial<UpdatesOverview>);
     expect(github.requests).toBe(0);
+  });
+
+  it("says the instance is back on main until main's latest commit runs", async () => {
+    const returnedToMain = { branch: BRANCH, at: "2026-12-20T10:00:00.000Z" };
+    const backOnMain = async (runningBranch: string) => {
+      const { family, machine } = await gitFamily(runningBranch);
+      await writeFile(machine.paths.selectedBranchFile, "main\n");
+      await writeFile(
+        machine.paths.headFile,
+        formatHead({
+          commit: MACHINE_COMMIT,
+          branch: "main",
+          version: "1.3.0-dev+0123456",
+          checkedAt: family.clock.now().toISOString(),
+          failure: null,
+          branches: ["main"],
+          returnedToMain,
+        }),
+      );
+      const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+      return (await getOverview(family, admin.cookie)).json<UpdatesOverview>().git;
+    };
+
+    expect(await backOnMain(BRANCH)).toMatchObject({ branch: "main", returnedToMain });
+    expect(await backOnMain("main")).toMatchObject({ branch: "main", returnedToMain: null });
   });
 
   it("starts the git check on Check now and answers what it found", async () => {
@@ -533,5 +568,31 @@ describe("git mode", () => {
       newer: true,
     });
     expect(github.requests).toBe(0);
+  });
+
+  it("switches the branch and answers the overview of the branch switched to", async () => {
+    const { family, systemctl, machine, clock } = await gitFamily();
+    fakeSwitchUnit(
+      systemctl,
+      machine.paths,
+      clock,
+      new Map([
+        ["feature/lists", { commit: NEXT_COMMIT, migrationTags: journalTags(repositoryJournal) }],
+      ]),
+    );
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    const response = await family.app.inject({
+      method: "POST",
+      url: "/api/v1/updates/branch",
+      headers: { ...apiHeaders, cookie: admin.cookie },
+      payload: { branch: "feature/lists" },
+    });
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json()).toMatchObject({
+      source: "git",
+      git: { branch: "feature/lists", latestCommit: NEXT_COMMIT },
+    });
   });
 });

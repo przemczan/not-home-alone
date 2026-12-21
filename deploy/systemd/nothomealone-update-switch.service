@@ -1,0 +1,69 @@
+# Git mode's branch switch (docs/installation/git-mode.md#switching-branches), installed as
+# /etc/systemd/system/nothomealone-update-switch.service. It does the step the app's switch request
+# asks: look fetches the branch named and writes its head and migration tags to switch.json; choose
+# writes selected-branch, if the branch's head hasn't moved since, and runs the git check. It runs
+# no repository code. It refuses outside git mode, while updates from Settings are off, and for a
+# branch that is neither main nor one NOTHOMEALONE_UPDATE_BRANCHES matches. The app may start it, as
+# the polkit rule 50-nothomealone-update.rules lets the service user do, and passes no argument: it
+# names the branch only in its switch request, which is not trusted. The repository, and the
+# branches that may be chosen, come from root's config.env only.
+#
+# The unprivileged nothomealone-build user, no capabilities, with the network git fetches over and
+# the app's data and secret key out of reach. The installer fails above an exposure of 2.0
+# (systemd-analyze security).
+[Unit]
+Description=NotHomeAlone update: switch the git branch
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nothomealone/current/node/bin/node --disable-proto=delete /usr/lib/nothomealone/helper/main.js switch
+User=nothomealone-build
+Group=nothomealone-build
+# Read by PID 1, as the build user can't read config.env: NOTHOMEALONE_UPDATE_SOURCE, _REPOSITORY,
+# _BRANCH and _BRANCHES.
+EnvironmentFile=/etc/nothomealone/config.env
+Environment=HOME=/var/lib/nothomealone-build
+StateDirectory=nothomealone-build
+# The service user, in group nothomealone-build, reads switch.json and head.json; nobody else does.
+StateDirectoryMode=0750
+UMask=0027
+TimeoutStartSec=15min
+# The app's switch request folder, read-only. It is inside the app's runtime folder, which is 0700,
+# so the build user reaches it only here. A "-" path may be missing: the helper then refuses.
+BindReadOnlyPaths=-/run/nothomealone/switch-requests:/run/nothomealone-switch-requests
+
+# Hardening
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# The app's data and the secret key, whatever their modes. A "-" path may be missing.
+InaccessiblePaths=-/var/lib/nothomealone -/etc/nothomealone/credentials
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+# git fetches over https or ssh, so the network stays.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @obsolete @debug @cpu-emulation
+# V8's JIT needs writable and executable memory.
+MemoryDenyWriteExecute=no
+# The app comes first: the OOM killer and the scheduler pick this before it.
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=20
+OOMScoreAdjust=800

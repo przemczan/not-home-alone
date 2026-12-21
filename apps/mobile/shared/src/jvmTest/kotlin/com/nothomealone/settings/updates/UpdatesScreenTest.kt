@@ -64,6 +64,7 @@ class UpdatesScreenTest {
                                 onOpenReleaseNotes = { events += "open $it" },
                                 onOpenCommit = { events += "open-commit $it" },
                                 onInstall = { events += "install" },
+                                onSwitchBranch = { events += "switch $it" },
                                 onFollowAgain = { events += "follow again" },
                                 onDone = { events += "done" },
                             ),
@@ -190,6 +191,49 @@ class UpdatesScreenTest {
             onNode(button("Update")).performClick()
 
             assertEquals(listOf("open-commit https://github.com/anna/nothomealone/commit/0123abc${"0".repeat(33)}", "install"), events)
+        }
+
+    @Test
+    fun gitModeSwitchesToAPickedBranchOrToMainAndSaysWhyASwitchWasRefused() =
+        runTest {
+            show(
+                UpdatesStates.loaded(
+                    UpdatesStates.gitBranches,
+                    switchError = SwitchBranchError("widgets", SwitchBranchReason.MigrationsMissing),
+                ),
+            )
+
+            shows("widgets doesn't have every migration this database has run, so its build couldn't open the database.")
+            onNode(hasTestTag("git-switch")).assertIsNotEnabled()
+            onNode(hasTestTag("git-branch-picker")).performClick()
+            waitForIdle()
+            // The branch it is on isn't offered.
+            assertEquals(listOf("calendar-sync", "main", "widgets"), options())
+            onNode(option("widgets"), useUnmergedTree = true).performClick()
+            waitForIdle()
+            onNode(button("Switch")).performClick()
+            onNode(button("Switch to main")).performClick()
+
+            assertEquals(listOf("switch widgets", "switch main"), events)
+        }
+
+    @Test
+    fun backOnMainSaysWhyAndOffersNoSwitchToMain() =
+        runTest {
+            show(UpdatesStates.loaded(UpdatesStates.gitReturnedToMain))
+
+            shows("Updates from main of git@github.com:anna/nothomealone.git")
+            shows("shopping-mode was deleted on the remote (likely merged), so this instance is back on main. Press Update to build main.")
+            onNode(hasTestTag("git-branch-picker")).assertExists()
+            onNode(button("Switch to main")).assertDoesNotExist()
+        }
+
+    private fun option(branch: String): SemanticsMatcher = hasText(branch) and hasAnyAncestor(hasTestTag("git-branch-option"))
+
+    /** The branches the open picker offers. */
+    private fun ComposeUiTest.options(): List<String> =
+        listOf("calendar-sync", "main", "shopping-mode", "widgets").filter { branch ->
+            onAllNodes(option(branch), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
 
     @Test

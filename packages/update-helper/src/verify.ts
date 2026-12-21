@@ -3,12 +3,13 @@
 // app's request and downloads through pinned copies, checks the release with the keys the running
 // release pins, unpacks it into its own work folder and records it in staged.json and the journal.
 // On a test instance in git mode (docs/installation/git-mode.md), which only the root-owned
-// config.env can say, it installs the build user's unsigned build of the configured branch instead,
+// config.env can say, it installs the build user's unsigned build of the selected branch instead,
 // by the same pinned reads and stricter checks of what the build is.
 // Exit 0 only then, as systemd starts the apply step on success; any refusal writes a failed status.
 import { access, readFile, realpath, rm, stat, statfs } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { isCommit, MAX_RECORD_BYTES, parseBuilt, type Built } from "./git/records.ts";
+import { MAX_SELECTED_BRANCH_BYTES, parseSelectedBranch } from "./git/selected-branch.ts";
 import { readJournal, writeJournal, writeStaged, type Staged } from "./journal.ts";
 import {
   RELEASE_ARCHITECTURE_FILE,
@@ -39,7 +40,7 @@ import { loadPinnedKeys } from "./release/pinned-keys.ts";
 import { ReleaseRefusal } from "./release/refusal.ts";
 import { compareVersions } from "./release/semver.ts";
 import { StatusWriter, type Clock } from "./status.ts";
-import { readUpdateSource, type UpdateSource } from "./update-source.ts";
+import { isAllowedBranch, readUpdateSource, type UpdateSource } from "./update-source.ts";
 import { clearWork, freshWork, workPaths } from "./work.ts";
 
 export interface VerifyDependencies {
@@ -219,8 +220,45 @@ class Verification {
   /** Checks and unpacks the release or the build; throws a refusal at the first thing wrong. */
   async stage(): Promise<Staged> {
     const source = this.#source;
-    if (source.kind === "git") return this.#stageBuild(source.branch);
+    if (source.kind === "git") return this.#stageBuild(await this.#selectedBranch(source));
     return this.#stageRelease();
+  }
+
+  /**
+   * The build user's selected-branch, read by the pinned-read rules, which a build must be of: a
+   * branch config.env's NOTHOMEALONE_UPDATE_BRANCHES allows, or main. Before the first git check
+   * since branches could be switched there is none, and the branch config.env starts on stands.
+   */
+  async #selectedBranch(source: Extract<UpdateSource, { kind: "git" }>): Promise<string> {
+    const { paths } = this.#deps;
+    const folder = await PinnedFolder.open(paths.buildFolder, await this.#deps.buildUser(), {
+      groupReadable: true,
+      ownerName: "the build user",
+    });
+    let text: string | null = null;
+    try {
+      const file = await folder.openFile(
+        basename(paths.selectedBranchFile),
+        MAX_SELECTED_BRANCH_BYTES,
+      );
+      try {
+        text = (await file.read()).toString("utf8");
+      } finally {
+        await file.close();
+      }
+    } catch (error) {
+      if (!(error instanceof PinnedFileError && error.problem === "missing")) throw error;
+    } finally {
+      await folder.close();
+    }
+    const branch = text === null ? source.branch : parseSelectedBranch(text);
+    if (branch === null || !isAllowedBranch(source.allowedBranches, branch)) {
+      throw refusal(
+        "unsafe-archive",
+        "selected-branch names no branch that NOTHOMEALONE_UPDATE_BRANCHES allows, nor main",
+      );
+    }
+    return branch;
   }
 
   async #stageRelease(): Promise<Staged> {
@@ -263,9 +301,9 @@ class Verification {
   }
 
   /**
-   * Git mode: the build user's build of the configured branch, read from its output folder. No key
+   * Git mode: the build user's build of the selected branch, read from its output folder. No key
    * signs it, so what it is must be checked instead: built.json's hash of the tarball, and inside
-   * it the version asked for, the commit built.json names and the configured branch.
+   * it the version asked for, the commit built.json names and the selected branch.
    */
   async #stageBuild(branch: string): Promise<Staged> {
     const { paths } = this.#deps;

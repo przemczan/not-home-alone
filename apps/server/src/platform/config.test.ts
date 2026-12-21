@@ -53,6 +53,7 @@ describe("loadConfig", () => {
         NOTHOMEALONE_UPDATE_SOURCE: "git",
         NOTHOMEALONE_UPDATE_REPOSITORY: "https://github.com/example/nothomealone.git",
         NOTHOMEALONE_UPDATE_BRANCH: "feature/maps",
+        NOTHOMEALONE_UPDATE_BRANCHES: "feature/*",
       }),
     ).toEqual({
       dataDir: "/srv/family",
@@ -70,6 +71,7 @@ describe("loadConfig", () => {
         kind: "git",
         repository: "https://github.com/example/nothomealone.git",
         branch: "feature/maps",
+        allowedBranches: "feature/*",
       },
       ffmpegDir: "/opt/ffmpeg/bin",
       mapAssetsDir: "/opt/map-assets",

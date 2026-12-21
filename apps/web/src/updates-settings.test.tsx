@@ -1,6 +1,7 @@
 import {
   problemMediaType,
   problemTypes,
+  type GitUpdates,
   type UpdateRun,
   type Updates,
   type UpdatesOverview,
@@ -20,6 +21,7 @@ const settingsUrl = "/api/v1/updates/settings";
 const checkUrl = "/api/v1/updates/check";
 const runUrl = "/api/v1/updates/run";
 const installUrl = "/api/v1/updates/install";
+const branchUrl = "/api/v1/updates/branch";
 const releaseUrl = "https://github.com/family-apps/nothomealone/releases/tag/v1.4.0";
 
 const overview: UpdatesOverview = {
@@ -46,6 +48,34 @@ const overview: UpdatesOverview = {
   availability: "available",
   run: null,
 };
+
+/** A git-mode test instance on `git.branch`, its latest commit the one running. */
+function gitOverview(git: Partial<GitUpdates>): UpdatesOverview {
+  return {
+    ...overview,
+    running: {
+      ...overview.running,
+      branch: "main",
+      commit: "0123456789abcdef0123456789abcdef01234567",
+    },
+    source: "git",
+    git: {
+      repository: "https://github.com/family-apps/nothomealone.git",
+      branch: "main",
+      branches: ["feature/meals", "feature/week", "main"],
+      allowedBranches: "feature/*",
+      returnedToMain: null,
+      latestCommit: "0123456789abcdef0123456789abcdef01234567",
+      latestVersion: "1.3.0-dev+0123456",
+      checkedAt: "2026-12-12T09:00:00.000Z",
+      failure: null,
+      buildWarning: null,
+      ...git,
+    },
+    latest: null,
+    newer: false,
+  };
+}
 
 function runAt(
   step: UpdateRun["step"],
@@ -329,6 +359,9 @@ describe("Settings › Updates", () => {
       git: {
         repository: "git@github.com:family-apps/nothomealone.git",
         branch: "feature/week",
+        branches: ["feature/week", "main"],
+        allowedBranches: "*",
+        returnedToMain: null,
         latestCommit,
         latestVersion: "1.4.1-dev+89abcde",
         checkedAt: "2026-12-12T09:00:00.000Z",
@@ -355,6 +388,47 @@ describe("Settings › Updates", () => {
     ).toBeVisible();
     expect(within(update).getByRole("button", { name: "Update" })).toBeEnabled();
     expect(screen.queryByText(/Releases aren't offered to it/)).toBeNull();
+  });
+
+  it("switches git mode's branch from the picker, and offers Switch to main off main", async () => {
+    const onWeek = gitOverview({ branch: "feature/week" });
+    const calls = stubUpdates(onWeek, {
+      [`POST ${branchUrl}`]: () => gitOverview({ branch: "feature/meals" }),
+    });
+    const { user } = renderApp("/settings/updates");
+
+    const picker = await screen.findByLabelText("Switch to another branch");
+    expect(
+      within(picker)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Choose a branch", "feature/meals", "main"]);
+    expect(screen.getByRole("button", { name: "Switch to main" })).toBeEnabled();
+
+    await user.selectOptions(picker, "feature/meals");
+    await user.click(screen.getByRole("button", { name: "Switch" }));
+
+    expect((await screen.findByText("feature/meals")).tagName).toBe("STRONG");
+    expect(calls.filter((call) => call.method === "POST")).toEqual([
+      expect.objectContaining({ path: branchUrl, body: { branch: "feature/meals" } }),
+    ]);
+  });
+
+  it("says git mode went back to main when its branch was deleted", async () => {
+    stubUpdates(
+      gitOverview({
+        branch: "main",
+        returnedToMain: { branch: "feature/week", at: "2026-12-12T09:00:00.000Z" },
+      }),
+    );
+    renderApp("/settings/updates");
+
+    expect(
+      await screen.findByText(
+        "feature/week was deleted on the remote (likely merged), so this instance is back on main. Press Update to build main.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Switch to main" })).toBeNull();
   });
 
   it("hands a container the compose commands, and the image tag for a new major version", async () => {

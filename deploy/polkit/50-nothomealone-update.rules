@@ -1,14 +1,17 @@
-// Lets NotHomeAlone's service user start the update helper's verify unit and git mode's check and
-// build units, and nothing else (docs/installation/decisions/0005-helper-service.md,
+// Lets NotHomeAlone's service user start the update helper's verify unit and git mode's check,
+// build and switch units, and nothing else (docs/installation/decisions/0005-helper-service.md,
 // docs/installation/git-mode.md). The installer keeps a copy in /usr/lib/nothomealone/ and puts
 // this file in /etc/polkit-1/rules.d/ while updates from Settings are on: `sudo nothomealone
-// update-from-ui off` removes it, so the app can start none of the three. No rule names the apply
-// unit, which only the verify unit starts. The git units refuse outside git mode, and take
-// nothing from the app: it only chooses when they start. polkit runs rules as ES5.
+// update-from-ui off` removes it, so the app can start none of the four, and each of them refuses
+// anyway while /etc/nothomealone/update-from-ui-off exists. No rule names the apply unit, which
+// only the verify unit starts. The git units refuse outside git mode, and take no argument from
+// the app: it only chooses when they start, and the switch unit treats the branch the app's
+// request names as untrusted. polkit runs rules as ES5.
 var UNITS = [
   "nothomealone-update.service",
   "nothomealone-update-git-check.service",
-  "nothomealone-update-build.service"
+  "nothomealone-update-build.service",
+  "nothomealone-update-switch.service"
 ];
 
 polkit.addRule(function (action, subject) {

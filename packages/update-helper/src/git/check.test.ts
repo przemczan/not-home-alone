@@ -4,7 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { helperPaths, type HelperPaths } from "../paths.ts";
-import { UPDATE_BRANCH_KEY, UPDATE_REPOSITORY_KEY, UPDATE_SOURCE_KEY } from "../update-source.ts";
+import {
+  UPDATE_BRANCH_KEY,
+  UPDATE_BRANCHES_KEY,
+  UPDATE_REPOSITORY_KEY,
+  UPDATE_SOURCE_KEY,
+} from "../update-source.ts";
 import { gitCheck, systemGit, type Git } from "./check.ts";
 import { parseHead } from "./records.ts";
 
@@ -34,19 +39,20 @@ function git(cwd: string, ...args: string[]): string {
   ).trim();
 }
 
-async function commit(message: string): Promise<string> {
+async function commit(message: string, branch = "main"): Promise<string> {
   await writeFile(join(work, "file.txt"), `${message}\n`);
   git(work, "add", "--all");
   git(work, "commit", "--quiet", "--message", message);
-  git(work, "push", "--quiet", "--tags", "origin", "main");
+  git(work, "push", "--quiet", "--tags", "origin", `HEAD:refs/heads/${branch}`);
   return git(work, "rev-parse", "HEAD");
 }
 
-function dependencies(branch: string, ran: string[] = []) {
+function dependencies(branch: string, ran: string[] = [], allowedBranches = "*") {
   const values = new Map([
     [UPDATE_SOURCE_KEY, "git"],
     [UPDATE_REPOSITORY_KEY, REPOSITORY],
     [UPDATE_BRANCH_KEY, branch],
+    [UPDATE_BRANCHES_KEY, allowedBranches],
   ]);
   const realGit: Git = (args) => {
     ran.push(args.join(" "));
@@ -78,19 +84,45 @@ afterEach(async () => {
 });
 
 describe("gitCheck", () => {
-  it("writes the branch's head with the next release's dev version", async () => {
+  it("writes the branch's head with the next release's dev version and the allowed branches", async () => {
     await commit("chore: start");
     git(work, "tag", "v1.2.0");
+    await commit("feat: lists", "feature/lists");
+    await commit("fix: other", "other");
     const head = await commit("feat: plan the week");
 
-    expect(await gitCheck(dependencies("main"))).toBe(0);
+    expect(await gitCheck(dependencies("main", [], "feature/*"))).toBe(0);
     expect(parseHead(await readFile(paths.headFile, "utf8"))).toEqual({
       commit: head,
       branch: "main",
       version: `1.3.0-dev+${head.slice(0, 7)}`,
       checkedAt: "2026-12-21T10:00:00.000Z",
       failure: null,
+      branches: ["feature/lists", "main"],
+      returnedToMain: null,
     });
+    expect(await readFile(paths.selectedBranchFile, "utf8")).toBe("main\n");
+  });
+
+  it("goes back to main when the selected branch is deleted, and says so until main is installed", async () => {
+    await commit("chore: start");
+    await commit("feat: lists", "feature/lists");
+    expect(await gitCheck(dependencies("feature/lists"))).toBe(0);
+    git(work, "push", "--quiet", "origin", "--delete", "feature/lists");
+
+    expect(await gitCheck(dependencies("feature/lists"))).toBe(0);
+    const returned = parseHead(await readFile(paths.headFile, "utf8"));
+    expect(returned).toMatchObject({
+      branch: "main",
+      returnedToMain: { branch: "feature/lists", at: "2026-12-21T10:00:00.000Z" },
+    });
+    expect(await readFile(paths.selectedBranchFile, "utf8")).toBe("main\n");
+
+    // Installed: the running release is a build of main.
+    await mkdir(paths.currentRelease, { recursive: true });
+    await writeFile(join(paths.currentRelease, "BRANCH"), "main\n");
+    expect(await gitCheck(dependencies("feature/lists"))).toBe(0);
+    expect(parseHead(await readFile(paths.headFile, "utf8")).returnedToMain).toBeNull();
   });
 
   it("runs no hook, even one the clone's own config names", async () => {

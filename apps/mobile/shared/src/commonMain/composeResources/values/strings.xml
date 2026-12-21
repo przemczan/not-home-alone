@@ -125,6 +125,7 @@
   <string name="accounts_audit_details_signed_in_with_passkey">Proved with a passkey.</string>
   <string name="accounts_audit_details_signed_in_with_recovery_code">Proved with a recovery code.</string>
   <string name="accounts_audit_details_signed_in_with_totp">Proved with an authenticator app.</string>
+  <string name="accounts_audit_details_update_branches">From branch %1$s to %2$s.</string>
   <string name="accounts_audit_details_update_reasons_backup_failed">The backup before the update failed.</string>
   <string name="accounts_audit_details_update_reasons_bad_request">The request to the helper service wasn't valid.</string>
   <string name="accounts_audit_details_update_reasons_bad_signature">The release's signature wasn't valid.</string>
@@ -197,6 +198,7 @@
   <string name="accounts_audit_events_sign_in_second_factor_failed">Wrong sign-in code</string>
   <string name="accounts_audit_events_sign_in_succeeded">Sign-in</string>
   <string name="accounts_audit_events_sign_out">Sign-out</string>
+  <string name="accounts_audit_events_update_branch_switched">Branch switched</string>
   <string name="accounts_audit_events_update_finished">Update finished</string>
   <string name="accounts_audit_events_update_requested">Update requested</string>
   <string name="accounts_audit_ip">IP: %1$s</string>
@@ -2134,8 +2136,21 @@
   <string name="common_settings_updates_git_latest_commit">Latest commit</string>
   <string name="common_settings_updates_git_new_commit">A new commit is available: %1$s. Updating builds it on the server and backs the server up first, then puts this version back if the new one doesn't start.</string>
   <string name="common_settings_updates_git_no_commit">No commit has been found yet. Check now fetches the branch.</string>
+  <string name="common_settings_updates_git_returned_to_main">%1$s was deleted on the remote (likely merged), so this instance is back on main. Press Update to build main.</string>
   <string name="common_settings_updates_git_setup_link">How to set up git mode</string>
   <string name="common_settings_updates_git_source">Updates from %1$s of %2$s</string>
+  <string name="common_settings_updates_git_switch_button">Switch</string>
+  <string name="common_settings_updates_git_switch_confirm_password">Confirm your password to switch the branch.</string>
+  <string name="common_settings_updates_git_switch_failed">The branch couldn't be switched.</string>
+  <string name="common_settings_updates_git_switch_failed_because">The branch couldn't be switched: %1$s</string>
+  <string name="common_settings_updates_git_switch_in_progress">An update, a check or a build is running. Switch once it ends.</string>
+  <string name="common_settings_updates_git_switch_label">Switch to another branch</string>
+  <string name="common_settings_updates_git_switch_main_migrations_missing">The database has run migrations that main doesn't have yet, so a build of main couldn't open the database. Switch to main once the branch is merged.</string>
+  <string name="common_settings_updates_git_switch_migrations_missing">%1$s doesn't have every migration this database has run, so its build couldn't open the database.</string>
+  <string name="common_settings_updates_git_switch_placeholder">Choose a branch</string>
+  <string name="common_settings_updates_git_switch_running">Switching to %1$s… The server fetches the branch, which can take a while.</string>
+  <string name="common_settings_updates_git_switch_to_main">Switch to main</string>
+  <string name="common_settings_updates_git_switch_unavailable">The branch can't be switched from Settings on this server.</string>
   <string name="common_settings_updates_git_up_to_date">You're on the branch's latest commit.</string>
   <string name="common_settings_updates_install_button">Install update</string>
   <string name="common_settings_updates_install_confirm_password">Confirm your password to install the update.</string>

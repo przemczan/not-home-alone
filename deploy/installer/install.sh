@@ -4,7 +4,8 @@
 # uninstalls, and downloads nothing:
 #
 #   sudo bash installer/install.sh [--public-origin URL] [--language pl|en] [--with-caddy] [--yes]
-#                                  [--update-from-git URL --branch NAME]   (git mode, a test instance)
+#                                  [--update-from-git URL --branch NAME [--branches GLOB]]
+#                                                                         (git mode, a test instance)
 #   sudo bash installer/install.sh --uninstall [--purge]
 #   bash installer/install.sh --apply-update      (the update helper's, as root)
 #
@@ -53,6 +54,11 @@ readonly BUILD_USER=nothomealone-build
 readonly BUILD_DIR=/var/lib/nothomealone-build
 readonly GIT_CHECK_UNIT=nothomealone-update-git-check.service
 readonly BUILD_UNIT=nothomealone-update-build.service
+readonly SWITCH_UNIT=nothomealone-update-switch.service
+# The branch the instance is on, which after this installer's first copy only the build user's
+# units write (git-mode.md, Switching branches).
+readonly SELECTED_BRANCH_FILE=$BUILD_DIR/selected-branch
+readonly MAIN_BRANCH=main
 readonly CADDY_FILE=/etc/caddy/Caddyfile
 readonly CADDY_SITE=/etc/caddy/sites/nothomealone.caddyfile
 readonly CADDY_IMPORT='import /etc/caddy/sites/*.caddyfile'
@@ -79,6 +85,12 @@ readonly SEMVER_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.
 # characters, not starting with - or /, which valid_branch checks further.
 readonly GIT_REPOSITORY_PATTERN='^((https|ssh)://[A-Za-z0-9._~%@:-]+(/[A-Za-z0-9._~%+-]+)+|git@[A-Za-z0-9.-]+:[A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*)/?$'
 readonly GIT_BRANCH_PATTERN='^[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+# The branches git mode may switch to, as update-source.ts's BRANCH_GLOB: a branch name's characters,
+# * for any run of them (/ too) and ? for one.
+readonly GIT_BRANCHES_PATTERN='^[A-Za-z0-9._/*?-]{1,255}$'
+# What git mode means for who can run code as root here, said before and after a git-mode install
+# (docs/installation/decisions/0027-git-mode-test-instances.md).
+readonly GIT_GUARANTEE='Anyone who can push a branch to this repository can run code as root on this instance.'
 readonly ORIGIN_PATTERN='^https://([A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?$'
 readonly SUPPORTED_SYSTEMS='Debian 12+, Ubuntu 24.04+, Fedora 40+, RHEL, AlmaLinux or Rocky Linux 9+, or 64-bit Raspberry Pi OS'
 readonly RASPBIAN_REFUSAL='Raspberry Pi OS (32-bit) is not supported: install 64-bit Raspberry Pi OS (Lite or Desktop) on a Raspberry Pi 4 or 5.'
@@ -93,6 +105,7 @@ readonly EXPOSURE_LIMITS=(
   # with systemd 255.
   nothomealone-update-git-check.service=2.0
   nothomealone-update-build.service=2.0
+  nothomealone-update-switch.service=2.0
 )
 
 # What --uninstall removes, as globs (install-script.md, Uninstall); config, key, data and the user
@@ -258,6 +271,8 @@ PURGE=false
 APPLY_UPDATE=false
 GIT_REPOSITORY=""
 GIT_BRANCH=""
+GIT_BRANCHES=""
+BRANCHES_GIVEN=false
 GIT_GIVEN=false
 
 usage() {
@@ -277,8 +292,13 @@ Options:
   --update-from-git URL --branch NAME
                        Git mode, for a test instance: update by building the head of the branch
                        NAME of the repository URL (https://..., ssh://... or git@host:owner/repo)
-                       on this server, instead of installing signed releases. First install only;
-                       see docs/installation/git-mode.md.
+                       on this server, instead of installing signed releases. NAME is the branch
+                       it starts on; Settings > Updates switches branches. First install only;
+                       see docs/installation/git-mode.md. Anyone who can push a branch to the
+                       repository can run code as root on the instance.
+  --branches GLOB      With --update-from-git, the branches Settings may switch to, such as
+                       'feature/*' (* matches / too); main is always allowed, and NAME must be
+                       main or match. All branches when not given. First install only.
   --uninstall          Remove NotHomeAlone; keep its config, key, data and user.
   --purge              With --uninstall, remove those too (asks you to type a confirmation).
   --apply-update       The update helper's: put the release in place and reload systemd only.
@@ -313,6 +333,12 @@ parse_options() {
         shift
         ;;
       --branch=*) GIT_BRANCH="${1#*=}" GIT_GIVEN=true ;;
+      --branches)
+        (($# >= 2)) || usage_error "--branches needs a glob of branch names."
+        GIT_BRANCHES="$2" BRANCHES_GIVEN=true
+        shift
+        ;;
+      --branches=*) GIT_BRANCHES="${1#*=}" BRANCHES_GIVEN=true ;;
       --with-caddy) WITH_CADDY=true ;;
       --yes | -y) ASSUME_YES=true ;;
       --uninstall) UNINSTALL=true ;;
@@ -329,6 +355,7 @@ parse_options() {
   if [[ -n "$LANGUAGE" && "$LANGUAGE" != pl && "$LANGUAGE" != en ]]; then
     usage_error "--language must be pl or en, not \"$LANGUAGE\"."
   fi
+  if "$BRANCHES_GIVEN" && ! "$GIT_GIVEN"; then usage_error "--branches goes with --update-from-git and --branch."; fi
   if "$GIT_GIVEN"; then check_git_options; fi
   if "$PURGE" && ! "$UNINSTALL"; then usage_error "--purge goes with --uninstall."; fi
   if "$UNINSTALL" && { "$ORIGIN_GIVEN" || [[ -n "$LANGUAGE" ]] || "$WITH_CADDY" || "$APPLY_UPDATE" || "$GIT_GIVEN"; }; then
@@ -349,6 +376,28 @@ check_git_options() {
     usage_error "--update-from-git \"$GIT_REPOSITORY\" is not a repository such as https://github.com/owner/repo.git, ssh://host/owner/repo or git@host:owner/repo.git."
   valid_branch "$GIT_BRANCH" ||
     usage_error "--branch \"$GIT_BRANCH\" is not a branch name: letters, digits and . _ / -, no .., not starting with - or /, 255 characters at most."
+  "$BRANCHES_GIVEN" || return 0
+  [[ "$GIT_BRANCHES" =~ $GIT_BRANCHES_PATTERN ]] ||
+    usage_error "--branches \"$GIT_BRANCHES\" is not a glob of branch names: letters, digits and . _ / -, with * and ?, 255 characters at most."
+  branch_allowed "$GIT_BRANCH" ||
+    usage_error "--branch \"$GIT_BRANCH\" is not main and doesn't match --branches \"$GIT_BRANCHES\": the instance must start on a branch it may be on."
+}
+
+# Whether git mode may be on a branch: main, or one the --branches glob matches, * across / too,
+# as update-source.ts's isAllowedBranch does. The glob is left unquoted to match as a pattern.
+branch_allowed() {
+  # shellcheck disable=SC2053
+  [[ "$1" == "$MAIN_BRANCH" || -z "$GIT_BRANCHES" || "$1" == $GIT_BRANCHES ]]
+}
+
+# The guarantee, and how NOTHOMEALONE_UPDATE_BRANCHES narrows it: two lines.
+git_guarantee() {
+  printf '%s\n' "$GIT_GUARANTEE"
+  if [[ -n "$GIT_BRANCHES" && "$GIT_BRANCHES" != '*' ]]; then
+    printf -- '--branches %s narrows that to the branches it matches; main is always allowed.\n' "$GIT_BRANCHES"
+  else
+    printf -- '--branches GLOB (NOTHOMEALONE_UPDATE_BRANCHES in config.env) narrows that to the branches it matches; main is always allowed.\n'
+  fi
 }
 
 # ---------------------------------------------------------------------------------------------------
@@ -576,7 +625,16 @@ GIT_MODE=false
 choose_update_source() {
   if "$FIRST_INSTALL"; then
     GIT_MODE="$GIT_GIVEN"
+    if "$GIT_MODE"; then
+      local line
+      while IFS= read -r line; do warn "git mode: $line"; done < <(git_guarantee)
+    fi
     return
+  fi
+  # Which branches may be chosen decides who can run code as root here: root's to change in
+  # config.env, never an update's.
+  if "$BRANCHES_GIVEN"; then
+    die "--branches is only used on a first install: change NOTHOMEALONE_UPDATE_BRANCHES in $CONFIG_FILE instead (docs/installation/git-mode.md). Nothing was changed."
   fi
   if "$GIT_GIVEN"; then
     warn "--update-from-git and --branch are only used on a first install, and ignored now: the update source is root's to change in $CONFIG_FILE (docs/installation/git-mode.md)."
@@ -810,7 +868,15 @@ EOF
 NOTHOMEALONE_UPDATE_SOURCE=git
 NOTHOMEALONE_UPDATE_REPOSITORY=$GIT_REPOSITORY
 NOTHOMEALONE_UPDATE_BRANCH=$GIT_BRANCH
+# The branches Settings > Updates may switch to, a glob (* matches / too); main is always allowed.
+# NOTHOMEALONE_UPDATE_BRANCH is the branch the instance started on. Anyone who can push a branch
+# this matches can run code as root on this instance.
 EOF
+    if "$BRANCHES_GIVEN"; then
+      printf 'NOTHOMEALONE_UPDATE_BRANCHES=%s\n' "$GIT_BRANCHES" >>"$temporary"
+    else
+      printf '# NOTHOMEALONE_UPDATE_BRANCHES=*\n' >>"$temporary"
+    fi
   else
     cat >>"$temporary" <<'EOF'
 # Where updates come from: signed releases, or on a test instance the head of a branch, built on this
@@ -818,6 +884,7 @@ EOF
 # NOTHOMEALONE_UPDATE_SOURCE=release
 # NOTHOMEALONE_UPDATE_REPOSITORY=https://github.com/<owner>/<repository>.git
 # NOTHOMEALONE_UPDATE_BRANCH=main
+# NOTHOMEALONE_UPDATE_BRANCHES=*
 EOF
   fi
   chmod 0640 -- "$temporary"
@@ -949,6 +1016,21 @@ install_update_helper() {
 install_build_dir() {
   "$GIT_MODE" && ! "$APPLY_UPDATE" || return 0
   make_dir "$BUILD_DIR" "$BUILD_USER:$BUILD_USER" 0750
+  write_selected_branch
+}
+
+# A first install's selected-branch: the branch it starts on, the build user's as its units write
+# it. From then on only those units write it; an upgrade leaves it, and the git check writes it from
+# config.env's NOTHOMEALONE_UPDATE_BRANCH when it is missing.
+write_selected_branch() {
+  "$FIRST_INSTALL" || return 0
+  local file temporary
+  file=$(target "$SELECTED_BRANCH_FILE")
+  temporary=$(mktemp "$(dirname "$file")/.selected-branch.XXXXXX")
+  printf '%s\n' "$GIT_BRANCH" >"$temporary"
+  chmod 0640 -- "$temporary"
+  mv -T -- "$temporary" "$file"
+  chown "$BUILD_USER:$BUILD_USER" -- "$file"
 }
 
 install_system_files() {
@@ -1001,6 +1083,7 @@ $UNIT_DIR/nothomealone-update.service root:root 644 f
 $UNIT_DIR/nothomealone-update-apply.service root:root 644 f
 $UNIT_DIR/$GIT_CHECK_UNIT root:root 644 f
 $UNIT_DIR/$BUILD_UNIT root:root 644 f
+$UNIT_DIR/$SWITCH_UNIT root:root 644 f
 EOF
   if "$GIT_MODE"; then
     local kind=d
@@ -1311,7 +1394,9 @@ print_git_mode() {
   "$GIT_MODE" && "$FIRST_INSTALL" || return 0
   local destination
   destination=$(ssh_destination "$GIT_REPOSITORY")
-  printf '\nGit mode: updates build %s of %s on this server (docs/installation/git-mode.md).\n' "$GIT_BRANCH" "$GIT_REPOSITORY"
+  printf '\nGit mode: updates build the selected branch of %s on this server, starting with %s;\n' "$GIT_REPOSITORY" "$GIT_BRANCH"
+  printf 'switch branches in Settings > Updates (docs/installation/git-mode.md).\n'
+  git_guarantee
   printf '%s\n' "$GIT_CHECK_RESULT"
   if [[ -n "$destination" ]]; then
     cat <<EOF

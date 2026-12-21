@@ -477,7 +477,8 @@
       },
       "update": {
         "requested": "Update requested",
-        "finished": "Update finished"
+        "finished": "Update finished",
+        "branch-switched": "Branch switched"
       },
       "location": {
         "history-deleted": "Location history deleted"
@@ -637,6 +638,7 @@
       },
       "update": {
         "versions": "From {{from}} to {{to}}.",
+        "branches": "From branch {{from}} to {{to}}.",
         "results": {
           "succeeded": "Installed.",
           "rolled-back": "Rolled back to {{from}}.",

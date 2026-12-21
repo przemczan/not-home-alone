@@ -6,7 +6,7 @@ server: a signed install script with a helper service, or one container image.
 - [spec.md](spec.md): supported systems, install methods and the image, outside access, the first admin and the server commands.
 - [install-script.md](install-script.md): the install script step by step, its paths and units, upgrade and uninstall.
 - [updates-and-backups.md](updates-and-backups.md): the helper service and its privilege boundary, updates and rollback, the release check, backups and restore, the Settings screens and alerts to admins.
-- [git-mode.md](git-mode.md): a test instance locked to one branch that builds its head on the server, with `sudo nothomealone update`; its trust boundary and its limits.
+- [git-mode.md](git-mode.md): a test instance that builds the head of a branch, switched in Settings › Updates, on the server, with `sudo nothomealone update`; its trust boundary and its limits.
 - [release-signing.md](release-signing.md): the maintainer's guide to the signing keys, the `release-signing` environment, cutting and checking a release of both apps, and rotating or losing a key.
 
 ## Decisions

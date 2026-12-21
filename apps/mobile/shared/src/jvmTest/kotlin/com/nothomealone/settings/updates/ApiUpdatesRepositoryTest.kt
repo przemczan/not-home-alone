@@ -230,7 +230,9 @@ class ApiUpdatesRepositoryTest {
                     """"repository":"family-apps/nothomealone","source":"git",
                        "git":{"repository":"https://github.com/anna/nothomealone.git","branch":"shopping-mode",
                               "latestCommit":"0123abc","latestVersion":"1.4.0-dev+0123abc","checkedAt":null,
-                              "failure":"no access","buildWarning":null},""",
+                              "failure":"no access","buildWarning":null,"branches":["main","shopping-mode"],
+                              "allowedBranches":"shopping-*",
+                              "returnedToMain":{"branch":"shopping-list","at":"2026-12-18T08:00:00.000Z"}},""",
                 ),
             )
 
@@ -246,6 +248,9 @@ class ApiUpdatesRepositoryTest {
                     checkedAt = null,
                     failure = "no access",
                     buildWarning = null,
+                    branches = listOf("main", "shopping-mode"),
+                    allowedBranches = "shopping-*",
+                    returnedToMain = ReturnedToMain("shopping-list", Instant.parse("2026-12-18T08:00:00Z")),
                 ),
                 loaded.git,
             )
@@ -336,6 +341,25 @@ class ApiUpdatesRepositoryTest {
                 assertEquals(listOf("GET /api/v1/updates", "POST /api/v1/updates/install", "GET /api/v1/updates"), seen())
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun switchingTheBranchPutsTheNewOverviewInPlace() =
+        runTest {
+            val repository = repository()
+            answer("GET /api/v1/updates", overviewJson())
+            answer("POST /api/v1/updates/branch", overviewJson(latest = "1.5.0"))
+
+            repository.overview.test {
+                skipItems(2)
+                val switched = repository.switchBranch("widgets")
+
+                val overview = assertIs<RecentSignInResult.Done<UpdatesOverview>>(switched).value
+                assertEquals("1.5.0", overview.latest?.version)
+                assertEquals(overview, assertIs<LoadState.Content<UpdatesOverview>>(awaitItem()).data)
+            }
+            assertEquals(Json.parseToJsonElement("""{"branch":"widgets"}"""), Json.parseToJsonElement(fixture.requests.last().body))
+            assertEquals(listOf(AdminWebPaths.UPDATES), webPaths)
         }
 
     @Test

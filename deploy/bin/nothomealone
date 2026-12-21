@@ -63,6 +63,12 @@ readonly GIT_CHECK_UNIT=nothomealone-update-git-check.service
 readonly BUILD_UNIT=nothomealone-update-build.service
 readonly BUILD_DIR=/var/lib/nothomealone-build
 readonly HEAD_FILE="$BUILD_DIR/head.json"
+# The branch the instance is on, which only the build user's units write
+# (docs/installation/git-mode.md#switching-branches).
+readonly SELECTED_BRANCH_FILE="$BUILD_DIR/selected-branch"
+# A branch name, as packages/update-helper/src/update-source.ts takes one; selected_branch checks
+# the rest of its rule.
+readonly BRANCH_PATTERN='^[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
 readonly BUILD_STATUS_FILE="$BUILD_DIR/build-status.json"
 readonly BUILD_OUT_DIR="$BUILD_DIR/out"
 readonly BUILT_FILE="$BUILD_OUT_DIR/built.json"
@@ -560,8 +566,9 @@ installs the newest release, and changes nothing when this one is it.
 
 Every other option goes to the installer unchanged, such as --public-origin URL or --with-caddy.
 
-In git mode (docs/installation/git-mode.md), it checks the branch config.env names, builds its
-head as the nothomealone-build user, checks the build against the database's migrations and
+In git mode (docs/installation/git-mode.md), it checks the selected branch (the one Settings >
+Updates switched to, else the one config.env started on), builds its head as the nothomealone-build
+user, checks the build against the database's migrations and
 installs it as an update from Settings does, then prints the result. It takes no --version and
 no installer options, and needs updates from Settings on.
 EOF
@@ -598,6 +605,27 @@ json_value() {
   value="${value//\\\"/\"}"
   value="${value//\\n/$'\n'}"
   printf '%s' "${value//\\\\/\\}"
+}
+
+# A branch name read from a file the build user writes, such as selected-branch: its first line, if
+# it is a branch name by update-source.ts's rule; empty otherwise. Read as text, never followed
+# through a symlink, nor more than 512 bytes.
+branch_in() {
+  local file="$1" branch=""
+  [[ -f "$file" && ! -L "$file" ]] || return 0
+  IFS= read -r branch < <(head -c 512 -- "$file") || true
+  [[ "$branch" =~ $BRANCH_PATTERN && "$branch" != *..* && "$branch" != *//* && "$branch" != */ &&
+    "$branch" != *.lock ]] || return 0
+  printf '%s' "$branch"
+}
+
+# The branch the instance is on: selected-branch, else config.env's NOTHOMEALONE_UPDATE_BRANCH,
+# which the git check copies there when it is missing.
+selected_branch() {
+  local branch
+  branch="$(branch_in "$ROOT$SELECTED_BRANCH_FILE")"
+  [[ -n "$branch" ]] || branch="$(config_value NOTHOMEALONE_UPDATE_BRANCH)"
+  printf '%s' "$branch"
 }
 
 # The build's warnings, one a line, such as a branch whose ffmpeg recipe differs from the installed
@@ -718,13 +746,14 @@ remove_update_folder() {
 # Git mode (docs/installation/git-mode.md#updating). The branch's code runs only in git mode's
 # build unit, as the build user; root here only starts units, reads their records as text and
 # reads one file out of the built tarball. The units take nothing from this script: the
-# repository and branch are root's config.env's, as they are when the app starts them.
+# repository is root's config.env's and the branch the build user's selected-branch, as they are
+# when the app starts them.
 update_from_git() {
-  local repository branch installed head version commit failure built tarball request_id state
+  local repository branch checked installed head version commit failure built tarball request_id state
   [[ -f "$ROOT$HELPER_MAIN" ]] ||
     die "there is no $HELPER_MAIN: install NotHomeAlone with its installer first. Nothing changed."
   repository="$(config_value NOTHOMEALONE_UPDATE_REPOSITORY)"
-  branch="$(config_value NOTHOMEALONE_UPDATE_BRANCH)"
+  branch="$(selected_branch)"
   # The switch guards the build as well as the install: while it is on, the app may start the
   # build itself, and the units and verify recheck it and refuse while it is off. Turning it on is
   # root's choice that this branch may be built and installed here.
@@ -748,6 +777,12 @@ update_from_git() {
   if ! systemctl start "$GIT_CHECK_UNIT"; then
     failure="$(json_value "$head" failure)"
     die "the check of $branch failed: ${failure:-see sudo journalctl -u $GIT_CHECK_UNIT}. Nothing changed."
+  fi
+  # The check selects main when the branch is gone from the remote, and says so in head.json.
+  checked="$(json_value "$head" branch)"
+  if [[ -n "$checked" && "$checked" != "$branch" ]]; then
+    printf '==> %s is gone from %s, so the check selected %s\n' "$branch" "$repository" "$checked" >&2
+    branch="$checked"
   fi
   version="$(json_value "$head" version)"
   commit="$(json_value "$head" commit)"
@@ -888,7 +923,7 @@ command_update() {
   done
   if [[ "$(config_value NOTHOMEALONE_UPDATE_SOURCE)" == git ]]; then
     [[ -z "$version" ]] ||
-      usage_error "update takes no --version in git mode: it builds the head of the branch $CONFIG_FILE names."
+      usage_error "update takes no --version in git mode: it builds the head of the selected branch, which Settings > Updates switches."
     local option
     for option in "${installer_options[@]}"; do
       [[ "$option" == --yes || "$option" == -y ]] ||

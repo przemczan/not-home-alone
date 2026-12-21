@@ -1,4 +1,5 @@
 import {
+  MAIN_BRANCH,
   problemTypes,
   updatesRoutes,
   type UpdateRun as UpdateRunAnswer,
@@ -7,6 +8,7 @@ import {
 import { HttpProblem } from "../http/problems.ts";
 import { auditOriginOf } from "../http/request-context.ts";
 import { handle, type RouteHandlers } from "../http/routes.ts";
+import { BranchMigrationsMissing, BranchSwitchFailed } from "./branch-switch.ts";
 import type { ReleaseCheck } from "./release-check.ts";
 import {
   NotLatest,
@@ -70,9 +72,20 @@ function notLatest(): HttpProblem {
   });
 }
 
-/** The problem a refused request answers; undefined for any other error. */
-function refusalOf(error: unknown): HttpProblem | undefined {
+/** The problem a refused install or branch switch answers; undefined for any other error. */
+export function refusalOf(error: unknown): HttpProblem | undefined {
   if (error instanceof NotLatest) return notLatest();
+  if (error instanceof BranchMigrationsMissing) {
+    return new HttpProblem(409, problemTypes.branchMigrationsMissing, {
+      detail:
+        error.branch === MAIN_BRANCH
+          ? `The database ran migrations ${MAIN_BRANCH} doesn't have yet, from the branch it is on; switch to ${MAIN_BRANCH} once they are merged.`
+          : `${error.branch} lacks migrations the database ran, so its build couldn't open the database.`,
+    });
+  }
+  if (error instanceof BranchSwitchFailed) {
+    return new HttpProblem(409, problemTypes.branchSwitchFailed, { detail: error.message });
+  }
   if (error instanceof SameCommit) {
     return new HttpProblem(409, problemTypes.updateSameCommit, {
       detail: "The branch's latest commit is the one running; check for updates again.",

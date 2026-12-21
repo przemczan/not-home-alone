@@ -71,8 +71,20 @@ import com.nothomealone.resources.common_settings_updates_git_check_failed
 import com.nothomealone.resources.common_settings_updates_git_latest_commit
 import com.nothomealone.resources.common_settings_updates_git_new_commit
 import com.nothomealone.resources.common_settings_updates_git_no_commit
+import com.nothomealone.resources.common_settings_updates_git_returned_to_main
 import com.nothomealone.resources.common_settings_updates_git_setup_link
 import com.nothomealone.resources.common_settings_updates_git_source
+import com.nothomealone.resources.common_settings_updates_git_switch_button
+import com.nothomealone.resources.common_settings_updates_git_switch_failed
+import com.nothomealone.resources.common_settings_updates_git_switch_failed_because
+import com.nothomealone.resources.common_settings_updates_git_switch_in_progress
+import com.nothomealone.resources.common_settings_updates_git_switch_label
+import com.nothomealone.resources.common_settings_updates_git_switch_main_migrations_missing
+import com.nothomealone.resources.common_settings_updates_git_switch_migrations_missing
+import com.nothomealone.resources.common_settings_updates_git_switch_placeholder
+import com.nothomealone.resources.common_settings_updates_git_switch_running
+import com.nothomealone.resources.common_settings_updates_git_switch_to_main
+import com.nothomealone.resources.common_settings_updates_git_switch_unavailable
 import com.nothomealone.resources.common_settings_updates_git_up_to_date
 import com.nothomealone.resources.common_settings_updates_install_button
 import com.nothomealone.resources.common_settings_updates_install_in_progress
@@ -154,6 +166,7 @@ import com.nothomealone.resources.common_settings_updates_up_to_date
 import com.nothomealone.resources.common_settings_updates_update_title
 import com.nothomealone.resources.ic_chevron_down
 import com.nothomealone.resources.ic_chevron_up
+import com.nothomealone.resources.ic_chevrons_up_down
 import com.nothomealone.resources.ic_circle_alert
 import com.nothomealone.resources.ic_circle_check
 import com.nothomealone.resources.ic_circle_dot
@@ -187,6 +200,9 @@ import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Card
 import com.nothomealone.ui.components.CommandField
 import com.nothomealone.ui.components.Icon
+import com.nothomealone.ui.components.Menu
+import com.nothomealone.ui.components.MenuItem
+import com.nothomealone.ui.components.PickerField
 import com.nothomealone.ui.components.ProgressBar
 import com.nothomealone.ui.components.ProgressBarVariant
 import com.nothomealone.ui.components.Skeleton
@@ -236,6 +252,7 @@ fun UpdatesScreen(
                     onOpenCommit = { url -> browserLauncher.openInTab(url) },
                     onOpenDocs = { url -> browserLauncher.openInTab(url) },
                     onInstall = viewModel::install,
+                    onSwitchBranch = viewModel::switchBranch,
                     onFollowAgain = viewModel::followAgain,
                     onDone = viewModel::done,
                 )
@@ -256,6 +273,8 @@ internal class UpdatesActions(
     /** "How to set up git mode" on GitHub, in a Custom Tab. */
     val onOpenDocs: (String) -> Unit = {},
     val onInstall: () -> Unit = {},
+    /** "Switch" with the branch picked, or "Switch to main", in git mode. */
+    val onSwitchBranch: (String) -> Unit = {},
     /** "Try again" once following a run failed. */
     val onFollowAgain: () -> Unit = {},
     /** "Done" under a run's result. */
@@ -369,6 +388,13 @@ private fun ReleaseCard(
         modifier = Modifier.testTag("updates-release"),
     ) {
         if (git != null) GitSourceText(git)
+        git?.returnedToMain?.let { returned ->
+            Alert(
+                text = stringResource(Res.string.common_settings_updates_git_returned_to_main, returned.branch),
+                variant = AlertVariant.Info,
+                modifier = Modifier.fillMaxWidth().testTag("git-returned-to-main"),
+            )
+        }
         val rows =
             buildList {
                 add(
@@ -451,6 +477,7 @@ private fun ReleaseCard(
             }
         DescriptionList(rows)
         git?.failure?.let { failure -> GitCheckFailed(failure, overview.repository, actions.onOpenDocs) }
+        if (git != null) SwitchBranch(git, uiState.switchingTo, uiState.switchError, actions.onSwitchBranch)
         if (latest != null && latest.notes.isNotBlank()) ReleaseNotes(latest.notes)
         if (check.enabled) {
             Button(
@@ -579,6 +606,114 @@ private fun GitCheckFailed(
             },
     )
 }
+
+/**
+ * Switches the branch updates build, as the web's SwitchBranch: a picker of the remote's other branches it may switch
+ * to with Switch, and Switch to main off main; while the server switches, which branch it fetches; a refusal in place.
+ * Nothing installs: the new branch's latest commit is then Update's.
+ */
+@Composable
+private fun SwitchBranch(
+    git: GitSource,
+    switchingTo: String?,
+    error: SwitchBranchError?,
+    onSwitch: (String) -> Unit,
+) {
+    val others = git.branches.filter { it != git.branch }
+    // Picked again once the switch lands, as the overview then names another branch.
+    var chosen by rememberSaveable(git.branch) { mutableStateOf<String?>(null) }
+    val picked = chosen?.takeIf { it in others }
+    val switching = switchingTo != null
+    if (others.isNotEmpty()) {
+        var open by remember { mutableStateOf(false) }
+        Menu(
+            expanded = open,
+            onExpandedChange = { open = it },
+            modifier = Modifier.fillMaxWidth(),
+            anchor = {
+                PickerField(
+                    label = stringResource(Res.string.common_settings_updates_git_switch_label),
+                    value = picked ?: stringResource(Res.string.common_settings_updates_git_switch_placeholder),
+                    icon = Res.drawable.ic_chevrons_up_down,
+                    onClick = { open = !open },
+                    enabled = !switching,
+                    modifier = Modifier.testTag("git-branch-picker"),
+                )
+            },
+        ) {
+            others.forEach { branch ->
+                MenuItem(
+                    text = branch,
+                    onClick = {
+                        chosen = branch
+                        open = false
+                    },
+                    modifier = Modifier.testTag("git-branch-option"),
+                )
+            }
+        }
+        Button(
+            text = stringResource(Res.string.common_settings_updates_git_switch_button),
+            onClick = { picked?.let(onSwitch) },
+            variant = ButtonVariant.Secondary,
+            enabled = picked != null && !switching,
+            loading = switching && switchingTo != MAIN_BRANCH,
+            modifier = Modifier.testTag("git-switch"),
+        )
+    }
+    if (switchingTo != null) {
+        MutedText(stringResource(Res.string.common_settings_updates_git_switch_running, switchingTo))
+    }
+    if (error != null) {
+        Alert(
+            text = switchErrorText(error),
+            variant = AlertVariant.Danger,
+            modifier = Modifier.fillMaxWidth().testTag("git-switch-error"),
+        )
+    }
+    if (git.branch != MAIN_BRANCH) {
+        Button(
+            text = stringResource(Res.string.common_settings_updates_git_switch_to_main),
+            onClick = { onSwitch(MAIN_BRANCH) },
+            variant = ButtonVariant.Secondary,
+            enabled = !switching,
+            loading = switchingTo == MAIN_BRANCH,
+            modifier = Modifier.testTag("git-switch-to-main"),
+        )
+    }
+}
+
+private const val MAIN_BRANCH = "main"
+
+/** Why switching to the error's branch was refused, in the web's words. */
+@Composable
+private fun switchErrorText(error: SwitchBranchError): String =
+    when (val reason = error.reason) {
+        SwitchBranchReason.MigrationsMissing -> {
+            if (error.branch == MAIN_BRANCH) {
+                stringResource(Res.string.common_settings_updates_git_switch_main_migrations_missing)
+            } else {
+                stringResource(Res.string.common_settings_updates_git_switch_migrations_missing, error.branch)
+            }
+        }
+
+        is SwitchBranchReason.Failed -> {
+            reason.detail?.let { stringResource(Res.string.common_settings_updates_git_switch_failed_because, it) }
+                ?: stringResource(Res.string.common_settings_updates_git_switch_failed)
+        }
+
+        SwitchBranchReason.InProgress -> {
+            stringResource(Res.string.common_settings_updates_git_switch_in_progress)
+        }
+
+        SwitchBranchReason.Unavailable -> {
+            stringResource(Res.string.common_settings_updates_git_switch_unavailable)
+        }
+
+        is SwitchBranchReason.Other -> {
+            stringResource(otherErrorText(reason.cause))
+        }
+    }
 
 /** The latest release's version, and its notes on GitHub, a link out. */
 @OptIn(ExperimentalLayoutApi::class)

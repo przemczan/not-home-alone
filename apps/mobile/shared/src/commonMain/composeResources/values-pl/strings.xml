@@ -137,6 +137,7 @@
   <string name="accounts_audit_details_signed_in_with_passkey">Potwierdzone kluczem dostępu.</string>
   <string name="accounts_audit_details_signed_in_with_recovery_code">Potwierdzone kodem odzyskiwania.</string>
   <string name="accounts_audit_details_signed_in_with_totp">Potwierdzone aplikacją uwierzytelniającą.</string>
+  <string name="accounts_audit_details_update_branches">Z gałęzi %1$s na %2$s.</string>
   <string name="accounts_audit_details_update_reasons_backup_failed">Kopia zapasowa przed aktualizacją się nie powiodła.</string>
   <string name="accounts_audit_details_update_reasons_bad_request">Żądanie do usługi pomocniczej było nieprawidłowe.</string>
   <string name="accounts_audit_details_update_reasons_bad_signature">Podpis wydania był nieprawidłowy.</string>
@@ -209,6 +210,7 @@
   <string name="accounts_audit_events_sign_in_second_factor_failed">Błędny kod logowania</string>
   <string name="accounts_audit_events_sign_in_succeeded">Logowanie</string>
   <string name="accounts_audit_events_sign_out">Wylogowanie</string>
+  <string name="accounts_audit_events_update_branch_switched">Zmieniono gałąź</string>
   <string name="accounts_audit_events_update_finished">Zakończono aktualizację</string>
   <string name="accounts_audit_events_update_requested">Zlecono aktualizację</string>
   <string name="accounts_audit_ip">IP: %1$s</string>
@@ -2220,8 +2222,21 @@
   <string name="common_settings_updates_git_latest_commit">Najnowszy commit</string>
   <string name="common_settings_updates_git_new_commit">Dostępny jest nowy commit: %1$s. Aktualizacja kompiluje go na serwerze i najpierw robi kopię zapasową serwera, a jeśli nowa wersja nie uruchomi się, przywraca obecną.</string>
   <string name="common_settings_updates_git_no_commit">Nie znaleziono jeszcze żadnego commita. „Sprawdź teraz” pobiera gałąź.</string>
+  <string name="common_settings_updates_git_returned_to_main">Gałąź %1$s została usunięta ze zdalnego repozytorium (prawdopodobnie została scalona), więc ta instancja wróciła na main. Naciśnij „Aktualizuj”, aby skompilować main.</string>
   <string name="common_settings_updates_git_setup_link">Jak skonfigurować tryb git</string>
   <string name="common_settings_updates_git_source">Aktualizacje z gałęzi %1$s repozytorium %2$s</string>
+  <string name="common_settings_updates_git_switch_button">Przełącz</string>
+  <string name="common_settings_updates_git_switch_confirm_password">Potwierdź hasło, aby przełączyć gałąź.</string>
+  <string name="common_settings_updates_git_switch_failed">Nie udało się przełączyć gałęzi.</string>
+  <string name="common_settings_updates_git_switch_failed_because">Nie udało się przełączyć gałęzi: %1$s</string>
+  <string name="common_settings_updates_git_switch_in_progress">Trwa aktualizacja, sprawdzanie albo kompilacja. Przełącz gałąź, gdy się zakończy.</string>
+  <string name="common_settings_updates_git_switch_label">Przełącz na inną gałąź</string>
+  <string name="common_settings_updates_git_switch_main_migrations_missing">Baza danych wykonała migracje, których main jeszcze nie ma, więc kompilacja main nie mogłaby otworzyć bazy. Przełącz na main, gdy gałąź zostanie scalona.</string>
+  <string name="common_settings_updates_git_switch_migrations_missing">Gałąź %1$s nie ma wszystkich migracji, które wykonała ta baza danych, więc jej kompilacja nie mogłaby otworzyć bazy.</string>
+  <string name="common_settings_updates_git_switch_placeholder">Wybierz gałąź</string>
+  <string name="common_settings_updates_git_switch_running">Przełączanie na %1$s… Serwer pobiera gałąź, co może chwilę potrwać.</string>
+  <string name="common_settings_updates_git_switch_to_main">Przełącz na main</string>
+  <string name="common_settings_updates_git_switch_unavailable">Na tym serwerze nie da się przełączać gałęzi z Ustawień.</string>
   <string name="common_settings_updates_git_up_to_date">Działa najnowszy commit gałęzi.</string>
   <string name="common_settings_updates_install_button">Zainstaluj aktualizację</string>
   <string name="common_settings_updates_install_confirm_password">Potwierdź hasło, aby zainstalować aktualizację.</string>

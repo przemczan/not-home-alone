@@ -8,7 +8,9 @@ import {
   compareVersions,
   formatRequest,
   helperPaths,
+  isAllowedBranch,
   isVersion,
+  MAIN_BRANCH,
   parseStatus,
   PROTOCOL_FORMAT,
   releaseFileNames,
@@ -33,6 +35,7 @@ import {
   checkRollbackSafe,
   readReleaseJournal,
 } from "./migration-guard.ts";
+import { BranchSwitch, BranchSwitchFailed, type BranchSwitchRequest } from "./branch-switch.ts";
 import { GitSource } from "./git-source.ts";
 import { downloadRelease, type Fetch } from "./release-download.ts";
 import type { ReleaseArchitecture, RunningRelease } from "./release-root.ts";
@@ -81,6 +84,12 @@ export interface UpdateService {
    * {@link NotLatest} and {@link SameCommit}.
    */
   request(request: UpdateRequest): Promise<UpdateRun>;
+  /**
+   * In git mode, switches the branch updates build; nothing installs. Throws
+   * {@link UpdateUnavailable}, {@link UpdateInProgress}, {@link BranchSwitchFailed} or
+   * BranchMigrationsMissing.
+   */
+  switchBranch(request: BranchSwitchRequest): Promise<void>;
   /** The last run, or null before the first. */
   status(): Promise<UpdateRun | null>;
   start(): void;
@@ -132,6 +141,10 @@ export interface UpdateServiceTiming {
   readonly downloadIdleMs?: number;
   /** How often a git-mode build's status is read while it runs; 15 s by default. */
   readonly buildPollMs?: number;
+  /** How often switch.json is read while a branch switch runs; 1 s by default. */
+  readonly switchPollMs?: number;
+  /** How long one step of a branch switch is waited for; 5 minutes by default. */
+  readonly switchWaitLimitMs?: number;
 }
 
 export interface UpdateServiceDependencies {
@@ -150,6 +163,8 @@ export interface UpdateServiceDependencies {
   readonly paths?: HelperPaths;
   readonly fetch?: Fetch;
   readonly systemctl?: Systemctl;
+  /** The build user's group's id, which the switch request is given; /etc/group's by default. */
+  readonly buildGroupId?: () => Promise<number>;
   readonly clock: Clock;
   readonly logger: Logger;
   readonly timing?: UpdateServiceTiming;
@@ -165,7 +180,6 @@ interface ReleaseSource {
 
 interface GitBranchSource {
   readonly kind: "git";
-  readonly branch: string;
 }
 
 /** The steps the app runs itself, before the helper takes over. */
@@ -187,6 +201,7 @@ export class HelperUpdateService implements UpdateService {
   readonly #updateCheck: boolean;
   readonly #updateSource: UpdateSource;
   readonly #git: GitSource;
+  readonly #branchSwitch: BranchSwitch;
   readonly #paths: HelperPaths;
   readonly #fetch: Fetch;
   readonly #systemctl: Systemctl;
@@ -230,6 +245,22 @@ export class HelperUpdateService implements UpdateService {
       paths: this.#paths,
       systemctl: this.#systemctl,
       logger: this.#logger,
+      startingBranch: this.#updateSource.kind === "git" ? this.#updateSource.branch : MAIN_BRANCH,
+      ...(dependencies.buildGroupId === undefined
+        ? {}
+        : { buildGroupId: dependencies.buildGroupId }),
+    });
+    const { switchPollMs, switchWaitLimitMs } = dependencies.timing ?? {};
+    this.#branchSwitch = new BranchSwitch({
+      source: this.#git,
+      sqlite: this.#sqlite,
+      auditLog: this.#auditLog,
+      clock: this.#clock,
+      logger: this.#logger,
+      timing: {
+        ...(switchPollMs === undefined ? {} : { pollMs: switchPollMs }),
+        ...(switchWaitLimitMs === undefined ? {} : { waitLimitMs: switchWaitLimitMs }),
+      },
     });
   }
 
@@ -260,13 +291,17 @@ export class HelperUpdateService implements UpdateService {
     const fromVersion = this.#release.version;
     const prepare =
       source.kind === "git"
-        ? await this.#gitPreparation(request, source)
+        ? await this.#gitPreparation(request)
         : this.#releasePreparation(request, source);
     await this.#reconcile();
     // From here to the download's or build's start nothing awaits, so two requests can't both pass.
     if (this.#stopped) throw new UpdateInProgress("The server is stopping");
-    if (this.#preparing !== undefined || this.#latestRow()?.state === "running") {
-      throw new UpdateInProgress("An update is running");
+    if (
+      this.#preparing !== undefined ||
+      this.#branchSwitch.active ||
+      this.#latestRow()?.state === "running"
+    ) {
+      throw new UpdateInProgress("An update or a branch switch is running");
     }
     const now = this.#clock.now();
     const row: UpdateRunRow = {
@@ -301,6 +336,40 @@ export class HelperUpdateService implements UpdateService {
     return runOf(row);
   }
 
+  async switchBranch(request: BranchSwitchRequest): Promise<void> {
+    const availability = await this.availability();
+    if (availability !== "available") throw new UpdateUnavailable(availability);
+    const source = this.#source();
+    if (source?.kind !== "git" || this.#updateSource.kind !== "git") {
+      throw new UpdateUnavailable("unsupported");
+    }
+    const { allowedBranches } = this.#updateSource;
+    if (!isAllowedBranch(allowedBranches, request.branch)) {
+      throw new BranchSwitchFailed(
+        `${request.branch} is not main and doesn't match NOTHOMEALONE_UPDATE_BRANCHES (${allowedBranches})`,
+      );
+    }
+    const unitsBusy = await Promise.all([
+      this.#git.gitCheckBusy(),
+      this.#git.buildBusy(),
+      this.#git.switchBusy(),
+    ]);
+    if (unitsBusy.includes(true)) {
+      throw new UpdateInProgress("The git check, a build or a branch switch is running");
+    }
+    await this.#reconcile();
+    // From here to the switch's start nothing awaits, so a switch and an update can't both pass.
+    if (this.#stopped) throw new UpdateInProgress("The server is stopping");
+    if (
+      this.#preparing !== undefined ||
+      this.#branchSwitch.active ||
+      this.#latestRow()?.state === "running"
+    ) {
+      throw new UpdateInProgress("An update or a branch switch is running");
+    }
+    await this.#branchSwitch.switchTo(request);
+  }
+
   async status(): Promise<UpdateRun | null> {
     await this.#reconcile();
     const latest = this.#latestRow();
@@ -313,6 +382,7 @@ export class HelperUpdateService implements UpdateService {
 
   async stop(): Promise<void> {
     this.#stopped = true;
+    this.#branchSwitch.stop();
     clearInterval(this.#timer);
     this.#timer = undefined;
     this.#preparing?.controller.abort();
@@ -322,13 +392,13 @@ export class HelperUpdateService implements UpdateService {
 
   /**
    * Where updates come from: the releases and the keys they are checked with, or in git mode the
-   * configured branch; undefined when unsupported.
+   * branch the instance is on; undefined when unsupported.
    */
   #source(): ReleaseSource | GitBranchSource | undefined {
     const { scriptInstall, repository, keysFolder } = this.#release;
     if (!scriptInstall) return undefined;
     if (this.#updateSource.kind === "git") {
-      return { kind: "git", branch: this.#updateSource.branch };
+      return { kind: "git" };
     }
     if (repository === null || keysFolder === null) return undefined;
     return { kind: "release", repository, keysFolder };
@@ -367,7 +437,8 @@ export class HelperUpdateService implements UpdateService {
    * In git mode, only the version of the branch's latest commit the check found, and not the commit
    * running; then the build of that commit.
    */
-  async #gitPreparation(request: UpdateRequest, source: GitBranchSource): Promise<Preparation> {
+  async #gitPreparation(request: UpdateRequest): Promise<Preparation> {
+    const branch = await this.#git.readSelectedBranch();
     let head;
     try {
       head = await this.#git.readHead();
@@ -378,7 +449,7 @@ export class HelperUpdateService implements UpdateService {
     if (
       head?.commit == null ||
       head.version === null ||
-      head.branch !== source.branch ||
+      head.branch !== branch ||
       head.version !== request.version
     ) {
       throw new NotLatest(`${request.version} is not the latest commit's version`);

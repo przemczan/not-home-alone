@@ -430,7 +430,22 @@
         "button": "Aktualizuj",
         "checkFailed": "Ostatnie sprawdzenie gałęzi się nie powiodło: {{failure}}",
         "setupLink": "Jak skonfigurować tryb git",
-        "buildWarning": "Ostatnia kompilacja zgłosiła ostrzeżenie: {{warning}}"
+        "buildWarning": "Ostatnia kompilacja zgłosiła ostrzeżenie: {{warning}}",
+        "returnedToMain": "Gałąź {{branch}} została usunięta ze zdalnego repozytorium (prawdopodobnie została scalona), więc ta instancja wróciła na main. Naciśnij „Aktualizuj”, aby skompilować main.",
+        "switch": {
+          "label": "Przełącz na inną gałąź",
+          "placeholder": "Wybierz gałąź",
+          "button": "Przełącz",
+          "toMain": "Przełącz na main",
+          "running": "Przełączanie na {{branch}}… Serwer pobiera gałąź, co może chwilę potrwać.",
+          "migrationsMissing": "Gałąź {{branch}} nie ma wszystkich migracji, które wykonała ta baza danych, więc jej kompilacja nie mogłaby otworzyć bazy.",
+          "mainMigrationsMissing": "Baza danych wykonała migracje, których main jeszcze nie ma, więc kompilacja main nie mogłaby otworzyć bazy. Przełącz na main, gdy gałąź zostanie scalona.",
+          "failed": "Nie udało się przełączyć gałęzi.",
+          "failedBecause": "Nie udało się przełączyć gałęzi: {{detail}}",
+          "inProgress": "Trwa aktualizacja, sprawdzanie albo kompilacja. Przełącz gałąź, gdy się zakończy.",
+          "unavailable": "Na tym serwerze nie da się przełączać gałęzi z Ustawień.",
+          "confirmPassword": "Potwierdź hasło, aby przełączyć gałąź."
+        }
       },
       "release": {
         "title": "Wersja",

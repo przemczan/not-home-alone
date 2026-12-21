@@ -29,14 +29,19 @@ server. Then the Settings screens, the alerts to admins and restore.
 - A compromised app can at most ask for a newer release signed with keys the
   installed release pins ([0013](decisions/0013-release-signing.md)).
 - **Git mode** ([git mode](git-mode.md), [0027](decisions/0027-git-mode-test-instances.md)),
-  a test instance locked to one branch at install: the polkit rule also lets
-  the service user start `nothomealone-update-git-check.service` and
-  `nothomealone-update-build.service`, which run as `nothomealone-build`
-  with no access to the data or the credentials. There **a compromised app
-  can at most build and install the head of the configured branch**, and push
-  access to that branch amounts to root on the instance. The app never builds
-  and never hands root a tarball; verify reads the mode from `config.env`, not
-  from the request. `update-from-ui off` removes the rule for the new units too.
+  a test instance that builds a branch of one repository: the polkit rule
+  also lets the service user start `nothomealone-update-git-check.service`,
+  `nothomealone-update-build.service` and `nothomealone-update-switch.service`,
+  which run as `nothomealone-build` with no access to the data or the
+  credentials. There **anyone who can push a branch to this repository can run
+  code as root on this instance**; `NOTHOMEALONE_UPDATE_BRANCHES` narrows that
+  to the branches it matches, and `main` is always allowed. The app never
+  builds, never writes `selected-branch` and never hands root a tarball; it
+  names a branch only in a switch request the switch unit doesn't trust.
+  Verify reads the mode and the repository from `config.env`, not from the
+  request, and checks the build's branch against `selected-branch` and the
+  glob. `update-from-ui off` removes the rule for the git units too
+  ([switching branches](git-mode.md#switching-branches)).
 - The install fails if `systemd-analyze security` scores a helper unit above
   its limit.
 

@@ -1,6 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { APPLY_UNIT, BUILD_UNIT, BUILD_USER, GIT_CHECK_UNIT, VERIFY_UNIT } from "./paths.ts";
+import {
+  APPLY_UNIT,
+  BUILD_UNIT,
+  BUILD_USER,
+  GIT_CHECK_UNIT,
+  helperPaths,
+  SWITCH_UNIT,
+  VERIFY_UNIT,
+} from "./paths.ts";
 
 // The helper's units as the installer installs them: the sandbox each step runs in
 // (docs/installation/updates-and-backups.md#the-helper-service).
@@ -152,6 +160,7 @@ describe("the apply unit", () => {
 describe.each([
   [GIT_CHECK_UNIT, "git-check"],
   [BUILD_UNIT, "build"],
+  [SWITCH_UNIT, "switch"],
 ])("%s", (unit, command) => {
   it("runs the helper's command as the build user, with nothing the app gives, sandboxed", async () => {
     const text = await unitText(unit);
@@ -185,5 +194,16 @@ describe.each([
     ]);
     expect(valuesOf(text, "ReadWritePaths")).toEqual([]);
     expect(valuesOf(text, "OnSuccess")).toEqual([]);
+  });
+});
+
+describe("the switch unit", () => {
+  it("reads the app's switch request folder only through a read-only bind", async () => {
+    const paths = helperPaths();
+    const text = await unitText(SWITCH_UNIT);
+    expect(valueOf(text, "BindReadOnlyPaths")).toBe(
+      `-${paths.branchSwitchRequestFolder}:${paths.branchSwitchRequestMount}`,
+    );
+    expect(valuesOf(text, "BindPaths")).toEqual([]);
   });
 });

@@ -18,8 +18,8 @@ Type=oneshot
 ExecStart=/opt/nothomealone/current/node/bin/node --disable-proto=delete /usr/lib/nothomealone/helper/main.js build
 User=nothomealone-build
 Group=nothomealone-build
-# Read by PID 1, as the build user can't read config.env: NOTHOMEALONE_UPDATE_SOURCE, _REPOSITORY
-# and _BRANCH.
+# Read by PID 1, as the build user can't read config.env: NOTHOMEALONE_UPDATE_SOURCE, _REPOSITORY,
+# _BRANCH and _BRANCHES.
 EnvironmentFile=/etc/nothomealone/config.env
 Environment=HOME=/var/lib/nothomealone-build
 StateDirectory=nothomealone-build

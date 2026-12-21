@@ -23,6 +23,7 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.GetUpdates200ResponseGitReturnedToMain
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -32,7 +33,10 @@ import kotlinx.serialization.encoding.*
  * Git mode: the branch updates come from, its latest commit and the last check.
  *
  * @param repository The repository the branch is fetched from, as the installer's config.env names it.
- * @param branch The branch this test instance is locked to.
+ * @param branch The branch this test instance is on, which updates build.
+ * @param branches The remote's branches it may switch to, as the last git check listed them: main and those matching `allowedBranches`, sorted.
+ * @param allowedBranches The glob of the branches it may switch to besides main, config.env's `NOTHOMEALONE_UPDATE_BRANCHES`; `*` for any.
+ * @param returnedToMain
  * @param latestCommit The full sha of the branch's latest commit the last check found; null before one.
  * @param latestVersion A release's version, such as `1.4.0`, a beta's, such as `1.4.0-beta.1`, or in git mode a development build's, such as `1.5.0-dev+0123abc`.
  * @param checkedAt When it last signed in; null if never.
@@ -46,8 +50,16 @@ data class GetUpdates200ResponseGit (
     /* The repository the branch is fetched from, as the installer's config.env names it. */
     @SerialName(value = "repository") @Required val repository: kotlin.String,
 
-    /* The branch this test instance is locked to. */
+    /* The branch this test instance is on, which updates build. */
     @SerialName(value = "branch") @Required val branch: kotlin.String,
+
+    /* The remote's branches it may switch to, as the last git check listed them: main and those matching `allowedBranches`, sorted. */
+    @SerialName(value = "branches") @Required val branches: kotlin.collections.List<kotlin.String>,
+
+    /* The glob of the branches it may switch to besides main, config.env's `NOTHOMEALONE_UPDATE_BRANCHES`; `*` for any. */
+    @SerialName(value = "allowedBranches") @Required val allowedBranches: kotlin.String,
+
+    @SerialName(value = "returnedToMain") @Required val returnedToMain: GetUpdates200ResponseGitReturnedToMain?,
 
     /* The full sha of the branch's latest commit the last check found; null before one. */
     @SerialName(value = "latestCommit") @Required val latestCommit: kotlin.String?,

@@ -309,13 +309,21 @@ interface BuildOptions {
   readonly sha256?: string;
 }
 
-/** config.env in git mode, following BRANCH. */
-async function gitMode(): Promise<void> {
+/** config.env in git mode, starting on BRANCH, and the build user's state folder. */
+async function gitMode(allowedBranches = ""): Promise<void> {
   await mkdir(join(helper.paths.configFile, ".."), { recursive: true });
   await writeFile(
     helper.paths.configFile,
-    `LISTEN_PORT=8080\nNOTHOMEALONE_UPDATE_SOURCE=git\nNOTHOMEALONE_UPDATE_REPOSITORY=https://github.com/owner/repo.git\nNOTHOMEALONE_UPDATE_BRANCH=${BRANCH}\n`,
+    `LISTEN_PORT=8080\nNOTHOMEALONE_UPDATE_SOURCE=git\nNOTHOMEALONE_UPDATE_REPOSITORY=https://github.com/owner/repo.git\nNOTHOMEALONE_UPDATE_BRANCH=${BRANCH}\nNOTHOMEALONE_UPDATE_BRANCHES=${allowedBranches}\n`,
   );
+  await mkdir(helper.paths.buildFolder, { recursive: true, mode: 0o750 });
+  await chmod(helper.paths.buildFolder, 0o750);
+}
+
+/** The build user's selected-branch, as its units write it. */
+async function selectBranch(branch: string): Promise<void> {
+  await writeFile(helper.paths.selectedBranchFile, `${branch}\n`);
+  await chmod(helper.paths.selectedBranchFile, 0o640);
 }
 
 /** The app's request for DEV_VERSION, and the build of it as the build user leaves it. */
@@ -354,8 +362,9 @@ async function requestAndBuild(
 }
 
 describe("verify in git mode", () => {
-  it("stages the build user's build of the configured branch, with no key", async () => {
+  it("stages the build user's build of the selected branch, with no key", async () => {
     await gitMode();
+    await selectBranch(BRANCH);
     await requestAndBuild();
 
     expect(await verify(dependencies())).toBe(0);
@@ -388,6 +397,17 @@ describe("verify in git mode", () => {
     await requestAndBuild(options);
 
     await expectRefusedAndCleared(reason);
+  });
+
+  it.each([
+    ["another branch is selected", "", "main"],
+    ["the selected branch is outside NOTHOMEALONE_UPDATE_BRANCHES", "release/*", BRANCH],
+  ])("refuses the build when %s", async (_what, allowedBranches, selected) => {
+    await gitMode(allowedBranches);
+    await selectBranch(selected);
+    await requestAndBuild();
+
+    await expectRefusedAndCleared("unsafe-archive");
   });
 
   it("refuses as same-commit a build of the commit that runs now", async () => {

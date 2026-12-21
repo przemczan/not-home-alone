@@ -7,6 +7,13 @@ export {
 } from "./release-root.ts";
 export { GitCheck, type GitCheckDependencies, type GitCheckTiming } from "./git-check.ts";
 export { GitSource } from "./git-source.ts";
+export {
+  BranchMigrationsMissing,
+  BranchSwitch,
+  BranchSwitchFailed,
+  type BranchSwitchRequest,
+  type BranchSwitchTiming,
+} from "./branch-switch.ts";
 export type { Systemctl } from "./systemctl.ts";
 export {
   HelperUpdateService,

@@ -160,6 +160,7 @@ describe("the release folder", () => {
       "deploy/systemd/nothomealone-update-apply.service",
       "deploy/systemd/nothomealone-update-git-check.service",
       "deploy/systemd/nothomealone-update-build.service",
+      "deploy/systemd/nothomealone-update-switch.service",
       "deploy/polkit/50-nothomealone-update.rules",
     ]) {
       expect(requiredEntries).toContain(file);

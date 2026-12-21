@@ -36,6 +36,21 @@ export function useCheckForUpdates() {
   });
 }
 
+/**
+ * In git mode, switches the branch updates build; it needs a recent sign-in, which the client asks
+ * for. Nothing installs: the overview it answers shows the new branch's latest commit to Update to.
+ */
+export function useSwitchUpdateBranch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (branch: string) =>
+      callRoute(updatesRoutes.switchUpdateBranch, { body: { branch } }),
+    onSuccess: (overview: UpdatesOverview) => {
+      queryClient.setQueryData<UpdatesOverview>(updatesQueryKey, overview);
+    },
+  });
+}
+
 /** Whether betas count as releases. Admins only. */
 export function useUpdateSettings() {
   return useQuery({

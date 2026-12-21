@@ -20,9 +20,10 @@ export interface GitCheckTiming {
 
 export interface GitCheckDependencies {
   readonly source: GitSource;
-  /** The repository and branch config.env names, which the overview shows. */
+  /** The repository config.env names, which the overview shows. */
   readonly repository: string;
-  readonly branch: string;
+  /** config.env's glob of the branches the instance may switch to besides main. */
+  readonly allowedBranches: string;
   /** `UPDATE_CHECK`: off, the timer and Check now never start the check. */
   readonly enabled: boolean;
   readonly logger: Logger;
@@ -40,7 +41,7 @@ export interface GitCheckOverview {
 /**
  * The update check of a test instance in git mode (docs/installation/git-mode.md): the update timer
  * and Check now start the git check unit instead of asking GitHub, and wait for its head.json. The
- * unit fetches the configured branch; the app only chooses when it starts.
+ * unit fetches the selected branch; the app only chooses when it starts.
  */
 export class GitCheck {
   readonly #dependencies: GitCheckDependencies;
@@ -83,18 +84,28 @@ export class GitCheck {
     await this.#running;
   }
 
-  async overview(running: { readonly commit: string | null }): Promise<GitCheckOverview> {
-    const { repository, branch } = this.#dependencies;
-    const head = await this.#head();
-    // A head.json of another branch, from before config.env named this one, offers nothing.
+  async overview(running: {
+    readonly commit: string | null;
+    readonly branch: string | null;
+  }): Promise<GitCheckOverview> {
+    const { repository, allowedBranches, source } = this.#dependencies;
+    const [head, branch] = await Promise.all([this.#head(), source.readSelectedBranch()]);
+    // A head.json of another branch, from before the switch to this one, offers nothing.
     const read = head.read?.branch === branch ? head.read : null;
     const latestCommit = read?.commit ?? null;
     const checkedAt = read?.checkedAt ?? null;
     const failure = head.failure ?? read?.failure ?? null;
+    // The git check clears the back-on-main notice only at its first run after main is installed;
+    // the notice stops showing as soon as main's latest commit runs.
+    const installed =
+      latestCommit !== null && running.commit === latestCommit && running.branch === branch;
     return {
       git: {
         repository,
         branch,
+        branches: [...(head.read?.branches ?? [])],
+        allowedBranches,
+        returnedToMain: installed ? null : (head.read?.returnedToMain ?? null),
         latestCommit,
         latestVersion: read?.version ?? null,
         checkedAt,
@@ -115,6 +126,9 @@ export class GitCheck {
   async #run(): Promise<void> {
     const { source, logger } = this.#dependencies;
     const signal = this.#stopping.signal;
+    // A branch switch runs the git check of the branch it chooses; one started beside it could
+    // write head.json of the branch switched from.
+    if (await source.switchBusy()) return;
     const before = (await this.#head()).read?.checkedAt ?? null;
     if (!(await source.startGitCheck())) return;
     const startedAt = Date.now();

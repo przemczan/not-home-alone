@@ -3,7 +3,7 @@
 // verify then checks and installs as it does a downloaded release.
 //
 // The app starts the unit but gives it nothing: it builds only head.json's commit, the head of the
-// configured branch as the git check found it. The branch's code runs here, and only here: as the
+// selected branch as the git check found it. The branch's code runs here, and only here: as the
 // unprivileged build user, in a clean checkout, with the Node its own pins name, checked against
 // their sha256. ffmpeg isn't built (that needs docker): the installed release's is reused.
 //
@@ -28,7 +28,7 @@ import {
   releaseFileNames,
 } from "../paths.ts";
 import { sha256OfFile } from "../release/check.ts";
-import { gitSourceOf, RECORD_MODE, type GitModeDependencies } from "./check.ts";
+import { gitModeOf, RECORD_MODE, selectedBranchOf, type GitModeDependencies } from "./check.ts";
 import { ffmpegRecipeHash } from "./ffmpeg-recipe.ts";
 import {
   formatBuildStatus,
@@ -347,8 +347,10 @@ async function keepTarball(folder: string, tarball: string): Promise<string> {
 /** Builds head.json's commit into the output folder and writes built.json; answers the exit code. */
 export async function build(dependencies: BuildDependencies): Promise<number> {
   const { log, paths } = dependencies;
-  const source = await gitSourceOf(dependencies);
-  if (source === null) return 1;
+  const mode = await gitModeOf(dependencies);
+  if (mode === null) return 1;
+  const selected = await selectedBranchOf(dependencies, mode);
+  if (selected === null) return 1;
   const builtFile = join(paths.buildOutFolder, paths.builtFileName);
   // A built.json from before stands for no build of the head now.
   await removeDurably(builtFile);
@@ -366,8 +368,8 @@ export async function build(dependencies: BuildDependencies): Promise<number> {
     log("Refusing: the last git check found no commit to build.");
     return 1;
   }
-  if (head.branch !== source.branch) {
-    log("Refusing: head.json is of another branch than the configured one; check again first.");
+  if (head.branch !== selected) {
+    log("Refusing: head.json is of another branch than the selected one; check again first.");
     return 1;
   }
   const { commit, version, branch } = head;

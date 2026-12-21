@@ -23,6 +23,7 @@ describe("GitSource.readHead", () => {
       paths: machine.paths,
       systemctl: new FakeSystemctl().run,
       logger: silentLogger,
+      startingBranch: "main",
     });
     expect(await source.readHead()).toBeNull();
 

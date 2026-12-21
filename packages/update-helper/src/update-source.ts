@@ -6,11 +6,23 @@ import { readFile } from "node:fs/promises";
 
 export const UPDATE_SOURCE_KEY = "NOTHOMEALONE_UPDATE_SOURCE";
 export const UPDATE_REPOSITORY_KEY = "NOTHOMEALONE_UPDATE_REPOSITORY";
+/** The branch a git-mode install starts on; the build user's selected-branch holds the current one. */
 export const UPDATE_BRANCH_KEY = "NOTHOMEALONE_UPDATE_BRANCH";
+/** A glob of the branches the instance may switch to, `*` when unset; main is always allowed. */
+export const UPDATE_BRANCHES_KEY = "NOTHOMEALONE_UPDATE_BRANCHES";
+/** The branch every repository is taken to have, and a git-mode instance goes back to. */
+export const MAIN_BRANCH = "main";
 
 export type UpdateSource =
   | { readonly kind: "release" }
-  | { readonly kind: "git"; readonly repository: string; readonly branch: string };
+  | {
+      readonly kind: "git";
+      readonly repository: string;
+      /** The branch the install started on, until the build user's selected-branch is written. */
+      readonly branch: string;
+      /** The glob of the branches that may be chosen, besides main. */
+      readonly allowedBranches: string;
+    };
 
 export class UpdateSourceError extends Error {
   override readonly name = "UpdateSourceError";
@@ -24,6 +36,8 @@ const REPOSITORY =
  * characters: the BRANCH rule of scripts/release/arguments.ts and the server's release-root.ts.
  */
 const BRANCH = /^(?!.*\.\.)(?!.*\/\/)(?!.*\/$)(?!.*\.lock$)[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$/;
+/** A branch name's characters, with `*` for any run of them and `?` for one. */
+const BRANCH_GLOB = /^[A-Za-z0-9._/*?-]{1,255}$/;
 
 export function isGitRepository(value: string): boolean {
   return REPOSITORY.test(value);
@@ -31,6 +45,28 @@ export function isGitRepository(value: string): boolean {
 
 export function isBranchName(value: string): boolean {
   return BRANCH.test(value);
+}
+
+export function isBranchGlob(value: string): boolean {
+  return BRANCH_GLOB.test(value);
+}
+
+/** Whether `branch` matches the glob, `*` across `/` too, as a shell's `case` matches. */
+export function matchesBranchGlob(glob: string, branch: string): boolean {
+  const pattern = glob
+    .split("")
+    .map((character) =>
+      character === "*" ? ".*" : character === "?" ? "." : character.replace(/[.]/g, "\\."),
+    )
+    .join("");
+  return new RegExp(`^${pattern}$`).test(branch);
+}
+
+/** Whether a git-mode instance may be on `branch`: a branch name, main or matching the glob. */
+export function isAllowedBranch(allowedBranches: string, branch: string): boolean {
+  return (
+    isBranchName(branch) && (branch === MAIN_BRANCH || matchesBranchGlob(allowedBranches, branch))
+  );
 }
 
 /**
@@ -65,7 +101,11 @@ export function updateSourceOf(values: (key: string) => string | undefined): Upd
   if (!isBranchName(branch)) {
     throw new UpdateSourceError(`${UPDATE_BRANCH_KEY} names no branch`);
   }
-  return { kind: "git", repository, branch };
+  const allowedBranches = values(UPDATE_BRANCHES_KEY) ?? "";
+  if (allowedBranches !== "" && !isBranchGlob(allowedBranches)) {
+    throw new UpdateSourceError(`${UPDATE_BRANCHES_KEY} is not a glob of branch names`);
+  }
+  return { kind: "git", repository, branch, allowedBranches: allowedBranches || "*" };
 }
 
 /** The update source config.env names, read as root; release when the file says nothing. */

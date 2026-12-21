@@ -422,7 +422,22 @@
         "button": "Update",
         "checkFailed": "The last check of the branch failed: {{failure}}",
         "setupLink": "How to set up git mode",
-        "buildWarning": "The last build warned: {{warning}}"
+        "buildWarning": "The last build warned: {{warning}}",
+        "returnedToMain": "{{branch}} was deleted on the remote (likely merged), so this instance is back on main. Press Update to build main.",
+        "switch": {
+          "label": "Switch to another branch",
+          "placeholder": "Choose a branch",
+          "button": "Switch",
+          "toMain": "Switch to main",
+          "running": "Switching to {{branch}}… The server fetches the branch, which can take a while.",
+          "migrationsMissing": "{{branch}} doesn't have every migration this database has run, so its build couldn't open the database.",
+          "mainMigrationsMissing": "The database has run migrations that main doesn't have yet, so a build of main couldn't open the database. Switch to main once the branch is merged.",
+          "failed": "The branch couldn't be switched.",
+          "failedBecause": "The branch couldn't be switched: {{detail}}",
+          "inProgress": "An update, a check or a build is running. Switch once it ends.",
+          "unavailable": "The branch can't be switched from Settings on this server.",
+          "confirmPassword": "Confirm your password to switch the branch."
+        }
       },
       "release": {
         "title": "Release",

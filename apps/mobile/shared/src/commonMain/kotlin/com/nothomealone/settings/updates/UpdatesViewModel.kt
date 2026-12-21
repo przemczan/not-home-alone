@@ -73,6 +73,8 @@ class UpdatesViewModel(
                 checkError = local.checkError,
                 installing = local.installing,
                 installError = local.installError,
+                switchingTo = local.switchingTo,
+                switchError = local.switchError,
                 card =
                     when {
                         local.result != null -> UpdateCard.Result(local.result)
@@ -188,6 +190,27 @@ class UpdatesViewModel(
         }
     }
 
+    /**
+     * "Switch" or "Switch to main" in git mode: switches the branch updates build to [branch], after Confirm it's you
+     * if the server asks for it; the overview it answers then shows the branch, and Update builds it.
+     */
+    fun switchBranch(branch: String) {
+        if (local.value.switchingTo != null) return
+        local.update { it.copy(switchingTo = branch, switchError = null) }
+        viewModelScope.launch {
+            try {
+                // Done puts the new overview in place; cancelled, nothing changed.
+                repository.switchBranch(branch)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                local.update { it.copy(switchError = SwitchBranchError(branch, exception.toSwitchBranchReason())) }
+            } finally {
+                local.update { it.copy(switchingTo = null) }
+            }
+        }
+    }
+
     /** "Try again" once following failed or the server stayed away: follows the run anew. */
     fun followAgain() = followAnew()
 
@@ -206,6 +229,8 @@ private data class LocalState(
     val checkError: CheckNowError? = null,
     val installing: Boolean = false,
     val installError: InstallError? = null,
+    val switchingTo: String? = null,
+    val switchError: SwitchBranchError? = null,
     /** How the run followed now stands; null while none is followed. */
     val follow: UpdateRunFollowState? = null,
     /** The run that ended while followed here, shown until "Done". */
@@ -229,6 +254,17 @@ private fun Exception.toInstallError(): InstallError =
         else -> InstallError.Other(this)
     }
 
+private fun Exception.toSwitchBranchReason(): SwitchBranchReason {
+    val problem = (this as? ApiProblemException)?.problem
+    return when (problem?.type) {
+        UpdateProblems.BRANCH_MIGRATIONS_MISSING -> SwitchBranchReason.MigrationsMissing
+        UpdateProblems.BRANCH_SWITCH_FAILED -> SwitchBranchReason.Failed(problem.detail)
+        UpdateProblems.UPDATE_IN_PROGRESS -> SwitchBranchReason.InProgress
+        UpdateProblems.UPDATES_UNAVAILABLE -> SwitchBranchReason.Unavailable
+        else -> SwitchBranchReason.Other(this)
+    }
+}
+
 data class UpdatesUiState(
     val overview: LoadState<UpdatesOverview> = LoadState.Loading,
     /** "Check now" is asking GitHub. */
@@ -239,6 +275,10 @@ data class UpdatesUiState(
     val installing: Boolean = false,
     /** Why the last "Install update" was refused, shown above the button. */
     val installError: InstallError? = null,
+    /** The branch a switch is going to, while the server switches; null otherwise. */
+    val switchingTo: String? = null,
+    /** Why the last switch of the branch was refused, shown under the picker until the next try. */
+    val switchError: SwitchBranchError? = null,
     /** What the Update card shows of a run; null while it shows what can be done (15.2, 15.6, 15.7). */
     val card: UpdateCard? = null,
 )
@@ -297,4 +337,30 @@ sealed interface InstallError {
     data class Other(
         val cause: Exception,
     ) : InstallError
+}
+
+/** Why switching to [branch] was refused, as the web's alert says it; the overview loads again meanwhile. */
+data class SwitchBranchError(
+    val branch: String,
+    val reason: SwitchBranchReason,
+)
+
+sealed interface SwitchBranchReason {
+    /** The branch lacks a migration the database ran; for main, the branch's migrations aren't merged yet. */
+    data object MigrationsMissing : SwitchBranchReason
+
+    /** The branch couldn't be fetched or isn't allowed, in the server's [detail] when it gave one. */
+    data class Failed(
+        val detail: String?,
+    ) : SwitchBranchReason
+
+    /** A run, a check or a build is going. */
+    data object InProgress : SwitchBranchReason
+
+    /** Not in git mode, or updates from Settings are off. */
+    data object Unavailable : SwitchBranchReason
+
+    data class Other(
+        val cause: Exception,
+    ) : SwitchBranchReason
 }

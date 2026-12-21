@@ -199,6 +199,18 @@ export type UpdateSource = (typeof updateSources)[number];
 /** A build warning kept and shown at most, in characters, as the build's status holds it. */
 export const BUILD_WARNING_MAX_LENGTH = 500;
 
+/** The branch a git-mode instance goes back to when its branch is deleted on the remote. */
+export const MAIN_BRANCH = "main";
+
+/**
+ * A branch name with git's safe characters, no `..` and no `-` or `/` first, at most 255
+ * characters: the helper's safe-ref rule (packages/update-helper/src/update-source.ts).
+ */
+export const branchNameSchema = z
+  .string()
+  .regex(/^(?!.*\.\.)(?!.*\/\/)(?!.*\/$)(?!.*\.lock$)[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$/)
+  .describe("A git branch's name, such as `main` or `feature/lists`.");
+
 export const gitUpdatesSchema = z
   .strictObject({
     repository: z
@@ -206,7 +218,26 @@ export const gitUpdatesSchema = z
       .describe(
         "The repository the branch is fetched from, as the installer's config.env names it.",
       ),
-    branch: z.string().describe("The branch this test instance is locked to."),
+    branch: z.string().describe("The branch this test instance is on, which updates build."),
+    branches: z
+      .array(z.string())
+      .describe(
+        "The remote's branches it may switch to, as the last git check listed them: main and those matching `allowedBranches`, sorted.",
+      ),
+    allowedBranches: z
+      .string()
+      .describe(
+        "The glob of the branches it may switch to besides main, config.env's `NOTHOMEALONE_UPDATE_BRANCHES`; `*` for any.",
+      ),
+    returnedToMain: z
+      .strictObject({
+        branch: z.string().describe("The branch that was deleted."),
+        at: z.iso.datetime().describe("When the git check went back to main."),
+      })
+      .nullable()
+      .describe(
+        "Set when the branch it was on was deleted on the remote (likely merged), so it went back to main; until an install of main. Null otherwise.",
+      ),
     latestCommit: z
       .string()
       .regex(/^[0-9a-f]{40}$/)
@@ -320,6 +351,16 @@ export const updateSettingsSchema = z
 
 export type UpdateSettings = z.infer<typeof updateSettingsSchema>;
 
+export const switchUpdateBranchSchema = z
+  .strictObject({
+    branch: branchNameSchema.describe(
+      "The branch to switch to: main, or one of the overview's `git.branches`.",
+    ),
+  })
+  .describe("The branch a git-mode test instance switches to.");
+
+export type SwitchUpdateBranch = z.infer<typeof switchUpdateBranchSchema>;
+
 /** Settings › Updates (docs/installation/decisions/0014-updates-screen.md). */
 export const updatesRoutes = {
   getUpdates: defineRoute({
@@ -378,5 +419,16 @@ export const updatesRoutes = {
     recentSignIn: true,
     request: { body: installUpdateSchema },
     responses: { 202: updatesSchema.describe("The new run, downloading.") },
+  }),
+  switchUpdateBranch: defineRoute({
+    method: "post",
+    path: "/api/v1/updates/branch",
+    operationId: "switchUpdateBranch",
+    description:
+      "In git mode, switches the branch updates build: the server has the branch's migration journal read, and switches only when it lists every migration the database ran, then runs the git check of the new branch and answers the overview. Nothing installs: Update builds the branch. `branch-migrations-missing` when the branch lacks a migration the database ran, `branch-switch-failed` when the branch can't be fetched or isn't allowed, `update-in-progress` while a run, a check or a build is active, `updates-unavailable` outside git mode or when updates from Settings are off. Admins only, with a recent sign-in.",
+    access: "admin",
+    recentSignIn: true,
+    request: { body: switchUpdateBranchSchema },
+    responses: { 200: updatesOverviewSchema },
   }),
 } as const;
