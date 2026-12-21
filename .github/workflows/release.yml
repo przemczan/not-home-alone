@@ -98,7 +98,7 @@ jobs:
         id: plan
         env:
           BETA: ${{ inputs.beta && 'true' || '' }}
-        run: node scripts/release/app-versions.ts ${BETA:+--beta}
+        run: node --conditions=@nothomealone/source scripts/release/app-versions.ts ${BETA:+--beta}
       # A form can't show the latest release, so the summary opens with it and the one being made, dry
       # runs too; gate is whether the approve job waits for the maintainer before signing.
       - name: Say what is released
@@ -158,7 +158,7 @@ jobs:
           BETA: ${{ steps.plan.outputs.beta == 'true' && 'true' || '' }}
         run: |
           mkdir -p dist/notes
-          node scripts/release/release-notes.ts --web-version "$WEB_VERSION" --web-from "$WEB_FROM" \
+          node --conditions=@nothomealone/source scripts/release/release-notes.ts --web-version "$WEB_VERSION" --web-from "$WEB_FROM" \
             --mobile-version "$MOBILE_VERSION" --mobile-from "$MOBILE_FROM" --api-versions "$API_VERSIONS" \
             ${BETA:+--beta} --repository "$GITHUB_REPOSITORY" --title-output dist/notes/title.txt --output dist/notes/notes.md
           cat dist/notes/title.txt dist/notes/notes.md >> "$GITHUB_STEP_SUMMARY"

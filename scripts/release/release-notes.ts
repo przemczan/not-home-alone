@@ -3,7 +3,7 @@
 // what changed since its last release or the release whose files it carries unchanged; then the
 // files and how to check them. Run on the commit Release tags, with every tag fetched.
 //
-//   node scripts/release/release-notes.ts --web-version 1.2.3 [--web-from <tag>]
+//   node --conditions=@nothomealone/source scripts/release/release-notes.ts --web-version 1.2.3 [--web-from <tag>]
 //     --mobile-version 0.4.0 [--mobile-from <tag>] [--api-versions "v1"] [--beta]
 //     --repository owner/repo --title-output <file> --output <file>
 import { readFile, writeFile } from "node:fs/promises";
@@ -18,7 +18,7 @@ import {
 import { appCommits, type Commit, readTags, versionsOfReleaseTag } from "./app-versions.ts";
 
 const USAGE =
-  "Usage: node scripts/release/release-notes.ts --web-version <version> [--web-from <tag>] " +
+  "Usage: node --conditions=@nothomealone/source scripts/release/release-notes.ts --web-version <version> [--web-from <tag>] " +
   '--mobile-version <version> [--mobile-from <tag>] [--api-versions "v1, v2"] [--beta] ' +
   "--repository <owner/repo> --title-output <file> --output <file>";
 

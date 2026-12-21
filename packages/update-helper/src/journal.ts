@@ -4,7 +4,7 @@
 // staged.json records what verify checked, for apply to hold the journal against.
 import { readFile } from "node:fs/promises";
 import type { HelperPaths } from "./paths.ts";
-import { isRequestId, isVersion, PROTOCOL_FORMAT } from "./protocol.ts";
+import { isRequestId, isRunVersion, PROTOCOL_FORMAT } from "./protocol.ts";
 import { isMissing, removeDurably, writeDurably } from "./durable-file.ts";
 
 export const journalPhases = [
@@ -42,7 +42,7 @@ export interface Staged {
   readonly architecture: string;
   readonly tarball: string;
   readonly tarballSha256: string;
-  /** The ids of the pinned keys SHA256SUMS was checked with. */
+  /** The ids of the pinned keys SHA256SUMS was checked with; none for a git-mode build. */
   readonly keyIds: readonly string[];
   readonly release: string;
   readonly verifiedAt: string;
@@ -110,8 +110,9 @@ export async function readJournal(paths: HelperPaths): Promise<Journal | null> {
     fields.get("format") !== PROTOCOL_FORMAT ||
     !isPhase(phase) ||
     !isRequestId(requestId) ||
-    !isVersion(fromVersion) ||
-    !isVersion(toVersion) ||
+    // A git-mode test instance updates from and to development builds, X.Y.Z-dev+<sha7>.
+    !isRunVersion(fromVersion) ||
+    !isRunVersion(toVersion) ||
     typeof release !== "string" ||
     !(snapshot === null || typeof snapshot === "string") ||
     typeof dataTouched !== "boolean"

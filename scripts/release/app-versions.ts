@@ -25,13 +25,14 @@
  *   isn't, the release tag whose web files the release carries; likewise `mobile_*`;
  * - `tag`: the release's tag, `web-<version>_mobile-<version>`, or a beta's `v<version>-beta.<N>`.
  *
- *   node scripts/release/app-versions.ts [--beta | --dev]
+ *   node --conditions=@nothomealone/source scripts/release/app-versions.ts [--beta | --dev]
  */
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { analyzeCommits } from "@semantic-release/commit-analyzer";
+import { readDevVersion } from "@nothomealone/update-helper";
 import { APP_PATHS } from "../../tools/mobile-release/src/changelog.ts";
 import { GRADLE_FILE, readAppVersion } from "../../tools/mobile-release/src/gradle-version.ts";
 import {
@@ -338,13 +339,14 @@ export interface DevPlan {
 }
 
 /**
- * A development build of HEAD, checked out with every tag in `root`: the web app's next version, as
- * a beta's is worked out, with `-dev+<sha7>` after it. The branch is `refName` (CI's
- * `GITHUB_REF_NAME`, as its checkout has a detached HEAD) or the one checked out.
+ * A development build of HEAD, checked out with every tag in `root`: the web app's next version
+ * with `-dev+<sha7>` after it. The rule is the update helper's (packages/update-helper/src/git/
+ * version.ts), which a test instance in git mode versions its own builds by, so the two never
+ * disagree. The branch is `refName` (CI's `GITHUB_REF_NAME`, as its checkout has a detached HEAD)
+ * or the one checked out.
  */
 export async function planDev(root: string, refName: string | undefined): Promise<DevPlan> {
-  const tags = readTags(root);
-  const version = await nextWebVersion(root, tags);
+  const version = await readDevVersion(root, "HEAD");
   const commit = git(root, ["rev-parse", "HEAD"]).trim();
   const branch =
     refName !== undefined && refName !== ""
@@ -353,7 +355,7 @@ export async function planDev(root: string, refName: string | undefined): Promis
   if (branch === "HEAD") {
     throw new AppVersionsError("HEAD is detached: check out a branch or set GITHUB_REF_NAME");
   }
-  return { version: `${formatVersion(version)}-dev+${commit.slice(0, 7)}`, commit, branch };
+  return { version, commit, branch };
 }
 
 /** A development build's plan as step outputs. */

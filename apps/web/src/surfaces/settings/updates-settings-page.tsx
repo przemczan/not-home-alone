@@ -320,6 +320,7 @@ const reasonKeys = {
   "bad-signature": "badSignature",
   "checksum-mismatch": "checksumMismatch",
   "not-newer": "notNewer",
+  "same-commit": "sameCommit",
   "wrong-architecture": "wrongArchitecture",
   "unsafe-archive": "unsafeArchive",
   "migrations-missing": "migrationsMissing",

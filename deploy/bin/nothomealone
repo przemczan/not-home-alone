@@ -12,6 +12,8 @@
 # helper's recover step as root (docs/installation/updates-and-backups.md#the-helper-service).
 # update downloads a release's install.sh, has the helper check it against the keys the installed
 # release pins, and runs it (docs/installation/updates-and-backups.md#updating-from-the-servers-shell).
+# In git mode it has git mode's units check and build the branch as the build user, and the helper
+# install the build as Settings does (docs/installation/git-mode.md#updating).
 #
 # NOTHOMEALONE_ROOT, for the tests only, prefixes every path this script itself touches; the paths
 # it hands to systemd and to the server's CLI stay the real ones.
@@ -51,6 +53,28 @@ readonly HELPER_UNITS=(nothomealone-update.service nothomealone-update-apply.ser
 readonly SWITCH_MARKER=/etc/nothomealone/update-from-ui-off
 readonly POLKIT_RULE_SOURCE=/usr/lib/nothomealone/50-nothomealone-update.rules
 readonly POLKIT_RULE=/etc/polkit-1/rules.d/50-nothomealone-update.rules
+readonly VERIFY_UNIT=nothomealone-update.service
+readonly RUN_DIR=/run/nothomealone
+readonly REQUEST_DIR=/run/nothomealone/update-requests
+readonly REQUEST_FILE_NAME=update.json
+readonly STATUS_FILE=/var/lib/nothomealone-update/status.json
+# Git mode's (docs/installation/git-mode.md), as packages/update-helper/src/paths.ts names them.
+readonly GIT_CHECK_UNIT=nothomealone-update-git-check.service
+readonly BUILD_UNIT=nothomealone-update-build.service
+readonly BUILD_DIR=/var/lib/nothomealone-build
+readonly HEAD_FILE="$BUILD_DIR/head.json"
+readonly BUILD_STATUS_FILE="$BUILD_DIR/build-status.json"
+readonly BUILD_OUT_DIR="$BUILD_DIR/out"
+readonly BUILT_FILE="$BUILD_OUT_DIR/built.json"
+# A build's version, <next X.Y.Z>-dev+<sha7>, and its tarball's name (git/records.ts).
+readonly DEV_VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+-dev\+[0-9a-f]{7}$'
+readonly TARBALL_PATTERN='^nothomealone-[0-9A-Za-z.+-]{5,80}-linux-(x64|arm64)\.tar\.gz$'
+# Where a tarball holds the server's migration journal under its top folder, and its cap
+# (apps/server/src/platform/updates/migration-guard.ts).
+readonly TARBALL_JOURNAL=server/drizzle/meta/_journal.json
+readonly MAX_JOURNAL_BYTES=1048576
+# How long update waits for the helper's verify and apply, which may take 45 minutes and a rollback.
+readonly UPDATE_WAIT_SECONDS=3600
 # The files update downloads, as a release attaches them, each with its cap in bytes: the
 # bootstrap's (deploy/installer/bootstrap.sh), and one for install.sh itself.
 readonly RELEASE_DOWNLOADS=(SHA256SUMS:16384 SHA256SUMS.sig:4096 install.sh:1048576)
@@ -107,7 +131,8 @@ Usage: sudo nothomealone <command> [arguments]
   update-recover             Start the previous release again, or roll back to it, after an
                              update from Settings was cut off.
   update [--version X.Y.Z] [--yes] [installer options]
-                             Install the newest release, or the one named, prereleases too.
+                             Install the newest release, or the one named, prereleases too; in
+                             git mode, build the branch's head and install it.
   help                       Print this help.
 EOF
 }
@@ -534,7 +559,55 @@ installs the newest release, and changes nothing when this one is it.
   --yes             Don't ask; take the installed settings and the defaults.
 
 Every other option goes to the installer unchanged, such as --public-origin URL or --with-caddy.
+
+In git mode (docs/installation/git-mode.md), it checks the branch config.env names, builds its
+head as the nothomealone-build user, checks the build against the database's migrations and
+installs it as an update from Settings does, then prints the result. It takes no --version and
+no installer options, and needs updates from Settings on.
 EOF
+}
+
+# A key's value in config.env, read without running it, as the installer's file_value does: the
+# last KEY=value line, one pair of quotes stripped. Empty when it is missing.
+config_value() {
+  local line value=""
+  [[ -r "$ROOT$CONFIG_FILE" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ ^[[:space:]]*$1[[:space:]]*=(.*)$ ]] || continue
+    value="${BASH_REMATCH[1]}"
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    if ((${#value} >= 2)) && [[ "$value" == \"*\" || "$value" == \'*\' ]]; then
+      value="${value:1:-1}"
+    fi
+  done <"$ROOT$CONFIG_FILE"
+  printf '%s\n' "$value"
+}
+
+# A string of a JSON record the helper or git mode's units wrote, such as head.json's version, read
+# as text so the host needs no jq: empty when it is null, missing or not a string. The build user
+# writes its folder, so a symlink or anything but a file is never read, nor more than 16 KiB.
+json_value() {
+  local file="$1" key="$2" value
+  [[ -f "$file" && ! -L "$file" ]] || return 0
+  value="$(head -c 16384 -- "$file" | grep -oE "\"$key\"[[:space:]]*:[[:space:]]*\"([^\"\\\\]|\\\\.)*\"" | head -n 1)" ||
+    return 0
+  value="${value#*:}"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value:1:-1}"
+  value="${value//\\\"/\"}"
+  value="${value//\\n/$'\n'}"
+  printf '%s' "${value//\\\\/\\}"
+}
+
+# The build's warnings, one a line, such as a branch whose ffmpeg recipe differs from the installed
+# release's: build-status.json's "warnings" strings, read as text as json_value reads a string.
+build_warnings() {
+  local file="$ROOT$BUILD_STATUS_FILE" list
+  [[ -f "$file" && ! -L "$file" ]] || return 0
+  list="$(head -c 16384 -- "$file" | tr -d '\n' |
+    grep -oE '"warnings"[[:space:]]*:[[:space:]]*\[[^]]*\]' | head -n 1)" || return 0
+  grep -oE '"([^"\\]|\\.)*"' <<<"${list#*:}" | sed -E 's/^"//; s/"$//; s/\\"/"/g' || true
 }
 
 # The trimmed content of a file of the installed release; refused when it is missing or empty.
@@ -642,6 +715,152 @@ remove_update_folder() {
   [[ -z "$UPDATE_FOLDER" ]] || rm -rf -- "$UPDATE_FOLDER"
 }
 
+# Git mode (docs/installation/git-mode.md#updating). The branch's code runs only in git mode's
+# build unit, as the build user; root here only starts units, reads their records as text and
+# reads one file out of the built tarball. The units take nothing from this script: the
+# repository and branch are root's config.env's, as they are when the app starts them.
+update_from_git() {
+  local repository branch installed head version commit failure built tarball request_id state
+  [[ -f "$ROOT$HELPER_MAIN" ]] ||
+    die "there is no $HELPER_MAIN: install NotHomeAlone with its installer first. Nothing changed."
+  repository="$(config_value NOTHOMEALONE_UPDATE_REPOSITORY)"
+  branch="$(config_value NOTHOMEALONE_UPDATE_BRANCH)"
+  # The switch guards the build as well as the install: while it is on, the app may start the
+  # build itself, and the units and verify recheck it and refuse while it is off. Turning it on is
+  # root's choice that this branch may be built and installed here.
+  [[ ! -e "$ROOT$SWITCH_MARKER" ]] ||
+    die "updates from Settings are off, which in git mode stops the build too: turn them on with sudo nothomealone update-from-ui on, then run this again. Nothing changed."
+  [[ -d "$ROOT$RUN_DIR" ]] ||
+    die "$RUN_DIR is missing, as $SERVICE_UNIT isn't running: start it (sudo systemctl start nothomealone), then run this again. Nothing changed."
+  local unit
+  for unit in "${HELPER_UNITS[@]}"; do
+    state="$(systemctl is-active -- "$unit" 2>/dev/null)" || true
+    case "$state" in
+      active | activating | deactivating | reloading | refreshing)
+        die "$unit is $state: an update is running. Wait for it to end, then run this again. Nothing changed."
+        ;;
+    esac
+  done
+  installed="$(release_value "$RELEASE_VERSION_FILE")"
+
+  printf '==> Checking %s of %s\n' "$branch" "$repository" >&2
+  head="$ROOT$HEAD_FILE"
+  if ! systemctl start "$GIT_CHECK_UNIT"; then
+    failure="$(json_value "$head" failure)"
+    die "the check of $branch failed: ${failure:-see sudo journalctl -u $GIT_CHECK_UNIT}. Nothing changed."
+  fi
+  version="$(json_value "$head" version)"
+  commit="$(json_value "$head" commit)"
+  failure="$(json_value "$head" failure)"
+  [[ -z "$failure" && "$version" =~ $DEV_VERSION_PATTERN ]] ||
+    die "the check of $branch found no commit: ${failure:-see sudo journalctl -u $GIT_CHECK_UNIT}. Nothing changed."
+  printf '==> The head of %s is %s, which builds as %s\n' "$branch" "$commit" "$version" >&2
+  if [[ "$version" == "$installed" ]]; then
+    printf 'NotHomeAlone %s runs the head of %s already. Nothing changed.\n' "$installed" "$branch"
+    return 0
+  fi
+
+  printf '==> Building %s as %s, which may take a while (sudo journalctl -fu %s)\n' \
+    "$version" "$BUILD_DIR" "$BUILD_UNIT" >&2
+  if ! systemctl start "$BUILD_UNIT"; then
+    json_value "$ROOT$BUILD_STATUS_FILE" logTail >&2
+    printf '\n' >&2
+    die "the build of $version failed; the lines above are its log's end, and sudo journalctl -u $BUILD_UNIT has the rest. Nothing changed."
+  fi
+  local warning
+  while IFS= read -r warning; do
+    [[ -z "$warning" ]] || printf 'nothomealone: warning: %s\n' "$warning" >&2
+  done < <(build_warnings)
+  built="$ROOT$BUILT_FILE"
+  tarball="$(json_value "$built" tarball)"
+  [[ "$(json_value "$built" version)" == "$version" && "$tarball" =~ $TARBALL_PATTERN ]] ||
+    die "$BUILT_FILE names no build of $version: was the branch checked again meanwhile? Run this again. Nothing changed."
+  check_build_migrations "$tarball"
+
+  request_id="$(tr -d '[:space:]' </proc/sys/kernel/random/uuid)"
+  printf '==> Updating NotHomeAlone from %s to %s\n' "$installed" "$version" >&2
+  write_update_request "$request_id" "$version"
+  # Verify checks the build against built.json and config.env, and starts apply on success.
+  if ! systemctl start "$VERIFY_UNIT"; then
+    state="$(finished_state "$request_id")"
+    [[ -n "$state" ]] || die "$VERIFY_UNIT failed before it wrote a status; see sudo journalctl -u $VERIFY_UNIT. Nothing changed."
+  fi
+  state="$(wait_for_update "$request_id")" ||
+    die "the update to $version is still running after $((UPDATE_WAIT_SECONDS / 60)) minutes; see $STATUS_FILE and sudo journalctl -u $VERIFY_UNIT -u nothomealone-update-apply.service."
+  print_update_status
+  [[ "$state" == succeeded ]] || exit 1
+}
+
+# The guard Settings runs before it writes a request (docs/installation/updates-and-backups.md#migration-guard),
+# here on the build: the running release's check-migrations, as the service user, reads the
+# database against its own migrations and the build's journal, given as data. Both must know every
+# migration the database has: the build, or it would run a renumbered one again or miss one; the
+# running release, or it couldn't restore its pre-update snapshot. So the build's code never runs
+# for it, as unpacking it in /opt/nothomealone for install.sh's check_migrations would have it; root
+# reads only the journal out of the tarball, to stdout, and verify checks the tarball after.
+check_build_migrations() {
+  local tarball="$1" top status=0
+  top="${tarball%.tar.gz}"
+  printf "==> Checking the database's migrations against %s and %s\n" "$top" "$(release_value "$RELEASE_VERSION_FILE")" >&2
+  # In /run, as the service user's unit has a /tmp of its own.
+  UPDATE_FOLDER="$(mktemp -d "$ROOT/run/nothomealone-journal.XXXXXX")"
+  trap remove_update_folder EXIT
+  chmod 0755 -- "$UPDATE_FOLDER"
+  tar -xzOf "$ROOT$BUILD_OUT_DIR/$tarball" -- "$top/$TARBALL_JOURNAL" 2>/dev/null |
+    head -c "$MAX_JOURNAL_BYTES" >"$UPDATE_FOLDER/_journal.json" ||
+    die "$BUILD_OUT_DIR/$tarball holds no $TARBALL_JOURNAL. Nothing changed."
+  chmod 0644 -- "$UPDATE_FOLDER/_journal.json"
+  run_release_as_service_user "$RELEASE_DIR" "" check-migrations \
+    --running-journal "${UPDATE_FOLDER#"$ROOT"}/_journal.json" || status=$?
+  remove_update_folder
+  UPDATE_FOLDER=""
+  ((status == 0)) ||
+    die "the build can't update this database (check-migrations exit $status; see the lines above, where the running release's journal is the build's), so nothing was updated."
+}
+
+# The request Settings writes (packages/update-helper/src/protocol.ts), written by the service user
+# itself into its own 0700 folder and renamed in whole, so root never writes a folder the app owns.
+write_update_request() {
+  printf '{"format":1,"requestId":"%s","version":"%s"}\n' "$1" "$2" |
+    systemd-run --pipe --wait --quiet "--uid=$SERVICE_USER" "--gid=$SERVICE_GROUP" -p UMask=0077 \
+      -p ProtectSystem=strict -p "ReadWritePaths=$RUN_DIR" -p ProtectHome=yes -p PrivateTmp=yes \
+      -p NoNewPrivileges=yes /bin/bash -c \
+      'set -e; mkdir -p -m 0700 -- "$1"; temporary="$(mktemp "$1/.$2.XXXXXX")"; cat >"$temporary"; mv -f -- "$temporary" "$1/$2"' \
+      bash "$ROOT$REQUEST_DIR" "$REQUEST_FILE_NAME" ||
+    die "could not write the update request as $SERVICE_USER. Nothing changed."
+}
+
+# The helper's state when its status is the request's and finished, else nothing.
+finished_state() {
+  local state
+  [[ "$(json_value "$ROOT$STATUS_FILE" requestId)" == "$1" ]] || return 0
+  state="$(json_value "$ROOT$STATUS_FILE" state)"
+  [[ -z "$state" || "$state" == running ]] || printf '%s\n' "$state"
+}
+
+# Prints the request's finished state once the helper's status has one; fails after
+# UPDATE_WAIT_SECONDS. Apply runs after verify, started by it, so its end is only in the status.
+wait_for_update() {
+  local deadline=$((SECONDS + UPDATE_WAIT_SECONDS)) state
+  while true; do
+    state="$(finished_state "$1")"
+    if [[ -n "$state" ]]; then
+      printf '%s\n' "$state"
+      return 0
+    fi
+    ((SECONDS < deadline)) || return 1
+    sleep 2
+  done
+}
+
+print_update_status() {
+  local status="$ROOT$STATUS_FILE" field value
+  for field in state reason toVersion snapshot detail; do
+    value="$(json_value "$status" "$field")"
+    [[ -z "$value" ]] || printf '%s: %s\n' "$field" "$value"
+  done
+}
+
 # The release's install.sh is the one-line installer, which checks the tarball itself. It runs only
 # once the helper found it in a SHA256SUMS signed by a key the installed release pins, and with
 # --version set to the version the helper read there, so it installs exactly the release checked.
@@ -667,6 +886,17 @@ command_update() {
     esac
     shift
   done
+  if [[ "$(config_value NOTHOMEALONE_UPDATE_SOURCE)" == git ]]; then
+    [[ -z "$version" ]] ||
+      usage_error "update takes no --version in git mode: it builds the head of the branch $CONFIG_FILE names."
+    local option
+    for option in "${installer_options[@]}"; do
+      [[ "$option" == --yes || "$option" == -y ]] ||
+        usage_error "update takes no installer options in git mode, such as $option: the helper installs the build as Settings does."
+    done
+    update_from_git
+    return
+  fi
   [[ -z "$version" || "$version" =~ ^$VERSION_PATTERN$ ]] ||
     usage_error "\"$version\" is not a version such as 1.2.3."
 

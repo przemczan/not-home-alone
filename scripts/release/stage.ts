@@ -28,6 +28,8 @@ export const requiredEntries = [
   "deploy/systemd/nothomealone.service",
   "deploy/systemd/nothomealone-update.service",
   "deploy/systemd/nothomealone-update-apply.service",
+  "deploy/systemd/nothomealone-update-git-check.service",
+  "deploy/systemd/nothomealone-update-build.service",
   "deploy/polkit/50-nothomealone-update.rules",
   "deploy/sysusers/nothomealone.conf",
   "ffmpeg/CONFIGURATION.txt",
@@ -60,6 +62,8 @@ export const deployFiles = [
   { path: "systemd/nothomealone.service", mode: 0o644 },
   { path: "systemd/nothomealone-update.service", mode: 0o644 },
   { path: "systemd/nothomealone-update-apply.service", mode: 0o644 },
+  { path: "systemd/nothomealone-update-git-check.service", mode: 0o644 },
+  { path: "systemd/nothomealone-update-build.service", mode: 0o644 },
   { path: "polkit/50-nothomealone-update.rules", mode: 0o644 },
   { path: "sysusers/nothomealone.conf", mode: 0o644 },
   { path: "proxy/caddy-site.caddyfile", mode: 0o644 },
@@ -144,6 +148,17 @@ export const ffmpegFiles = [
   { path: "LICENSE.zlib", mode: 0o644 },
   { path: "CONFIGURATION.txt", mode: 0o644 },
 ] as const;
+
+/** Fails, naming the first file, when the folder lacks a file of {@link ffmpegFiles}. */
+export async function checkFfmpegFolder(folder: string): Promise<void> {
+  for (const { path } of ffmpegFiles) {
+    try {
+      await access(join(folder, path));
+    } catch {
+      throw new Error(`--ffmpeg-from ${folder} lacks ${path}.`);
+    }
+  }
+}
 
 /**
  * Puts ffmpeg and ffprobe with ffmpeg's LGPL 2.1 licence, zlib's licence and the configure line,
@@ -239,7 +254,7 @@ async function copyHelper(stage: string, builtHelper: string): Promise<void> {
 
 /**
  * Adds `VERSION`, `ARCH`, `COMMIT`, `REPOSITORY` when the repository is known, `BRANCH` for a
- * development build, the installer, the deploy files the release installs and the pinned release
+ * development build, `FFMPEG_RECIPE` when known, the installer, the deploy files the release installs and the pinned release
  * signing keys, from `deployFolder`, and the helper's code from `builtHelper`.
  */
 export async function writeReleaseFiles(
@@ -250,6 +265,8 @@ export async function writeReleaseFiles(
     readonly repository: string | null;
     readonly commit: string;
     readonly branch: string | null;
+    /** The hash of the ffmpeg recipe the shipped ffmpeg was built with, or null when unknown. */
+    readonly ffmpegRecipe: string | null;
     readonly deployFolder: string;
     readonly builtHelper: string;
   },
@@ -268,5 +285,8 @@ export async function writeReleaseFiles(
   await writeFile(join(stage, "COMMIT"), `${release.commit}\n`, { mode: 0o644 });
   if (release.branch !== null) {
     await writeFile(join(stage, "BRANCH"), `${release.branch}\n`, { mode: 0o644 });
+  }
+  if (release.ffmpegRecipe !== null) {
+    await writeFile(join(stage, "FFMPEG_RECIPE"), `${release.ffmpegRecipe}\n`, { mode: 0o644 });
   }
 }

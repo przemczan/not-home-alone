@@ -105,6 +105,20 @@ describe("PinnedFolder", () => {
     expect(await problemOf(() => PinnedFolder.open(folder, me))).toBe("unsafe");
   });
 
+  it("takes a group-readable folder and file only when asked to, and never a group-writable one", async () => {
+    await chmod(folder, 0o750);
+    await putFile("built.json", "{}", 0o640);
+    const open = () => PinnedFolder.open(folder, me, { groupReadable: true });
+    const pinned = await open();
+    await (await pinned.openFile("built.json", 16)).close();
+    await chmod(join(folder, "built.json"), 0o660);
+    expect(await problemOf(() => pinned.openFile("built.json", 16))).toBe("unsafe");
+    await pinned.close();
+
+    await chmod(folder, 0o770);
+    expect(await problemOf(open)).toBe("unsafe");
+  });
+
   it("refuses a file that is a symbolic link, even to a good file", async () => {
     const target = await putFile("real", "data");
     await symlink(target, join(folder, "SHA256SUMS"));

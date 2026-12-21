@@ -1,12 +1,20 @@
-// Lets NotHomeAlone's service user start the update helper's verify unit, and nothing else
-// (docs/installation/decisions/0005-helper-service.md). The installer keeps a copy in
-// /usr/lib/nothomealone/ and puts this file in /etc/polkit-1/rules.d/ while updates from Settings
-// are on: `sudo nothomealone update-from-ui off` removes it. No rule names the apply unit, which
-// only the verify unit starts. polkit runs rules as ES5.
+// Lets NotHomeAlone's service user start the update helper's verify unit and git mode's check and
+// build units, and nothing else (docs/installation/decisions/0005-helper-service.md,
+// docs/installation/git-mode.md). The installer keeps a copy in /usr/lib/nothomealone/ and puts
+// this file in /etc/polkit-1/rules.d/ while updates from Settings are on: `sudo nothomealone
+// update-from-ui off` removes it, so the app can start none of the three. No rule names the apply
+// unit, which only the verify unit starts. The git units refuse outside git mode, and take
+// nothing from the app: it only chooses when they start. polkit runs rules as ES5.
+var UNITS = [
+  "nothomealone-update.service",
+  "nothomealone-update-git-check.service",
+  "nothomealone-update-build.service"
+];
+
 polkit.addRule(function (action, subject) {
   if (
     action.id === "org.freedesktop.systemd1.manage-units" &&
-    action.lookup("unit") === "nothomealone-update.service" &&
+    UNITS.indexOf(action.lookup("unit")) !== -1 &&
     action.lookup("verb") === "start" &&
     subject.user === "nothomealone"
   ) {

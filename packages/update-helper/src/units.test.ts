@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { APPLY_UNIT, VERIFY_UNIT } from "./paths.ts";
+import { APPLY_UNIT, BUILD_UNIT, BUILD_USER, GIT_CHECK_UNIT, VERIFY_UNIT } from "./paths.ts";
 
 // The helper's units as the installer installs them: the sandbox each step runs in
 // (docs/installation/updates-and-backups.md#the-helper-service).
@@ -144,5 +144,46 @@ describe("the apply unit", () => {
     for (const group of ["@clock", "@module", "@mount", "@raw-io", "@reboot", "@swap"]) {
       expect(denied).toContain(group);
     }
+  });
+});
+
+// Git mode's units (docs/installation/git-mode.md#what-runs): the build user, nothing from the app,
+// the network the fetch and the build need, and the app's data and key out of reach.
+describe.each([
+  [GIT_CHECK_UNIT, "git-check"],
+  [BUILD_UNIT, "build"],
+])("%s", (unit, command) => {
+  it("runs the helper's command as the build user, with nothing the app gives, sandboxed", async () => {
+    const text = await unitText(unit);
+    expect(valueOf(text, "ExecStart")).toBe(`${NODE} ${MAIN} ${command}`);
+    expect(text).not.toContain("%i");
+    expect(valueOf(text, "User")).toBe(BUILD_USER);
+    expect(valueOf(text, "Group")).toBe(BUILD_USER);
+    expect(valueOf(text, "EnvironmentFile")).toBe("/etc/nothomealone/config.env");
+    const hardening = {
+      Type: "oneshot",
+      StateDirectory: BUILD_USER,
+      StateDirectoryMode: "0750",
+      UMask: "0027",
+      NoNewPrivileges: "yes",
+      CapabilityBoundingSet: "",
+      AmbientCapabilities: "",
+      ProtectSystem: "strict",
+      ProtectHome: "yes",
+      PrivateTmp: "yes",
+      PrivateDevices: "yes",
+      RestrictSUIDSGID: "yes",
+      RestrictAddressFamilies: "AF_UNIX AF_INET AF_INET6",
+      OOMScoreAdjust: "800",
+    };
+    for (const [directive, value] of Object.entries(hardening)) {
+      expect(valueOf(text, directive), directive).toBe(value);
+    }
+    expect(valueOf(text, "InaccessiblePaths").split(" ")).toEqual([
+      "-/var/lib/nothomealone",
+      "-/etc/nothomealone/credentials",
+    ]);
+    expect(valuesOf(text, "ReadWritePaths")).toEqual([]);
+    expect(valuesOf(text, "OnSuccess")).toEqual([]);
   });
 });

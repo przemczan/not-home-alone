@@ -7,6 +7,7 @@ import { sha256 } from "./download.ts";
 import { loadPinnedKeys } from "./keys.ts";
 import type { Pins } from "./pins.ts";
 import {
+  checkFfmpegFolder,
   ffmpegFiles,
   installFfmpeg,
   missingEntries,
@@ -74,6 +75,7 @@ describe("the release folder", () => {
       repository,
       commit: COMMIT,
       branch: null,
+      ffmpegRecipe: null,
       deployFolder,
       builtHelper,
     };
@@ -156,6 +158,8 @@ describe("the release folder", () => {
     for (const file of [
       "deploy/systemd/nothomealone-update.service",
       "deploy/systemd/nothomealone-update-apply.service",
+      "deploy/systemd/nothomealone-update-git-check.service",
+      "deploy/systemd/nothomealone-update-build.service",
       "deploy/polkit/50-nothomealone-update.rules",
     ]) {
       expect(requiredEntries).toContain(file);
@@ -232,6 +236,20 @@ describe("the release folder", () => {
     } finally {
       await rm(build, { recursive: true, force: true });
     }
+  });
+
+  it("writes FFMPEG_RECIPE only when the recipe is known", async () => {
+    await writeReleaseFiles(stage, release("x64"));
+    await expect(stat(join(stage, "FFMPEG_RECIPE"))).rejects.toThrow(/ENOENT/);
+
+    await writeReleaseFiles(stage, { ...release("x64"), ffmpegRecipe: "abc123" });
+    expect(await readFile(join(stage, "FFMPEG_RECIPE"), "utf8")).toBe("abc123\n");
+  });
+
+  it("refuses an ffmpeg folder that lacks a file, naming it", async () => {
+    await put("bin/ffmpeg");
+
+    await expect(checkFfmpegFolder(stage)).rejects.toThrow(/lacks bin\/ffprobe/);
   });
 
   it("names what it lacks", async () => {

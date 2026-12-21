@@ -13,6 +13,7 @@ describe("parseBuildArguments", () => {
       repository: null,
       commit: HEAD,
       branch: null,
+      ffmpegFrom: null,
     });
   });
 
@@ -51,6 +52,7 @@ describe("parseBuildArguments", () => {
       repository: null,
       commit: HEAD,
       branch: null,
+      ffmpegFrom: null,
     });
   });
 
@@ -88,5 +90,18 @@ describe("parseBuildArguments", () => {
     expect(() =>
       parseBuildArguments(["--arch", "x64"], { ...defaults, repository: "https://github.com/a/b" }),
     ).toThrow(/is not a repository/);
+  });
+
+  it("takes --ffmpeg-from for one architecture, and refuses an empty folder or several", () => {
+    expect(
+      parseBuildArguments(["--arch", "arm64", "--ffmpeg-from", "/opt/x/ffmpeg"], defaults)
+        .ffmpegFrom,
+    ).toBe("/opt/x/ffmpeg");
+    expect(() => parseBuildArguments(["--arch", "x64", "--ffmpeg-from", ""], defaults)).toThrow(
+      ArgumentsError,
+    );
+    expect(() =>
+      parseBuildArguments(["--arch", "x64", "--arch", "arm64", "--ffmpeg-from", "/f"], defaults),
+    ).toThrow(/one --arch/);
   });
 });

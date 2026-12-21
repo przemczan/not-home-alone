@@ -91,8 +91,12 @@ async function hasTarballs(release: string, version: string): Promise<boolean> {
   }
 }
 
+/** Runs a release script; it reads workspace packages from their sources, as release:assemble does. */
 function node(script: string, args: readonly string[]): void {
-  execFileSync(process.execPath, [script, ...args], { cwd: repository, stdio: "inherit" });
+  execFileSync(process.execPath, ["--conditions=@nothomealone/source", script, ...args], {
+    cwd: repository,
+    stdio: "inherit",
+  });
 }
 
 /** The Compose project: its own name, folder and file, so runs never meet. */

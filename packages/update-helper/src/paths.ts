@@ -34,6 +34,23 @@ export interface HelperPaths {
   /** The app's settings, with LISTEN_PORT. */
   readonly configFile: string;
   readonly passwdFile: string;
+  /**
+   * Git mode's state folder (docs/installation/git-mode.md): the build user's, mode 0750, group
+   * nothomealone-build, which the service user is in, so the app reads head.json and the build's
+   * status, and the pre-update guard reads the tarball.
+   */
+  readonly buildFolder: string;
+  /** The git check's clone of the configured branch, never checked out. */
+  readonly buildRepository: string;
+  /** The clean checkout of the commit a build makes, branch code's only place to run. */
+  readonly buildWorktree: string;
+  /** The git check's head.json: the branch's latest commit and the version a build of it has. */
+  readonly headFile: string;
+  /** The build's build-status.json: its phase, a log tail and its warnings. */
+  readonly buildStatusFile: string;
+  /** The build's output: the tarball and built.json, which verify reads by the pinned-read rules. */
+  readonly buildOutFolder: string;
+  readonly builtFileName: string;
 }
 
 export const SERVICE_USER = "nothomealone";
@@ -41,6 +58,10 @@ export const APP_UNIT = "nothomealone.service";
 export const VERIFY_UNIT = "nothomealone-update.service";
 export const APPLY_UNIT = "nothomealone-update-apply.service";
 export const POLKIT_RULE_NAME = "50-nothomealone-update.rules";
+/** Git mode's unprivileged user, which fetches the branch and builds it. */
+export const BUILD_USER = "nothomealone-build";
+export const GIT_CHECK_UNIT = "nothomealone-update-git-check.service";
+export const BUILD_UNIT = "nothomealone-update-build.service";
 
 export const RELEASE_VERSION_FILE = "VERSION";
 export const RELEASE_ARCHITECTURE_FILE = "ARCH";
@@ -49,6 +70,8 @@ export const RELEASE_REPOSITORY_FILE = "REPOSITORY";
 export const RELEASE_COMMIT_FILE = "COMMIT";
 /** The branch a development build was made from; a release or a beta carries none. */
 export const RELEASE_BRANCH_FILE = "BRANCH";
+/** The hash of the ffmpeg recipe and pins a build was made with (scripts/release/ffmpeg-recipe.ts). */
+export const RELEASE_FFMPEG_RECIPE_FILE = "FFMPEG_RECIPE";
 export const RELEASE_KEYS_FOLDER = "release-signing-keys";
 export const RELEASE_INSTALLER = "installer/install.sh";
 
@@ -56,6 +79,7 @@ export const RELEASE_INSTALLER = "installer/install.sh";
 export function helperPaths(root = "/"): HelperPaths {
   const stateFolder = join(root, "var/lib/nothomealone-update");
   const installFolder = join(root, "opt/nothomealone");
+  const buildFolder = join(root, "var/lib/nothomealone-build");
   return {
     requestFolder: join(root, "run/nothomealone/update-requests"),
     requestFileName: "update.json",
@@ -73,6 +97,13 @@ export function helperPaths(root = "/"): HelperPaths {
     wrapper: join(root, "usr/local/bin/nothomealone"),
     configFile: join(root, "etc/nothomealone/config.env"),
     passwdFile: join(root, "etc/passwd"),
+    buildFolder,
+    buildRepository: join(buildFolder, "repository"),
+    buildWorktree: join(buildFolder, "worktree"),
+    headFile: join(buildFolder, "head.json"),
+    buildStatusFile: join(buildFolder, "build-status.json"),
+    buildOutFolder: join(buildFolder, "out"),
+    builtFileName: "built.json",
   };
 }
 

@@ -465,6 +465,7 @@
         "badSignature": "The release's signature didn't match the signing keys.",
         "checksumMismatch": "The release's checksum didn't match.",
         "notNewer": "The release isn't newer than the one running.",
+        "sameCommit": "This build is of the commit that runs now: there is nothing new to install.",
         "wrongArchitecture": "The release isn't built for this server's processor.",
         "unsafeArchive": "The release's archive held unsafe paths.",
         "migrationsMissing": "{{to}} doesn't know some of this database's changes (likely from a beta), so it wasn't installed. Nothing changed; the server keeps running.",

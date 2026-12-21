@@ -28,6 +28,8 @@ const unitExposureLimits = [
   { unit: "nothomealone.service", limit: 2.0 },
   { unit: "nothomealone-update.service", limit: 1.5 },
   { unit: "nothomealone-update-apply.service", limit: 3.0 },
+  { unit: "nothomealone-update-git-check.service", limit: 2.0 },
+  { unit: "nothomealone-update-build.service", limit: 2.0 },
 ] as const;
 const START_TIMEOUT_MS = 30_000;
 
@@ -237,6 +239,7 @@ async function main(): Promise<void> {
   execFileSync(
     process.execPath,
     [
+      "--conditions=@nothomealone/source",
       "scripts/release/build-tarball.ts",
       ...architectures.flatMap((architecture) => ["--arch", architecture]),
       "--out",

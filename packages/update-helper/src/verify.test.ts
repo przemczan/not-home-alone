@@ -1,6 +1,8 @@
-import { access, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { access, chmod, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { formatBuilt } from "./git/records.ts";
 import { readJournal, readStaged, writeJournal } from "./journal.ts";
 import { formatRequest, parseStatus, PROTOCOL_FORMAT, type UpdateStatus } from "./protocol.ts";
 import { newTestKey } from "./test-support/keys.ts";
@@ -14,6 +16,7 @@ import {
   type DownloadOptions,
   type HelperRoot,
 } from "./test-support/helper-root.ts";
+import { tarGz, type TarEntry } from "./test-support/tar.ts";
 import { verify, type VerifyDependencies } from "./verify.ts";
 
 const NOW = new Date("2026-12-13T10:00:00.000Z");
@@ -36,6 +39,7 @@ function dependencies(overrides: Partial<VerifyDependencies> = {}): VerifyDepend
     paths: helper.paths,
     now: () => NOW,
     serviceUser: () => Promise.resolve(me),
+    buildUser: () => Promise.resolve(me),
     freeBytes: () => Promise.resolve(Number.MAX_SAFE_INTEGER),
     log: (line) => lines.push(line),
     ...overrides,
@@ -292,3 +296,114 @@ async function requestAndDownloadsNamed() {
   await writeRequest(helper);
   return writeDownloads(helper);
 }
+
+const BRANCH = "feature/lists";
+const DEV_VERSION = "1.3.0-dev+abcdef1";
+const COMMIT = `abcdef1${"0".repeat(33)}`;
+const BUILD_TARBALL = `nothomealone-${DEV_VERSION}-linux-x64.tar.gz`;
+
+interface BuildOptions {
+  readonly commit?: string;
+  readonly branch?: string;
+  /** The hash built.json gives the tarball; its own when left out. */
+  readonly sha256?: string;
+}
+
+/** config.env in git mode, following BRANCH. */
+async function gitMode(): Promise<void> {
+  await mkdir(join(helper.paths.configFile, ".."), { recursive: true });
+  await writeFile(
+    helper.paths.configFile,
+    `LISTEN_PORT=8080\nNOTHOMEALONE_UPDATE_SOURCE=git\nNOTHOMEALONE_UPDATE_REPOSITORY=https://github.com/owner/repo.git\nNOTHOMEALONE_UPDATE_BRANCH=${BRANCH}\n`,
+  );
+}
+
+/** The app's request for DEV_VERSION, and the build of it as the build user leaves it. */
+async function requestAndBuild(
+  options: BuildOptions = {},
+  folder = helper.paths.buildOutFolder,
+): Promise<void> {
+  await writeRequest(
+    helper,
+    formatRequest({ format: PROTOCOL_FORMAT, requestId: helper.requestId, version: DEV_VERSION }),
+  );
+  const top = `nothomealone-${DEV_VERSION}-linux-x64`;
+  const entries: TarEntry[] = [
+    ...releaseEntries(DEV_VERSION),
+    { name: `${top}/COMMIT`, content: `${options.commit ?? COMMIT}\n` },
+    { name: `${top}/BRANCH`, content: `${options.branch ?? BRANCH}\n` },
+  ];
+  const tarball = tarGz(entries);
+  const built = formatBuilt({
+    commit: COMMIT,
+    branch: BRANCH,
+    version: DEV_VERSION,
+    tarball: BUILD_TARBALL,
+    sha256: options.sha256 ?? createHash("sha256").update(tarball).digest("hex"),
+  });
+  // Group-readable, as the service user reads the output through the build user's group.
+  await mkdir(folder, { recursive: true });
+  await chmod(folder, 0o750);
+  for (const [name, content] of [
+    [BUILD_TARBALL, tarball],
+    ["built.json", built],
+  ] as const) {
+    await writeFile(join(folder, name), content);
+    await chmod(join(folder, name), 0o640);
+  }
+}
+
+describe("verify in git mode", () => {
+  it("stages the build user's build of the configured branch, with no key", async () => {
+    await gitMode();
+    await requestAndBuild();
+
+    expect(await verify(dependencies())).toBe(0);
+
+    expect(await readStaged(helper.paths)).toMatchObject({
+      toVersion: DEV_VERSION,
+      tarball: BUILD_TARBALL,
+      keyIds: [],
+      release: join(helper.paths.workFolder, "release", `nothomealone-${DEV_VERSION}-linux-x64`),
+    });
+    expect(await readJournal(helper.paths)).toMatchObject({
+      phase: "verified",
+      toVersion: DEV_VERSION,
+    });
+  });
+
+  it("never reads a build from the service user's downloads folder", async () => {
+    await gitMode();
+    await requestAndBuild({}, helper.paths.downloadsFolder);
+
+    await expectRefusedAndCleared("download-missing");
+  });
+
+  it.each([
+    ["checksum-mismatch", "a tarball built.json gives another hash", { sha256: "0".repeat(64) }],
+    ["unsafe-archive", "a build of another BRANCH inside", { branch: "main" }],
+    ["unsafe-archive", "a build whose COMMIT is short", { commit: "abcdef1" }],
+  ] as const)("refuses as %s %s", async (reason, _what, options: BuildOptions) => {
+    await gitMode();
+    await requestAndBuild(options);
+
+    await expectRefusedAndCleared(reason);
+  });
+
+  it("refuses as same-commit a build of the commit that runs now", async () => {
+    await gitMode();
+    await requestAndBuild();
+    await writeFile(join(helper.paths.installFolder, RUNNING_VERSION, "COMMIT"), `${COMMIT}\n`);
+
+    await expectRefusedAndCleared("same-commit");
+  });
+
+  it("refuses an unsigned build while config.env says release, wherever it lies", async () => {
+    await requestAndBuild();
+    await requestAndBuild({}, helper.paths.downloadsFolder);
+
+    const written = await expectRefusedAndCleared("bad-request");
+
+    expect(written.detail).toContain("signed releases only");
+  });
+});

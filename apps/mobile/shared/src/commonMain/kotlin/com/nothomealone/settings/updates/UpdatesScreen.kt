@@ -93,6 +93,7 @@ import com.nothomealone.resources.common_settings_updates_reason_no_space
 import com.nothomealone.resources.common_settings_updates_reason_not_newer
 import com.nothomealone.resources.common_settings_updates_reason_rollback_failed
 import com.nothomealone.resources.common_settings_updates_reason_rollback_unsafe
+import com.nothomealone.resources.common_settings_updates_reason_same_commit
 import com.nothomealone.resources.common_settings_updates_reason_start_failed
 import com.nothomealone.resources.common_settings_updates_reason_switched_off
 import com.nothomealone.resources.common_settings_updates_reason_too_large
@@ -612,6 +613,7 @@ private fun reasonText(
         UpdateRunReason.BadSignature -> stringResource(Res.string.common_settings_updates_reason_bad_signature)
         UpdateRunReason.ChecksumMismatch -> stringResource(Res.string.common_settings_updates_reason_checksum_mismatch)
         UpdateRunReason.NotNewer -> stringResource(Res.string.common_settings_updates_reason_not_newer)
+        UpdateRunReason.SameCommit -> stringResource(Res.string.common_settings_updates_reason_same_commit)
         UpdateRunReason.WrongArchitecture -> stringResource(Res.string.common_settings_updates_reason_wrong_architecture)
         UpdateRunReason.UnsafeArchive -> stringResource(Res.string.common_settings_updates_reason_unsafe_archive)
         UpdateRunReason.MigrationsMissing -> stringResource(Res.string.common_settings_updates_reason_migrations_missing, run.toVersion)

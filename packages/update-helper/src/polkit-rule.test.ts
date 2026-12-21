@@ -1,7 +1,15 @@
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
-import { POLKIT_RULE_NAME, SERVICE_USER, VERIFY_UNIT, APPLY_UNIT, APP_UNIT } from "./paths.ts";
+import {
+  POLKIT_RULE_NAME,
+  SERVICE_USER,
+  VERIFY_UNIT,
+  APPLY_UNIT,
+  APP_UNIT,
+  GIT_CHECK_UNIT,
+  BUILD_UNIT,
+} from "./paths.ts";
 
 // The rule as the installer copies it into /etc/polkit-1/rules.d/, run as polkitd runs it: a script
 // that calls polkit.addRule() with a function of the action and the subject.
@@ -51,8 +59,8 @@ describe("the polkit rule", () => {
     expect(loadRules()).toHaveLength(1);
   });
 
-  it("lets the service user start the verify unit", () => {
-    expect(decide()).toBe(RESULT.YES);
+  it.each([VERIFY_UNIT, GIT_CHECK_UNIT, BUILD_UNIT])("lets the service user start %s", (unit) => {
+    expect(decide({ unit })).toBe(RESULT.YES);
   });
 
   it.each<[string, Request]>([
@@ -62,6 +70,8 @@ describe("the polkit rule", () => {
     ["the app's own unit", { unit: APP_UNIT }],
     ["a unit named like it", { unit: `${VERIFY_UNIT}.d` }],
     ["stop", { verb: "stop" }],
+    ["stopping the build", { unit: BUILD_UNIT, verb: "stop" }],
+    ["another user starting the build", { unit: BUILD_UNIT, user: "alice" }],
     ["restart", { verb: "restart" }],
     ["another action", { id: "org.freedesktop.systemd1.manage-unit-files" }],
   ])("decides nothing for %s, leaving polkit's defaults", (_, request) => {

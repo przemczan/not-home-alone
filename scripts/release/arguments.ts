@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { architectures, isArchitecture, type Architecture } from "./architecture.ts";
 
 export const BUILD_USAGE =
-  "Usage: node scripts/release/build-tarball.ts --arch x64|arm64 [--arch …] [--version X.Y.Z[-pre][+build]] [--out dist/release] [--repository owner/name] [--commit <sha>] [--branch <name>]";
+  "Usage: node --conditions=@nothomealone/source scripts/release/build-tarball.ts --arch x64|arm64 [--arch …] [--version X.Y.Z[-pre][+build]] [--out dist/release] [--repository owner/name] [--commit <sha>] [--branch <name>] [--ffmpeg-from <folder>]";
 
 export interface BuildArguments {
   /** Each architecture once, in the order given. */
@@ -18,6 +18,11 @@ export interface BuildArguments {
   readonly commit: string;
   /** The branch a development build is made from, written to its BRANCH file; null for a release. */
   readonly branch: string | null;
+  /**
+   * A folder holding an installed release's ffmpeg (`bin/ffmpeg`, …) to ship instead of building
+   * one, for a build on a server with no docker; null to build it. One architecture only.
+   */
+  readonly ffmpegFrom: string | null;
 }
 
 export class ArgumentsError extends Error {
@@ -76,6 +81,7 @@ export function parseBuildArguments(
         repository: { type: "string" },
         commit: { type: "string" },
         branch: { type: "string" },
+        "ffmpeg-from": { type: "string" },
       },
       strict: true,
       allowPositionals: false,
@@ -110,12 +116,19 @@ export function parseBuildArguments(
   if (branch !== null && !BRANCH.test(branch)) {
     throw new ArgumentsError(`"${branch}" is not a branch name such as feature/week.`);
   }
+  const ffmpegFrom = values["ffmpeg-from"] ?? null;
+  if (ffmpegFrom === "") throw new ArgumentsError("--ffmpeg-from must name a folder.");
+  const unique = [...new Set(given.filter(isArchitecture))];
+  if (ffmpegFrom !== null && unique.length > 1) {
+    throw new ArgumentsError("--ffmpeg-from takes one --arch: an installed ffmpeg is of one.");
+  }
   return {
-    architectures: [...new Set(given.filter(isArchitecture))],
+    architectures: unique,
     version,
     out,
     repository,
     commit,
     branch,
+    ffmpegFrom,
   };
 }

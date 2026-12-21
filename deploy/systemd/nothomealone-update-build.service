@@ -1,0 +1,70 @@
+# Git mode's build (docs/installation/git-mode.md#the-build), installed as
+# /etc/systemd/system/nothomealone-update-build.service. It builds exactly the commit head.json
+# names, in a clean worktree in the build user's state folder: the Node the branch pins, pnpm
+# install, and the branch's build-tarball.ts. It writes the tarball and built.json into out/, and
+# build-status.json with the log's tail. This is the only place the branch's code runs, and never
+# as root: verify checks the tarball before apply installs it. It refuses outside git mode and
+# while updates from Settings are off. The app may start it, as the polkit rule
+# 50-nothomealone-update.rules lets the service user do, and passes nothing.
+#
+# The unprivileged nothomealone-build user, no capabilities, with the network the Node download
+# and pnpm need and the app's data and secret key out of reach. The installer fails above an
+# exposure of 2.0 (systemd-analyze security).
+[Unit]
+Description=NotHomeAlone update: build the git branch
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nothomealone/current/node/bin/node --disable-proto=delete /usr/lib/nothomealone/helper/main.js build
+User=nothomealone-build
+Group=nothomealone-build
+# Read by PID 1, as the build user can't read config.env: NOTHOMEALONE_UPDATE_SOURCE, _REPOSITORY
+# and _BRANCH.
+EnvironmentFile=/etc/nothomealone/config.env
+Environment=HOME=/var/lib/nothomealone-build
+StateDirectory=nothomealone-build
+# The service user, in group nothomealone-build, reads out/ and build-status.json, and can't
+# write them; nobody else reads them.
+StateDirectoryMode=0750
+UMask=0027
+# A small server's first install of the dependencies and build.
+TimeoutStartSec=90min
+# The build's own heap, under what a 2 GiB server has beside the app.
+Environment=NODE_OPTIONS=--max-old-space-size=1536
+
+# Hardening
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# The app's data and the secret key, whatever their modes. A "-" path may be missing.
+InaccessiblePaths=-/var/lib/nothomealone -/etc/nothomealone/credentials
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+# No ProcSubset=pid: Node's os.cpus() and os.totalmem() read /proc, and the build tools size their
+# workers by them.
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+# The Node download, the pnpm registry and git, so the network stays.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @obsolete @debug @cpu-emulation
+# V8's JIT needs writable and executable memory.
+MemoryDenyWriteExecute=no
+# The app comes first: the OOM killer and the scheduler pick this before it.
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=20
+OOMScoreAdjust=800

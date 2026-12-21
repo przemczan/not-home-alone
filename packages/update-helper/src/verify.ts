@@ -2,12 +2,18 @@
 // nothomealone-update.service as root with CAP_DAC_READ_SEARCH alone and no network. It reads the
 // app's request and downloads through pinned copies, checks the release with the keys the running
 // release pins, unpacks it into its own work folder and records it in staged.json and the journal.
+// On a test instance in git mode (docs/installation/git-mode.md), which only the root-owned
+// config.env can say, it installs the build user's unsigned build of the configured branch instead,
+// by the same pinned reads and stricter checks of what the build is.
 // Exit 0 only then, as systemd starts the apply step on success; any refusal writes a failed status.
 import { access, readFile, realpath, rm, stat, statfs } from "node:fs/promises";
 import { join } from "node:path";
+import { isCommit, MAX_RECORD_BYTES, parseBuilt, type Built } from "./git/records.ts";
 import { readJournal, writeJournal, writeStaged, type Staged } from "./journal.ts";
 import {
   RELEASE_ARCHITECTURE_FILE,
+  RELEASE_BRANCH_FILE,
+  RELEASE_COMMIT_FILE,
   RELEASE_FILE_CAPS,
   RELEASE_INSTALLER,
   RELEASE_KEYS_FOLDER,
@@ -17,9 +23,12 @@ import {
 } from "./paths.ts";
 import { PinnedFileError, PinnedFolder, type Owner, type PinnedFile } from "./pinned-file.ts";
 import {
+  isDevVersion,
   isRequestId,
+  isRunVersion,
   isVersion,
   parseRequest,
+  ProtocolError,
   PROTOCOL_FORMAT,
   type UpdateReason,
   type UpdateRequest,
@@ -30,6 +39,7 @@ import { loadPinnedKeys } from "./release/pinned-keys.ts";
 import { ReleaseRefusal } from "./release/refusal.ts";
 import { compareVersions } from "./release/semver.ts";
 import { StatusWriter, type Clock } from "./status.ts";
+import { readUpdateSource, type UpdateSource } from "./update-source.ts";
 import { clearWork, freshWork, workPaths } from "./work.ts";
 
 export interface VerifyDependencies {
@@ -37,6 +47,8 @@ export interface VerifyDependencies {
   readonly now: Clock;
   /** The service user, whose request and downloads verify reads. */
   readonly serviceUser: () => Promise<Owner>;
+  /** Git mode's build user, whose output folder verify reads a build from. */
+  readonly buildUser: () => Promise<Owner>;
   /** The bytes free to root in the folder. */
   readonly freeBytes: (folder: string) => Promise<number>;
   readonly log: (line: string) => void;
@@ -68,11 +80,13 @@ async function releaseValue(folder: string, name: string): Promise<string> {
   return (await readFile(join(folder, name), "utf8")).trim();
 }
 
-async function runningRelease(paths: HelperPaths): Promise<RunningRelease> {
+async function runningRelease(paths: HelperPaths, source: UpdateSource): Promise<RunningRelease> {
   const folder = await realpath(paths.currentRelease);
   const version = await releaseValue(folder, RELEASE_VERSION_FILE);
   const architecture = await releaseValue(folder, RELEASE_ARCHITECTURE_FILE);
-  if (!isVersion(version) || !ARCHITECTURES.includes(architecture)) {
+  // Only a test instance in git mode runs a development build.
+  const versionFits = isVersion(version) || (source.kind === "git" && isDevVersion(version));
+  if (!versionFits || !ARCHITECTURES.includes(architecture)) {
     throw new Error(`${folder} has no valid VERSION or ARCH`);
   }
   return { folder, version, architecture };
@@ -103,7 +117,7 @@ function salvage(text: string, problem: string): ReceivedRequest {
   const version = field("version");
   return {
     requestId: isRequestId(requestId) ? requestId : null,
-    version: isVersion(version) ? version : null,
+    version: isRunVersion(version) ? version : null,
     problem,
   };
 }
@@ -183,26 +197,45 @@ function failureOf(error: unknown): { reason: UpdateReason; detail: string } {
 
 class Verification {
   readonly #deps: VerifyDependencies;
+  readonly #source: UpdateSource;
   readonly #running: RunningRelease;
   readonly #request: UpdateRequest;
   readonly #owner: Owner;
 
   constructor(
     deps: VerifyDependencies,
+    source: UpdateSource,
     running: RunningRelease,
     request: UpdateRequest,
     owner: Owner,
   ) {
     this.#deps = deps;
+    this.#source = source;
     this.#running = running;
     this.#request = request;
     this.#owner = owner;
   }
 
-  /** Checks and unpacks the release; throws a refusal at the first thing wrong. */
+  /** Checks and unpacks the release or the build; throws a refusal at the first thing wrong. */
   async stage(): Promise<Staged> {
+    const source = this.#source;
+    if (source.kind === "git") return this.#stageBuild(source.branch);
+    return this.#stageRelease();
+  }
+
+  async #stageRelease(): Promise<Staged> {
     const { paths } = this.#deps;
     const { version } = this.#request;
+    // A development build is unsigned: only git mode, which config.env alone turns on, takes one.
+    // Refused before anything is read, whatever the downloads folder holds. Tested as a copy, as
+    // the guard would narrow `version` itself to never past it.
+    const requested = version;
+    if (isDevVersion(requested)) {
+      throw refusal(
+        "bad-request",
+        `${requested} is a development build, and this server updates from signed releases only`,
+      );
+    }
     if (compareVersions(version, this.#running.version) <= 0) {
       throw refusal("not-newer", `${version} is not newer than ${this.#running.version}`);
     }
@@ -220,22 +253,111 @@ class Verification {
       },
       keys,
     );
-    const topFolder = names.tarball.replace(/\.tar\.gz$/, "");
+    const release = await this.#unpack(copies.tarball, names.tarball);
+    return this.#staged(
+      names.tarball,
+      tarballSha256,
+      keys.map((key) => key.id),
+      release,
+    );
+  }
+
+  /**
+   * Git mode: the build user's build of the configured branch, read from its output folder. No key
+   * signs it, so what it is must be checked instead: built.json's hash of the tarball, and inside
+   * it the version asked for, the commit built.json names and the configured branch.
+   */
+  async #stageBuild(branch: string): Promise<Staged> {
+    const { paths } = this.#deps;
+    const { version } = this.#request;
+    await freshWork(paths);
+    const owner = await this.#deps.buildUser();
+    // The service user reads the output through the build user's group, so the folder may be
+    // 0750 and its files 0640; neither may be writable by anyone but the build user.
+    const folder = await PinnedFolder.open(paths.buildOutFolder, owner, {
+      groupReadable: true,
+      ownerName: "the build user",
+    });
+    let built: Built;
+    let copy: string;
+    try {
+      built = await readBuilt(folder, paths.builtFileName);
+      if (built.version !== version) {
+        throw refusal("bad-request", `The build is ${built.version}, not ${version} as asked for`);
+      }
+      if (built.branch !== branch) {
+        throw refusal("unsafe-archive", `The build is of branch ${built.branch}, not ${branch}`);
+      }
+      if (
+        !ARCHITECTURES.some((arch) => releaseFileNames(version, arch).tarball === built.tarball)
+      ) {
+        throw refusal(
+          "unsafe-archive",
+          `built.json's tarball ${built.tarball} is not ${version}'s`,
+        );
+      }
+      await this.#refuseSameCommit(built.commit);
+      const tarball = await folder.openFile(built.tarball, RELEASE_FILE_CAPS.tarball);
+      try {
+        await this.#checkSpace(tarball.size * (1 + UNPACKED_TO_TARBALL));
+        copy = join(workPaths(paths).downloads, built.tarball);
+        await tarball.copyTo(copy);
+      } finally {
+        await tarball.close();
+      }
+    } finally {
+      await folder.close();
+    }
+    // The hash of the copy, which is what is unpacked: the build user may change its own file.
+    const tarballSha256 = await sha256OfFile(copy);
+    if (tarballSha256 !== built.sha256) {
+      throw refusal(
+        "checksum-mismatch",
+        `${built.tarball} has SHA-256 ${tarballSha256}, not ${built.sha256} as built.json says`,
+      );
+    }
+    const release = await this.#unpack(copy, built.tarball);
+    await this.#checkBuildInside(release, built, branch);
+    return this.#staged(built.tarball, tarballSha256, [], release);
+  }
+
+  /** In place of not-newer: a build of the commit that runs now would change nothing. */
+  async #refuseSameCommit(commit: string): Promise<void> {
+    // A release older than COMMIT files has none: it is taken as another commit.
+    const running = await releaseValue(this.#running.folder, RELEASE_COMMIT_FILE).catch(() => null);
+    if (running === commit) {
+      throw refusal("same-commit", `The build is of commit ${commit}, which runs now`);
+    }
+  }
+
+  /** Unpacks the copy into work/release, checks the release inside, and drops the downloads. */
+  async #unpack(tarball: string, tarballName: string): Promise<string> {
+    const { paths } = this.#deps;
+    const topFolder = tarballName.replace(/\.tar\.gz$/, "");
     const unpacked = workPaths(paths).unpacked;
-    await unpackRelease({ tarball: copies.tarball, destination: unpacked, topFolder });
+    await unpackRelease({ tarball, destination: unpacked, topFolder });
     const release = join(unpacked, topFolder);
     await this.#checkUnpacked(release);
     // Apply needs only the unpacked release.
     await rm(workPaths(paths).downloads, { recursive: true, force: true });
+    return release;
+  }
+
+  #staged(
+    tarball: string,
+    tarballSha256: string,
+    keyIds: readonly string[],
+    release: string,
+  ): Staged {
     return {
       format: PROTOCOL_FORMAT,
       requestId: this.#request.requestId,
       fromVersion: this.#running.version,
-      toVersion: version,
+      toVersion: this.#request.version,
       architecture: this.#running.architecture,
-      tarball: names.tarball,
+      tarball,
       tarballSha256,
-      keyIds: keys.map((key) => key.id),
+      keyIds,
       release,
       verifiedAt: this.#deps.now().toISOString(),
     };
@@ -283,13 +405,7 @@ class Verification {
 
   /** The release inside must be the one asked for, for this machine, with its installer. */
   async #checkUnpacked(release: string): Promise<void> {
-    const read = async (name: string): Promise<string> => {
-      try {
-        return await releaseValue(release, name);
-      } catch {
-        throw refusal("unsafe-archive", `The release has no ${name} file`);
-      }
-    };
+    const read = (name: string) => unpackedValue(release, name);
     const version = await read(RELEASE_VERSION_FILE);
     if (version !== this.#request.version) {
       throw refusal(
@@ -309,16 +425,63 @@ class Verification {
       throw refusal("unsafe-archive", `The release has no ${RELEASE_INSTALLER}`);
     }
   }
+
+  /** A build must carry the commit built.json names, built from the configured branch. */
+  async #checkBuildInside(release: string, built: Built, branch: string): Promise<void> {
+    const commit = await unpackedValue(release, RELEASE_COMMIT_FILE);
+    if (!isCommit(commit) || commit !== built.commit) {
+      throw refusal("unsafe-archive", `The build's COMMIT is ${commit}, not ${built.commit}`);
+    }
+    const builtBranch = await unpackedValue(release, RELEASE_BRANCH_FILE);
+    if (builtBranch !== branch) {
+      throw refusal("unsafe-archive", `The build's BRANCH is ${builtBranch}, not ${branch}`);
+    }
+  }
+}
+
+/** One of the unpacked release's one-line files; a missing one makes the archive unsafe. */
+async function unpackedValue(release: string, name: string): Promise<string> {
+  try {
+    return await releaseValue(release, name);
+  } catch {
+    throw refusal("unsafe-archive", `The release has no ${name} file`);
+  }
+}
+
+/** built.json, pinned and parsed; one out of form is the build's fault, never the request's. */
+async function readBuilt(folder: PinnedFolder, name: string): Promise<Built> {
+  const file = await folder.openFile(name, MAX_RECORD_BYTES);
+  let text: string;
+  try {
+    text = (await file.read()).toString("utf8");
+  } finally {
+    await file.close();
+  }
+  try {
+    return parseBuilt(text);
+  } catch (error) {
+    if (error instanceof ProtocolError) throw refusal("unsafe-archive", error.message);
+    throw error;
+  }
 }
 
 /** Runs verify; answers the exit code: 0 once the release is staged for apply, 1 otherwise. */
 export async function verify(deps: VerifyDependencies): Promise<number> {
   const { paths, now, log } = deps;
+  let source: UpdateSource;
   let running: RunningRelease;
   let owner: Owner;
   let received: ReceivedRequest;
   try {
-    running = await runningRelease(paths);
+    // config.env alone says where updates come from. Without it nothing turned git mode on, so
+    // updates come from signed releases; one out of form or unreadable is a broken install.
+    source = await readUpdateSource(paths.configFile).catch((error: unknown) => {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+        return { kind: "release" } as const;
+      }
+      throw error;
+    });
+    running = await runningRelease(paths, source);
     owner = await deps.serviceUser();
     received = await receiveRequest(paths, owner);
   } catch (error) {
@@ -361,7 +524,7 @@ export async function verify(deps: VerifyDependencies): Promise<number> {
   }
   await status.running("checking");
   try {
-    const staged = await new Verification(deps, running, request, owner).stage();
+    const staged = await new Verification(deps, source, running, request, owner).stage();
     await writeStaged(paths, staged);
     await writeJournal(paths, {
       format: PROTOCOL_FORMAT,

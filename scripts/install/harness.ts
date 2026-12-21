@@ -33,6 +33,7 @@ export const shimmedCommands = [
   "systemd-run",
   "systemd-analyze",
   "pkcheck",
+  "git",
   "getconf",
   "df",
   "stat",
@@ -64,6 +65,7 @@ export type ShimmedCommand = (typeof shimmedCommands)[number] | "node";
  *   (`unit=level` pairs, space-separated), else `SHIM_EXPOSURE` (1.9) for nothomealone.service and
  *   1.0 for the others.
  * - `pkcheck --version` succeeds, as polkit is installed, unless `SHIM_POLKIT` is `missing`.
+ * - `git --version` succeeds, as git is installed, unless `SHIM_GIT` is `missing`.
  * - `systemd-run` runs its command, after the options, as the shim's own user; an absolute command
  *   is looked up under NOTHOMEALONE_ROOT first.
  * - `curl … -o <file> <url>` copies `SHIM_DOWNLOADS/<url's path>`, or exits 22 when it isn't there;
@@ -116,6 +118,7 @@ for pair in \${SHIM_EXPOSURES:-}; do [[ "\${pair%%=*}" == "$unit" ]] && level="\
 echo "→ Overall exposure level for $unit: $level OK :-)"
 exit 0`,
   pkcheck: `[[ "\${SHIM_POLKIT:-installed}" == missing ]] && { echo "pkcheck: command not found" >&2; exit 127; }; exit 0`,
+  git: `[[ "\${SHIM_GIT:-installed}" == missing ]] && { echo "git: command not found" >&2; exit 127; }; exit 0`,
   getconf: `
 [[ "\${1:-}" == GNU_LIBC_VERSION ]] || exit 0
 [[ "\${SHIM_LIBC:-glibc}" == musl ]] && { echo "getconf: Unrecognized variable 'GNU_LIBC_VERSION'" >&2; exit 1; }

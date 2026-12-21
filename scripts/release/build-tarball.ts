@@ -8,14 +8,17 @@
 // built once from their pinned archive and put in each tarball's `map-assets/`
 // (scripts/release/map-assets.ts).
 //
-//   node scripts/release/build-tarball.ts --arch x64|arm64 [--arch …] [--version X.Y.Z] [--out dist/release]
+//   node --conditions=@nothomealone/source scripts/release/build-tarball.ts --arch x64|arm64 [--arch …] [--version X.Y.Z] [--out dist/release]
 //     [--repository owner/name]   (GITHUB_REPOSITORY's by default; none for a local build)
 //     [--commit <sha>]            (HEAD's by default)
 //     [--branch <name>]           (a development build's, from app-versions.ts --dev; none for a release)
+//     [--ffmpeg-from <folder>]    (ship an installed release's ffmpeg instead of building one, for a
+//                                  server with no docker; one --arch only)
 import { execFileSync } from "node:child_process";
-import { chmod, copyFile, mkdir, realpath, rm } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { chmod, copyFile, mkdir, readFile, realpath, rm } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ffmpegRecipeHash } from "@nothomealone/update-helper";
 import { checkArchitecture, type Architecture } from "./architecture.ts";
 import { ArgumentsError, BUILD_USAGE, parseBuildArguments } from "./arguments.ts";
 import { downloadPinned } from "./download.ts";
@@ -24,6 +27,7 @@ import { manifestVersion, readJson } from "./json.ts";
 import { buildMapAssets, installMapAssets } from "./map-assets.ts";
 import { checkBasemapsVersion, checkBetterSqlite3Version, loadPins, type Pins } from "./pins.ts";
 import {
+  checkFfmpegFolder,
   checkStageLayout,
   installFfmpeg,
   installNode,
@@ -87,6 +91,22 @@ function pack(folder: string, name: string, tarball: string): void {
   ]);
 }
 
+/**
+ * The hash of the recipe of the ffmpeg the tarball ships, written to its FFMPEG_RECIPE file. A
+ * built ffmpeg is the checkout's recipe's. An installed one (`--ffmpeg-from`) is whatever its
+ * release was built with, so its release's own FFMPEG_RECIPE beside the folder is recorded; the
+ * checkout's hash would be wrong for it, so a release without the file records none.
+ */
+async function ffmpegRecipe(ffmpegFrom: string | null): Promise<string | null> {
+  if (ffmpegFrom === null) return await ffmpegRecipeHash(repository);
+  try {
+    return (await readFile(join(dirname(resolve(ffmpegFrom)), "FFMPEG_RECIPE"), "utf8")).trim();
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
 async function buildTarball(
   pins: Pins,
   release: {
@@ -94,6 +114,7 @@ async function buildTarball(
     readonly repository: string | null;
     readonly commit: string;
     readonly branch: string | null;
+    readonly ffmpegFrom: string | null;
   },
   architecture: Architecture,
   out: string,
@@ -113,7 +134,10 @@ async function buildTarball(
     pins,
   );
   await installNode(await downloadNode(pins, architecture), stage, pins, architecture);
-  await installFfmpeg(await buildFfmpeg(pins, architecture), stage);
+  await installFfmpeg(
+    release.ffmpegFrom === null ? await buildFfmpeg(pins, architecture) : release.ffmpegFrom,
+    stage,
+  );
   await installMapAssets(mapAssets, stage);
   await writeReleaseFiles(stage, {
     version,
@@ -121,6 +145,7 @@ async function buildTarball(
     repository: release.repository,
     commit: release.commit,
     branch: release.branch,
+    ffmpegRecipe: await ffmpegRecipe(release.ffmpegFrom),
     deployFolder: join(repository, "deploy"),
     builtHelper: join(repository, "packages", "update-helper", "dist"),
   });
@@ -159,6 +184,14 @@ async function main(): Promise<number> {
     process.stderr.write(`${error.message}\n${BUILD_USAGE}\n`);
     return 2;
   }
+  if (args.ffmpegFrom !== null) {
+    try {
+      await checkFfmpegFolder(args.ffmpegFrom);
+    } catch (error) {
+      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+      return 2;
+    }
+  }
   const pins = await loadPins();
   const serverManifest = await readJson(join(repository, "apps/server/package.json"));
   checkBetterSqlite3Version(pins, serverManifest);
@@ -172,7 +205,7 @@ async function main(): Promise<number> {
     const tarball = await buildTarball(pins, args, architecture, out, mapAssets);
     process.stdout.write(`Built ${tarball}\n`);
   }
-  await copyFfmpegSources(pins, out);
+  if (args.ffmpegFrom === null) await copyFfmpegSources(pins, out);
   return 0;
 }
 

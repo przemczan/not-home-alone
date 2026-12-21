@@ -98,22 +98,40 @@ export class PinnedFile {
   }
 }
 
+export interface PinnedFolderOptions {
+  /**
+   * Also takes a folder of mode 0750 and files of mode 0640: git mode's build output, which the
+   * service user reads through the build user's group. Group and others may still never write, so
+   * the owner alone can change what is in it.
+   */
+  readonly groupReadable?: boolean;
+  /** Who the owner is, for the messages: "the service user" when left out. */
+  readonly ownerName?: string;
+}
+
 /**
- * A folder of the service user's, opened without following a link and checked to be its own with
- * mode 0700, so nothing but it can change what is in it.
+ * A folder of the service user's (or the owner's given), opened without following a link and
+ * checked to be its own with mode 0700, so nothing but it can change what is in it.
  */
 export class PinnedFolder {
   readonly #handle: FileHandle;
   readonly #path: string;
   readonly #owner: Owner;
+  readonly #rules: FolderRules;
 
-  private constructor(handle: FileHandle, path: string, owner: Owner) {
+  private constructor(handle: FileHandle, path: string, owner: Owner, rules: FolderRules) {
     this.#handle = handle;
     this.#path = path;
     this.#owner = owner;
+    this.#rules = rules;
   }
 
-  static async open(path: string, owner: Owner): Promise<PinnedFolder> {
+  static async open(
+    path: string,
+    owner: Owner,
+    options: PinnedFolderOptions = {},
+  ): Promise<PinnedFolder> {
+    const rules = folderRules(options);
     let handle: FileHandle;
     try {
       handle = await open(path, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
@@ -128,22 +146,25 @@ export class PinnedFolder {
     try {
       const status = await handle.stat();
       if (status.uid !== owner.uid) {
-        throw new PinnedFileError("unsafe", `${path} is not the service user's`);
+        throw new PinnedFileError("unsafe", `${path} is not ${rules.ownerName}'s`);
       }
-      if ((status.mode & 0o7777) !== 0o700) {
-        throw new PinnedFileError("unsafe", `${path} has mode ${modeText(status.mode)}, not 0700`);
+      if (!rules.folderModes.includes(status.mode & 0o7777)) {
+        throw new PinnedFileError(
+          "unsafe",
+          `${path} has mode ${modeText(status.mode)}, not ${modesText(rules.folderModes)}`,
+        );
       }
     } catch (error) {
       await handle.close();
       throw error;
     }
-    return new PinnedFolder(handle, path, owner);
+    return new PinnedFolder(handle, path, owner, rules);
   }
 
   /**
    * Opens `name` in the pinned folder, through /proc/self/fd so the folder can't be swapped by
-   * then, and checks the open file: a regular file of the service user's, mode 0600, one link,
-   * at most `maxBytes`.
+   * then, and checks the open file: a regular file of the owner's, mode 0600 (or 0640 where the
+   * folder is group-readable), one link, at most `maxBytes`.
    */
   async openFile(name: string, maxBytes: number): Promise<PinnedFile> {
     if (name === "" || name === "." || name === ".." || name.includes("/")) {
@@ -165,7 +186,7 @@ export class PinnedFolder {
     }
     try {
       const status = await handle.stat();
-      const problem = fileProblem(status, this.#owner);
+      const problem = fileProblem(status, this.#owner, this.#rules);
       if (problem !== null) throw new PinnedFileError("unsafe", `${label} ${problem}`);
       if (status.size > maxBytes) {
         throw new PinnedFileError("too-large", `${label} is over ${maxBytes} bytes`);
@@ -182,14 +203,35 @@ export class PinnedFolder {
   }
 }
 
-function fileProblem(status: Stats, owner: Owner): string | null {
+interface FolderRules {
+  readonly ownerName: string;
+  readonly folderModes: readonly number[];
+  readonly fileModes: readonly number[];
+}
+
+function folderRules(options: PinnedFolderOptions): FolderRules {
+  const groupReadable = options.groupReadable === true;
+  return {
+    ownerName: options.ownerName ?? "the service user",
+    folderModes: groupReadable ? [0o700, 0o750] : [0o700],
+    fileModes: groupReadable ? [0o600, 0o640] : [0o600],
+  };
+}
+
+function fileProblem(status: Stats, owner: Owner, rules: FolderRules): string | null {
   if (!status.isFile()) return "is not a regular file";
-  if (status.uid !== owner.uid) return "is not the service user's";
-  if ((status.mode & 0o7777) !== 0o600) return `has mode ${modeText(status.mode)}, not 0600`;
+  if (status.uid !== owner.uid) return `is not ${rules.ownerName}'s`;
+  if (!rules.fileModes.includes(status.mode & 0o7777)) {
+    return `has mode ${modeText(status.mode)}, not ${modesText(rules.fileModes)}`;
+  }
   if (status.nlink !== 1) return `has ${status.nlink} hard links`;
   return null;
 }
 
 function modeText(mode: number): string {
   return `0${(mode & 0o7777).toString(8)}`;
+}
+
+function modesText(modes: readonly number[]): string {
+  return modes.map(modeText).join(" or ");
 }

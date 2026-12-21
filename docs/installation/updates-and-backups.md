@@ -28,6 +28,15 @@ server. Then the Settings screens, the alerts to admins and restore.
   localhost only.
 - A compromised app can at most ask for a newer release signed with keys the
   installed release pins ([0013](decisions/0013-release-signing.md)).
+- **Git mode** ([git mode](git-mode.md), [0027](decisions/0027-git-mode-test-instances.md)),
+  a test instance locked to one branch at install: the polkit rule also lets
+  the service user start `nothomealone-update-git-check.service` and
+  `nothomealone-update-build.service`, which run as `nothomealone-build`
+  with no access to the data or the credentials. There **a compromised app
+  can at most build and install the head of the configured branch**, and push
+  access to that branch amounts to root on the instance. The app never builds
+  and never hands root a tarball; verify reads the mode from `config.env`, not
+  from the request. `update-from-ui off` removes the rule for the new units too.
 - The install fails if `systemd-analyze security` scores a helper unit above
   its limit.
 
@@ -95,7 +104,8 @@ server. Then the Settings screens, the alerts to admins and restore.
   for 60 s.
 - **Reason codes:** `switched-off`, `busy`, `interrupted`, `bad-request`,
   `download-missing`, `too-large`, `no-space`, `no-pinned-keys`,
-  `bad-signature`, `checksum-mismatch`, `not-newer`, `wrong-architecture`,
+  `bad-signature`, `checksum-mismatch`, `not-newer`, `same-commit` (git mode:
+  the build is of the commit that runs now), `wrong-architecture`,
   `unsafe-archive`, `migrations-missing`, `rollback-unsafe`, `backup-failed`,
   `install-failed`, `start-failed`, `unhealthy`, `rollback-failed`. A failed
   rollback's `detail` names the commands to finish by hand; the service is
@@ -242,8 +252,8 @@ Every tarball carries a `COMMIT` file, the full sha of the commit it was
 built from (`build-tarball.ts --commit`, HEAD's by default). A build made
 from a branch rather than a release is a development build: its version is
 `<next version>-dev+<sha7>`, the version the web app's next release would
-have, worked out as a beta's is (`node scripts/release/app-versions.ts
---dev`), and it carries a `BRANCH` file too. So the installer orders
+have, worked out as a beta's is (`node --conditions=@nothomealone/source
+scripts/release/app-versions.ts --dev`), and it carries a `BRANCH` file too. So the installer orders
 1.25.1-dev+abc1234 after 1.25.0 and before 1.25.1, and asks before going back
 from it to 1.25.0. The server answers both in `GET /api/v1/updates`'s
 `running`. The release check and the helper take no version with `+build`,
@@ -316,6 +326,9 @@ address to remember:
 - **Not the helper service:** it runs as the admin's root shell and doesn't
   start `nothomealone-update.service`, which stays the one root action for
   updates from Settings. `update-from-ui off` doesn't turn it off.
+- **Git mode:** it starts the check and the build, runs the migration check on
+  the build, then starts verify and prints the result; `--version` is refused
+  ([git mode](git-mode.md#updating)).
 - **Container:** the image's `nothomealone update` changes nothing and
   answers with `docker compose pull && docker compose up -d`, run on the host
   from the folder of `compose.yaml`.

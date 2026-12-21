@@ -673,6 +673,7 @@
           "bad-signature": "Podpis wydania był nieprawidłowy.",
           "checksum-mismatch": "Wydanie nie zgadzało się z sumami kontrolnymi.",
           "not-newer": "Wydanie nie było nowsze od działającego.",
+          "same-commit": "Ta kompilacja pochodzi z commita, który już działa: nie ma nic nowego do zainstalowania.",
           "wrong-architecture": "Wydanie zbudowano dla innego procesora.",
           "unsafe-archive": "Archiwum wydania zawierało niebezpieczne pliki.",
           "migrations-missing": "Wydanie nie znało części zmian w bazie danych.",

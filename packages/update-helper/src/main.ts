@@ -1,6 +1,8 @@
 // The update helper's entry point, /usr/lib/nothomealone/helper/main.js: `verify` and `apply` for
 // their units, `recover` for `nothomealone update-recover` and `check-installer <folder>` for
-// `nothomealone update`.
+// `nothomealone update`. In git mode (docs/installation/git-mode.md), `git-check` and `build` for
+// their units, run as the build user, which take no argument: what they fetch and build comes from
+// config.env alone.
 //
 // Every module is imported statically, so all of them are loaded before apply runs the installer,
 // which replaces this folder under the running process.
@@ -9,7 +11,9 @@ import { fileURLToPath } from "node:url";
 import { apply } from "./apply.ts";
 import { serviceHealthCheck } from "./health.ts";
 import { checkInstaller } from "./installer-check.ts";
-import { helperPaths, SERVICE_USER } from "./paths.ts";
+import { build, systemBuildRunner, systemDownload } from "./git/build.ts";
+import { gitCheck, systemGit } from "./git/check.ts";
+import { BUILD_USER, helperPaths, SERVICE_USER } from "./paths.ts";
 import { ownerFromPasswd } from "./pinned-file.ts";
 import { recover } from "./recover.ts";
 import { systemRunner } from "./runner.ts";
@@ -22,9 +26,12 @@ export interface HelperCommands {
   readonly apply: HelperCommand;
   readonly recover: HelperCommand;
   readonly checkInstaller: (folder: string) => Promise<number>;
+  readonly gitCheck: HelperCommand;
+  readonly build: HelperCommand;
 }
 
-export const USAGE = "Usage: main.js verify | apply | recover | check-installer <folder>";
+export const USAGE =
+  "Usage: main.js verify | apply | recover | check-installer <folder> | git-check | build";
 
 const now = () => new Date();
 
@@ -37,6 +44,14 @@ const log = (line: string) => {
 export function systemCommands(): HelperCommands {
   const paths = helperPaths();
   const runner = systemRunner;
+  // The git-mode units get config.env's values in their environment, as they can't read the file.
+  const gitModeDependencies = {
+    paths,
+    env: (key: string) => process.env[key],
+    now,
+    git: systemGit,
+    log,
+  };
   const applyDependencies = {
     paths,
     now,
@@ -50,6 +65,7 @@ export function systemCommands(): HelperCommands {
         paths,
         now,
         serviceUser: () => ownerFromPasswd(paths.passwdFile, SERVICE_USER),
+        buildUser: () => ownerFromPasswd(paths.passwdFile, BUILD_USER),
         freeBytes: systemFreeBytes,
         log,
       }),
@@ -61,6 +77,9 @@ export function systemCommands(): HelperCommands {
         print: log,
         printError: (line) => process.stderr.write(`${line}\n`),
       }),
+    gitCheck: () => gitCheck(gitModeDependencies),
+    build: () =>
+      build({ ...gitModeDependencies, run: systemBuildRunner, download: systemDownload }),
   };
 }
 
@@ -71,7 +90,10 @@ function commandOf(args: readonly string[], commands: HelperCommands): HelperCom
     case "verify":
     case "apply":
     case "recover":
+    case "build":
       return rest.length === 0 ? commands[name] : undefined;
+    case "git-check":
+      return rest.length === 0 ? commands.gitCheck : undefined;
     case "check-installer": {
       const [folder] = rest;
       return rest.length === 1 && folder !== undefined && folder !== ""

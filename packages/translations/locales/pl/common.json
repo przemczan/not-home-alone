@@ -473,6 +473,7 @@
         "badSignature": "Podpis wersji nie pasuje do kluczy podpisujących.",
         "checksumMismatch": "Suma kontrolna wersji się nie zgadza.",
         "notNewer": "Ta wersja nie jest nowsza od działającej.",
+        "sameCommit": "Ta wersja pochodzi z commita, który już działa: nie ma nic nowego do zainstalowania.",
         "wrongArchitecture": "Ta wersja nie jest zbudowana dla procesora tego serwera.",
         "unsafeArchive": "Archiwum wersji zawierało niebezpieczne ścieżki.",
         "migrationsMissing": "Wersja {{to}} nie zna części zmian w bazie danych (zapewne z wersji beta), więc nie została zainstalowana. Nic się nie zmieniło; serwer działa dalej.",

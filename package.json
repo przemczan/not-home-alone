@@ -32,7 +32,7 @@
     "map-area": "node apps/server/dist/cli.js map-area",
     "restore": "node apps/server/dist/cli.js restore",
     "location:country-boxes": "node scripts/location/generate-country-boxes.ts",
-    "release:build": "node scripts/release/build-tarball.ts --arch x64 --arch arm64",
+    "release:build": "node --conditions=@nothomealone/source scripts/release/build-tarball.ts --arch x64 --arch arm64",
     "release:assemble": "node --conditions=@nothomealone/source scripts/release/assemble.ts",
     "release:sign": "node scripts/release/sign.ts",
     "release:verify": "node scripts/release/verify.ts",
@@ -45,6 +45,7 @@
   "devDependencies": {
     "@nothomealone/contracts": "workspace:*",
     "@nothomealone/design-system": "workspace:*",
+    "@nothomealone/update-helper": "workspace:*",
     "@playwright/test": "1.65.1",
     "@semantic-release/commit-analyzer": "13.0.1",
     "@types/node": "24.19.2",

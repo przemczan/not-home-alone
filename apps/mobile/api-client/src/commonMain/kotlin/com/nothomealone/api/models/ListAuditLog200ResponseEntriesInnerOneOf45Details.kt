@@ -70,7 +70,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf45Details (
     /**
      * Why it didn't succeed, as a reason code; null once it succeeded.
      *
-     * Values: switchedMinusOff,busy,interrupted,badMinusRequest,downloadMinusMissing,tooMinusLarge,noMinusSpace,noMinusPinnedMinusKeys,badMinusSignature,checksumMinusMismatch,notMinusNewer,wrongMinusArchitecture,unsafeMinusArchive,migrationsMinusMissing,rollbackMinusUnsafe,backupMinusFailed,installMinusFailed,startMinusFailed,unhealthy,rollbackMinusFailed
+     * Values: switchedMinusOff,busy,interrupted,badMinusRequest,downloadMinusMissing,tooMinusLarge,noMinusSpace,noMinusPinnedMinusKeys,badMinusSignature,checksumMinusMismatch,notMinusNewer,sameMinusCommit,wrongMinusArchitecture,unsafeMinusArchive,migrationsMinusMissing,rollbackMinusUnsafe,backupMinusFailed,installMinusFailed,startMinusFailed,unhealthy,rollbackMinusFailed
      */
     @Serializable
     enum class Reason(val value: kotlin.String) {
@@ -85,6 +85,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf45Details (
         @SerialName(value = "bad-signature") badMinusSignature("bad-signature"),
         @SerialName(value = "checksum-mismatch") checksumMinusMismatch("checksum-mismatch"),
         @SerialName(value = "not-newer") notMinusNewer("not-newer"),
+        @SerialName(value = "same-commit") sameMinusCommit("same-commit"),
         @SerialName(value = "wrong-architecture") wrongMinusArchitecture("wrong-architecture"),
         @SerialName(value = "unsafe-archive") unsafeMinusArchive("unsafe-archive"),
         @SerialName(value = "migrations-missing") migrationsMinusMissing("migrations-missing"),

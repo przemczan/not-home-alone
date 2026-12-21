@@ -17,6 +17,11 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
   `--yes`, `--uninstall [--purge]`, `--apply-update` (the helper's); the
   one-liner adds `--version X.Y.Z` and `--tag TAG`, the release's tag, such
   as `web-1.2.3_mobile-0.4.0`, which `nothomealone update` passes.
+- **Git mode** ([git mode](git-mode.md), [0027](decisions/0027-git-mode-test-instances.md)):
+  `--update-from-git URL --branch NAME`, together, on a first install only.
+  `URL` is `https://…`, `ssh://…` or `git@host:owner/repo(.git)`; the branch is
+  a safe ref name (no `..`, no leading `-`, 255 characters at most). An upgrade
+  warns and ignores them.
 
 ## Steps
 
@@ -27,6 +32,10 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
    the [os-release rule](research/raspberry-pi-os-release.md#the-preflight-rule):
    - The system is accepted by `/etc/os-release`'s `ID` and `VERSION_ID`,
      never by `ID_LIKE`. 64-bit Raspberry Pi OS passes as `debian` 12+.
+   - In git mode it also **refuses** under 2 GiB of memory plus swap (even
+     with `--yes`) and under 4 GiB free in `/var/lib`, and warns under 4 GiB of
+     memory plus swap. It installs git (apt or dnf) and the `nothomealone-build`
+     user.
    - `ID=raspbian`, 32-bit Raspberry Pi OS, is refused by name.
    - The architecture is checked twice: `uname -m` for the kernel and, on apt
      systems, `dpkg --print-architecture` for the userland. Both must match the
@@ -39,7 +48,10 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
    overwritten.
 5. **Config** `config.env`, written once on a first install: the public
    address and the default language, asked or given by option
-   ([product 0003](../product/decisions/0003-ui-languages.md)).
+   ([product 0003](../product/decisions/0003-ui-languages.md)). In git mode it
+   also holds `NOTHOMEALONE_UPDATE_SOURCE=git`, `NOTHOMEALONE_UPDATE_REPOSITORY`
+   and `NOTHOMEALONE_UPDATE_BRANCH`; a release install has them as comments.
+   Only root editing the file changes the mode.
 6. **Units, polkit rule, CLI wrapper** written; the service enabled and
    started. The service migrates the database before it reports ready
    ([architecture 0002](../architecture/decisions/0002-sqlite-database.md)).
@@ -69,6 +81,7 @@ without SMB and shared folders ([0004](decisions/0004-install-script.md)).
 | `/var/lib/nothomealone/updates/` | service, 0700 | Downloaded releases waiting for the helper |
 | `/var/lib/nothomealone-update/` | root, 0755 | The helper's status and work folder |
 | `/run/nothomealone/` | service, 0700 | Runtime folder, holds request files |
+| `/var/lib/nothomealone-build/` | `nothomealone-build` | Git mode only: the build user's home and state: the clone, `head.json`, `built.json`, `build-status.json`, the build's worktree, `out/` (the tarball) and `.ssh/` (a deploy key) |
 
 Those three rows are the default. With a files folder set, the three stay
 together on its one filesystem, and the data folder keeps `db/` and the rest
@@ -89,6 +102,12 @@ volume and the key is the one secret ([0002](decisions/0002-install-methods.md))
 - `nothomealone-update.service` and `nothomealone-update-apply.service`: the
   helper ([updates](updates-and-backups.md#the-helper-service)). Only the main
   service is enabled.
+- `nothomealone-update-git-check.service` and `nothomealone-update-build.service`,
+  git mode only: run as `nothomealone-build`, hardened, with the data and the
+  credentials out of reach, and both in the exposure gate. The check fetches the
+  branch, the build makes the tarball
+  ([git mode](git-mode.md#what-runs)). The polkit rule lets the service user
+  start them, and `update-from-ui off` removes that.
 
 ## Upgrade
 

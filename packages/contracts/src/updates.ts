@@ -49,6 +49,7 @@ export const updateRunReasons = [
   "bad-signature",
   "checksum-mismatch",
   "not-newer",
+  "same-commit",
   "wrong-architecture",
   "unsafe-archive",
   "migrations-missing",

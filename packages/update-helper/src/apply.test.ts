@@ -34,6 +34,7 @@ beforeEach(async () => {
     paths: helper.paths,
     now: () => new Date("2026-12-13T09:59:00.000Z"),
     serviceUser: () => Promise.resolve({ uid: process.getuid?.() ?? 0 }),
+    buildUser: () => Promise.resolve({ uid: process.getuid?.() ?? 0 }),
     freeBytes: () => Promise.resolve(Number.MAX_SAFE_INTEGER),
     log: () => {},
   });

@@ -1,0 +1,64 @@
+# Git mode's check (docs/installation/git-mode.md#the-check), installed as
+# /etc/systemd/system/nothomealone-update-git-check.service. It fetches the one branch config.env
+# names into the build user's state folder and writes head.json: the branch's latest commit and
+# the version a build of it gets. It runs no repository code: git runs with hooks off and the
+# version comes from the helper's own code. It refuses outside git mode and while updates from
+# Settings are off. The app may start it, as the polkit rule 50-nothomealone-update.rules lets the
+# service user do, and passes nothing: the repository and branch come from root's config.env only.
+#
+# The unprivileged nothomealone-build user, no capabilities, with the network git fetches over and
+# the app's data and secret key out of reach. The installer fails above an exposure of 2.0
+# (systemd-analyze security).
+[Unit]
+Description=NotHomeAlone update: check the git branch
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nothomealone/current/node/bin/node --disable-proto=delete /usr/lib/nothomealone/helper/main.js git-check
+User=nothomealone-build
+Group=nothomealone-build
+# Read by PID 1, as the build user can't read config.env: NOTHOMEALONE_UPDATE_SOURCE, _REPOSITORY
+# and _BRANCH.
+EnvironmentFile=/etc/nothomealone/config.env
+Environment=HOME=/var/lib/nothomealone-build
+StateDirectory=nothomealone-build
+# The service user, in group nothomealone-build, reads head.json; nobody else does.
+StateDirectoryMode=0750
+UMask=0027
+TimeoutStartSec=15min
+
+# Hardening
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# The app's data and the secret key, whatever their modes. A "-" path may be missing.
+InaccessiblePaths=-/var/lib/nothomealone -/etc/nothomealone/credentials
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+# git fetches over https or ssh, so the network stays.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @obsolete @debug @cpu-emulation
+# V8's JIT needs writable and executable memory.
+MemoryDenyWriteExecute=no
+# The app comes first: the OOM killer and the scheduler pick this before it.
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=20
+OOMScoreAdjust=800

@@ -4,12 +4,14 @@
 # uninstalls, and downloads nothing:
 #
 #   sudo bash installer/install.sh [--public-origin URL] [--language pl|en] [--with-caddy] [--yes]
+#                                  [--update-from-git URL --branch NAME]   (git mode, a test instance)
 #   sudo bash installer/install.sh --uninstall [--purge]
 #   bash installer/install.sh --apply-update      (the update helper's, as root)
 #
 # Exits 0 when done, 1 when it failed or refused, 2 on bad usage.
-# Test hooks: NOTHOMEALONE_ROOT prefixes every path it touches on disk; NOTHOMEALONE_TTY replaces
-# /dev/tty, where every question is asked (stdin is this script itself under curl | bash).
+# Test hooks: NOTHOMEALONE_ROOT prefixes every path it touches on disk, /proc/meminfo too;
+# NOTHOMEALONE_TTY replaces /dev/tty, where every question is asked (stdin is this script itself
+# under curl | bash).
 set -euo pipefail
 shopt -s inherit_errexit nullglob
 umask 022
@@ -45,6 +47,12 @@ readonly UPDATES_DIR=$DATA_DIR/updates
 readonly UPDATE_STATE_DIR=/var/lib/nothomealone-update
 readonly RUN_DIR=/run/nothomealone
 readonly UNIT_DIR=/etc/systemd/system
+# Git mode's (docs/installation/git-mode.md): the build user, its state folder and the units that
+# run as it, as packages/update-helper/src/paths.ts names them.
+readonly BUILD_USER=nothomealone-build
+readonly BUILD_DIR=/var/lib/nothomealone-build
+readonly GIT_CHECK_UNIT=nothomealone-update-git-check.service
+readonly BUILD_UNIT=nothomealone-update-build.service
 readonly CADDY_FILE=/etc/caddy/Caddyfile
 readonly CADDY_SITE=/etc/caddy/sites/nothomealone.caddyfile
 readonly CADDY_IMPORT='import /etc/caddy/sites/*.caddyfile'
@@ -59,8 +67,18 @@ readonly DEFAULT_LANGUAGE=pl
 readonly MIN_SYSTEMD=252
 readonly MIN_OPT_KB=$((500 * 1024))
 readonly MIN_VAR_LIB_KB=$((2 * 1024 * 1024))
+# Git mode builds on the server: the clone, pnpm's store and the build in /var/lib, and a build's
+# memory beside the app's (git-mode.md, Memory and disk).
+readonly MIN_BUILD_VAR_LIB_KB=$((4 * 1024 * 1024))
+readonly MIN_BUILD_MEMORY_KB=$((2 * 1024 * 1024))
+readonly LOW_BUILD_MEMORY_KB=$((4 * 1024 * 1024))
 readonly HEALTH_SECONDS=30
 readonly SEMVER_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+# A repository and a branch git mode takes, the same rules as packages/update-helper/src/
+# update-source.ts: https://…, ssh://… or git@host:owner/repo(.git); a branch of git's safe
+# characters, not starting with - or /, which valid_branch checks further.
+readonly GIT_REPOSITORY_PATTERN='^((https|ssh)://[A-Za-z0-9._~%@:-]+(/[A-Za-z0-9._~%+-]+)+|git@[A-Za-z0-9.-]+:[A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*)/?$'
+readonly GIT_BRANCH_PATTERN='^[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
 readonly ORIGIN_PATTERN='^https://([A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?$'
 readonly SUPPORTED_SYSTEMS='Debian 12+, Ubuntu 24.04+, Fedora 40+, RHEL, AlmaLinux or Rocky Linux 9+, or 64-bit Raspberry Pi OS'
 readonly RASPBIAN_REFUSAL='Raspberry Pi OS (32-bit) is not supported: install 64-bit Raspberry Pi OS (Lite or Desktop) on a Raspberry Pi 4 or 5.'
@@ -71,6 +89,10 @@ readonly EXPOSURE_LIMITS=(
   nothomealone.service=2.0
   nothomealone-update.service=1.5
   nothomealone-update-apply.service=3.0
+  # An unprivileged user with no capabilities, but with the network git and the build need: 1.4
+  # with systemd 255.
+  nothomealone-update-git-check.service=2.0
+  nothomealone-update-build.service=2.0
 )
 
 # What --uninstall removes, as globs (install-script.md, Uninstall); config, key, data and the user
@@ -87,8 +109,9 @@ readonly UNINSTALL_PATHS=(
   "/usr/share/polkit-1/rules.d/*nothomealone*"
   "$CADDY_SITE"
 )
-# What --purge removes as well, before the service user.
-readonly PURGE_PATHS=("$CONFIG_DIR" "$DATA_DIR" "$RUN_DIR" "$SYSUSERS_FILE" "$UNIT_DIR/$SERVICE_UNIT.d")
+# What --purge removes as well, before the service user and the build user: git mode's state
+# folder, with the clone and a deploy key, stays like the data until then.
+readonly PURGE_PATHS=("$CONFIG_DIR" "$DATA_DIR" "$RUN_DIR" "$BUILD_DIR" "$SYSUSERS_FILE" "$UNIT_DIR/$SERVICE_UNIT.d")
 readonly PURGE_PHRASE='delete everything'
 
 # Waits for the health endpoint itself, so the shell starts one Node, not one a poll:
@@ -233,6 +256,9 @@ ASSUME_YES=false
 UNINSTALL=false
 PURGE=false
 APPLY_UPDATE=false
+GIT_REPOSITORY=""
+GIT_BRANCH=""
+GIT_GIVEN=false
 
 usage() {
   cat <<'EOF'
@@ -248,6 +274,11 @@ Options:
   --with-caddy         Install Caddy from its signed package repository and serve the public
                        address with an automatic certificate (needs a domain).
   --yes                Ask nothing; fail when something needed is missing.
+  --update-from-git URL --branch NAME
+                       Git mode, for a test instance: update by building the head of the branch
+                       NAME of the repository URL (https://..., ssh://... or git@host:owner/repo)
+                       on this server, instead of installing signed releases. First install only;
+                       see docs/installation/git-mode.md.
   --uninstall          Remove NotHomeAlone; keep its config, key, data and user.
   --purge              With --uninstall, remove those too (asks you to type a confirmation).
   --apply-update       The update helper's: put the release in place and reload systemd only.
@@ -270,6 +301,18 @@ parse_options() {
         shift
         ;;
       --language=*) LANGUAGE="${1#*=}" ;;
+      --update-from-git)
+        (($# >= 2)) || usage_error "--update-from-git needs a repository URL."
+        GIT_REPOSITORY="$2" GIT_GIVEN=true
+        shift
+        ;;
+      --update-from-git=*) GIT_REPOSITORY="${1#*=}" GIT_GIVEN=true ;;
+      --branch)
+        (($# >= 2)) || usage_error "--branch needs a branch name."
+        GIT_BRANCH="$2" GIT_GIVEN=true
+        shift
+        ;;
+      --branch=*) GIT_BRANCH="${1#*=}" GIT_GIVEN=true ;;
       --with-caddy) WITH_CADDY=true ;;
       --yes | -y) ASSUME_YES=true ;;
       --uninstall) UNINSTALL=true ;;
@@ -286,13 +329,26 @@ parse_options() {
   if [[ -n "$LANGUAGE" && "$LANGUAGE" != pl && "$LANGUAGE" != en ]]; then
     usage_error "--language must be pl or en, not \"$LANGUAGE\"."
   fi
+  if "$GIT_GIVEN"; then check_git_options; fi
   if "$PURGE" && ! "$UNINSTALL"; then usage_error "--purge goes with --uninstall."; fi
-  if "$UNINSTALL" && { "$ORIGIN_GIVEN" || [[ -n "$LANGUAGE" ]] || "$WITH_CADDY" || "$APPLY_UPDATE"; }; then
+  if "$UNINSTALL" && { "$ORIGIN_GIVEN" || [[ -n "$LANGUAGE" ]] || "$WITH_CADDY" || "$APPLY_UPDATE" || "$GIT_GIVEN"; }; then
     usage_error "--uninstall takes only --purge and --yes."
   fi
-  if "$APPLY_UPDATE" && { "$ORIGIN_GIVEN" || [[ -n "$LANGUAGE" ]] || "$WITH_CADDY"; }; then
+  if "$APPLY_UPDATE" && { "$ORIGIN_GIVEN" || [[ -n "$LANGUAGE" ]] || "$WITH_CADDY" || "$GIT_GIVEN"; }; then
     usage_error "--apply-update takes no other option."
   fi
+}
+
+valid_branch() {
+  [[ "$1" =~ $GIT_BRANCH_PATTERN && "$1" != *..* && "$1" != *//* && "$1" != */ && "$1" != *.lock ]]
+}
+
+check_git_options() {
+  [[ -n "$GIT_REPOSITORY" && -n "$GIT_BRANCH" ]] || usage_error "--update-from-git and --branch go together."
+  [[ "$GIT_REPOSITORY" =~ $GIT_REPOSITORY_PATTERN ]] ||
+    usage_error "--update-from-git \"$GIT_REPOSITORY\" is not a repository such as https://github.com/owner/repo.git, ssh://host/owner/repo or git@host:owner/repo.git."
+  valid_branch "$GIT_BRANCH" ||
+    usage_error "--branch \"$GIT_BRANCH\" is not a branch name: letters, digits and . _ / -, no .., not starting with - or /, 255 characters at most."
 }
 
 # ---------------------------------------------------------------------------------------------------
@@ -513,6 +569,42 @@ choose_settings() {
   choose_language
 }
 
+# Where updates come from (docs/installation/git-mode.md): a first install takes the options, and
+# any other run config.env's, which only root changes; an upgrade never switches the mode.
+GIT_MODE=false
+
+choose_update_source() {
+  if "$FIRST_INSTALL"; then
+    GIT_MODE="$GIT_GIVEN"
+    return
+  fi
+  if "$GIT_GIVEN"; then
+    warn "--update-from-git and --branch are only used on a first install, and ignored now: the update source is root's to change in $CONFIG_FILE (docs/installation/git-mode.md)."
+  fi
+  if [[ "$(file_value "$(target "$CONFIG_FILE")" NOTHOMEALONE_UPDATE_SOURCE)" == git ]]; then GIT_MODE=true; fi
+}
+
+# A build runs beside the app: refused under 2 GiB of memory plus swap even with --yes, as the OOM
+# killer would end it, and under 4 GiB free in /var/lib, where the clone and the build go.
+check_build_resources() {
+  "$GIT_MODE" || return 0
+  local meminfo memory swap total have
+  meminfo=$(target /proc/meminfo)
+  memory=$(awk '$1 == "MemTotal:" { print $2 }' "$meminfo" 2>/dev/null) || memory=""
+  swap=$(awk '$1 == "SwapTotal:" { print $2 }' "$meminfo" 2>/dev/null) || swap=""
+  [[ "$memory" =~ ^[0-9]+$ ]] || die "cannot tell the memory from /proc/meminfo. Nothing was changed."
+  [[ "$swap" =~ ^[0-9]+$ ]] || swap=0
+  total=$((memory + swap))
+  ((total >= MIN_BUILD_MEMORY_KB)) ||
+    die "git mode builds the branch on this server, which needs 2 GiB of memory plus swap, and this one has $((total / 1024)) MB. Add memory or swap, then run this again. Nothing was changed."
+  ((total >= LOW_BUILD_MEMORY_KB)) ||
+    warn "this server has $((total / 1024)) MB of memory plus swap: under 4 GiB a build may be slow, or run out of memory."
+  have=$(available_kb /var/lib)
+  [[ "$have" =~ ^[0-9]+$ ]] || die "cannot tell the free space for /var/lib from df."
+  ((have >= MIN_BUILD_VAR_LIB_KB)) ||
+    die "/var/lib has $((have / 1024)) MB free; git mode needs $((MIN_BUILD_VAR_LIB_KB / 1024)) MB there to build. Free some space, then run this again. Nothing was changed."
+}
+
 # Caddy gets a certificate for a domain on port 443 only.
 caddy_can_serve() {
   local host port
@@ -711,6 +803,23 @@ DEFAULT_LANGUAGE=$LANGUAGE
 # Demo mode, only for a public server an app store's reviewers sign in to: no admin needs a second factor (docs/guides/demo-mode.md). Never with real family data.
 # DEMO_MODE=false
 EOF
+  if "$GIT_MODE"; then
+    cat >>"$temporary" <<EOF
+# Where updates come from: the head of this branch, built on this server (git mode, a test instance;
+# docs/installation/git-mode.md). Only root changes these lines; nothing in the app or its API does.
+NOTHOMEALONE_UPDATE_SOURCE=git
+NOTHOMEALONE_UPDATE_REPOSITORY=$GIT_REPOSITORY
+NOTHOMEALONE_UPDATE_BRANCH=$GIT_BRANCH
+EOF
+  else
+    cat >>"$temporary" <<'EOF'
+# Where updates come from: signed releases, or on a test instance the head of a branch, built on this
+# server (git mode, docs/installation/git-mode.md). Only root changes these lines; nothing in the app or its API does.
+# NOTHOMEALONE_UPDATE_SOURCE=release
+# NOTHOMEALONE_UPDATE_REPOSITORY=https://github.com/<owner>/<repository>.git
+# NOTHOMEALONE_UPDATE_BRANCH=main
+EOF
+  fi
   chmod 0640 -- "$temporary"
   mv -T -- "$temporary" "$config"
   chown "root:$SERVICE_USER" -- "$config"
@@ -775,6 +884,26 @@ install_polkit() {
   esac
 }
 
+# Git mode's check and build fetch the branch with git. The helper's own run only warns, as
+# install_polkit does: its sandbox can't install packages.
+install_git() {
+  "$GIT_MODE" || return 0
+  if git --version >/dev/null 2>&1; then return; fi
+  if "$APPLY_UPDATE"; then
+    warn "git is not installed, so git mode can't check or build the branch: install it (the git package)."
+    return
+  fi
+  step "Installing git, which git mode fetches the branch with"
+  local failed="installing git failed; see the messages above. Nothing was changed: install it, then run this again."
+  case "$PKG_MANAGER" in
+    apt)
+      DEBIAN_FRONTEND=noninteractive apt-get update -q || die "$failed"
+      DEBIAN_FRONTEND=noninteractive apt-get install -y -q git || die "$failed"
+      ;;
+    dnf) dnf install -y -q git || die "$failed" ;;
+  esac
+}
+
 # Copied beside the old code and renamed over it, so root never runs a half-copied helper.
 install_helper_code() {
   local helper staged old
@@ -814,6 +943,14 @@ install_update_helper() {
   make_dir "$UPDATE_STATE_DIR" root:root 0755
 }
 
+# Git mode's state folder, as the units' StateDirectory= makes it: the build user's, which the
+# service user reads through the group and can't write. The helper's run can't write /var/lib, and
+# leaves it to systemd.
+install_build_dir() {
+  "$GIT_MODE" && ! "$APPLY_UPDATE" || return 0
+  make_dir "$BUILD_DIR" "$BUILD_USER:$BUILD_USER" 0750
+}
+
 install_system_files() {
   make_dir "$CONFIG_DIR" "root:$SERVICE_USER" 0750
   write_config
@@ -821,6 +958,7 @@ install_system_files() {
   install_units
   install_cli_and_data_dirs
   install_update_helper
+  install_build_dir
 }
 
 listen_port() {
@@ -861,7 +999,14 @@ $RUN_DIR $SERVICE_USER:$SERVICE_USER 700 d?
 $UNIT_DIR/$SERVICE_UNIT root:root 644 f
 $UNIT_DIR/nothomealone-update.service root:root 644 f
 $UNIT_DIR/nothomealone-update-apply.service root:root 644 f
+$UNIT_DIR/$GIT_CHECK_UNIT root:root 644 f
+$UNIT_DIR/$BUILD_UNIT root:root 644 f
 EOF
+  if "$GIT_MODE"; then
+    local kind=d
+    "$APPLY_UPDATE" && kind='d?'
+    printf '%s %s:%s 750 %s\n' "$BUILD_DIR" "$BUILD_USER" "$BUILD_USER" "$kind"
+  fi
   if updates_from_ui_on && ! "$POLKIT_MISSING"; then printf '%s root:root 644 f\n' "$POLKIT_RULE"; fi
 }
 
@@ -1111,6 +1256,83 @@ set_up_caddy() {
 }
 
 # ---------------------------------------------------------------------------------------------------
+# Git mode's first check
+
+# A string of a JSON record a git-mode unit wrote, such as head.json's version, read as text so the
+# host needs no jq: empty when it is null, missing or not a string. The build user writes the
+# folder, so a symlink or anything but a file is never read, nor more than 16 KiB.
+json_value() {
+  local file="$1" key="$2" value
+  [[ -f "$file" && ! -L "$file" ]] || return 0
+  value=$(head -c 16384 -- "$file" | grep -oE "\"$key\"[[:space:]]*:[[:space:]]*\"([^\"\\\\]|\\\\.)*\"" | head -n 1) ||
+    return 0
+  value=$(trim "${value#*:}")
+  value=${value:1:-1}
+  value=${value//\\\"/\"}
+  value=${value//\\n/$'\n'}
+  printf '%s' "${value//\\\\/\\}"
+}
+
+GIT_CHECK_RESULT=""
+
+# The first check, once the service runs, so the install says whether this server reaches the
+# branch. A failure fails nothing: a private repository's deploy key comes after the install.
+run_first_git_check() {
+  "$GIT_MODE" && "$FIRST_INSTALL" || return 0
+  local head version failure
+  step "Checking $GIT_BRANCH of $GIT_REPOSITORY ($GIT_CHECK_UNIT)"
+  systemctl start "$GIT_CHECK_UNIT" || warn "$GIT_CHECK_UNIT failed; see sudo journalctl -u $GIT_CHECK_UNIT."
+  head=$(target "$BUILD_DIR/head.json")
+  version=$(json_value "$head" version)
+  failure=$(json_value "$head" failure)
+  if [[ -n "$version" && -z "$failure" ]]; then
+    GIT_CHECK_RESULT="The branch's head is $(json_value "$head" commit), which builds as $version."
+  else
+    GIT_CHECK_RESULT="The check found no commit: ${failure:-see sudo journalctl -u $GIT_CHECK_UNIT}"
+    warn "$GIT_CHECK_RESULT"
+  fi
+}
+
+# The user and host `ssh -T` greets for an ssh repository, such as git@github.com; empty for https.
+ssh_destination() {
+  local rest
+  case "$1" in
+    git@*) printf '%s' "${1%%:*}" ;;
+    ssh://*)
+      rest=${1#ssh://}
+      rest=${rest%%/*}
+      [[ "$rest" == *@* ]] || rest="git@$rest"
+      printf '%s' "${rest%%:*}"
+      ;;
+  esac
+}
+
+print_git_mode() {
+  "$GIT_MODE" && "$FIRST_INSTALL" || return 0
+  local destination
+  destination=$(ssh_destination "$GIT_REPOSITORY")
+  printf '\nGit mode: updates build %s of %s on this server (docs/installation/git-mode.md).\n' "$GIT_BRANCH" "$GIT_REPOSITORY"
+  printf '%s\n' "$GIT_CHECK_RESULT"
+  if [[ -n "$destination" ]]; then
+    cat <<EOF
+
+For a private repository, give the build user a key of its own:
+  sudo -u $BUILD_USER mkdir -p -m 0700 $BUILD_DIR/.ssh
+  sudo -u $BUILD_USER ssh-keygen -t ed25519 -N '' -f $BUILD_DIR/.ssh/id_ed25519
+Add $BUILD_DIR/.ssh/id_ed25519.pub to the repository as a read-only deploy key, never one
+that can push. Then accept the server's host key once (check its fingerprint, answer yes), or put
+it in $BUILD_DIR/.ssh/known_hosts with ssh-keyscan, and check again:
+  sudo -u $BUILD_USER ssh -T $destination
+  sudo systemctl start $GIT_CHECK_UNIT
+EOF
+  else
+    printf 'A private repository needs its ssh address (ssh://... or git@host:owner/repo) and a\n'
+    printf 'read-only deploy key: see docs/installation/git-mode.md, then change it in %s.\n' "$CONFIG_FILE"
+  fi
+  printf '\nBuild and install the head of the branch with: sudo nothomealone update\n'
+}
+
+# ---------------------------------------------------------------------------------------------------
 # Finish
 
 print_proxy_examples() {
@@ -1135,6 +1357,7 @@ print_finish() {
       warn "no set-up link now; print one later with: sudo nothomealone setup-link"
   fi
   "$CADDY_IN_USE" || print_proxy_examples
+  print_git_mode
   cat <<EOF
 
 Backups: a backup archive holds everything, the secret key included, so keep archives as private as
@@ -1150,11 +1373,14 @@ install_main() {
   check_system_and_release
   check_no_update_running
   detect_install
+  choose_update_source
+  check_build_resources
   choose_settings
   check_caddy_origin
   confirm_downgrade
 
   install_polkit
+  install_git
   stage_release
   if "$UPGRADE"; then
     check_migrations
@@ -1172,6 +1398,7 @@ install_main() {
   # The new release runs: a failure from here on, such as Caddy's, is no reason to roll back.
   ROLLBACK_HINT=""
   set_up_caddy
+  run_first_git_check
   print_finish
 }
 
@@ -1184,7 +1411,9 @@ apply_update_main() {
   detect_install
   "$UPGRADE" && ! "$FIRST_INSTALL" && [[ -e "$(target "$SECRET_KEY_FILE")" ]] ||
     die "--apply-update only updates an install that has $OPT_DIR/current, $CONFIG_FILE and $SECRET_KEY_FILE."
+  choose_update_source
   install_polkit
+  install_git
   stage_release
   install_service_user
   install_release
@@ -1235,9 +1464,11 @@ uninstall_main() {
   fi
   if "$PURGE"; then
     remove_paths "${PURGE_PATHS[@]}"
-    step "Removing the service user $SERVICE_USER"
+    step "Removing the service user $SERVICE_USER and the build user $BUILD_USER"
     userdel "$SERVICE_USER" 2>/dev/null || true
     groupdel "$SERVICE_USER" 2>/dev/null || true
+    userdel "$BUILD_USER" 2>/dev/null || true
+    groupdel "$BUILD_USER" 2>/dev/null || true
   fi
   systemctl daemon-reload
 

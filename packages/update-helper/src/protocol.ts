@@ -36,6 +36,8 @@ export const updateReasons = [
   "bad-signature",
   "checksum-mismatch",
   "not-newer",
+  /** In git mode: the build is of the commit that runs now. */
+  "same-commit",
   "wrong-architecture",
   "unsafe-archive",
   "migrations-missing",
@@ -82,6 +84,8 @@ const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
  */
 const VERSION =
   /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(?:-(?:0|[1-9]\d{0,8}|\d*[A-Za-z-][0-9A-Za-z-]{0,19})(?:\.(?:0|[1-9]\d{0,8}|\d*[A-Za-z-][0-9A-Za-z-]{0,19})){0,3})?$/;
+/** A development build's `<next X.Y.Z>-dev+<sha7>` (scripts/release/app-versions.ts `--dev`). */
+const DEV_VERSION = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})-dev\+[0-9a-f]{7}$/;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
 const MAX_DETAIL = 2000;
 const MAX_PATH = 4096;
@@ -95,6 +99,16 @@ export function isRequestId(value: unknown): value is string {
 /** X.Y.Z with no leading zeros, as a release is tagged, or a beta's X.Y.Z-beta.N. */
 export function isVersion(value: unknown): value is string {
   return typeof value === "string" && VERSION.test(value);
+}
+
+/** A git-mode build's version, X.Y.Z-dev+<sha7>, which only a test instance in git mode installs. */
+export function isDevVersion(value: unknown): value is string {
+  return typeof value === "string" && DEV_VERSION.test(value);
+}
+
+/** A version a request or a status may name: a release's, a beta's or a git-mode build's. */
+export function isRunVersion(value: unknown): value is string {
+  return isVersion(value) || isDevVersion(value);
 }
 
 function isOneOf<T extends string>(list: readonly T[], value: unknown): value is T {
@@ -151,7 +165,9 @@ export function parseRequest(text: string): UpdateRequest {
   const version = fields.get("version");
   if (format !== PROTOCOL_FORMAT) throw new ProtocolError(`The request's format is not 1`);
   if (!isRequestId(requestId)) throw new ProtocolError("The request's requestId is not a UUID");
-  if (!isVersion(version)) throw new ProtocolError("The request's version is not X.Y.Z");
+  if (!isRunVersion(version)) {
+    throw new ProtocolError("The request's version is not X.Y.Z or X.Y.Z-dev+<sha7>");
+  }
   return { format, requestId, version };
 }
 
@@ -193,7 +209,7 @@ export function parseStatus(text: string): UpdateStatus {
   const updatedAt = field("updatedAt");
   if (format !== PROTOCOL_FORMAT) throw new ProtocolError("The status's format is not 1");
   if (!isRequestId(requestId)) throw new ProtocolError("The status's requestId is not a UUID");
-  if (!isVersion(fromVersion) || !isVersion(toVersion)) {
+  if (!isRunVersion(fromVersion) || !isRunVersion(toVersion)) {
     throw new ProtocolError("The status's versions are not X.Y.Z");
   }
   if (!isOneOf(updateStates, state)) throw new ProtocolError("The status's state is not known");

@@ -72,7 +72,9 @@ describe("the release workflow", () => {
     expect(versions.indexOf("actions/checkout@")).toBeGreaterThan(refuse);
     expect(versions).toMatch(/^ {10}ref: main$/m);
     expect(versions).toContain("fetch-depth: 0");
-    expect(versions).toContain("run: node scripts/release/app-versions.ts ${BETA:+--beta}\n");
+    expect(versions).toContain(
+      "run: node --conditions=@nothomealone/source scripts/release/app-versions.ts ${BETA:+--beta}\n",
+    );
   });
 
   it("checks the released migrations before working out the versions, unconditionally", () => {
@@ -82,7 +84,7 @@ describe("the release workflow", () => {
     );
 
     expect(check).toBeGreaterThan(versions.indexOf("fetch-depth: 0"));
-    expect(versions.indexOf("node scripts/release/app-versions.ts")).toBeGreaterThan(check);
+    expect(versions.indexOf("scripts/release/app-versions.ts")).toBeGreaterThan(check);
   });
 
   it("builds each app only when it is bumped, and carries the other one over", () => {
