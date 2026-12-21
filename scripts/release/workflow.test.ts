@@ -75,6 +75,16 @@ describe("the release workflow", () => {
     expect(versions).toContain("run: node scripts/release/app-versions.ts ${BETA:+--beta}\n");
   });
 
+  it("checks the released migrations before working out the versions, unconditionally", () => {
+    const versions = job("versions");
+    const check = versions.indexOf(
+      "- name: Check the released migrations\n        run: node scripts/check-released-migrations.ts\n",
+    );
+
+    expect(check).toBeGreaterThan(versions.indexOf("fetch-depth: 0"));
+    expect(versions.indexOf("node scripts/release/app-versions.ts")).toBeGreaterThan(check);
+  });
+
   it("builds each app only when it is bumped, and carries the other one over", () => {
     expect(conditionOf("web-build")).toBe("needs.versions.outputs.web_bumped == 'true'");
     for (const name of ["mobile-check", "mobile-build", "mobile-rebuild", "mobile-compare"]) {

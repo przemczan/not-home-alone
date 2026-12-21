@@ -56,6 +56,20 @@ tag and its SQL never change, and neither do main's journal entries. A later
 change is a new migration. A renamed tag makes a database that ran it look
 unknown to every release, and the migration guard refuses to update it.
 
+`scripts/check-released-migrations.ts` enforces this. It compares the working
+tree's journal and `.sql` files with every `v*` release tag reachable from
+HEAD, and fails when a released migration's tag is gone or its SQL bytes
+differ, or when a stable release's `idx` changed. A beta's `idx` may still move
+when its branch merges, so only its tag and SQL count. It also fails a
+migration after `0063_…` without a timestamp tag. The Release workflow runs it
+before working out the versions, dry runs and betas too, and `pnpm lint` runs
+it against whatever tags the clone has; with none it compares nothing. Only
+tags reachable from HEAD count: a beta of a branch that never merged doesn't
+bind main, and the migration guard refuses to update an instance that ran it.
+The location betas' `0058_location`, `0059_location_hosted_map` and
+`0060_calendar_place_links` became `0060_…` to `0062_…` when their branch
+merged; the script lists them as known exceptions.
+
 ## After merging main into a branch
 
 Do this when both main and the branch added migrations since the branch

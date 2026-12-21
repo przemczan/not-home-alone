@@ -90,6 +90,9 @@ jobs:
         with:
           node-version: "24"
           cache: pnpm
+      # Dry runs and betas too: a released migration keeps its tag and SQL, and a stable one its idx.
+      - name: Check the released migrations
+        run: node scripts/check-released-migrations.ts
       - run: pnpm install --frozen-lockfile
       - name: Work out each app's version
         id: plan
