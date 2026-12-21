@@ -63,13 +63,28 @@ export interface ComboboxProps extends Omit<InputProps, "onSelect" | "value" | "
    * @defaultValue false
    */
   openOnFocus?: boolean;
+  /**
+   * What Tab chooses instead of leaving the input, for a path typed one part at a time, such as a
+   * folder: `"active"` the highlighted option; `"active-or-first"` that, or else the first option,
+   * and while the options are loading Tab waits for them rather than leaving. With nothing to
+   * choose, a closed list or Shift, Tab moves focus as usual; left out, it always does.
+   */
+  completeOnTab?: "active" | "active-or-first" | undefined;
+  /**
+   * A row the open list shows when it has no options and isn't loading; left out, the list closes
+   * instead. Give it only once the options are known, so it never flashes before they arrive.
+   */
+  emptyLabel?: string | undefined;
+  /** A note under the options, such as that more weren't shown. */
+  footer?: React.ReactNode;
 }
 
 /**
  * A text input with a list of suggestions under it, in a Radix Popover, by the WAI-ARIA 1.2
  * combobox pattern with list autocomplete: any text is allowed and the list only helps. Typing or ArrowDown opens the list,
  * ArrowDown and ArrowUp move through the options (wrapping), Enter or a click chooses one, Escape
- * closes the list, and Tab leaves without choosing. Focus stays in the input throughout.
+ * closes the list, and Tab leaves without choosing (or, with `completeOnTab`, chooses). Focus stays
+ * in the input throughout.
  *
  * @example
  * <Combobox
@@ -88,6 +103,9 @@ export function Combobox({
   loadingLabel = "Loading…",
   closeOnSelect = true,
   openOnFocus = false,
+  completeOnTab,
+  emptyLabel,
+  footer,
   className,
   suffix,
   onChange,
@@ -103,7 +121,7 @@ export function Combobox({
   const [open, setOpen] = useState(false);
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const expanded = open && (options.length > 0 || loading);
+  const expanded = open && (options.length > 0 || loading || emptyLabel !== undefined);
   const openList = () => {
     setContainer(popoverContainer(anchorRef.current));
     setOpen(true);
@@ -161,6 +179,20 @@ export function Combobox({
         if (open) move(event.key === "ArrowDown" ? 1 : -1);
         else openList();
         break;
+      case "Tab": {
+        if (completeOnTab === undefined || !expanded || event.shiftKey) return;
+        const takesFirst = completeOnTab === "active-or-first";
+        const next = options[activeIndex] ?? (takesFirst ? options[0] : undefined);
+        if (next !== undefined) {
+          // Completing the text, not leaving the input.
+          event.preventDefault();
+          choose(next);
+        } else if (takesFirst && loading) {
+          // The options are on their way: leaving now would send the next keys to another control.
+          event.preventDefault();
+        }
+        break;
+      }
       case "Enter": {
         const active = expanded ? options[activeIndex] : undefined;
         if (active === undefined) return;
@@ -219,12 +251,16 @@ export function Combobox({
                   <span className="min-w-0 truncate">{option.label ?? option.value}</span>
                 </li>
               ))}
-              {loading && (
+              {loading && <NoteRow>{loadingLabel}</NoteRow>}
+              {!loading && options.length === 0 && emptyLabel !== undefined && (
+                <NoteRow>{emptyLabel}</NoteRow>
+              )}
+              {footer != null && (
                 <li
                   role="presentation"
-                  className="flex h-control-md items-center px-2.5 type-body-sm text-subtle-foreground"
+                  className="px-2.5 py-2 type-caption text-subtle-foreground not-first:border-0 not-first:border-t not-first:border-solid not-first:border-border"
                 >
-                  {loadingLabel}
+                  {footer}
                 </li>
               )}
             </motion.ul>
@@ -277,5 +313,17 @@ export function Combobox({
       />
       {listbox}
     </PopoverPrimitive.Root>
+  );
+}
+
+/** A row of the list that is not an option: loading, or nothing found. */
+function NoteRow({ children }: { readonly children: React.ReactNode }) {
+  return (
+    <li
+      role="presentation"
+      className="flex h-control-md items-center px-2.5 type-body-sm text-subtle-foreground"
+    >
+      {children}
+    </li>
   );
 }

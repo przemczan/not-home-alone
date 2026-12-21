@@ -29,7 +29,7 @@ export function backupTargetCommand(installMethod: InstallMethod): string {
 }
 
 /** The path as one shell word: as it is when it needs no quoting, else in single quotes. */
-function shellQuoted(path: string): string {
+export function shellQuoted(path: string): string {
   if (/^[\w./-]+$/.test(path)) return path;
   return `'${path.replaceAll("'", String.raw`'\''`)}'`;
 }

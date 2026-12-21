@@ -42,6 +42,7 @@ import {
   Field,
   FieldGroup,
   FieldRow,
+  FolderPathInput,
   FormActions,
   FormDialog,
   Icon,
@@ -589,6 +590,22 @@ const cases: Readonly<Record<string, Case>> = {
       </FieldRow>
     ),
     targets: 2,
+  },
+  FolderPathInput: {
+    element: (
+      <FolderPathInput
+        label="Folder"
+        value="/ho"
+        onChange={() => undefined}
+        fetchSuggestions={() => Promise.resolve({ folders: ["homes", "hosts"], truncated: true })}
+        debounceMs={0}
+      />
+    ),
+    interact: async (user) => {
+      await user.click(screen.getByRole("combobox", { name: "Folder" }));
+      expect(await screen.findAllByRole("option")).toHaveLength(2);
+    },
+    targets: 3,
   },
   FormActions: {
     element: (

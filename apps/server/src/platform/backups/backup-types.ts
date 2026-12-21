@@ -121,6 +121,8 @@ export type TargetRefusal =
   | "not-a-folder"
   | "inside-data-folder"
   | "same-device"
+  | "inside-files-folder"
+  | "files-folder-device"
   | "not-writable";
 
 /** `backup-target` refused the folder; nothing was stored. */

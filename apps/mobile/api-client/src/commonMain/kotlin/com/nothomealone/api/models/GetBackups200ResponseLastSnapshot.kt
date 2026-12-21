@@ -35,7 +35,7 @@ import kotlinx.serialization.encoding.*
  * @param kind Why the snapshot was taken: the daily run, by hand, before an update, or before a restore.
  * @param outcome Whether it was taken.
  * @param reason Why it failed, in English; null when it was taken.
- * @param bytes Its size in bytes; null when it failed.
+ * @param bytes The free space of the files folder's disk now, in bytes; null when unreadable.
  */
 @Serializable
 
@@ -53,7 +53,7 @@ data class GetBackups200ResponseLastSnapshot (
     /* Why it failed, in English; null when it was taken. */
     @SerialName(value = "reason") @Required val reason: kotlin.String?,
 
-    /* Its size in bytes; null when it failed. */
+    /* The free space of the files folder's disk now, in bytes; null when unreadable. */
     @SerialName(value = "bytes") @Required val bytes: kotlin.Long?
 
 ) {

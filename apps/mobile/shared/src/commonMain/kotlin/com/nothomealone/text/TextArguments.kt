@@ -44,6 +44,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
                 TextArgument("beforeReserve"),
                 TextArgument("afterReserve"),
             ),
+        "accounts_audit_details_settings_files_folder" to listOf(TextArgument("before"), TextArgument("after")),
         "accounts_audit_details_settings_session_lifetimes" to
             listOf(
                 TextArgument("ownBefore"),

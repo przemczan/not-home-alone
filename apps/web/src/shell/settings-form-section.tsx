@@ -8,10 +8,14 @@ interface SettingsFormSectionProps {
   readonly description?: string | undefined;
   /** True while the group saves: Save shows a spinner and the fields are read-only. */
   readonly saving: boolean;
+  /** True while another of the group's actions runs: Save and the fields wait, with no spinner. */
+  readonly busy?: boolean | undefined;
   /** The server's error, shown in the card above its footer. */
   readonly error?: string | undefined;
   /** A note on the left of the footer, such as the free space now. */
   readonly footnote?: ReactNode;
+  /** Buttons before Save in the footer, such as one that undoes the setting. */
+  readonly actions?: ReactNode;
   readonly onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
   /** The group's fields, 16px apart. */
   readonly children: ReactNode;
@@ -26,8 +30,10 @@ export function SettingsFormSection({
   title,
   description,
   saving,
+  busy = false,
   error,
   footnote,
+  actions,
   onSubmit,
   children,
 }: SettingsFormSectionProps) {
@@ -36,7 +42,7 @@ export function SettingsFormSection({
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
+    if (saving || busy) return;
     onSubmit(event);
   }
 
@@ -46,7 +52,8 @@ export function SettingsFormSection({
         footer={
           <div className="flex items-center justify-end gap-3">
             {footnote == null ? null : <div className="mr-auto min-w-0">{footnote}</div>}
-            <Button type="submit" form={formId} loading={saving}>
+            {actions}
+            <Button type="submit" form={formId} loading={saving} disabled={busy}>
               {t("settings.save")}
             </Button>
           </div>
@@ -55,7 +62,7 @@ export function SettingsFormSection({
         <form id={formId} noValidate onSubmit={submit}>
           {/* Free text is full width up to form-max (spec.md › Forms), however wide the page. */}
           <fieldset
-            disabled={saving}
+            disabled={saving || busy}
             className="m-0 flex max-w-form min-w-0 flex-col gap-4 border-0 p-0"
           >
             {children}

@@ -2,10 +2,11 @@
 # nothomealone: the CLI wrapper, installed as /usr/local/bin/nothomealone (root, 0755) by the
 # installer (docs/installation/install-script.md, Paths; decision 0011).
 #
-# Only root runs it. setup-link, reset-admin, backup, backup-target and map-area run the server's
-# CLI as the service user in a transient unit with the service's sandbox, config and secret key
-# credential (systemd-run), so they see what the service sees. backup-target <folder> and --clear also change
-# the unit's drop-in as root. restore runs the server's own root step directly, as root.
+# Only root runs it. setup-link, reset-admin, backup, backup-target, files-folder and map-area run
+# the server's CLI as the service user in a transient unit with the service's sandbox, config and
+# secret key credential (systemd-run), so they see what the service sees. backup-target <folder> and
+# --clear, and files-folder <folder> and --data-folder, also change the unit's drop-ins as root.
+# restore runs the server's own root step directly, as root.
 # update-from-ui switches updates from Settings on or off, and update-recover runs the update
 # helper's recover step as root (docs/installation/updates-and-backups.md#the-helper-service).
 # update downloads a release's install.sh, has the helper check it against the keys the installed
@@ -32,6 +33,12 @@ readonly CREDENTIAL_NAME=secret.key
 readonly DATA_DIR=/var/lib/nothomealone
 readonly DROP_IN_DIR=/etc/systemd/system/nothomealone.service.d
 readonly DROP_IN="$DROP_IN_DIR/backup-target.conf"
+readonly FILES_FOLDER_DROP_IN="$DROP_IN_DIR/files-folder.conf"
+readonly FILES_FOLDER_COMMENT="Written by nothomealone files-folder; the service keeps the uploaded files and their snapshots here."
+# The plain absolute paths checked_folder takes, as a drop-in's ReadWritePaths= is read back.
+readonly FOLDER_PATTERN='^/[A-Za-z0-9._/-]+$'
+# What the server leaves in a files folder it moved the files to (apps/server, files-folder.ts).
+readonly FILES_FOLDER_MARKER=.nothomealone-files
 readonly NODE_OPTIONS_FIXED=(--disable-proto=delete)
 # The update helper's, as packages/update-helper/src/paths.ts names them.
 readonly HELPER_MAIN=/usr/lib/nothomealone/helper/main.js
@@ -58,6 +65,7 @@ declare -rA ROOT_COMMANDS=(
   [reset-admin]=command_reset_admin
   [backup]=command_backup
   [backup-target]=command_backup_target
+  [files-folder]=command_files_folder
   [map-area]=command_map_area
   [restore]=command_restore
   [update-from-ui]=command_update_from_ui
@@ -75,6 +83,11 @@ Usage: sudo nothomealone <command> [arguments]
   backup-target              Print the folder daily snapshots are copied to, or "not set".
   backup-target <folder>     Copy each daily snapshot to <folder>, on a mounted disk of its own.
   backup-target --clear      Stop copying snapshots off the server.
+  files-folder               Print the folder the uploaded files and their snapshots are kept in,
+                             and the move still pending, if any.
+  files-folder <folder>      Move the files to <folder>, an empty folder outside the data folder,
+                             restarting the service to move them.
+  files-folder --data-folder Move the files back into the data folder, restarting the service.
   map-area                   Print the map file the Location module serves, or "no map file".
   map-area [--country <code> | --box <west,south,east,north>] [--detail zoom-12|full] [--world] [--yes]
                              Print the size of a map area, the free space and the upload reserve;
@@ -122,6 +135,13 @@ run_as_service_user() {
     arguments+=(-p "LoadCredential=$CREDENTIAL_NAME:$CREDENTIAL_FILE")
   fi
   arguments+=(-p ProtectSystem=strict -p "ReadWritePaths=$DATA_DIR")
+  # The files and their snapshots, when they are kept outside the data folder: backup and the
+  # server's commands write them as the service does. Optional, as in the drop-in: a disk that isn't
+  # mounted is the server's to report.
+  local folder
+  while IFS= read -r folder; do
+    [[ "$folder" == "$extra_writable" ]] || arguments+=(-p "ReadWritePaths=-$folder")
+  done < <(drop_in_folders "$FILES_FOLDER_DROP_IN")
   if [[ -n "$extra_writable" ]]; then
     arguments+=(-p "ReadWritePaths=$extra_writable")
   fi
@@ -172,17 +192,17 @@ command_map_area() {
 }
 
 # The folder as given, without trailing slashes, once it is an absolute, plain path outside the
-# data folder; refused otherwise.
+# data folder; refused otherwise. The second argument names what the folder is for, in a refusal.
 checked_folder() {
-  local folder="$1"
-  [[ "$folder" =~ ^/[A-Za-z0-9._/-]+$ ]] ||
-    die "give the folder as an absolute path of letters, digits, '.', '_', '-' and '/', such as /mnt/backup-disk/nothomealone. Nothing changed."
+  local folder="$1" role="$2"
+  [[ "$folder" =~ $FOLDER_PATTERN ]] ||
+    die "give the folder as an absolute path of letters, digits, '.', '_', '-' and '/', such as /mnt/disk/nothomealone. Nothing changed."
   while [[ "$folder" == */ && "$folder" != / ]]; do folder="${folder%/}"; done
-  [[ "$folder" != / ]] || die "the target can't be /. Nothing changed."
+  [[ "$folder" != / ]] || die "$role can't be /. Nothing changed."
   [[ "/$folder/" != */../* && "/$folder/" != */./* ]] ||
     die "give the folder's path without '.' or '..'. Nothing changed."
   if [[ "$folder" == "$DATA_DIR" || "$folder" == "$DATA_DIR"/* ]]; then
-    die "the target must be off the data folder $DATA_DIR. Nothing changed."
+    die "$role must be off the data folder $DATA_DIR. Nothing changed."
   fi
   [[ -d "$ROOT$folder" ]] || die "$folder is not a folder; mount the disk and make the folder first. Nothing changed."
   local real_root=""
@@ -212,16 +232,41 @@ give_to_service_user() {
   fi
 }
 
-# Writes the drop-in atomically: a temp file next to it, renamed over it.
+# Writes a drop-in atomically: a temp file next to it, renamed over it. Its first line is the
+# comment given; then one ReadWritePaths= line for each folder.
 write_drop_in() {
-  local folder="$1" temporary
+  local drop_in="$1" comment="$2" temporary folder
+  shift 2
   mkdir -p -- "$ROOT$DROP_IN_DIR"
   chmod 0755 -- "$ROOT$DROP_IN_DIR"
-  temporary="$(mktemp "$ROOT$DROP_IN_DIR/.backup-target.conf.XXXXXX")"
-  printf '# Written by nothomealone backup-target; the service writes its backup archives here.\n[Service]\nReadWritePaths=%s\n' \
-    "$folder" >"$temporary"
+  temporary="$(mktemp "$ROOT$DROP_IN_DIR/.${drop_in##*/}.XXXXXX")"
+  {
+    printf '# %s\n[Service]\n' "$comment"
+    for folder in "$@"; do printf 'ReadWritePaths=%s\n' "$folder"; done
+  } >"$temporary"
   chmod 0644 -- "$temporary"
-  mv -f -- "$temporary" "$ROOT$DROP_IN"
+  mv -f -- "$temporary" "$ROOT$drop_in"
+}
+
+# Prints the folders a drop-in's ReadWritePaths= lines name, one a line, without the '-' that makes
+# one optional; none when it is missing. A line that isn't a plain absolute path, as this script
+# writes them, is left out.
+drop_in_folders() {
+  local drop_in="$1" line folder
+  [[ -f "$ROOT$drop_in" ]] || return 0
+  while IFS= read -r line; do
+    [[ "$line" == ReadWritePaths=* ]] || continue
+    folder="${line#ReadWritePaths=}"
+    folder="${folder#-}"
+    [[ ! "$folder" =~ $FOLDER_PATTERN ]] || printf '%s\n' "$folder"
+  done <"$ROOT$drop_in"
+}
+
+# Writes the files folder's drop-in for the folders given. Each is optional ('-'): a disk that isn't
+# mounted at boot must not stop the service, whose start then reports it, keeps the files where they
+# are, or refuses to serve from an empty mount point.
+write_files_folder_drop_in() {
+  write_drop_in "$FILES_FOLDER_DROP_IN" "$FILES_FOLDER_COMMENT" "${@/#/-}"
 }
 
 reload_service() {
@@ -234,12 +279,14 @@ reload_service() {
 
 set_backup_target() {
   local folder
-  folder="$(checked_folder "$1")"
+  folder="$(checked_folder "$1" "the backup target")"
   refuse_data_disk "$folder"
   give_to_service_user "$folder"
   run_as_service_user "$folder" backup-target "$folder" ||
     die "the server refused $folder as the backup target; the unit is unchanged."
-  write_drop_in "$folder"
+  # Optional ('-'): an unplugged backup disk must not stop the service, whose backups report it.
+  write_drop_in "$DROP_IN" "Written by nothomealone backup-target; the service writes its backup archives here." \
+    "-$folder"
   reload_service
 }
 
@@ -248,6 +295,121 @@ clear_backup_target() {
     die "the server could not clear the backup target; the unit is unchanged."
   rm -f -- "$ROOT$DROP_IN"
   reload_service
+}
+
+command_files_folder() {
+  if (($# == 0)); then
+    run_as_service_user "" files-folder
+  elif (($# == 1)) && [[ "$1" == --data-folder ]]; then
+    use_data_folder_for_files
+  elif (($# == 1)) && [[ "$1" != -* ]]; then
+    set_files_folder "$1"
+  else
+    usage_error "files-folder takes a folder, --data-folder or nothing."
+  fi
+}
+
+# The server keeps the folder for its next start, which moves the files there
+# (docs/architecture/decisions/0008-file-storage.md). Until that start has moved them, the drop-in
+# keeps the folder they are in writable too: the move empties it, and a move that can't finish
+# leaves the service serving from it.
+set_files_folder() {
+  local folder
+  folder="$(checked_folder "$1" "the files folder")"
+  refuse_hidden_from_service "$folder"
+  refuse_foreign_content "$folder"
+  give_to_service_user "$folder"
+  local answer
+  answer="$(run_as_service_user "$folder" files-folder "$folder")" ||
+    die "the server refused $folder as the files folder; the unit is unchanged."
+  local -a writable=()
+  mapfile -t writable < <(drop_in_folders "$FILES_FOLDER_DROP_IN")
+  local granted=no
+  if [[ " ${writable[*]} " != *" $folder "* ]]; then
+    writable+=("$folder")
+    granted=yes
+  fi
+  write_files_folder_drop_in "${writable[@]}"
+  # The files are in the folder already, as after a reinstall that dropped the drop-in: the running
+  # service needs a restart to write them.
+  [[ "$answer" != "$folder" || "$granted" == no ]] || restart_to_write "$folder"
+  move_files_at_restart "$folder" "$answer"
+  write_files_folder_drop_in "$folder"
+  systemctl daemon-reload
+}
+
+# The service's sandbox hides these (ProtectHome=, PrivateTmp=) or they are emptied at boot.
+refuse_hidden_from_service() {
+  local folder="$1" hidden
+  for hidden in /home /root /run /tmp /var/tmp; do
+    if [[ "$folder" == "$hidden" || "$folder" == "$hidden"/* ]]; then
+      die "the service can't keep its files under $hidden; use a folder on a mounted disk, such as under /mnt or /srv. Nothing changed."
+    fi
+  done
+}
+
+# Refuses a folder holding anything but a fresh disk's lost+found, unless an earlier move left the
+# files folder marker in it, as the server does; checked here too, as the folder is given to the
+# service user before the server sees it, and a folder of other things, such as /var/lib, must stay
+# as it is.
+refuse_foreign_content() {
+  local folder="$1" entry
+  [[ ! -e "$ROOT$folder/$FILES_FOLDER_MARKER" ]] || return 0
+  local -a entries=()
+  shopt -s nullglob dotglob
+  entries=("$ROOT$folder"/*)
+  shopt -u nullglob dotglob
+  for entry in "${entries[@]}"; do
+    [[ "${entry##*/}" == lost+found ]] ||
+      die "$folder holds other files; choose an empty folder, such as a new one on the disk. Nothing changed."
+  done
+}
+
+# Restarts the running service, so it can write the folder the drop-in now names.
+restart_to_write() {
+  systemctl daemon-reload
+  systemctl is-active --quiet "$SERVICE_UNIT" || return 0
+  printf '==> Restarting %s, so it can write %s\n' "$SERVICE_UNIT" "$1" >&2
+  systemctl restart "$SERVICE_UNIT" ||
+    die "$SERVICE_UNIT did not restart; see journalctl -u $SERVICE_UNIT."
+}
+
+# The drop-in goes only once the restart has moved the files back: the service reads them from the
+# folder they are in, and empties it once they are across.
+use_data_folder_for_files() {
+  local answer
+  answer="$(run_as_service_user "" files-folder --data-folder)" ||
+    die "the server could not move the files back to the data folder; the unit is unchanged."
+  move_files_at_restart "$DATA_DIR" "$answer"
+  rm -f -- "$ROOT$FILES_FOLDER_DROP_IN"
+  systemctl daemon-reload
+}
+
+# Restarts the running service, whose start moves the files to the folder, and checks they are in
+# it with nothing pending; the service is of Type=notify, so the restart returns once it is ready.
+# The second argument is the server's answer to the choice: the folder alone when the files are in
+# it already, as when this runs again after a start that moved them, which needs no restart. A
+# stopped service is left stopped, the drop-in as it is, to finish at its next start.
+move_files_at_restart() {
+  local folder="$1" answer="$2" files_folder
+  if [[ "$answer" == "$folder" ]]; then
+    printf '%s\n' "$answer"
+    return 0
+  fi
+  systemctl daemon-reload
+  if ! systemctl is-active --quiet "$SERVICE_UNIT"; then
+    printf 'The files move to %s when %s starts. Run this command again after that, to leave only that folder writable to the service.\n' \
+      "$folder" "$SERVICE_UNIT"
+    exit 0
+  fi
+  printf '==> Restarting %s, which moves the files to %s\n' "$SERVICE_UNIT" "$folder" >&2
+  systemctl restart "$SERVICE_UNIT" ||
+    die "$SERVICE_UNIT did not restart; see journalctl -u $SERVICE_UNIT. The unit keeps the files' folders writable."
+  files_folder="$(run_as_service_user "" files-folder)" ||
+    die "could not read the files folder after the restart. The unit keeps the files' folders writable."
+  [[ "$files_folder" == "$folder" ]] ||
+    die "the files are not in $folder after the restart; see why with journalctl -u $SERVICE_UNIT, or in Settings. The unit keeps the files' folders writable. The server says: ${files_folder//$'\n'/; }"
+  printf '%s\n' "$files_folder"
 }
 
 # The server's own root step stops the service, runs the data step as the service user and starts

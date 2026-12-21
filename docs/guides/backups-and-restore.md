@@ -8,7 +8,9 @@ script and the Compose install.
 
 - **A snapshot every night** at 03:00 in the family's time zone: the database
   and every uploaded file. The newest 7 are kept on the server, in
-  `/var/lib/nothomealone/backups/` (in the data volume for Compose).
+  `/var/lib/nothomealone/backups/` (in the data volume for Compose). If you
+  chose a [files folder](#keep-the-files-on-another-disk), they are in its
+  `backups/`, beside the files.
 - **Before each update** with the install script, a `pre-update` snapshot; the
   newest 3 are kept. With Compose, take one yourself first (`backup`).
 - **Before each restore** the data it replaces, as a `pre-restore` snapshot;
@@ -51,6 +53,37 @@ uid 10001, run `docker compose up -d`, then
 > **An archive holds everything, the secret key included.** Whoever has one
 > can read the family's data. Keep the disk, and any copy of an archive, as
 > private as the server.
+
+## Keep the files on another disk
+
+If the server's own disk is small, keep uploads and their snapshots on a
+bigger one. An admin chooses a **files folder** in **Settings › Files** on the
+web. The app and database stay where they are; `files/`, `files-incoming/` and
+`backups/` move to the folder. Archives can go to a third disk, the backup
+target above, but not to the files folder's disk.
+
+1. Mount the disk with an `/etc/fstab` line, and make a folder on it. Use
+   `/mnt` or `/srv`: the service can't see `/home` or `/root`, nor enter a
+   desktop's `/media/<user>` automounts.
+2. In Settings › Files, type the folder (Tab completes one part of the path).
+   The folder must be empty, or hold a NotHomeAlone folder from an earlier
+   move.
+3. If the screen says the server can't write it yet, do what it shows.
+   **Script install:** `sudo nothomealone files-folder <folder>`, which also
+   restarts the server.
+   **Compose:** mount a host folder owned by uid 10001 at `/files` in
+   `compose.yaml`, run `docker compose up -d`, then choose `/files`.
+4. Restart the server, if the command didn't. The files move at the start, so
+   a large library on another disk can delay it; the log shows progress every
+   10 seconds.
+
+If anything is wrong the server starts from the old folder and Settings › Files
+says why: see
+[Problems shown in Settings › Files](../installation/updates-and-backups.md#problems-shown-in-settings--files).
+To go back, run `sudo nothomealone files-folder --data-folder` (Compose:
+`docker compose exec nothomealone nothomealone files-folder --data-folder`,
+then `docker compose restart`). A restore puts the files in the folder in use
+and keeps the setting.
 
 ## Back up now
 

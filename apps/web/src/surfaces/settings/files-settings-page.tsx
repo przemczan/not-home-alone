@@ -29,6 +29,7 @@ import { AdminGate } from "../../shell/admin-gate.tsx";
 import { memberName } from "../../shell/member-name.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
+import { FilesFolderSection } from "./files-folder-section.tsx";
 import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 import {
@@ -40,8 +41,8 @@ import {
 } from "../../shell/units.ts";
 
 /**
- * Settings › Files: an admin sets the largest file and the free space uploads must leave, and sees
- * how much each module's files take, per member.
+ * Settings › Files: an admin sets the largest file and the free space uploads must leave, chooses
+ * the folder the files are kept in, and sees how much each module's files take, per member.
  */
 export function FilesSettingsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   return (
@@ -65,6 +66,7 @@ function FilesSettings({ surfaces }: { readonly surfaces: readonly WebSurface[] 
           loadFailed={t("settings.files.loadFailed")}
         />
       )}
+      <FilesFolderSection />
       <StorageUseSection surfaces={surfaces} />
     </SettingsLayout>
   );

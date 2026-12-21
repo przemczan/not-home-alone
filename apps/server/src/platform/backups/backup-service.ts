@@ -3,8 +3,9 @@ import type { Database } from "../database/open.ts";
 import type { Logger } from "../logger.ts";
 import type { NotificationDelivery } from "../notifications/notification-delivery.ts";
 import { BACKUP_FAILED, BACKUPS_WORK_AGAIN } from "../notifications/platform-notification-types.ts";
-import type { DataPaths } from "../paths.ts";
+import { dataPaths, type DataPaths } from "../paths.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
+import { filesRootOf, readFilesFolderState } from "../storage/files-folder-state.ts";
 import type { FreeSpaceWatch } from "../storage/free-space-watch.ts";
 import { listArchives, writeArchive, type ArchiveDependencies } from "./archive.ts";
 import { BackupLock } from "./backup-lock.ts";
@@ -36,6 +37,12 @@ export interface BackupServiceDependencies {
   readonly paths: Pick<DataPaths, "backups" | "files">;
   /** The data folder, which the target must be off. */
   readonly dataFolder: string;
+  /**
+   * The files folders, in use and wanted, which the target must be off too
+   * (`FilesFolders.folders()`); read from the data folder's state file by default, as a command
+   * has no `FilesFolders`.
+   */
+  readonly filesFolders?: () => readonly string[];
   /** `secret.key`'s bytes, written into every archive. */
   readonly secretKey: Uint8Array;
   /** The server's release, written in each archive's `backup.json`. */
@@ -84,6 +91,7 @@ export class BackupService {
     this.#targets = new BackupTargets({
       db: database.db,
       dataFolder,
+      filesFolders: dependencies.filesFolders ?? (() => filesFoldersInState(dataFolder)),
       clock,
       ...(targetFs === undefined ? {} : { fs: targetFs }),
     });
@@ -286,4 +294,11 @@ export class BackupService {
       ...(targetFs === undefined ? {} : { fs: targetFs }),
     };
   }
+}
+
+/** The files folder in use and the one a pending move goes to, as the state file names them. */
+function filesFoldersInState(dataFolder: string): readonly string[] {
+  const state = readFilesFolderState(dataPaths(dataFolder).filesFolderState);
+  const inUse = filesRootOf(state, dataFolder);
+  return state.wanted === null ? [inUse] : [inUse, state.wanted.folder];
 }

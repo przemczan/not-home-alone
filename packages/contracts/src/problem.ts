@@ -285,6 +285,11 @@ export const problemTypes = {
    * reached (docs/location/maps.md#where-the-map-comes-from). Answered with 502.
    */
   mapSourceUnavailable: "/problems/map-source-unavailable",
+  /**
+   * The folder can't be the files folder; `reasons` holds why, from `filesFolderRefusals`
+   * (docs/architecture/decisions/0008-file-storage.md). Answered with 422.
+   */
+  filesFolderRefused: "/problems/files-folder-refused",
 } as const;
 
 /**

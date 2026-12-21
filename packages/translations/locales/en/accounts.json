@@ -542,7 +542,8 @@
         "sign-in-limits": "Failed sign-in limits: a minute {{beforeMinute}} → {{afterMinute}}, an hour {{beforeHour}} → {{afterHour}}.",
         "session-lifetimes": "Session lifetimes: own device {{ownBefore}} → {{ownAfter}}; shared device {{sharedBefore}} → {{sharedAfter}}.",
         "family": "Family: name {{beforeName}} → {{afterName}}, time zone {{beforeTimeZone}} → {{afterTimeZone}}.",
-        "email": "Email: mail server {{before}} → {{after}}, password {{beforePassword}} → {{afterPassword}}."
+        "email": "Email: mail server {{before}} → {{after}}, password {{beforePassword}} → {{afterPassword}}.",
+        "files-folder": "Files folder: {{before}} → {{after}}."
       },
       "noFamilyName": "none",
       "mailServer": {

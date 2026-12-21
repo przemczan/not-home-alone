@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { access, open, readFile, readdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
+import { configuredDataPaths } from "../paths.ts";
 import { parseSnapshotName, RESTORED_SECRET_KEY } from "./layout.ts";
 
 /**
@@ -28,7 +29,6 @@ export const HOST_INSTALL = {
 
 /** The credential's name in the unit's `LoadCredential=` line, read by the server. */
 const CREDENTIAL_NAME = "secret.key";
-const BACKUPS_FOLDER = "backups";
 const HEALTH_PATH = "/api/v1/health";
 const HEALTH_DEADLINE_MS = 30_000;
 const HEALTH_POLL_MS = 1_000;
@@ -54,6 +54,8 @@ export interface HostFs {
   /** Writes `from`'s bytes to `to` as a new 0600 file (temp file + fsync + rename), owned by root. */
   installPrivateFile(from: string, to: string): Promise<void>;
   remove(path: string): Promise<void>;
+  /** The snapshots' folder: `backups/` in the files folder in use, as the data folder's state names it. */
+  backupsFolder(dataDir: string): Promise<string>;
 }
 
 export interface HostRestoreOptions {
@@ -145,8 +147,8 @@ async function resolvedSource(options: HostRestoreOptions): Promise<string> {
 }
 
 /** The pre-restore snapshots in backups/, newest first. */
-async function preRestoreSnapshots(fs: HostFs, dataDir: string): Promise<readonly string[]> {
-  const names = await fs.listFolder(join(dataDir, BACKUPS_FOLDER));
+async function preRestoreSnapshots(fs: HostFs, backups: string): Promise<readonly string[]> {
+  const names = await fs.listFolder(backups);
   return names
     .map((name) => ({ name, parsed: parseSnapshotName(name) }))
     .filter(({ parsed }) => parsed?.kind === "pre-restore")
@@ -157,11 +159,11 @@ async function preRestoreSnapshots(fs: HostFs, dataDir: string): Promise<readonl
 /** The pre-restore snapshot this restore made, if it got that far. */
 async function keptSnapshot(
   fs: HostFs,
-  dataDir: string,
+  backups: string,
   before: ReadonlySet<string>,
 ): Promise<string | undefined> {
-  const name = (await preRestoreSnapshots(fs, dataDir)).find((found) => !before.has(found));
-  return name === undefined ? undefined : join(dataDir, BACKUPS_FOLDER, name);
+  const name = (await preRestoreSnapshots(fs, backups)).find((found) => !before.has(found));
+  return name === undefined ? undefined : join(backups, name);
 }
 
 /**
@@ -237,7 +239,9 @@ export async function hostRestore(options: HostRestoreOptions): Promise<number> 
     return 1;
   }
 
-  const before = new Set(await preRestoreSnapshots(fs, dataDir));
+  // The restore keeps the files folder in use, so its snapshots stay where they are.
+  const backups = await fs.backupsFolder(dataDir);
+  const before = new Set(await preRestoreSnapshots(fs, backups));
   const dataStep = await runner.run(
     "systemd-run",
     await dataStepArguments(options, dataDir, source),
@@ -246,10 +250,10 @@ export async function hostRestore(options: HostRestoreOptions): Promise<number> 
   printLines(dataStep.stderr, printError);
 
   if (dataStep.exitCode !== 0) {
-    return failedDataStep(options, dataDir, before, wasActive);
+    return failedDataStep(options, backups, before, wasActive);
   }
 
-  const kept = await keptSnapshot(fs, dataDir, before);
+  const kept = await keptSnapshot(fs, backups, before);
   if (!(await installRestoredKey(options, dataDir, kept))) return 1;
 
   const start = await systemctl(runner, "start");
@@ -274,13 +278,13 @@ export async function hostRestore(options: HostRestoreOptions): Promise<number> 
  */
 async function failedDataStep(
   options: HostRestoreOptions,
-  dataDir: string,
+  backups: string,
   before: ReadonlySet<string>,
   wasActive: boolean,
 ): Promise<number> {
   const { runner, fs, printError } = options;
   printError("The restore failed.");
-  const kept = await keptSnapshot(fs, dataDir, before);
+  const kept = await keptSnapshot(fs, backups, before);
   if (kept === undefined) {
     printError("The data was not changed.");
   } else {
@@ -416,6 +420,7 @@ export const nodeHostFs: HostFs = {
     }
   },
   remove: (path) => rm(path, { force: true }),
+  backupsFolder: (dataDir) => Promise.resolve(configuredDataPaths(dataDir).backups),
 };
 
 /** Status 0 for a refused connection or a request that timed out: the server isn't up yet. */

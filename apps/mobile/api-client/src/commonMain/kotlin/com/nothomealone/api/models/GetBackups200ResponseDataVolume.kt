@@ -31,14 +31,14 @@ import kotlinx.serialization.encoding.*
 /**
  * The data volume, which holds the database, the stored files and the snapshots.
  *
- * @param freeBytes Its size in bytes; null when it failed.
+ * @param freeBytes The free space of the files folder's disk now, in bytes; null when unreadable.
  * @param reserveBytes The free space uploads must leave, as Settings › Files sets it.
  */
 @Serializable
 
 data class GetBackups200ResponseDataVolume (
 
-    /* Its size in bytes; null when it failed. */
+    /* The free space of the files folder's disk now, in bytes; null when unreadable. */
     @SerialName(value = "freeBytes") @Required val freeBytes: kotlin.Long?,
 
     /* The free space uploads must leave, as Settings › Files sets it. */

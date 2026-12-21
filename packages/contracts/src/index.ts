@@ -172,6 +172,21 @@ export {
   type StorageUse,
 } from "./file-settings.ts";
 export {
+  filesFolderChangeSchema,
+  filesFolderProblems,
+  filesFolderRefusals,
+  filesFolderRoutes,
+  filesFolderSchema,
+  FOLDER_PATH_MAX_LENGTH,
+  FOLDER_SUGGESTIONS_MAX,
+  folderSuggestionsSchema,
+  type FilesFolder,
+  type FilesFolderChange,
+  type FilesFolderProblem,
+  type FilesFolderRefusal,
+  type FolderSuggestions,
+} from "./files-folder.ts";
+export {
   FAMILY_NAME_MAX_LENGTH,
   familyNameSchema,
   familySchema,

@@ -74,9 +74,11 @@ readonly EXPOSURE_LIMITS=(
 )
 
 # What --uninstall removes, as globs (install-script.md, Uninstall); config, key, data and the user
-# stay.
+# stay, and so do the unit's drop-ins, which grant the backup target and files folder that data
+# names: an install after the uninstall serves them again.
 readonly UNINSTALL_PATHS=(
-  "$UNIT_DIR/nothomealone*"
+  "$UNIT_DIR/nothomealone*.service"
+  "$UNIT_DIR/nothomealone*.timer"
   "$CLI_PATH"
   "$OPT_DIR"
   "$HELPER_DIR"
@@ -86,7 +88,7 @@ readonly UNINSTALL_PATHS=(
   "$CADDY_SITE"
 )
 # What --purge removes as well, before the service user.
-readonly PURGE_PATHS=("$CONFIG_DIR" "$DATA_DIR" "$RUN_DIR" "$SYSUSERS_FILE")
+readonly PURGE_PATHS=("$CONFIG_DIR" "$DATA_DIR" "$RUN_DIR" "$SYSUSERS_FILE" "$UNIT_DIR/$SERVICE_UNIT.d")
 readonly PURGE_PHRASE='delete everything'
 
 # Waits for the health endpoint itself, so the shell starts one Node, not one a poll:

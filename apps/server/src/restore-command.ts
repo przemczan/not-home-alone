@@ -16,8 +16,11 @@ import {
 } from "./platform/backups/restore.ts";
 import { loadConfig, type Config } from "./platform/config.ts";
 import { DataInUseError, takeInstanceLock } from "./platform/instance-lock.ts";
-import { dataPaths } from "./platform/paths.ts";
+import { configuredDataPaths, dataPaths } from "./platform/paths.ts";
 import { secretKeySource } from "./platform/secret-key.ts";
+import { holdsFilesFolderMarker, nodeFilesFolderFs } from "./platform/storage/files-folder.ts";
+import { FilesFolderNotMountedError } from "./platform/storage/files-folder-move.ts";
+import { readFilesFolderState } from "./platform/storage/files-folder-state.ts";
 import { defaultMigrationsFolder } from "./main.ts";
 import { openServerCommands } from "./open-server-commands.ts";
 import { RESTORE_USAGE } from "./server-command-line.ts";
@@ -99,15 +102,20 @@ function restoreOnSystemdHost(options: RestoreCommandOptions): (source: string) 
 
 /**
  * The data step: takes the data volume's lock, so it refuses under a running server, then opens
- * the data as the commands do and restores. It runs on an interrupted restore's data, which only
- * it may: running it again is the way out.
+ * the data as the commands do and restores into the files folder in use. It runs on an
+ * interrupted restore's data, which only it may: running it again is the way out.
  */
 async function restoreAsServiceUser(
   source: string,
   options: RestoreCommandOptions,
 ): Promise<number> {
   const config = loadConfig(options.environment);
-  const paths = dataPaths(config.dataDir);
+  const notMounted = await filesFolderNotMounted(config.dataDir);
+  if (notMounted !== undefined) {
+    options.printError(notMounted.message);
+    return 1;
+  }
+  const paths = configuredDataPaths(config.dataDir);
   mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
   let lock;
   try {
@@ -161,6 +169,19 @@ async function restoreAsServiceUser(
   } finally {
     lock.release();
   }
+}
+
+/**
+ * The files folder in use isn't on its disk: the disk isn't mounted, and restoring into its empty
+ * mount point would put the files on the server's own disk, where the server refuses to start on
+ * them.
+ */
+async function filesFolderNotMounted(
+  dataDir: string,
+): Promise<FilesFolderNotMountedError | undefined> {
+  const { inUse } = readFilesFolderState(dataPaths(dataDir).filesFolderState);
+  if (inUse === null || (await holdsFilesFolderMarker(nodeFilesFolderFs, inUse))) return undefined;
+  return new FilesFolderNotMountedError(inUse);
 }
 
 function isRestoreRefusal(error: unknown): error is Error {

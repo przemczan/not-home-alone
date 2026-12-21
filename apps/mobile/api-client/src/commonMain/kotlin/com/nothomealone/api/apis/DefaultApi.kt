@@ -56,6 +56,8 @@ import com.nothomealone.api.models.ChangeFamilySettings200Response
 import com.nothomealone.api.models.ChangeFamilySettingsRequest
 import com.nothomealone.api.models.ChangeFileSettings200Response
 import com.nothomealone.api.models.ChangeFileSettingsRequest
+import com.nothomealone.api.models.ChangeFilesFolder200Response
+import com.nothomealone.api.models.ChangeFilesFolderRequest
 import com.nothomealone.api.models.ChangeLocationPlace200Response
 import com.nothomealone.api.models.ChangeLocationPlaceRequest
 import com.nothomealone.api.models.ChangeLocationSettings200Response
@@ -121,6 +123,7 @@ import com.nothomealone.api.models.GetChatUnreadCount200Response
 import com.nothomealone.api.models.GetEmailSettings200Response
 import com.nothomealone.api.models.GetFamilySettings200Response
 import com.nothomealone.api.models.GetFileSettings200Response
+import com.nothomealone.api.models.GetFilesFolder200Response
 import com.nothomealone.api.models.GetHealth200Response
 import com.nothomealone.api.models.GetHealthDefaultResponse
 import com.nothomealone.api.models.GetInstance200Response
@@ -178,6 +181,7 @@ import com.nothomealone.api.models.ListChatPins200Response
 import com.nothomealone.api.models.ListChatReadPositions200Response
 import com.nothomealone.api.models.ListChecklistItems200Response
 import com.nothomealone.api.models.ListEnabledSsoProviders200Response
+import com.nothomealone.api.models.ListFolderSuggestions200Response
 import com.nothomealone.api.models.ListInvitations200Response
 import com.nothomealone.api.models.ListLocationMembers200Response
 import com.nothomealone.api.models.ListLocationPlaces200Response
@@ -1163,6 +1167,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/settings/files",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Chooses the folder the next start moves the files and their snapshots to. A folder the server can&#39;t write yet is kept, with &#x60;accessNeeded&#x60;. Answers 422 &#x60;files-folder-refused&#x60; for one it can&#39;t use. Admins only, with a recent sign-in.
+     * @param changeFilesFolderRequest The folder to keep the files in from the next start.
+     * @return ChangeFilesFolder200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeFilesFolder(changeFilesFolderRequest: ChangeFilesFolderRequest): HttpResponse<ChangeFilesFolder200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeFilesFolderRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/settings/files/folder",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -3628,6 +3665,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Answers the files folder in use, the one chosen for the next start and why the last start couldn&#39;t use it. Admins only.
+     * @return GetFilesFolder200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getFilesFolder(): HttpResponse<GetFilesFolder200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/settings/files/folder",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Answers whether the server is up, for monitoring and the installer&#39;s checks.
      * @return GetHealth200Response
      */
@@ -5693,6 +5762,40 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Answers the names of a folder&#39;s subfolders on the server, for the files folder field; never files or their contents. Admins only.
+     * @param path The folder to list, as an absolute path, then the part of a name being typed: only the subfolders holding it are answered, those starting with it first, and hidden ones only when it starts with a &#x60;.&#x60;.
+     * @return ListFolderSuggestions200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listFolderSuggestions(path: kotlin.String): HttpResponse<ListFolderSuggestions200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        path?.apply { localVariableQuery["path"] = listOf("$path") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/settings/files/folder/suggestions",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(
@@ -9809,6 +9912,38 @@ open class DefaultApi : ApiClient {
         ).wrap()
     }
 
+
+
+    /**
+     * 
+     * Moves the files back to the data folder at the next start, or cancels a pending move. Admins only, with a recent sign-in.
+     * @return ChangeFilesFolder200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun useDataFolder(): HttpResponse<ChangeFilesFolder200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/settings/files/folder",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
 
 
     /**

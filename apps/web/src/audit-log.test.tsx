@@ -222,6 +222,17 @@ describe("Settings › Audit log", () => {
         },
       },
       {
+        ...entryBase,
+        id: "r2c",
+        at: "2026-12-12T10:42:00.000Z",
+        type: "settings.changed",
+        details: {
+          setting: "files-folder",
+          before: { folder: "/var/lib/nothomealone" },
+          after: { folder: "/mnt/family/files" },
+        },
+      },
+      {
         ...serverCommand,
         id: "r1",
         at: "2026-12-12T10:40:00.000Z",
@@ -257,6 +268,9 @@ describe("Settings › Audit log", () => {
       within(today).getByText(
         "Email: mail server off → smtp.example.com:587, password not set → set (new password).",
       ),
+    ).toBeVisible();
+    expect(
+      within(today).getByText("Files folder: /var/lib/nothomealone → /mnt/family/files."),
     ).toBeVisible();
     const issuedRow = within(itemOf(within(today).getByText("Set-up link issued")));
     expect(issuedRow.getByText(/^For the first admin\. Expires /)).toBeVisible();

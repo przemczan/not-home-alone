@@ -1,6 +1,6 @@
 // The CLI wrapper, /usr/local/bin/nothomealone (deploy/bin/nothomealone), run in a fake root with
-// the harness's shims: which commands it runs as the service user, how, and what backup-target and
-// restore change on the host.
+// the harness's shims: which commands it runs as the service user, how, and what backup-target,
+// files-folder and restore change on the host.
 import {
   existsSync,
   mkdirSync,
@@ -29,6 +29,10 @@ const DATA_DIR = "/var/lib/nothomealone";
 const CREDENTIAL = "/etc/nothomealone/credentials/secret.key";
 const DROP_IN = "/etc/systemd/system/nothomealone.service.d/backup-target.conf";
 const TARGET = "/mnt/backup-disk/nothomealone";
+const FILES_DROP_IN = "/etc/systemd/system/nothomealone.service.d/files-folder.conf";
+const FILES = "/mnt/disk/nothomealone-files";
+const FILES_COMMENT =
+  "# Written by nothomealone files-folder; the service keeps the uploaded files and their snapshots here.\n";
 
 const sandboxes: Sandbox[] = [];
 afterEach(() => {
@@ -94,7 +98,7 @@ const SANDBOX_TAIL = [
 /** The systemd-run argv the wrapper must give for a service-user command, as the shim logs it. */
 function serviceUserRun(
   cliArguments: readonly string[],
-  options: { credential?: boolean; writable?: string } = {},
+  options: { credential?: boolean; filesFolders?: readonly string[]; writable?: string } = {},
 ): string {
   return [
     "systemd-run",
@@ -115,6 +119,7 @@ function serviceUserRun(
     "ProtectSystem=strict",
     "-p",
     `ReadWritePaths=${DATA_DIR}`,
+    ...(options.filesFolders ?? []).flatMap((folder) => ["-p", `ReadWritePaths=-${folder}`]),
     ...(options.writable === undefined ? [] : ["-p", `ReadWritePaths=${options.writable}`]),
     ...SANDBOX_TAIL,
     NODE,
@@ -169,6 +174,7 @@ describe("the CLI wrapper's service-user commands", () => {
     ["map-area"],
     ["map-area", "--country", "PL", "--detail", "full", "--world", "--yes"],
     ["map-area", "--box", "20.85,52.09,21.27,52.37"],
+    ["files-folder"],
   ];
 
   it.each(commands)("runs %s through systemd-run with the service's sandbox and key", (...args) => {
@@ -220,6 +226,8 @@ describe("the CLI wrapper's service-user commands", () => {
     ["backup", "--pre-update", "again"],
     ["backup-target", "--all"],
     ["backup-target", TARGET, "--clear"],
+    ["files-folder", "--all"],
+    ["files-folder", FILES, "--data-folder"],
     ["restore"],
     ["restore", "a", "b"],
     ["map-area", "--country", "PL; rm -rf /"],
@@ -247,6 +255,7 @@ describe("the CLI wrapper's help and refusals", () => {
         "backup",
         "backup-target",
         "map-area",
+        "files-folder",
         "restore",
         "update-from-ui",
         "update-recover",
@@ -272,6 +281,7 @@ describe("the CLI wrapper's help and refusals", () => {
   it.each([
     ["setup-link"],
     ["backup-target", TARGET],
+    ["files-folder", "--data-folder"],
     ["restore", "/srv/archive.tar"],
     ["update-recover"],
   ])("refuses %s to anyone but root, running nothing", (...args) => {
@@ -300,12 +310,12 @@ describe("backup-target <folder>", () => {
     ]);
   });
 
-  it("writes the drop-in that makes the folder writable to the service", () => {
+  it("writes the drop-in that makes the folder writable to the service, optional for an unplugged disk", () => {
     const sandbox = installedHost();
     setTarget(sandbox);
     expect(dropIn(sandbox)).toBe(
       "# Written by nothomealone backup-target; the service writes its backup archives here.\n" +
-        `[Service]\nReadWritePaths=${TARGET}\n`,
+        `[Service]\nReadWritePaths=-${TARGET}\n`,
     );
     expect(statSync(join(sandbox.root, DROP_IN)).mode & 0o777).toBe(0o644);
     expect(statSync(join(sandbox.root, DROP_IN, "..")).mode & 0o777).toBe(0o755);
@@ -335,7 +345,7 @@ describe("backup-target <folder>", () => {
     makeFolder(sandbox, TARGET);
     const ran = wrapper(sandbox, ["backup-target", `${TARGET}/`], ownDisk(sandbox));
     expect(ran.status).toBe(0);
-    expect(dropIn(sandbox)).toContain(`ReadWritePaths=${TARGET}\n`);
+    expect(dropIn(sandbox)).toContain(`ReadWritePaths=-${TARGET}\n`);
   });
 
   it("refuses a folder on the data folder's disk, changing nothing", () => {
@@ -421,6 +431,295 @@ describe("backup-target --clear", () => {
     const ran = wrapper(sandbox, ["backup-target", "--clear"]);
     expect(ran.status).toBe(1);
     expect(dropIn(sandbox)).toBe(`[Service]\nReadWritePaths=${TARGET}\n`);
+    expect(callsOf(sandbox, "systemctl")).toEqual([]);
+  });
+});
+
+function filesDropIn(sandbox: Sandbox): string | undefined {
+  const path = join(sandbox.root, FILES_DROP_IN);
+  return existsSync(path) ? readFileSync(path, "utf8") : undefined;
+}
+
+/** The files-folder drop-in's contents for the folders given, each optional, as the wrapper writes it. */
+function filesDropInFor(...folders: string[]): string {
+  return `${FILES_COMMENT}[Service]\n${folders.map((folder) => `ReadWritePaths=-${folder}\n`).join("")}`;
+}
+
+/** An installed host whose unit has a files-folder drop-in of the ReadWritePaths= lines given. */
+function withFilesDropInLines(...lines: string[]): Sandbox {
+  const sandbox = installedHost();
+  mkdirSync(join(sandbox.root, FILES_DROP_IN, ".."), { recursive: true });
+  writeFileSync(
+    join(sandbox.root, FILES_DROP_IN),
+    `${FILES_COMMENT}[Service]\n${lines.map((line) => `${line}\n`).join("")}`,
+  );
+  return sandbox;
+}
+
+/** An installed host whose unit has the files-folder drop-in for the folders given. */
+function withFilesDropIn(...folders: string[]): Sandbox {
+  return withFilesDropInLines(...folders.map((folder) => `ReadWritePaths=-${folder}`));
+}
+
+/** The text as one bash word, in single quotes. */
+const quoted = (text: string): string => `'${text.replaceAll("'", "'\\''")}'`;
+
+/**
+ * Makes the stub Node answer the server's files-folder command: `chosen` to the choice (a folder,
+ * or --data-folder), and `settled` to the command alone, as after the restart.
+ */
+function filesFolderAnswers(sandbox: Sandbox, chosen: string, settled: string): void {
+  answer(
+    sandbox,
+    "node",
+    [
+      `[[ " $* " == *" dist/cli.js files-folder "?* ]] && { printf '%s\\n' ${quoted(chosen)}; exit 0; }`,
+      `[[ " $* " == *" dist/cli.js files-folder " ]] && { printf '%s\\n' ${quoted(settled)}; exit 0; }`,
+    ].join("\n"),
+  );
+}
+
+const pending = (inUse: string, wanted: string) => `${inUse}\nmoves to ${wanted} at the next start`;
+
+const RESTARTED = [
+  "systemctl daemon-reload",
+  "systemctl is-active --quiet nothomealone.service",
+  "systemctl restart nothomealone.service",
+  "systemctl daemon-reload",
+];
+
+describe("the files folder's drop-in", () => {
+  it("makes the files folder writable to every service-user command", () => {
+    const sandbox = withFilesDropIn(FILES);
+    expect(wrapper(sandbox, ["backup"]).status).toBe(0);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([
+      serviceUserRun(["backup"], { filesFolders: [FILES] }),
+    ]);
+  });
+
+  it("leaves out a line that isn't a plain absolute path", () => {
+    const sandbox = withFilesDropInLines(
+      "ReadWritePaths=-relative/files",
+      "ReadWritePaths=/mnt/with space",
+      // A line without the '-', as an earlier wrapper wrote it, is still read.
+      `ReadWritePaths=${FILES}`,
+    );
+    expect(wrapper(sandbox, ["setup-link"]).status).toBe(0);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([
+      serviceUserRun(["setup-link"], { filesFolders: [FILES] }),
+    ]);
+  });
+});
+
+describe("files-folder <folder>", () => {
+  function moveRunning(sandbox: Sandbox, settled = FILES): ScriptRun {
+    makeFolder(sandbox, FILES);
+    filesFolderAnswers(sandbox, pending(DATA_DIR, FILES), settled);
+    return wrapper(sandbox, ["files-folder", FILES], { SHIM_ACTIVE_UNITS: "nothomealone.service" });
+  }
+
+  it("gives the folder to the service user with mode 0700", () => {
+    const sandbox = installedHost();
+    expect(moveRunning(sandbox).status).toBe(0);
+    expect(ownerOf(sandbox, FILES)).toBe("nothomealone:nothomealone");
+    expect(statSync(join(sandbox.root, FILES)).mode & 0o777).toBe(0o700);
+  });
+
+  it("has the server keep the folder, restarts the service to move the files, and checks them", () => {
+    const sandbox = installedHost();
+    const ran = moveRunning(sandbox);
+    expect(ran.status, ran.stderr).toBe(0);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([
+      serviceUserRun(["files-folder", FILES], { writable: FILES }),
+      serviceUserRun(["files-folder"], { filesFolders: [FILES] }),
+    ]);
+    expect(callsOf(sandbox, "systemctl")).toEqual(RESTARTED);
+    // The shim's is-active prints "active" first, as systemctl does without --quiet.
+    expect(ran.stdout.endsWith(`\n${FILES}\n`)).toBe(true);
+  });
+
+  it("leaves the drop-in making only the new folder writable, once the files are in it", () => {
+    const sandbox = withFilesDropIn("/mnt/old/files");
+    moveRunning(sandbox);
+    expect(filesDropIn(sandbox)).toBe(filesDropInFor(FILES));
+    expect(statSync(join(sandbox.root, FILES_DROP_IN)).mode & 0o777).toBe(0o644);
+  });
+
+  it("keeps the old folder writable when the restart didn't move the files", () => {
+    const sandbox = withFilesDropIn("/mnt/old/files");
+    const ran = moveRunning(sandbox, pending("/mnt/old/files", FILES));
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`the files are not in ${FILES} after the restart`);
+    expect(ran.stderr).toContain("journalctl -u nothomealone.service");
+    expect(filesDropIn(sandbox)).toBe(filesDropInFor("/mnt/old/files", FILES));
+  });
+
+  it("leaves a stopped service stopped, both folders writable, to move at its next start", () => {
+    const sandbox = withFilesDropIn("/mnt/old/files");
+    makeFolder(sandbox, FILES);
+    filesFolderAnswers(sandbox, pending("/mnt/old/files", FILES), "unused");
+    const ran = wrapper(sandbox, ["files-folder", FILES]);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toContain("Run this command again");
+    expect(callsOf(sandbox, "systemctl")).toEqual([
+      "systemctl daemon-reload",
+      "systemctl is-active --quiet nothomealone.service",
+    ]);
+    expect(filesDropIn(sandbox)).toBe(filesDropInFor("/mnt/old/files", FILES));
+  });
+
+  it("only narrows the drop-in, with no restart, when the files are in the folder already", () => {
+    const sandbox = withFilesDropIn("/mnt/old/files", FILES);
+    makeFolder(sandbox, FILES);
+    filesFolderAnswers(sandbox, FILES, "unused");
+    const ran = wrapper(sandbox, ["files-folder", FILES], {
+      SHIM_ACTIVE_UNITS: "nothomealone.service",
+    });
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe(`${FILES}\n`);
+    expect(callsOf(sandbox, "systemctl")).toEqual(["systemctl daemon-reload"]);
+    expect(filesDropIn(sandbox)).toBe(filesDropInFor(FILES));
+  });
+
+  it("restarts the running service to write the folder the files are in, when the drop-in lacked it", () => {
+    const sandbox = withFilesDropIn("/mnt/old/files");
+    makeFolder(sandbox, FILES);
+    filesFolderAnswers(sandbox, FILES, "unused");
+    const ran = wrapper(sandbox, ["files-folder", FILES], {
+      SHIM_ACTIVE_UNITS: "nothomealone.service",
+    });
+    expect(ran.status, ran.stderr).toBe(0);
+    expect(ran.stdout.endsWith(`\n${FILES}\n`)).toBe(true);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([
+      serviceUserRun(["files-folder", FILES], {
+        filesFolders: ["/mnt/old/files"],
+        writable: FILES,
+      }),
+    ]);
+    expect(callsOf(sandbox, "systemctl")).toEqual(RESTARTED);
+    expect(filesDropIn(sandbox)).toBe(filesDropInFor(FILES));
+  });
+
+  it("refuses a folder holding other files, changing nothing", () => {
+    const sandbox = installedHost();
+    makeFolder(sandbox, FILES);
+    writeFileSync(join(sandbox.root, FILES, "notes.txt"), "mine\n");
+    filesFolderAnswers(sandbox, pending(DATA_DIR, FILES), FILES);
+    const ran = wrapper(sandbox, ["files-folder", FILES], {
+      SHIM_ACTIVE_UNITS: "nothomealone.service",
+    });
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`${FILES} holds other files`);
+    expect(ran.stderr).toContain("Nothing changed.");
+    expect(callsOf(sandbox, "chown")).toEqual([]);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([]);
+    expect(callsOf(sandbox, "systemctl")).toEqual([]);
+    expect(filesDropIn(sandbox)).toBeUndefined();
+  });
+
+  it.each([
+    ["only a fresh disk's lost+found", ["lost+found/"]],
+    ["the files of an earlier move", [".nothomealone-files", "notes.txt"]],
+  ])("accepts a folder holding %s", (_, entries) => {
+    const sandbox = installedHost();
+    makeFolder(sandbox, FILES);
+    for (const entry of entries) {
+      if (entry.endsWith("/")) makeFolder(sandbox, `${FILES}/${entry}`);
+      else writeFileSync(join(sandbox.root, FILES, entry), "");
+    }
+    filesFolderAnswers(sandbox, pending(DATA_DIR, FILES), FILES);
+    const ran = wrapper(sandbox, ["files-folder", FILES], {
+      SHIM_ACTIVE_UNITS: "nothomealone.service",
+    });
+    expect(ran.status, ran.stderr).toBe(0);
+    expect(ownerOf(sandbox, FILES)).toBe("nothomealone:nothomealone");
+    expect(filesDropIn(sandbox)).toBe(filesDropInFor(FILES));
+  });
+
+  it.each([
+    ["/home", "/home/alice/nothomealone-files"],
+    ["/tmp", "/tmp/nothomealone-files"],
+  ])("refuses a folder under %s, hidden from the service, changing nothing", (hidden, folder) => {
+    const sandbox = installedHost();
+    makeFolder(sandbox, folder);
+    filesFolderAnswers(sandbox, pending(DATA_DIR, folder), folder);
+    const ran = wrapper(sandbox, ["files-folder", folder], {
+      SHIM_ACTIVE_UNITS: "nothomealone.service",
+    });
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`can't keep its files under ${hidden}`);
+    expect(ran.stderr).toContain("Nothing changed.");
+    expect(callsOf(sandbox, "chown")).toEqual([]);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([]);
+    expect(callsOf(sandbox, "systemctl")).toEqual([]);
+    expect(filesDropIn(sandbox)).toBeUndefined();
+  });
+
+  it("writes no drop-in when the server refuses the folder", () => {
+    const sandbox = installedHost();
+    makeFolder(sandbox, FILES);
+    failCli(sandbox, `files-folder ${FILES}`);
+    const ran = wrapper(sandbox, ["files-folder", FILES], {
+      SHIM_ACTIVE_UNITS: "nothomealone.service",
+    });
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("the unit is unchanged");
+    expect(filesDropIn(sandbox)).toBeUndefined();
+    expect(callsOf(sandbox, "systemctl")).toEqual([]);
+  });
+
+  it.each([
+    ["a relative path", "disk/nothomealone-files"],
+    ["a path with ..", "/mnt/disk/../disk/nothomealone-files"],
+    ["the root", "/"],
+    ["the data folder", DATA_DIR],
+    ["a folder in the data folder", `${DATA_DIR}/files`],
+    ["a missing folder", "/mnt/elsewhere"],
+  ])("refuses %s, changing nothing", (_, folder) => {
+    const sandbox = installedHost();
+    makeFolder(sandbox, `${DATA_DIR}/files`);
+    const ran = wrapper(sandbox, ["files-folder", folder]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain("Nothing changed.");
+    expect(callsOf(sandbox, "chown")).toEqual([]);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([]);
+    expect(filesDropIn(sandbox)).toBeUndefined();
+  });
+});
+
+describe("files-folder --data-folder", () => {
+  it("moves the files back at a restart, then removes the drop-in", () => {
+    const sandbox = withFilesDropIn(FILES);
+    filesFolderAnswers(sandbox, pending(FILES, DATA_DIR), DATA_DIR);
+    const ran = wrapper(sandbox, ["files-folder", "--data-folder"], {
+      SHIM_ACTIVE_UNITS: "nothomealone.service",
+    });
+    expect(ran.status, ran.stderr).toBe(0);
+    expect(callsOf(sandbox, "systemd-run")).toEqual([
+      serviceUserRun(["files-folder", "--data-folder"], { filesFolders: [FILES] }),
+      serviceUserRun(["files-folder"], { filesFolders: [FILES] }),
+    ]);
+    expect(callsOf(sandbox, "systemctl")).toEqual(RESTARTED);
+    expect(filesDropIn(sandbox)).toBeUndefined();
+  });
+
+  it("keeps the drop-in when the restart didn't move the files back", () => {
+    const sandbox = withFilesDropIn(FILES);
+    filesFolderAnswers(sandbox, pending(FILES, DATA_DIR), pending(FILES, DATA_DIR));
+    const ran = wrapper(sandbox, ["files-folder", "--data-folder"], {
+      SHIM_ACTIVE_UNITS: "nothomealone.service",
+    });
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(`the files are not in ${DATA_DIR} after the restart`);
+    expect(filesDropIn(sandbox)).toBe(filesDropInFor(FILES));
+  });
+
+  it("keeps the drop-in when the server can't move the files back", () => {
+    const sandbox = withFilesDropIn(FILES);
+    failCli(sandbox, "files-folder --data-folder");
+    const ran = wrapper(sandbox, ["files-folder", "--data-folder"]);
+    expect(ran.status).toBe(1);
+    expect(filesDropIn(sandbox)).toBe(filesDropInFor(FILES));
     expect(callsOf(sandbox, "systemctl")).toEqual([]);
   });
 });

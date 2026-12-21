@@ -1,4 +1,4 @@
-import { mapAreaSchema, mapDetails } from "@nothomealone/contracts";
+import { mapAreaSchema, mapDetails, type FilesFolder } from "@nothomealone/contracts";
 import { AdminAlreadyExists, NotAnAdmin } from "./modules/accounts/index.ts";
 import {
   InvalidMapArea,
@@ -16,6 +16,7 @@ import {
   BackupTargetRefusedError,
   SnapshotFailedError,
 } from "./platform/backups/index.ts";
+import { FilesFolderRefusedError } from "./platform/storage/files-folder.ts";
 import type { ServerCommands } from "./server-commands.ts";
 
 export const RESTORE_USAGE = "cli.js restore <snapshot folder | snapshot name | archive.tar>";
@@ -26,6 +27,7 @@ export const USAGE = [
   "       cli.js backup [--pre-update]",
   "       cli.js backup-target [<folder> | --clear]",
   "       cli.js map-area [--country <code> | --box <west,south,east,north>] [--detail zoom-12|full] [--world] [--yes]",
+  "       cli.js files-folder [<folder> | --data-folder]",
   `       ${RESTORE_USAGE}`,
 ].join("\n");
 
@@ -53,6 +55,9 @@ const quiet: CommandOutput = { progress: () => undefined };
  * - `map-area` prints the map file in use, or "no map file"; with an area it prints the area's
  *   size, the build's day, the free space and the upload reserve, and with `--yes` downloads it,
  *   printing its progress (docs/location/maps.md#the-map-file).
+ * - `files-folder <folder>` keeps the folder for the server's next start, which moves the uploaded
+ *   files and their snapshots there; `--data-folder` moves them back to `DATA_DIR`. Each, and the
+ *   command alone, prints the files folder in use and, on a second line, the move still pending.
  */
 export function commandOf(args: readonly string[]): Command | undefined {
   if (args[0] === "map-area") return mapAreaCommand(args.slice(1));
@@ -69,6 +74,8 @@ export function commandOf(args: readonly string[]): Command | undefined {
       return backupCommand(argument);
     case "backup-target":
       return backupTargetCommand(argument);
+    case "files-folder":
+      return filesFolderCommand(argument);
     default:
       return undefined;
   }
@@ -240,6 +247,26 @@ function bytesText(bytes: number): string {
     : `${(bytes / GIGABYTE).toFixed(2)} GB`;
 }
 
+function filesFolderCommand(argument: string | undefined): Command {
+  if (argument === undefined) {
+    return async (commands) => filesFolderLines(await commands.currentFilesFolder());
+  }
+  if (argument === "--data-folder") {
+    return async (commands) => filesFolderLines(await commands.useDataFolderForFiles());
+  }
+  return async (commands) => filesFolderLines(await commands.chooseFilesFolder(argument));
+}
+
+/**
+ * The folder in use alone on the first line, which the script install's wrapper compares after the
+ * restart that moves the files; a pending move on the second.
+ */
+function filesFolderLines(folder: FilesFolder): string {
+  if (folder.wanted === null) return folder.inUse;
+  const access = folder.accessNeeded ? ", once the server can write it" : "";
+  return `${folder.inUse}\nmoves to ${folder.wanted} at the next start${access}`;
+}
+
 /** What a command ends with: its exit code, and what it prints to stdout or stderr. */
 export type CommandOutcome =
   | { readonly exitCode: 0; readonly stdout: string }
@@ -274,6 +301,7 @@ function isRefusal(error: unknown): error is Error {
     error instanceof NotEnoughSpace ||
     error instanceof MapSourceUnavailable ||
     error instanceof MapSourceChanged ||
-    error instanceof MapCheckFailed
+    error instanceof MapCheckFailed ||
+    error instanceof FilesFolderRefusedError
   );
 }

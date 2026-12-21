@@ -87,6 +87,7 @@ docker compose exec nothomealone nothomealone setup-link
 docker compose exec nothomealone nothomealone reset-admin <username>
 docker compose exec nothomealone nothomealone backup
 docker compose exec nothomealone nothomealone backup-target [/backup-target | --clear]
+docker compose exec nothomealone nothomealone files-folder [/files | --data-folder]
 docker compose exec nothomealone nothomealone map-area [--country PL | --box W,S,E,N] [--detail zoom-12|full] [--world] [--yes]
 ```
 
@@ -94,12 +95,13 @@ docker compose exec nothomealone nothomealone map-area [--country PL | --box W,S
 - `reset-admin`: a one-time link to reset a locked-out admin's sign-in.
 - `backup`: takes a snapshot now.
 - `backup-target`: sets or clears the off-server folder for archives.
+- `files-folder`: shows, sets or clears (`--data-folder`) the folder for uploaded files and snapshots.
 - `map-area`: shows the Location map file, or an area's size and the free space; `--yes`
   downloads it.
 
 ## Backups off the server
 
-Snapshots are kept in the data volume. To copy each daily one to another disk:
+Snapshots are kept in the data volume (or in the [files folder](#files-on-another-disk) when one is set). To copy each daily one to another disk:
 
 1. Make a folder on a separate disk and give it to the container's user:
    `sudo chown 10001:10001 /mnt/backup/nothomealone`.
@@ -110,6 +112,26 @@ Snapshots are kept in the data volume. To copy each daily one to another disk:
 
 An archive holds the database, the files and `secret.key`: whoever holds one
 holds everything.
+
+## Files on another disk
+
+Snapshots and uploads sit in the data volume. To keep them on a bigger disk, so the app and database
+stay small:
+
+1. Make a folder on that disk and give it to the container's user:
+   `sudo chown 10001:10001 /mnt/big-disk/nothomealone`.
+2. In `compose.yaml`, add `- /mnt/big-disk/nothomealone:/files` to the volumes (use your folder).
+3. `docker compose up -d`
+4. In Settings › Files (web), choose `/files`, or run
+   `docker compose exec nothomealone nothomealone files-folder /files`.
+5. `docker compose restart`, which moves the files.
+
+The files and snapshots move at that start. Two volumes are two mounts, so each file is copied, even
+from one disk, which can delay the start (progress is in `docker compose logs`). The folder must be empty or hold an earlier
+NotHomeAlone layout, and on another disk than the backup target. If it can't be used the app starts
+from the data volume and Settings › Files says why; if the disk isn't mounted the app refuses to
+start. `docker compose exec nothomealone nothomealone files-folder --data-folder` moves back. See
+[Problems shown in Settings › Files](../../docs/installation/updates-and-backups.md#problems-shown-in-settings--files).
 
 ## Restore
 

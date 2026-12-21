@@ -9,7 +9,8 @@ third party; a hosted map, an admin's opt-in, sees the areas members look at.
 
 The default: a Protomaps basemap extract in PMTiles on the family's server.
 
-- **Where:** `<data>/maps/`, beside `<data>/files/` in the same data volume.
+- **Where:** `<data>/maps/`, in the data folder, not the files folder, which holds only `files/`,
+  `files-incoming/` and `backups/`.
 - **Out of backups:** snapshots and archives leave `<data>/maps/` out; after a
   restore the admin downloads it again or keeps the old file
   ([installation 0007](../installation/decisions/0007-backups.md)).

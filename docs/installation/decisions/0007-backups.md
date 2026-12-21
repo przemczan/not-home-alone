@@ -4,7 +4,7 @@
 daily under both install methods, keeps 7 on the server, and copies each as an
 archive to a folder the admin has mounted, when one is set.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: installation and the helper service](/tasks/7f60e272-1252-4645-9773-4a9b09063f51).
+- **Status:** Amended by [architecture 0008](../../architecture/decisions/0008-file-storage.md#amendment-2026-12-20-a-files-folder) (snapshots are in the files folder; the free-space reserve counts its disk too), 2026-12-20. Agreed, 2026-12-12, in [Grilling: installation and the helper service](/tasks/7f60e272-1252-4645-9773-4a9b09063f51).
 
 ## Context
 
@@ -19,13 +19,14 @@ The container image has no systemd ([0002](0002-install-methods.md)).
 
 - **One command:** `nothomealone backup`, run as the service user, takes a
   snapshot: a `VACUUM INTO` copy of the database and hard links of
-  `<data>/files/` ([0006](0006-update-rollback-with-files.md)). The daily
+  `<files root>/files/` ([0006](0006-update-rollback-with-files.md)). The daily
   schedule, the update and an admin by hand all run it.
 - **Schedule:** the app process runs it once a day, under both install
   methods. There is no systemd backup timer. This is the simplest way to give
   the script install and the container the same daily backup: the container
   has nothing else to run a schedule, and the host needs no cron entry.
-- **On the server:** snapshots in `<data>/backups/`, the newest 7 daily ones
+- **On the server:** snapshots in `<files root>/backups/` (`<data>/backups/`
+  unless a files folder is set), the newest 7 daily ones
   kept; pre-update backups are kept apart, the newest 3.
 - **Off the server:** `sudo nothomealone backup-target <folder>` sets a folder
   the admin has mounted (USB disk, NAS). After each daily snapshot the app

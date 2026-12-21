@@ -3,7 +3,7 @@
 Every backup is a snapshot of the database taken together with the uploaded
 files folder, so a restore never loses chat images.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: stack, database and an API for web and mobile](/tasks/06f3d974-b038-4e70-a8cd-8f5b39855748).
+- **Status:** Amended by [0008](0008-file-storage.md#amendment-2026-12-20-a-files-folder) (snapshots are kept in the files folder, beside the files), 2026-12-20. Agreed, 2026-12-12, in [Grilling: stack, database and an API for web and mobile](/tasks/06f3d974-b038-4e70-a8cd-8f5b39855748).
 
 ## Context
 
@@ -15,7 +15,9 @@ NotHomeAlone keeps files in the data volume ([0008](0008-file-storage.md)).
 ## Decision
 
 - A backup is a `VACUUM INTO` snapshot of the database plus the
-  `<data>/files/` folder, taken together, so the metadata and the files match.
+  `<files root>/files/` folder (`<data>/files/` unless a files folder is set),
+  taken together, so the metadata and the files match. Snapshots are kept in
+  the files root's `backups/`, beside the files, so they can hard-link them.
 - How backups are scheduled, where they go and how they are restored stays
   with [installation](../../installation/README.md).
 

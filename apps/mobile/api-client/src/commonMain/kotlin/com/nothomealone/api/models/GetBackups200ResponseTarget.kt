@@ -32,7 +32,7 @@ import kotlinx.serialization.encoding.*
  * Where the daily copy off the server goes.
  *
  * @param folder The folder off the server, as `backup-target` set it.
- * @param freeBytes Its size in bytes; null when it failed.
+ * @param freeBytes The free space of the files folder's disk now, in bytes; null when unreadable.
  */
 @Serializable
 
@@ -41,7 +41,7 @@ data class GetBackups200ResponseTarget (
     /* The folder off the server, as `backup-target` set it. */
     @SerialName(value = "folder") @Required val folder: kotlin.String,
 
-    /* Its size in bytes; null when it failed. */
+    /* The free space of the files folder's disk now, in bytes; null when unreadable. */
     @SerialName(value = "freeBytes") @Required val freeBytes: kotlin.Long?
 
 ) {

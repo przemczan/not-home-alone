@@ -268,10 +268,12 @@ address to remember:
   methods; there is no systemd backup timer.
 - **Write-once files:** the storage port writes a file once under its ID and
   never changes it in place, so a snapshot's files cost no space. Snapshots
-  stay on the same filesystem as `files/`
+  stay on the same filesystem as `files/`, in the
+  [files folder](#the-files-folder)
   ([0006](decisions/0006-update-rollback-with-files.md)); how the port does it
   is [architecture 0017](../architecture/decisions/0017-write-once-storage-port.md).
-- **Kept on the server:** in `/var/lib/nothomealone/backups/`, the newest 7
+- **Kept on the server:** in `/var/lib/nothomealone/backups/` (in the
+  `backups/` of the files folder when one is set), the newest 7
   daily or manual snapshots, and apart from them the newest 3 pre-update
   and the newest 3 pre-restore ones.
 - **Off the server:** `sudo nothomealone backup-target <folder>` sets a folder
@@ -302,11 +304,93 @@ address to remember:
 - **Target:** stored in the database alone, also in the container, where the
   same command sets the mounted folder. The install-script wrapper must do the
   root steps first: mount the disk, `chown` the folder to the service user
-  with mode 0700, and add a drop-in with `ReadWritePaths=<folder>` (the unit
-  has `ProtectSystem=strict`), then `daemon-reload` and restart
+  with mode 0700, and add a drop-in with `ReadWritePaths=-<folder>` (the unit
+  has `ProtectSystem=strict`; the `-` keeps an unplugged disk from stopping
+  it), then `daemon-reload` and restart
   ([deploy/README.md](../../deploy/README.md#backups)).
 - **Lock:** one backup runs at a time, across the server and the command;
   while a snapshot is taken, the storage port unlinks no file.
+
+### The files folder
+
+([architecture 0008](../architecture/decisions/0008-file-storage.md#amendment-2026-12-20-a-files-folder))
+
+An admin can keep the uploaded files on another disk, such as a bigger or an
+external one, so the app and the database run on a small disk. In **Settings ›
+Files** (web) the admin types a folder; the field suggests subfolders as they
+type, and Tab completes one path part.
+
+- **Layout:** the files folder holds `files/`, `files-incoming/` and
+  `backups/` (snapshots, the pre-migration one included). The data folder
+  keeps `db/`, `media-work/`, the lock, the restore marker and
+  `files-folder.json`, which records the folder in use, the folder wanted at
+  the next start and any leftover. The default is the data folder, so an
+  install that never sets it is unchanged. Snapshots stay beside the files and
+  keep hard-linking them, so they cost no space; the backup target (archives)
+  can be a third disk.
+- **Saving checks the folder:** absolute, exists, the server may enter the
+  folders on the way (a desktop's `/media/<user>` automount it may not), is a
+  folder, not reached
+  through a symlink, not inside the data folder, the current files folder or
+  the backup target (nor they inside it), not on the backup target's disk (a
+  backup target on the files folder's disk is refused too), and empty (a
+  `lost+found` is fine) or holding a NotHomeAlone layout, marked by
+  `.nothomealone-files`, left by an earlier move.
+- **Pending access:** a folder the server can't write yet is saved as pending,
+  and the screen shows how to give access:
+  - **Script:** `sudo nothomealone files-folder <folder>` refuses a folder
+    holding other files (a `lost+found`, or a layout marked by
+    `.nothomealone-files`, is fine) and one under `/home`, `/root`, `/run`,
+    `/tmp` or `/var/tmp`, which the unit hides or empties. It gives the folder
+    to the service user, writes
+    `/etc/systemd/system/nothomealone.service.d/files-folder.conf` with
+    `ReadWritePaths=-<folder>` and restarts the service, whose start moves the
+    files. Until that start has moved them, the drop-in also keeps the old
+    folder writable; then only the new one stays. The `-` keeps an unmounted
+    disk from stopping the unit. A stopped service is left stopped: the move
+    runs at its next start, and running the command again afterwards narrows
+    the drop-in.
+  - **Container:** mount a host folder owned by uid 10001 at, for example,
+    `/files` in `compose.yaml`, run `docker compose up -d`, then choose `/files`.
+  - `files-folder [<folder> | --data-folder]` is the server command;
+    `sudo nothomealone files-folder --data-folder` moves back to the data
+    folder.
+- **The move happens at the next start**, under the data lock and before
+  anything reads the files. When a hard link works between the two folders,
+  the files and snapshots are linked into place. Otherwise, across disks or
+  across two mounts of one disk (systemd's `ReadWritePaths=` and container
+  volumes are such mounts), each file is copied into `.moving/`, fsynced and
+  renamed into place, and the snapshots' hard links are kept. Before a copy
+  free space is checked, and progress is logged every 10 seconds. A copy
+  across disks can delay the start. The configured folder switches only once
+  everything is across; then the old `files/`, `files-incoming/` and
+  `backups/` are removed. If it is stopped midway, the old folder is still
+  whole and serving, and the next start goes on.
+- **Restore** puts the files into the files folder in use now and keeps the
+  setting, which lives in `files-folder.json`, not the database. It never
+  starts a move, and stages the files under the files folder.
+
+#### Problems shown in Settings › Files
+
+If the new folder can't be used at start, the server starts from the old
+folder and Settings › Files says why. Fix the cause and restart; the move is
+tried again.
+
+| Shown | Meaning | What to do |
+|---|---|---|
+| Folder missing | The folder isn't there at start | Make it, or mount the disk, then restart |
+| Disk not mounted | The disk of the new folder isn't mounted, so the path is an empty mount point | Mount it (check `/etc/fstab`), then restart |
+| Not writable | The service user can't write there | Script: `sudo nothomealone files-folder <folder>`. Container: owner uid 10001, then `docker compose up -d` |
+| Folder not empty | Something other than a NotHomeAlone layout is in it | Choose an empty folder, or empty this one |
+| Out of space | The new disk can't hold the files and snapshots | Free space, or choose a bigger disk |
+| Move failed | A copy or rename failed; the log has the reason | Read `journalctl -u nothomealone` (container: `docker compose logs`), fix it, restart |
+| Pending | Saved, but the server can't write the folder yet | Follow the steps the screen shows |
+
+The server **refuses to start** when the folder in use lacks the
+`.nothomealone-files` marker the move left in it, for example because its disk
+isn't mounted: it would otherwise serve an empty mount point. Mount the disk and
+start it again. (The disk's device number can't tell, as it changes with the
+order the disks are found in at boot.)
 
 ### Settings › Backups
 
@@ -320,7 +404,8 @@ Android app:
 - **Off the server:** the target folder, or "Not set" with the
   `backup-target` command (the Compose mount in the container); the last
   archive's time and result; free space on the target.
-- Free space on the data volume against the upload reserve.
+- Free space on the data folder's disk and the files folder's disk against the
+  upload reserve; the one with the least free counts.
 - No restore button: restore stays a server command.
 
 As built:
@@ -351,7 +436,8 @@ push, settings per type, quiet hours):
 - **Backups work again:** once the next daily snapshot and copy succeed.
 - **Free space low** ([0017](decisions/0017-free-space-alert.md)): checked
   hourly and after each backup. It fires under twice the reserve (4 GB by
-  default), and again under the reserve, when uploads stop. Each line fires
+  default), and again under the reserve, when uploads stop. The space is the
+  least free of the data folder's disk and the files folder's disk. Each line fires
   once until space recovers past it by 5% of the reserve. Also checked at
   start and when an upload is refused for the reserve. Which lines fired is
   kept in the `free_space_alerts` table, so a restart doesn't alert again.
@@ -404,7 +490,10 @@ or the backup-target mount.
   while the data is swapped in. While it is there the server and every
   other command refuse with "A restore was interrupted; run restore
   <source> again". Running restore again is the way out.
-- **Steps:** the data step stages the source in `<DATA_DIR>/.restore-<ts>/`.
+- **Files folder:** the files go into the files folder in use now and the
+  setting stays as it is; restore never starts a move. Staging is under the
+  files folder, so the swap is a rename on one filesystem.
+- **Steps:** the data step stages the source in `.restore-<ts>/` (in the files folder for the files).
   It copies the database, hard-links a snapshot's files (or extracts an
   archive's) at mode 0444, and checks the staged database. It then keeps
   the current data as a `pre-restore-<ts>` snapshot and renames the staged

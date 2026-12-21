@@ -286,6 +286,13 @@ const settingsChangedDetails = z
         .boolean()
         .describe("Whether a new password was saved, which the values alone can't show."),
     }),
+    settingChange(
+      "files-folder",
+      z.strictObject({
+        folder: z.string().describe("The folder the files are kept in from the next start."),
+      }),
+      "The files folder chosen for the next start changed.",
+    ),
   ])
   .describe("Which settings changed, and their values before and after.");
 

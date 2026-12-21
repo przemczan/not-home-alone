@@ -67,8 +67,11 @@ future native mobile app share. What only code can answer is in the
 The port lives in `apps/server/src/platform/storage/`, and modules get it as
 `ModulePlatform.files`.
 
-- **Write-once:** an upload lands in `<data>/files-incoming/` on the same
-  filesystem, then is renamed to `<data>/files/<id>` read-only, before its row
+- **Files folder:** `files/`, `files-incoming/` and `backups/` sit in the files
+  root, `<data>` unless an admin chooses a files folder in Settings › Files
+  ([0008](decisions/0008-file-storage.md#amendment-2026-12-20-a-files-folder)).
+- **Write-once:** an upload lands in `<files root>/files-incoming/` on the same
+  filesystem, then is renamed to `<files root>/files/<id>` read-only, before its row
   is committed; it is never written again, and a new version is a new ID. So a
   snapshot's hard links cost no space
   ([installation 0006](../installation/decisions/0006-update-rollback-with-files.md),

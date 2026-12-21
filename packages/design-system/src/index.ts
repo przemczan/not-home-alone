@@ -23,6 +23,7 @@ export * from "./components/ErrorState/index.ts";
 export * from "./components/Field/index.ts";
 export * from "./components/FieldGroup/index.ts";
 export * from "./components/FieldRow/index.ts";
+export * from "./components/FolderPathInput/index.ts";
 export * from "./components/FormActions/index.ts";
 export * from "./components/FormDialog/index.ts";
 export * from "./components/Icon/index.ts";

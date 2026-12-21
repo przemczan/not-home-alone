@@ -29,6 +29,7 @@ import { ensureInstanceFamily } from "../family.ts";
 import { dataPaths, ensureDataFolders, type DataPaths } from "../paths.ts";
 import { secretKeySource, type SecretKeySource } from "../secret-key.ts";
 import type { FreeSpace } from "../storage/free-space.ts";
+import { writeFilesFolderState } from "../storage/files-folder-state.ts";
 import { LocalDiskFileStorage } from "../storage/local-disk-file-storage.ts";
 import { writeArchive } from "./archive.ts";
 import { BackupService } from "./backup-service.ts";
@@ -224,8 +225,12 @@ async function modeOf(path: string): Promise<number> {
   return (await stat(path)).mode & 0o777;
 }
 
+async function stagingIn(folder: string): Promise<string[]> {
+  return (await readdir(folder)).filter((name) => name.startsWith(".restore-"));
+}
+
 async function stagingFolders(): Promise<string[]> {
-  return (await readdir(dataDir)).filter((name) => name.startsWith(".restore-"));
+  return stagingIn(dataDir);
 }
 
 async function preRestoreSnapshots(): Promise<string[]> {
@@ -443,6 +448,104 @@ describe("restoring an archive", () => {
       expect(existsSync(join(dataDir, "restored-secret.key"))).toBe(false);
       expect(await readFile(credential)).toEqual(KEY_A);
     });
+  });
+});
+
+describe("restoring with the files in a files folder other than the data folder", () => {
+  let filesRoot: string;
+  let state: string;
+  let snapshot: Snapshot;
+  let keptId: string;
+
+  beforeEach(async () => {
+    await releaseData();
+    filesRoot = join(root, "photos", "nothomealone");
+    await mkdir(filesRoot, { recursive: true });
+    paths = dataPaths(dataDir, filesRoot);
+    writeFilesFolderState(paths.filesFolderState, {
+      inUse: filesRoot,
+      wanted: null,
+      leftover: null,
+    });
+    state = await readFile(paths.filesFolderState, "utf8");
+    ensureDataFolders(paths);
+    reopenData();
+
+    setFamilyName("Before");
+    keptId = await storeFile("kept");
+    snapshot = await takeSnapshot();
+    setFamilyName("After");
+    await storeFile("added");
+  });
+
+  async function expectRestoredIntoFilesFolder(result: RestoreResult): Promise<void> {
+    expect(databaseRows().get("families")).toMatchObject([{ name: "Before" }]);
+    expect(await readdir(join(filesRoot, "files"))).toEqual([keptId]);
+    expect(await readFile(join(filesRoot, "files", keptId), "utf8")).toBe("kept");
+    expect(await modeOf(join(filesRoot, "files", keptId))).toBe(0o444);
+    expect(await readdir(join(dataDir, "files"))).toEqual([]);
+    expect(result.keptAs.startsWith(join(filesRoot, "backups", "pre-restore-"))).toBe(true);
+    expect(await readFile(paths.filesFolderState, "utf8")).toBe(state);
+    expect(await stagingIn(dataDir)).toEqual([]);
+    expect(await stagingIn(filesRoot)).toEqual([]);
+    expect(existsSync(paths.restoreMarker)).toBe(false);
+  }
+
+  it("restores a snapshot by its bare name, its files into the files folder", async () => {
+    await expectRestoredIntoFilesFolder(await restore(snapshot.name));
+  });
+
+  it("restores an archive, its files into the files folder", async () => {
+    const archive = await archiveOf(snapshot, KEY_A);
+    await rm(snapshot.path, { recursive: true, force: true });
+
+    await expectRestoredIntoFilesFolder(await restore(archive));
+  });
+
+  it("stages the files beside the files folder's files/ and the database in the data folder", async () => {
+    const service = backupService();
+    const staged: string[] = [];
+    const result = await restoreWith({
+      source: snapshot.path,
+      backups: {
+        // The current data is kept once the staging is whole.
+        takeSnapshot: async (kind, options) => {
+          for (const folder of [dataDir, filesRoot]) {
+            for (const name of await stagingIn(folder)) {
+              const tree = await listTree(join(folder, name));
+              staged.push(...tree.map((path) => `${relative(root, folder)}: ${path}`));
+            }
+          }
+          return service.takeSnapshot(kind, options);
+        },
+      },
+    });
+
+    expect(staged.toSorted()).toEqual(
+      [
+        "data: nothomealone.sqlite",
+        "photos/nothomealone: files",
+        `photos/nothomealone: files/${keptId}`,
+      ].toSorted(),
+    );
+    await expectRestoredIntoFilesFolder(result);
+  });
+
+  it("removes a dead restore's staging folders from both folders", async () => {
+    await mkdir(join(dataDir, ".restore-20261212T010000000Z"));
+    await mkdir(join(filesRoot, ".restore-20261212T010000000Z", "files"), { recursive: true });
+
+    await expectRestoredIntoFilesFolder(await restore(snapshot.path));
+  });
+
+  it("leaves no staging folder in either when refused", async () => {
+    const copy = await copyOf(snapshot);
+    await writeFile(join(copy, "files", "not-a-file-id"), "x");
+
+    await expect(restore(copy)).rejects.toThrow(/isn't a stored file/);
+    expect(await stagingIn(dataDir)).toEqual([]);
+    expect(await stagingIn(filesRoot)).toEqual([]);
+    expect(await readdir(join(filesRoot, "files"))).toHaveLength(2);
   });
 });
 

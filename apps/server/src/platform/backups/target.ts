@@ -62,8 +62,21 @@ export interface BackupTargetsDependencies {
   readonly db: Db;
   /** The data folder, which the target must be off: neither inside it nor on its disk. */
   readonly dataFolder: string;
+  /**
+   * The files folders now: the one in use and the one a pending move goes to. The target must be
+   * off them too, as an archive is lost with the disk the files are on.
+   */
+  readonly filesFolders: () => readonly string[];
   readonly clock: Clock;
   readonly fs?: TargetFs;
+}
+
+/** A files folder as the target is compared with it. */
+interface FilesFolderOnDisk {
+  readonly path: string;
+  readonly real: string;
+  /** Undefined while the folder doesn't exist. */
+  readonly device: number | undefined;
 }
 
 const TARGET_ROW_ID = 1;
@@ -80,17 +93,22 @@ const OUT_OF_SPACE_CODES = new Set(["ENOSPC", "EDQUOT"]);
 export class BackupTargets {
   readonly #db: Db;
   readonly #dataFolder: string;
+  readonly #filesFolders: () => readonly string[];
   readonly #clock: Clock;
   readonly #fs: TargetFs;
 
   constructor(dependencies: BackupTargetsDependencies) {
     this.#db = dependencies.db;
     this.#dataFolder = dependencies.dataFolder;
+    this.#filesFolders = dependencies.filesFolders;
     this.#clock = dependencies.clock;
     this.#fs = dependencies.fs ?? nodeTargetFs;
   }
 
-  /** Checks the folder is a writable folder off the data folder's disk, then stores it. */
+  /**
+   * Checks the folder is a writable folder off the data folder's and the files folders' disks, then
+   * stores it.
+   */
   async set(folder: string): Promise<BackupTarget> {
     if (!isAbsolute(folder)) {
       throw new BackupTargetRefusedError("not-absolute", `${folder} is not an absolute path`);
@@ -127,6 +145,7 @@ export class BackupTargets {
         `${normalised} is on the data folder's disk: an archive there is lost with the server's disk`,
       );
     }
+    await this.#refuseOnFilesFolders(normalised, real, stats.device);
     try {
       await this.#fs.probeWrite(normalised);
     } catch (error) {
@@ -145,6 +164,44 @@ export class BackupTargets {
       .onConflictDoUpdate({ target: backupTarget.id, set: target })
       .run();
     return target;
+  }
+
+  /** Refuses a target inside, holding or on the disk of a files folder that isn't the data folder. */
+  async #refuseOnFilesFolders(normalised: string, real: string, device: number): Promise<void> {
+    for (const folder of await this.#filesFoldersOnDisk()) {
+      if (isWithin(folder.real, real) || isWithin(real, folder.real)) {
+        throw new BackupTargetRefusedError(
+          "inside-files-folder",
+          `${normalised} and the files folder ${folder.path} are inside one another`,
+        );
+      }
+      if (folder.device === device) {
+        throw new BackupTargetRefusedError(
+          "files-folder-device",
+          `${normalised} is on the files folder ${folder.path}'s disk: an archive there is lost with the files`,
+        );
+      }
+    }
+  }
+
+  /**
+   * The files folders other than the data folder, which `set` checks on its own, with their real
+   * paths and devices. One that doesn't exist yet, such as a wanted folder on a disk not mounted,
+   * is compared by its path alone.
+   */
+  async #filesFoldersOnDisk(): Promise<readonly FilesFolderOnDisk[]> {
+    const found: FilesFolderOnDisk[] = [];
+    for (const path of this.#filesFolders()) {
+      if (path === this.#dataFolder) continue;
+      try {
+        const [real, stats] = await Promise.all([this.#fs.realpath(path), this.#fs.stat(path)]);
+        found.push({ path, real, device: stats.device });
+      } catch (error) {
+        if (!MISSING_CODES.has(codeOf(error))) throw error;
+        found.push({ path, real: path, device: undefined });
+      }
+    }
+    return found;
   }
 
   clear(): void {
@@ -180,6 +237,10 @@ export class BackupTargets {
     }
     const data = await this.#fs.stat(this.#dataFolder);
     if (device !== target.device || device === data.device) return "not-mounted";
+    // A disk now holding the files is no copy off them: read as the target's own disk not mounted,
+    // as when its mount point is left on the data folder's disk.
+    const filesFolders = await this.#filesFoldersOnDisk();
+    if (filesFolders.some((folder) => folder.device === device)) return "not-mounted";
     try {
       await this.#fs.probeWrite(target.folder);
     } catch (error) {
