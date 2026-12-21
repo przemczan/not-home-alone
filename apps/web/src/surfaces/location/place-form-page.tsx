@@ -1,12 +1,15 @@
 import {
+  PLACE_ICON_DEFAULT,
   PLACE_NAME_MAX_LENGTH,
   PLACE_RADIUS_DEFAULT_M,
   PLACE_RADIUS_MAX_M,
   PLACE_RADIUS_MIN_M,
+  placeIcons,
   type ChangePlace,
   type Place,
+  type PlaceIcon,
 } from "@nothomealone/contracts";
-import { Alert, Button, EmptyState, Icon, Input } from "@nothomealone/design-system";
+import { Alert, Button, EmptyState, Icon, Input, RadioGroup } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +22,7 @@ import { RouterButtonLink, RouterIconButtonLink } from "../../shell/router-butto
 import { FamilyMap } from "./family-map.tsx";
 import { isOnMap, useLocationPeople } from "./location-people.ts";
 import { circleSpots, type MapCentre, type MapSpot } from "./map-view.ts";
+import { PlaceGlyph } from "./place-icons.tsx";
 import { placeHref, placesPath } from "./paths.ts";
 import { PlacePaneHeading, PlacesLayout, PlacesNotLoaded } from "./places-page.tsx";
 import { mapPlacesOf, placesSpots, useCanEditLocation, useRadiusText } from "./places.ts";
@@ -43,6 +47,7 @@ interface PlaceDraft {
   readonly latitude: number;
   readonly longitude: number;
   readonly radiusM: number;
+  readonly icon: PlaceIcon;
 }
 
 /**
@@ -57,6 +62,7 @@ function changesOf(place: Place, draft: PlaceDraft): ChangePlace | undefined {
     ...(draft.name === place.name ? {} : { name: draft.name }),
     ...(moved ? { latitude: draft.latitude, longitude: draft.longitude } : {}),
     ...(draft.radiusM === place.radiusM ? {} : { radiusM: draft.radiusM }),
+    ...(draft.icon === place.icon ? {} : { icon: draft.icon }),
   };
   return Object.keys(changes).length === 0 ? undefined : changes;
 }
@@ -93,7 +99,12 @@ function PlaceForm({
   readonly backHref: string;
   readonly backLabel: string;
   /** A place being changed starts with its own pin, so a rename needs no map. */
-  readonly initial: { readonly name: string; readonly radiusM: number; readonly pin?: MapCentre };
+  readonly initial: {
+    readonly name: string;
+    readonly radiusM: number;
+    readonly icon: PlaceIcon;
+    readonly pin?: MapCentre;
+  };
   /** The family's other places, faint on the map. */
   readonly others: readonly Place[];
   readonly frameSpots: readonly MapSpot[] | undefined;
@@ -106,6 +117,7 @@ function PlaceForm({
   const radiusText = useRadiusText();
   const [name, setName] = useState(initial.name);
   const [radiusM, setRadiusM] = useState(initial.radiusM);
+  const [icon, setIcon] = useState(initial.icon);
   const [mapCentre, setMapCentre] = useState<MapCentre>();
   const centre = mapCentre ?? initial.pin;
   const [nameMissing, setNameMissing] = useState(false);
@@ -114,9 +126,9 @@ function PlaceForm({
   const mapPlaces = useMemo(
     () => [
       ...mapPlacesOf(others),
-      ...(centre === undefined ? [] : [{ id: "pin", ...centre, radiusM, emphasised: true }]),
+      ...(centre === undefined ? [] : [{ id: "pin", ...centre, radiusM, icon, emphasised: true }]),
     ],
-    [others, centre, radiusM],
+    [others, centre, radiusM, icon],
   );
 
   function submit(event: FormEvent) {
@@ -131,6 +143,7 @@ function PlaceForm({
       latitude: rounded(centre.latitude),
       longitude: rounded(centre.longitude),
       radiusM,
+      icon,
     });
   }
 
@@ -189,6 +202,21 @@ function PlaceForm({
                 <span>{radiusText(PLACE_RADIUS_MAX_M)}</span>
               </span>
             </div>
+            <RadioGroup
+              label={t("places.form.icon")}
+              variant="card"
+              value={icon}
+              options={placeIcons.map((key) => {
+                return {
+                  value: key,
+                  label: t(`places.icons.${key}`),
+                  icon: <PlaceGlyph icon={key} size={20} />,
+                };
+              })}
+              onChange={(value) => {
+                setIcon(placeIcons.find((key) => key === value) ?? PLACE_ICON_DEFAULT);
+              }}
+            />
             <p className="m-0 type-body-sm text-muted-foreground">{t("places.form.pinHint")}</p>
             {error !== null && <Alert tone="danger">{t("places.form.saveFailed")}</Alert>}
           </div>
@@ -281,7 +309,7 @@ function NewPlaceForm() {
       title={t("places.form.newTitle")}
       backHref={placesPath}
       backLabel={t("places.place.back")}
-      initial={{ name: "", radiusM: PLACE_RADIUS_DEFAULT_M }}
+      initial={{ name: "", radiusM: PLACE_RADIUS_DEFAULT_M, icon: PLACE_ICON_DEFAULT }}
       others={places}
       frameSpots={frameSpots.length > 0 ? frameSpots : undefined}
       saveLabel={t("places.form.save")}
@@ -330,6 +358,7 @@ function EditPlaceForm({ placeId }: { readonly placeId: string }) {
       initial={{
         name: place.name,
         radiusM: place.radiusM,
+        icon: place.icon,
         pin: { latitude: place.latitude, longitude: place.longitude },
       }}
       others={others}

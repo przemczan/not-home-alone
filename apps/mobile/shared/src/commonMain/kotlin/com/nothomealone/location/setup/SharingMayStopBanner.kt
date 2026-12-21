@@ -37,7 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * "Sharing may stop" (design 6.5, assumption 17): the banner at the top of the Map tab when the phone lacks
+ * "Sharing may stop" (design 6.5, assumption 17): the banner at the top of the map when the phone lacks
  * something sharing in the background needs, naming the worst with its Fix. It draws nothing while nothing is
  * missing, or while the member doesn't share.
  */

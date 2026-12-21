@@ -15,6 +15,7 @@ import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.map.FamilyMapRenderer
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.map.MapCamera
 import com.nothomealone.location.map.MapFocus
 import com.nothomealone.location.map.MapMarker
@@ -29,9 +30,9 @@ import com.nothomealone.location.places.PlaceRow
 import com.nothomealone.location.places.PlaceUiState
 import com.nothomealone.location.places.PlacesUiState
 import com.nothomealone.location.places.alertsOn
+import com.nothomealone.location.places.hereNow
 import com.nothomealone.location.sharing.LocationSharingUiState
 import com.nothomealone.location.sharing.YourSharing
-import com.nothomealone.location.ui.LocationRoot
 import com.nothomealone.location.ui.map.LocationMapUiState
 import com.nothomealone.location.ui.map.mapMembersOf
 import com.nothomealone.location.ui.map.yourDotOf
@@ -58,6 +59,7 @@ internal val failingRenderers =
                     onMarkerClick: (markerId: String) -> Unit,
                     places: List<MapPlace>,
                     onCameraMove: ((MapCamera) -> Unit)?,
+                    onLongPress: ((LatLng) -> Unit)?,
                     contentPadding: PaddingValues,
                     onLoadFailed: () -> Unit,
                     modifier: Modifier,
@@ -88,30 +90,18 @@ internal fun LocationHost(
     }
 }
 
-/** Location's root on its Map tab, with [content] under the tabs. */
-@Composable
-internal fun OnMapTab(content: @Composable () -> Unit) {
-    LocationRoot(tab = LocationTab.Map, onTabChosen = {}) { content() }
-}
-
-/** Location's root on its Sharing tab, with [content] under the tabs. */
-@Composable
-internal fun OnSharingTab(content: @Composable () -> Unit) {
-    LocationRoot(tab = LocationTab.Sharing, onTabChosen = {}) { content() }
-}
-
-/** Location's root on its Places tab, with [content] under the tabs. */
-@Composable
-internal fun OnPlacesTab(content: @Composable () -> Unit) {
-    LocationRoot(tab = LocationTab.Places, onTabChosen = {}) { content() }
-}
-
-/** The Places tab's state with the design's places and Anna's alerts, as she may add one. */
+/** The Places list's state with the design's places and Anna's alerts, as she may add one. */
 internal fun placesState(places: List<Place> = LocationStates.places): PlacesUiState =
     PlacesUiState(
         places =
             LoadState.Content(
-                places.map { PlaceRow(it, alertsOn(it.id, LocationStates.annasAlerts, LocationStates.annasSharing.membersWithAccess)) },
+                places.map {
+                    PlaceRow(
+                        place = it,
+                        alertsOn = alertsOn(it.id, LocationStates.annasAlerts, LocationStates.annasSharing.membersWithAccess),
+                        hereNow = hereNow(it.id, LocationStates.sharing),
+                    )
+                },
                 LocationStates.LOADED_AT,
             ),
         canEdit = true,
@@ -149,11 +139,10 @@ internal fun schoolState(askingToDelete: Boolean = false): PlaceUiState {
     )
 }
 
-/** The Sharing tab's state of [me] with [settings] loaded, at the design's now. */
+/** Your location's state of [me] with [settings] loaded, at the design's now. */
 internal fun sharingState(
     settings: SharingSettings = LocationStates.annasSharing,
     me: SignedInMember = LocationStates.annaSignedIn,
-    askingToDeleteHistory: Boolean = false,
 ): LocationSharingUiState =
     LocationSharingUiState(
         sharing =
@@ -167,23 +156,26 @@ internal fun sharingState(
                 ),
                 LocationStates.LOADED_AT,
             ),
-        askingToDeleteHistory = askingToDeleteHistory,
     )
 
 /**
- * The Map tab's state with [members] loaded, history kept 7 days, and [selected]'s card open; the member's own dot at
- * [phoneFix], this phone's reading, or at their last shared position.
+ * The map's state with [members] loaded, the design's places and Anna's alerts, as she may edit, and [selected]'s card or
+ * [openPlace]'s open; the member's own dot at [phoneFix], this phone's reading, or at their last shared position.
  */
 internal fun mapState(
     members: List<MemberOnMap> = LocationStates.sharing,
     selected: String? = null,
+    openPlace: String? = null,
     phoneFix: LocationFix? = null,
 ): LocationMapUiState {
     val loaded = mapMembersOf(members)
     return LocationMapUiState(
         members = LoadState.Content(loaded, LocationStates.LOADED_AT),
-        historyDays = 7,
         selectedMemberId = selected,
+        openPlaceId = openPlace,
         yourDot = yourDotOf(loaded.you, phoneFix),
+        places = LocationStates.places,
+        alerts = LocationStates.annasAlerts,
+        canEdit = true,
     )
 }

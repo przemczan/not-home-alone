@@ -15,6 +15,7 @@ import { RouterButtonLink } from "../../shell/router-button-link.tsx";
 import { FamilyMap } from "./family-map.tsx";
 import { LocationHeader } from "./location-header.tsx";
 import { LocationSplit } from "./map-page.tsx";
+import { PlaceGlyph } from "./place-icons.tsx";
 import { newPlacePath, placeHref, placesPath } from "./paths.ts";
 import { alertsOn, mapPlacesOf, placesSpots, useCanEditLocation, useRadiusText } from "./places.ts";
 
@@ -85,7 +86,7 @@ function PlaceRow({
         className="flex items-center gap-3 px-4 py-3 text-foreground no-underline hover:bg-muted focus-visible:bg-muted"
       >
         <span className="flex size-10 flex-none items-center justify-center rounded-full bg-info-subtle text-info-foreground">
-          <Icon name="map-pin" size={20} />
+          <PlaceGlyph icon={place.icon} size={20} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{place.name}</span>

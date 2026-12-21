@@ -56,13 +56,13 @@ class LocationModuleEntryTest {
         assertEquals(LocationHistoryRoute("m2"), route("/location/members/m2/history?day=2026-12-18"))
     }
 
-    /** Location's root is a tab root, never pushed, so the link pushes the member's sharing on a screen of its own. */
+    /** Location's root is a tab root, never pushed, so the link pushes the map again with Your location open. */
     @Test
-    fun theSharingLinkPushesTheMembersSharing() {
+    fun theSharingLinkOpensYourLocation() {
         assertEquals(LocationSharingRoute, route("/location/sharing"))
     }
 
-    /** An arrive or leave alert's link, and a place's link from another module, open the place. */
+    /** An arrive or leave alert's link, and a place's link from another module, open the map with the place's card. */
     @Test
     fun aPlaceLinkOpensThePlace() {
         assertEquals(LocationPlaceRoute("p-school"), route("/location/places/p-school"))

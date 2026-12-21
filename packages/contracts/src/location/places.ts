@@ -12,6 +12,28 @@ export const PLACE_NAME_MAX_LENGTH = 80;
 /** The most alerts one member's list holds: a place and a person each, well above a family's needs. */
 export const PLACE_ALERTS_MAX = 1000;
 
+/**
+ * The icons a place can show on the map and in the lists (docs/location/places.md); `pin` by default.
+ * The apps draw each as its own picture: pin, house, house with a heart, school, briefcase, dumbbell,
+ * waves and shopping cart.
+ */
+export const placeIcons = [
+  "pin",
+  "home",
+  "family-home",
+  "school",
+  "work",
+  "sport",
+  "swimming",
+  "shopping",
+] as const;
+export type PlaceIcon = (typeof placeIcons)[number];
+export const PLACE_ICON_DEFAULT: PlaceIcon = "pin";
+
+export const placeIconSchema = z
+  .enum(placeIcons)
+  .describe("The place's icon on the map and in the lists, one of eight.");
+
 export const placeIdSchema = z.uuid().describe("A place's id.");
 
 export const placeNameSchema = z
@@ -47,6 +69,7 @@ export const placeSchema = z
     latitude: z.number().describe("The pin's latitude, in degrees."),
     longitude: z.number().describe("The pin's longitude, in degrees."),
     radiusM: z.number().int().describe("The place's radius around the pin, in metres."),
+    icon: placeIconSchema,
     createdBy: locationMemberIdSchema.describe(
       "The member who added it; a removed member's id stays, shown as removed.",
     ),
@@ -62,6 +85,7 @@ export const addPlaceSchema = z
     radiusM: placeRadiusSchema
       .optional()
       .describe("The radius in metres, 50 to 1000; 150 when left out."),
+    icon: placeIconSchema.optional().describe("The place's icon; `pin` when left out."),
   })
   .describe("A place to add, by its pin.");
 export type AddPlace = z.infer<typeof addPlaceSchema>;
@@ -72,6 +96,7 @@ export const changePlaceSchema = z
     latitude: placeLatitudeSchema.optional(),
     longitude: placeLongitudeSchema.optional(),
     radiusM: placeRadiusSchema.optional(),
+    icon: placeIconSchema.optional(),
   })
   .refine((changes) => Object.keys(changes).length > 0, {
     message: "Give at least one field to change.",
@@ -125,7 +150,7 @@ export const locationPlaceRoutes = {
     path: "/api/v1/location/places",
     operationId: "addLocationPlace",
     description:
-      "Adds a place by its pin, with a radius of 50 to 1000 metres, 150 when left out. It turns on no alerts, for its creator or anyone else.",
+      "Adds a place by its pin, with a radius of 50 to 1000 metres, 150 when left out, and an icon, `pin` when left out. It turns on no alerts, for its creator or anyone else.",
     module: LOCATION_MODULE_KEY,
     access: "edit",
     request: { body: addPlaceSchema },
@@ -136,7 +161,7 @@ export const locationPlaceRoutes = {
     path: "/api/v1/location/places/:placeId",
     operationId: "changeLocationPlace",
     description:
-      "Renames a place, moves its pin or changes its radius, each field on its own. Who is inside it now follows at once, without alerts. An unknown place is `not-found`.",
+      "Renames a place, moves its pin, changes its radius or its icon, each field on its own. Who is inside it now follows at once, without alerts. An unknown place is `not-found`.",
     module: LOCATION_MODULE_KEY,
     access: "edit",
     request: { params: placeParamsSchema, body: changePlaceSchema },

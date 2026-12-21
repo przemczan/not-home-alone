@@ -1,5 +1,5 @@
 import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { hostedMapProviders } from "@nothomealone/contracts";
+import { hostedMapProviders, placeIcons } from "@nothomealone/contracts";
 import { families } from "../../../../platform/database/schema.ts";
 
 /**
@@ -177,6 +177,8 @@ export const locationPlaces = sqliteTable("location_places", {
   longitude: real("longitude").notNull(),
   /** 50 to 1000 metres. */
   radiusM: integer("radius_m").notNull().default(150),
+  /** One of the contract's place icons; `pin` by default. */
+  icon: text("icon", { enum: placeIcons }).notNull().default("pin"),
   /** Kept when its creator is removed: a place is a shared item. */
   createdBy: text("created_by")
     .notNull()

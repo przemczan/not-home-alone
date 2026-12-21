@@ -34,7 +34,20 @@
         "title": "{{name}} ma wyłączoną lokalizację",
         "body": "Telefon osoby {{name}} przestał wysyłać lokalizację. Każdy Rodzic został powiadomiony.",
         "lastSeen": "Ostatnia pozycja o {{time}}."
-      }
+      },
+      "agoAndTime": "{{ago}} · {{time}}",
+      "accurateTo": "Dokładność do {{metres}} m",
+      "lastSeenAt": "Ostatnia pozycja {{time}}",
+      "lastSeenNear": "Ostatnia pozycja {{time}} · {{place}}",
+      "offAlert": {
+        "title": "Telefon osoby {{name}} ma wyłączoną lokalizację",
+        "body": "{{name}} wróci na mapę, gdy lokalizacja znów będzie włączona. Zapytaj albo sprawdźcie razem ustawienia telefonu."
+      },
+      "alertBoth": "Dostaniesz powiadomienie, gdy {{name}} dotrze do miejsca {{place}} albo je opuści.",
+      "alertArrive": "Dostaniesz powiadomienie, gdy {{name}} dotrze do miejsca {{place}}.",
+      "alertLeave": "Dostaniesz powiadomienie, gdy {{name}} opuści miejsce {{place}}.",
+      "alertNone": "Nie masz jeszcze powiadomień, gdy {{name}} dotrze do miejsca {{place}} albo je opuści.",
+      "alerts": "Powiadomienia"
     },
     "view": {
       "label": "Mapa rodziny",
@@ -62,6 +75,11 @@
     "notSetUp": {
       "title": "Mapa nie jest jeszcze skonfigurowana",
       "body": "Obszar mapy wybiera administrator."
+    },
+    "sheet": {
+      "label": "Co pokazuje panel",
+      "people": "Osoby",
+      "places": "Miejsca"
     }
   },
   "history": {
@@ -217,6 +235,42 @@
       "childWithoutControl": "Decyduje o tym rodzic, więc nie możesz wstrzymać ani zatrzymać udostępniania."
     }
   },
+  "yourLocation": {
+    "title": "Twoja lokalizacja",
+    "open": "Otwórz „Twoja lokalizacja”",
+    "on": "Twoja lokalizacja jest włączona",
+    "off": "Twoja lokalizacja jest wyłączona",
+    "onBody_one": "Wysyła ją ten telefon. Widzi cię {{count}} osoba.",
+    "onBody_few": "Wysyła ją ten telefon. Widzą cię {{count}} osoby.",
+    "onBody_many": "Wysyła ją ten telefon. Widzi cię {{count}} osób.",
+    "onBody_other": "Wysyła ją ten telefon. Widzi cię {{count}} osoby.",
+    "onBodyNobody": "Wysyła ją ten telefon. Nikt cię jeszcze nie widzi: włącz kogoś poniżej.",
+    "pausedBody": "Do tego czasu nikt cię nie widzi. Udostępnianie wznowi się samo.",
+    "offBody": "Rodzina widzi „Nie udostępnia”. Telefon nie zapisuje pozycji.",
+    "modeOn": "Włączona",
+    "modePaused": "Wstrzymana",
+    "modeOff": "Wyłączona",
+    "parentDecides": "Decyduje o tym za ciebie rodzic",
+    "seenBy_one": "{{names}} cię widzi",
+    "seenBy_few": "{{names}} cię widzą",
+    "seenBy_many": "{{names}} cię widzą",
+    "seenBy_other": "{{names}} cię widzą",
+    "nobodySees": "Nikt cię nie widzi",
+    "familySeesNotSharing": "Rodzina widzi „Nie udostępnia”",
+    "whoSees": "Kto cię widzi",
+    "seesYou": "Widzi cię",
+    "doesntSee": "Nie widzi cię",
+    "always": "Zawsze",
+    "shareForAWhile": "Udostępnij na jakiś czas…",
+    "checkInsGoTo": "Meldunki trafiają do",
+    "checkInsNobody": "Nikogo nie wybrano",
+    "historyKept_one": "Przechowywana {{count}} dzień",
+    "historyKept_few": "Przechowywana {{count}} dni",
+    "historyKept_many": "Przechowywana {{count}} dni",
+    "historyKept_other": "Przechowywana {{count}} dnia",
+    "historyKeptNewestOnly": "Tylko najnowsza pozycja",
+    "offSnackbar": "Lokalizacja wyłączona. Nikt cię nie widzi."
+  },
   "tabs": {
     "map": "Mapa",
     "sharing": "Udostępnianie",
@@ -242,7 +296,15 @@
     "noPositionYet": "Jeszcze bez pozycji",
     "lastSeen": "Ostatnia pozycja {{ago}}",
     "battery": "Bateria",
-    "batteryPercent": "{{percent}}%"
+    "batteryPercent": "{{percent}}%",
+    "minutes_one": "{{count}} min",
+    "minutes_few": "{{count}} min",
+    "minutes_many": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "hours_one": "{{count}} godz.",
+    "hours_few": "{{count}} godz.",
+    "hours_many": "{{count}} godz.",
+    "hours_other": "{{count}} godz."
   },
   "settings": {
     "open": "Ustawienia lokalizacji"
@@ -521,38 +583,14 @@
       "hideCredits": "Ukryj autorów mapy"
     },
     "you": {
-      "title": "Ty",
       "dot": "Ty",
       "dotPaused": "Ty, wstrzymane",
-      "dotNotSharing": "Ty, nie udostępniasz",
-      "thisPhone": "Ten telefon · {{ago}}",
-      "lastShared": "Ostatnio udostępnione {{ago}}",
-      "accuracy": "Dokładność {{metres}} m",
-      "seenBy_one": "{{names}} widzi cię.",
-      "seenBy_few": "{{names}} widzą cię.",
-      "seenBy_many": "{{names}} widzą cię.",
-      "seenBy_other": "{{names}} widzą cię.",
-      "changeWho": "Zmień, kto cię widzi, na karcie Udostępnianie.",
-      "pausedUntil": "Wstrzymane do {{time}}.",
-      "paused": "Wstrzymane.",
-      "notSharing": "Nie udostępniasz lokalizacji.",
-      "onlyYou": "Tylko ty widzisz tę kropkę.",
-      "familySees": "Rodzina widzi „{{state}}”.",
-      "yourSharing": "Twoje udostępnianie"
-    },
-    "card": {
-      "metres": "{{metres}} m"
+      "dotNotSharing": "Ty, nie udostępniasz"
     },
     "history": {
       "otherDay": "{{weekday}}, {{date}}"
     },
     "sharing": {
-      "phoneSends": "Lokalizację wysyła ten telefon.",
-      "withParentsBody_one": "{{names}} widzi, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania.",
-      "withParentsBody_few": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania.",
-      "withParentsBody_many": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania.",
-      "withParentsBody_other": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania.",
-      "withParentsBodyNobody": "Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania.",
       "sharedDevice": "Ten telefon jest zalogowany jako urządzenie współdzielone, więc nie może włączyć udostępniania ani dodać nikogo nowego."
     },
     "setup": {
@@ -698,6 +736,7 @@
       "name": "Nazwa",
       "nameRequired": "Nadaj miejscu nazwę.",
       "radius": "Promień",
+      "icon": "Ikona",
       "pinHint": "Przesuń mapę, aby pinezka wskazała miejsce. Powiadomienia o nim każdy wybiera sam; do tego czasu żadne nie są włączone.",
       "save": "Zapisz miejsce",
       "saveChanges": "Zapisz",
@@ -740,6 +779,62 @@
       "deleted": "Usunięto: {{name}}",
       "failed": "Nie udało się usunąć miejsca.",
       "forbidden": "Miejsce może usunąć tylko osoba, która je dodała, Rodzic albo administrator."
+    },
+    "icons": {
+      "pin": "Pinezka",
+      "home": "Dom",
+      "family-home": "Dom rodzinny",
+      "school": "Szkoła",
+      "work": "Praca",
+      "sport": "Sport",
+      "swimming": "Pływanie",
+      "shopping": "Zakupy"
+    },
+    "added": "Dodano: {{name}}. Widzi je cała rodzina.",
+    "sheet": {
+      "nobodyHere": "Nikogo tu nie ma"
+    },
+    "card": {
+      "radius": "Promień {{radius}}",
+      "more": "Więcej",
+      "close": "Zamknij",
+      "tellMeWhen": "Powiadom mnie",
+      "paused": "Wstrzymane",
+      "eachPicked": "Dostaniesz powiadomienie o każdym zaznaczonym przyjściu i wyjściu.",
+      "nothingOn": "Nic nie jest włączone, dopóki czegoś nie zaznaczysz."
+    },
+    "search": {
+      "title": "Dodaj miejsce",
+      "field": "Szukaj adresu lub miejsca",
+      "clear": "Wyczyść",
+      "whereIAm": "Użyj miejsca, w którym jestem",
+      "pickOnMap": "Wskaż na mapie",
+      "pickOnMapHint": "Przesuń mapę pod pinezkę",
+      "familyPlaces": "Miejsca twojej rodziny",
+      "alreadyAdded": "Już dodane",
+      "onTheMap": "Na mapie",
+      "kinds": {
+        "street": "Ulica",
+        "area": "Obszar",
+        "school": "Szkoła",
+        "nursery-school": "Przedszkole",
+        "sport": "Sport",
+        "swimming-pool": "Basen",
+        "shop": "Sklep",
+        "place": "Miejsce"
+      },
+      "nothingOnMap": "Nic nie znaleziono na mapie twojej rodziny",
+      "nothingWith": "Nic nie znaleziono w {{provider}}",
+      "nothingBody": "Mapa zna ulice, numery domów i wiele nazwanych miejsc, ale nie każdy sklep czy gabinet. Wpisz ulicę z numerem albo postaw pinezkę samodzielnie.",
+      "sourceMapFile": "Wyniki z mapy twojej rodziny. To, co wpisujesz, zostaje na twoim serwerze.",
+      "sourceHosted": "Wyniki z {{provider}}. To, co wpisujesz, trafia do {{provider}}.",
+      "failed": "Nie udało się teraz wyszukać.",
+      "retry": "Spróbuj ponownie"
+    },
+    "pin": {
+      "dragHint": "Przesuń mapę, aby przestawić pinezkę",
+      "change": "Zmień",
+      "nameHint": "U babci, Piłka nożna, Praca"
     }
   },
   "checkIn": {

@@ -3,6 +3,7 @@ package com.nothomealone.location.ui.history
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,6 +37,7 @@ import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.MapFocus
 import com.nothomealone.location.map.MapMarker
 import com.nothomealone.location.map.MapPath
+import com.nothomealone.location.sharing.failureText
 import com.nothomealone.location.ui.FamilyMapArea
 import com.nothomealone.location.ui.MapWithSheet
 import com.nothomealone.location.ui.rememberMapLook
@@ -44,12 +47,15 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_chevron_left
 import com.nothomealone.resources.ic_chevron_right
 import com.nothomealone.resources.ic_eye_off
+import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.location_history_day_after
 import com.nothomealone.resources.location_history_day_before
 import com.nothomealone.resources.location_history_first
 import com.nothomealone.resources.location_history_first_today
 import com.nothomealone.resources.location_history_foot_note
 import com.nothomealone.resources.location_history_gap
+import com.nothomealone.resources.location_history_kept
+import com.nothomealone.resources.location_history_kept_newest_only
 import com.nothomealone.resources.location_history_load_failed
 import com.nothomealone.resources.location_history_moving_again
 import com.nothomealone.resources.location_history_newest
@@ -63,6 +69,8 @@ import com.nothomealone.resources.location_history_title_unknown
 import com.nothomealone.resources.location_history_today
 import com.nothomealone.resources.location_history_yesterday
 import com.nothomealone.resources.location_phone_history_other_day
+import com.nothomealone.resources.location_sharing_history_delete
+import com.nothomealone.resources.location_sharing_history_deleted
 import com.nothomealone.resources.mobile_dates_day_month
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.memberColor
@@ -72,27 +80,38 @@ import com.nothomealone.states.clockTime
 import com.nothomealone.text.shortMonthName
 import com.nothomealone.time.deviceTimeZone
 import com.nothomealone.ui.components.Alert
+import com.nothomealone.ui.components.Button
+import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
+import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TopBar
 import com.nothomealone.ui.components.TopBarBackButton
 import com.nothomealone.ui.components.initials
+import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** Design 1.4, a member's history, pushed from their card: [LocationHistoryContent] wired to [viewModel]. */
+/**
+ * Design 1.4, a member's history, pushed from their card or from Your history: [LocationHistoryContent] wired to
+ * [viewModel]; its delete says it is done, or why not, in a snackbar.
+ */
 @Composable
 fun LocationHistoryScreen(
     memberId: String,
@@ -103,6 +122,15 @@ fun LocationHistoryScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val look = rememberMapLook()
     val map by remember(look) { viewModel.map(look) }.collectAsStateWithLifecycle(LoadState.Loading)
+    val snackbar = rememberSnackbarHostState()
+    LaunchedEffect(viewModel) {
+        viewModel.notices.collect { notice ->
+            when (notice) {
+                HistoryNotice.Deleted -> launch { snackbar.show(getString(Res.string.location_sharing_history_deleted)) }
+                is HistoryNotice.DeleteFailed -> launch { snackbar.show(getString(failureText(notice.cause))) }
+            }
+        }
+    }
     LocationHistoryContent(
         uiState = uiState,
         map = map,
@@ -114,7 +142,11 @@ fun LocationHistoryScreen(
                 onRetryMap = { viewModel.refreshMap(look) },
                 onDayBefore = viewModel::showDayBefore,
                 onDayAfter = viewModel::showDayAfter,
+                onDeleteHistory = viewModel::onDeleteHistory,
+                onDeleteHistoryConfirmed = viewModel::onDeleteHistoryConfirmed,
+                onDeleteHistoryDismissed = viewModel::onDeleteHistoryDismissed,
             ),
+        snackbar = snackbar,
     )
 }
 
@@ -127,12 +159,18 @@ internal class LocationHistoryActions(
     val onRetryMap: suspend () -> Unit = {},
     val onDayBefore: () -> Unit = {},
     val onDayAfter: () -> Unit = {},
+    /** "Delete my history", on the member's own history. */
+    val onDeleteHistory: () -> Unit = {},
+    val onDeleteHistoryConfirmed: () -> Unit = {},
+    val onDeleteHistoryDismissed: () -> Unit = {},
 )
 
 /**
  * The member's path on the day shown, in their colour on the map with their newest position, the day picker over
  * the map and the day's times in the sheet under it (design 1.4 on a phone). Times they didn't share with the
- * member leave gaps, and the sheet says so.
+ * member leave gaps, and the sheet says so. The sheet ends with how long the family keeps history, the setting the
+ * member's card no longer shows, and on the member's own history "Delete my history" (redesign B.2 and B.3), its
+ * confirm over the screen and [snackbar] over the sheet's foot.
  */
 @Composable
 internal fun LocationHistoryContent(
@@ -142,6 +180,7 @@ internal fun LocationHistoryContent(
     actions: LocationHistoryActions,
     modifier: Modifier = Modifier,
     timeZone: TimeZone = deviceTimeZone(),
+    snackbar: SnackbarHostState = rememberSnackbarHostState(),
 ) {
     val member = uiState.member
     Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
@@ -165,7 +204,56 @@ internal fun LocationHistoryContent(
             sheetModifier = Modifier.testTag("location-history-sheet"),
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            DayTimes(uiState, actions, timeZone)
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                DayTimes(uiState, actions, timeZone)
+                SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+            }
+            HistoryFoot(uiState, actions)
+        }
+    }
+    DeleteHistoryDialog(
+        visible = uiState.askingToDelete,
+        busy = uiState.deleting,
+        onConfirm = actions.onDeleteHistoryConfirmed,
+        onDismiss = actions.onDeleteHistoryDismissed,
+    )
+}
+
+/** Under a hairline: how long the family keeps history, and on the member's own history "Delete my history". */
+@Composable
+private fun HistoryFoot(
+    uiState: LocationHistoryUiState,
+    actions: LocationHistoryActions,
+) {
+    val days = uiState.historyDays
+    if (days == null && !uiState.isYou) return
+    Box(modifier = Modifier.fillMaxWidth().height(NhaBorderWidth.borderWidth).background(NhaTheme.colors.border))
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2),
+        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
+    ) {
+        if (days != null) {
+            Text(
+                text =
+                    if (days == 0) {
+                        stringResource(Res.string.location_history_kept_newest_only)
+                    } else {
+                        pluralStringResource(Res.plurals.location_history_kept, days, days)
+                    },
+                style = NhaTheme.typography.bodySm,
+                color = NhaTheme.colors.mutedForeground,
+                modifier = Modifier.testTag("location-history-kept"),
+            )
+        }
+        if (uiState.isYou) {
+            Button(
+                text = stringResource(Res.string.location_sharing_history_delete),
+                onClick = actions.onDeleteHistory,
+                variant = ButtonVariant.DangerGhost,
+                leadingIcon = Res.drawable.ic_trash_2,
+                enabled = !uiState.deleting,
+                modifier = Modifier.testTag("location-delete-history"),
+            )
         }
     }
 }
@@ -291,7 +379,8 @@ private fun DayTimes(
             Timeline(
                 entries = remember(points) { timelineOf(points) },
                 isToday = uiState.day == uiState.today,
-                member = uiState.member,
+                // Your own history has no times you didn't share with yourself.
+                member = uiState.member?.takeUnless { uiState.isYou },
                 timeZone = timeZone,
             )
         }

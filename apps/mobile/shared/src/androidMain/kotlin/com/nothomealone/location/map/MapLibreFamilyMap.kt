@@ -49,6 +49,7 @@ import org.maplibre.compose.expressions.dsl.times
 import org.maplibre.compose.expressions.dsl.zoom
 import org.maplibre.compose.expressions.value.LineCap
 import org.maplibre.compose.expressions.value.LineJoin
+import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.LineLayer
@@ -76,8 +77,8 @@ import kotlin.math.roundToInt
 
 /**
  * The family's map drawn with MapLibre Compose, in both builds (docs/location/maps.md#map-libraries): the
- * places' circles, the accuracy rings and a day's path as layers of the map, the member's own dot and the markers as
- * Compose drawn over their spots, and the app's own attribution at the lower left, above the content padding, in place of
+ * places' circles, the accuracy rings and a day's path as layers of the map, the places' labels, the member's own dot and
+ * the markers as Compose drawn over their spots, and the app's own attribution at the lower left, above the content padding, in place of
  * MapLibre's. North stays up, as on the web: no rotating or tilting by accident. It draws only a spec with a style, as
  * `FamilyMapArea` shows why there is no map until there is one, and tells when the newest style failed to load.
  */
@@ -117,6 +118,33 @@ object MapLibreFamilyMap :
             }
         }
 
+    /** North up, and with [longPresses] a long-press on the map, never on a marker drawn over it, telling [onLongPress] where. */
+    @Composable
+    private fun rememberInteractions(
+        longPresses: Boolean,
+        onLongPress: (LatLng) -> Unit,
+    ): MapInteractions {
+        val latestOnLongPress by rememberUpdatedState(onLongPress)
+        return remember(longPresses) {
+            if (!longPresses) {
+                northUp
+            } else {
+                MapInteractions(northUp) {
+                    callbacks {
+                        longClick {
+                            onEvent { event ->
+                                // No spot while the map has none to give, such as before its style loads.
+                                val at = event.position ?: return@onEvent ClickResult.Pass
+                                latestOnLongPress(LatLng(at.latitude, at.longitude))
+                                ClickResult.Consume
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Composable
     override fun Draw(
         spec: FamilyMapSpec,
@@ -127,6 +155,7 @@ object MapLibreFamilyMap :
         onMarkerClick: (markerId: String) -> Unit,
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
+        onLongPress: ((LatLng) -> Unit)?,
         contentPadding: PaddingValues,
         onLoadFailed: () -> Unit,
         modifier: Modifier,
@@ -156,6 +185,7 @@ object MapLibreFamilyMap :
                         onMarkerClick = onMarkerClick,
                         places = places,
                         onCameraMove = onCameraMove?.takeIf { newest },
+                        onLongPress = onLongPress?.takeIf { newest },
                         contentPadding = contentPadding,
                         onSettled = { failed ->
                             if (newest) {
@@ -182,6 +212,7 @@ object MapLibreFamilyMap :
         onMarkerClick: (markerId: String) -> Unit,
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
+        onLongPress: ((LatLng) -> Unit)?,
         contentPadding: PaddingValues,
         onSettled: (failed: Boolean) -> Unit,
         modifier: Modifier,
@@ -241,8 +272,20 @@ object MapLibreFamilyMap :
             state = mapState,
             // The camera frames what the padding leaves, such as the part above a sheet.
             viewportInsets = contentPadding,
-            interactions = northUp,
+            interactions = rememberInteractions(onLongPress != null) { onLongPress?.invoke(it) },
             overlay = {
+                // Each named place's label stands on the top of its circle, under the markers.
+                places.filter { it.name.isNotEmpty() }.forEach { place ->
+                    key(place.id) {
+                        MapPlaceLabel(
+                            place = place,
+                            modifier =
+                                Modifier
+                                    .placedAt(Position(place.labelPosition.longitude, place.labelPosition.latitude), Alignment.BottomCenter)
+                                    .padding(bottom = NhaSpacing.space1),
+                        )
+                    }
+                }
                 if (you != null) {
                     Box(
                         modifier =

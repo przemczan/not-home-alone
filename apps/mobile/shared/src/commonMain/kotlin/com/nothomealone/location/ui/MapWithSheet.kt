@@ -14,7 +14,7 @@ import com.nothomealone.ui.theme.NhaRadius
 
 /**
  * The family map with a sheet of a fixed height over its lower [sheetFraction], as a member's history (design 1.4 on a
- * phone) and the place form have it; the Map tab's sheet moves between stops instead (`PersistentBottomSheet`). The map
+ * phone) and the place form have it; Location's map sheet moves between stops instead (`PersistentBottomSheet`). The map
  * stops just under the sheet's rounded top, so what the camera frames, every marker and the path, stays in view above
  * it; [overMap] draws over the map, such as the history's day picker.
  */

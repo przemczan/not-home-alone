@@ -14,6 +14,7 @@ import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.members.MembersQueries
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModuleKeys
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -134,6 +135,15 @@ interface LocationRepository {
 
     /** Replaces the caller's alerts with [alerts], whole; answers them as the server keeps them now. */
     suspend fun setPlaceAlerts(alerts: List<PlaceAlert>): List<PlaceAlert>
+
+    /**
+     * Searches addresses and named places for [query] in [language] (docs/location/design/redesign.html B.5): only
+     * the words go, never a position. A failure answers [AddressSearchOutcome.Failed] rather than throwing.
+     */
+    suspend fun searchAddresses(
+        query: String,
+        language: String,
+    ): AddressSearchOutcome
 
     /**
      * Sends [checkIn] to the members it names and, when asked, to the family chat. A recipient who may no longer see
@@ -416,6 +426,23 @@ class ApiLocationRepository(
         queryCache.put(LocationQueries.PLACE_ALERTS, saved)
         return saved
     }
+
+    // Cancelling the search goes on as a cancellation, so the caller's next search takes its place.
+    override suspend fun searchAddresses(
+        query: String,
+        language: String,
+    ): AddressSearchOutcome =
+        try {
+            signedInApi
+                .api()
+                .searchLocationAddresses(query, language)
+                .body()
+                .toOutcome()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            AddressSearchOutcome.Failed(failure)
+        }
 
     // It stores nothing of its own, so nothing loads again.
     override suspend fun sendCheckIn(checkIn: CheckIn) {

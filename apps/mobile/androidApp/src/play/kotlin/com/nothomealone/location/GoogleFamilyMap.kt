@@ -1,6 +1,7 @@
 package com.nothomealone.location
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +42,7 @@ import com.nothomealone.location.map.MapMarker
 import com.nothomealone.location.map.MapMarkerPin
 import com.nothomealone.location.map.MapPath
 import com.nothomealone.location.map.MapPlace
+import com.nothomealone.location.map.MapPlaceLabel
 import com.nothomealone.location.map.MapYou
 import com.nothomealone.location.map.MapYouDot
 import com.nothomealone.location.map.bounds
@@ -81,6 +83,7 @@ object GoogleFamilyMap : FamilyMapRenderer {
         onMarkerClick: (markerId: String) -> Unit,
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
+        onLongPress: ((LatLng) -> Unit)?,
         contentPadding: PaddingValues,
         onLoadFailed: () -> Unit,
         modifier: Modifier,
@@ -131,6 +134,7 @@ object GoogleFamilyMap : FamilyMapRenderer {
             contentPadding = contentPadding,
             uiSettings = uiSettings,
             onMapLoaded = { loaded = true },
+            onMapLongClick = onLongPress?.let { { at -> it(LatLng(at.latitude, at.longitude)) } },
         ) {
             places.forEach { place ->
                 Circle(
@@ -159,6 +163,19 @@ object GoogleFamilyMap : FamilyMapRenderer {
                     strokeColor = marker.colour.copy(alpha = RING_STROKE_OPACITY),
                     strokeWidth = with(density) { 1.dp.toPx() },
                 )
+            }
+            // Each named place's label stands on the top of its circle, its lower edge there.
+            places.filter { it.name.isNotEmpty() }.forEach { place ->
+                MarkerComposable(
+                    place.id,
+                    place.name,
+                    place.icon,
+                    state = rememberUpdatedMarkerState(place.labelPosition.google()),
+                    anchor = Offset(0.5f, 1f),
+                    contentDescription = place.name,
+                ) {
+                    MapPlaceLabel(place, modifier = Modifier.padding(bottom = 4.dp))
+                }
             }
             if (you != null) {
                 Circle(

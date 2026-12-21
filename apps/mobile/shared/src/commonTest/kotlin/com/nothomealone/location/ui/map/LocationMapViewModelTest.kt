@@ -9,11 +9,13 @@ import com.nothomealone.location.data.MapWatching
 import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.phone.LocationFix
+import com.nothomealone.modules.ModulePermission
 import io.ktor.http.Headers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -47,26 +49,28 @@ class LocationMapViewModelTest {
     /** The phone's own position, as the map would read it; null while the app may not. */
     private val phone = MutableStateFlow<LocationFix?>(null)
 
-    /** Anna's Map tab on [repository], its watching sent in the test's own scope. */
+    /** Anna's map on [repository], with edit on Location, its watching sent in the test's own scope. */
     private fun TestScope.model(repository: FakeLocationRepository): LocationMapViewModel {
         val watching = MapWatching(repository, CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
-        val model = LocationMapViewModel(repository, watching, phone)
+        val model = LocationMapViewModel(repository, watching, phone, flowOf(ModulePermission.Edit))
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }
 
     @Test
-    fun showsWhoSharesNewestFirstWithTheDaysOfHistoryKept() =
+    fun showsWhoSharesNewestFirstWithThePlacesAndTheMembersAlerts() =
         runTest {
             val state = model(FakeLocationRepository()).uiState.value
 
             assertEquals(listOf("m2", "m3", "m4"), (state.members as LoadState.Content).data.sharing.map { it.member.id })
-            assertEquals(7, state.historyDays)
+            assertEquals(LocationStates.places, state.places)
+            assertEquals(LocationStates.annasAlerts, state.alerts)
+            assertTrue(state.canEdit)
         }
 
     @Test
-    fun aMemberPickedOpensTheirCardAndClosingItGoesBackToTheList() =
+    fun aPersonsCardAndAPlacesCardOpenInEachOthersPlace() =
         runTest {
             val model = model(FakeLocationRepository())
 
@@ -78,8 +82,12 @@ class LocationMapViewModelTest {
                     ?.displayName,
             )
 
-            model.select(null)
+            model.openPlace(LocationStates.SCHOOL_ID)
             assertNull(model.uiState.value.selected)
+            assertEquals(LocationStates.school, model.uiState.value.openPlace)
+
+            model.openPlace(null)
+            assertNull(model.uiState.value.openPlace)
         }
 
     @Test

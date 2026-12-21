@@ -23,6 +23,8 @@ import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLat
 import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf
 import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceNameOneOf1
 import com.nothomealone.api.models.ListLocationPlaces200ResponsePlacesInner
+import com.nothomealone.api.models.SearchLocationAddresses200Response
+import com.nothomealone.api.models.SearchLocationAddresses200ResponseResultsInner
 import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.map.MapSource
@@ -167,19 +169,79 @@ internal fun SharingChange.toRequest(): ChangeLocationSharingRequest =
     )
 
 internal fun ListLocationPlaces200ResponsePlacesInner.toPlace(): Place =
-    Place(id = id, name = name, centre = LatLng(latitude, longitude), radiusMeters = radiusM.toInt(), createdBy = createdBy)
+    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value))
 
 internal fun AddLocationPlace201Response.toPlace(): Place =
-    Place(id = id, name = name, centre = LatLng(latitude, longitude), radiusMeters = radiusM.toInt(), createdBy = createdBy)
+    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value))
 
 internal fun ChangeLocationPlace200Response.toPlace(): Place =
-    Place(id = id, name = name, centre = LatLng(latitude, longitude), radiusMeters = radiusM.toInt(), createdBy = createdBy)
+    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value))
 
 internal fun PlaceDraft.toAddRequest(): AddLocationPlaceRequest =
-    AddLocationPlaceRequest(name = name, latitude = centre.latitude, longitude = centre.longitude, radiusM = radiusMeters)
+    AddLocationPlaceRequest(
+        name = name,
+        latitude = centre.latitude,
+        longitude = centre.longitude,
+        radiusM = radiusMeters,
+        icon = AddLocationPlaceRequest.Icon.entries.first { it.value == icon.wireValue },
+    )
 
 internal fun PlaceDraft.toChangeRequest(): ChangeLocationPlaceRequest =
-    ChangeLocationPlaceRequest(name = name, latitude = centre.latitude, longitude = centre.longitude, radiusM = radiusMeters)
+    ChangeLocationPlaceRequest(
+        name = name,
+        latitude = centre.latitude,
+        longitude = centre.longitude,
+        radiusM = radiusMeters,
+        icon = ChangeLocationPlaceRequest.Icon.entries.first { it.value == icon.wireValue },
+    )
+
+/** The icon's key on the wire, as packages/contracts names it. */
+internal val PlaceIcon.wireValue: String
+    get() =
+        when (this) {
+            PlaceIcon.Pin -> "pin"
+            PlaceIcon.Home -> "home"
+            PlaceIcon.FamilyHome -> "family-home"
+            PlaceIcon.School -> "school"
+            PlaceIcon.Work -> "work"
+            PlaceIcon.Sport -> "sport"
+            PlaceIcon.Swimming -> "swimming"
+            PlaceIcon.Shopping -> "shopping"
+        }
+
+/** The icon named [wireValue]; the pin for one this app doesn't know yet. */
+internal fun placeIconOf(wireValue: String): PlaceIcon = PlaceIcon.entries.firstOrNull { it.wireValue == wireValue } ?: PlaceIcon.Pin
+
+internal fun SearchLocationAddresses200Response.toOutcome(): AddressSearchOutcome.Found =
+    AddressSearchOutcome.Found(
+        source =
+            when (source) {
+                SearchLocationAddresses200Response.Source.mapMinusFile -> AddressSearchSource.MapFile
+                SearchLocationAddresses200Response.Source.maptiler -> AddressSearchSource.MapTiler
+                SearchLocationAddresses200Response.Source.stadia -> AddressSearchSource.Stadia
+                null -> null
+            },
+        results = results.map { it.toAddressResult() },
+    )
+
+private fun SearchLocationAddresses200ResponseResultsInner.toAddressResult(): AddressResult =
+    AddressResult(
+        name = name,
+        area = area,
+        kind =
+            when (kind) {
+                SearchLocationAddresses200ResponseResultsInner.Kind.address -> AddressKind.Address
+                SearchLocationAddresses200ResponseResultsInner.Kind.street -> AddressKind.Street
+                SearchLocationAddresses200ResponseResultsInner.Kind.area -> AddressKind.Area
+                SearchLocationAddresses200ResponseResultsInner.Kind.school -> AddressKind.School
+                SearchLocationAddresses200ResponseResultsInner.Kind.nurseryMinusSchool -> AddressKind.NurserySchool
+                SearchLocationAddresses200ResponseResultsInner.Kind.sport -> AddressKind.Sport
+                SearchLocationAddresses200ResponseResultsInner.Kind.swimmingMinusPool -> AddressKind.SwimmingPool
+                SearchLocationAddresses200ResponseResultsInner.Kind.shop -> AddressKind.Shop
+                SearchLocationAddresses200ResponseResultsInner.Kind.place -> AddressKind.Place
+            },
+        position = LatLng(latitude, longitude),
+    )
 
 internal fun GetLocationPlaceAlerts200ResponseAlertsInner.toPlaceAlert(): PlaceAlert = PlaceAlert(placeId, memberId, onArrive, onLeave)
 

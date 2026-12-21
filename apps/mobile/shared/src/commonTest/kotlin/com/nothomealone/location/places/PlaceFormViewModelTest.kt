@@ -7,7 +7,9 @@ import com.nothomealone.auth.testServer
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.FakeLocationRepository
 import com.nothomealone.location.LocationStates
+import com.nothomealone.location.data.AddressKind
 import com.nothomealone.location.data.PlaceDraft
+import com.nothomealone.location.data.PlaceIcon
 import com.nothomealone.location.map.LatLng
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,9 +52,10 @@ class PlaceFormViewModelTest {
     private fun TestScope.form(
         placeId: String? = null,
         repository: FakeLocationRepository = FakeLocationRepository(),
+        from: NewPlaceFrom = NewPlaceFrom(),
     ): Form {
         val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, LocationStates.annaSignedIn, Family("Nowakowie")))
-        val model = PlaceFormViewModel(placeId, repository, session)
+        val model = PlaceFormViewModel(placeId, repository, session, from)
         val notices = mutableListOf<PlaceFormNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.notices.collect { notices += it } }
@@ -80,14 +83,54 @@ class PlaceFormViewModelTest {
             form.model.name.setTextAndPlaceCursorAtEnd("Home")
 
             assertNull(form.state.start)
-            assertFalse(form.state.canSave)
+            assertFalse(form.state.canSave(form.model.name.text))
             form.model.save()
             assertFalse(form.repository.calls.any { it.startsWith("addPlace") })
 
             form.model.onCentreChange(pin)
-            assertTrue(form.state.canSave)
+            assertTrue(form.state.canSave(form.model.name.text))
             form.model.save()
             assertEquals("addPlace ${PlaceDraft("Home", pin, 150)}", form.repository.calls.last())
+        }
+
+    @Test
+    fun savePlaceIsOffUntilThereIsAName() =
+        runTest {
+            val form = form()
+            form.model.onCentreChange(pin)
+
+            assertFalse(form.state.canSave(form.model.name.text))
+            form.model.name.setTextAndPlaceCursorAtEnd("Grandma's")
+            assertTrue(form.state.canSave(form.model.name.text))
+        }
+
+    /** B.6: a school found by the search starts there, named, with the school's icon and its address on top. */
+    @Test
+    fun aNamedPlaceFoundStartsWithItsNameIconAndAddress() =
+        runTest {
+            val school = LatLng(52.2297, 21.0122)
+            val from =
+                NewPlaceFrom(school, "Szkoła Podstawowa nr 12", "Szkoła Podstawowa nr 12", "Śródmieście", AddressKind.School, "szkola")
+            val form = form(from = from)
+
+            assertEquals("Szkoła Podstawowa nr 12", "${form.model.name.text}")
+            assertEquals(PlaceIcon.School, form.state.icon)
+            assertEquals(school, form.state.start)
+            assertEquals(FoundAt("Szkoła Podstawowa nr 12", "Śródmieście", AddressKind.School), form.state.address)
+        }
+
+    @Test
+    fun theIconPickedIsSaved() =
+        runTest {
+            val form = form(from = NewPlaceFrom(address = "Puławska 12", kind = AddressKind.Address))
+            assertEquals(PlaceIcon.Pin, form.state.icon)
+            form.model.name.setTextAndPlaceCursorAtEnd("Grandma's")
+            form.model.onCentreChange(pin)
+
+            form.model.onIconChange(PlaceIcon.FamilyHome)
+            form.model.save()
+
+            assertEquals("addPlace ${PlaceDraft("Grandma's", pin, 150, PlaceIcon.FamilyHome)}", form.repository.calls.last())
         }
 
     @Test
@@ -177,7 +220,10 @@ class PlaceFormViewModelTest {
             form.model.onRadiusChange(300f)
             form.model.save()
 
-            assertEquals("changePlace p-school ${PlaceDraft("School", LocationStates.school.centre, 300)}", form.repository.calls.last())
+            assertEquals(
+                "changePlace p-school ${PlaceDraft("School", LocationStates.school.centre, 300, PlaceIcon.School)}",
+                form.repository.calls.last(),
+            )
             assertEquals(listOf<PlaceFormNotice>(PlaceFormNotice.Saved(LocationStates.SCHOOL_ID)), form.notices)
         }
 
@@ -187,9 +233,12 @@ class PlaceFormViewModelTest {
         runTest {
             val form = form(LocationStates.SCHOOL_ID)
 
-            assertTrue(form.state.canSave)
+            assertTrue(form.state.canSave(form.model.name.text))
             form.model.save()
-            assertEquals("changePlace p-school ${PlaceDraft("School", LocationStates.school.centre, 150)}", form.repository.calls.last())
+            assertEquals(
+                "changePlace p-school ${PlaceDraft("School", LocationStates.school.centre, 150, PlaceIcon.School)}",
+                form.repository.calls.last(),
+            )
         }
 
     @Test

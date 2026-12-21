@@ -206,7 +206,6 @@ time" alert; a low-battery alert; SOS to the family; precision levels; crash
 detection and emergency dispatch; an emergency request that overrides a pause
 or privacy (needs 0001 and 0002 changed first); a member choosing how often
 their phone sends; "Share my location for a while" sent as a chat message;
-address search when adding a place ([0005](decisions/0005-maps-and-place-names.md#decision));
 each member seeing who gets alerts about them ([0009](decisions/0009-places-and-alerts.md));
 and iOS.
 

@@ -46,7 +46,8 @@ and its migrations run at start whether the module is on or off
 **Places** ([0009](decisions/0009-places-and-alerts.md#decision)):
 
 - `location_places`: `id`, `family_id`, `name`, `latitude`, `longitude`,
-  `radius_m` (an integer, 50–1000, 150 by default), `created_by`,
+  `radius_m` (an integer, 50–1000, 150 by default), `icon` (one of the eight
+  in [places.md](places.md), `pin` by default), `created_by`,
   `created_at`, `updated_at`.
 - `location_place_alerts`: (`member_id` who is told, `place_id`,
   `subject_member_id` they are told about, `on_arrive`, `on_leave`).
@@ -110,5 +111,6 @@ handler deletes every Location table when an admin deletes the module's data
   history included.
 - A restore brings back positions older than the setting; the next purge
   deletes them.
-- The map file in `<data>/maps/` is left out of backups
-  ([maps.md](maps.md#the-map-file)).
+- The map file in `<data>/maps/` is left out of backups, and so is its address
+  index beside it, built again from the file
+  ([maps.md](maps.md#the-map-file), [address search](maps.md#address-search)).

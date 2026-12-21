@@ -760,6 +760,7 @@ describe("an event's place as a family place", () => {
             latitude: 52.25,
             longitude: 21.03,
             radiusM: 100,
+            icon: "home",
             createdBy: ANNA,
           },
           {
@@ -768,6 +769,7 @@ describe("an event's place as a family place", () => {
             latitude: 52.2,
             longitude: 21.0,
             radiusM: 150,
+            icon: "school",
             createdBy: ANNA,
           },
         ],

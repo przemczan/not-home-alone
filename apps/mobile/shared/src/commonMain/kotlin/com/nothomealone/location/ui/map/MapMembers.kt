@@ -13,7 +13,7 @@ data class MapMembers(
     val sharing: List<MemberOnMap>,
     /** Paused or not sharing: listed by name under "Not on the map", with no marker. */
     val notOnMap: List<MemberOnMap>,
-    /** The caller, with their own state and newest position: their own dot and chip, never a row; null until the server says. */
+    /** The caller, with their own state and newest position: their own dot, never a row nor a chip; null until the server says. */
     val you: MemberOnMap? = null,
 ) {
     /** Nobody shares with the caller, nor did: the invitation to share instead of the list (design 2.3). */
@@ -25,8 +25,8 @@ data class MapMembers(
     /** The members whose phones the open map asks to send more often: those it draws. */
     val watchedIds: List<String> get() = onMap.map { it.member.id }
 
-    /** [memberId] in either group, or the caller, whose own card opens as another member's does. */
-    fun find(memberId: String): MemberOnMap? = (sharing + notOnMap + listOfNotNull(you)).find { it.member.id == memberId }
+    /** [memberId] in either group, whose card opens; never the caller, whose own dot opens Your location instead. */
+    fun find(memberId: String): MemberOnMap? = (sharing + notOnMap).find { it.member.id == memberId }
 }
 
 /** Sorts the members on the map into the list's two groups, the caller apart, as the web's location-people.ts does. */

@@ -1,6 +1,8 @@
 package com.nothomealone.location
 
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.data.AddressSearchOutcome
+import com.nothomealone.location.data.AddressSearchSource
 import com.nothomealone.location.data.CheckIn
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapLook
@@ -164,7 +166,14 @@ class FakeLocationRepository(
         calls += "addPlace $draft"
         failure?.let { throw it }
         val place =
-            Place(id = "p${++placesMade}", name = draft.name, centre = draft.centre, radiusMeters = draft.radiusMeters, createdBy = "m1")
+            Place(
+                id = "p${++placesMade}",
+                name = draft.name,
+                centre = draft.centre,
+                radiusMeters = draft.radiusMeters,
+                createdBy = "m1",
+                icon = draft.icon,
+            )
         placesState.value = LoadState.Content(currentPlaces() + place, LocationStates.LOADED_AT)
         return place
     }
@@ -176,7 +185,9 @@ class FakeLocationRepository(
         calls += "changePlace $placeId $draft"
         failure?.let { throw it }
         val place =
-            currentPlaces().first { it.id == placeId }.copy(name = draft.name, centre = draft.centre, radiusMeters = draft.radiusMeters)
+            currentPlaces()
+                .first { it.id == placeId }
+                .copy(name = draft.name, centre = draft.centre, radiusMeters = draft.radiusMeters, icon = draft.icon)
         placesState.value = LoadState.Content(currentPlaces().map { if (it.id == placeId) place else it }, LocationStates.LOADED_AT)
         return place
     }
@@ -193,6 +204,21 @@ class FakeLocationRepository(
         failure?.let { throw it }
         alertsState.value = LoadState.Content(alerts, LocationStates.LOADED_AT)
         return alerts
+    }
+
+    /** What an address search answers for each words; words not here find nothing on the family's map. */
+    val searchAnswers = mutableMapOf<String, AddressSearchOutcome>()
+
+    /** While set, a search waits for it before it answers, as a slow server. */
+    var searchAnswer: CompletableDeferred<Unit>? = null
+
+    override suspend fun searchAddresses(
+        query: String,
+        language: String,
+    ): AddressSearchOutcome {
+        calls += "searchAddresses $query $language"
+        searchAnswer?.await()
+        return searchAnswers[query] ?: AddressSearchOutcome.Found(AddressSearchSource.MapFile, emptyList())
     }
 
     /** The check-ins sent, in order. */

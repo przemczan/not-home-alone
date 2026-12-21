@@ -128,12 +128,13 @@ unless the platform has them.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `GET /api/v1/location/places` | view | → `{ places: [{ id, name, latitude, longitude, radiusM, createdBy }] }` |
-| `POST /api/v1/location/places` | edit | `{ name, latitude, longitude, radiusM }` (50–1000, 150 when left out) → 201, the place |
+| `GET /api/v1/location/places` | view | → `{ places: [{ id, name, latitude, longitude, radiusM, icon, createdBy }] }` |
+| `POST /api/v1/location/places` | edit | `{ name, latitude, longitude, radiusM, icon }` (50–1000, 150 when left out; `pin` when left out) → 201, the place |
 | `PATCH /api/v1/location/places/:placeId` | edit | any of the same → 200 |
 | `DELETE /api/v1/location/places/:placeId` | edit; creator, Parent or admin | → 204; others 403 `forbidden` |
 | `GET /api/v1/location/place-alerts` | view | → `{ alerts: [{ placeId, memberId, onArrive, onLeave }] }` |
 | `PUT /api/v1/location/place-alerts` | view | the whole list → 200 |
+| `GET /api/v1/location/search?q=&lang=` | edit | 3–100 characters → `{ source: map-file \| maptiler \| stadia \| null, results: [{ name, area, kind, latitude, longitude }] }`, at most 20; a hosted search unreachable is 502 `address-search-unavailable` ([maps.md](maps.md#address-search)) |
 
 - An alert about a member who doesn't share with the caller now is kept but
   sends nothing ([0009](decisions/0009-places-and-alerts.md#decision)).

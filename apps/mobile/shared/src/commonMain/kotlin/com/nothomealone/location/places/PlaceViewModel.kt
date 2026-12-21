@@ -2,13 +2,11 @@ package com.nothomealone.location.places
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nothomealone.admin.actsAsAdmin
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.data.LocationRepository
-import com.nothomealone.location.data.MapLook
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.PlaceAlert
@@ -16,7 +14,6 @@ import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.data.isForbidden
-import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.members.MembersRepository
@@ -86,18 +83,11 @@ class PlaceViewModel(
                 alerts = loaded.alertRows(placeId, me, localState.pending),
                 askingToDelete = localState.askingToDelete,
                 deleting = localState.deleting,
-                canSetUpMap = me?.let(::actsAsAdmin) == true,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlaceUiState())
 
-    /** The family's map in [look], the app's colours and language. */
-    fun map(look: MapLook): Flow<LoadState<FamilyMapSpec>> = repository.mapSpec(look)
-
     /** Pull to refresh and "Try again": the places, the member's alerts and who is where. */
     suspend fun refresh() = repository.refreshPlaces()
-
-    /** "Try again" on the map. */
-    suspend fun refreshMap(look: MapLook) = repository.refreshMapSpec(look)
 
     /** The Arrives switch of [memberId]'s row turned to [on]. */
     fun onArrive(
@@ -312,8 +302,6 @@ data class PlaceUiState(
     val askingToDelete: Boolean = false,
     /** The delete is on its way. */
     val deleting: Boolean = false,
-    /** Whether the member may set up the family's map, which changes what its absence says. */
-    val canSetUpMap: Boolean = false,
 )
 
 data class PlaceDetails(

@@ -20,6 +20,8 @@ const RECORD_PART = `${RECORD}.part`;
 /** What a write leaves when it stops halfway: the extractor's own and the record's. */
 const PART_SUFFIX = ".part";
 const MAP_FILE = /^map-[0-9a-f-]{36}\.pmtiles$/;
+/** A map file's address index beside it, `map-<id>.names.sqlite`, made from it. */
+const INDEX_SUFFIX = ".names.sqlite";
 const PRIVATE_FOLDER = 0o700;
 
 const recordSchema = mapFileSchema.extend({ fileName: z.string().regex(MAP_FILE) });
@@ -28,7 +30,8 @@ const recordSchema = mapFileSchema.extend({ fileName: z.string().regex(MAP_FILE)
  * The family's map file in `<data>/maps/` (docs/location/maps.md#the-map-file): one instance has
  * one family, so one map file. A download writes a new file beside the one serving, then
  * {@link install} switches `map.json` to it in one rename, so a reader sees the old file or the
- * new one, never a half-written one. The folder is out of backups; nothing else is kept in it.
+ * new one, never a half-written one. The folder is out of backups; nothing else is kept in it but
+ * the map file's address index, made from it (map-file-address-search.ts).
  */
 export class MapFileStore {
   readonly #folder: string;
@@ -106,9 +109,9 @@ export class MapFileStore {
 
   /**
    * At start, before any download runs: deletes what a stopped download or install left, the
-   * `.part` files, and every map file `map.json` doesn't name. A `map.json` this release can't read
-   * deletes no map file, as one of them may be in use: a download replaces them all. A missing
-   * folder has nothing to sweep.
+   * `.part` files, and every map file `map.json` doesn't name with its address index. A `map.json`
+   * this release can't read deletes no map file, as one of them may be in use: a download replaces
+   * them all. A missing folder has nothing to sweep.
    */
   sweep(): void {
     let names: string[];
@@ -122,7 +125,9 @@ export class MapFileStore {
       record === "unreadable" || (typeof record === "object" && name === record.fileName);
     for (const name of names) {
       const stale =
-        name.endsWith(PART_SUFFIX) || (name.endsWith(".pmtiles") && !keepsMapFile(name));
+        name.endsWith(PART_SUFFIX) ||
+        (name.endsWith(".pmtiles") && !keepsMapFile(name)) ||
+        (name.endsWith(INDEX_SUFFIX) && !keepsMapFile(name.replace(INDEX_SUFFIX, ".pmtiles")));
       if (stale) rmSync(join(this.#folder, name), { force: true, recursive: true });
     }
   }

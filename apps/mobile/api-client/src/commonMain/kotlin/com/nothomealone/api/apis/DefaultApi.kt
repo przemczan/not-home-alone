@@ -230,6 +230,7 @@ import com.nothomealone.api.models.RenameShoppingListRequest
 import com.nothomealone.api.models.ReplaceOneTimePasswordRequest
 import com.nothomealone.api.models.SaveNote200Response
 import com.nothomealone.api.models.SaveNoteRequest
+import com.nothomealone.api.models.SearchLocationAddresses200Response
 import com.nothomealone.api.models.SendBackTaskRequest
 import com.nothomealone.api.models.SendLocationCheckInRequest
 import com.nothomealone.api.models.SendTestEmailRequest
@@ -484,7 +485,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Adds a place by its pin, with a radius of 50 to 1000 metres, 150 when left out. It turns on no alerts, for its creator or anyone else.
+     * Adds a place by its pin, with a radius of 50 to 1000 metres, 150 when left out, and an icon, &#x60;pin&#x60; when left out. It turns on no alerts, for its creator or anyone else.
      * @param addLocationPlaceRequest A place to add, by its pin.
      * @return AddLocationPlace201Response
      */
@@ -1216,7 +1217,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Renames a place, moves its pin or changes its radius, each field on its own. Who is inside it now follows at once, without alerts. An unknown place is &#x60;not-found&#x60;.
+     * Renames a place, moves its pin, changes its radius or its icon, each field on its own. Who is inside it now follows at once, without alerts. An unknown place is &#x60;not-found&#x60;.
      * @param placeId A place&#39;s id.
      * @param changeLocationPlaceRequest The fields to change, at least one; a field left out stays as it is.
      * @return ChangeLocationPlace200Response
@@ -7735,6 +7736,42 @@ open class DefaultApi : ApiClient {
         ).wrap()
     }
 
+
+
+    /**
+     * 
+     * Searches addresses, streets, areas and named places for adding a place: on the family&#39;s map file by default, nothing leaving the server, or with the hosted map&#39;s own search, which then sees the words typed and never a position. Letters match with or without accents. A hosted search that can&#39;t be reached, or refuses the family&#39;s key, is &#x60;address-search-unavailable&#x60;.
+     * @param q The words typed, 3 to 100 characters once trimmed.
+     * @param lang The language of the names given, such as pl, where the source has it. (optional, default to "en")
+     * @return SearchLocationAddresses200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun searchLocationAddresses(q: kotlin.String, lang: kotlin.String? = "en"): HttpResponse<SearchLocationAddresses200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        q?.apply { localVariableQuery["q"] = listOf("$q") }
+        lang?.apply { localVariableQuery["lang"] = listOf("$lang") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/search",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
 
 
     /**

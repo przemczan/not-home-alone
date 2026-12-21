@@ -21,6 +21,7 @@ import com.nothomealone.location.phone.LocationFix
 import com.nothomealone.location.places.PlacePickerField
 import com.nothomealone.location.ui.map.LocationMapActions
 import com.nothomealone.location.ui.map.LocationMapContent
+import com.nothomealone.location.ui.map.LocationMapSlots
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.ui.components.BottomSheetValue
 import com.nothomealone.ui.components.rememberBottomSheetState
@@ -51,7 +52,7 @@ class CheckInAndPlacePickerTest {
         )
 
     @Test
-    fun checkInShowsInTheSheetsHeadOnlyWhenOffered() =
+    fun checkInFloatsOverTheMapOnlyWhenOffered() =
         runComposeUiTest {
             var offered by mutableStateOf(false)
             setContent {
@@ -63,6 +64,7 @@ class CheckInAndPlacePickerTest {
                         now = LocationStates.NOW,
                         renderers = plainRenderers,
                         actions = LocationMapActions(onCheckIn = if (offered) ({ events += "check in" }) else null),
+                        slots = LocationMapSlots(),
                         timeZone = TimeZone.UTC,
                     )
                 }

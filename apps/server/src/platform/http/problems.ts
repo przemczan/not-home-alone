@@ -95,6 +95,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.notEnoughSpace]: "There isn't enough free space for this map",
   [problemTypes.mapDownloadRunning]: "A map download is running already",
   [problemTypes.mapSourceUnavailable]: "The map can't be downloaded now",
+  [problemTypes.addressSearchUnavailable]: "The map's address search can't be reached now",
   [problemTypes.noPhoneToReach]: "The member's phone can't be asked now",
   [problemTypes.filesFolderRefused]: "The folder can't be the files folder",
 };

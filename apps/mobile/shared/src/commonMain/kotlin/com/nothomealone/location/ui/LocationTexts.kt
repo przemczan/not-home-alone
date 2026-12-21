@@ -9,8 +9,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.nothomealone.location.data.MemberOnMap
+import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingState
+import com.nothomealone.location.places.drawable
 import com.nothomealone.location.ui.map.isStale
 import com.nothomealone.notifications.recentTime
 import com.nothomealone.notifications.shortWeekday
@@ -26,10 +28,12 @@ import com.nothomealone.resources.ic_map_pin_off
 import com.nothomealone.resources.location_states_at_place
 import com.nothomealone.resources.location_states_battery
 import com.nothomealone.resources.location_states_battery_percent
+import com.nothomealone.resources.location_states_hours
 import com.nothomealone.resources.location_states_hours_ago
 import com.nothomealone.resources.location_states_just_now
 import com.nothomealone.resources.location_states_last_seen
 import com.nothomealone.resources.location_states_location_off
+import com.nothomealone.resources.location_states_minutes
 import com.nothomealone.resources.location_states_minutes_ago
 import com.nothomealone.resources.location_states_near
 import com.nothomealone.resources.location_states_no_position_yet
@@ -68,6 +72,22 @@ fun agoText(
         elapsed < 1.minutes -> stringResource(Res.string.location_states_just_now)
         elapsed < 1.hours -> elapsed.inWholeMinutes.toInt().let { pluralStringResource(Res.plurals.location_states_minutes_ago, it, it) }
         else -> elapsed.inWholeHours.toInt().let { pluralStringResource(Res.plurals.location_states_hours_ago, it, it) }
+    }
+}
+
+/** [agoText] without "ago", as the map's chips and rows say it beside a name: "Just now", "3 min", "5 h", then the moment. */
+@Composable
+fun shortAgoText(
+    moment: Instant,
+    now: Instant,
+    timeZone: TimeZone,
+): String {
+    val elapsed = now - moment
+    return when {
+        agoSaysTheMoment(moment, now) -> recentTime(moment, now, timeZone)
+        elapsed < 1.minutes -> stringResource(Res.string.location_states_just_now)
+        elapsed < 1.hours -> elapsed.inWholeMinutes.toInt().let { pluralStringResource(Res.plurals.location_states_minutes, it, it) }
+        else -> elapsed.inWholeHours.toInt().let { pluralStringResource(Res.plurals.location_states_hours, it, it) }
     }
 }
 
@@ -110,23 +130,25 @@ fun untilText(
 /** How the line under a member's name reads: a Child's location off in the warning colour, a silent phone muted. */
 enum class LineTone { Default, Warning, Muted }
 
-/** The line under a member's name: where they are, or what the caller is shown instead. */
+/** The line under a member's name: where they are, or what the caller is shown instead, with an icon or none. */
 data class MemberLine(
-    val icon: DrawableResource,
+    val icon: DrawableResource?,
     val text: String,
     val tone: LineTone,
 )
 
 /**
  * What the map and a member's card say under a member's name (docs/location/spec.md#features): their place
- * name, "Last seen …" once their phone stopped sending, "Paused until …", "Not sharing" or "Location off". A
- * member who shares with the caller never just disappears (design 2).
+ * name, with the icon of the family's place they are at among [places], "Last seen …" once their phone stopped
+ * sending, "Paused until …", "Not sharing" or "Location off". A member who shares with the caller never just
+ * disappears (design 2).
  */
 @Composable
 fun memberLine(
     onMap: MemberOnMap,
     now: Instant,
     timeZone: TimeZone,
+    places: List<Place> = emptyList(),
 ): MemberLine {
     val latest = onMap.latest
     return when {
@@ -165,8 +187,9 @@ fun memberLine(
         }
 
         else -> {
+            val placeId = (latest.placeName as? PlaceName.AtPlace)?.placeId
             MemberLine(
-                icon = Res.drawable.ic_map_pin,
+                icon = places.find { it.id == placeId }?.icon?.drawable,
                 text = placeNameText(latest.placeName) ?: stringResource(Res.string.location_states_unnamed_place),
                 tone = LineTone.Default,
             )
@@ -195,7 +218,7 @@ fun MemberLineText(
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon = line.icon, contentDescription = null, size = NhaSpacing.space3Point5, tint = colour)
+        line.icon?.let { Icon(icon = it, contentDescription = null, size = NhaSpacing.space4, tint = colour) }
         Text(text = line.text, style = NhaTheme.typography.bodySm, color = colour, singleLine = true, overflow = TextOverflow.Ellipsis)
     }
 }

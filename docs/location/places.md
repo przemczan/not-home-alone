@@ -6,10 +6,16 @@ Chat and Calendar.
 
 From [0009](decisions/0009-places-and-alerts.md#decision):
 
-- A place is the family's: a name, a point dropped as a pin
-  ([maps.md](maps.md#place-names)) and a radius, set per place when adding
-  it, 150 m by default, from 50 m to 1 km. Every member with view or edit sees
-  it on the map, in search and through links. There are no private places.
+- A place is the family's: a name, an icon, a point and a radius, set per
+  place when adding it. The icon is one of eight (pin, home, family home,
+  school, work, sport, swimming, shopping), the pin by default, and shows on
+  the map and in the lists. The radius is 150 m by default, from 50 m to 1 km.
+  Every member with view or edit sees it on the map, in search and through
+  links. There are no private places.
+- **Adding a place** starts with a search for an address or place
+  ([below](#address-search)), or at where the member is now, or by a pin on
+  the map; then the name, icon and radius on the map
+  ([redesign, B.5 and B.6](design/redesign.html#s-b5)).
 - Any member with edit adds or changes a place; deleting it is for its
   creator, a Parent or an admin
   ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)).
@@ -36,3 +42,20 @@ From [0009](decisions/0009-places-and-alerts.md#decision):
   [chat](../chat/spec.md#send-to-chat)), with places added to the items Chat's
   spec lists; and a Calendar event's place may be one of the family's places,
   stored as a link, as a change in [Calendar](../calendar/spec.md).
+
+## Address search
+
+From [0005](decisions/0005-maps-and-place-names.md#amendment-2026-12-21-address-search):
+
+- **Where it runs:** on the family's map file by default, or on the hosted
+  map's own search ([maps.md](maps.md#address-search)). What is typed goes only
+  to the server, or with a hosted map to the provider, and no position goes
+  with it.
+- **What is typed:** from 3 letters, at most 100. Letters match with or
+  without accents.
+- **What comes back:** at most 20 results, each a name, where it is, what kind
+  it is and its point. The phone puts the family's own places first, orders
+  the rest by distance from the member's last position, worked out on the
+  phone, and shows the nearest 8.
+- **Nothing is stored:** a place keeps its name, icon, point and radius, not
+  the address it was found by.

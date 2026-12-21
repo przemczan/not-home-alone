@@ -4,9 +4,11 @@ By default the map comes from a Protomaps PMTiles file on the family's own
 server, served behind sign-in. An admin picks its area and may switch to a
 hosted map instead, with a warning. Both apps draw it with MapLibre. Places
 are named from the family's own places and from the map file; no geocoder is
-asked.
+asked with a position. Adding a place starts with an address search, on the
+map file or, with a hosted map, the provider's own search, sent only the
+words typed.
 
-- **Status:** agreed, 2026-12-19, with the user, in [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e). The user chose the self-hosted default with hosted maps and Google Maps as an admin's opt-in, the map areas, and the map file out of backups; the rest is settled from the research.
+- **Status:** Amended 2026-12-21 (address search when adding a place moves from later into the first version; see [Amendment](#amendment-2026-12-21-address-search)). Agreed, 2026-12-19, with the user, in [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e). The user chose the self-hosted default with hosted maps and Google Maps as an admin's opt-in, the map areas, and the map file out of backups; the rest is settled from the research.
 
 ## Context
 
@@ -97,7 +99,6 @@ asked.
   only the town.
 - With a hosted map, or no map file at that spot, only the family's places
   are named; the map shows the rest.
-- Adding a place is done by dropping a pin; address search can come later.
 - No position is ever sent to a geocoder.
 
 **Attribution.** "© OpenStreetMap" in the corner of every map, linking to
@@ -154,3 +155,41 @@ Each is a prototype step for the build, with the fallback if it fails:
   is decided then.
 - **Google Maps in the Play build:** the API key and its Google Cloud project,
   and whether the SDK reads a key set at run time.
+
+## Amendment 2026-12-21: address search
+
+Agreed with the user in [Location redesign](/tasks/b6d57ded-5c32-440d-891c-0d50573385da),
+by [the redesign, B.5](../design/redesign.html#s-b5). Adding a place starts
+with a search for an address or place, in the first version instead of later.
+
+- With the map file, the server searches a name index it builds from the
+  file when it is installed: address points with house numbers (zoom 15
+  only), streets, towns and districts, and named places with their kind. It is
+  kept next to the map file, out of backups, and nothing leaves the server. A
+  country at zoom 12 has no house numbers.
+- With MapTiler or Stadia Maps, the search goes to the provider's own search
+  on the family's key, through the server. Only the words go: no position, no
+  focus point, no box. OpenFreeMap has no search, so the map file is searched
+  if there is one; otherwise adding a place is by pin only. Google Maps in the
+  Play build doesn't change where the search runs.
+- Letters match with or without accents. The phone puts the family's own
+  places first and orders the rest by distance from the member's last
+  position, worked out on the phone.
+- The address isn't stored; a place keeps its name, icon, point and radius.
+- Dropping a pin, on the map or at where the member is now, stays.
+
+### Reasons
+
+- The search runs where the map does: on the family's server for the map file,
+  so no typed word leaves it, and on the family's own hosted key otherwise,
+  sent only the words.
+- An index built from the map file needs no second service, which is why
+  Photon and Nominatim stay rejected.
+- Ordering by distance on the phone keeps the member's position off the
+  provider.
+
+### Alternatives rejected
+
+- **Sending the member's position as a focus point or box:** it would tell the
+  provider where the member is; the phone orders the results instead.
+- **Storing the address with the place:** nothing needs it once the pin is set.

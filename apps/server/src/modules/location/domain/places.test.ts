@@ -15,6 +15,7 @@ const home: StoredPlace = {
   latitude: 52.2297,
   longitude: 21.0122,
   radiusM: 150,
+  icon: "home",
   createdBy: "kid",
 };
 const school: StoredPlace = { ...home, id: "school", name: "school", createdBy: "mum" };
@@ -34,6 +35,9 @@ describe("changedPlace", () => {
     expect(renamed).toEqual({ ...home, name: "Flat" });
     expect(movesTheEdge(home, renamed)).toBe(false);
     expect(movesTheEdge(home, changedPlace(home, { radiusM: 300 }))).toBe(true);
+    const iconChanged = changedPlace(home, { icon: "school" });
+    expect(iconChanged).toEqual({ ...home, icon: "school" });
+    expect(movesTheEdge(home, iconChanged)).toBe(false);
   });
 });
 

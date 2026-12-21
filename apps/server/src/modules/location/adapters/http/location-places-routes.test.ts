@@ -171,7 +171,7 @@ async function placeAlertsOf(
 }
 
 describe("the places routes", () => {
-  it("add a place with a radius of 150 m by default, by its creator, and tell everyone with view", async () => {
+  it("add a place with a radius of 150 m and the pin icon by default, by its creator, and tell everyone with view", async () => {
     const family = await placesFamily();
     const { ola } = family;
 
@@ -182,6 +182,7 @@ describe("the places routes", () => {
       name: "Home",
       ...HOME,
       radiusM: 150,
+      icon: "pin",
       createdBy: ola.member.id,
     });
     expect(family.published).toEqual([
@@ -194,14 +195,14 @@ describe("the places routes", () => {
 
   it("list the places by name to every member with view", async () => {
     const family = await placesFamily("view");
-    await addPlace(family, family.mum, { name: "School", ...HOME, radiusM: 300 });
+    await addPlace(family, family.mum, { name: "School", ...HOME, radiusM: 300, icon: "school" });
     await addPlace(family, family.ola, { name: "Home", ...HOME });
 
     const { places } = await answered<{ places: Place[] }>(call(family, family.kuba, calls.list()));
 
-    expect(places.map((place) => [place.name, place.radiusM])).toEqual([
-      ["Home", 150],
-      ["School", 300],
+    expect(places.map((place) => [place.name, place.radiusM, place.icon])).toEqual([
+      ["Home", 150, "pin"],
+      ["School", 300, "school"],
     ]);
   });
 
@@ -226,10 +227,14 @@ describe("the places routes", () => {
     family.published.length = 0;
 
     const changed = await answered<Place>(
-      call(family, family.kuba, calls.change(place.id, { name: "Flat", radiusM: 500 })),
+      call(
+        family,
+        family.kuba,
+        calls.change(place.id, { name: "Flat", radiusM: 500, icon: "family-home" }),
+      ),
     );
 
-    expect(changed).toEqual({ ...place, name: "Flat", radiusM: 500 });
+    expect(changed).toEqual({ ...place, name: "Flat", radiusM: 500, icon: "family-home" });
     expect(family.published.map(({ event }) => event)).toEqual([
       { type: placeChangedEvent.type, placeId: place.id },
     ]);

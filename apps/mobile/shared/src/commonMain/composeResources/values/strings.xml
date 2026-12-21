@@ -2402,6 +2402,13 @@
   <string name="location_locate_too_soon">You asked a moment ago. Try again in a minute.</string>
   <string name="location_map_card_accuracy">Accuracy</string>
   <string name="location_map_card_accuracy_note">Accuracy is how far the real spot may be from the marker.</string>
+  <string name="location_map_card_accurate_to">Accurate to %1$s m</string>
+  <string name="location_map_card_ago_and_time">%1$s · %2$s</string>
+  <string name="location_map_card_alert_arrive">You get an alert when %1$s arrives at %2$s.</string>
+  <string name="location_map_card_alert_both">You get an alert when %1$s arrives at or leaves %2$s.</string>
+  <string name="location_map_card_alert_leave">You get an alert when %1$s leaves %2$s.</string>
+  <string name="location_map_card_alert_none">No alert yet when %1$s arrives at or leaves %2$s.</string>
+  <string name="location_map_card_alerts">Alerts</string>
   <string name="location_map_card_back">Back to the list</string>
   <string name="location_map_card_battery">Battery</string>
   <string name="location_map_card_history">History</string>
@@ -2410,7 +2417,11 @@
     <item quantity="other">%1$d days</item>
   </plurals>
   <string name="location_map_card_last_seen">Last seen %1$s · %2$s</string>
+  <string name="location_map_card_last_seen_at">Last seen %1$s</string>
+  <string name="location_map_card_last_seen_near">Last seen %1$s · %2$s</string>
   <string name="location_map_card_newest_only">Newest only</string>
+  <string name="location_map_card_off_alert_body">%1$s shows on the map again once it's back on. Ask %1$s, or check the phone's settings together.</string>
+  <string name="location_map_card_off_alert_title">%1$s's phone has location turned off</string>
   <string name="location_map_card_off_body">%1$s's phone stopped sending its location. Every Parent was told.</string>
   <string name="location_map_card_off_last_seen">Last seen at %1$s.</string>
   <string name="location_map_card_off_title">%1$s's location is off</string>
@@ -2442,6 +2453,9 @@
   <string name="location_map_set_up_body">Pick the area the map covers, such as your city or your country. The map is kept on your own server.</string>
   <string name="location_map_set_up_title">Set up the family's map</string>
   <string name="location_map_sharing_with_you">Sharing with you</string>
+  <string name="location_map_sheet_label">What the sheet shows</string>
+  <string name="location_map_sheet_people">People</string>
+  <string name="location_map_sheet_places">Places</string>
   <string name="location_map_view_label">Family map</string>
   <string name="location_map_view_load_failed">The map couldn't be loaded.</string>
   <string name="location_map_view_loading">Loading the map</string>
@@ -2481,7 +2495,6 @@
   <string name="location_notifications_left_body">%1$s is no longer at %2$s</string>
   <string name="location_notifications_left_settings_label">Someone leaves a place</string>
   <string name="location_notifications_left_title">%1$s left %2$s</string>
-  <string name="location_phone_card_metres">%1$s m</string>
   <string name="location_phone_history_other_day">%1$s, %2$s</string>
   <string name="location_phone_locate_channel">Locate now</string>
   <string name="location_phone_locate_channel_description">When someone in the family asks where you are.</string>
@@ -2575,31 +2588,10 @@
   <string name="location_phone_setup_optional">Optional</string>
   <string name="location_phone_setup_skip">Skip</string>
   <string name="location_phone_setup_step_of">Step %1$s of %2$s</string>
-  <string name="location_phone_sharing_phone_sends">This phone sends your location.</string>
   <string name="location_phone_sharing_shared_device">This phone is signed in as a shared device, so it can't switch sharing on or add anyone.</string>
-  <plurals name="location_phone_sharing_with_parents_body">
-    <item quantity="one">%1$s sees where you are. A parent decides this for you, so you can't pause or stop it here.</item>
-    <item quantity="other">%1$s see where you are. A parent decides this for you, so you can't pause or stop it here.</item>
-  </plurals>
-  <string name="location_phone_sharing_with_parents_body_nobody">A parent decides this for you, so you can't pause or stop it here.</string>
-  <string name="location_phone_you_accuracy">Accuracy %1$s m</string>
-  <string name="location_phone_you_change_who">Change who sees you on the Sharing tab.</string>
   <string name="location_phone_you_dot">You</string>
   <string name="location_phone_you_dot_not_sharing">You, not sharing</string>
   <string name="location_phone_you_dot_paused">You, paused</string>
-  <string name="location_phone_you_family_sees">Your family sees "%1$s".</string>
-  <string name="location_phone_you_last_shared">Last shared %1$s</string>
-  <string name="location_phone_you_not_sharing">You aren't sharing.</string>
-  <string name="location_phone_you_only_you">Only you see this dot.</string>
-  <string name="location_phone_you_paused">Paused.</string>
-  <string name="location_phone_you_paused_until">Paused until %1$s.</string>
-  <plurals name="location_phone_you_seen_by">
-    <item quantity="one">%1$s sees you.</item>
-    <item quantity="other">%1$s see you.</item>
-  </plurals>
-  <string name="location_phone_you_this_phone">This phone · %1$s</string>
-  <string name="location_phone_you_title">You</string>
-  <string name="location_phone_you_your_sharing">Your sharing</string>
   <string name="location_place_picker_empty">No family places yet. Add one in Location.</string>
   <string name="location_place_picker_load_failed">Couldn't load the places.</string>
   <string name="location_place_picker_loading">Loading places…</string>
@@ -2607,6 +2599,7 @@
   <string name="location_place_picker_retry">Try again</string>
   <string name="location_place_picker_unlisted">A place no longer listed</string>
   <string name="location_places_add">Add place</string>
+  <string name="location_places_added">%1$s added. The whole family sees it.</string>
   <string name="location_places_alerts_arrives">Arrives</string>
   <string name="location_places_alerts_arrives_label">Tell me when %1$s arrives at %2$s</string>
   <string name="location_places_alerts_description">Only you get them.</string>
@@ -2622,6 +2615,13 @@
   <string name="location_places_alerts_person">Person</string>
   <string name="location_places_alerts_save_failed">Couldn't save your alerts.</string>
   <string name="location_places_alerts_title">Your alerts</string>
+  <string name="location_places_card_close">Close</string>
+  <string name="location_places_card_each_picked">You get a notification for each one you pick.</string>
+  <string name="location_places_card_more">More</string>
+  <string name="location_places_card_nothing_on">Nothing is on until you pick it.</string>
+  <string name="location_places_card_paused">Paused</string>
+  <string name="location_places_card_radius">Radius %1$s</string>
+  <string name="location_places_card_tell_me_when">Tell me when</string>
   <string name="location_places_delete_action">Delete place</string>
   <string name="location_places_delete_body">%1$s goes from the map for the whole family, with everyone's arrive and leave alerts for it.</string>
   <string name="location_places_delete_cancel">Cancel</string>
@@ -2634,6 +2634,7 @@
   <string name="location_places_empty_title">No places yet</string>
   <string name="location_places_form_cancel">Cancel</string>
   <string name="location_places_form_edit_title">Edit place</string>
+  <string name="location_places_form_icon">Icon</string>
   <string name="location_places_form_name">Name</string>
   <string name="location_places_form_name_required">Give the place a name.</string>
   <string name="location_places_form_new_title">New place</string>
@@ -2642,12 +2643,23 @@
   <string name="location_places_form_save">Save place</string>
   <string name="location_places_form_save_changes">Save</string>
   <string name="location_places_form_save_failed">Couldn't save the place.</string>
+  <string name="location_places_icons_family_home">Family home</string>
+  <string name="location_places_icons_home">Home</string>
+  <string name="location_places_icons_pin">Pin</string>
+  <string name="location_places_icons_school">School</string>
+  <string name="location_places_icons_shopping">Shopping</string>
+  <string name="location_places_icons_sport">Sport</string>
+  <string name="location_places_icons_swimming">Swimming</string>
+  <string name="location_places_icons_work">Work</string>
   <string name="location_places_kilometres">%1$s km</string>
   <string name="location_places_list_label">The family's places</string>
   <string name="location_places_load_failed">Couldn't load the places.</string>
   <string name="location_places_loading">Loading places…</string>
   <string name="location_places_metres">%1$s m</string>
   <string name="location_places_no_alerts">No alerts</string>
+  <string name="location_places_pin_change">Change</string>
+  <string name="location_places_pin_drag_hint">Drag the map to move the pin</string>
+  <string name="location_places_pin_name_hint">Grandma's, Football, Work</string>
   <string name="location_places_place_added_by">Added by %1$s</string>
   <string name="location_places_place_added_by_removed">Added by a removed member</string>
   <string name="location_places_place_back">Back to places</string>
@@ -2659,6 +2671,31 @@
     <item quantity="other">%1$s are here now</item>
   </plurals>
   <string name="location_places_retry">Try again</string>
+  <string name="location_places_search_already_added">Already added</string>
+  <string name="location_places_search_clear">Clear</string>
+  <string name="location_places_search_failed">Couldn't search right now.</string>
+  <string name="location_places_search_family_places">Your family's places</string>
+  <string name="location_places_search_field">Search an address or place</string>
+  <string name="location_places_search_kinds_area">Area</string>
+  <string name="location_places_search_kinds_nursery_school">Nursery school</string>
+  <string name="location_places_search_kinds_place">Place</string>
+  <string name="location_places_search_kinds_school">School</string>
+  <string name="location_places_search_kinds_shop">Shop</string>
+  <string name="location_places_search_kinds_sport">Sport</string>
+  <string name="location_places_search_kinds_street">Street</string>
+  <string name="location_places_search_kinds_swimming_pool">Swimming pool</string>
+  <string name="location_places_search_nothing_body">The map knows streets, house numbers and many named places, but not every shop or surgery. Try the street and number, or put the pin there yourself.</string>
+  <string name="location_places_search_nothing_on_map">Nothing on your family's map</string>
+  <string name="location_places_search_nothing_with">Nothing found with %1$s</string>
+  <string name="location_places_search_on_the_map">On the map</string>
+  <string name="location_places_search_pick_on_map">Pick on the map</string>
+  <string name="location_places_search_pick_on_map_hint">Move the map under the pin</string>
+  <string name="location_places_search_retry">Try again</string>
+  <string name="location_places_search_source_hosted">Searched with %1$s. What you type is sent to %1$s.</string>
+  <string name="location_places_search_source_map_file">Searched on your family's map. What you type stays on your server.</string>
+  <string name="location_places_search_title">Add a place</string>
+  <string name="location_places_search_where_iam">Use where I am now</string>
+  <string name="location_places_sheet_nobody_here">Nobody's here</string>
   <string name="location_places_title">Places</string>
   <string name="location_settings_open">Location settings</string>
   <string name="location_sharing_check_ins_description">Who gets your check-ins, unless you pick others.</string>
@@ -2770,6 +2807,10 @@
   <string name="location_states_at_place">At %1$s</string>
   <string name="location_states_battery">Battery</string>
   <string name="location_states_battery_percent">%1$s%</string>
+  <plurals name="location_states_hours">
+    <item quantity="one">%1$d h</item>
+    <item quantity="other">%1$d h</item>
+  </plurals>
   <plurals name="location_states_hours_ago">
     <item quantity="one">%1$d h ago</item>
     <item quantity="other">%1$d h ago</item>
@@ -2777,6 +2818,10 @@
   <string name="location_states_just_now">Just now</string>
   <string name="location_states_last_seen">Last seen %1$s</string>
   <string name="location_states_location_off">Location off</string>
+  <plurals name="location_states_minutes">
+    <item quantity="one">%1$d min</item>
+    <item quantity="other">%1$d min</item>
+  </plurals>
   <plurals name="location_states_minutes_ago">
     <item quantity="one">%1$d min ago</item>
     <item quantity="other">%1$d min ago</item>
@@ -2800,6 +2845,40 @@
   <string name="location_today_share">Share my location</string>
   <string name="location_today_title">Who is where</string>
   <string name="location_today_unknown_member">Someone</string>
+  <string name="location_your_location_always">Always</string>
+  <string name="location_your_location_check_ins_go_to">Check-ins go to</string>
+  <string name="location_your_location_check_ins_nobody">Nobody picked</string>
+  <string name="location_your_location_doesnt_see">Doesn't see you</string>
+  <string name="location_your_location_family_sees_not_sharing">Family sees "Not sharing"</string>
+  <plurals name="location_your_location_history_kept">
+    <item quantity="one">Kept %1$d day</item>
+    <item quantity="other">Kept %1$d days</item>
+  </plurals>
+  <string name="location_your_location_history_kept_newest_only">Only your newest position</string>
+  <string name="location_your_location_mode_off">Off</string>
+  <string name="location_your_location_mode_on">On</string>
+  <string name="location_your_location_mode_paused">Paused</string>
+  <string name="location_your_location_nobody_sees">Nobody sees you</string>
+  <string name="location_your_location_off">Your location is off</string>
+  <string name="location_your_location_off_body">Your family sees "Not sharing". This phone takes no positions.</string>
+  <string name="location_your_location_off_snackbar">Location off. Nobody sees you.</string>
+  <string name="location_your_location_on">Your location is on</string>
+  <plurals name="location_your_location_on_body">
+    <item quantity="one">This phone sends it. %1$d person sees you.</item>
+    <item quantity="other">This phone sends it. %1$d people see you.</item>
+  </plurals>
+  <string name="location_your_location_on_body_nobody">This phone sends it. Nobody sees you yet: turn someone on below.</string>
+  <string name="location_your_location_open">Open Your location</string>
+  <string name="location_your_location_parent_decides">A parent decides this for you</string>
+  <string name="location_your_location_paused_body">Nobody sees you until then. Sharing starts again by itself.</string>
+  <plurals name="location_your_location_seen_by">
+    <item quantity="one">%1$s sees you</item>
+    <item quantity="other">%1$s see you</item>
+  </plurals>
+  <string name="location_your_location_sees_you">Sees you</string>
+  <string name="location_your_location_share_for_awhile">Share for a while…</string>
+  <string name="location_your_location_title">Your location</string>
+  <string name="location_your_location_who_sees">Who sees you</string>
   <string name="mobile_app_updates_cancelled">The install was cancelled.</string>
   <string name="mobile_app_updates_downloading">Downloading %1$s…</string>
   <string name="mobile_app_updates_empty_text">GitHub has no release of the app yet.</string>

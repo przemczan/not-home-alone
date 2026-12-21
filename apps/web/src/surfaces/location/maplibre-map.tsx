@@ -1,6 +1,8 @@
 // MapLibre's styles load with the map, only on the map's pages (maplibre.css says why it's layered).
 // oxlint-disable-next-line no-restricted-imports, import/no-unassigned-import
 import "./maplibre.css";
+// This module is a lazy chunk: a value imported from @nothomealone/contracts would move Zod into a
+// chunk shared with main.tsx that runs before zod-without-eval.ts, and break the CSP. Types only.
 import { Avatar, Icon, IconButton, cn } from "@nothomealone/design-system";
 import {
   AttributionControl,
@@ -28,6 +30,7 @@ import type {
   MapViewProps,
   MapYou,
 } from "./map-view.ts";
+import { PlaceGlyph } from "./place-icons.tsx";
 
 setWorkerUrl(workerUrl);
 
@@ -600,7 +603,7 @@ function PlaceLabel({ map, place }: { readonly map: MapLibre; readonly place: Ma
         place.emphasised === true ? "text-foreground" : "text-muted-foreground",
       )}
     >
-      <Icon name="map-pin" size={14} />
+      <PlaceGlyph icon={place.icon} size={14} />
       {place.name}
     </span>,
     element,

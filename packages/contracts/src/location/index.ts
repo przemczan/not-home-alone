@@ -20,12 +20,15 @@ export {
   changePlaceSchema,
   locationPlaceRoutes,
   PLACE_ALERTS_MAX,
+  PLACE_ICON_DEFAULT,
   PLACE_NAME_MAX_LENGTH,
   PLACE_RADIUS_DEFAULT_M,
   PLACE_RADIUS_MAX_M,
   PLACE_RADIUS_MIN_M,
   placeAlertSchema,
   placeAlertsSchema,
+  placeIconSchema,
+  placeIcons,
   placeIdSchema,
   placeNameSchema,
   placeSchema,
@@ -34,6 +37,7 @@ export {
   type Place,
   type PlaceAlert,
   type PlaceAlerts,
+  type PlaceIcon,
 } from "./places.ts";
 export {
   changeLocationSettingsSchema,
@@ -65,6 +69,20 @@ export {
   type MapSize,
   type MapSource,
 } from "./maps.ts";
+export {
+  ADDRESS_SEARCH_MAX_LENGTH,
+  ADDRESS_SEARCH_MAX_RESULTS,
+  ADDRESS_SEARCH_MIN_LENGTH,
+  addressResultKinds,
+  addressResultSchema,
+  addressSearchSchema,
+  addressSearchSources,
+  locationSearchRoutes,
+  type AddressResult,
+  type AddressResultKind,
+  type AddressSearch,
+  type AddressSearchSource,
+} from "./search.ts";
 export {
   changeLocationSharingSchema,
   createTemporaryShareSchema,

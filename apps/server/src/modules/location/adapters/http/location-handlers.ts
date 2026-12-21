@@ -4,7 +4,9 @@ import {
   locationMapRoutes,
   locationPlaceRoutes,
   locationRoutes,
+  locationSearchRoutes,
   locationSettingsRoutes,
+  PLACE_ICON_DEFAULT,
   PLACE_RADIUS_DEFAULT_M,
   problemTypes,
   type HistoryDays,
@@ -24,6 +26,7 @@ import { HttpProblem } from "../../../../platform/http/problems.ts";
 import { auditOriginOf, type RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import type { Actor } from "../../application/actor.ts";
+import type { SearchAddresses } from "../../application/address-search.ts";
 import type { ChangeLocationSharing } from "../../application/change-location-sharing.ts";
 import type { GetLocationSharing } from "../../application/get-location-sharing.ts";
 import type {
@@ -87,6 +90,7 @@ export interface LocationServices {
   readonly getLocationMap: GetLocationMap;
   readonly locationSettings: LocationSettings;
   readonly places: PlaceServices;
+  readonly searchLocationAddresses: SearchAddresses;
   readonly sendLocationCheckIn: SendCheckIn;
 }
 
@@ -261,6 +265,12 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
         body: await services.getLocationMap.execute(actorOf(context), query),
       })),
     ),
+    moduleRoute(locationSearchRoutes.searchLocationAddresses, async ({ query }, context) =>
+      answeringProblems(async () => {
+        const found = await services.searchLocationAddresses.execute(actorOf(context), query);
+        return { status: 200, body: { source: found.source, results: [...found.results] } };
+      }),
+    ),
     moduleRoute(locationCheckInRoutes.sendLocationCheckIn, async ({ body }, context) =>
       answeringProblems(async () => {
         await services.sendLocationCheckIn.execute(checkInSenderOf(context), {
@@ -297,6 +307,7 @@ function placeRouteHandlers(places: PlaceServices): ModuleRoute[] {
           places.addLocationPlace.execute(actorOf(context), {
             ...body,
             radiusM: body.radiusM ?? PLACE_RADIUS_DEFAULT_M,
+            icon: body.icon ?? PLACE_ICON_DEFAULT,
           }),
         ),
       })),
@@ -339,8 +350,8 @@ function placeDeleterOf(context: RequestContext): Actor & PlaceDeleter {
 }
 
 function placeBody(place: StoredPlace): PlaceBody {
-  const { id, name, latitude, longitude, radiusM, createdBy } = place;
-  return { id, name, latitude, longitude, radiusM, createdBy };
+  const { id, name, latitude, longitude, radiusM, icon, createdBy } = place;
+  return { id, name, latitude, longitude, radiusM, icon, createdBy };
 }
 
 function alertBody(alert: PlaceAlert): PlaceAlertBody {

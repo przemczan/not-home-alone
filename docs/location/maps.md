@@ -87,8 +87,30 @@ Nominatim's public server.
   country at zoom 12 may give only the town.
 - With a hosted map, or no map file at that spot, only the family's places are
   named.
-- A place is added by dropping a pin; address search is later.
 - No position is ever sent to a geocoder.
+
+## Address search
+
+Adding a place starts with a search
+([0005](decisions/0005-maps-and-place-names.md#decision),
+[api.md](api.md#routes)):
+
+- **The map file:** the server builds a name index from the file once it is
+  installed, in the background, at `<data>/maps/map-<id>.names.sqlite`, out of
+  backups as the file is. It reads the file's most detailed tiles: streets,
+  towns and districts, named places by kind, and address points with their
+  house numbers where the file has zoom 15. An address point takes the nearest
+  named road within 60 m as its street. A new map file gets a new index, and
+  the old one is deleted. Until the index is ready, a search finds nothing.
+- **A hosted map:** MapTiler's or Stadia Maps' search, on the family's key,
+  sent only the words and the language. One that can't be reached, or refuses
+  the key, answers 502 `address-search-unavailable`; the map file isn't
+  searched instead. OpenFreeMap has none, so the map file is searched if there
+  is one.
+- Letters match with or without accents ("pulawska" finds Puławska); each word
+  matches the start of a word of the name, and a number the start of a house
+  number. Once one word matches the name, the others may match its district or
+  town, so "polna 5 piaseczno" finds the one in Piaseczno.
 
 ## Attribution
 

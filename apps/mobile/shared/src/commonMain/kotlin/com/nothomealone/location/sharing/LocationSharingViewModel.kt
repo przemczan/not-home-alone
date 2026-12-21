@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -29,8 +30,8 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * The Sharing tab (design 3): the member's own sharing, whom they share with, a pause or a stop, "Share my location
- * for a while", whom their check-ins go to, and their history, as the web's Sharing page changes them. A change of
+ * Your location (redesign B.3) and its capsule: the member's own sharing on, paused or off, who sees them, "Share for
+ * a while", whom their check-ins go to, and their history, as the web's Sharing page changes them. A change of
  * the settings shows at once while it is saved and goes back if the server refuses it. Once the server accepts a
  * change that turns the member's sharing on, [SharingNotice.SwitchedOn] says so, so the phone starts sending.
  * Times are on the phone's clock in [timeZone].
@@ -59,9 +60,14 @@ class LocationSharingViewModel(
             LocationSharingUiState(
                 sharing = loaded.yourSharing(now, local.saving),
                 busy = local.working,
-                askingToDeleteHistory = local.askingToDeleteHistory,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LocationSharingUiState())
+
+    /** The capsule's own state (redesign B.1 and B.3), from the same settings as [uiState]; null until they are in. */
+    val capsule: StateFlow<YourLocationCapsuleState?> =
+        uiState
+            .map { state -> (state.sharing as? LoadState.Content)?.data?.let(::YourLocationCapsuleState) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     private val shown: YourSharing?
         get() = (uiState.value.sharing as? LoadState.Content)?.data
@@ -81,30 +87,31 @@ class LocationSharingViewModel(
         picked: Boolean,
     ) = change { copy(checkInRecipients = toggled(checkInRecipients, memberId, picked)) }
 
-    /** "Pause until …" in the pause sheet; the sheet closes once it is saved ([SharingNotice.Paused]). */
+    /** "Pause until …" in the pause sheet, from on or off; the sheet closes once it is saved ([SharingNotice.Paused]). */
     fun onPause(
         length: PauseLength,
         time: LocalTime,
     ) {
         // Counted from now, not from when the sheet opened: a time that passed meanwhile is tomorrow's.
         val until = pauseEnd(length, time, clock.now(), timeZone)
-        change(done = SharingNotice.Paused) { copy(pausedUntil = until) }
+        change(done = SharingNotice.Paused) { copy(stopped = false, pausedUntil = until) }
     }
 
-    /** "Resume sharing": the pause ends now. */
-    fun onResume() = change { copy(pausedUntil = null) }
+    /** On in Your location's control: a pause ends now, and sharing that was off goes on again. */
+    fun onTurnOn() = change { copy(stopped = false, pausedUntil = null) }
 
-    /** "Stop sharing", at once without a confirm; its snackbar's Undo puts it back ([onUndoStop]). */
+    /**
+     * Off in Your location's control, at once without a confirm; its snackbar's Undo puts it back ([onUndoStop]). Off
+     * while off already changes nothing, so no Undo turns sharing on that was off.
+     */
     fun onStop() {
         val before = shown ?: return
+        if (before.stopped) return
         change(done = SharingNotice.Stopped(pausedBefore = before.pausedUntil)) { copy(stopped = true, pausedUntil = null) }
     }
 
-    /** Undo on "You stopped sharing": sharing as before, or paused until the same moment if it is still ahead. */
+    /** Undo on "Location off": sharing as before, or paused until the same moment if it is still ahead. */
     fun onUndoStop(pausedBefore: Instant?) = change { copy(stopped = false, pausedUntil = pausedBefore?.takeIf { it > clock.now() }) }
-
-    /** "Share again" after a stop. */
-    fun onShareAgain() = change { copy(stopped = false) }
 
     /** "Share with …" in the share-for-a-while sheet; the sheet closes once it is made ([SharingNotice.SharedForAWhile]). */
     fun onShareForAWhile(
@@ -124,23 +131,6 @@ class LocationSharingViewModel(
 
     /** "End" on one of the member's temporary shares. */
     fun onEndTemporaryShare(shareId: String) = run { repository.endTemporaryShare(shareId) }
-
-    /** "Delete my history": asks first (design 3.5). */
-    fun onDeleteHistory() = local.update { it.copy(askingToDeleteHistory = true) }
-
-    fun onDeleteHistoryDismissed() = local.update { it.copy(askingToDeleteHistory = false) }
-
-    /** "Delete history" in the confirm: every position kept for the member goes, their newest too. */
-    fun onDeleteHistoryConfirmed() {
-        val me = shown?.me ?: return
-        // While a save still runs the confirm stays open, rather than close on a delete never sent.
-        if (local.value.working) return
-        local.update { it.copy(askingToDeleteHistory = false) }
-        run {
-            repository.deleteHistory(me.id)
-            noticeChannel.send(SharingNotice.HistoryDeleted)
-        }
-    }
 
     /**
      * Saves the settings with [edit] made, shown at once while saving; [done] tells the tab once it is saved. A
@@ -239,15 +229,12 @@ private data class LocalState(
     val saving: SharingChange? = null,
     /** Something sent and not answered yet: the tab's controls wait. */
     val working: Boolean = false,
-    val askingToDeleteHistory: Boolean = false,
 )
 
 data class LocationSharingUiState(
     val sharing: LoadState<YourSharing> = LoadState.Loading,
     /** A change is on its way: the controls wait for it. */
     val busy: Boolean = false,
-    /** "Delete your location history?" is asked (design 3.5). */
-    val askingToDeleteHistory: Boolean = false,
 )
 
 /** What the Sharing tab tells the member once, or does once. */
@@ -258,16 +245,13 @@ sealed interface SharingNotice {
     /** The pause is saved: its sheet closes. */
     data object Paused : SharingNotice
 
-    /** "You stopped sharing", with Undo back to sharing, or to the pause until [pausedBefore] if it is still ahead. */
+    /** "Location off", with Undo back to sharing, or to the pause until [pausedBefore] if it is still ahead. */
     data class Stopped(
         val pausedBefore: Instant?,
     ) : SharingNotice
 
     /** The temporary share is made: its sheet closes. */
     data object SharedForAWhile : SharingNotice
-
-    /** "Your location history is deleted." */
-    data object HistoryDeleted : SharingNotice
 
     /** The server refused, or couldn't be reached: the change shows as before. */
     data class Failed(

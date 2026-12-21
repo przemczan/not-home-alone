@@ -286,6 +286,11 @@ export const problemTypes = {
    */
   mapSourceUnavailable: "/problems/map-source-unavailable",
   /**
+   * The hosted map's own address search can't be reached, refuses the family's key, or there is no
+   * key (docs/location/maps.md#address-search). Answered with 502.
+   */
+  addressSearchUnavailable: "/problems/address-search-unavailable",
+  /**
    * The folder can't be the files folder; `reasons` holds why, from `filesFolderRefusals`
    * (docs/architecture/decisions/0008-file-storage.md). Answered with 422.
    */

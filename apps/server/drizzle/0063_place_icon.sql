@@ -1,0 +1,1 @@
+ALTER TABLE `location_places` ADD `icon` text DEFAULT 'pin' NOT NULL;

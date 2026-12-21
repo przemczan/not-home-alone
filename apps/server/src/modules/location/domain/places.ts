@@ -6,8 +6,13 @@ import type { Place } from "./place-names.ts";
  * location 0009).
  */
 
+/** The icons a place can show, as the contract names them; `pin` by default. */
+export type PlaceIcon =
+  "pin" | "home" | "family-home" | "school" | "work" | "sport" | "swimming" | "shopping";
+
 /** A place as stored: every member with view or edit sees it. */
 export interface StoredPlace extends Place {
+  readonly icon: PlaceIcon;
   /** The member who added it; a removed member's id stays. */
   readonly createdBy: string;
 }
@@ -18,6 +23,7 @@ export interface PlaceChange {
   readonly latitude?: number | undefined;
   readonly longitude?: number | undefined;
   readonly radiusM?: number | undefined;
+  readonly icon?: PlaceIcon | undefined;
 }
 
 /** Who asks to delete a place. */
@@ -57,6 +63,7 @@ export function changedPlace(place: StoredPlace, change: PlaceChange): StoredPla
     latitude: change.latitude ?? place.latitude,
     longitude: change.longitude ?? place.longitude,
     radiusM: change.radiusM ?? place.radiusM,
+    icon: change.icon ?? place.icon,
   };
 }
 

@@ -10,7 +10,11 @@ import { RateLimiter } from "../../platform/http/rate-limit.ts";
 import { PlatformLocationAudit } from "./adapters/audit/platform-location-audit.ts";
 import { locationRouteHandlers } from "./adapters/http/location-handlers.ts";
 import { LiveLocationChanges } from "./adapters/live-updates/live-location-changes.ts";
+import { MapTilerAddressSearch } from "./adapters/geocoding/maptiler-address-search.ts";
+import { StadiaAddressSearch } from "./adapters/geocoding/stadia-address-search.ts";
+import { MapFileAddressIndex } from "./adapters/maps/map-file-address-search.ts";
 import { PmtilesMapTiles } from "./adapters/maps/pmtiles-map-tiles.ts";
+import { mapUserAgent } from "./adapters/pmtiles/http-range-source.ts";
 import { ProtomapsStyles } from "./adapters/maps/protomaps-style.ts";
 import { TileNearNames } from "./adapters/maps/tile-near-names.ts";
 import { PlatformCheckInChat } from "./adapters/family-posts/platform-check-in-chat.ts";
@@ -44,6 +48,7 @@ import { SqliteSharingPeriodRepository } from "./adapters/sqlite/sqlite-sharing-
 import { SqliteSharingSettingsRepository } from "./adapters/sqlite/sqlite-sharing-settings-repository.ts";
 import { SqliteTemporaryShareRepository } from "./adapters/sqlite/sqlite-temporary-share-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { SearchAddresses } from "./application/address-search.ts";
 import { ChangeLocationSharing } from "./application/change-location-sharing.ts";
 import { FamilySharing } from "./application/family-sharing.ts";
 import { GetLocationSharing } from "./application/get-location-sharing.ts";
@@ -185,12 +190,18 @@ export function createLocationModule(
     reload: {
       reload: () => {
         mapTiles.reload();
+        addressIndex.refresh();
         changes.mapChanged();
       },
     },
   });
   sweepMapsFolder(platform.mapsFolder, mapFiles);
   const mapTiles = new PmtilesMapTiles(mapFiles);
+  // Address search's index of the map file's names, beside it; built in the background for a map
+  // file that has none, so a server starting with one builds it now (docs/location/places.md).
+  const addressIndex = new MapFileAddressIndex(mapFiles, { log: platform.logger });
+  addressIndex.refresh();
+  const geocoding = { userAgent: mapUserAgent(platform.release) };
   // Place names come from the map file only while the family draws it: with a hosted map, members
   // see a map the names may not match (docs/location/maps.md#place-names).
   const nearNames = new TileNearNames(mapTiles, {
@@ -290,6 +301,14 @@ export function createLocationModule(
         getLocationPlaceAlerts: new GetPlaceAlerts(placeServices),
         setLocationPlaceAlerts: new SetPlaceAlerts(placeServices),
       },
+      searchLocationAddresses: new SearchAddresses({
+        settings: familySettings,
+        mapFile: addressIndex,
+        hosted: {
+          maptiler: new MapTilerAddressSearch(geocoding),
+          stadia: new StadiaAddressSearch(geocoding),
+        },
+      }),
       sendLocationCheckIn: new SendCheckIn({
         members,
         places,

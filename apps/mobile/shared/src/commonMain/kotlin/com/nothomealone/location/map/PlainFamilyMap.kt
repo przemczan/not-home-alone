@@ -1,6 +1,7 @@
 package com.nothomealone.location.map
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -11,6 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.minimumTouchTarget
@@ -18,10 +22,11 @@ import com.nothomealone.ui.theme.tappable
 
 /**
  * The map where no map engine runs, the JVM that runs the tests (docs/mobile-app/decisions/0010): a muted
- * area with the member's own dot and the markers in a row, in the part the content padding leaves, so a screenshot
- * shows the screen around the map, and the same pixels on every machine. Places, rings and the attribution aren't
- * drawn, and the map never fails; a camera centred on the point or area the focus shows is reported once, at a fixed
- * scale, so a circle drawn over the map shows as on a phone.
+ * area with the places' labels, the member's own dot and the markers in a row, in the part the content padding leaves,
+ * so a screenshot shows the screen around the map, and the same pixels on every machine. The places' circles, rings and
+ * the attribution aren't drawn, and the map never fails; a camera centred on the point or area the focus shows is reported once, at a fixed
+ * scale, so a circle drawn over the map shows as on a phone. With no spots of its own, a long-press reports that centre, or
+ * the member's own dot without one.
  */
 object PlainFamilyMap : FamilyMapRenderer {
     @Composable
@@ -34,6 +39,7 @@ object PlainFamilyMap : FamilyMapRenderer {
         onMarkerClick: (markerId: String) -> Unit,
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
+        onLongPress: ((LatLng) -> Unit)?,
         contentPadding: PaddingValues,
         onLoadFailed: () -> Unit,
         modifier: Modifier,
@@ -47,10 +53,25 @@ object PlainFamilyMap : FamilyMapRenderer {
         LaunchedEffect(centre, onCameraMove) {
             if (centre != null) onCameraMove?.invoke(MapCamera(centre, PLAIN_METRES_PER_DP))
         }
+        val pressedAt = centre ?: you?.position
+        val longPress =
+            if (onLongPress != null && pressedAt != null) {
+                Modifier
+                    .pointerInput(pressedAt, onLongPress) { detectTapGestures(onLongPress = { onLongPress(pressedAt) }) }
+                    .semantics {
+                        onLongClick {
+                            onLongPress(pressedAt)
+                            true
+                        }
+                    }
+            } else {
+                Modifier
+            }
         Box(
             modifier =
                 modifier
                     .fillMaxSize()
+                    .then(longPress)
                     .background(NhaTheme.colors.muted)
                     .padding(contentPadding)
                     .padding(NhaSpacing.space4),
@@ -60,6 +81,7 @@ object PlainFamilyMap : FamilyMapRenderer {
                 horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
             ) {
+                places.filter { it.name.isNotEmpty() }.forEach { place -> MapPlaceLabel(place) }
                 if (you != null) {
                     Box(modifier = Modifier.minimumTouchTarget().tappable { onMarkerClick(you.id) }, contentAlignment = Alignment.Center) {
                         MapYouDot(you)

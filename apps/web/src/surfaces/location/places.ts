@@ -49,6 +49,7 @@ export function mapPlacesOf(places: readonly Place[], emphasisedId?: string): Ma
     longitude: place.longitude,
     latitude: place.latitude,
     radiusM: place.radiusM,
+    icon: place.icon,
     emphasised: place.id === emphasisedId,
   }));
 }

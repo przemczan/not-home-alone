@@ -9,6 +9,7 @@ import {
   type PlaceAlert,
   type PlaceChange,
   type PlaceDeleter,
+  type PlaceIcon,
   type StoredPlace,
 } from "../domain/places.ts";
 import type { Clock } from "../ports/clock.ts";
@@ -33,12 +34,13 @@ export interface PlacesDependencies {
   readonly clock: Clock;
 }
 
-/** A place to add, by its pin and radius. */
+/** A place to add, by its pin, radius and icon. */
 export interface NewPlace {
   readonly name: string;
   readonly latitude: number;
   readonly longitude: number;
   readonly radiusM: number;
+  readonly icon: PlaceIcon;
 }
 
 /** The family's places, by name, which everyone with view or edit sees (docs/location/places.md). */
@@ -73,6 +75,7 @@ export class AddPlace {
       latitude: request.latitude,
       longitude: request.longitude,
       radiusM: request.radiusM,
+      icon: request.icon,
       createdBy: actor.memberId,
     };
     transactions.run(() => {
@@ -85,8 +88,8 @@ export class AddPlace {
 }
 
 /**
- * Renames a place, moves its pin or changes its radius. Who is inside it follows at once, without
- * alerts.
+ * Renames a place, moves its pin, changes its radius or its icon. Who is inside it follows at once,
+ * without alerts.
  */
 export class ChangePlace {
   readonly #dependencies: PlacesDependencies;

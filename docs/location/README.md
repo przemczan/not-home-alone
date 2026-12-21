@@ -10,10 +10,10 @@ kept on the family's own server.
 the feature is live is under [Handed to the build](#handed-to-the-build).
 
 - [spec.md](spec.md): the goal, the module contract, permissions and role defaults, who sees whom, the features, places and alerts, the Today card, notifications, settings, and what comes later.
-- [places.md](places.md): the family's places, who adds and deletes them, the arrive and leave alerts each member picks, how the server checks them, search, the link target, and links with Chat and Calendar.
+- [places.md](places.md): the family's places, who adds and deletes them, their icons, address search when adding one, the arrive and leave alerts each member picks, how the server checks them, search, the link target, and links with Chat and Calendar.
 - [data.md](data.md): the tables, how long history is kept, who deletes it, a removed member, a switched-off module, and backups.
 - [api.md](api.md): the routes with who may call them, their requests, answers and errors, the live-update events, watching and "locate now".
-- [maps.md](maps.md): the map file and its area, the hosted map, the map libraries, place names without a geocoder, attribution, and the map prototypes.
+- [maps.md](maps.md): the map file and its area, the hosted map, the map libraries, place names without a geocoder, address search, attribution, and the map prototypes.
 - [android.md](android.md): the location source per flavor, the location service, its modes, the permission steps, the offline queue, "locate now" on the phone, and what is measured on real phones.
 - [play-submission.md](play-submission.md): what the `play` build needs for Google Play to accept background location: the declarations' texts, the disclosure screen checked against Play's rules, the video script, the privacy policy and the store listing, and the monitoring-app rules checked against 0001.
 
@@ -21,6 +21,7 @@ the feature is live is under [Handed to the build](#handed-to-the-build).
 
 - [design/location.html](design/location.html): the Location screens for the web app and the Android app, in light and dark: the family map and location card, every member state, sharing for a member, a Parent and a Child, places and alerts, check-ins, the Android permission steps and notifications, and what the design assumed where the spec is silent. One self-contained file that opens offline.
 - [design/location-fixes.html](design/location-fixes.html): what changed after first use. The Android map's sheet has three stops and Check in moves into its head; you show on the map as a dot with your own card; Location always opens on Map from More; the map switches when an admin changes its source; and the web map says when it couldn't load. It replaces assumptions 2 and 14 of location.html.
+- [design/redesign.html](design/redesign.html): the redesign of the Android Location screen: why today's screen confuses, the words and rules every variant shares (Family and You, one On / Paused / Off control, one "Who sees you" list, one person card), the chosen variant, B · One map, with adding a place by searching an address or place, and the variants not chosen, A · Clear tabs and C · Who's where, with the comparison and open questions.
 
 ## Decisions
 
@@ -28,7 +29,7 @@ the feature is live is under [Handed to the build](#handed-to-the-build).
 - [0002](decisions/0002-child-control-and-consent.md): A Parent hands a Child control of their own location; the family is told.
 - [0003](decisions/0003-android-collection.md): A location service per flavor, adaptive modes and a permission flow in steps.
 - [0004](decisions/0004-sending-and-offline-queue.md): Positions wait in a Room queue and are sent in batches.
-- [0005](decisions/0005-maps-and-place-names.md): A map file on the family's server by default, MapLibre in both apps, place names without a geocoder.
+- [0005](decisions/0005-maps-and-place-names.md): A map file on the family's server by default, MapLibre in both apps, place names without a geocoder, address search when adding a place.
 - [0006](decisions/0006-storage-and-retention.md): Positions in two tables, 7 days of history by default, in backups.
 - [0007](decisions/0007-live-position-and-locate-now.md): Positions reach open maps as live events; "locate now" is a push the app acts on.
 - [0008](decisions/0008-first-version-and-later.md): The first version: map with battery, places, history, share for a while and check-ins; role defaults and contract parts.

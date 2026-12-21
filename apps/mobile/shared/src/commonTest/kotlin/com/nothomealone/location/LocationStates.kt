@@ -7,6 +7,7 @@ import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.PathPoint
 import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.PlaceAlert
+import com.nothomealone.location.data.PlaceIcon
 import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.data.SharingState
@@ -69,9 +70,9 @@ object LocationStates {
     const val POOL_ID = "p-pool"
 
     /** Design 4.1: School, added by Tomek; Home, by Anna; the swimming pool, by Ewa. */
-    val school = Place(SCHOOL_ID, "School", LatLng(52.2297, 21.0122), radiusMeters = 150, createdBy = "m3")
-    val home = Place(HOME_ID, "Home", LatLng(52.2200, 21.0000), radiusMeters = 100, createdBy = "m1")
-    val pool = Place(POOL_ID, "Swimming pool", LatLng(52.2400, 21.0300), radiusMeters = 200, createdBy = "m5")
+    val school = Place(SCHOOL_ID, "School", LatLng(52.2297, 21.0122), radiusMeters = 150, createdBy = "m3", icon = PlaceIcon.School)
+    val home = Place(HOME_ID, "Home", LatLng(52.2200, 21.0000), radiusMeters = 100, createdBy = "m1", icon = PlaceIcon.Home)
+    val pool = Place(POOL_ID, "Swimming pool", LatLng(52.2400, 21.0300), radiusMeters = 200, createdBy = "m5", icon = PlaceIcon.Swimming)
     val places = listOf(school, home, pool)
 
     /** Design 4.3: Anna's alerts, 4 on for School (Ola both, Jan and Ewa arriving) and 2 for Home; none for the pool. */

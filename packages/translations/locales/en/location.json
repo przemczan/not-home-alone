@@ -30,7 +30,20 @@
         "title": "{{name}}'s location is off",
         "body": "{{name}}'s phone stopped sending its location. Every Parent was told.",
         "lastSeen": "Last seen at {{time}}."
-      }
+      },
+      "agoAndTime": "{{ago}} · {{time}}",
+      "accurateTo": "Accurate to {{metres}} m",
+      "lastSeenAt": "Last seen {{time}}",
+      "lastSeenNear": "Last seen {{time}} · {{place}}",
+      "offAlert": {
+        "title": "{{name}}'s phone has location turned off",
+        "body": "{{name}} shows on the map again once it's back on. Ask {{name}}, or check the phone's settings together."
+      },
+      "alertBoth": "You get an alert when {{name}} arrives at or leaves {{place}}.",
+      "alertArrive": "You get an alert when {{name}} arrives at {{place}}.",
+      "alertLeave": "You get an alert when {{name}} leaves {{place}}.",
+      "alertNone": "No alert yet when {{name}} arrives at or leaves {{place}}.",
+      "alerts": "Alerts"
     },
     "view": {
       "label": "Family map",
@@ -58,6 +71,11 @@
     "notSetUp": {
       "title": "The map isn't set up yet",
       "body": "An admin picks the area it covers."
+    },
+    "sheet": {
+      "label": "What the sheet shows",
+      "people": "People",
+      "places": "Places"
     }
   },
   "history": {
@@ -197,6 +215,36 @@
       "childWithoutControl": "A parent decides this for you, so you can't pause or stop it."
     }
   },
+  "yourLocation": {
+    "title": "Your location",
+    "open": "Open Your location",
+    "on": "Your location is on",
+    "off": "Your location is off",
+    "onBody_one": "This phone sends it. {{count}} person sees you.",
+    "onBody_other": "This phone sends it. {{count}} people see you.",
+    "onBodyNobody": "This phone sends it. Nobody sees you yet: turn someone on below.",
+    "pausedBody": "Nobody sees you until then. Sharing starts again by itself.",
+    "offBody": "Your family sees \"Not sharing\". This phone takes no positions.",
+    "modeOn": "On",
+    "modePaused": "Paused",
+    "modeOff": "Off",
+    "parentDecides": "A parent decides this for you",
+    "seenBy_one": "{{names}} sees you",
+    "seenBy_other": "{{names}} see you",
+    "nobodySees": "Nobody sees you",
+    "familySeesNotSharing": "Family sees \"Not sharing\"",
+    "whoSees": "Who sees you",
+    "seesYou": "Sees you",
+    "doesntSee": "Doesn't see you",
+    "always": "Always",
+    "shareForAWhile": "Share for a while…",
+    "checkInsGoTo": "Check-ins go to",
+    "checkInsNobody": "Nobody picked",
+    "historyKept_one": "Kept {{count}} day",
+    "historyKept_other": "Kept {{count}} days",
+    "historyKeptNewestOnly": "Only your newest position",
+    "offSnackbar": "Location off. Nobody sees you."
+  },
   "tabs": {
     "map": "Map",
     "sharing": "Sharing",
@@ -218,7 +266,11 @@
     "noPositionYet": "No position yet",
     "lastSeen": "Last seen {{ago}}",
     "battery": "Battery",
-    "batteryPercent": "{{percent}}%"
+    "batteryPercent": "{{percent}}%",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "hours_one": "{{count}} h",
+    "hours_other": "{{count}} h"
   },
   "settings": {
     "open": "Location settings"
@@ -489,34 +541,14 @@
       "hideCredits": "Hide the map credits"
     },
     "you": {
-      "title": "You",
       "dot": "You",
       "dotPaused": "You, paused",
-      "dotNotSharing": "You, not sharing",
-      "thisPhone": "This phone · {{ago}}",
-      "lastShared": "Last shared {{ago}}",
-      "accuracy": "Accuracy {{metres}} m",
-      "seenBy_one": "{{names}} sees you.",
-      "seenBy_other": "{{names}} see you.",
-      "changeWho": "Change who sees you on the Sharing tab.",
-      "pausedUntil": "Paused until {{time}}.",
-      "paused": "Paused.",
-      "notSharing": "You aren't sharing.",
-      "onlyYou": "Only you see this dot.",
-      "familySees": "Your family sees \"{{state}}\".",
-      "yourSharing": "Your sharing"
-    },
-    "card": {
-      "metres": "{{metres}} m"
+      "dotNotSharing": "You, not sharing"
     },
     "history": {
       "otherDay": "{{weekday}}, {{date}}"
     },
     "sharing": {
-      "phoneSends": "This phone sends your location.",
-      "withParentsBody_one": "{{names}} sees where you are. A parent decides this for you, so you can't pause or stop it here.",
-      "withParentsBody_other": "{{names}} see where you are. A parent decides this for you, so you can't pause or stop it here.",
-      "withParentsBodyNobody": "A parent decides this for you, so you can't pause or stop it here.",
       "sharedDevice": "This phone is signed in as a shared device, so it can't switch sharing on or add anyone."
     },
     "setup": {
@@ -658,6 +690,7 @@
       "name": "Name",
       "nameRequired": "Give the place a name.",
       "radius": "Radius",
+      "icon": "Icon",
       "pinHint": "Move the map to put the pin where the place is. Alerts for it are each member's choice, none until chosen.",
       "save": "Save place",
       "saveChanges": "Save",
@@ -698,6 +731,62 @@
       "deleted": "{{name}} deleted",
       "failed": "Couldn't delete the place.",
       "forbidden": "Only whoever added the place, a Parent or an admin can delete it."
+    },
+    "icons": {
+      "pin": "Pin",
+      "home": "Home",
+      "family-home": "Family home",
+      "school": "School",
+      "work": "Work",
+      "sport": "Sport",
+      "swimming": "Swimming",
+      "shopping": "Shopping"
+    },
+    "added": "{{name}} added. The whole family sees it.",
+    "sheet": {
+      "nobodyHere": "Nobody's here"
+    },
+    "card": {
+      "radius": "Radius {{radius}}",
+      "more": "More",
+      "close": "Close",
+      "tellMeWhen": "Tell me when",
+      "paused": "Paused",
+      "eachPicked": "You get a notification for each one you pick.",
+      "nothingOn": "Nothing is on until you pick it."
+    },
+    "search": {
+      "title": "Add a place",
+      "field": "Search an address or place",
+      "clear": "Clear",
+      "whereIAm": "Use where I am now",
+      "pickOnMap": "Pick on the map",
+      "pickOnMapHint": "Move the map under the pin",
+      "familyPlaces": "Your family's places",
+      "alreadyAdded": "Already added",
+      "onTheMap": "On the map",
+      "kinds": {
+        "street": "Street",
+        "area": "Area",
+        "school": "School",
+        "nursery-school": "Nursery school",
+        "sport": "Sport",
+        "swimming-pool": "Swimming pool",
+        "shop": "Shop",
+        "place": "Place"
+      },
+      "nothingOnMap": "Nothing on your family's map",
+      "nothingWith": "Nothing found with {{provider}}",
+      "nothingBody": "The map knows streets, house numbers and many named places, but not every shop or surgery. Try the street and number, or put the pin there yourself.",
+      "sourceMapFile": "Searched on your family's map. What you type stays on your server.",
+      "sourceHosted": "Searched with {{provider}}. What you type is sent to {{provider}}.",
+      "failed": "Couldn't search right now.",
+      "retry": "Try again"
+    },
+    "pin": {
+      "dragHint": "Drag the map to move the pin",
+      "change": "Change",
+      "nameHint": "Grandma's, Football, Work"
     }
   },
   "checkIn": {

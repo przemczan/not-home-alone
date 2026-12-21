@@ -12,7 +12,9 @@ import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapWatching
 import com.nothomealone.location.phone.LocationSharingStarter
 import com.nothomealone.location.phone.ownPosition
+import com.nothomealone.location.places.AddPlaceViewModel
 import com.nothomealone.location.places.LocationPlacePicker
+import com.nothomealone.location.places.NewPlaceFrom
 import com.nothomealone.location.places.PlaceFormViewModel
 import com.nothomealone.location.places.PlaceViewModel
 import com.nothomealone.location.places.PlacesViewModel
@@ -101,9 +103,9 @@ object LocationModuleEntry : ModuleEntry {
     override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
 
     /**
-     * `/location/members/<id>/history` opens the member's history, `/location/places/<id>` the place, as an arrive
-     * or leave alert opens it, and `/location/sharing` their own sharing, pushed, as the ongoing notification opens
-     * it; `/location`, with or without a member, and the admins' settings open the map.
+     * `/location/members/<id>/history` opens the member's history; `/location/places/<id>` the map with the place's
+     * card, as an arrive or leave alert opens it, and `/location/sharing` the map with Your location open, as the
+     * ongoing notification opens it; `/location`, with or without a member, and the admins' settings open the map.
      */
     override fun routeForLink(link: AppLink): Any? {
         val segments = link.segmentsAfter(webPath)
@@ -128,7 +130,9 @@ val locationModule: Module =
         // Sends in the app's scope, so the empty list a closing map sends still goes.
         single { MapWatching(get(), get<AppScope>()) }
         // Your own dot follows the phone's own position, read here and never sent (design 1.5).
-        viewModel { LocationMapViewModel(get(), get(), ownPosition(get(), get())) }
+        viewModel {
+            LocationMapViewModel(get(), get(), ownPosition(get(), get()), get<EnabledModules>().permissionOf(ModuleKeys.LOCATION))
+        }
         // Check in, from the map: posting to the family chat too is offered only with edit on it.
         viewModel {
             CheckInViewModel(
@@ -162,8 +166,17 @@ val locationModule: Module =
                 permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
             )
         }
-        // New place without a place id, Edit place with the route's.
-        viewModel { params -> PlaceFormViewModel(params.getOrNull(), get(), get<AuthRepository>().session) }
+        // New place without a place id, from where the route says it starts; Edit place with the route's id.
+        viewModel { params ->
+            PlaceFormViewModel(
+                placeId = params.getOrNull<String>(),
+                repository = get(),
+                session = get<AuthRepository>().session,
+                from = params.getOrNull<NewPlaceFrom>() ?: NewPlaceFrom(),
+            )
+        }
+        // "Add a place", with the words the route brings back.
+        viewModel { params -> AddPlaceViewModel(params.getOrNull<String>().orEmpty(), get()) }
         viewModel {
             LocationSharingViewModel(
                 repository = get(),

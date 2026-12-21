@@ -1,6 +1,7 @@
 import { problemTypes } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import {
+  AddressSearchUnavailable,
   CheckInChatRefused,
   ChildWithoutControl,
   ControlNotAllowed,
@@ -106,6 +107,10 @@ function mapProblemOf(error: LocationError): unknown {
   // The build's server failed us, as a gateway's upstream does.
   if (error instanceof MapSourceUnavailable || error instanceof MapSourceChanged) {
     return new HttpProblem(502, problemTypes.mapSourceUnavailable, { detail: error.message });
+  }
+  // The hosted map's search failed us, as a gateway's upstream does.
+  if (error instanceof AddressSearchUnavailable) {
+    return new HttpProblem(502, problemTypes.addressSearchUnavailable, { detail: error.message });
   }
   return error;
 }

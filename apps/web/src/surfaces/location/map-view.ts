@@ -1,4 +1,4 @@
-import type { LocationMap, MemberColour } from "@nothomealone/contracts";
+import type { LocationMap, MemberColour, PlaceIcon } from "@nothomealone/contracts";
 import type { IconName } from "@nothomealone/design-system";
 import type { MapOptions } from "maplibre-gl";
 import type { ReactNode } from "react";
@@ -49,6 +49,8 @@ export interface MapPlace {
   readonly longitude: number;
   readonly latitude: number;
   readonly radiusM: number;
+  /** Its glyph on the label. */
+  readonly icon: PlaceIcon;
   /** Drawn stronger: the place open or being changed. The others are faint. */
   readonly emphasised?: boolean | undefined;
 }

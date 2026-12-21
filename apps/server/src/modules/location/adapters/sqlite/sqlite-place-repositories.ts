@@ -16,6 +16,7 @@ const placeColumns = {
   latitude: locationPlaces.latitude,
   longitude: locationPlaces.longitude,
   radiusM: locationPlaces.radiusM,
+  icon: locationPlaces.icon,
   createdBy: locationPlaces.createdBy,
 };
 
@@ -51,10 +52,10 @@ export class SqlitePlaceRepository implements PlaceRepository {
   }
 
   change(familyId: string, place: StoredPlace, at: Date): void {
-    const { name, latitude, longitude, radiusM } = place;
+    const { name, latitude, longitude, radiusM, icon } = place;
     this.#db
       .update(locationPlaces)
-      .set({ name, latitude, longitude, radiusM, updatedAt: at })
+      .set({ name, latitude, longitude, radiusM, icon, updatedAt: at })
       .where(and(eq(locationPlaces.familyId, familyId), eq(locationPlaces.id, place.id)))
       .run();
   }

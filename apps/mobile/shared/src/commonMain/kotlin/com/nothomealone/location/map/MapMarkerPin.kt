@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +20,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -31,16 +33,40 @@ import com.nothomealone.ui.theme.NhaTheme
 
 /**
  * A member's spot on the map, the same in every renderer: a dot of their colour with a white edge, which reads
- * over any basemap, and their initials. The member whose card is open is larger and ringed in their colour; a
- * stale position is faded; while "locate now" asks the member's phone a ring of their colour pulses out of the
- * dot (design 1.3). Only drawn: the renderer places it and makes it tappable. Google Maps draws a marker once as
- * a picture, so there the ring stands still.
+ * over any basemap, and their initials, with their name on a label under it (docs/location/design/redesign.html, "The
+ * map"). The member whose card is open is larger and ringed in their colour; a stale position is faded; while "locate
+ * now" asks the member's phone a ring of their colour pulses out of the dot (design 1.3). Only drawn: the renderer
+ * centres it on the spot and makes it tappable, so the dot stays in its middle, with as much room above it as the
+ * label takes below. Google Maps draws a marker once as a picture, so there the ring stands still.
  */
 @Composable
 fun MapMarkerPin(
     marker: MapMarker,
     modifier: Modifier = Modifier,
 ) {
+    Layout(
+        modifier = modifier.alpha(if (marker.stale) STALE_ALPHA else 1f),
+        content = {
+            MarkerDot(marker)
+            if (marker.name.isNotEmpty()) MarkerLabel(marker.name)
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val dot = measurables[0].measure(loose)
+        val label = measurables.getOrNull(1)?.measure(loose)
+        val gap = NhaSpacing.space1.roundToPx()
+        val below = label?.let { gap + it.height } ?: 0
+        val width = maxOf(dot.width, label?.width ?: 0)
+        layout(width, dot.height + 2 * below) {
+            dot.place((width - dot.width) / 2, below)
+            label?.place((width - label.width) / 2, below + dot.height + gap)
+        }
+    }
+}
+
+/** The dot of [marker]'s colour with their initials, ringed while selected and pulsing while located. */
+@Composable
+private fun MarkerDot(marker: MapMarker) {
     val ring =
         if (marker.selected) {
             Modifier
@@ -52,9 +78,8 @@ fun MapMarkerPin(
     val pulse = if (marker.locating) pulse(marker.colour) else Modifier
     Box(
         modifier =
-            modifier
+            Modifier
                 .then(pulse)
-                .alpha(if (marker.stale) STALE_ALPHA else 1f)
                 .then(ring)
                 .size(if (marker.selected) NhaSpacing.space10 else NhaSpacing.space8)
                 .background(marker.colour, CircleShape)
@@ -68,6 +93,29 @@ fun MapMarkerPin(
             fontWeight = NhaFontWeight.weightSemibold,
             color = Color.White,
             textAlign = TextAlign.Center,
+            singleLine = true,
+        )
+    }
+}
+
+/** The design's `.mk .lbl`: the member's name on a card-coloured pill with a shadow, which reads over any basemap. */
+@Composable
+private fun MarkerLabel(name: String) {
+    val colors = NhaTheme.colors
+    Box(
+        modifier =
+            Modifier
+                .then(NhaTheme.shadows.md.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(CircleShape, shadow) })
+                .height(NhaSpacing.space7)
+                .background(colors.card, CircleShape)
+                .padding(horizontal = NhaSpacing.space2Point5),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = name,
+            style = NhaTheme.typography.label,
+            fontWeight = NhaFontWeight.weightMedium,
+            color = colors.foreground,
             singleLine = true,
         )
     }

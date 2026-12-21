@@ -12,7 +12,9 @@ import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.time.todayIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +22,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -30,7 +35,9 @@ import kotlin.time.Clock
 
 /**
  * One member's history (design 1.4): their path on a day picked within what the family keeps, today first, on
- * the phone's clock in [timeZone]. Only times they shared with the member are there.
+ * the phone's clock in [timeZone]. Only times they shared with the member are there. On the member's own history,
+ * "Delete my history" asks first, then deletes every position kept for them (redesign B.3 moves it here from Your
+ * location); [notices] says it is done, or why not.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocationHistoryViewModel(
@@ -43,6 +50,11 @@ class LocationHistoryViewModel(
 ) : ViewModel() {
     /** The day picked; null follows today, as it moves on at midnight. */
     private val dayPicked = MutableStateFlow<LocalDate?>(null)
+    private val deleting = MutableStateFlow(DeleteStep.None)
+    private val noticeChannel = Channel<HistoryNotice>(Channel.BUFFERED)
+
+    /** What the history tells the member once. */
+    val notices: Flow<HistoryNotice> = noticeChannel.receiveAsFlow()
 
     private val days: Flow<ShownDay> =
         combine(todayIn(timeZone, clock), dayPicked) { today, picked -> ShownDay(today = today, day = picked ?: today) }
@@ -55,7 +67,8 @@ class LocationHistoryViewModel(
                     membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty() },
                     repository.historyDays.map { (it as? LoadState.Content)?.data },
                     session,
-                ) { positions, members, historyDays, signedIn ->
+                    deleting,
+                ) { positions, members, historyDays, signedIn, delete ->
                     LocationHistoryUiState(
                         today = shown.today,
                         day = shown.day,
@@ -63,6 +76,9 @@ class LocationHistoryViewModel(
                         positions = positions,
                         historyDays = historyDays,
                         canSetUpMap = (signedIn as? SessionState.SignedIn)?.member?.let(::actsAsAdmin) == true,
+                        isYou = (signedIn as? SessionState.SignedIn)?.member?.id == memberId,
+                        askingToDelete = delete == DeleteStep.Asking,
+                        deleting = delete == DeleteStep.Deleting,
                     )
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LocationHistoryUiState())
@@ -84,6 +100,29 @@ class LocationHistoryViewModel(
     /** "Try again" on the map. */
     suspend fun refreshMap(look: MapLook) = repository.refreshMapSpec(look)
 
+    /** "Delete my history", on the member's own history: asks first (design 3.5). */
+    fun onDeleteHistory() = deleting.update { if (it == DeleteStep.None) DeleteStep.Asking else it }
+
+    fun onDeleteHistoryDismissed() = deleting.update { if (it == DeleteStep.Asking) DeleteStep.None else it }
+
+    /** "Delete history" in the confirm: every position kept for the member goes, their newest too. */
+    fun onDeleteHistoryConfirmed() {
+        if (deleting.value != DeleteStep.Asking) return
+        deleting.value = DeleteStep.Deleting
+        viewModelScope.launch {
+            try {
+                repository.deleteHistory(memberId)
+                noticeChannel.send(HistoryNotice.Deleted)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                noticeChannel.send(HistoryNotice.DeleteFailed(exception))
+            } finally {
+                deleting.value = DeleteStep.None
+            }
+        }
+    }
+
     // From the day picked rather than the one shown, which waits for the day's load: a quick second tap counts too.
     private fun step(move: (LocalDate) -> LocalDate) {
         val state = uiState.value
@@ -94,6 +133,8 @@ class LocationHistoryViewModel(
         // Today is the history without a day picked, so it moves on at midnight.
         dayPicked.value = day.takeIf { it < today }
     }
+
+    private enum class DeleteStep { None, Asking, Deleting }
 
     private data class ShownDay(
         val today: LocalDate,
@@ -117,6 +158,12 @@ data class LocationHistoryUiState(
     val historyDays: Int? = null,
     /** Whether the member may set up the family's map, which changes what its absence says. */
     val canSetUpMap: Boolean = false,
+    /** The member's own history, which they may delete. */
+    val isYou: Boolean = false,
+    /** "Delete your location history?" is asked (design 3.5). */
+    val askingToDelete: Boolean = false,
+    /** The delete is on its way. */
+    val deleting: Boolean = false,
 ) {
     /** Whether the day before is still kept: never before the oldest day the family keeps, once that is known. */
     val canGoBack: Boolean
@@ -134,4 +181,15 @@ data class LocationHistoryUiState(
             val current = today ?: return false
             return shown < current
         }
+}
+
+/** What the history tells the member once. */
+sealed interface HistoryNotice {
+    /** "Your location history is deleted." */
+    data object Deleted : HistoryNotice
+
+    /** The server refused the delete, or couldn't be reached. */
+    data class DeleteFailed(
+        val cause: Exception,
+    ) : HistoryNotice
 }

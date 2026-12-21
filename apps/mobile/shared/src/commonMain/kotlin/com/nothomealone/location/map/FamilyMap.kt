@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.nothomealone.location.data.PlaceIcon
 import org.koin.compose.koinInject
 
 /** A point on the map, in degrees (WGS 84). */
@@ -50,13 +51,17 @@ data class FamilyMapSpec(
             "serverOrigin=$serverOrigin, bearerToken=${bearerToken?.let { "<redacted>" }})"
 }
 
-/** A member's position on the map: a dot of their [colour] with their [initials], ringed by its accuracy. */
+/**
+ * A member's position on the map: a dot of their [colour] with their [initials], ringed by its accuracy, and their
+ * [name] on a label under it (docs/location/design/redesign.html, "The map"); none for an empty name.
+ */
 data class MapMarker(
     val id: String,
     val position: LatLng,
     val accuracyMeters: Double,
     val initials: String,
     val colour: Color,
+    val name: String = "",
     /** The member whose card is open. */
     val selected: Boolean = false,
     /** A position too old to trust, drawn faded (design 2, "Last seen"). */
@@ -85,13 +90,26 @@ data class MapPath(
     val colour: Color,
 )
 
-/** One of the family's places on the map: a circle of its radius around its pin, in [colour]. */
+/**
+ * One of the family's places on the map: a circle of its radius around its pin, in [colour], with a label of its [icon]
+ * and [name] above it (docs/location/design/redesign.html B.4); a place with no name, such as one being placed, has no
+ * label.
+ */
 data class MapPlace(
     val id: String,
     val centre: LatLng,
     val radiusMeters: Double,
     val colour: Color,
-)
+    val name: String = "",
+    val icon: PlaceIcon = PlaceIcon.Pin,
+) {
+    /** Where the label stands: the top of the circle, north of the centre by the radius. */
+    val labelPosition: LatLng
+        get() = LatLng(centre.latitude + radiusMeters / METRES_PER_DEGREE_OF_LATITUDE, centre.longitude)
+}
+
+/** A degree of latitude on the ground, near enough everywhere for a label's spot. */
+private const val METRES_PER_DEGREE_OF_LATITUDE = 111_320.0
 
 /**
  * Where the camera is now: the point in the middle of the map, and how many metres a dp spans there, so a circle
@@ -146,7 +164,8 @@ interface FamilyMapRenderer {
 
     /**
      * Draws the map with [places] under the [markers] and [you]; [onCameraMove], when given, hears where the camera
-     * is once the map shows and again as it moves. [contentPadding] is the part of the map covered, such as by a sheet:
+     * is once the map shows and again as it moves, and [onLongPress], when given, the spot a long-press on the map
+     * itself was at, never one on a marker. [contentPadding] is the part of the map covered, such as by a sheet:
      * the camera frames what is left, and the attribution stands above it. [onLoadFailed] hears that the map's style
      * couldn't load.
      */
@@ -160,6 +179,7 @@ interface FamilyMapRenderer {
         onMarkerClick: (markerId: String) -> Unit,
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
+        onLongPress: ((LatLng) -> Unit)?,
         contentPadding: PaddingValues,
         onLoadFailed: () -> Unit,
         modifier: Modifier,
@@ -200,12 +220,26 @@ fun FamilyMap(
     onMarkerClick: (markerId: String) -> Unit = {},
     places: List<MapPlace> = emptyList(),
     onCameraMove: ((MapCamera) -> Unit)? = null,
+    onLongPress: ((LatLng) -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(),
     onLoadFailed: () -> Unit = {},
     renderers: FamilyMapRenderers = koinInject(),
 ) {
     val renderer = renderers.forSpec(spec)
     key(renderer) {
-        renderer.Draw(spec, markers, you, path, focus, onMarkerClick, places, onCameraMove, contentPadding, onLoadFailed, modifier)
+        renderer.Draw(
+            spec,
+            markers,
+            you,
+            path,
+            focus,
+            onMarkerClick,
+            places,
+            onCameraMove,
+            onLongPress,
+            contentPadding,
+            onLoadFailed,
+            modifier,
+        )
     }
 }

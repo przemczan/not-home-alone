@@ -94,6 +94,7 @@ const school: Place = {
   latitude: 52.2,
   longitude: 21.0,
   radiusM: 150,
+  icon: "school",
   createdBy: TOMEK,
 };
 const home: Place = {
@@ -102,6 +103,7 @@ const home: Place = {
   latitude: 52.25,
   longitude: 21.03,
   radiusM: 100,
+  icon: "home",
   createdBy: JAN,
 };
 
@@ -322,7 +324,13 @@ describe("adding a place", () => {
       expect(router.state.location.pathname).toBe(`/location/places/${NEW_PLACE}`);
     });
     expect(sent(calls, "POST", "/api/v1/location/places")).toEqual([
-      { name: "Ewa's", latitude: CENTRE.latitude, longitude: CENTRE.longitude, radiusM: 200 },
+      {
+        name: "Ewa's",
+        latitude: CENTRE.latitude,
+        longitude: CENTRE.longitude,
+        radiusM: 200,
+        icon: "pin",
+      },
     ]);
   });
 
@@ -374,6 +382,28 @@ describe("adding a place", () => {
     });
     expect(sent(calls, "PATCH", `/api/v1/location/places/${SCHOOL}`)).toEqual([
       { latitude: CENTRE.latitude, longitude: CENTRE.longitude, radiusM: 200 },
+    ]);
+  });
+
+  it("sends the icon picked, the place's own one chosen to begin with", async () => {
+    const calls = stubApi(
+      placesApi({
+        routes: {
+          [`PATCH /api/v1/location/places/${SCHOOL}`]: () => ({ ...school, icon: "swimming" }),
+        },
+      }),
+    );
+    const { user, router } = renderApp(`/location/places/${SCHOOL}/edit`, [locationSurface]);
+
+    expect(await screen.findByRole("radio", { name: "School" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Swimming" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/location/places/${SCHOOL}`);
+    });
+    expect(sent(calls, "PATCH", `/api/v1/location/places/${SCHOOL}`)).toEqual([
+      { latitude: CENTRE.latitude, longitude: CENTRE.longitude, icon: "swimming" },
     ]);
   });
 

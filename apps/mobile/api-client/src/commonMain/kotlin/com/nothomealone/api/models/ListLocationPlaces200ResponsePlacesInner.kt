@@ -36,6 +36,7 @@ import kotlinx.serialization.encoding.*
  * @param latitude The pin's latitude, in degrees.
  * @param longitude The pin's longitude, in degrees.
  * @param radiusM The place's radius around the pin, in metres.
+ * @param icon The place's icon on the map and in the lists, one of eight.
  * @param createdBy The member who added it; a removed member's id stays, shown as removed.
  */
 @Serializable
@@ -57,11 +58,31 @@ data class ListLocationPlaces200ResponsePlacesInner (
     /* The place's radius around the pin, in metres. */
     @SerialName(value = "radiusM") @Required val radiusM: kotlin.Long,
 
+    /* The place's icon on the map and in the lists, one of eight. */
+    @SerialName(value = "icon") @Required val icon: ListLocationPlaces200ResponsePlacesInner.Icon,
+
     /* The member who added it; a removed member's id stays, shown as removed. */
     @SerialName(value = "createdBy") @Required val createdBy: kotlin.String
 
 ) {
 
+    /**
+     * The place's icon on the map and in the lists, one of eight.
+     *
+     * Values: pin,home,familyMinusHome,school,work,sport,swimming,shopping
+     */
+    @Serializable
+    enum class Icon(val value: kotlin.String) {
+        @SerialName(value = "pin") pin("pin"),
+        @SerialName(value = "home") home("home"),
+        @SerialName(value = "family-home") familyMinusHome("family-home"),
+        @SerialName(value = "school") school("school"),
+        @SerialName(value = "work") work("work"),
+        @SerialName(value = "sport") sport("sport"),
+        @SerialName(value = "swimming") swimming("swimming"),
+        @SerialName(value = "shopping") shopping("shopping");
+        override fun toString(): kotlin.String = value
+    }
 
 }
 

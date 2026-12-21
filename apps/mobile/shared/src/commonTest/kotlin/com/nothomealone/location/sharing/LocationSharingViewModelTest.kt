@@ -151,12 +151,12 @@ class LocationSharingViewModelTest {
         }
 
     @Test
-    fun resumingEndsThePauseAndSwitchesSharingOn() =
+    fun turningOnEndsThePauseAndSwitchesSharingOn() =
         runTest {
             val tab = tab(sharing = LocationStates.annasPause)
             assertFalse(tab.shown.on)
 
-            tab.model.onResume()
+            tab.model.onTurnOn()
 
             assertEquals(null, tab.shown.pausedUntil)
             assertEquals(1, tab.switchedOn)
@@ -182,14 +182,36 @@ class LocationSharingViewModelTest {
         }
 
     @Test
-    fun sharingAgainAfterAStopSwitchesSharingOn() =
+    fun offWhileOffChangesNothingSoNoUndoTurnsItOn() =
         runTest {
             val tab = tab(sharing = LocationStates.annasSharing.copy(stopped = true))
 
-            tab.model.onShareAgain()
+            tab.model.onStop()
+
+            assertTrue(tab.shown.stopped)
+            assertEquals(emptyList(), tab.notices)
+        }
+
+    @Test
+    fun turningOnAfterOffSwitchesSharingOn() =
+        runTest {
+            val tab = tab(sharing = LocationStates.annasSharing.copy(stopped = true))
+
+            tab.model.onTurnOn()
 
             assertFalse(tab.shown.stopped)
             assertEquals(listOf<SharingNotice>(SharingNotice.SwitchedOn), tab.notices)
+        }
+
+    @Test
+    fun pausingWhileOffPauses() =
+        runTest {
+            val tab = tab(sharing = LocationStates.annasSharing.copy(stopped = true))
+
+            tab.model.onPause(PauseLength.Hour, LocalTime(18, 0))
+
+            assertFalse(tab.shown.stopped)
+            assertEquals(YourLocationMode.Paused, tab.shown.mode)
         }
 
     @Test
@@ -258,33 +280,6 @@ class LocationSharingViewModelTest {
             val shown = tab(sharing = LocationStates.annasSharing.copy(temporaryShares = ended)).shown
 
             assertEquals(emptyList(), shown.temporaryShares)
-        }
-
-    @Test
-    fun deletingTheHistoryAsksFirstThenDeletesTheMembersOwn() =
-        runTest {
-            val tab = tab()
-
-            tab.model.onDeleteHistory()
-            assertTrue(tab.model.uiState.value.askingToDeleteHistory)
-
-            tab.model.onDeleteHistoryConfirmed()
-
-            assertFalse(tab.model.uiState.value.askingToDeleteHistory)
-            assertEquals(listOf("deleteHistory m1"), tab.repository.calls)
-            assertEquals(listOf<SharingNotice>(SharingNotice.HistoryDeleted), tab.notices)
-        }
-
-    @Test
-    fun cancellingTheDeleteDeletesNothing() =
-        runTest {
-            val tab = tab()
-
-            tab.model.onDeleteHistory()
-            tab.model.onDeleteHistoryDismissed()
-
-            assertFalse(tab.model.uiState.value.askingToDeleteHistory)
-            assertEquals(emptyList(), tab.repository.calls)
         }
 
     @Test

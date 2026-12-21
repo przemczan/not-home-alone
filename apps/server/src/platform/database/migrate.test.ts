@@ -115,6 +115,7 @@ describe("migrate", () => {
         "0060_location",
         "0061_location_hosted_map",
         "0062_calendar_place_links",
+        "0063_place_icon",
       ],
       snapshot: undefined,
     });
@@ -254,6 +255,7 @@ describe("migrate", () => {
       "0060_location",
       "0061_location_hosted_map",
       "0062_calendar_place_links",
+      "0063_place_icon",
     ]);
     database.sqlite.close();
   });

@@ -18,11 +18,7 @@ import androidx.compose.ui.platform.testTag
 import com.composeunstyled.Text
 import com.nothomealone.location.ui.untilText
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.location_sharing_delete_dialog_backups
-import com.nothomealone.resources.location_sharing_delete_dialog_body
-import com.nothomealone.resources.location_sharing_delete_dialog_cancel
-import com.nothomealone.resources.location_sharing_delete_dialog_confirm
-import com.nothomealone.resources.location_sharing_delete_dialog_title
+import com.nothomealone.resources.location_sharing_check_ins_description
 import com.nothomealone.resources.location_sharing_pause_dialog_cancel
 import com.nothomealone.resources.location_sharing_pause_dialog_confirm
 import com.nothomealone.resources.location_sharing_pause_dialog_description
@@ -46,14 +42,14 @@ import com.nothomealone.resources.location_sharing_temporary_dialog_until_stoppe
 import com.nothomealone.resources.location_sharing_temporary_dialog_until_time
 import com.nothomealone.resources.location_sharing_temporary_dialog_with
 import com.nothomealone.resources.location_sharing_temporary_title
+import com.nothomealone.resources.location_sharing_who_sees_nobody
+import com.nothomealone.resources.location_your_location_check_ins_go_to
 import com.nothomealone.settings.Choice
 import com.nothomealone.settings.ChoiceList
 import com.nothomealone.ui.components.BottomSheet
 import com.nothomealone.ui.components.BottomSheetState
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
-import com.nothomealone.ui.components.Dialog
-import com.nothomealone.ui.components.DialogButtons
 import com.nothomealone.ui.components.Field
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.SnackbarHostState
@@ -262,46 +258,36 @@ internal fun ShareForAWhileSheet(
 }
 
 /**
- * Design 3.5: "Delete your location history?", saying what backups still hold. Cancel, Back and the scrim keep it.
+ * "Check-ins go to" (B.3): whom the member's check-ins go to unless they pick others, as chips, each saved as it is
+ * picked.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DeleteHistoryDialog(
-    visible: Boolean,
+internal fun CheckInRecipientsSheet(
+    state: BottomSheetState,
+    sharing: YourSharing,
     busy: Boolean,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
+    onCheckInRecipient: (memberId: String, picked: Boolean) -> Unit,
 ) {
-    Dialog(
-        visible = visible,
-        title = stringResource(Res.string.location_sharing_delete_dialog_title),
-        onDismissRequest = onDismiss,
-    ) {
-        DialogText(stringResource(Res.string.location_sharing_delete_dialog_body), Modifier.padding(bottom = NhaSpacing.space3))
-        DialogText(stringResource(Res.string.location_sharing_delete_dialog_backups), Modifier.padding(bottom = NhaSpacing.space5))
-        DialogButtons {
-            Button(
-                text = stringResource(Res.string.location_sharing_delete_dialog_cancel),
-                onClick = onDismiss,
-                variant = ButtonVariant.Ghost,
-            )
-            Button(
-                text = stringResource(Res.string.location_sharing_delete_dialog_confirm),
-                onClick = onConfirm,
-                variant = ButtonVariant.Danger,
-                // A save still running finishes first.
-                enabled = !busy,
-                modifier = Modifier.testTag("location-delete-history-confirm"),
-            )
+    BottomSheet(state = state, onDismiss = {}, title = stringResource(Res.string.location_your_location_check_ins_go_to)) {
+        SheetDescription(stringResource(Res.string.location_sharing_check_ins_description))
+        if (sharing.others.isEmpty()) {
+            SheetDescription(stringResource(Res.string.location_sharing_who_sees_nobody))
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space5, vertical = NhaSpacing.space2),
+            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+        ) {
+            sharing.others.forEach { member ->
+                MemberChip(
+                    member = member,
+                    selected = member.id in sharing.settings.checkInRecipients,
+                    enabled = !busy,
+                    onSelectedChange = { picked -> onCheckInRecipient(member.id, picked) },
+                )
+            }
         }
     }
-}
-
-@Composable
-private fun DialogText(
-    text: String,
-    modifier: Modifier,
-) {
-    Text(text = text, style = NhaTheme.typography.body, color = NhaTheme.colors.mutedForeground, modifier = modifier)
 }
 
 /** The line under a sheet's title, as the design's `.sh-desc`. */

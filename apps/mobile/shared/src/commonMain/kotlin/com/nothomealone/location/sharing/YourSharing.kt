@@ -68,6 +68,15 @@ data class YourSharing(
     val shareForAWhileCandidates: List<Member>
         get() = others - alreadySeeing.toSet()
 
+    /** Your location's one control (redesign B.3): off when stopped, paused while a pause lasts, else on. */
+    val mode: YourLocationMode
+        get() =
+            when {
+                stopped -> YourLocationMode.Off
+                pausedUntil != null -> YourLocationMode.Paused
+                else -> YourLocationMode.On
+            }
+
     /** Whether the member shares now with anyone active: what the phone sends positions for. */
     val on: Boolean
         get() = !stopped && pausedUntil == null && alreadySeeing.any { it.state == MemberState.Active }
@@ -90,6 +99,9 @@ data class YourSharing(
     /** These settings once [share] starts. */
     fun with(share: TemporaryShare): YourSharing = copy(settings = settings.copy(temporaryShares = settings.temporaryShares + share))
 }
+
+/** Your location's state as its On / Paused / Off control shows it (redesign B.3). */
+enum class YourLocationMode { On, Paused, Off }
 
 /** [ids] with [id] added when [on], else taken out, in the order they were. */
 internal fun toggled(

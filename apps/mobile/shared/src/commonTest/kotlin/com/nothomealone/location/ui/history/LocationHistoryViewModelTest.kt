@@ -54,11 +54,14 @@ class LocationHistoryViewModelTest {
         Dispatchers.resetMain()
     }
 
-    /** Anna, an admin, on Ola's history. */
-    private fun TestScope.model(repository: FakeLocationRepository): LocationHistoryViewModel {
+    /** Anna, an admin, on Ola's history, or on [memberId]'s. */
+    private fun TestScope.model(
+        repository: FakeLocationRepository,
+        memberId: String = "m2",
+    ): LocationHistoryViewModel {
         val anna = SignedInMember("m1", "Anna", isAdmin = true, role = MemberRole.Parent)
         val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, anna, Family("Nowakowie")))
-        val model = LocationHistoryViewModel("m2", repository, members, session, clock, TimeZone.UTC)
+        val model = LocationHistoryViewModel(memberId, repository, members, session, clock, TimeZone.UTC)
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
@@ -140,5 +143,36 @@ class LocationHistoryViewModelTest {
             model.refresh()
 
             assertEquals("refreshHistory m2 2026-12-18", repository.calls.last())
+        }
+
+    @Test
+    fun onHerOwnHistoryDeletingAsksFirstThenDeletesIt() =
+        runTest {
+            val repository = FakeLocationRepository()
+            val model = model(repository, memberId = "m1")
+            val notices = mutableListOf<HistoryNotice>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.notices.collect { notices += it } }
+            assertTrue(model.uiState.value.isYou)
+
+            model.onDeleteHistory()
+            assertTrue(model.uiState.value.askingToDelete)
+            model.onDeleteHistoryConfirmed()
+
+            assertFalse(model.uiState.value.askingToDelete)
+            assertEquals(listOf("deleteHistory m1"), repository.calls.filter { it.startsWith("delete") })
+            assertEquals(listOf<HistoryNotice>(HistoryNotice.Deleted), notices)
+        }
+
+    @Test
+    fun cancellingTheDeleteDeletesNothing() =
+        runTest {
+            val repository = FakeLocationRepository()
+            val model = model(repository, memberId = "m1")
+
+            model.onDeleteHistory()
+            model.onDeleteHistoryDismissed()
+
+            assertFalse(model.uiState.value.askingToDelete)
+            assertEquals(emptyList(), repository.calls.filter { it.startsWith("delete") })
         }
 }

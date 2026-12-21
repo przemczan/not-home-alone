@@ -8,11 +8,13 @@ import com.nothomealone.admin.actsAsAdmin
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.mapContent
+import com.nothomealone.location.data.AddressKind
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapLook
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.PlaceDraft
+import com.nothomealone.location.data.PlaceIcon
 import com.nothomealone.location.data.PlaceLimits
 import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.LatLng
@@ -32,20 +34,24 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * New place, or Edit place for [placeId] (design 4.2 and 4.4): the pin stays in the middle of the map while the
- * map moves under it, so the place's centre is wherever the camera is; a [name] of the member's own words, 1 to
- * [PlaceLimits.NAME_MAX_LENGTH] characters once trimmed; and a radius from [PlaceLimits.RADIUS_MIN] to
- * [PlaceLimits.RADIUS_MAX] metres, [PlaceLimits.RADIUS_DEFAULT] to start with. An edited place starts as it is.
+ * New place, or Edit place for [placeId] (docs/location/design/redesign.html B.6): the pin stays in the middle of the
+ * map while the map moves under it, so the place's centre is wherever the camera is; a [name] of the member's own
+ * words, 1 to [PlaceLimits.NAME_MAX_LENGTH] characters once trimmed; one of eight icons, the pin to start with; and a
+ * radius from [PlaceLimits.RADIUS_MIN] to [PlaceLimits.RADIUS_MAX] metres, [PlaceLimits.RADIUS_DEFAULT] to start with.
+ * A new place [from] a search result starts at its spot with its address shown, its icon from its kind, and a named
+ * place's name. An edited place starts as it is.
  */
 class PlaceFormViewModel(
     val placeId: String?,
     private val repository: LocationRepository,
     session: StateFlow<SessionState>,
+    private val from: NewPlaceFrom = NewPlaceFrom(),
 ) : ViewModel() {
     /** The name as typed. */
-    val name = TextFieldState()
+    val name = TextFieldState(if (placeId == null) from.name else "")
 
-    private val local = MutableStateFlow(LocalState())
+    private val local =
+        MutableStateFlow(if (placeId == null) LocalState(start = from.point, icon = placeIconFor(from.kind)) else LocalState())
     private val noticeChannel = Channel<PlaceFormNotice>(Channel.BUFFERED)
 
     /** What the form does once: go on once the place is saved, or say why it couldn't be. */
@@ -63,6 +69,8 @@ class PlaceFormViewModel(
                     } else {
                         localState.start ?: startOf(onMap, places)
                     },
+                address = from.address.takeIf { placeId == null && it.isNotBlank() }?.let { FoundAt(it, from.area, from.kind) },
+                icon = localState.icon,
                 radiusMeters = localState.radiusMeters,
                 centre = localState.centre,
                 checked = localState.checked,
@@ -77,7 +85,9 @@ class PlaceFormViewModel(
             viewModelScope.launch {
                 val place = repository.places.mapNotNull { state -> (state as? LoadState.Content)?.data?.find { it.id == placeId } }.first()
                 name.setTextAndPlaceCursorAtEnd(place.name)
-                local.update { it.copy(start = place.centre, centre = it.centre ?: place.centre, radiusMeters = place.radiusMeters) }
+                local.update {
+                    it.copy(start = place.centre, centre = it.centre ?: place.centre, radiusMeters = place.radiusMeters, icon = place.icon)
+                }
             }
         }
     }
@@ -90,6 +100,11 @@ class PlaceFormViewModel(
 
     /** "Try again" on an edited place that didn't load. */
     suspend fun refresh() = repository.refreshPlaces()
+
+    /** One of the eight icons picked. */
+    fun onIconChange(icon: PlaceIcon) {
+        local.update { it.copy(icon = icon) }
+    }
 
     /** The slider moved: whole tens of metres, within the bounds. */
     fun onRadiusChange(metres: Float) {
@@ -117,7 +132,7 @@ class PlaceFormViewModel(
         val centre = state.centre
         if (trimmed.isEmpty() || centre == null || state.saving) return
         local.update { it.copy(saving = true) }
-        val draft = PlaceDraft(name = trimmed, centre = centre, radiusMeters = state.radiusMeters)
+        val draft = PlaceDraft(name = trimmed, centre = centre, radiusMeters = state.radiusMeters, icon = state.icon)
         viewModelScope.launch {
             try {
                 val saved: Place = if (placeId == null) repository.addPlace(draft) else repository.changePlace(placeId, draft)
@@ -138,6 +153,7 @@ class PlaceFormViewModel(
         val start: LatLng? = null,
         /** The camera's centre now, where the pin stands; an edited place's pin until the map gives it, else null. */
         val centre: LatLng? = null,
+        val icon: PlaceIcon = PlaceIcon.Pin,
         val radiusMeters: Int = PlaceLimits.RADIUS_DEFAULT,
         /** Saved once: a missing name says so from now on. */
         val checked: Boolean = false,
@@ -166,12 +182,36 @@ fun radiusOf(metres: Float): Int =
 /** The radius moves in tens of metres. */
 const val RADIUS_STEP = 10
 
+/**
+ * Where a new place starts (LocationNewPlaceRoute): a search result's or a long-press's [point], null for the map's
+ * own start; from a search result, its [address], [area] and [kind], the [name] a named place starts with, and the
+ * [query] it was found with, which Change goes back to.
+ */
+data class NewPlaceFrom(
+    val point: LatLng? = null,
+    val name: String = "",
+    val address: String = "",
+    val area: String = "",
+    val kind: AddressKind? = null,
+    val query: String = "",
+)
+
+/** The search result a new place is made at, shown over the form with Change: "Puławska 12, Śródmieście, Warszawa". */
+data class FoundAt(
+    val name: String,
+    val area: String,
+    val kind: AddressKind?,
+)
+
 data class PlaceFormUiState(
     val editing: Boolean = false,
     /** An edited place, Content of null once gone; unused for a new place. */
     val place: LoadState<Place?> = LoadState.Loading,
     /** Where the camera starts: an edited place's pin, else someone on the map, else a place; null leaves the map's own view. */
     val start: LatLng? = null,
+    /** The search result a new place is made at; null for an edited place, or one picked on the map. */
+    val address: FoundAt? = null,
+    val icon: PlaceIcon = PlaceIcon.Pin,
     val radiusMeters: Int = PlaceLimits.RADIUS_DEFAULT,
     /** Where the pin stands: an edited place's pin until the map gives it; for a new place, null until then. */
     val centre: LatLng? = null,
@@ -183,8 +223,8 @@ data class PlaceFormUiState(
     /** Whether the form shows: a new place, or an edited one once loaded. */
     val ready: Boolean get() = !editing || (place as? LoadState.Content)?.data != null
 
-    /** Whether Save is on: once the pin stands somewhere. */
-    val canSave: Boolean get() = centre != null
+    /** Whether Save is on with [name] typed: once the pin stands somewhere and the place has a name. */
+    fun canSave(name: CharSequence): Boolean = centre != null && name.isNotBlank()
 }
 
 /** What the form does once. */

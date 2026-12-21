@@ -99,6 +99,9 @@ export class MapDownloadRunning extends LocationError {
 /** No build fits the release's map style, or the place builds come from can't be reached. */
 export class MapSourceUnavailable extends LocationError {}
 
+/** The hosted map's own address search can't be reached or refuses, or the family has no key. */
+export class AddressSearchUnavailable extends LocationError {}
+
 /** The build changed under a running download (its ETag), so the cut file would mix two builds. */
 export class MapSourceChanged extends LocationError {
   constructor() {
