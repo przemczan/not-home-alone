@@ -4,7 +4,7 @@
 // files and how to check them. Run on the commit Release tags, with every tag fetched.
 //
 //   node scripts/release/release-notes.ts --web-version 1.2.3 [--web-from <tag>]
-//     --mobile-version 0.4.0 [--mobile-from <tag>] [--api-versions "v1"] [--beta-branch <branch>]
+//     --mobile-version 0.4.0 [--mobile-from <tag>] [--api-versions "v1"] [--beta]
 //     --repository owner/repo --title-output <file> --output <file>
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -19,7 +19,7 @@ import { appCommits, type Commit, readTags, versionsOfReleaseTag } from "./app-v
 
 const USAGE =
   "Usage: node scripts/release/release-notes.ts --web-version <version> [--web-from <tag>] " +
-  '--mobile-version <version> [--mobile-from <tag>] [--api-versions "v1, v2"] [--beta-branch <branch>] ' +
+  '--mobile-version <version> [--mobile-from <tag>] [--api-versions "v1, v2"] [--beta] ' +
   "--repository <owner/repo> --title-output <file> --output <file>";
 
 const SUBJECT = /^(\w+)(?:\([^)]*\))?(!)?:\s*(\S.*)$/;
@@ -78,8 +78,8 @@ export interface NotesOptions {
   };
   /** True when no release before this one carried both apps, so servers before it can't read its tag. */
   readonly firstTogether: boolean;
-  /** For a beta, the branch it was built from; left out for a release. */
-  readonly betaBranch?: string;
+  /** True for a beta of main's HEAD. */
+  readonly beta: boolean;
 }
 
 export function releaseTitle(webVersion: string, mobileVersion: string): string {
@@ -91,9 +91,9 @@ function unchanged(repository: string, from: string): string {
 }
 
 /** What a beta's notes open with (docs/installation/decisions/0026-beta-releases.md). */
-function betaNotice(branch: string): string[] {
+function betaNotice(): string[] {
   return [
-    `> **Beta** of the server and web app, built from the branch \`${branch}\`, for testing. It is ` +
+    "> **Beta** of the server and web app, built from `main`, a preview of the next release. It is " +
       "never GitHub's latest release: a server offers it only with Settings › Updates › " +
       "Include beta versions on. The Android app is its last release, unchanged.",
     "",
@@ -106,7 +106,7 @@ export function releaseNotes(options: NotesOptions): string {
   const docs = `https://github.com/${repository}/blob/main/docs`;
   const apk = `nothomealone-${mobile.version}`;
   const lines = [
-    ...(options.betaBranch === undefined ? [] : betaNotice(options.betaBranch)),
+    ...(options.beta ? betaNotice() : []),
     `## Server and web app ${web.version}`,
     "",
     web.from === null ? web.changes : unchanged(repository, web.from),
@@ -155,7 +155,7 @@ async function main(): Promise<number> {
         "mobile-version": { type: "string" },
         "mobile-from": { type: "string", default: "" },
         "api-versions": { type: "string", default: "" },
-        "beta-branch": { type: "string", default: "" },
+        beta: { type: "boolean", default: false },
         repository: { type: "string" },
         "title-output": { type: "string" },
         output: { type: "string" },
@@ -205,7 +205,7 @@ async function main(): Promise<number> {
       certificate: await readReleaseCertificate(root),
     },
     firstTogether: !tags.some((tag) => versionsOfReleaseTag(tag) !== null),
-    ...(values["beta-branch"] === "" ? {} : { betaBranch: values["beta-branch"] }),
+    beta: values.beta,
   });
   await writeFile(output, notes);
   await writeFile(titleOutput, releaseTitle(webVersion, mobileVersion));

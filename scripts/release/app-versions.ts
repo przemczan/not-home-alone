@@ -8,14 +8,14 @@
  * release commit that is a child of main's HEAD and is never pushed to main
  * (tools/mobile-release/src/bump.ts). The commits since a tag are those since where it meets main.
  *
- * With `--beta`, it works out a beta of the web app from the branch checked out instead
+ * With `--beta`, it works out a beta of the web app from main's HEAD instead
  * (docs/installation/decisions/0026-beta-releases.md): the version the web app's next release would
  * have, with `-beta.<N>` after it, N one above the last beta of that version. A beta is tagged
  * `v<version>-beta.<N>`, which {@link lastRelease} never counts, so it moves no release's version. It
- * carries the Android app's last release unchanged.
+ * carries the Android app's last release unchanged, and is refused when HEAD already carries a `v` tag.
  *
  * Writes to the step's outputs:
- * - `commit`: the commit it read, main's or the beta branch's;
+ * - `commit`: the commit it read, main's HEAD;
  * - `release`: `true` when at least one app is bumped, else `false`;
  * - `beta`: `true` for a beta;
  * - `web_version`, `web_bumped`, `web_from`: the web app's version, whether it is bumped, and, when it
@@ -280,10 +280,18 @@ export function nextBetaNumber(version: Version, tags: readonly string[]): numbe
 }
 
 /**
- * A beta of the web app from the branch checked out in `root`, with every tag: the version its
- * commits since the web app's last release call for, a patch when none does, as a beta.
+ * A beta of the web app from main's HEAD, checked out with every tag in `root`: the version its
+ * commits since the web app's last release call for, a patch when none does, as a beta. Refused when
+ * HEAD already carries a `v` tag, a beta's or a release's: that commit has nothing new to test.
  */
 export async function planBeta(root: string): Promise<ReleasePlan> {
+  const [headTag] = git(root, ["tag", "--points-at", "HEAD", "--list", "v*"])
+    .split("\n")
+    .map((tag) => tag.trim())
+    .filter((tag) => tag !== "");
+  if (headTag !== undefined) {
+    throw new AppVersionsError(`main's HEAD is already ${headTag}: nothing new to test`);
+  }
   const tags = readTags(root);
   const lastWeb = lastRelease("web", tags);
   const type = (await releaseTypeOf(root, appCommits(root, "web", tags))) ?? "patch";

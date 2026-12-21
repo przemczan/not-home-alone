@@ -177,9 +177,8 @@ describe("planRelease", () => {
 });
 
 describe("planBeta", () => {
-  it("makes a beta of the web app's next version from a branch, carrying the app's last release", async () => {
+  it("makes a beta of the web app's next version from main, carrying the app's last release", async () => {
     await release();
-    git("switch", "--quiet", "--create", "feature/week");
     await commit("feat(web): plan the week", { "apps/web/src/week.ts": "export {};\n" });
 
     const plan = await planBeta(root);
@@ -199,15 +198,14 @@ describe("planBeta", () => {
 
   it("numbers the next beta after the last one, and leaves the next release's version alone", async () => {
     await release();
-    git("switch", "--quiet", "--create", "feature/week");
     await commit("fix(web): keep the week", { "apps/web/src/week.ts": "export {};\n" });
     git("tag", "v1.0.1-beta.1");
+    await commit("fix(web): keep the day", { "apps/web/src/day.ts": "export {};\n" });
     git("tag", "v1.0.1-beta.2");
+    await commit("fix(web): keep the month", { "apps/web/src/month.ts": "export {};\n" });
 
     expect((await planBeta(root)).tag).toBe("v1.0.1-beta.3");
 
-    git("switch", "--quiet", "main");
-    await commit("fix(web): keep the day", { "apps/web/src/day.ts": "export {};\n" });
     const next = await planRelease(root);
     expect(next.web.version).toEqual(v("1.0.1"));
     expect(next.tag).toBe("web-1.0.1_mobile-0.2.0");
@@ -215,10 +213,22 @@ describe("planBeta", () => {
 
   it("makes a patch beta when no commit calls for a release", async () => {
     await release();
-    git("switch", "--quiet", "--create", "feature/docs");
     await commit("docs: the week", { "docs/week.md": "# Week\n" });
 
     expect((await planBeta(root)).beta).toBe("1.0.1-beta.1");
+  });
+
+  it("refuses a beta of a HEAD that already carries a beta's or a release's tag", async () => {
+    await release();
+    await expect(planBeta(root)).rejects.toThrow(
+      "main's HEAD is already v1.0.0: nothing new to test",
+    );
+
+    await commit("fix(web): keep the week", { "apps/web/src/week.ts": "export {};\n" });
+    git("tag", "v1.0.1-beta.1");
+    await expect(planBeta(root)).rejects.toThrow(
+      "main's HEAD is already v1.0.1-beta.1: nothing new to test",
+    );
   });
 });
 

@@ -70,11 +70,9 @@ describe("the release workflow", () => {
     expect(refuse).toBeGreaterThan(-1);
     expect(versions.indexOf("exit 1")).toBeGreaterThan(refuse);
     expect(versions.indexOf("actions/checkout@")).toBeGreaterThan(refuse);
-    expect(versions).toMatch(/^ {10}ref: \$\{\{ inputs\.beta_branch \|\| 'main' \}\}$/m);
+    expect(versions).toMatch(/^ {10}ref: main$/m);
     expect(versions).toContain("fetch-depth: 0");
-    expect(versions).toContain(
-      "run: node scripts/release/app-versions.ts ${BETA_BRANCH:+--beta}\n",
-    );
+    expect(versions).toContain("run: node scripts/release/app-versions.ts ${BETA:+--beta}\n");
   });
 
   it("builds each app only when it is bumped, and carries the other one over", () => {
@@ -101,6 +99,7 @@ describe("the release workflow", () => {
     expect(needsOf("mobile-compare")).toEqual(["versions", "mobile-build", "mobile-rebuild"]);
     expect(needsOf("sign")).toEqual([
       "versions",
+      "approve",
       "web-build",
       "web-image",
       "mobile-check",
@@ -120,8 +119,9 @@ describe("the release workflow", () => {
     const sign = job("sign");
     const rest = workflow.replace(sign, "");
 
-    expect(workflow.match(/environment: /g)).toHaveLength(1);
+    expect(workflow.match(/environment: /g)).toHaveLength(2);
     expect(sign).toMatch(/^ {4}environment: release-signing$/m);
+    expect(rest).not.toContain("release-signing\n");
     expect(secretNames(workflow)).toEqual(SIGNING_SECRETS);
     expect(secretNames(sign)).toEqual(SIGNING_SECRETS);
     for (const secret of SIGNING_SECRETS) {
@@ -231,32 +231,48 @@ describe("the release workflow", () => {
     expect(job("publish")).toMatch(/^ {4}permissions:\n {6}contents: write\n/m);
   });
 
-  it("builds a beta from the branch beta_branch names, started from main like a release", () => {
-    expect(workflow).toMatch(
-      /^ {6}beta_branch:\n(?: {8}.+\n)*? {8}required: false\n {8}type: string\n {8}default: ""$/m,
-    );
-    expect(job("versions")).toContain("BETA_BRANCH: ${{ inputs.beta_branch }}");
-    expect(job("versions")).toContain('--beta-branch "$BETA_BRANCH"');
-  });
-
-  it("refuses a beta whose branch plans a release instead, before anything is built", () => {
+  it("builds a beta of main behind a toggle, with the beta notice in its notes", () => {
     const versions = job("versions");
-    const refuse = versions.indexOf("- name: Refuse a beta the branch doesn't plan as one");
 
-    expect(refuse).toBeGreaterThan(versions.indexOf("id: plan"));
-    expect(versions.slice(refuse)).toMatch(/^ {8}if: inputs\.beta_branch != ''$/m);
-    expect(versions.slice(refuse)).toContain('[ "$TAG" != "v$WEB_VERSION" ]');
-    expect(versions.slice(refuse)).toContain('[ "$MOBILE_BUMPED" != false ]');
+    expect(workflow).toMatch(/^ {6}beta:\n(?: {8}.+\n)*? {8}type: boolean\n {8}default: false$/m);
+    expect(versions).toContain("BETA: ${{ inputs.beta && 'true' || '' }}");
+    expect(versions).toContain("${BETA:+--beta} --repository");
+    expect(versions).not.toContain("Refuse a beta");
   });
 
-  it("signs and publishes a beta with main's scripts, never the branch's", () => {
-    const mainForBeta =
-      "ref: ${{ needs.versions.outputs.beta == 'true' && github.sha || needs.versions.outputs.source_commit }}";
-    expect(job("sign")).toContain(mainForBeta);
-    expect(job("publish")).toContain(mainForBeta);
-    expect(job("publish")).toContain(
-      'if [ "$BETA" = true ]; then git fetch --no-tags origin "$SOURCE_COMMIT"; fi',
+  it("says what is released in every run's summary, and whether it needs approval", () => {
+    const versions = job("versions");
+    const gate = versions.indexOf("- name: Say what is released");
+
+    expect(gate).toBeGreaterThan(versions.indexOf("id: plan"));
+    expect(versions.slice(gate)).toMatch(
+      /^ {8}id: gate\n {8}env:\n {10}GH_TOKEN: \$\{\{ github\.token \}\}$/m,
     );
+    expect(versions.slice(gate, versions.indexOf("- name:", gate + 1))).not.toMatch(/^ {8}if:/m);
+    expect(versions).toContain(
+      '| node scripts/release/release-gate.ts --tag "$TAG" --beta "$BETA"',
+    );
+    expect(versions).toContain("gate: ${{ steps.gate.outputs.gate }}");
+  });
+
+  it("waits for approval in release-approval before signing a beta, or the release after one", () => {
+    const approve = job("approve");
+
+    expect(needsOf("approve")).toEqual(["versions"]);
+    expect(conditionOf("approve")).toBe(
+      "${{ !inputs.dry_run && needs.versions.outputs.release == 'true' && needs.versions.outputs.gate == 'true' }}",
+    );
+    expect(approve).toMatch(/^ {4}environment: release-approval$/m);
+    expect(workflow.replace(approve, "")).not.toContain("release-approval\n");
+    expect(secretNames(approve)).toEqual([]);
+    expect(approve).not.toContain("actions/checkout@");
+  });
+
+  it("signs and publishes the commit the versions job planned, a beta's too", () => {
+    const planned = "ref: ${{ needs.versions.outputs.source_commit }}";
+    expect(job("sign")).toContain(planned);
+    expect(job("publish")).toContain(planned);
+    expect(workflow).not.toContain("github.sha");
   });
 
   it("publishes a beta as a pre-release that never becomes the latest, under its own tag alone", () => {
@@ -291,5 +307,7 @@ describe("the release workflow", () => {
       expect(scripts.length, name).toBeGreaterThan(0);
       for (const script of scripts) expect(await packageImports(script), script).toEqual([]);
     }
+    expect(job("approve")).not.toContain("pnpm");
+    expect(nodeScripts(job("approve"))).toEqual([]);
   });
 });

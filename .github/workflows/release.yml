@@ -12,14 +12,14 @@
 # from. The release commit never lands on main, which stays protected. A dry run builds and checks
 # everything, and stops before signing.
 #
-# A beta (docs/installation/decisions/0026-beta-releases.md) builds the web app from the branch
-# beta_branch names, as `<next version>-beta.<N>`, and carries the Android app's last release. It is
-# tagged `v<version>` on that branch's HEAD alone and published as a GitHub pre-release, never the
-# latest: no release's version, tag or image tag moves. Like a release, it is started from main, so
-# release-signing's rule for main holds, and its signing runs main's scripts, never the branch's.
+# A beta (docs/installation/decisions/0026-beta-releases.md), with the beta toggle on, builds the web
+# app from main's HEAD, as `<next version>-beta.<N>`, and carries the Android app's last release. It is
+# tagged `v<version>` on main's HEAD alone and published as a GitHub pre-release, never the latest: no
+# release's version, tag or image tag moves. The run summary opens with the latest release and the one
+# being made; a beta, or the first release after one, waits for approval in release-approval first.
 # Every action is pinned to a commit, its version in a comment.
 name: Release
-run-name: Release${{ inputs.beta_branch != '' && format(' a beta of {0}', inputs.beta_branch) || '' }}${{ inputs.dry_run && ' (dry run)' || '' }}
+run-name: Release${{ inputs.beta && ' a beta of main' || '' }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
   workflow_dispatch:
@@ -28,11 +28,10 @@ on:
         description: "Dry run: work out the versions, check and build, but sign, tag and publish nothing"
         type: boolean
         default: true
-      beta_branch:
-        description: "Beta: the branch to build a beta of the web app from, such as feature/week. Empty: a release of main"
-        required: false
-        type: string
-        default: ""
+      beta:
+        description: "Beta: a pre-release of main's server and web app, never the latest"
+        type: boolean
+        default: false
       mobile_changelog_en:
         description: "The Android app's en-US store changelog, at most 500 characters; \\n starts a new line. Empty: drafted from the app's commits"
         required: false
@@ -65,6 +64,8 @@ jobs:
       release: ${{ steps.plan.outputs.release }}
       beta: ${{ steps.plan.outputs.beta }}
       tag: ${{ steps.plan.outputs.tag }}
+      gate: ${{ steps.gate.outputs.gate }}
+      summary: ${{ steps.gate.outputs.summary }}
       web_version: ${{ steps.plan.outputs.web_version }}
       web_bumped: ${{ steps.plan.outputs.web_bumped }}
       web_from: ${{ steps.plan.outputs.web_from }}
@@ -72,8 +73,7 @@ jobs:
       mobile_bumped: ${{ steps.plan.outputs.mobile_bumped }}
       mobile_from: ${{ steps.plan.outputs.mobile_from }}
     steps:
-      # release-signing allows main only; a dry run may start anywhere but still releases main, or
-      # the beta branch.
+      # release-signing allows main only; a dry run may start anywhere but still releases main.
       - name: Refuse a release started outside main
         if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
         run: |
@@ -81,7 +81,7 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.beta_branch || 'main' }}
+          ref: main
           # Every tag, and the commits since each app's last one.
           fetch-depth: 0
           persist-credentials: false
@@ -94,24 +94,20 @@ jobs:
       - name: Work out each app's version
         id: plan
         env:
-          BETA_BRANCH: ${{ inputs.beta_branch }}
-        run: node scripts/release/app-versions.ts ${BETA_BRANCH:+--beta}
-      # The plan is the branch's script's: one from before betas ignores --beta and plans a release,
-      # which publish would push as stable tags and the latest release.
-      - name: Refuse a beta the branch doesn't plan as one
-        if: inputs.beta_branch != ''
+          BETA: ${{ inputs.beta && 'true' || '' }}
+        run: node scripts/release/app-versions.ts ${BETA:+--beta}
+      # A form can't show the latest release, so the summary opens with it and the one being made, dry
+      # runs too; gate is whether the approve job waits for the maintainer before signing.
+      - name: Say what is released
+        id: gate
         env:
-          BETA_BRANCH: ${{ inputs.beta_branch }}
-          BETA: ${{ steps.plan.outputs.beta }}
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.plan.outputs.tag }}
-          WEB_VERSION: ${{ steps.plan.outputs.web_version }}
-          MOBILE_BUMPED: ${{ steps.plan.outputs.mobile_bumped }}
+          BETA: ${{ steps.plan.outputs.beta }}
         run: |
-          if [ "$BETA" != true ] || [ "$MOBILE_BUMPED" != false ] \
-            || [[ ! "$WEB_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[1-9][0-9]*$ ]] || [ "$TAG" != "v$WEB_VERSION" ]; then
-            echo "::error::$BETA_BRANCH doesn't plan a beta (tag \"$TAG\"): bring it up to date with main first."
-            exit 1
-          fi
+          gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 30 \
+            --json tagName,isDraft,isPrerelease,publishedAt \
+            | node scripts/release/release-gate.ts --tag "$TAG" --beta "$BETA"
       - name: Nothing to release
         if: steps.plan.outputs.release != 'true'
         run: echo "::notice::No commit since either app's last release calls for a release."
@@ -156,12 +152,12 @@ jobs:
           MOBILE_VERSION: ${{ steps.plan.outputs.mobile_version }}
           MOBILE_FROM: ${{ steps.plan.outputs.mobile_from }}
           API_VERSIONS: ${{ steps.api-versions.outputs.api_versions }}
-          BETA_BRANCH: ${{ inputs.beta_branch }}
+          BETA: ${{ steps.plan.outputs.beta == 'true' && 'true' || '' }}
         run: |
           mkdir -p dist/notes
           node scripts/release/release-notes.ts --web-version "$WEB_VERSION" --web-from "$WEB_FROM" \
             --mobile-version "$MOBILE_VERSION" --mobile-from "$MOBILE_FROM" --api-versions "$API_VERSIONS" \
-            --beta-branch "$BETA_BRANCH" --repository "$GITHUB_REPOSITORY" --title-output dist/notes/title.txt --output dist/notes/notes.md
+            ${BETA:+--beta} --repository "$GITHUB_REPOSITORY" --title-output dist/notes/title.txt --output dist/notes/notes.md
           cat dist/notes/title.txt dist/notes/notes.md >> "$GITHUB_STEP_SUMMARY"
       - if: steps.plan.outputs.release == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -545,6 +541,23 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # A beta, or the first release after one, waits for the maintainer here, alongside the builds, so
+  # neither is made by mistake (docs/installation/release-signing.md). A rejection fails the job, and
+  # sign doesn't start. A job of its own: an empty environment name on sign isn't documented.
+  approve:
+    name: Approve a beta, or the release after one
+    needs: versions
+    if: ${{ !inputs.dry_run && needs.versions.outputs.release == 'true' && needs.versions.outputs.gate == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # No secrets: its required reviewer is the gate.
+    environment: release-approval
+    steps:
+      - name: Say what is released
+        env:
+          SUMMARY: ${{ needs.versions.outputs.summary }}
+        run: echo "$SUMMARY"
+
   # Gathers both apps' files, signs a bumped app's APK and bundle, and writes and signs the one
   # SHA256SUMS. Runs once every job before it passed or was skipped as not needed: the build jobs are
   # needed directly, as needs.*.result sees only these, and a failed build only skips the jobs after it.
@@ -553,6 +566,7 @@ jobs:
     needs:
       [
         versions,
+        approve,
         web-build,
         web-image,
         mobile-check,
@@ -571,11 +585,9 @@ jobs:
     env:
       MOBILE_VERSION: ${{ needs.versions.outputs.mobile_version }}
     steps:
-      # A beta's branch is built, never run here: the scripts that see the keys are main's, which
-      # the run started from.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.versions.outputs.beta == 'true' && github.sha || needs.versions.outputs.source_commit }}
+          ref: ${{ needs.versions.outputs.source_commit }}
           persist-credentials: false
       # No install: the signing scripts use Node's own modules only.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -707,11 +719,9 @@ jobs:
       MOBILE_VERSION: ${{ needs.versions.outputs.mobile_version }}
       BETA: ${{ needs.versions.outputs.beta }}
     steps:
-      # As in sign, a beta runs main's scripts with this job's write tokens; its branch's HEAD is
-      # fetched only to be tagged.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.versions.outputs.beta == 'true' && github.sha || needs.versions.outputs.source_commit }}
+          ref: ${{ needs.versions.outputs.source_commit }}
           persist-credentials: false
       - if: needs.versions.outputs.mobile_bumped == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -736,7 +746,7 @@ jobs:
         run: node scripts/release/verify.ts dist/release
       # v<version> on main's HEAD and mobile-v<version> on the release commit, so the next release
       # finds each app's last version; the release's own tag on the release commit. A beta's own tag,
-      # v<version>-beta.<N> on its branch's HEAD, is its only one.
+      # v<version>-beta.<N> on main's HEAD, is its only one.
       - name: Push the tags
         env:
           WEB_BUMPED: ${{ needs.versions.outputs.web_bumped }}
@@ -747,7 +757,6 @@ jobs:
           # GitHub refuses a workflow file it believes the token creates; knowing main's tip, git sends only
           # the release commit.
           git fetch --no-tags origin main
-          if [ "$BETA" = true ]; then git fetch --no-tags origin "$SOURCE_COMMIT"; fi
           push_tag() {
             local tag=$1 commit=$2 pushed
             pushed=$(git ls-remote origin "refs/tags/$tag" | cut -f1)

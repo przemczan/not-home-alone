@@ -16,6 +16,7 @@ const options: NotesOptions = {
     certificate,
   },
   firstTogether: false,
+  beta: false,
 };
 
 describe("changesOf", () => {
@@ -88,11 +89,11 @@ describe("releaseNotes", () => {
 });
 
 describe("a beta's notes", () => {
-  it("open with what a beta is and the branch it was built from", () => {
-    const notes = releaseNotes({ ...options, betaBranch: "feature/week" });
+  it("open with what a beta is: a preview of the next release, built from main", () => {
+    const notes = releaseNotes({ ...options, beta: true });
     expect(
       notes.startsWith(
-        "> **Beta** of the server and web app, built from the branch `feature/week`",
+        "> **Beta** of the server and web app, built from `main`, a preview of the next release.",
       ),
     ).toBe(true);
     expect(notes).toContain("Include beta versions");

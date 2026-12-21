@@ -108,7 +108,21 @@ environment** and name it `release-signing`. Then:
 Then delete `active.pem` from your machine. GitHub keeps the only copy; if it
 is ever lost, the backup key takes over (see below).
 
-### 3. Set the repository's permissions
+### 3. Make the `release-approval` environment
+
+A beta, or the first release after a beta, waits here for your approval
+before signing starts ([0026](decisions/0026-beta-releases.md)), so neither
+is started by mistake. In **Settings › Environments › New environment**,
+name it `release-approval`. Then:
+
+1. **Required reviewers:** add yourself, the maintainer. Leave "Prevent
+   self-review" off, as you start the runs you approve.
+2. **Deployment branches and tags:** choose "Selected branches and tags" and
+   add the branch `main` only.
+3. **Environment secrets:** none. The approval is the environment's only
+   job; the keys stay in `release-signing`.
+
+### 4. Set the repository's permissions
 
 - **Settings › Actions › General › Workflow permissions:** choose "Read
   repository contents and packages permissions". The Release workflow asks
@@ -119,7 +133,7 @@ is ever lost, the backup key takes over (see below).
   changes are merged straight into `main`. Release never pushes to `main`;
   it pushes tags only.
 
-### 4. Set up the image's package
+### 5. Set up the image's package
 
 After the first release has pushed the image, open the package `nothomealone`
 on GitHub (your profile or organisation, **Packages**):
@@ -160,10 +174,13 @@ app's store changelogs; left empty, they are drafted from its commits
 release started from any other branch stops at once. The jobs:
 
 1. **Work out the versions** (`versions`) reads each app's last tag, `v<w>`
-   or `mobile-v<m>`, and the commits since. With nothing to release, the run
-   ends with a notice. Otherwise it prints both versions, the release's
-   title and its notes in the run's summary. For a bumped Android app, it
-   also makes the release commit (see below).
+   or `mobile-v<m>`, and the commits since. The run's summary opens with
+   the newest published release and the one being made, such as
+   `latest: web-1.4.0_mobile-0.3.0 (stable), releasing: web-1.5.0_mobile-0.3.0 (stable)`,
+   dry runs too. With nothing to release, the run ends with a notice.
+   Otherwise it prints both versions, the release's title and its notes in
+   the summary. For a bumped Android app, it also makes the release commit
+   (see below).
 2. **For a bumped server:** `web-build` lints, type checks, tests, builds both
    tarballs, and adds the OpenAPI files and `install.sh`. `web-image` builds
    the image from those tarballs, runs the Compose smoke test, pushes it by
@@ -175,12 +192,16 @@ release started from any other branch stops at once. The jobs:
 4. **For an app that isn't bumped:** `carry-over` downloads the release that
    holds its version, verifies it against its signed `SHA256SUMS` and keeps
    that app's files.
-5. The `sign` job waits for you. Open the run, check both versions and the
+5. **After a beta** (the summary's `latest` is a beta), `approve` waits for
+   you first, alongside the builds: check the summary line, then **Review
+   deployments › release-approval › Approve**. Rejecting it stops the run
+   before signing. After a stable release, `approve` is skipped.
+6. The `sign` job waits for you. Open the run, check both versions and the
    notes in the summary, then **Review deployments › release-signing ›
    Approve**. The job signs a bumped app's APK and bundle, writes one
    `SHA256SUMS` for every file of both apps, signs it and verifies the
    signature.
-6. The `publish` job verifies again and pushes the tags: `v<w>` on `main`'s
+7. The `publish` job verifies again and pushes the tags: `v<w>` on `main`'s
    HEAD for a bumped server, `mobile-v<m>` on the release commit for a bumped
    app, and the release's own `web-<w>_mobile-<m>`. It attaches every file to
    a draft, makes the image tags from the signed digest for a bumped server,
@@ -251,29 +272,36 @@ A container install updates as before, with `docker compose pull` and
 
 ### A beta
 
-A beta is a test build of the server and web app from any branch
+A beta is a preview of the server and web app from `main`'s HEAD, for
+anyone willing to test it before the next release
 ([0026](decisions/0026-beta-releases.md)). Open **Actions › Release › Run
-workflow** on `main`, as for a release, name the branch in **Beta**, and
-untick **Dry run**. Leave the changelog fields empty: a beta doesn't build
-the Android app.
+workflow** on `main`, as for a release, tick **Beta**, and untick **Dry
+run**. Leave the changelog fields empty: a beta doesn't build the Android
+app.
 
 - **Its version** is the one the server's next release would have, worked
-  out from the branch's commits since the server's last release as above (a
-  patch when none calls for one), with `-beta.<N>` after it: `1.4.0-beta.1`,
-  then `1.4.0-beta.2` for the next beta of `1.4.0`.
+  out from `main`'s commits since the server's last release as above (a
+  patch when none calls for one, such as only chores), with `-beta.<N>`
+  after it: `1.4.0-beta.1`, then `1.4.0-beta.2` for the next beta of
+  `1.4.0`.
+- **Nothing new, no beta:** when `main`'s HEAD already carries a `v` tag, a
+  beta's or a release's, the run stops before anything is built ("main's
+  HEAD is already v1.4.0-beta.1: nothing new to test"). Merge something
+  first.
 - **The jobs** are a release's: `web-build` and `web-image` build and check
-  the branch, `carry-over` carries the Android app's last release unchanged,
-  `sign` waits for your approval, and `publish` publishes it. Signing and
-  publishing run `main`'s scripts, never the branch's, and the run must start
-  from `main`, so `release-signing` keeps allowing `main` only. `web-image`
-  runs the branch's image scripts with the token that pushes images, so
-  build betas only of branches you trust. A branch from before betas, whose
-  scripts don't plan one, is refused: bring it up to date with `main` first.
-- **What it publishes:** one tag, `v<version>-beta.<N>`, on the branch's
-  HEAD; a GitHub **pre-release**, never the latest release; and the image
+  `main`'s HEAD, `carry-over` carries the Android app's last release
+  unchanged, `approve` waits for your approval in `release-approval`, `sign`
+  waits for it in `release-signing`, and `publish` publishes it. Every job
+  works on the commit `versions` planned.
+- **What it publishes:** one tag, `v<version>-beta.<N>`, on `main`'s HEAD; a
+  GitHub **pre-release**, never the latest release; and the image
   tagged with its exact version alone. No `v<w>`, `web-<w>_mobile-<m>`,
   `latest`, `X` or `X.Y` tag moves, and the next release's version doesn't
   count betas, so `main` releases as if there were none.
+- **The release after it** waits in `release-approval` too, so the stable
+  release that follows a beta is never started by mistake.
+- **No way back:** a server that ran a beta has its migrations; it can take
+  the next release, but not go back to an older one.
 - **Who gets it:** a server offers a beta only with **Settings › Updates ›
   Include beta versions** on ([updates](updates-and-backups.md#the-release-check)).
   To install one by hand, name its version:
@@ -288,7 +316,7 @@ the Android app.
   back to a release's track by hand.
 
 A dry run of a beta, with **Dry run** ticked, works out its version, writes
-its notes and builds and checks the branch, and publishes nothing.
+its notes and builds and checks `main`, and publishes nothing.
 
 ### A dry run
 
