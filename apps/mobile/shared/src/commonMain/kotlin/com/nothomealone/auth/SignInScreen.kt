@@ -43,6 +43,10 @@ import com.nothomealone.resources.mobile_sign_in_start_intro
 import com.nothomealone.resources.mobile_sign_in_start_no_google_account
 import com.nothomealone.resources.mobile_sign_in_start_open_browser
 import com.nothomealone.resources.mobile_sign_in_start_passkey
+import com.nothomealone.resources.mobile_sign_in_start_passkey_hand_off_cancel
+import com.nothomealone.resources.mobile_sign_in_start_passkey_hand_off_continue
+import com.nothomealone.resources.mobile_sign_in_start_passkey_hand_off_text
+import com.nothomealone.resources.mobile_sign_in_start_passkey_hand_off_title
 import com.nothomealone.resources.mobile_sign_in_start_passkey_in_browser
 import com.nothomealone.resources.mobile_sign_in_start_release
 import com.nothomealone.resources.mobile_sign_in_start_second_factor
@@ -53,6 +57,8 @@ import com.nothomealone.ui.components.AlertVariant
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Card
+import com.nothomealone.ui.components.Dialog
+import com.nothomealone.ui.components.DialogAction
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.Spinner
@@ -79,6 +85,8 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel()) {
         onSignIn = viewModel::onSignIn,
         onSignInWithPasskey = viewModel::onSignInWithPasskey,
         onSignInWithGoogle = viewModel::onSignInWithGoogle,
+        onContinueInBrowser = viewModel::onContinueInBrowser,
+        onCancelHandOff = viewModel::onCancelHandOff,
         onCancelFinishing = viewModel::onCancelFinishing,
         onChangeServer = viewModel::onChangeServer,
     )
@@ -87,7 +95,8 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel()) {
 /**
  * The sign-in on a confirmed server, by its [SignInUiState.step]: design 1.3 while ready (and while the
  * browser is open), 1.5 while the code is swapped, 1.6 when it failed. System back cancels 1.5 and
- * returns to design 1.1 from the others.
+ * returns to design 1.1 from the others. When the passkey couldn't be used in the app, a dialog says the
+ * sign-in goes on in the browser, which its Continue opens.
  */
 @Composable
 fun SignInContent(
@@ -95,6 +104,8 @@ fun SignInContent(
     onSignIn: () -> Unit,
     onSignInWithPasskey: () -> Unit,
     onSignInWithGoogle: () -> Unit,
+    onContinueInBrowser: () -> Unit,
+    onCancelHandOff: () -> Unit,
     onCancelFinishing: () -> Unit,
     onChangeServer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -108,6 +119,14 @@ fun SignInContent(
         SignInStep.Finishing -> SignInFinishing(state.server, modifier)
         SignInStep.Failed -> SignInFailed(state.server, onSignIn, onChangeServer, modifier)
     }
+    // The member is told before the browser opens; Cancel and Back leave them on 1.3, as a closed prompt does.
+    Dialog(
+        visible = state.passkeyHandOff,
+        title = stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_title),
+        text = stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_text),
+        confirm = DialogAction(stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_continue), onContinueInBrowser),
+        dismiss = DialogAction(stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_cancel), onCancelHandOff),
+    )
 }
 
 /**

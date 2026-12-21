@@ -22,6 +22,7 @@ import type {
 import type { Clock } from "../ports/clock.ts";
 import type { InvitationRepository } from "../ports/invitation-repository.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { MembersChangedPublisher } from "../ports/members-changed-publisher.ts";
 import type { SecretSealer } from "../ports/second-factor-crypto.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import {
@@ -116,6 +117,8 @@ export interface SsoFlowDependencies {
   readonly invitations: InvitationRepository;
   readonly inspectInvitation: InspectInvitation;
   readonly joining: InvitationJoining;
+  /** Told once a member who joined with an invitation committed. */
+  readonly membersChanged: MembersChangedPublisher;
   readonly starter: SessionStarter;
   readonly challenges: SignInChallenges;
   readonly attempts: SignInAttempts;
@@ -483,7 +486,8 @@ export class CompleteSsoFlow {
   }
 
   #join({ flow, provider, identity }: ProvenFlow, origin: AuditOrigin): SsoOutcome {
-    const { invitations, joining, links, starter, transactions, clock, audit } = this.#d;
+    const { invitations, joining, links, starter, transactions, clock, audit, membersChanged } =
+      this.#d;
     if (familyLinkOf(links, flow.familyId, identity) !== undefined) {
       return joinFailed("already-linked");
     }
@@ -522,6 +526,7 @@ export class CompleteSsoFlow {
         // Joining asks nothing about the device: it starts an own-device session.
         return starter.start(member, { sharedDevice: false, origin });
       });
+      membersChanged.membersChanged(flow.familyId);
       return { location: HOME_PAGE, signedIn };
     } catch (error) {
       if (error instanceof UsernameTaken) return joinFailed("username-taken");

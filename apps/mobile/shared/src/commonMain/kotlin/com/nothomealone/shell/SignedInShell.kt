@@ -117,7 +117,7 @@ internal fun SignedInShell(
     val barShown = barShownWith(onTabRoot)
 
     val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
-    val tabs = shellTabs(enabled)
+    val tabs = shellTabs(enabled, hasSettings = settings != null)
     val unread by unreadNotificationCount.count.collectAsStateWithLifecycle(0)
     val scope = rememberCoroutineScope()
     val moreSheet = rememberBottomSheetState()

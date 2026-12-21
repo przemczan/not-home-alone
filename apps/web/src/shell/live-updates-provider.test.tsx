@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureSurface } from "../../test/fixture-surface.tsx";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "../api/live-updates-client.ts";
+import { membersQueryKey } from "../api/members.ts";
 import { modulesQueryKey } from "../api/modules.ts";
 import { sessionQueryKey } from "../api/session.ts";
 import { liveEventTypes, LiveUpdatesProvider, useLiveEvent } from "./live-updates-provider.tsx";
@@ -134,6 +135,7 @@ function renderProvider(
     ["other-module"],
     ["notifications", "list"],
     ["notifications", "unread-count"],
+    membersQueryKey,
   ];
   for (const key of seeded) queryClient.setQueryData(key, { seeded: key });
   const client = fakeClient();
@@ -176,6 +178,7 @@ describe("liveEventTypes", () => {
       "module-switched",
       "permissions-changed",
       "notifications-changed",
+      "members-changed",
       "fixture-notes.note-added",
       "notes.note-changed",
     ]);
@@ -331,6 +334,21 @@ describe("LiveUpdatesProvider", () => {
     expect(invalidated(queryClient, modulesQueryKey)).toBe(false);
   });
 
+  it("invalidates the family's members on members-changed", async () => {
+    const { queryClient, record, server } = renderProvider(() => signedInAs());
+    await waitFor(() => {
+      expect(record.running).toBe(true);
+    });
+
+    act(() => {
+      server().onEvent({ type: "members-changed", occurredAt: OCCURRED_AT, sequence: 4 });
+    });
+
+    expect(invalidated(queryClient, membersQueryKey)).toBe(true);
+    expect(invalidated(queryClient, ["notifications", "list"])).toBe(false);
+    expect(invalidated(queryClient, modulesQueryKey)).toBe(false);
+  });
+
   it("drops the queries of something gone that no screen shows, and refetches one shown", async () => {
     const notesWithDeletes: WebSurface = {
       ...notesSurface,
@@ -402,7 +420,7 @@ describe("LiveUpdatesProvider", () => {
     for (const query of queryClient.getQueryCache().findAll({ type: "inactive" })) {
       expect(query.state.isInvalidated, JSON.stringify(query.queryKey)).toBe(true);
     }
-    expect(queryClient.getQueryCache().findAll({ type: "inactive" })).toHaveLength(7);
+    expect(queryClient.getQueryCache().findAll({ type: "inactive" })).toHaveLength(8);
   });
 
   it.each([

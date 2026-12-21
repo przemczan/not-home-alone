@@ -102,11 +102,18 @@ export const permissionsChangedEvent = defineLiveEvent("permissions-changed", {
  */
 export const notificationsChangedEvent = defineLiveEvent("notifications-changed", {});
 
+/**
+ * The family's member list changed: someone joined, left, or had their name, avatar, role or
+ * status changed. It reaches the whole family, so every screen reloads the members it shows.
+ */
+export const membersChangedEvent = defineLiveEvent("members-changed", {});
+
 /** The platform's own event types, which belong to no module. */
 export const platformLiveEvents = [
   moduleSwitchedEvent,
   permissionsChangedEvent,
   notificationsChangedEvent,
+  membersChangedEvent,
 ] as const;
 
 export type PlatformLiveEvent = z.infer<(typeof platformLiveEvents)[number]["schema"]>;

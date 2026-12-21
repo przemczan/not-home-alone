@@ -3,6 +3,7 @@ import { mayMarkAdmin, type Member } from "../domain/member.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { MembersChangedPublisher } from "../ports/members-changed-publisher.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { assertRecentSignIn, memberToManage, type Actor } from "./actor.ts";
 import type { SecondFactorKeeper } from "./second-factor-keeper.ts";
@@ -20,6 +21,7 @@ export class SetAdmin {
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
+  readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
@@ -27,20 +29,22 @@ export class SetAdmin {
     readonly transactions: TransactionRunner;
     readonly clock: Clock;
     readonly audit: AuditRecorder;
+    readonly membersChanged: MembersChangedPublisher;
   }) {
     this.#members = dependencies.members;
     this.#secondFactors = dependencies.secondFactors;
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
+    this.#membersChanged = dependencies.membersChanged;
   }
 
   /** Answers the member as they are now; marking them as they already are changes nothing. */
   execute(actor: Actor, memberId: string, isAdmin: boolean, origin: AuditOrigin): Member {
-    return this.#transactions.run(() => {
+    const marked = this.#transactions.run(() => {
       const member = memberToManage(this.#members, actor, memberId, mayMarkAdmin);
       assertRecentSignIn(actor, this.#clock.now());
-      if (member.isAdmin === isAdmin) return member;
+      if (member.isAdmin === isAdmin) return { member, changed: false };
       if (
         !isAdmin &&
         member.disabledAt === null &&
@@ -69,7 +73,9 @@ export class SetAdmin {
           ...entry,
         });
       }
-      return { ...member, isAdmin };
+      return { member: { ...member, isAdmin }, changed: true };
     });
+    if (marked.changed) this.#membersChanged.membersChanged(marked.member.familyId);
+    return marked.member;
   }
 }

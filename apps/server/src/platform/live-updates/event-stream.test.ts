@@ -283,7 +283,8 @@ describe("opening the socket", () => {
     expect(subscribed).toEqual({
       type: "subscribed",
       streamId: server.family.app.eventStream.streamId,
-      sequence: 0,
+      // Making the member already published members-changed, so the stream isn't at 0.
+      sequence: expect.any(Number),
       events: [...SUBSCRIBED_TYPES].toSorted(),
       catchUp: "none",
     });
@@ -462,7 +463,7 @@ describe("sending events", () => {
     const parent = await server.family.makeSignedInMember({ role: "parent" });
     const notesOnly = await connect(server, parent);
     const typingOnly = await connect(server, parent);
-    await notesOnly.subscribe([noteAddedEvent.type]);
+    const { subscribed } = await notesOnly.subscribe([noteAddedEvent.type]);
     await typingOnly.subscribe([noteTypingEvent.type]);
 
     const first = publishNote(server);
@@ -475,8 +476,18 @@ describe("sending events", () => {
     const second = publishNote(server);
 
     expect(liveEvents(await notesOnly.received(2))).toEqual([
-      { type: noteAddedEvent.type, noteId: first, occurredAt: expect.any(String), sequence: 1 },
-      { type: noteAddedEvent.type, noteId: second, occurredAt: expect.any(String), sequence: 2 },
+      {
+        type: noteAddedEvent.type,
+        noteId: first,
+        occurredAt: expect.any(String),
+        sequence: subscribed.sequence + 1,
+      },
+      {
+        type: noteAddedEvent.type,
+        noteId: second,
+        occurredAt: expect.any(String),
+        sequence: subscribed.sequence + 2,
+      },
     ]);
     expect(liveEvents(await typingOnly.received(1))).toEqual([
       { type: noteTypingEvent.type, memberId: parent.member.id, occurredAt: expect.any(String) },
@@ -487,7 +498,7 @@ describe("sending events", () => {
     const server = await listening();
     const parent = await server.family.makeSignedInMember({ role: "parent" });
     const socket = await connect(server, parent);
-    await socket.subscribe();
+    const { subscribed } = await socket.subscribe();
 
     const added = await server.family.app.inject({
       method: "POST",
@@ -502,7 +513,7 @@ describe("sending events", () => {
       type: noteAddedEvent.type,
       noteId: expect.any(String),
       occurredAt: expect.any(String),
-      sequence: 1,
+      sequence: subscribed.sequence + 1,
     });
     expect(JSON.stringify(event)).not.toContain("Milk");
   });
@@ -546,7 +557,7 @@ describe("sending events", () => {
     const child = await server.family.makeSignedInMember({ role: "child" });
     const adminSocket = await connect(server, admin);
     const childSocket = await connect(server, child);
-    await adminSocket.subscribe();
+    const { subscribed } = await adminSocket.subscribe();
     await childSocket.subscribe();
 
     await switchFixture(server.family, admin, false);
@@ -557,7 +568,7 @@ describe("sending events", () => {
       moduleKey: FIXTURE_MODULE_KEY,
       on: false,
       occurredAt: expect.any(String),
-      sequence: 1,
+      sequence: subscribed.sequence + 1,
     };
     expect(await adminSocket.drain()).toEqual([switched]);
     // Even a member with none hears of the switch: it is a platform event.
@@ -572,7 +583,7 @@ describe("sending events", () => {
     const server = await listening({ parent: "edit", child: "none" });
     const child = await server.family.makeSignedInMember({ role: "child" });
     const childSocket = await connect(server, child);
-    await childSocket.subscribe();
+    const { subscribed } = await childSocket.subscribe();
 
     publishNote(server);
     publishNote(server, { kind: "members", memberIds: [child.member.id] });
@@ -586,7 +597,7 @@ describe("sending events", () => {
         type: "permissions-changed",
         moduleKey: FIXTURE_MODULE_KEY,
         occurredAt: expect.any(String),
-        sequence: 3,
+        sequence: subscribed.sequence + 3,
       },
     ]);
   });
@@ -600,7 +611,7 @@ describe("sending events", () => {
     const childSocket = await connect(server, child);
     const otherSocket = await connect(server, otherChild);
     await parentSocket.subscribe();
-    await childSocket.subscribe();
+    const { subscribed } = await childSocket.subscribe();
     await otherSocket.subscribe();
 
     await setPermissions(server.family, parent, child, { [FIXTURE_MODULE_KEY]: "none" });
@@ -611,7 +622,7 @@ describe("sending events", () => {
         type: "permissions-changed",
         moduleKey: FIXTURE_MODULE_KEY,
         occurredAt: expect.any(String),
-        sequence: 1,
+        sequence: subscribed.sequence + 1,
       },
     ]);
     // Nobody else hears of it, and they keep the module's events.
@@ -651,10 +662,11 @@ async function resumeAfterGap(
   await before.closed;
   await duringGap();
   const after = await connect(server, member);
-  return after.subscribe(events, {
+  const resumed = await after.subscribe(events, {
     streamId: subscribed.streamId,
     sequence: subscribed.sequence,
   });
+  return { ...resumed, resumedFrom: subscribed.sequence };
 }
 
 describe("resuming", () => {
@@ -664,7 +676,7 @@ describe("resuming", () => {
     publishNote(server);
     const missed: string[] = [];
 
-    const { subscribed, events } = await resumeAfterGap(
+    const { subscribed, events, resumedFrom } = await resumeAfterGap(
       server,
       parent,
       () => {
@@ -681,11 +693,11 @@ describe("resuming", () => {
     );
 
     expect(subscribed.catchUp).toBe("replayed");
-    expect(subscribed.sequence).toBe(3);
+    expect(subscribed.sequence).toBe(resumedFrom + 2);
     // The ephemeral event was never kept, so it isn't replayed.
     expect(events.map((event) => [event.type, event["noteId"], event.sequence])).toEqual([
-      [noteAddedEvent.type, missed[0], 2],
-      [noteAddedEvent.type, missed[1], 3],
+      [noteAddedEvent.type, missed[0], resumedFrom + 1],
+      [noteAddedEvent.type, missed[1], resumedFrom + 2],
     ]);
   });
 

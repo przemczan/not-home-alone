@@ -15,6 +15,7 @@ import type { Clock } from "../ports/clock.ts";
 import type { InvitationRepository } from "../ports/invitation-repository.ts";
 import type { MemberProfilesChanged } from "../ports/member-profiles-changed.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { MembersChangedPublisher } from "../ports/members-changed-publisher.ts";
 import type { VerifiedPasskey } from "../ports/passkey-verifier.ts";
 import type { PasswordHasher } from "../ports/password-hasher.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
@@ -134,6 +135,7 @@ export class AcceptInvitation {
   readonly #passkeys: PasskeyCeremonies;
   readonly #keeper: SecondFactorKeeper;
   readonly #clock: Clock;
+  readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: {
     readonly inspect: InspectInvitation;
@@ -144,7 +146,9 @@ export class AcceptInvitation {
     readonly passkeys: PasskeyCeremonies;
     readonly keeper: SecondFactorKeeper;
     readonly clock: Clock;
+    readonly membersChanged: MembersChangedPublisher;
   }) {
+    this.#membersChanged = dependencies.membersChanged;
     this.#passkeys = dependencies.passkeys;
     this.#keeper = dependencies.keeper;
     this.#clock = dependencies.clock;
@@ -174,7 +178,7 @@ export class AcceptInvitation {
     const passwordHash = password === undefined ? null : await this.#hasher.hash(password);
 
     // Checked again in the transaction: another request may have used it while hashing.
-    return this.#transactions.run(() => {
+    const signedIn = this.#transactions.run(() => {
       const member = this.#joining.join(
         invitation,
         acceptance,
@@ -191,6 +195,8 @@ export class AcceptInvitation {
       // Joining asks nothing about the device: it starts an own-device session.
       return this.#starter.start(member, { sharedDevice: false, origin });
     });
+    this.#membersChanged.membersChanged(familyId);
+    return signedIn;
   }
 
   /**

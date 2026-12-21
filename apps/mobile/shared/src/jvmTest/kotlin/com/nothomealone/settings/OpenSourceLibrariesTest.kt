@@ -2,6 +2,7 @@ package com.nothomealone.settings
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class OpenSourceLibrariesTest {
     @Test
@@ -25,6 +26,14 @@ class OpenSourceLibrariesTest {
             listOf(OpenSourceLibrary("Koin", listOf("Apache License 2.0", "MIT License"), "https://spdx.org/licenses/Apache-2.0.html")),
             libraries,
         )
+    }
+
+    @Test
+    fun aMissingEmptyOrUnreadableListIsAnErrorNotAnEmptyList() {
+        assertFailsWith<OpenSourceLibrariesMissing> { openSourceLibrariesFrom(null) }
+        assertFailsWith<OpenSourceLibrariesMissing> { openSourceLibrariesFrom("""{"libraries":[]}""") }
+        assertFailsWith<OpenSourceLibrariesMissing> { openSourceLibrariesFrom("not json") }
+        assertEquals(2, openSourceLibrariesFrom(JSON).size)
     }
 
     private companion object {

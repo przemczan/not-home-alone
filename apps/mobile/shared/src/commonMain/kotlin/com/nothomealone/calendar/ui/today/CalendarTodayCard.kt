@@ -31,7 +31,6 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.TodayCard
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_today_birthdays
-import com.nothomealone.resources.calendar_today_none
 import com.nothomealone.resources.calendar_today_show_all
 import com.nothomealone.resources.calendar_today_title
 import com.nothomealone.resources.ic_chevron_right
@@ -44,6 +43,7 @@ import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.tappable
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -51,10 +51,14 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * The calendar's card on Today (design 3.1): today's events in the phone's zone, each opening its sheet, and the
  * header opening the calendar; then, while the week from today has any, its nearest birthdays, each opening its
- * member's profile or its event, and "Show all birthdays", which opens Upcoming birthdays. It always shows,
- * "Nothing on today" when the day is free, as the web's card does, so Today keeps the way to the calendar.
+ * member's profile or its event, and "Show all birthdays", which opens Upcoming birthdays. With no event today and
+ * no birthday this week it has no content, and Today doesn't draw it; Today's empty state keeps the way to the
+ * calendar.
  */
 object CalendarTodayCard : TodayCard {
+    @Composable
+    override fun hasContent(): StateFlow<Boolean?> = koinViewModel<CalendarTodayViewModel>().hasContent
+
     @Composable
     override fun Content(navigator: ShellNavigator) {
         val viewModel: CalendarTodayViewModel = koinViewModel()
@@ -123,8 +127,6 @@ internal fun CalendarTodayCardContent(
             events is LoadState.Content && birthdays is LoadState.Content -> {
                 if (today != null && events.data.isNotEmpty()) {
                     TodayEvents(events.data, today, uiState.members, onOpenEvent)
-                } else {
-                    NothingOnToday()
                 }
                 if (today != null && birthdays.data.isNotEmpty()) {
                     TodayBirthdays(birthdays.data, today, uiState.members, onOpenBirthday, onShowAllBirthdays)
@@ -211,20 +213,4 @@ private fun TodayBirthdays(
             ListRowChevron()
         }
     }
-}
-
-@Composable
-private fun NothingOnToday() {
-    Text(
-        text = stringResource(Res.string.calendar_today_none),
-        style = NhaTheme.typography.bodySm,
-        color = NhaTheme.colors.mutedForeground,
-        modifier =
-            Modifier.padding(
-                start = NhaSpacing.space4,
-                end = NhaSpacing.space4,
-                top = NhaSpacing.space1,
-                bottom = NhaSpacing.space3,
-            ),
-    )
 }

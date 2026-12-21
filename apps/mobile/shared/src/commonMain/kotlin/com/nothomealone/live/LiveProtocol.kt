@@ -1,5 +1,6 @@
 package com.nothomealone.live
 
+import com.nothomealone.members.MembersQueries
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleQueries
 import com.nothomealone.notifications.NotificationQueries
@@ -71,6 +72,11 @@ class LiveProtocol(
                 setOf(NotificationQueries.ROOT)
             }
 
+            // Someone joined or left, or their name, avatar, role or status changed.
+            MEMBERS_CHANGED -> {
+                setOf(MembersQueries.MEMBERS)
+            }
+
             else -> {
                 emptySet()
             }
@@ -80,9 +86,10 @@ class LiveProtocol(
         const val MODULE_SWITCHED = "module-switched"
         const val PERMISSIONS_CHANGED = "permissions-changed"
         const val NOTIFICATIONS_CHANGED = "notifications-changed"
+        const val MEMBERS_CHANGED = "members-changed"
 
         /** The platform's own event types, which the app hears whatever screen is open. */
-        val platformEvents: List<String> = listOf(MODULE_SWITCHED, PERMISSIONS_CHANGED, NOTIFICATIONS_CHANGED)
+        val platformEvents: List<String> = listOf(MODULE_SWITCHED, PERMISSIONS_CHANGED, NOTIFICATIONS_CHANGED, MEMBERS_CHANGED)
 
         /**
          * The event types to subscribe to: the platform's, then those of the modules in [onBackStack], by

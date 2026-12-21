@@ -7,6 +7,7 @@ import com.nothomealone.links.LinkRouter
 import com.nothomealone.live.InvalidatesOnLiveEvents
 import com.nothomealone.shell.ShellNavigator
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -121,8 +122,19 @@ data class ModuleTab(
     val moreSupporting: (@Composable (count: Int) -> String)? = null,
 )
 
-/** A module's card on Today; it draws nothing when the module has nothing for today. */
+/**
+ * A module's card on Today. Today draws it only while [hasContent] isn't false, and shows its "Nothing needs your
+ * attention" empty state once every card's is.
+ */
 interface TodayCard {
+    /**
+     * Whether the card has something to show: true, false once it has loaded nothing for today, null while it is
+     * still loading. Kept in the card's ViewModel, the one [Content] draws from, so Today knows without drawing it.
+     * A card that couldn't load has something to show: its error, with Try again.
+     */
+    @Composable
+    fun hasContent(): StateFlow<Boolean?>
+
     @Composable
     fun Content(navigator: ShellNavigator)
 }

@@ -13,6 +13,7 @@ import type { Clock } from "../ports/clock.ts";
 import type { FamilyProfile } from "../ports/family-profile.ts";
 import type { MemberProfilesChanged } from "../ports/member-profiles-changed.ts";
 import type { MemberRepository, ProfileUpdate } from "../ports/member-repository.ts";
+import type { MembersChangedPublisher } from "../ports/members-changed-publisher.ts";
 import type { MemberTimeZonesChanged } from "../ports/member-time-zones-changed.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { memberToManage, type Actor } from "./actor.ts";
@@ -26,6 +27,9 @@ const profileFields: readonly ProfileField[] = [
   "colour",
   "birthday",
 ];
+
+/** The fields every member sees in the member list; a member's language and time zone are their own. */
+const listedFields: readonly ProfileField[] = ["displayName", "username", "colour", "birthday"];
 
 /** The profile fields to change; each one left out stays as it is. */
 export interface ProfileChange {
@@ -58,6 +62,7 @@ export class UpdateProfile {
   readonly #family: Pick<FamilyProfile, "isKnownTimeZone">;
   readonly #timeZonesChanged: MemberTimeZonesChanged;
   readonly #profilesChanged: MemberProfilesChanged;
+  readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
@@ -67,6 +72,7 @@ export class UpdateProfile {
     readonly family: Pick<FamilyProfile, "isKnownTimeZone">;
     readonly timeZonesChanged: MemberTimeZonesChanged;
     readonly profilesChanged: MemberProfilesChanged;
+    readonly membersChanged: MembersChangedPublisher;
   }) {
     this.#members = dependencies.members;
     this.#transactions = dependencies.transactions;
@@ -75,11 +81,12 @@ export class UpdateProfile {
     this.#family = dependencies.family;
     this.#timeZonesChanged = dependencies.timeZonesChanged;
     this.#profilesChanged = dependencies.profilesChanged;
+    this.#membersChanged = dependencies.membersChanged;
   }
 
   /** Answers the member as they are now; a change to what they have already records nothing. */
   execute(actor: Actor, memberId: string, change: ProfileChange, origin: AuditOrigin): Member {
-    return this.#transactions.run(() => {
+    const updated = this.#transactions.run(() => {
       const member = memberToManage(this.#members, actor, memberId, mayManageProfile);
       const ownFieldChanged = change.language !== undefined || change.timeZone !== undefined;
       if (ownFieldChanged && member.id !== actor.memberId) throw new NotAllowed();
@@ -89,7 +96,7 @@ export class UpdateProfile {
           ? update.colour !== undefined || update.customColour !== undefined
           : update[field] !== undefined,
       );
-      if (fields.length === 0) return member;
+      if (fields.length === 0) return { member, fields };
 
       this.#members.updateProfile(member.familyId, member.id, update);
       if (update.timeZone !== undefined) {
@@ -112,8 +119,12 @@ export class UpdateProfile {
         outcome: "succeeded",
         origin,
       });
-      return { ...member, ...update };
+      return { member: { ...member, ...update }, fields };
     });
+    if (updated.fields.some((field) => listedFields.includes(field))) {
+      this.#membersChanged.membersChanged(updated.member.familyId);
+    }
+    return updated.member;
   }
 
   /** The fields the change sets to something else than the member has, checked and normalized. */

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The release build shrinks resources. aboutlibraries.json, which the AboutLibraries plugin writes into
+  this module's resources, is read by name only (AndroidOpenSourceLibraries), so the shrinker can't see it
+  used: without this, About › Open-source licences has nothing to list.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/aboutlibraries" />

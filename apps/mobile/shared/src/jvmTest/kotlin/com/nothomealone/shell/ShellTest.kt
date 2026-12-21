@@ -193,15 +193,16 @@ class ShellTest {
         }
 
     @Test
-    fun fourDestinationsAreAllTabsWithoutMore() =
+    fun fourDestinationsAreAllTabsAndMoreHoldsSettings() =
         runComposeUiTest {
             modulesOn = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CHAT, ModuleKeys.TASKS)
             openTheShell()
             waitFor(tab("Tasks"))
 
-            listOf("Today", "Shopping", "Chat", "Tasks").forEach { onNode(tab(it)).assertIsDisplayed() }
-            onNode(tab("More")).assertDoesNotExist()
+            listOf("Today", "Shopping", "Chat", "Tasks", "More").forEach { onNode(tab(it)).assertIsDisplayed() }
             onNode(tab("Calendar")).assertDoesNotExist()
+            clickOnUiThread(tab("More"))
+            waitFor(button("Settings"))
         }
 
     @Test
@@ -455,15 +456,14 @@ class ShellTest {
         }
 
     @Test
-    fun todayShowsTheCalendarCardWhoseHeaderOpensTheCalendar() =
+    fun todayWithNothingOnHidesTheCalendarCardAndOffersTheCalendar() =
         runComposeUiTest {
             openTheShell()
-            waitFor(heading("Today's events"))
-            waitFor(hasText("Nothing on today"))
+            waitFor(hasText("Nothing needs your attention."))
             onNode(hasText("Anna", substring = true) and isHeading()).assertIsDisplayed()
-            onNode(heading("Nothing for today")).assertDoesNotExist()
+            onNode(heading("Today's events")).assertDoesNotExist()
 
-            clickOnUiThread(heading("Today's events"))
+            clickOnUiThread(button("Open the calendar"))
 
             waitFor(heading("Calendar"))
             onNode(tab("Calendar")).assertIsSelected()

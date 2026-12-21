@@ -16,6 +16,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.links.StoredLink
 import com.nothomealone.members.Member
+import com.nothomealone.members.MembersQueries
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.notifications.NotificationQueries
@@ -55,6 +56,12 @@ interface ChatRepository {
 
     /** Every member of the family, removed ones too, which messages and conversations name. */
     val members: Flow<LoadState<List<Member>>>
+
+    /**
+     * Loads [members] again when chat meets an id of [memberIds] it isn't in, at most once for each id
+     * ([MemberReloads]), so a member a missed `members-changed` event left out is named after all.
+     */
+    suspend fun reloadMembersFor(memberIds: Set<String>)
 
     /** The signed-in member's id; null while signed out. */
     val viewerId: Flow<String?>
@@ -188,6 +195,11 @@ class ApiChatRepository(
         }
 
     override val members: Flow<LoadState<List<Member>>> = membersRepository.members
+
+    // Made once, as the repository is, so each unknown id loads the members again once in the app's life.
+    private val memberReloads = MemberReloads { queryCache.refresh(MembersQueries.MEMBERS) }
+
+    override suspend fun reloadMembersFor(memberIds: Set<String>) = memberReloads.reloadFor(memberIds)
 
     override val viewerId: Flow<String?> = session.map { (it as? SessionState.SignedIn)?.member?.id }.distinctUntilChanged()
 

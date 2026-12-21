@@ -4,6 +4,7 @@ import { passwordRejections } from "../domain/password-rules.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { MembersChangedPublisher } from "../ports/members-changed-publisher.ts";
 import type { PasswordHasher } from "../ports/password-hasher.ts";
 import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
@@ -23,6 +24,7 @@ export class SetOneTimePassword {
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
+  readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
@@ -32,6 +34,7 @@ export class SetOneTimePassword {
     readonly transactions: TransactionRunner;
     readonly clock: Clock;
     readonly audit: AuditRecorder;
+    readonly membersChanged: MembersChangedPublisher;
   }) {
     this.#members = dependencies.members;
     this.#sessions = dependencies.sessions;
@@ -40,6 +43,7 @@ export class SetOneTimePassword {
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
+    this.#membersChanged = dependencies.membersChanged;
   }
 
   async execute(
@@ -68,5 +72,7 @@ export class SetOneTimePassword {
       return endedSessions;
     });
     for (const sessionId of ended) this.#notifier.sessionEnded(sessionId);
+    // A member without a password may have been waiting for set-up, which this ends.
+    if (member.passwordHash === null) this.#membersChanged.membersChanged(member.familyId);
   }
 }

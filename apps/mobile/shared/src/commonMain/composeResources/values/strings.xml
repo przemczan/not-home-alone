@@ -628,6 +628,7 @@
   <string name="accounts_settings_mobile_follow_profile_named">Follow my profile (%1$s)</string>
   <string name="accounts_settings_mobile_language_hint">Notifications and push stay in your profile's language.</string>
   <string name="accounts_settings_mobile_licences">Open-source licences</string>
+  <string name="accounts_settings_mobile_licences_unavailable">The licences couldn't be read from this build of the app.</string>
   <string name="accounts_settings_mobile_more_on_web">More settings on the web</string>
   <string name="accounts_settings_mobile_more_on_web_supporting">Files, email, sign-in providers and the audit log</string>
   <string name="accounts_settings_mobile_now">now</string>
@@ -3091,6 +3092,10 @@
   <string name="mobile_sign_in_start_no_google_account">There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser.</string>
   <string name="mobile_sign_in_start_open_browser">Sign in in your browser</string>
   <string name="mobile_sign_in_start_passkey">Sign in with a passkey</string>
+  <string name="mobile_sign_in_start_passkey_hand_off_cancel">Cancel</string>
+  <string name="mobile_sign_in_start_passkey_hand_off_continue">Continue in browser</string>
+  <string name="mobile_sign_in_start_passkey_hand_off_text">Your passkey couldn't be used in the app. Sign-in continues in your browser.</string>
+  <string name="mobile_sign_in_start_passkey_hand_off_title">Passkey unavailable in the app</string>
   <string name="mobile_sign_in_start_passkey_in_browser">Passkeys can't be used in the app with this server or phone, so your browser opened. Finish signing in there.</string>
   <string name="mobile_sign_in_start_release">NotHomeAlone %1$s</string>
   <string name="mobile_sign_in_start_second_factor">Your account needs a second step. Finish signing in in your browser.</string>
@@ -3103,8 +3108,8 @@
   <string name="mobile_states_stale">Couldn't refresh. Showing what was loaded at %1$s.</string>
   <string name="mobile_states_try_again">Try again</string>
   <string name="mobile_today_date">%1$s %2$s %3$s</string>
+  <string name="mobile_today_empty_nothing_needs_attention">Nothing needs your attention.</string>
   <string name="mobile_today_empty_open_calendar">Open the calendar</string>
-  <string name="mobile_today_empty_text">No events, no tasks due and nothing on the shopping lists.</string>
   <string name="mobile_today_empty_title">Nothing for today</string>
   <string name="mobile_today_greeting_afternoon">Good afternoon, %1$s</string>
   <string name="mobile_today_greeting_evening">Good evening, %1$s</string>

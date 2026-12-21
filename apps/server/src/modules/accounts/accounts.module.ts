@@ -140,6 +140,7 @@ import type { GoogleIdTokenVerifier } from "./ports/google-id-token-verifier.ts"
 import type { InvitationMailer } from "./ports/invitation-mailer.ts";
 import type { MemberDataRemover } from "./ports/member-data-remover.ts";
 import type { MemberProfilesChanged } from "./ports/member-profiles-changed.ts";
+import type { MembersChangedPublisher } from "./ports/members-changed-publisher.ts";
 import type { MemberTimeZonesChanged } from "./ports/member-time-zones-changed.ts";
 import type { ModulePermissionsPort } from "./ports/module-permissions.ts";
 import type { PasskeyVerifier } from "./ports/passkey-verifier.ts";
@@ -158,6 +159,11 @@ export interface AccountsModuleDependencies {
   /** Where members reach the instance, which set-up links point to. */
   readonly origin: string;
   readonly sessionEnded: SessionEndedNotifier;
+  /**
+   * Tells every member's open screens the family's member list changed, once a change committed;
+   * one that does nothing in a server command, which has no screens to tell.
+   */
+  readonly membersChanged: MembersChangedPublisher;
   /** The platform's audit log, which accounts' security events go to. */
   readonly audit: AuditRecorder;
   /**
@@ -343,6 +349,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     audit,
   });
   const notifier = dependencies.sessionEnded;
+  const { membersChanged } = dependencies;
   // Its deletions run on the connection accounts' transactions run on, so they are part of them.
   const avatarFiles = new StorageAvatarFiles(dependencies.files, database.db);
   const factors = new SqliteSecondFactorRepository(database.db);
@@ -419,6 +426,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     avatarFiles,
     memberData: dependencies.memberData,
     notifier,
+    membersChanged,
     transactions,
     clock,
     audit,
@@ -459,6 +467,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     invitations,
     inspectInvitation,
     joining,
+    membersChanged,
     starter,
     challenges: signInChallenges,
     attempts,
@@ -521,6 +530,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       passkeys: passkeyCeremonies,
       profilesChanged: dependencies.memberProfiles,
       adminEnrolments,
+      membersChanged,
     }),
     startSetupSecondFactor: new StartSetupSecondFactor({
       inspect: inspectSetupLink,
@@ -537,6 +547,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       clock,
       audit,
       profilesChanged: dependencies.memberProfiles,
+      membersChanged,
     }),
     createInvitation: new CreateInvitation({
       invitations,
@@ -566,6 +577,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       passkeys: passkeyCeremonies,
       keeper,
       clock,
+      membersChanged,
     }),
     issueMemberSetupLink: new IssueMemberSetupLink({ members, setupLinks, transactions, clock }),
     setOneTimePassword: new SetOneTimePassword({
@@ -576,6 +588,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       transactions,
       clock,
       audit,
+      membersChanged,
     }),
     replaceOneTimePassword: new ReplaceOneTimePassword({
       members,
@@ -585,7 +598,14 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       transactions,
       audit,
     }),
-    setAdmin: new SetAdmin({ members, secondFactors: keeper, transactions, clock, audit }),
+    setAdmin: new SetAdmin({
+      members,
+      secondFactors: keeper,
+      transactions,
+      clock,
+      audit,
+      membersChanged,
+    }),
     setMemberDisabled: new SetMemberDisabled({
       members,
       sessions,
@@ -593,6 +613,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       transactions,
       clock,
       audit,
+      membersChanged,
     }),
     leaveFamily: new LeaveFamily({ remover: memberRemover, members }),
     removeMember: new RemoveMember({ remover: memberRemover, members }),
@@ -605,6 +626,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       family: familyProfile,
       timeZonesChanged: dependencies.memberTimeZones,
       profilesChanged: dependencies.memberProfiles,
+      membersChanged,
     }),
     changeEmail: new ChangeEmail({
       members,
@@ -641,8 +663,15 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       processor: dependencies.avatarProcessor,
       transactions,
       audit,
+      membersChanged,
     }),
-    removeAvatar: new RemoveAvatar({ members, files: avatarFiles, transactions, audit }),
+    removeAvatar: new RemoveAvatar({
+      members,
+      files: avatarFiles,
+      transactions,
+      audit,
+      membersChanged,
+    }),
     getMemberPermissions: new GetMemberPermissions({
       members,
       permissions: dependencies.modulePermissions,

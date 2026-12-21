@@ -1100,6 +1100,7 @@
       "serverRelease": "Wydanie serwera",
       "apiVersion": "Wersja API",
       "licences": "Licencje open source",
+      "licencesUnavailable": "Nie udało się odczytać licencji z tej wersji aplikacji.",
       "dataLicences": "Licencje danych",
       "dataLicencesOsm": "© współtwórcy OpenStreetMap",
       "dataLicencesOsmText": "Dane mapy na licencji Open Database License (ODbL)",

@@ -5,6 +5,7 @@ import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberProfilesChanged } from "../ports/member-profiles-changed.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { MembersChangedPublisher } from "../ports/members-changed-publisher.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { assertAllowed, assertRecentSignIn, type Actor } from "./actor.ts";
 import type { IssuedSetupLink } from "./issue-first-admin-setup-link.ts";
@@ -33,6 +34,7 @@ export class AddMember {
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
   readonly #profilesChanged: MemberProfilesChanged;
+  readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
@@ -41,6 +43,7 @@ export class AddMember {
     readonly clock: Clock;
     readonly audit: AuditRecorder;
     readonly profilesChanged: MemberProfilesChanged;
+    readonly membersChanged: MembersChangedPublisher;
   }) {
     this.#members = dependencies.members;
     this.#setupLinks = dependencies.setupLinks;
@@ -48,6 +51,7 @@ export class AddMember {
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
     this.#profilesChanged = dependencies.profilesChanged;
+    this.#membersChanged = dependencies.membersChanged;
   }
 
   execute(actor: Actor, details: NewMemberDetails, origin: AuditOrigin): AddedMember {
@@ -55,7 +59,7 @@ export class AddMember {
     const now = this.#clock.now();
     assertRecentSignIn(actor, now);
 
-    return this.#transactions.run(() => {
+    const added = this.#transactions.run(() => {
       const member = newMember({
         id: randomUUID(),
         familyId: actor.familyId,
@@ -80,5 +84,7 @@ export class AddMember {
       const setupLink = this.#setupLinks.issue(actor, member, "added", origin);
       return { member, setupLink };
     });
+    this.#membersChanged.membersChanged(actor.familyId);
+    return added;
   }
 }

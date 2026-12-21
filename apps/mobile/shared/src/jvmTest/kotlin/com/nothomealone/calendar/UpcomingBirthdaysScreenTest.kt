@@ -92,6 +92,24 @@ class UpcomingBirthdaysScreenTest {
         assertEquals("m1", state.memberId)
     }
 
+    @Test
+    fun todaysCardHasNoContentWithNoEventsAndNoBirthdays() {
+        val viewModel =
+            CalendarTodayViewModel(
+                repository = FakeCalendarRepository(),
+                membersRepository = FakeMembersRepository(),
+                permissions = flowOf(CalendarFixture.editor),
+                clock = CalendarFixture.clock,
+                zone = CalendarStates.zone,
+            )
+
+        assertEquals(false, runBlocking { withTimeout(5_000) { viewModel.hasContent.first { it != null } } })
+        // A birthday alone this week is enough to show the card.
+        val withBirthday = CalendarStates.todayCard().copy(events = LoadState.Content(emptyList(), FakeCalendarRepository.LOADED_AT))
+        assertEquals(true, withBirthday.hasContent)
+        assertEquals(null, withBirthday.copy(events = LoadState.Loading).hasContent)
+    }
+
     private fun upcoming(
         permissions: CalendarPermissions,
         opened: MutableList<UpcomingBirthday> = mutableListOf(),

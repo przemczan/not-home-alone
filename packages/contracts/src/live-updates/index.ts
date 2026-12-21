@@ -3,6 +3,7 @@ export {
   eventTypeSchema,
   liveEventBaseSchema,
   liveEventSchema,
+  membersChangedEvent,
   MODULE_EVENT_TYPE_PATTERN,
   moduleSwitchedEvent,
   notificationsChangedEvent,

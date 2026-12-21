@@ -20,6 +20,8 @@ class SignInScreenTest {
     private var signIns = 0
     private var passkeySignIns = 0
     private var googleSignIns = 0
+    private var continues = 0
+    private var handOffCancels = 0
     private var cancels = 0
     private var changes = 0
     private val back = SystemBack()
@@ -31,6 +33,7 @@ class SignInScreenTest {
         passkeySignIn: Boolean = false,
         googleAccountSignIn: Boolean = false,
         notice: SignInNotice? = null,
+        passkeyHandOff: Boolean = false,
     ) {
         setContent {
             back.Provide {
@@ -44,10 +47,13 @@ class SignInScreenTest {
                                 passkeySignIn = passkeySignIn,
                                 googleAccountSignIn = googleAccountSignIn,
                                 notice = notice,
+                                passkeyHandOff = passkeyHandOff,
                             ),
                         onSignIn = { signIns++ },
                         onSignInWithPasskey = { passkeySignIns++ },
                         onSignInWithGoogle = { googleSignIns++ },
+                        onContinueInBrowser = { continues++ },
+                        onCancelHandOff = { handOffCancels++ },
                         onCancelFinishing = { cancels++ },
                         onChangeServer = { changes++ },
                     )
@@ -125,6 +131,19 @@ class SignInScreenTest {
             assertEquals(1, passkeySignIns)
             assertEquals(0, googleSignIns)
             assertEquals(0, signIns)
+        }
+
+    @Test
+    fun aPasskeyHandOffSaysSoBeforeTheBrowserOpens() =
+        runComposeUiTest {
+            show(SignInStep.Ready, passkeySignIn = true, passkeyHandOff = true)
+
+            onNode(hasText("Your passkey couldn't be used in the app. Sign-in continues in your browser.")).assertIsDisplayed()
+            assertEquals(0, continues)
+            onNode(button("Continue in browser")).performClick()
+            assertEquals(1, continues)
+            onNode(button("Cancel")).performClick()
+            assertEquals(1, handOffCancels)
         }
 
     @Test

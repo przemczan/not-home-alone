@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -64,6 +65,10 @@ class CalendarTodayViewModel(
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CalendarTodayUiState())
 
+    /** Whether the card has anything to show, as [CalendarTodayUiState.hasContent] says. */
+    val hasContent: StateFlow<Boolean?> =
+        uiState.map { it.hasContent }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
     /** "Try again" on the card: today's events and the week's birthdays. */
     suspend fun refresh() {
         val today = uiState.value.today ?: return
@@ -89,4 +94,16 @@ data class CalendarTodayUiState(
     val members: Map<String, Member> = emptyMap(),
     /** The signed-in member, whose own birthday opens their profile. */
     val memberId: String? = null,
-)
+) {
+    /**
+     * Whether the card shows: with an event today or a birthday this week, or the error either couldn't load with;
+     * false with neither, null while either is still loading.
+     */
+    val hasContent: Boolean?
+        get() =
+            when {
+                events is LoadState.Error || birthdays is LoadState.Error -> true
+                events is LoadState.Content && birthdays is LoadState.Content -> events.data.isNotEmpty() || birthdays.data.isNotEmpty()
+                else -> null
+            }
+}

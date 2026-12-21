@@ -57,6 +57,27 @@ class ShellTabsTest {
     }
 
     @Test
+    fun settingsKeepsMoreWithFewModulesAndNoOverflow() {
+        val few = shellTabs(listOf(TasksComingSoon, ChatComingSoon, ShoppingListComingSoon), hasSettings = true)
+        assertEquals(listOf(ShoppingListComingSoon, ChatComingSoon, TasksComingSoon), few.bar)
+        assertEquals(emptyList(), few.more)
+        assertTrue(few.hasMore)
+
+        val none = shellTabs(emptyList(), hasSettings = true)
+        assertTrue(none.hasMore)
+    }
+
+    @Test
+    fun settingsKeepsTheBarWithinFiveSlots() {
+        val all = listOf(NotesComingSoon, ChatComingSoon, TasksComingSoon, ShoppingListComingSoon, CalendarComingSoon)
+        val tabs = shellTabs(all, hasSettings = true)
+
+        // Today + 3 modules + More.
+        assertEquals(3, tabs.bar.size)
+        assertEquals(listOf(TasksComingSoon, NotesComingSoon), tabs.more)
+    }
+
+    @Test
     fun noModulesLeavesTodayAlone() {
         val tabs = shellTabs(emptyList())
 

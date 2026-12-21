@@ -14,6 +14,7 @@ import com.nothomealone.chat.data.ReadPosition
 import com.nothomealone.chat.data.StopTypingOnPost
 import com.nothomealone.chat.data.TypingStore
 import com.nothomealone.chat.data.readsFurther
+import com.nothomealone.chat.data.unknownMemberIds
 import com.nothomealone.chat.files.FileTransfers
 import com.nothomealone.chat.files.SaveOutcome
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
@@ -138,10 +139,12 @@ class ConversationViewModel(
     private val people =
         combine(
             // The messages still show while the members fail to load, naming nobody.
-            repository.members.map { (it as? LoadState.Content)?.data.orEmpty() },
+            repository.members,
             repository.viewerId,
             repository.viewerId.flatMapLatest { typingStore.typingIn(conversationId, it) },
-        ) { members, viewerId, typing -> People(members, viewerId, typing) }
+        ) { members, viewerId, typing ->
+            People((members as? LoadState.Content)?.data.orEmpty(), members is LoadState.Content, viewerId, typing)
+        }
 
     private val extras =
         combine(
@@ -158,6 +161,7 @@ class ConversationViewModel(
 
     val uiState: StateFlow<ConversationUiState> =
         combine(conversation, messages, people, extras, files) { conversation, messages, people, extras, files ->
+            if (people.loaded) reloadUnknownMembers(conversation, messages, extras.readPositions, people.members)
             ConversationUiState(
                 conversation = conversation,
                 messages = messages,
@@ -464,7 +468,7 @@ class ConversationViewModel(
         }
     }
 
-    /** Typing is a hint: a failure to tell it isn't the member's to hear about. */
+    /** Typing and reloading the members are hints: a failure of either isn't the member's to hear about. */
     private fun quietly(action: suspend () -> Unit) {
         viewModelScope.launch {
             try {
@@ -476,8 +480,30 @@ class ConversationViewModel(
         }
     }
 
+    /**
+     * Loads the members again when the conversation's members, a message's author or a read position names
+     * one the loaded list doesn't hold; the repository does it once for each id.
+     */
+    private fun reloadUnknownMembers(
+        conversation: LoadState<Conversation>,
+        messages: LoadState<ConversationMessages>,
+        readPositions: List<ReadPosition>,
+        members: List<Member>,
+    ) {
+        val named =
+            sequence {
+                (conversation as? LoadState.Content)?.data?.let { yieldAll(it.memberIds) }
+                (messages as? LoadState.Content)?.data?.messages?.let { list -> yieldAll(list.map { it.authorId }) }
+                yieldAll(readPositions.map { it.memberId })
+            }
+        val unknown = unknownMemberIds(named, members)
+        if (unknown.isNotEmpty()) quietly { repository.reloadMembersFor(unknown) }
+    }
+
     private data class People(
         val members: List<Member>,
+        /** Whether [members] is the loaded list, rather than nothing while it loads or fails. */
+        val loaded: Boolean,
         val viewerId: String?,
         val typing: List<String>,
     )

@@ -276,6 +276,12 @@
       "browserHint": "Your browser opens the sign-in page, so your passkeys and saved passwords work as usual.",
       "secondFactor": "Your account needs a second step. Finish signing in in your browser.",
       "passkeyInBrowser": "Passkeys can't be used in the app with this server or phone, so your browser opened. Finish signing in there.",
+      "passkeyHandOff": {
+        "title": "Passkey unavailable in the app",
+        "text": "Your passkey couldn't be used in the app. Sign-in continues in your browser.",
+        "continue": "Continue in browser",
+        "cancel": "Cancel"
+      },
       "noGoogleAccount": "There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser."
     },
     "finishing": {
@@ -372,7 +378,7 @@
     },
     "empty": {
       "title": "Nothing for today",
-      "text": "No events, no tasks due and nothing on the shopping lists.",
+      "nothingNeedsAttention": "Nothing needs your attention.",
       "openCalendar": "Open the calendar"
     }
   },

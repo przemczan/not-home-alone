@@ -265,6 +265,8 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
     clock,
     origin: dependencies.origin,
     sessionEnded,
+    // The commands run in a process of their own, with no open screens to tell.
+    membersChanged: { membersChanged: () => undefined },
     audit: new AuditLog({ db: database.db, familyId, clock }),
     securitySettings: new SecuritySettings({ db: database.db, familyId, clock }),
     familyProfile: familySettings,

@@ -103,6 +103,25 @@ class ConversationViewModelTest {
         }
 
     @Test
+    fun anUnknownAuthorLoadsTheMembersAgainOnceAndIsNamed() =
+        runTest {
+            val zofia = ChatStates.member("00000000-0000-4000-8000-000000000009", "Zofia", "blue")
+            val ghost = "00000000-0000-4000-8000-00000000000a"
+            val model = model()
+
+            // An author the server doesn't list either loads the members again once, however often they write.
+            addMessage(ChatStates.message("g7", ghost, "Boo", "2026-12-16T09:30:00Z"))
+            addMessage(ChatStates.message("g8", ghost, "Boo again", "2026-12-16T09:31:00Z"))
+            assertEquals(listOf("reloadMembers"), repository.calls)
+
+            // Zofia joined while a members-changed event was missed: her message loads them again, naming her.
+            repository.serverMembers = ChatStates.members + zofia
+            addMessage(ChatStates.message("g9", zofia.id, "Hi all", "2026-12-16T09:32:00Z"))
+            assertEquals(listOf("reloadMembers", "reloadMembers"), repository.calls)
+            assertTrue(zofia in model.uiState.value.members)
+        }
+
+    @Test
     fun aCachedCopyPlacesNoLineAndMarksNothingReadUntilTheConversationIsReadAgain() =
         runTest {
             val listed = repository.conversationState(GENERAL).value as LoadState.Content

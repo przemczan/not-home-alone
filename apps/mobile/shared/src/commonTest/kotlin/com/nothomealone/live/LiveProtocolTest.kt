@@ -1,5 +1,6 @@
 package com.nothomealone.live
 
+import com.nothomealone.members.MembersQueries
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleQueries
 import com.nothomealone.notifications.NotificationQueries
@@ -9,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class LiveProtocolTest {
     private val protocol = LiveProtocol(mapOf(ITEM_TICKED to setOf(LISTS_QUERY)))
@@ -105,6 +107,12 @@ class LiveProtocolTest {
     @Test
     fun notificationsChangedInvalidatesTheListAndTheUnreadCount() {
         assertEquals(Invalidation.Keys(setOf(NotificationQueries.ROOT)), protocol.receive(event(type = "notifications-changed")))
+    }
+
+    @Test
+    fun membersChangedInvalidatesTheMemberList() {
+        assertEquals(Invalidation.Keys(setOf(MembersQueries.MEMBERS)), protocol.receive(event(type = "members-changed")))
+        assertTrue("members-changed" in LiveProtocol.platformEvents)
     }
 
     @Test

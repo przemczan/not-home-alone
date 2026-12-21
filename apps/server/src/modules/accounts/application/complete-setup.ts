@@ -20,6 +20,7 @@ import type { Clock } from "../ports/clock.ts";
 import type { FamilyDetails, FamilyProfile } from "../ports/family-profile.ts";
 import type { MemberProfilesChanged } from "../ports/member-profiles-changed.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { MembersChangedPublisher } from "../ports/members-changed-publisher.ts";
 import type { PasskeyRegistration, VerifiedPasskey } from "../ports/passkey-verifier.ts";
 import type { PasswordHasher } from "../ports/password-hasher.ts";
 import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
@@ -133,6 +134,7 @@ export class CompleteSetup {
   readonly #passkeys: PasskeyCeremonies;
   readonly #profilesChanged: MemberProfilesChanged;
   readonly #adminEnrolments: Pick<AdminEnrolments, "required">;
+  readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: {
     readonly inspect: InspectSetupLink;
@@ -151,8 +153,10 @@ export class CompleteSetup {
     readonly passkeys: PasskeyCeremonies;
     readonly profilesChanged: MemberProfilesChanged;
     readonly adminEnrolments: Pick<AdminEnrolments, "required">;
+    readonly membersChanged: MembersChangedPublisher;
   }) {
     this.#adminEnrolments = dependencies.adminEnrolments;
+    this.#membersChanged = dependencies.membersChanged;
     this.#passkeys = dependencies.passkeys;
     this.#profilesChanged = dependencies.profilesChanged;
     this.#enrolments = dependencies.enrolments;
@@ -214,6 +218,8 @@ export class CompleteSetup {
       };
     });
     for (const sessionId of ended) this.#notifier.sessionEnded(sessionId);
+    // The member joined, or their set-up is no longer pending.
+    this.#membersChanged.membersChanged(familyId);
     return { signedIn, recoveryCodes };
   }
 

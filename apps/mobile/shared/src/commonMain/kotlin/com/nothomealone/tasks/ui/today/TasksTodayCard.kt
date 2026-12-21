@@ -55,6 +55,7 @@ import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.tappable
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
@@ -64,9 +65,13 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * Tasks' card on Today (design 3.1): "Due today", the member's tasks due today or overdue, each opening its
  * task's sheet and ticking for real with Undo on Today's snackbar (11.11), at most [TODAY_CARD_SHOWN_TASKS], the
- * rest counted in "N more", which opens Tasks as the header does. With nothing due it draws nothing.
+ * rest counted in "N more", which opens Tasks as the header does. With nothing due it has no content, and Today
+ * doesn't draw it.
  */
 object TasksTodayCard : TodayCard {
+    @Composable
+    override fun hasContent(): StateFlow<Boolean?> = koinViewModel<TasksTodayViewModel>().hasContent
+
     @Composable
     override fun Content(navigator: ShellNavigator) {
         val viewModel: TasksTodayViewModel = koinViewModel()
@@ -83,7 +88,7 @@ object TasksTodayCard : TodayCard {
     }
 }
 
-/** The card as drawn from [uiState]; nothing at all while nothing is due. */
+/** The card as drawn from [uiState]. */
 @Composable
 internal fun TasksTodayCardContent(
     uiState: TasksTodayUiState,
@@ -94,7 +99,6 @@ internal fun TasksTodayCardContent(
     modifier: Modifier = Modifier,
 ) {
     val loaded = uiState.tasks
-    if (loaded is LoadState.Content && loaded.data.isEmpty()) return
     Card(modifier = modifier.fillMaxWidth().testTag("today-card-tasks")) {
         CardHeader(
             title = stringResource(Res.string.tasks_today_mobile_title),

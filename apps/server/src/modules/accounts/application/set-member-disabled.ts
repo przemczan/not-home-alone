@@ -3,6 +3,7 @@ import { mayManage, type Member } from "../domain/member.ts";
 import type { AuditOrigin, AuditRecorder } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { MembersChangedPublisher } from "../ports/members-changed-publisher.ts";
 import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
@@ -20,6 +21,7 @@ export class SetMemberDisabled {
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
+  readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
@@ -28,6 +30,7 @@ export class SetMemberDisabled {
     readonly transactions: TransactionRunner;
     readonly clock: Clock;
     readonly audit: AuditRecorder;
+    readonly membersChanged: MembersChangedPublisher;
   }) {
     this.#members = dependencies.members;
     this.#sessions = dependencies.sessions;
@@ -35,20 +38,25 @@ export class SetMemberDisabled {
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
+    this.#membersChanged = dependencies.membersChanged;
   }
 
   /** Answers the member as they are now; asking for the state they are in changes nothing. */
   execute(actor: Actor, memberId: string, disabled: boolean, origin: AuditOrigin): Member {
     const now = this.#clock.now();
-    const { member, ended } = this.#transactions.run(() => {
+    const { member, ended, changed } = this.#transactions.run(() => {
       const target = memberToManage(this.#members, actor, memberId, mayManage);
       assertRecentSignIn(actor, now);
-      if ((target.disabledAt !== null) === disabled) return { member: target, ended: [] };
-      return disabled
+      if ((target.disabledAt !== null) === disabled) {
+        return { member: target, ended: [], changed: false };
+      }
+      const done = disabled
         ? this.#disable(actor, target, now, origin)
         : this.#enable(actor, target, origin);
+      return { ...done, changed: true };
     });
     for (const sessionId of ended) this.#notifier.sessionEnded(sessionId);
+    if (changed) this.#membersChanged.membersChanged(member.familyId);
     return member;
   }
 

@@ -64,6 +64,15 @@ From [0003](decisions/0003-permission-filter.md):
   changed for, when a notification arrives, is read or marked all read, or is
   withdrawn, so their other tabs and devices refetch the list and the unread
   count ([notifications 0004](../notifications/decisions/0004-delivery-as-built.md)).
+- The family's member list changing sends members-changed, a platform event
+  with no fields and no module, to the whole family. Accounts sends it once
+  the change commits: a member added, joining with an invitation or finishing
+  set-up, a one-time password ending a pending set-up, a change to a name,
+  username, colour, birthday or avatar, being marked or unmarked admin,
+  disabled or enabled, leaving or being removed. A change to a member's own
+  language or time zone sends none. The web app and the Android app reload
+  their member list, so a new member is named at once rather than shown as
+  someone no longer in the family.
 
 | Module | Audience | Shown and hidden |
 |---|---|---|

@@ -412,6 +412,14 @@ private items. Only admins do this to a Parent.
 - **Audit:** one `member.removed` entry, by `self` when the member left or
   `manager` when they were removed; earlier entries stay.
 
+### The member list on open screens
+
+Every change to the family's member list (a member who joins, leaves or is
+removed, or whose name, avatar, colour, birthday, admin mark or state changes)
+sends the whole family the `members-changed` live event once it commits, so
+open screens reload their members
+([live updates](../live-updates/spec.md#who-gets-an-event)).
+
 ## Audit log
 
 [0015](decisions/0015-audit-log.md):

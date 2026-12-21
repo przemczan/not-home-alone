@@ -6,6 +6,7 @@ import com.nothomealone.chat.data.ConversationKind
 import com.nothomealone.chat.data.ConversationMessages
 import com.nothomealone.chat.data.LastMessage
 import com.nothomealone.chat.data.MarkedRead
+import com.nothomealone.chat.data.MemberReloads
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.Pin
 import com.nothomealone.chat.data.PinMark
@@ -89,6 +90,17 @@ class FakeChatRepository(
     override fun pins(conversationId: String): Flow<LoadState<List<Pin>>> = pinsState(conversationId)
 
     override fun readPositions(conversationId: String): Flow<LoadState<List<ReadPosition>>> = readPositionsState(conversationId)
+
+    /** The members the server knows, which a reload of the members ([reloadMembersFor]) shows. */
+    var serverMembers: List<Member> = members
+
+    private val memberReloads =
+        MemberReloads {
+            calls += "reloadMembers"
+            membersState.value = LoadState.Content(serverMembers, LOADED_AT)
+        }
+
+    override suspend fun reloadMembersFor(memberIds: Set<String>) = memberReloads.reloadFor(memberIds)
 
     override suspend fun refreshConversations() {
         calls += "refreshConversations"

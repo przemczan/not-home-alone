@@ -648,6 +648,7 @@
   <string name="accounts_settings_mobile_follow_profile_named">Jak w moim profilu (%1$s)</string>
   <string name="accounts_settings_mobile_language_hint">Powiadomienia, także push, zostają w języku Twojego profilu.</string>
   <string name="accounts_settings_mobile_licences">Licencje open source</string>
+  <string name="accounts_settings_mobile_licences_unavailable">Nie udało się odczytać licencji z tej wersji aplikacji.</string>
   <string name="accounts_settings_mobile_more_on_web">Więcej ustawień w przeglądarce</string>
   <string name="accounts_settings_mobile_more_on_web_supporting">Pliki, e-mail, dostawcy logowania i dziennik zdarzeń</string>
   <string name="accounts_settings_mobile_now">teraz</string>
@@ -3223,6 +3224,10 @@
   <string name="mobile_sign_in_start_no_google_account">Na tym telefonie nie ma konta Google. Dodaj je w ustawieniach telefonu albo zaloguj się w przeglądarce.</string>
   <string name="mobile_sign_in_start_open_browser">Zaloguj się w przeglądarce</string>
   <string name="mobile_sign_in_start_passkey">Zaloguj się kluczem dostępu</string>
+  <string name="mobile_sign_in_start_passkey_hand_off_cancel">Anuluj</string>
+  <string name="mobile_sign_in_start_passkey_hand_off_continue">Przejdź do przeglądarki</string>
+  <string name="mobile_sign_in_start_passkey_hand_off_text">Nie udało się użyć klucza dostępu w aplikacji. Logowanie będzie kontynuowane w przeglądarce.</string>
+  <string name="mobile_sign_in_start_passkey_hand_off_title">Klucz dostępu nie działa w aplikacji</string>
   <string name="mobile_sign_in_start_passkey_in_browser">Na tym serwerze lub telefonie klucze dostępu nie działają w aplikacji, więc otworzyła się przeglądarka. Dokończ tam logowanie.</string>
   <string name="mobile_sign_in_start_release">NotHomeAlone %1$s</string>
   <string name="mobile_sign_in_start_second_factor">Twoje konto wymaga drugiego kroku. Dokończ logowanie w przeglądarce.</string>
@@ -3235,8 +3240,8 @@
   <string name="mobile_states_stale">Nie udało się odświeżyć. Widzisz dane wczytane o %1$s.</string>
   <string name="mobile_states_try_again">Spróbuj ponownie</string>
   <string name="mobile_today_date">%1$s, %2$s %3$s</string>
+  <string name="mobile_today_empty_nothing_needs_attention">Nic nie wymaga Twojej uwagi.</string>
   <string name="mobile_today_empty_open_calendar">Otwórz kalendarz</string>
-  <string name="mobile_today_empty_text">Żadnych wydarzeń, zadań na dziś ani niczego na listach zakupów.</string>
   <string name="mobile_today_empty_title">Nic na dziś</string>
   <string name="mobile_today_greeting_afternoon">Dzień dobry, %1$s</string>
   <string name="mobile_today_greeting_evening">Dobry wieczór, %1$s</string>

@@ -16,7 +16,34 @@ data class OpenSourceLibrary(
  * play and fdroid builds each list their own.
  */
 fun interface OpenSourceLibraries {
+    /** The libraries; throws [OpenSourceLibrariesMissing] when the build's list is missing or unreadable. */
     suspend fun libraries(): List<OpenSourceLibrary>
+}
+
+/**
+ * The build's list of libraries is missing, empty or can't be read, such as when the release build's
+ * resource shrinker took it out: the screen says so rather than showing an empty list.
+ */
+class OpenSourceLibrariesMissing(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause)
+
+/**
+ * The libraries in [json], the plugin's `aboutlibraries.json` as read from the build, null when there is
+ * none; throws [OpenSourceLibrariesMissing] when there is none or it lists nothing readable, as every build
+ * ships libraries.
+ */
+fun openSourceLibrariesFrom(json: String?): List<OpenSourceLibrary> {
+    if (json == null) throw OpenSourceLibrariesMissing("aboutlibraries.json is not in the build")
+    val libraries =
+        try {
+            openSourceLibrariesOf(json)
+        } catch (unreadable: Exception) {
+            throw OpenSourceLibrariesMissing("aboutlibraries.json can't be read", unreadable)
+        }
+    if (libraries.isEmpty()) throw OpenSourceLibrariesMissing("aboutlibraries.json lists no library")
+    return libraries
 }
 
 /**

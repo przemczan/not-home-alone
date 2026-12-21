@@ -86,6 +86,10 @@ class TasksTodayViewModel(
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TasksTodayUiState())
 
+    /** Whether the card has anything to show, as [TasksTodayUiState.hasContent] says. */
+    val hasContent: StateFlow<Boolean?> =
+        uiState.map { it.hasContent }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
     /** "Try again" on the card. */
     suspend fun refresh() = repository.refreshTasks(TaskView.All)
 
@@ -102,4 +106,13 @@ data class TasksTodayUiState(
     val viewer: TaskViewer = TaskViewer.None,
     /** The tasks being marked done or opened again, whose ticks wait. */
     val marking: Set<String> = emptySet(),
-)
+) {
+    /** Whether the card shows: with a task due or the error it couldn't load with; null while loading. */
+    val hasContent: Boolean?
+        get() =
+            when (tasks) {
+                is LoadState.Content -> tasks.data.isNotEmpty()
+                is LoadState.Error -> true
+                else -> null
+            }
+}

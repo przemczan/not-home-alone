@@ -442,6 +442,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     clock,
     origin,
     sessionEnded,
+    // The stream is built once the app has its hooks; members change only once it serves.
+    membersChanged: {
+      membersChanged: () => {
+        if (eventStream === undefined) throw new Error("A live event was published before start");
+        eventStream.publishPlatform({ type: "members-changed" }, { kind: "everyone" });
+      },
+    },
     audit: auditLog,
     securitySettings,
     familyProfile: familySettings,

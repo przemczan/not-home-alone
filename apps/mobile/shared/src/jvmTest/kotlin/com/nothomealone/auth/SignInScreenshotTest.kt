@@ -92,6 +92,8 @@ class SignInScreenshotTest {
             onSignIn = {},
             onSignInWithPasskey = {},
             onSignInWithGoogle = {},
+            onContinueInBrowser = {},
+            onCancelHandOff = {},
             onCancelFinishing = {},
             onChangeServer = {},
         )

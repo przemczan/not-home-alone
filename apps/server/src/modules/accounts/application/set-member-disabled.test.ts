@@ -36,6 +36,7 @@ function useCases() {
     members: new SqliteMemberRepository(family.database.db),
     sessions: new SqliteSessionRepository(family.database.db),
     notifier: { sessionEnded: (id: string) => ended.push(id) },
+    membersChanged: { membersChanged: () => undefined },
     transactions: new SqliteTransactionRunner(family.database.sqlite),
     clock: family.clock,
     audit: new AuditLog({ db: family.database.db, familyId: family.familyId, clock: family.clock }),

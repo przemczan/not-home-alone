@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -25,13 +26,14 @@ import com.nothomealone.auth.SessionState
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.modules.TodayCard
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_app_name
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_sun
 import com.nothomealone.resources.mobile_today_date
+import com.nothomealone.resources.mobile_today_empty_nothing_needs_attention
 import com.nothomealone.resources.mobile_today_empty_open_calendar
-import com.nothomealone.resources.mobile_today_empty_text
 import com.nothomealone.resources.mobile_today_empty_title
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.TabRootTopBar
@@ -57,7 +59,7 @@ data object TodayRoute
 
 /**
  * Today (design 3.1): the logo and the family's name, the date and a greeting, then the Today card of each
- * enabled module; with none, the empty state of design 11.2.
+ * enabled module that has something to show; with none, the empty state of design 11.2.
  */
 @Composable
 fun TodayScreen(
@@ -79,15 +81,22 @@ fun TodayScreen(
     )
 }
 
+/**
+ * Today as drawn for [enabled]: the cards whose [TodayCard.hasContent] isn't false, a card still loading drawn
+ * with its skeleton; once every card's is false, or with no card, "Nothing for today" instead.
+ */
 @Composable
-private fun TodayContent(
+internal fun TodayContent(
     familyName: String?,
     memberName: String,
     now: LocalDateTime,
     enabled: List<ModuleEntry>,
     navigator: ShellNavigator,
 ) {
-    val cards = enabled.mapNotNull { it.todayCard }
+    val cards =
+        enabled.mapNotNull { it.todayCard }.filter { card ->
+            key(card) { card.hasContent().collectAsStateWithLifecycle().value != false }
+        }
     val snackbar = rememberSnackbarHostState()
     Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
         TabRootTopBar(title = familyName ?: stringResource(Res.string.common_app_name), logo = true)
@@ -148,13 +157,13 @@ private fun TodayHeading(
     }
 }
 
-/** Design 11.2: nothing for today, with the way to the calendar while it is on. */
+/** Design 11.2: nothing needs your attention, with the way to the calendar while it is on. */
 @Composable
 private fun NothingForToday(onOpenCalendar: (() -> Unit)?) {
     EmptyState(
         icon = Res.drawable.ic_sun,
         title = stringResource(Res.string.mobile_today_empty_title),
-        text = stringResource(Res.string.mobile_today_empty_text),
+        text = stringResource(Res.string.mobile_today_empty_nothing_needs_attention),
         modifier = Modifier.fillMaxWidth(),
         action =
             onOpenCalendar?.let {

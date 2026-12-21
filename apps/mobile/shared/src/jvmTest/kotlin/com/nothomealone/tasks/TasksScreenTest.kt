@@ -455,10 +455,11 @@ class TasksScreenTest {
         }
 
     @Test
-    fun todaysCardDrawsNothingWithNothingDue() =
-        runDesktopComposeUiTest {
-            showCard(emptyList())
+    fun todaysCardHasNoContentWithNothingDue() {
+        val due = TasksTodayUiState(tasks = LoadState.Content(listOf(task()), FakeTasksRepository.LOADED_AT))
 
-            onNode(hasTestTag("today-card-tasks")).assertDoesNotExist()
-        }
+        assertEquals(false, due.copy(tasks = LoadState.Content(emptyList(), FakeTasksRepository.LOADED_AT)).hasContent)
+        assertEquals(true, due.hasContent)
+        assertEquals(null, TasksTodayUiState().hasContent)
+    }
 }

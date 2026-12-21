@@ -1,4 +1,5 @@
 import {
+  membersChangedEvent,
   moduleSwitchedEvent,
   notificationsChangedEvent,
   permissionsChangedEvent,
@@ -19,6 +20,7 @@ import {
   createBrowserLiveUpdatesClient,
   type LiveUpdatesClientFactory,
 } from "../api/live-updates-client.ts";
+import { membersQueryKey } from "../api/members.ts";
 import { modulesQueryKey } from "../api/modules.ts";
 import { notificationsQueryKey } from "../api/notifications.ts";
 import { wakeOutboxSender } from "../api/offline/outbox-sender.ts";
@@ -70,6 +72,10 @@ function invalidateFor(
   // member's permission on it is none, so either change may show or hide some.
   if (moduleChanged?.success === true || event.type === notificationsChangedEvent.type) {
     void queryClient.invalidateQueries({ queryKey: notificationsQueryKey });
+  }
+  // Someone joined, left, or had their name, avatar, role or state changed.
+  if (event.type === membersChangedEvent.type) {
+    void queryClient.invalidateQueries({ queryKey: membersQueryKey });
   }
   for (const surface of surfaces) {
     for (const queryKey of surface.liveRemovedQueries?.[event.type]?.(event) ?? []) {

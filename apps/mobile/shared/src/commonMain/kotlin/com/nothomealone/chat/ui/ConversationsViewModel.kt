@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.Conversation
+import com.nothomealone.chat.data.unknownMemberIds
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import kotlinx.coroutines.CancellationException
@@ -12,7 +13,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -43,12 +43,37 @@ class ConversationsViewModel(
         combine(
             repository.conversations,
             // The rows still show while the members fail to load, naming nobody.
-            repository.members.map { (it as? LoadState.Content)?.data.orEmpty() },
+            repository.members,
             repository.viewerId,
             mayStart,
         ) { conversations, members, viewerId, may ->
-            ConversationsUiState(conversations = conversations, members = members, viewerId = viewerId, mayStart = may)
+            val loaded = (members as? LoadState.Content)?.data
+            if (loaded != null) reloadUnknownMembers(conversations, loaded)
+            ConversationsUiState(conversations = conversations, members = loaded.orEmpty(), viewerId = viewerId, mayStart = may)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ConversationsUiState())
+
+    /**
+     * Loads the members again when a conversation's member (a direct message's partner) or its last message's
+     * author is one the loaded list doesn't hold; the repository does it once for each id.
+     */
+    private fun reloadUnknownMembers(
+        conversations: LoadState<List<Conversation>>,
+        members: List<Member>,
+    ) {
+        val listed = (conversations as? LoadState.Content)?.data ?: return
+        val named = listed.asSequence().flatMap { it.memberIds.asSequence() + listOfNotNull(it.lastMessage?.authorId) }
+        val unknown = unknownMemberIds(named, members)
+        if (unknown.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                repository.reloadMembersFor(unknown)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A hint: the rows name nobody for that member meanwhile, as when the members fail to load.
+            }
+        }
+    }
 
     /** Now, which the rows' times are told against. */
     fun now(): Instant = clock.now()

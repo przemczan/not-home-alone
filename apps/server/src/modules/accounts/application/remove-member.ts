@@ -7,6 +7,7 @@ import type { EmailConfirmationRepository } from "../ports/email-confirmation-re
 import type { InvitationRepository } from "../ports/invitation-repository.ts";
 import type { MemberDataRemover } from "../ports/member-data-remover.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { MembersChangedPublisher } from "../ports/members-changed-publisher.ts";
 import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import type { SetupLinkRepository } from "../ports/setup-link-repository.ts";
@@ -28,6 +29,7 @@ export interface MemberRemoverDependencies {
   /** The member's data the platform and the modules keep. */
   readonly memberData: MemberDataRemover;
   readonly notifier: SessionEndedNotifier;
+  readonly membersChanged: MembersChangedPublisher;
   readonly transactions: TransactionRunner;
   readonly clock: Clock;
   readonly audit: AuditRecorder;
@@ -57,16 +59,20 @@ export class MemberRemover {
     by: MemberRemovedBy,
     origin: AuditOrigin,
   ): Promise<void> {
-    const { members, transactions, clock, notifier } = this.#dependencies;
+    const { members, transactions, clock, notifier, membersChanged } = this.#dependencies;
     const now = clock.now();
-    const { data, endedSessions } = transactions.run(() => {
+    const { familyId, data, endedSessions } = transactions.run(() => {
       assertRecentSignIn(actor, now);
       const member = target(now);
       if (isLastAdmin(members, member)) throw new LastAdmin();
-      return this.#removeInTransaction(actor, member, by, now, origin);
+      return {
+        familyId: member.familyId,
+        ...this.#removeInTransaction(actor, member, by, now, origin),
+      };
     });
     await data.afterCommit();
     for (const sessionId of endedSessions) notifier.sessionEnded(sessionId);
+    membersChanged.membersChanged(familyId);
   }
 
   #removeInTransaction(

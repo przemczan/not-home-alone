@@ -278,6 +278,12 @@
       "browserHint": "Przeglądarka otworzy stronę logowania, więc klucze dostępu i zapisane hasła zadziałają jak zwykle.",
       "secondFactor": "Twoje konto wymaga drugiego kroku. Dokończ logowanie w przeglądarce.",
       "passkeyInBrowser": "Na tym serwerze lub telefonie klucze dostępu nie działają w aplikacji, więc otworzyła się przeglądarka. Dokończ tam logowanie.",
+      "passkeyHandOff": {
+        "title": "Klucz dostępu nie działa w aplikacji",
+        "text": "Nie udało się użyć klucza dostępu w aplikacji. Logowanie będzie kontynuowane w przeglądarce.",
+        "continue": "Przejdź do przeglądarki",
+        "cancel": "Anuluj"
+      },
       "noGoogleAccount": "Na tym telefonie nie ma konta Google. Dodaj je w ustawieniach telefonu albo zaloguj się w przeglądarce."
     },
     "finishing": {
@@ -374,7 +380,7 @@
     },
     "empty": {
       "title": "Nic na dziś",
-      "text": "Żadnych wydarzeń, zadań na dziś ani niczego na listach zakupów.",
+      "nothingNeedsAttention": "Nic nie wymaga Twojej uwagi.",
       "openCalendar": "Otwórz kalendarz"
     }
   },

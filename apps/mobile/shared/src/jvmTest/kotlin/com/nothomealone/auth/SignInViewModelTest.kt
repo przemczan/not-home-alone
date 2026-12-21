@@ -434,7 +434,7 @@ class SignInViewModelTest {
         }
 
     @Test
-    fun whenPasskeysCantWorkInTheAppTheBrowserOpensOnItsOwn() =
+    fun whenPasskeysCantWorkInTheAppTheMemberIsToldBeforeTheBrowserOpens() =
         runTest {
             passkeyPrompt.answer = PasskeyPromptResult.Unavailable
             val model = viewModel()
@@ -442,10 +442,36 @@ class SignInViewModelTest {
 
             model.onSignInWithPasskey()
 
-            val state = model.uiState.first { it?.notice == SignInNotice.PasskeyInBrowser }
-            assertEquals(SignInStep.Ready, state?.step)
+            // The dialog first, with the browser still closed.
+            val told = model.uiState.first { it?.passkeyHandOff == true }
+            assertEquals(SignInStep.Ready, told?.step)
+            assertEquals(emptyList(), opened)
+
+            model.onContinueInBrowser()
+
+            val state = checkNotNull(model.uiState.value)
+            assertFalse(state.passkeyHandOff)
+            assertEquals(SignInNotice.PasskeyInBrowser, state.notice)
             assertEquals("/app-sign-in", Url(opened.single()).encodedPath)
             assertEquals(emptyMap(), secure.secrets)
+        }
+
+    @Test
+    fun cancellingThePasskeyHandOffLeavesTheBrowserClosed() =
+        runTest {
+            passkeyPrompt.answer = PasskeyPromptResult.Unavailable
+            val model = viewModel()
+            model.offeringPasskeys()
+            model.onSignInWithPasskey()
+            model.uiState.first { it?.passkeyHandOff == true }
+
+            model.onCancelHandOff()
+            model.onContinueInBrowser()
+
+            val state = checkNotNull(model.uiState.value)
+            assertFalse(state.passkeyHandOff)
+            assertEquals(SignInStep.Ready, state.step)
+            assertEquals(emptyList(), opened)
         }
 
     @Test
@@ -455,7 +481,8 @@ class SignInViewModelTest {
             val model = viewModel()
             model.offeringPasskeys()
             model.onSignInWithPasskey()
-            model.uiState.first { it?.notice == SignInNotice.PasskeyInBrowser }
+            model.uiState.first { it?.passkeyHandOff == true }
+            model.onContinueInBrowser()
 
             inbox.deliver(returnUri(Url(opened.single()).state()))
 

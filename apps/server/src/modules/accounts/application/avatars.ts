@@ -10,6 +10,7 @@ import {
   type AvatarProcessor,
 } from "../ports/avatar-processor.ts";
 import type { MemberRepository } from "../ports/member-repository.ts";
+import type { MembersChangedPublisher } from "../ports/members-changed-publisher.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { memberToManage, type Actor } from "./actor.ts";
 
@@ -24,6 +25,7 @@ interface AvatarDependencies {
   readonly files: AvatarFiles;
   readonly transactions: TransactionRunner;
   readonly audit: AuditRecorder;
+  readonly membersChanged: MembersChangedPublisher;
 }
 
 /**
@@ -38,6 +40,7 @@ export class SetAvatar {
   readonly #processor: AvatarProcessor;
   readonly #transactions: TransactionRunner;
   readonly #audit: AuditRecorder;
+  readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: AvatarDependencies & { readonly processor: AvatarProcessor }) {
     this.#members = dependencies.members;
@@ -45,6 +48,7 @@ export class SetAvatar {
     this.#processor = dependencies.processor;
     this.#transactions = dependencies.transactions;
     this.#audit = dependencies.audit;
+    this.#membersChanged = dependencies.membersChanged;
   }
 
   /** Answers the member with their new avatar; `AvatarUnusable` says why a photo can't be one. */
@@ -87,6 +91,7 @@ export class SetAvatar {
       this.#files.delete(actor.familyId, avatarId);
       throw error;
     }
+    this.#membersChanged.membersChanged(member.familyId);
     await this.#files.unlinkPending();
     return member;
   }
@@ -136,19 +141,21 @@ export class RemoveAvatar {
   readonly #files: AvatarFiles;
   readonly #transactions: TransactionRunner;
   readonly #audit: AuditRecorder;
+  readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: AvatarDependencies) {
     this.#members = dependencies.members;
     this.#files = dependencies.files;
     this.#transactions = dependencies.transactions;
     this.#audit = dependencies.audit;
+    this.#membersChanged = dependencies.membersChanged;
   }
 
   /** Answers the member without an avatar; one who has none is left as they are. */
   async execute(actor: Actor, memberId: string, origin: AuditOrigin): Promise<Member> {
-    const member = this.#transactions.run(() => {
+    const { member, changed } = this.#transactions.run(() => {
       const current = memberToManage(this.#members, actor, memberId, mayManageProfile);
-      if (current.avatarFileId === null) return current;
+      if (current.avatarFileId === null) return { member: current, changed: false };
       this.#members.setAvatarFileId(current.familyId, current.id, null);
       this.#files.deleteInTransaction(current.familyId, [current.avatarFileId]);
       this.#audit.record({
@@ -159,8 +166,9 @@ export class RemoveAvatar {
         outcome: "succeeded",
         origin,
       });
-      return { ...current, avatarFileId: null };
+      return { member: { ...current, avatarFileId: null }, changed: true };
     });
+    if (changed) this.#membersChanged.membersChanged(member.familyId);
     await this.#files.unlinkPending();
     return member;
   }

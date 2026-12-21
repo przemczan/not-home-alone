@@ -1078,6 +1078,7 @@
       "serverRelease": "Server release",
       "apiVersion": "API version",
       "licences": "Open-source licences",
+      "licencesUnavailable": "The licences couldn't be read from this build of the app.",
       "dataLicences": "Data licences",
       "dataLicencesOsm": "© OpenStreetMap contributors",
       "dataLicencesOsmText": "Map data under the Open Database License (ODbL)",

@@ -82,6 +82,14 @@ each server must decide for itself which apps it trusts.
     a LAN or over Tailscale, which Google's verifier can't fetch;
   - the phone has no Credential Manager provider for passkeys, or the member
     cancels and picks the browser instead.
+- **What the member sees on a fallback:** when the native prompt fails for
+  any reason but a cancel, the app first says the passkey couldn't be used in
+  the app and sign-in continues in the browser, and opens the Custom Tab only
+  when the member taps Continue in browser; Cancel or Back leaves them on
+  the sign-in screen. It logs the exception's class,
+  `type` and message under the `NHA-Passkeys` tag, never the options or the
+  answer. A DOM security error, or an error naming the origin or the asset
+  links, means the server doesn't trust the installed build's certificate.
 
 ## Reasons
 

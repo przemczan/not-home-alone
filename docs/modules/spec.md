@@ -177,6 +177,10 @@ A module shows a summary of its own on the Today screen
   cards of the modules that are on and where the member's permission is not
   none, in navigation order. A module without a card keeps its link card
   below them. Today imports no module.
+- **Android:** a module's `TodayCard` says whether it has something to show
+  (`hasContent`, from its ViewModel). Today draws only the cards that have,
+  or are still loading, and shows "Nothing needs your attention." when none
+  has ([mobile app](../mobile-app/spec.md#navigation)).
 - **Access:** a card reads only its module's own routes, which the route gate
   already checks. It has no access rule of its own.
 - **Live:** a card stays current through the module's `liveQueries`, with no

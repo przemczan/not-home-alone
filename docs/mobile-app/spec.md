@@ -189,7 +189,12 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   Google clients is in `apps/mobile/google-sign-in/README.md`.
 - **Bottom bar:** Today, Shopping, Calendar, Chat, More. Each tab keeps its
   own back stack.
-  - **Today** → an item opens in its module.
+  - **Today** → an item opens in its module. A card with nothing to show,
+    such as Tasks with nothing due or Calendar with no event today and no
+    birthday this week, isn't drawn; a card still loading shows its
+    skeleton. When no card has anything, Today shows one "Nothing for today"
+    empty state that says "Nothing needs your attention.", with "Open the
+    calendar" while the calendar is on.
   - **Shopping** → Lists → one list → item sheet; shopping mode.
   - **Calendar** → month, week, day or list → event sheet → edit; New event.
   - **Chat** → Conversations → one conversation → image viewer; actions and
@@ -231,7 +236,10 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     version prompt. Every other write on these screens is made in the app;
     one that needs a recent sign-in asks with the shared Confirm it's you
     sheet first.
-- **With four modules or fewer** each is a tab and More goes.
+- **With three modules or fewer** each is a tab. The More tab always shows
+  while Settings is available, which is for every member, so a Child with few
+  modules still reaches Settings from the bar. More holds the modules that
+  don't fit the bar, then Settings; with none left over, Settings alone.
 - **Back** closes the keyboard, then a sheet or dialog, then a pushed screen;
   on a tab root it goes to Today, and on Today it leaves the app.
 - **A push notification** opens its item with the module's root under it.
