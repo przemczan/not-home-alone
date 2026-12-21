@@ -97,6 +97,7 @@ export type FamilyOptions = Pick<
   | "ssoProtocol"
   | "config"
   | "updates"
+  | "gitCheckTiming"
   | "fetch"
   | "random"
   | "apiRateLimit"

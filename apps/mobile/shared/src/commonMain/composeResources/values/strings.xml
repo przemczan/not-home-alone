@@ -128,6 +128,7 @@
   <string name="accounts_audit_details_update_reasons_backup_failed">The backup before the update failed.</string>
   <string name="accounts_audit_details_update_reasons_bad_request">The request to the helper service wasn't valid.</string>
   <string name="accounts_audit_details_update_reasons_bad_signature">The release's signature wasn't valid.</string>
+  <string name="accounts_audit_details_update_reasons_build_failed">Building the branch's latest commit on the server failed.</string>
   <string name="accounts_audit_details_update_reasons_busy">Another update was running.</string>
   <string name="accounts_audit_details_update_reasons_checksum_mismatch">The release didn't match its checksums.</string>
   <string name="accounts_audit_details_update_reasons_download_missing">The release couldn't be downloaded.</string>
@@ -2127,12 +2128,23 @@
   <string name="common_settings_updates_copy_failed">Copying didn't work. Select the command and copy it by hand.</string>
   <string name="common_settings_updates_dev_build_badge">Development build</string>
   <string name="common_settings_updates_dev_build_notice">This is a development build from a branch. Releases aren't offered to it.</string>
+  <string name="common_settings_updates_git_build_warning">The last build warned: %1$s</string>
+  <string name="common_settings_updates_git_button">Update</string>
+  <string name="common_settings_updates_git_check_failed">The last check of the branch failed: %1$s</string>
+  <string name="common_settings_updates_git_latest_commit">Latest commit</string>
+  <string name="common_settings_updates_git_new_commit">A new commit is available: %1$s. Updating builds it on the server and backs the server up first, then puts this version back if the new one doesn't start.</string>
+  <string name="common_settings_updates_git_no_commit">No commit has been found yet. Check now fetches the branch.</string>
+  <string name="common_settings_updates_git_setup_link">How to set up git mode</string>
+  <string name="common_settings_updates_git_source">Updates from %1$s of %2$s</string>
+  <string name="common_settings_updates_git_up_to_date">You're on the branch's latest commit.</string>
   <string name="common_settings_updates_install_button">Install update</string>
   <string name="common_settings_updates_install_confirm_password">Confirm your password to install the update.</string>
   <string name="common_settings_updates_install_in_progress">An update is already running.</string>
   <string name="common_settings_updates_install_newer">Version %1$s is out. Installing it backs up the server first, and puts this version back if the new one doesn't start.</string>
   <string name="common_settings_updates_install_not_latest">A newer release has been found since. Check the release above and install again.</string>
+  <string name="common_settings_updates_install_not_latest_commit">A newer commit has been found since. Check the commit above and update again.</string>
   <string name="common_settings_updates_install_not_newer">That release isn't newer than the one running.</string>
+  <string name="common_settings_updates_install_same_commit">The branch's latest commit is the one running: there is nothing new to install.</string>
   <string name="common_settings_updates_install_starting">Starting…</string>
   <string name="common_settings_updates_install_unavailable">Updates can't be installed from Settings on this server.</string>
   <string name="common_settings_updates_interrupted_body">Finish it on the server with this command. It completes the update or puts the version before back.</string>
@@ -2149,6 +2161,7 @@
   <string name="common_settings_updates_reason_backup_failed">The backup before the update failed.</string>
   <string name="common_settings_updates_reason_bad_request">The server's helper refused the request.</string>
   <string name="common_settings_updates_reason_bad_signature">The release's signature didn't match the signing keys.</string>
+  <string name="common_settings_updates_reason_build_failed">Building the branch's latest commit on the server failed, so nothing changed. The server log has the build's last lines.</string>
   <string name="common_settings_updates_reason_busy">Another update or a backup was running.</string>
   <string name="common_settings_updates_reason_checksum_mismatch">The release's checksum didn't match.</string>
   <string name="common_settings_updates_reason_download_missing">The downloaded release was missing.</string>
@@ -2197,6 +2210,7 @@
   <string name="common_settings_updates_state_running">In progress</string>
   <string name="common_settings_updates_state_succeeded">Succeeded</string>
   <string name="common_settings_updates_step_backing_up">Backing up</string>
+  <string name="common_settings_updates_step_building">Building on the server</string>
   <string name="common_settings_updates_step_checking">Checking the signature</string>
   <string name="common_settings_updates_step_downloading">Downloading</string>
   <string name="common_settings_updates_step_installing">Installing</string>

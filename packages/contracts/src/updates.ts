@@ -25,9 +25,13 @@ export const updateRunStates = [
 ] as const;
 export type UpdateRunState = (typeof updateRunStates)[number];
 
-/** The step a run is at, or ended at: the app downloads, the helper does the rest. */
+/**
+ * The step a run is at, or ended at: the app downloads a release, or in git mode has the server
+ * build the branch; the helper does the rest.
+ */
 export const updateRunSteps = [
   "downloading",
+  "building",
   "checking",
   "backing-up",
   "installing",
@@ -43,6 +47,7 @@ export const updateRunReasons = [
   "interrupted",
   "bad-request",
   "download-missing",
+  "build-failed",
   "too-large",
   "no-space",
   "no-pinned-keys",
@@ -62,22 +67,38 @@ export const updateRunReasons = [
 ] as const;
 export type UpdateRunReason = (typeof updateRunReasons)[number];
 
+const CORE_VERSION = String.raw`(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})`;
+const PRERELEASE_IDENTIFIER = String.raw`(?:0|[1-9]\d{0,8}|\d*[A-Za-z-][0-9A-Za-z-]{0,19})`;
+const PRERELEASE = String.raw`(?:-${PRERELEASE_IDENTIFIER}(?:\.${PRERELEASE_IDENTIFIER}){0,3})`;
+
 /**
  * A release's version as it is tagged: X.Y.Z with no leading zeros, and for a beta a SemVer
  * pre-release part, as the update helper's `isVersion` takes it.
  */
 export const releaseVersionSchema = z
   .string()
-  .regex(
-    /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(?:-(?:0|[1-9]\d{0,8}|\d*[A-Za-z-][0-9A-Za-z-]{0,19})(?:\.(?:0|[1-9]\d{0,8}|\d*[A-Za-z-][0-9A-Za-z-]{0,19})){0,3})?$/,
-  )
+  .regex(new RegExp(`^${CORE_VERSION}${PRERELEASE}?$`))
   .describe("A release's version, `X.Y.Z`, such as `1.4.0`, or a beta's, such as `1.4.0-beta.1`.");
+
+/**
+ * A version an update run names: a release's or a beta's, or in git mode a development build's
+ * `<next X.Y.Z>-dev+<sha7>`, as the update helper's `isRunVersion` takes it. One pattern rather than
+ * a union, so the generated clients keep it a plain string.
+ */
+export const devOrReleaseVersionSchema = z
+  .string()
+  .regex(new RegExp(`^${CORE_VERSION}(?:${PRERELEASE}|-dev\\+[0-9a-f]{7})?$`))
+  .describe(
+    "A release's version, such as `1.4.0`, a beta's, such as `1.4.0-beta.1`, or in git mode a development build's, such as `1.5.0-dev+0123abc`.",
+  );
 
 export const updateRunSchema = z
   .strictObject({
     requestId: z.uuid().describe("The run's id."),
-    fromVersion: releaseVersionSchema.describe("The version running when the run was asked for."),
-    toVersion: releaseVersionSchema.describe("The version the run installs."),
+    fromVersion: devOrReleaseVersionSchema.describe(
+      "The version running when the run was asked for.",
+    ),
+    toVersion: devOrReleaseVersionSchema.describe("The version the run installs."),
     state: z
       .enum(updateRunStates)
       .describe(
@@ -86,7 +107,7 @@ export const updateRunSchema = z
     step: z
       .enum(updateRunSteps)
       .describe(
-        "The step it is at, or the step it ended at; the server restarts while `restarting`.",
+        "The step it is at, or the step it ended at: `building` the branch on the server in git mode; the server restarts while `restarting`.",
       ),
     reason: z
       .enum(updateRunReasons)
@@ -116,9 +137,11 @@ export type Updates = z.infer<typeof updatesSchema>;
 
 export const installUpdateSchema = z
   .strictObject({
-    version: releaseVersionSchema.describe("The release to install; newer than the one running."),
+    version: devOrReleaseVersionSchema.describe(
+      "The release to install, newer than the one running; in git mode, the version of the branch's latest commit.",
+    ),
   })
-  .describe("The release to install.");
+  .describe("The release, or in git mode the branch's latest commit, to install.");
 
 export type InstallUpdate = z.infer<typeof installUpdateSchema>;
 
@@ -169,6 +192,56 @@ export const releaseCheckSchema = z
 
 export type ReleaseCheck = z.infer<typeof releaseCheckSchema>;
 
+/** Where an install's updates come from: signed releases, or on a test instance one git branch. */
+export const updateSources = ["release", "git"] as const;
+export type UpdateSource = (typeof updateSources)[number];
+
+/** A build warning kept and shown at most, in characters, as the build's status holds it. */
+export const BUILD_WARNING_MAX_LENGTH = 500;
+
+export const gitUpdatesSchema = z
+  .strictObject({
+    repository: z
+      .string()
+      .describe(
+        "The repository the branch is fetched from, as the installer's config.env names it.",
+      ),
+    branch: z.string().describe("The branch this test instance is locked to."),
+    latestCommit: z
+      .string()
+      .regex(/^[0-9a-f]{40}$/)
+      .nullable()
+      .describe(
+        "The full sha of the branch's latest commit the last check found; null before one.",
+      ),
+    latestVersion: devOrReleaseVersionSchema
+      .nullable()
+      .describe(
+        "The version a build of the latest commit has, `<next>-dev+<sha7>`; null before one.",
+      ),
+    checkedAt: z.iso
+      .datetime()
+      .nullable()
+      .describe("When the git check last ran; null before the first."),
+    failure: z
+      .string()
+      .max(2000)
+      .nullable()
+      .describe(
+        "Why the last git check failed, as the check words it, such as no access to the repository; null when it didn't.",
+      ),
+    buildWarning: z
+      .string()
+      .max(BUILD_WARNING_MAX_LENGTH)
+      .nullable()
+      .describe(
+        "A warning of the last build, such as its ffmpeg recipe differing from the running release's; null when there is none.",
+      ),
+  })
+  .describe("Git mode: the branch updates come from, its latest commit and the last check.");
+
+export type GitUpdates = z.infer<typeof gitUpdatesSchema>;
+
 export const updatesOverviewSchema = z
   .strictObject({
     installMethod: z
@@ -197,13 +270,25 @@ export const updatesOverviewSchema = z
       .describe(
         "The GitHub repository releases come from, `owner/name`, as the install script's one-liner names it; null for a build that names none.",
       ),
+    source: z
+      .enum(updateSources)
+      .describe(
+        "Where updates come from: `release`, or `git` on a test instance that builds one branch's latest commit.",
+      ),
+    git: gitUpdatesSchema
+      .nullable()
+      .describe("The branch and its latest commit in git mode; null otherwise."),
     check: releaseCheckSchema,
     latest: releaseSchema
       .nullable()
       .describe(
         "The latest release the last good check found; null before one, or when there is none.",
       ),
-    newer: z.boolean().describe("Whether the latest release is newer than the one running."),
+    newer: z
+      .boolean()
+      .describe(
+        "Whether the latest release is newer than the one running; in git mode, whether the branch's latest commit differs from the one running.",
+      ),
     older: z
       .boolean()
       .describe(
@@ -251,7 +336,7 @@ export const updatesRoutes = {
     path: "/api/v1/updates/check",
     operationId: "checkForUpdates",
     description:
-      "Asks GitHub for the latest release now and answers the overview; a failed check still answers 200, with the failure. Once a minute and 10 times an hour per instance: `rate-limited` with `Retry-After` beyond that. `release-check-off` under `UPDATE_CHECK=false`. Admins only.",
+      "Asks GitHub for the latest release now, or in git mode runs the git check of the branch, and answers the overview; a failed check still answers 200, with the failure. Once a minute and 10 times an hour per instance: `rate-limited` with `Retry-After` beyond that. `release-check-off` under `UPDATE_CHECK=false`. Admins only.",
     access: "admin",
     responses: { 200: updatesOverviewSchema },
   }),
@@ -288,7 +373,7 @@ export const updatesRoutes = {
     path: "/api/v1/updates/install",
     operationId: "installUpdate",
     description:
-      "Starts installing the latest release: the server downloads it, checks its signature, and the helper service backs up, installs and restarts, rolling back on failure. Answers at once; `GET /api/v1/updates/run` follows the run. `update-in-progress` while a run is active, `update-not-latest` for any release but the latest the check found, `update-not-newer` for a release not newer than the one running, `updates-unavailable` when updates from Settings are off or unsupported. Admins only, with a recent sign-in.",
+      "Starts installing the latest release: the server downloads it, checks its signature (in git mode, builds the branch's latest commit instead), and the helper service backs up, installs and restarts, rolling back on failure. Answers at once; `GET /api/v1/updates/run` follows the run. `update-in-progress` while a run is active, `update-not-latest` for any release but the latest the check found, `update-not-newer` for a release not newer than the one running, `update-same-commit` in git mode for the commit running, `updates-unavailable` when updates from Settings are off or unsupported. Admins only, with a recent sign-in.",
     access: "admin",
     recentSignIn: true,
     request: { body: installUpdateSchema },

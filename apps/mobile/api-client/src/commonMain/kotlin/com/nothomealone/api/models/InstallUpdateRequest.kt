@@ -29,15 +29,15 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The release to install.
+ * The release, or in git mode the branch's latest commit, to install.
  *
- * @param version The release to install; newer than the one running.
+ * @param version The release to install, newer than the one running; in git mode, the version of the branch's latest commit.
  */
 @Serializable
 
 data class InstallUpdateRequest (
 
-    /* The release to install; newer than the one running. */
+    /* The release to install, newer than the one running; in git mode, the version of the branch's latest commit. */
     @SerialName(value = "version") @Required val version: kotlin.String
 
 ) {

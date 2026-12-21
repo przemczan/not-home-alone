@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
   helperPaths,
+  isDevVersion,
   isVersion,
   RELEASE_ARCHITECTURE_FILE,
   RELEASE_BRANCH_FILE,
@@ -28,15 +29,15 @@ export interface RunningRelease {
   readonly commit: string | null;
   /**
    * The branch a development build was made from, from `BRANCH`; null for a release or a beta. A
-   * development build's version, `<next>-dev+<sha7>`, isn't a version {@link isVersion} takes, so it
-   * is never a script install the helper updates and no release is offered to it: the git-mode test
-   * instances give it its own update source.
+   * development build's version, `<next>-dev+<sha7>`, isn't a version {@link isVersion} takes, so
+   * no release is offered to it, and only in git mode is it a script install the helper updates.
    */
   readonly branch: string | null;
   /** The keys the release pins, which a downloaded release must be signed with; null without a release. */
   readonly keysFolder: string | null;
   /**
-   * Installed by the install script, so the helper service can update it: the release sits in
+   * Installed by the install script, so the helper service can update it: a release, or in git mode
+   * a development build, sits in
    * `/opt/nothomealone/<version>/`, the helper is installed and systemd runs the machine.
    */
   readonly scriptInstall: boolean;
@@ -54,6 +55,11 @@ export interface RunningReleaseOptions {
   readonly filesystemRoot?: string;
   /** The machine's architecture, as `process.arch` names it. */
   readonly machineArchitecture?: string;
+  /**
+   * Whether config.env names git mode (docs/installation/git-mode.md), where the release running is
+   * a development build the helper updates too.
+   */
+  readonly gitMode?: boolean;
 }
 
 /** A GitHub `owner/name`, as the signed `REPOSITORY` file holds it. */
@@ -95,7 +101,7 @@ export function readRunningRelease(options: RunningReleaseOptions): RunningRelea
     keysFolder: join(root, RELEASE_KEYS_FOLDER),
     scriptInstall:
       dirname(root) === realRoot(helperPaths(filesystemRoot).installFolder) &&
-      isVersion(options.release) &&
+      (isVersion(options.release) || (options.gitMode === true && isDevVersion(options.release))) &&
       isArchitecture(architecture) &&
       existsSync(join(filesystemRoot, HELPER_MAIN)) &&
       existsSync(join(filesystemRoot, "run/systemd/system")),

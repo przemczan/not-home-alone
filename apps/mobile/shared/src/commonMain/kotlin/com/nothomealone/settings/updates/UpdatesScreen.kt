@@ -32,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -62,11 +65,22 @@ import com.nothomealone.resources.common_settings_updates_copy_command
 import com.nothomealone.resources.common_settings_updates_copy_failed
 import com.nothomealone.resources.common_settings_updates_dev_build_badge
 import com.nothomealone.resources.common_settings_updates_dev_build_notice
+import com.nothomealone.resources.common_settings_updates_git_build_warning
+import com.nothomealone.resources.common_settings_updates_git_button
+import com.nothomealone.resources.common_settings_updates_git_check_failed
+import com.nothomealone.resources.common_settings_updates_git_latest_commit
+import com.nothomealone.resources.common_settings_updates_git_new_commit
+import com.nothomealone.resources.common_settings_updates_git_no_commit
+import com.nothomealone.resources.common_settings_updates_git_setup_link
+import com.nothomealone.resources.common_settings_updates_git_source
+import com.nothomealone.resources.common_settings_updates_git_up_to_date
 import com.nothomealone.resources.common_settings_updates_install_button
 import com.nothomealone.resources.common_settings_updates_install_in_progress
 import com.nothomealone.resources.common_settings_updates_install_newer
 import com.nothomealone.resources.common_settings_updates_install_not_latest
+import com.nothomealone.resources.common_settings_updates_install_not_latest_commit
 import com.nothomealone.resources.common_settings_updates_install_not_newer
+import com.nothomealone.resources.common_settings_updates_install_same_commit
 import com.nothomealone.resources.common_settings_updates_install_starting
 import com.nothomealone.resources.common_settings_updates_install_unavailable
 import com.nothomealone.resources.common_settings_updates_interrupted_body
@@ -82,6 +96,7 @@ import com.nothomealone.resources.common_settings_updates_older_latest_beta
 import com.nothomealone.resources.common_settings_updates_reason_backup_failed
 import com.nothomealone.resources.common_settings_updates_reason_bad_request
 import com.nothomealone.resources.common_settings_updates_reason_bad_signature
+import com.nothomealone.resources.common_settings_updates_reason_build_failed
 import com.nothomealone.resources.common_settings_updates_reason_busy
 import com.nothomealone.resources.common_settings_updates_reason_checksum_mismatch
 import com.nothomealone.resources.common_settings_updates_reason_download_missing
@@ -127,6 +142,7 @@ import com.nothomealone.resources.common_settings_updates_state_rolled_back
 import com.nothomealone.resources.common_settings_updates_state_running
 import com.nothomealone.resources.common_settings_updates_state_succeeded
 import com.nothomealone.resources.common_settings_updates_step_backing_up
+import com.nothomealone.resources.common_settings_updates_step_building
 import com.nothomealone.resources.common_settings_updates_step_checking
 import com.nothomealone.resources.common_settings_updates_step_downloading
 import com.nothomealone.resources.common_settings_updates_step_installing
@@ -177,6 +193,7 @@ import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
 import com.nothomealone.ui.components.TopBar
 import com.nothomealone.ui.components.TopBarBackButton
+import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
@@ -217,6 +234,7 @@ fun UpdatesScreen(
                     onCheckNow = viewModel::checkNow,
                     onOpenReleaseNotes = { url -> browserLauncher.openInTab(url) },
                     onOpenCommit = { url -> browserLauncher.openInTab(url) },
+                    onOpenDocs = { url -> browserLauncher.openInTab(url) },
                     onInstall = viewModel::install,
                     onFollowAgain = viewModel::followAgain,
                     onDone = viewModel::done,
@@ -233,8 +251,10 @@ internal class UpdatesActions(
     val onCheckNow: () -> Unit = {},
     /** "Release notes on GitHub", in a Custom Tab. */
     val onOpenReleaseNotes: (String) -> Unit = {},
-    /** The running build's commit on GitHub, in a Custom Tab. */
+    /** The running build's commit, or in git mode the branch's latest, on GitHub, in a Custom Tab. */
     val onOpenCommit: (String) -> Unit = {},
+    /** "How to set up git mode" on GitHub, in a Custom Tab. */
+    val onOpenDocs: (String) -> Unit = {},
     val onInstall: () -> Unit = {},
     /** "Try again" once following a run failed. */
     val onFollowAgain: () -> Unit = {},
@@ -340,11 +360,15 @@ private fun ReleaseCard(
             is UpdateCard.Result -> card.run
             else -> overview.run
         }
+    val git = overview.git?.takeIf { overview.source == UpdateSource.Git }
+    // In git mode the commits are the branch's repository's, when it is on GitHub.
+    val commitRepository = if (git != null) githubRepository(git.repository) else overview.repository
     ServerSettingsCard(
         icon = Res.drawable.ic_info,
         title = stringResource(Res.string.common_settings_updates_release_title),
         modifier = Modifier.testTag("updates-release"),
     ) {
+        if (git != null) GitSourceText(git)
         val rows =
             buildList {
                 add(
@@ -355,7 +379,7 @@ private fun ReleaseCard(
                 overview.running.commit?.let { commit ->
                     add(
                         Description(stringResource(Res.string.common_settings_updates_release_commit)) {
-                            val repository = overview.repository
+                            val repository = commitRepository
                             CommitLink(
                                 commit = commit,
                                 onOpen = repository?.let { { actions.onOpenCommit(commitUrl(it, commit)) } },
@@ -370,24 +394,42 @@ private fun ReleaseCard(
                         },
                     )
                 }
-                add(
-                    Description(stringResource(Res.string.common_settings_updates_release_latest)) {
-                        if (latest == null) {
-                            ValueText(stringResource(Res.string.common_settings_updates_release_none_found))
-                        } else {
-                            LatestRelease(latest, onOpen = { actions.onOpenReleaseNotes(latest.url) })
-                        }
-                    },
-                )
+                if (git != null) {
+                    add(
+                        Description(stringResource(Res.string.common_settings_updates_git_latest_commit)) {
+                            val latestCommit = git.latestCommit
+                            if (latestCommit == null) {
+                                MutedText(stringResource(Res.string.common_settings_updates_git_no_commit))
+                            } else {
+                                CommitLink(
+                                    commit = latestCommit,
+                                    onOpen = commitRepository?.let { { actions.onOpenCommit(commitUrl(it, latestCommit)) } },
+                                    testTag = "latest-commit-link",
+                                )
+                            }
+                        },
+                    )
+                } else {
+                    add(
+                        Description(stringResource(Res.string.common_settings_updates_release_latest)) {
+                            if (latest == null) {
+                                ValueText(stringResource(Res.string.common_settings_updates_release_none_found))
+                            } else {
+                                LatestRelease(latest, onOpen = { actions.onOpenReleaseNotes(latest.url) })
+                            }
+                        },
+                    )
+                }
                 add(
                     Description(stringResource(Res.string.common_settings_updates_release_last_check)) {
+                        val checkedAt = if (git != null) git.checkedAt else check.lastCheckedAt
                         ValueText(
-                            check.lastCheckedAt?.let { moment(it, timeZone) }
+                            checkedAt?.let { moment(it, timeZone) }
                                 ?: stringResource(Res.string.common_settings_updates_release_never),
                         )
                     },
                 )
-                check.lastFailedAt?.let { failedAt ->
+                check.lastFailedAt?.takeIf { git == null }?.let { failedAt ->
                     add(
                         Description(stringResource(Res.string.common_settings_updates_release_last_failure)) {
                             Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1)) {
@@ -408,6 +450,7 @@ private fun ReleaseCard(
                 )
             }
         DescriptionList(rows)
+        git?.failure?.let { failure -> GitCheckFailed(failure, overview.repository, actions.onOpenDocs) }
         if (latest != null && latest.notes.isNotBlank()) ReleaseNotes(latest.notes)
         if (check.enabled) {
             Button(
@@ -455,6 +498,7 @@ private fun RunningVersion(running: RunningRelease) {
 private fun CommitLink(
     commit: String,
     onOpen: (() -> Unit)?,
+    testTag: String = "commit-link",
 ) {
     val modifier =
         if (onOpen == null) {
@@ -466,7 +510,7 @@ private fun CommitLink(
         text = commit.take(SHORT_COMMIT_LENGTH),
         style = NhaTheme.typography.mono,
         color = if (onOpen == null) NhaTheme.colors.foreground else NhaTheme.colors.indicator,
-        modifier = modifier.testTag("commit-link"),
+        modifier = modifier.testTag(testTag),
     )
 }
 
@@ -476,6 +520,65 @@ private fun commitUrl(
 ): String = "https://github.com/$repository/commit/$commit"
 
 private const val SHORT_COMMIT_LENGTH = 7
+
+/**
+ * `owner/name` of a git repository on GitHub, as config.env may name it: `https://github.com/o/r`,
+ * `git@github.com:o/r` or `ssh://git@github.com/o/r`, each with or without `.git`; null for any other.
+ */
+internal fun githubRepository(url: String): String? =
+    GITHUB_REPOSITORY.matchEntire(url.trim())?.let { "${it.groupValues[1]}/${it.groupValues[2]}" }
+
+private val GITHUB_REPOSITORY =
+    Regex("""^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?$""")
+
+/** The docs on setting a test instance up in git mode, in [repository], `owner/name`, the one releases come from. */
+private fun gitSetupUrl(repository: String): String = "https://github.com/$repository/blob/main/docs/installation/git-mode.md"
+
+/** "Updates from <branch> of <repository>", the branch in bold. */
+@Composable
+private fun GitSourceText(git: GitSource) {
+    val text = stringResource(Res.string.common_settings_updates_git_source, BRANCH_MARK, git.repository)
+    val parts = text.split(BRANCH_MARK)
+    Text(
+        text =
+            buildAnnotatedString {
+                parts.forEachIndexed { index, part ->
+                    if (index > 0) withStyle(SpanStyle(fontWeight = NhaFontWeight.weightSemibold)) { append(git.branch) }
+                    append(part)
+                }
+            },
+        style = NhaTheme.typography.bodySm,
+        color = NhaTheme.colors.foreground,
+        modifier = Modifier.testTag("updates-git-source"),
+    )
+}
+
+/** Stands for the branch while the sentence is put together, so it can be set in bold wherever the language puts it. */
+private const val BRANCH_MARK = "\u0000"
+
+/** The branch's last check failed, in the check's words, and how git mode is set up. */
+@Composable
+private fun GitCheckFailed(
+    failure: String,
+    repository: String?,
+    onOpenDocs: (String) -> Unit,
+) {
+    Alert(
+        text = stringResource(Res.string.common_settings_updates_git_check_failed, failure),
+        variant = AlertVariant.Warning,
+        modifier = Modifier.fillMaxWidth().testTag("git-check-failed"),
+        footer =
+            repository?.let {
+                {
+                    ExternalLink(
+                        text = stringResource(Res.string.common_settings_updates_git_setup_link),
+                        onOpen = { onOpenDocs(gitSetupUrl(it)) },
+                        modifier = Modifier.testTag("git-setup-link"),
+                    )
+                }
+            },
+    )
+}
 
 /** The latest release's version, and its notes on GitHub, a link out. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -490,30 +593,33 @@ private fun LatestRelease(
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         ValueText(latest.version)
-        Row(
-            modifier =
-                Modifier
-                    .clickable(
-                        interactionSource = null,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onOpen,
-                    ).testTag("release-notes-link"),
-            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(Res.string.common_settings_updates_release_notes_link),
-                style = NhaTheme.typography.bodySm,
-                color = NhaTheme.colors.indicator,
-            )
-            Icon(
-                icon = Res.drawable.ic_external_link,
-                contentDescription = null,
-                size = NhaSpacing.space4,
-                tint = NhaTheme.colors.indicator,
-            )
-        }
+        ExternalLink(
+            text = stringResource(Res.string.common_settings_updates_release_notes_link),
+            onOpen = onOpen,
+            modifier = Modifier.testTag("release-notes-link"),
+        )
+    }
+}
+
+/** A link out, in the indicator's colour with its external-link icon. */
+@Composable
+private fun ExternalLink(
+    text: String,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onOpen).then(modifier),
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = text, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.indicator)
+        Icon(
+            icon = Res.drawable.ic_external_link,
+            contentDescription = null,
+            size = NhaSpacing.space4,
+            tint = NhaTheme.colors.indicator,
+        )
     }
 }
 
@@ -607,6 +713,7 @@ private fun reasonText(
         UpdateRunReason.Interrupted -> stringResource(Res.string.common_settings_updates_reason_interrupted)
         UpdateRunReason.BadRequest -> stringResource(Res.string.common_settings_updates_reason_bad_request)
         UpdateRunReason.DownloadMissing -> stringResource(Res.string.common_settings_updates_reason_download_missing)
+        UpdateRunReason.BuildFailed -> stringResource(Res.string.common_settings_updates_reason_build_failed)
         UpdateRunReason.TooLarge -> stringResource(Res.string.common_settings_updates_reason_too_large)
         UpdateRunReason.NoSpace -> stringResource(Res.string.common_settings_updates_reason_no_space)
         UpdateRunReason.NoPinnedKeys -> stringResource(Res.string.common_settings_updates_reason_no_pinned_keys)
@@ -669,13 +776,24 @@ private fun UpdateCardView(
         modifier = Modifier.testTag("updates-update"),
     ) {
         when (val card = uiState.card) {
-            is UpdateCard.Progress -> RunProgress(card.run, card.serverAway)
+            is UpdateCard.Progress -> RunProgress(card.run, card.serverAway, git = overview.source == UpdateSource.Git)
             is UpdateCard.Result -> RunResult(card.run, actions.onDone)
             UpdateCard.Lost -> FollowAlert(stringResource(Res.string.common_settings_updates_mobile_lost), actions.onFollowAgain)
             is UpdateCard.FollowFailed -> FollowAlert(stringResource(Res.string.common_errors_generic), actions.onFollowAgain)
-            null -> Action(overview, uiState, actions.onInstall)
+            null -> ActionFor(overview, uiState, actions.onInstall)
         }
     }
+}
+
+/** What can be done: about the latest release, or in git mode about the branch's latest commit. */
+@Composable
+private fun ActionFor(
+    overview: UpdatesOverview,
+    uiState: UpdatesUiState,
+    onInstall: () -> Unit,
+) {
+    val git = overview.git?.takeIf { overview.source == UpdateSource.Git }
+    if (git == null) Action(overview, uiState, onInstall) else GitAction(overview, git, uiState, onInstall)
 }
 
 /** What this install can do about the latest release, by its install method and availability, in the web's order. */
@@ -728,7 +846,14 @@ private fun Action(
         }
 
         latest != null && overview.newer -> {
-            InstallUpdate(latest.version, uiState.installing, uiState.installError, onInstall)
+            InstallUpdate(
+                text = stringResource(Res.string.common_settings_updates_install_newer, latest.version),
+                button = stringResource(Res.string.common_settings_updates_install_button),
+                installing = uiState.installing,
+                error = uiState.installError,
+                git = false,
+                onInstall = onInstall,
+            )
         }
 
         upToDate || developmentBuild -> {
@@ -738,6 +863,73 @@ private fun Action(
         else -> {
             MutedText(stringResource(Res.string.common_settings_updates_no_release))
         }
+    }
+}
+
+/**
+ * What a test instance in git mode can do about its branch's latest commit: [Action]'s order, with the branch's
+ * words, then the last build's warning.
+ */
+@Composable
+private fun GitAction(
+    overview: UpdatesOverview,
+    git: GitSource,
+    uiState: UpdatesUiState,
+    onInstall: () -> Unit,
+) {
+    val statusText =
+        @Composable {
+            when {
+                git.latestCommit == null -> MutedText(stringResource(Res.string.common_settings_updates_git_no_commit))
+                !overview.newer -> BodyText(stringResource(Res.string.common_settings_updates_git_up_to_date))
+            }
+        }
+    val latestVersion = git.latestVersion
+    when {
+        overview.run?.state == UpdateRunState.Interrupted -> {
+            Interrupted()
+        }
+
+        overview.availability == UpdateAvailability.SwitchedOff -> {
+            statusText()
+            // The one-liner would install a release over the test instance, so only the switch is offered.
+            SwitchedOff(repository = null)
+        }
+
+        overview.availability != UpdateAvailability.Available -> {
+            statusText()
+            MutedText(
+                stringResource(
+                    if (overview.availability == UpdateAvailability.ChecksOff) {
+                        Res.string.common_settings_updates_checks_off
+                    } else {
+                        Res.string.common_settings_updates_unsupported
+                    },
+                ),
+            )
+        }
+
+        overview.newer && git.latestCommit != null && latestVersion != null -> {
+            InstallUpdate(
+                text = stringResource(Res.string.common_settings_updates_git_new_commit, latestVersion),
+                button = stringResource(Res.string.common_settings_updates_git_button),
+                installing = uiState.installing,
+                error = uiState.installError,
+                git = true,
+                onInstall = onInstall,
+            )
+        }
+
+        else -> {
+            statusText()
+        }
+    }
+    git.buildWarning?.let { warning ->
+        Alert(
+            text = stringResource(Res.string.common_settings_updates_git_build_warning, warning),
+            variant = AlertVariant.Warning,
+            modifier = Modifier.fillMaxWidth().testTag("git-build-warning"),
+        )
     }
 }
 
@@ -799,28 +991,30 @@ private fun Interrupted() {
 
 @Composable
 private fun InstallUpdate(
-    version: String,
+    text: String,
+    button: String,
     installing: Boolean,
     error: InstallError?,
+    git: Boolean,
     onInstall: () -> Unit,
 ) {
-    BodyText(stringResource(Res.string.common_settings_updates_install_newer, version))
+    BodyText(text)
     if (error != null) {
+        val notLatest =
+            if (git) Res.string.common_settings_updates_install_not_latest_commit else Res.string.common_settings_updates_install_not_latest
         val text =
             when (error) {
                 InstallError.InProgress -> Res.string.common_settings_updates_install_in_progress
                 InstallError.NotNewer -> Res.string.common_settings_updates_install_not_newer
-                InstallError.NotLatest -> Res.string.common_settings_updates_install_not_latest
+                InstallError.NotLatest -> notLatest
+                InstallError.SameCommit -> Res.string.common_settings_updates_install_same_commit
                 InstallError.Unavailable -> Res.string.common_settings_updates_install_unavailable
                 is InstallError.Other -> otherErrorText(error.cause)
             }
         Alert(text = stringResource(text), variant = AlertVariant.Danger, modifier = Modifier.fillMaxWidth().testTag("install-error"))
     }
     Button(
-        text =
-            stringResource(
-                if (installing) Res.string.common_settings_updates_install_starting else Res.string.common_settings_updates_install_button,
-            ),
+        text = if (installing) stringResource(Res.string.common_settings_updates_install_starting) else button,
         onClick = onInstall,
         leadingIcon = Res.drawable.ic_download,
         loading = installing,
@@ -833,6 +1027,7 @@ private fun InstallUpdate(
 private fun RunProgress(
     run: UpdateRun,
     serverAway: Boolean,
+    git: Boolean,
 ) {
     // While the server is away it restarts: into the new release, or back into the one before.
     val step = if (serverAway && run.step != UpdateRunStep.RollingBack) UpdateRunStep.Restarting else run.step
@@ -868,7 +1063,8 @@ private fun RunProgress(
             color = NhaTheme.colors.warningForeground,
         )
     } else {
-        StepList(index)
+        // In git mode the server builds the branch where it downloads a release.
+        StepList(index, if (git || run.step == UpdateRunStep.Building) GIT_RUN_STEPS else RUN_STEPS)
     }
     if (step == UpdateRunStep.Restarting) {
         Alert(
@@ -881,10 +1077,13 @@ private fun RunProgress(
 
 /** The five steps of a run, each done before [current] ticked. */
 @Composable
-private fun StepList(current: Int) {
+private fun StepList(
+    current: Int,
+    steps: List<UpdateRunStep>,
+) {
     val colors = NhaTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
-        RUN_STEPS.forEachIndexed { position, step ->
+        steps.forEachIndexed { position, step ->
             val number = position + 1
             val (icon, tint) =
                 when {
@@ -911,9 +1110,12 @@ private fun StepList(current: Int) {
 private val RUN_STEPS =
     listOf(UpdateRunStep.Downloading, UpdateRunStep.Checking, UpdateRunStep.BackingUp, UpdateRunStep.Installing, UpdateRunStep.Restarting)
 
+private val GIT_RUN_STEPS = listOf(UpdateRunStep.Building) + RUN_STEPS.drop(1)
+
 private fun stepText(step: UpdateRunStep): StringResource =
     when (step) {
         UpdateRunStep.Downloading -> Res.string.common_settings_updates_step_downloading
+        UpdateRunStep.Building -> Res.string.common_settings_updates_step_building
         UpdateRunStep.Checking -> Res.string.common_settings_updates_step_checking
         UpdateRunStep.BackingUp -> Res.string.common_settings_updates_step_backing_up
         UpdateRunStep.Installing -> Res.string.common_settings_updates_step_installing

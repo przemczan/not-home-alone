@@ -27,7 +27,7 @@ describe("readRunningRelease", () => {
     expect(release).toMatchObject({ commit: MACHINE_COMMIT, branch: null, scriptInstall: true });
   });
 
-  it("reads a development build's commit and branch, and never takes it for a script install", async () => {
+  it("reads a development build's commit and branch, and outside git mode never takes it for a script install", async () => {
     const { release } = await installedMachine({
       version: "1.25.1-dev+0123456",
       architecture: "x64",
@@ -39,6 +39,17 @@ describe("readRunningRelease", () => {
       branch: "feature/week",
       scriptInstall: false,
     });
+  });
+
+  it("takes a development build for a script install in git mode", async () => {
+    const { release } = await installedMachine({
+      version: "1.25.1-dev+0123456",
+      architecture: "x64",
+      branch: "feature/week",
+      gitMode: true,
+    });
+
+    expect(release).toMatchObject({ branch: "feature/week", scriptInstall: true });
   });
 
   it("ignores a COMMIT or BRANCH that isn't valid, and has neither without a release", async () => {

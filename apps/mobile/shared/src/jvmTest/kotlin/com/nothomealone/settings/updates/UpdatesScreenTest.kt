@@ -176,6 +176,23 @@ class UpdatesScreenTest {
         }
 
     @Test
+    fun gitModeOffersTheBranchsNewCommit() =
+        runTest {
+            show(UpdatesStates.loaded(UpdatesStates.gitNewCommit))
+
+            shows("Updates from shopping-mode of git@github.com:anna/nothomealone.git")
+            shows(
+                "A new commit is available: 1.7.0-dev+0123abc. Updating builds it on the server and backs the server up first, " +
+                    "then puts this version back if the new one doesn't start.",
+            )
+            shows("The last build warned: the ffmpeg recipe differs from the running release's")
+            onNode(hasTestTag("latest-commit-link")).performClick()
+            onNode(button("Update")).performClick()
+
+            assertEquals(listOf("open-commit https://github.com/anna/nothomealone/commit/0123abc${"0".repeat(33)}", "install"), events)
+        }
+
+    @Test
     fun aRefusedInstallShowsTheWebsAlert() =
         runTest {
             show(UpdatesStates.loaded(installError = InstallError.NotLatest))

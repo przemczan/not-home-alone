@@ -1,11 +1,15 @@
 import type { Clock } from "../clock.ts";
 import type { Logger } from "../logger.ts";
+import type { GitCheck } from "./git-check.ts";
 import type { ReleaseCheck } from "./release-check.ts";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 
-/** How often the release check asks GitHub (docs/installation/decisions/0020-release-check.md). */
+/**
+ * How often the release check asks GitHub (docs/installation/decisions/0020-release-check.md), or in
+ * git mode the git check fetches the branch.
+ */
 export const RELEASE_CHECK_INTERVAL_MS = 6 * HOUR_MS;
 
 /** How far each check moves off the 6 hours, either way, so instances don't ask all at once. */
@@ -18,7 +22,8 @@ export const RELEASE_CHECK_FIRST_DELAY_MIN_MS = MINUTE_MS;
 export const RELEASE_CHECK_FIRST_DELAY_MAX_MS = 5 * MINUTE_MS;
 
 export interface ReleaseCheckTimerDependencies {
-  readonly check: Pick<ReleaseCheck, "enabled" | "check" | "lastAttemptAt">;
+  /** The release check, or in git mode the git check, which starts its unit instead. */
+  readonly check: Pick<ReleaseCheck | GitCheck, "enabled" | "check" | "lastAttemptAt">;
   readonly clock: Clock;
   /** A number in [0, 1), `Math.random` by default; tests pin it. */
   readonly random?: () => number;

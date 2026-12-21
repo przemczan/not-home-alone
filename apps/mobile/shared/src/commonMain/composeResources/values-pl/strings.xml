@@ -140,6 +140,7 @@
   <string name="accounts_audit_details_update_reasons_backup_failed">Kopia zapasowa przed aktualizacją się nie powiodła.</string>
   <string name="accounts_audit_details_update_reasons_bad_request">Żądanie do usługi pomocniczej było nieprawidłowe.</string>
   <string name="accounts_audit_details_update_reasons_bad_signature">Podpis wydania był nieprawidłowy.</string>
+  <string name="accounts_audit_details_update_reasons_build_failed">Kompilacja najnowszego commita gałęzi na serwerze się nie powiodła.</string>
   <string name="accounts_audit_details_update_reasons_busy">Trwała już inna aktualizacja.</string>
   <string name="accounts_audit_details_update_reasons_checksum_mismatch">Wydanie nie zgadzało się z sumami kontrolnymi.</string>
   <string name="accounts_audit_details_update_reasons_download_missing">Nie udało się pobrać wydania.</string>
@@ -2213,12 +2214,23 @@
   <string name="common_settings_updates_copy_failed">Kopiowanie nie zadziałało. Zaznacz polecenie i skopiuj je ręcznie.</string>
   <string name="common_settings_updates_dev_build_badge">Wersja deweloperska</string>
   <string name="common_settings_updates_dev_build_notice">To wersja deweloperska zbudowana z gałęzi. Nowe wersje nie są dla niej proponowane.</string>
+  <string name="common_settings_updates_git_build_warning">Ostatnia kompilacja zgłosiła ostrzeżenie: %1$s</string>
+  <string name="common_settings_updates_git_button">Aktualizuj</string>
+  <string name="common_settings_updates_git_check_failed">Ostatnie sprawdzenie gałęzi się nie powiodło: %1$s</string>
+  <string name="common_settings_updates_git_latest_commit">Najnowszy commit</string>
+  <string name="common_settings_updates_git_new_commit">Dostępny jest nowy commit: %1$s. Aktualizacja kompiluje go na serwerze i najpierw robi kopię zapasową serwera, a jeśli nowa wersja nie uruchomi się, przywraca obecną.</string>
+  <string name="common_settings_updates_git_no_commit">Nie znaleziono jeszcze żadnego commita. „Sprawdź teraz” pobiera gałąź.</string>
+  <string name="common_settings_updates_git_setup_link">Jak skonfigurować tryb git</string>
+  <string name="common_settings_updates_git_source">Aktualizacje z gałęzi %1$s repozytorium %2$s</string>
+  <string name="common_settings_updates_git_up_to_date">Działa najnowszy commit gałęzi.</string>
   <string name="common_settings_updates_install_button">Zainstaluj aktualizację</string>
   <string name="common_settings_updates_install_confirm_password">Potwierdź hasło, aby zainstalować aktualizację.</string>
   <string name="common_settings_updates_install_in_progress">Aktualizacja już trwa.</string>
   <string name="common_settings_updates_install_newer">Jest już wersja %1$s. Przed instalacją serwer zrobi kopię zapasową, a jeśli nowa wersja się nie uruchomi, przywróci obecną.</string>
   <string name="common_settings_updates_install_not_latest">W międzyczasie pojawiła się nowsza wersja. Sprawdź wersję powyżej i zainstaluj ponownie.</string>
+  <string name="common_settings_updates_install_not_latest_commit">W międzyczasie pojawił się nowszy commit. Sprawdź commit powyżej i zaktualizuj ponownie.</string>
   <string name="common_settings_updates_install_not_newer">Ta wersja nie jest nowsza od działającej.</string>
+  <string name="common_settings_updates_install_same_commit">Najnowszy commit gałęzi już działa: nie ma nic nowego do zainstalowania.</string>
   <string name="common_settings_updates_install_starting">Uruchamianie…</string>
   <string name="common_settings_updates_install_unavailable">Na tym serwerze nie da się instalować aktualizacji z Ustawień.</string>
   <string name="common_settings_updates_interrupted_body">Dokończ ją na serwerze tym poleceniem. Kończy ono aktualizację albo przywraca poprzednią wersję.</string>
@@ -2235,6 +2247,7 @@
   <string name="common_settings_updates_reason_backup_failed">Kopia zapasowa przed aktualizacją się nie udała.</string>
   <string name="common_settings_updates_reason_bad_request">Usługa pomocnicza serwera odrzuciła żądanie.</string>
   <string name="common_settings_updates_reason_bad_signature">Podpis wersji nie pasuje do kluczy podpisujących.</string>
+  <string name="common_settings_updates_reason_build_failed">Kompilacja najnowszego commita gałęzi na serwerze się nie powiodła, więc nic się nie zmieniło. Ostatnie wiersze kompilacji są w logu serwera.</string>
   <string name="common_settings_updates_reason_busy">Trwała już inna aktualizacja albo kopia zapasowa.</string>
   <string name="common_settings_updates_reason_checksum_mismatch">Suma kontrolna wersji się nie zgadza.</string>
   <string name="common_settings_updates_reason_download_missing">Zabrakło pobranej wersji.</string>
@@ -2283,6 +2296,7 @@
   <string name="common_settings_updates_state_running">W toku</string>
   <string name="common_settings_updates_state_succeeded">Udana</string>
   <string name="common_settings_updates_step_backing_up">Kopia zapasowa</string>
+  <string name="common_settings_updates_step_building">Kompilacja na serwerze</string>
   <string name="common_settings_updates_step_checking">Sprawdzanie podpisu</string>
   <string name="common_settings_updates_step_downloading">Pobieranie</string>
   <string name="common_settings_updates_step_installing">Instalacja</string>

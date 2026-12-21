@@ -1,7 +1,7 @@
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { access, chmod, mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { UpdateAvailability, UpdateResult } from "@nothomealone/contracts";
 import {
   APPLY_UNIT,
@@ -11,9 +11,11 @@ import {
   isVersion,
   parseStatus,
   PROTOCOL_FORMAT,
+  releaseFileNames,
   ReleaseRefusal,
   VERIFY_UNIT,
   type HelperPaths,
+  type UpdateSource,
   type UpdateReason,
   type UpdateState,
   type UpdateStatus,
@@ -31,8 +33,10 @@ import {
   checkRollbackSafe,
   readReleaseJournal,
 } from "./migration-guard.ts";
+import { GitSource } from "./git-source.ts";
 import { downloadRelease, type Fetch } from "./release-download.ts";
 import type { ReleaseArchitecture, RunningRelease } from "./release-root.ts";
+import { anyUnitBusy, runSystemctl, startUnit, type Systemctl } from "./systemctl.ts";
 
 /** An update run, as the app and the helper's status tell it. */
 export interface UpdateRun {
@@ -48,8 +52,11 @@ export interface UpdateRun {
 
 export interface UpdateRequest {
   readonly version: string;
-  /** The tag the release is published under, which its files are downloaded by. */
-  readonly tag: string;
+  /**
+   * The tag the release is published under, which its files are downloaded by; null in git mode,
+   * where the version must be head.json's.
+   */
+  readonly tag: string | null;
   /** The admin who asked. */
   readonly memberId: string;
   readonly origin: AuditOrigin;
@@ -64,8 +71,15 @@ export interface UpdateService {
     commit: string | null;
     branch: string | null;
   };
+  /** Where updates come from, as config.env names it. */
+  source(): UpdateSource;
+  /** In git mode, the git units and their records this service uses; null otherwise. */
+  gitSource(): GitSource | null;
   availability(): Promise<UpdateAvailability>;
-  /** Throws {@link UpdateUnavailable}, {@link UpdateInProgress} or {@link NotNewer}. */
+  /**
+   * Throws {@link UpdateUnavailable}, {@link UpdateInProgress}, {@link NotNewer}, or in git mode
+   * {@link NotLatest} and {@link SameCommit}.
+   */
   request(request: UpdateRequest): Promise<UpdateRun>;
   /** The last run, or null before the first. */
   status(): Promise<UpdateRun | null>;
@@ -94,20 +108,20 @@ export class NotNewer extends Error {
   override readonly name = "NotNewer";
 }
 
-/** Runs `systemctl` with these arguments and answers how it exited and what it printed. */
-export type Systemctl = (
-  args: readonly string[],
-) => Promise<{ readonly exitCode: number; readonly stdout: string }>;
+/** In git mode: the version asked for isn't the one of the branch's latest commit the check found. */
+export class NotLatest extends Error {
+  override readonly name = "NotLatest";
+}
 
-const SYSTEMCTL_TIMEOUT_MS = 30_000;
+/** In git mode: the branch's latest commit is the one running. */
+export class SameCommit extends Error {
+  override readonly name = "SameCommit";
+}
 
-export const runSystemctl: Systemctl = async (args) =>
-  new Promise((resolve) => {
-    execFile("systemctl", [...args], { timeout: SYSTEMCTL_TIMEOUT_MS }, (error, stdout) => {
-      const exitCode = error === null ? 0 : typeof error.code === "number" ? error.code : 1;
-      resolve({ exitCode, stdout });
-    });
-  });
+/** In git mode: the build failed, or made another commit than the one asked for. */
+class BuildFailed extends Error {
+  override readonly name = "BuildFailed";
+}
 
 export interface UpdateServiceTiming {
   /** How often an active run is reconciled with the helper's status; 15 s by default. */
@@ -116,6 +130,8 @@ export interface UpdateServiceTiming {
   readonly quietLimitMs?: number;
   /** How long a download may send nothing; 60 s by default. */
   readonly downloadIdleMs?: number;
+  /** How often a git-mode build's status is read while it runs; 15 s by default. */
+  readonly buildPollMs?: number;
 }
 
 export interface UpdateServiceDependencies {
@@ -128,6 +144,8 @@ export interface UpdateServiceDependencies {
   readonly release: RunningRelease;
   /** `UPDATE_CHECK`: off, nothing is installed from Settings. */
   readonly updateCheck: boolean;
+  /** Where updates come from, as config.env names it; signed releases by default. */
+  readonly updateSource?: UpdateSource;
   /** The helper's paths under `/` by default; tests root them in a temporary folder. */
   readonly paths?: HelperPaths;
   readonly fetch?: Fetch;
@@ -140,21 +158,23 @@ export interface UpdateServiceDependencies {
 type UpdateRunRow = typeof updateRuns.$inferSelect;
 
 interface ReleaseSource {
+  readonly kind: "release";
   readonly repository: string;
   readonly keysFolder: string;
 }
 
-/** The states systemctl is-active prints for a unit that runs or is about to. */
-const BUSY_UNIT_STATES: ReadonlySet<string> = new Set([
-  "active",
-  "activating",
-  "deactivating",
-  "reloading",
-]);
+interface GitBranchSource {
+  readonly kind: "git";
+  readonly branch: string;
+}
+
+/** The steps the app runs itself, before the helper takes over. */
+type PreparingStep = Extract<UpdateStep, "downloading" | "building">;
 
 /**
- * Updates from Settings: the app downloads a newer release and checks its signature, then hands
- * it to the helper service through a request file; the helper's status file tells the rest. A run
+ * Updates from Settings: the app downloads a newer release and checks its signature, or in git mode
+ * has the build unit build the branch's latest commit, then hands it to the helper service through
+ * a request file; the helper's status file tells the rest. A run
  * is a row of `update_runs`, written before the helper takes its pre-update snapshot, so its
  * result is audited once even after a rollback restores the database.
  */
@@ -165,6 +185,8 @@ export class HelperUpdateService implements UpdateService {
   readonly #auditLog: Pick<AuditLog, "record">;
   readonly #release: RunningRelease;
   readonly #updateCheck: boolean;
+  readonly #updateSource: UpdateSource;
+  readonly #git: GitSource;
   readonly #paths: HelperPaths;
   readonly #fetch: Fetch;
   readonly #systemctl: Systemctl;
@@ -173,8 +195,16 @@ export class HelperUpdateService implements UpdateService {
   readonly #reconcileEveryMs: number;
   readonly #quietLimitMs: number;
   readonly #downloadIdleMs: number | undefined;
-  #download: { readonly requestId: string; readonly controller: AbortController } | undefined;
-  #downloadDone: Promise<void> | undefined;
+  readonly #buildPollMs: number;
+  /** The run whose download or build the app runs now, before the helper takes over. */
+  #preparing:
+    | {
+        readonly requestId: string;
+        readonly step: PreparingStep;
+        readonly controller: AbortController;
+      }
+    | undefined;
+  #preparingDone: Promise<void> | undefined;
   #reconciling: Promise<void> | undefined;
   #timer: NodeJS.Timeout | undefined;
   #stopped = false;
@@ -186,6 +216,7 @@ export class HelperUpdateService implements UpdateService {
     this.#auditLog = dependencies.auditLog;
     this.#release = dependencies.release;
     this.#updateCheck = dependencies.updateCheck;
+    this.#updateSource = dependencies.updateSource ?? { kind: "release" };
     this.#paths = dependencies.paths ?? helperPaths();
     this.#fetch = dependencies.fetch ?? fetch;
     this.#systemctl = dependencies.systemctl ?? runSystemctl;
@@ -194,6 +225,20 @@ export class HelperUpdateService implements UpdateService {
     this.#reconcileEveryMs = dependencies.timing?.reconcileEveryMs ?? 15_000;
     this.#quietLimitMs = dependencies.timing?.quietLimitMs ?? 60_000;
     this.#downloadIdleMs = dependencies.timing?.downloadIdleMs;
+    this.#buildPollMs = dependencies.timing?.buildPollMs ?? 15_000;
+    this.#git = new GitSource({
+      paths: this.#paths,
+      systemctl: this.#systemctl,
+      logger: this.#logger,
+    });
+  }
+
+  source(): UpdateSource {
+    return this.#updateSource;
+  }
+
+  gitSource(): GitSource | null {
+    return this.#updateSource.kind === "git" ? this.#git : null;
   }
 
   runningRelease() {
@@ -213,13 +258,14 @@ export class HelperUpdateService implements UpdateService {
     const source = this.#source();
     if (source === undefined) throw new UpdateUnavailable("unsupported");
     const fromVersion = this.#release.version;
-    if (!isVersion(request.version) || compareVersions(request.version, fromVersion) <= 0) {
-      throw new NotNewer(`${request.version} is not newer than ${fromVersion}`);
-    }
+    const prepare =
+      source.kind === "git"
+        ? await this.#gitPreparation(request, source)
+        : this.#releasePreparation(request, source);
     await this.#reconcile();
-    // From here to the download's start nothing awaits, so two requests can't both pass.
+    // From here to the download's or build's start nothing awaits, so two requests can't both pass.
     if (this.#stopped) throw new UpdateInProgress("The server is stopping");
-    if (this.#download !== undefined || this.#latestRow()?.state === "running") {
+    if (this.#preparing !== undefined || this.#latestRow()?.state === "running") {
       throw new UpdateInProgress("An update is running");
     }
     const now = this.#clock.now();
@@ -229,7 +275,7 @@ export class HelperUpdateService implements UpdateService {
       fromVersion,
       toVersion: request.version,
       state: "running",
-      step: "downloading",
+      step: prepare.step,
       reason: null,
       startedAt: now,
       updatedAt: now,
@@ -249,8 +295,8 @@ export class HelperUpdateService implements UpdateService {
       });
     });
     const controller = new AbortController();
-    this.#download = { requestId: row.requestId, controller };
-    this.#downloadDone = this.#runDownload(row, request.tag, source, controller.signal);
+    this.#preparing = { requestId: row.requestId, step: prepare.step, controller };
+    this.#preparingDone = this.#prepareAndStart(row, prepare, controller.signal);
     this.#keepReconciling();
     return runOf(row);
   }
@@ -269,67 +315,166 @@ export class HelperUpdateService implements UpdateService {
     this.#stopped = true;
     clearInterval(this.#timer);
     this.#timer = undefined;
-    this.#download?.controller.abort();
-    await this.#downloadDone;
+    this.#preparing?.controller.abort();
+    await this.#preparingDone;
     await this.#reconciling;
   }
 
-  /** Where releases come from and the keys they are checked with; undefined when unsupported. */
-  #source(): ReleaseSource | undefined {
+  /**
+   * Where updates come from: the releases and the keys they are checked with, or in git mode the
+   * configured branch; undefined when unsupported.
+   */
+  #source(): ReleaseSource | GitBranchSource | undefined {
     const { scriptInstall, repository, keysFolder } = this.#release;
-    if (!scriptInstall || repository === null || keysFolder === null) return undefined;
-    return { repository, keysFolder };
+    if (!scriptInstall) return undefined;
+    if (this.#updateSource.kind === "git") {
+      return { kind: "git", branch: this.#updateSource.branch };
+    }
+    if (repository === null || keysFolder === null) return undefined;
+    return { kind: "release", repository, keysFolder };
+  }
+
+  /** Refuses a release that isn't newer; else the download and the checks of its tarball. */
+  #releasePreparation(request: UpdateRequest, source: ReleaseSource): Preparation {
+    const fromVersion = this.#release.version;
+    const { version, tag } = request;
+    if (!isVersion(version) || compareVersions(version, fromVersion) <= 0) {
+      throw new NotNewer(`${version} is not newer than ${fromVersion}`);
+    }
+    if (tag === null) throw new NotLatest(`${version} has no release tag`);
+    return {
+      step: "downloading",
+      fallbackReason: "download-missing",
+      run: async (row, signal) => {
+        await downloadRelease({
+          repository: source.repository,
+          keysFolder: source.keysFolder,
+          version,
+          tag,
+          architecture: this.#release.architecture,
+          folder: this.#paths.downloadsFolder,
+          fetch: this.#fetch,
+          signal,
+          ...(this.#downloadIdleMs === undefined ? {} : { idleTimeoutMs: this.#downloadIdleMs }),
+        });
+        const { tarball } = releaseFileNames(row.toVersion, this.#release.architecture);
+        return join(this.#paths.downloadsFolder, tarball);
+      },
+    };
   }
 
   /**
-   * Downloads and checks the release, and the database's migrations against both releases'
-   * journals (docs/installation/updates-and-backups.md#migration-guard), then writes the request
-   * and starts the helper.
+   * In git mode, only the version of the branch's latest commit the check found, and not the commit
+   * running; then the build of that commit.
    */
-  async #runDownload(
+  async #gitPreparation(request: UpdateRequest, source: GitBranchSource): Promise<Preparation> {
+    let head;
+    try {
+      head = await this.#git.readHead();
+    } catch (error) {
+      this.#logger.warn({ err: error }, "The git check's head.json can't be read");
+      head = null;
+    }
+    if (
+      head?.commit == null ||
+      head.version === null ||
+      head.branch !== source.branch ||
+      head.version !== request.version
+    ) {
+      throw new NotLatest(`${request.version} is not the latest commit's version`);
+    }
+    if (head.commit === this.#release.commit) {
+      throw new SameCommit(`${head.commit} is the commit running`);
+    }
+    const commit = head.commit;
+    return {
+      step: "building",
+      fallbackReason: "build-failed",
+      run: async (row, signal) => this.#build(row, commit, signal),
+    };
+  }
+
+  /**
+   * Starts the build unit, with nothing from the app, and waits for its status. Answers the built
+   * tarball, once built.json confirms it is of the commit asked for.
+   */
+  async #build(row: UpdateRunRow, commit: string, signal: AbortSignal): Promise<string> {
+    if (!(await this.#git.startBuild())) throw new BuildFailed("The build unit didn't start");
+    await this.#buildEnded(commit, row.startedAt, signal);
+    const built = await this.#git.readBuilt();
+    if (built?.commit !== commit || built.version !== row.toVersion) {
+      throw new BuildFailed(
+        `built.json is of ${built?.commit ?? "no commit"}, not ${commit} as ${row.toVersion}`,
+      );
+    }
+    return this.#git.builtTarball(built);
+  }
+
+  /**
+   * Waits until build-status.json says this build of the commit is built, or failed. A status from
+   * before the run stands for another build; a build unit idle on two looks running, with no status
+   * of its own, ended without one, as when it refused to start.
+   */
+  async #buildEnded(commit: string, since: Date, signal: AbortSignal): Promise<void> {
+    let idleLooks = 0;
+    for (;;) {
+      await sleep(this.#buildPollMs, undefined, { signal });
+      const status = await this.#git.readBuildStatus();
+      const own =
+        status !== null &&
+        status.commit === commit &&
+        Date.parse(status.updatedAt) >= since.getTime();
+      if (own && status.phase === "built") return;
+      if (own && status.phase === "failed") {
+        this.#logger.warn({ commit, logTail: status.logTail }, "The build failed");
+        throw new BuildFailed(`The build of ${commit} failed`);
+      }
+      idleLooks = (await this.#git.buildBusy()) ? 0 : idleLooks + 1;
+      if (idleLooks >= 2) throw new BuildFailed(`The build of ${commit} ended without a status`);
+    }
+  }
+
+  /**
+   * Gets the new release ready: downloads it, or in git mode builds it. Checks the database's
+   * migrations against both releases' journals first and last
+   * (docs/installation/updates-and-backups.md#migration-guard), then writes the request and starts
+   * the helper.
+   */
+  async #prepareAndStart(
     row: UpdateRunRow,
-    tag: string,
-    source: ReleaseSource,
+    preparation: Preparation,
     signal: AbortSignal,
   ): Promise<void> {
     let failure: UpdateReason | undefined;
     try {
-      // Checked first, so a run this release couldn't roll back fails before the download.
+      // Checked first, so a run this release couldn't roll back fails before the download or build.
       checkRollbackSafe({
         sqlite: this.#sqlite,
         migrationsFolder: this.#migrationsFolder,
         fromVersion: row.fromVersion,
       });
-      await downloadRelease({
-        ...source,
-        version: row.toVersion,
-        tag,
-        architecture: this.#release.architecture,
-        folder: this.#paths.downloadsFolder,
-        fetch: this.#fetch,
-        signal,
-        ...(this.#downloadIdleMs === undefined ? {} : { idleTimeoutMs: this.#downloadIdleMs }),
-      });
+      const tarball = await preparation.run(row, signal);
       checkNewReleaseKnowsDatabase({
         sqlite: this.#sqlite,
-        journal: await readReleaseJournal({
-          downloadsFolder: this.#paths.downloadsFolder,
-          version: row.toVersion,
-          architecture: this.#release.architecture,
-        }),
+        journal: await readReleaseJournal(tarball),
         fromVersion: row.fromVersion,
         toVersion: row.toVersion,
       });
       await this.#writeRequest(row);
       this.#update(row.requestId, { step: "checking", updatedAt: this.#clock.now() });
     } catch (error) {
-      failure = signal.aborted ? "interrupted" : reasonOf(error);
+      failure = signal.aborted
+        ? "interrupted"
+        : reasonOf(
+            error,
+            error instanceof BuildFailed ? "build-failed" : preparation.fallbackReason,
+          );
       this.#logger.warn(
         { err: error, toVersion: row.toVersion },
         "The update failed before the helper started",
       );
     } finally {
-      this.#download = undefined;
+      this.#preparing = undefined;
     }
     failure ??= await this.#startHelper();
     if (failure !== undefined) {
@@ -371,19 +516,9 @@ export class HelperUpdateService implements UpdateService {
 
   /** Starts verify without waiting for it, as polkit lets the service user; a failure's reason. */
   async #startHelper(): Promise<UpdateReason | undefined> {
-    try {
-      const { exitCode } = await this.#systemctl([
-        "--no-ask-password",
-        "--no-block",
-        "start",
-        VERIFY_UNIT,
-      ]);
-      if (exitCode === 0) return undefined;
-      this.#logger.error({ exitCode }, `systemctl couldn't start ${VERIFY_UNIT}`);
-    } catch (error) {
-      this.#logger.error({ err: error }, `systemctl couldn't start ${VERIFY_UNIT}`);
-    }
-    return "start-failed";
+    return (await startUnit(this.#systemctl, VERIFY_UNIT, this.#logger))
+      ? undefined
+      : "start-failed";
   }
 
   async #reconcileLogged(): Promise<void> {
@@ -436,11 +571,11 @@ export class HelperUpdateService implements UpdateService {
     await this.#removeHandedFiles();
   }
 
-  /** The run as the download in progress, the helper's status or the row tells it. */
+  /** The run as the download or build in progress, the helper's status or the row tells it. */
   async #merged(row: UpdateRunRow): Promise<UpdateRun> {
     const run = runOf(row);
-    if (this.#download?.requestId === row.requestId) {
-      return { ...run, state: "running", step: "downloading", reason: null };
+    if (this.#preparing?.requestId === row.requestId) {
+      return { ...run, state: "running", step: this.#preparing.step, reason: null };
     }
     const status = await this.#readStatus();
     if (status?.requestId === row.requestId) {
@@ -451,8 +586,8 @@ export class HelperUpdateService implements UpdateService {
       return reported;
     }
     if (run.state !== "running") return run;
-    // The server stopped mid-download, or the helper never reported: nothing was changed.
-    if (run.step === "downloading" || (await this.#gone(row.updatedAt))) {
+    // The server stopped mid-download or mid-build, or the helper never reported: nothing changed.
+    if (isPreparing(run.step) || (await this.#gone(row.updatedAt))) {
       return { ...run, state: "failed", reason: "interrupted" };
     }
     return run;
@@ -465,24 +600,7 @@ export class HelperUpdateService implements UpdateService {
   }
 
   async #helperActive(): Promise<boolean> {
-    const units = [VERIFY_UNIT, APPLY_UNIT];
-    try {
-      const { exitCode, stdout } = await this.#systemctl(["is-active", ...units]);
-      const states = stdout
-        .split("\n")
-        .map((line) => line.trim())
-        .filter((line) => line !== "");
-      // One state per unit, or systemctl couldn't tell: it timed out, or systemd didn't answer.
-      if (states.length !== units.length) {
-        this.#logger.warn({ exitCode, stdout }, "systemctl couldn't tell whether the helper runs");
-        return true;
-      }
-      return states.some((state) => BUSY_UNIT_STATES.has(state));
-    } catch (error) {
-      // Unknown counts as active, so a run that may still go on is never called interrupted.
-      this.#logger.warn({ err: error }, "Couldn't ask systemd whether the helper runs");
-      return true;
-    }
+    return anyUnitBusy(this.#systemctl, [VERIFY_UNIT, APPLY_UNIT], this.#logger);
   }
 
   async #readStatus(): Promise<UpdateStatus | null> {
@@ -533,7 +651,7 @@ export class HelperUpdateService implements UpdateService {
   /** The downloads and the request, once no run needs them; the helper keeps its own copies. */
   async #removeHandedFiles(): Promise<void> {
     // Outside a script install the paths aren't this server's, such as in tests and development.
-    if (!this.#release.scriptInstall || this.#download !== undefined) return;
+    if (!this.#release.scriptInstall || this.#preparing !== undefined) return;
     await rm(join(this.#paths.requestFolder, this.#paths.requestFileName), { force: true });
     let names: string[];
     try {
@@ -542,7 +660,7 @@ export class HelperUpdateService implements UpdateService {
       if (isMissing(error)) return;
       throw error;
     }
-    if (this.#download !== undefined) return;
+    if (this.#preparing !== undefined) return;
     await Promise.all(
       names.map(async (name) =>
         rm(join(this.#paths.downloadsFolder, name), { recursive: true, force: true }),
@@ -603,6 +721,19 @@ export class HelperUpdateService implements UpdateService {
   }
 }
 
+/** How a run gets its new release ready before the helper takes over. */
+interface Preparation {
+  readonly step: PreparingStep;
+  /** The reason a failure the preparation doesn't name ends the run with. */
+  readonly fallbackReason: UpdateReason;
+  /** Downloads or builds the release; answers its tarball's path. */
+  run(row: UpdateRunRow, signal: AbortSignal): Promise<string>;
+}
+
+function isPreparing(step: UpdateStep): step is PreparingStep {
+  return step === "downloading" || step === "building";
+}
+
 function runOf(row: UpdateRunRow): UpdateRun {
   return {
     requestId: row.requestId,
@@ -630,8 +761,8 @@ function resultOf(state: UpdateState): UpdateResult | undefined {
   return state === "running" ? undefined : state;
 }
 
-function reasonOf(error: unknown): UpdateReason {
-  return error instanceof ReleaseRefusal ? error.reason : "download-missing";
+function reasonOf(error: unknown, fallback: UpdateReason): UpdateReason {
+  return error instanceof ReleaseRefusal ? error.reason : fallback;
 }
 
 function isMissing(error: unknown): boolean {

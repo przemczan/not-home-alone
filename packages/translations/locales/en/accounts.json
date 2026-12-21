@@ -656,6 +656,7 @@
           "checksum-mismatch": "The release didn't match its checksums.",
           "not-newer": "The release wasn't newer than the one running.",
           "same-commit": "This build is of the commit that runs now: there is nothing new to install.",
+          "build-failed": "Building the branch's latest commit on the server failed.",
           "wrong-architecture": "The release was built for another processor.",
           "unsafe-archive": "The release's archive held unsafe files.",
           "migrations-missing": "The release didn't know some of the database's changes.",

@@ -121,6 +121,7 @@ export async function buildTestApp(
     | "apiVersions"
     | "apiRateLimit"
     | "updates"
+    | "gitCheckTiming"
     | "random"
     | "allowedAppRedirectUris"
     | "googleServerClientId"
@@ -212,6 +213,7 @@ export async function buildTestApp(
     ...(options.clock === undefined ? {} : { clock: options.clock }),
     ...(options.apiRateLimit === undefined ? {} : { apiRateLimit: options.apiRateLimit }),
     ...(options.updates === undefined ? {} : { updates: options.updates }),
+    ...(options.gitCheckTiming === undefined ? {} : { gitCheckTiming: options.gitCheckTiming }),
     fetch: options.fetch ?? noNetwork,
     ...(options.random === undefined ? {} : { random: options.random }),
     // Ample by default, so the free space check at start never alerts whatever the machine's disk.

@@ -98,15 +98,20 @@ server. Then the Settings screens, the alerts to admins and restore.
 - **Status:** `{format, requestId, fromVersion, toVersion, state, step,
   reason, detail, snapshot, startedAt, updatedAt, finishedAt}`. States:
   `running`, `succeeded`, `rolled-back`, `failed`, `interrupted`. Steps:
-  `downloading` (the app's own), `checking`, `backing-up`, `installing`,
-  `restarting`, `rolling-back`. The app counts a run as `interrupted` when
+  `building` (the app's own, git mode only, before `checking`; see
+  [git mode](git-mode.md#updating-from-settings)), `downloading` (the app's
+  own), `checking`, `backing-up`, `installing`, `restarting`, `rolling-back`.
+  The app counts a run as `interrupted` when
   it says `running`, neither helper unit is active, and it hasn't changed
   for 60 s.
 - **Reason codes:** `switched-off`, `busy`, `interrupted`, `bad-request`,
   `download-missing`, `too-large`, `no-space`, `no-pinned-keys`,
   `bad-signature`, `checksum-mismatch`, `not-newer`, `same-commit` (git mode:
   the build is of the commit that runs now), `wrong-architecture`,
-  `unsafe-archive`, `migrations-missing`, `rollback-unsafe`, `backup-failed`,
+  `unsafe-archive`, `build-failed` (git mode: the build failed, ended without a
+  status, didn't start or built another commit; the app's own, see
+  [git mode](git-mode.md#if-something-fails)), `migrations-missing`,
+  `rollback-unsafe`, `backup-failed`,
   `install-failed`, `start-failed`, `unhealthy`, `rollback-failed`. A failed
   rollback's `detail` names the commands to finish by hand; the service is
   left stopped. `migrations-missing` and `rollback-unsafe` are the app's own,

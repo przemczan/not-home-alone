@@ -470,6 +470,9 @@ export {
 } from "./sso.ts";
 export { TUS_VERSION, UPLOAD_CHUNK_MEDIA_TYPE, UPLOADS_PATH, uploadsRoutes } from "./uploads.ts";
 export {
+  BUILD_WARNING_MAX_LENGTH,
+  devOrReleaseVersionSchema,
+  gitUpdatesSchema,
   installUpdateSchema,
   RELEASE_NOTES_MAX_LENGTH,
   releaseCheckFailures,
@@ -482,9 +485,11 @@ export {
   updateRunStates,
   updateRunSteps,
   updateSettingsSchema,
+  updateSources,
   updatesOverviewSchema,
   updatesRoutes,
   updatesSchema,
+  type GitUpdates,
   type InstallUpdate,
   type Release,
   type ReleaseCheck,

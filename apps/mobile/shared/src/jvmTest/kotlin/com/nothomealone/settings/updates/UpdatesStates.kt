@@ -104,6 +104,24 @@ object UpdatesStates {
     val olderLatest = newer.copy(running = RunningRelease("1.8.0-beta.1", Architecture.X64), newer = false, older = true)
     val noRelease = newer.copy(latest = null, newer = false, check = newer.check.copy(lastCheckedAt = null))
 
+    /** A test instance in git mode: a build of `shopping-mode` runs, and the branch has a new commit, whose build warned. */
+    val gitNewCommit =
+        newer.copy(
+            running = RunningRelease("1.7.0-dev+1111111", Architecture.X64, commit = "1".repeat(40), branch = "shopping-mode"),
+            source = UpdateSource.Git,
+            git =
+                GitSource(
+                    repository = "git@github.com:anna/nothomealone.git",
+                    branch = "shopping-mode",
+                    latestCommit = "0123abc" + "0".repeat(33),
+                    latestVersion = "1.7.0-dev+0123abc",
+                    checkedAt = Instant.parse("2026-12-18T08:30:00Z"),
+                    failure = null,
+                    buildWarning = "the ffmpeg recipe differs from the running release's",
+                ),
+            latest = null,
+        )
+
     fun <T> content(data: T): LoadState<T> = LoadState.Content(data, loadedAt)
 
     fun loaded(

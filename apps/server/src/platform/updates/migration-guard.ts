@@ -1,5 +1,5 @@
-import { join } from "node:path";
-import { ReleaseRefusal, readReleaseFile, releaseFileNames } from "@nothomealone/update-helper";
+import { basename } from "node:path";
+import { ReleaseRefusal, readReleaseFile } from "@nothomealone/update-helper";
 import {
   appliedMigrationTags,
   journalTags,
@@ -55,16 +55,14 @@ export function checkNewReleaseKnowsDatabase(options: {
   );
 }
 
-/** The new release's migration journal, read from its downloaded, verified tarball. */
-export async function readReleaseJournal(options: {
-  readonly downloadsFolder: string;
-  readonly version: string;
-  readonly architecture: string;
-}): Promise<string> {
-  const { tarball } = releaseFileNames(options.version, options.architecture);
+/**
+ * The new release's migration journal, read from its tarball: downloaded and verified, or in git
+ * mode built on the server. The tarball's top folder is its name without `.tar.gz`.
+ */
+export async function readReleaseJournal(tarball: string): Promise<string> {
   const contents = await readReleaseFile({
-    tarball: join(options.downloadsFolder, tarball),
-    topFolder: tarball.replace(/\.tar\.gz$/, ""),
+    tarball,
+    topFolder: basename(tarball).replace(/\.tar\.gz$/, ""),
     path: RELEASE_JOURNAL_PATH,
     maxBytes: MAX_JOURNAL_BYTES,
   });

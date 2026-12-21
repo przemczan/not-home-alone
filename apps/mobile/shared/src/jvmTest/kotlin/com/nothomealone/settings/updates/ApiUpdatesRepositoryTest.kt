@@ -134,7 +134,10 @@ class ApiUpdatesRepositoryTest {
 
     private fun seen() = fixture.requests.map { "${it.method} ${it.path}" }
 
-    /** An overview without `older`, as a server from before it answers, which still loads with `older` false. */
+    /**
+     * An overview without `older`, `source` and `git`, as a server from before them answers, which still loads with
+     * `older` false, from releases.
+     */
     private fun overviewJson(
         latest: String = "1.4.0",
         failure: String = "null",
@@ -213,6 +216,38 @@ class ApiUpdatesRepositoryTest {
                         ),
                 ),
                 loaded,
+            )
+        }
+
+    @Test
+    fun loadsAGitModeOverview() =
+        runTest {
+            val repository = repository()
+            answer(
+                "GET /api/v1/updates",
+                overviewJson().replace(
+                    "\"repository\":\"family-apps/nothomealone\",",
+                    """"repository":"family-apps/nothomealone","source":"git",
+                       "git":{"repository":"https://github.com/anna/nothomealone.git","branch":"shopping-mode",
+                              "latestCommit":"0123abc","latestVersion":"1.4.0-dev+0123abc","checkedAt":null,
+                              "failure":"no access","buildWarning":null},""",
+                ),
+            )
+
+            val loaded = assertIs<LoadState.Content<UpdatesOverview>>(repository.overview.first { it !is LoadState.Loading }).data
+
+            assertEquals(UpdateSource.Git, loaded.source)
+            assertEquals(
+                GitSource(
+                    repository = "https://github.com/anna/nothomealone.git",
+                    branch = "shopping-mode",
+                    latestCommit = "0123abc",
+                    latestVersion = "1.4.0-dev+0123abc",
+                    checkedAt = null,
+                    failure = "no access",
+                    buildWarning = null,
+                ),
+                loaded.git,
             )
         }
 

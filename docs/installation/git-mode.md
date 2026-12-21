@@ -146,7 +146,67 @@ all, from the shell either; turn it on to update.
 
 `--version` is refused. It never builds as root.
 
-Updating from Settings › Updates in git mode comes in a later Task.
+## Updating from Settings
+
+An admin updates a git-mode instance from **Settings › Updates**, on the web and
+in the Android app. The app reads the mode from `config.env` and never asks
+GitHub's release API in git mode.
+
+### What the screen shows
+
+- "Updates from `<branch>` of `<repository>`".
+- The branch's latest commit: the short sha, linked when the repository is on
+  GitHub.
+- Its version, `<next X.Y.Z>-dev+<sha7>`, and when it was checked.
+- "A new commit is available" when the latest commit is not the one running.
+
+### Checking
+
+The update timer (every 6 hours ± 30 minutes) and **Check now** start
+`nothomealone-update-git-check.service` instead of asking GitHub. Check now
+waits up to about 2 minutes for the unit to write `head.json`.
+`UPDATE_CHECK=false` still turns the timer and Check now off.
+
+### Updating
+
+**Update** asks for the same recent sign-in as a release. It starts
+`nothomealone-update-build.service`. The app passes no version, commit or
+argument to any unit; it only chooses when they start.
+
+1. **Building** ("Building on the server"): the app reads `build-status.json`
+   until the build is built or failed. A restart of the server during this step
+   fails the run with the reason `interrupted`; nothing has changed.
+2. The app checks that `built.json` names the commit, and the version, that it
+   asked for in `head.json`.
+3. It runs the [migration guard](updates-and-backups.md#migration-guard) on the
+   built tarball, the same as for a downloaded release: the new build must know
+   every migration the database has applied, else the run fails as
+   `migrations-missing`.
+4. It writes the usual request and starts [verify](#verify). Backup, apply and
+   rollback are as for a release
+   ([updates and backups](updates-and-backups.md#updating-from-settings)).
+
+The request must name the version of `head.json`'s latest commit; if a newer
+commit has been found since, it is refused as not the latest. A request for the
+commit that runs now is refused as `same-commit`.
+
+If the build warns, for example because the ffmpeg recipe differs from the
+installed release's, Settings shows the warning.
+
+Switching to another branch from Settings comes in a later change.
+
+### If something fails
+
+- **The check fails.** Settings shows the check's message, with a link to this
+  page. The usual cause is that the build user can't reach the repository: a
+  private repository needs a read-only deploy key and the host key accepted once
+  ([a private repository](#a-private-repository)). Fix it, then run Check now.
+- **The build fails.** The run ends as `build-failed`. That is a build that
+  failed, ended without a status, didn't start, or built another commit than the
+  one asked for. The last lines of the build's log go to the server's log:
+  `journalctl -u nothomealone`, and the whole log is in
+  `journalctl -u nothomealone-update-build`. Nothing has changed. A
+  low-memory server is a likely cause ([memory and disk](#memory-and-disk)).
 
 ## Changing the mode later
 

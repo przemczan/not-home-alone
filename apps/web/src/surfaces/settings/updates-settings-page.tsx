@@ -1,4 +1,5 @@
 import {
+  type GitUpdates,
   problemTypes,
   type ReleaseCheckFailure,
   type UpdateRun,
@@ -37,6 +38,8 @@ import { useFormatMoment } from "../../shell/format-moment.ts";
 import {
   composePull,
   composeUp,
+  gitModeGuide,
+  githubRepositoryOf,
   oneLiner,
   recover,
   stepIndex,
@@ -89,6 +92,7 @@ function Updates({ overview }: { readonly overview: UpdatesOverview }) {
   const run = followed.data?.updates?.run ?? overview.run;
   const restarting = followed.data?.unreachableSince != null;
   const finishedHere = followed.data !== undefined && !restarting && run?.state !== "running";
+  const git = gitOf(overview);
   return (
     <>
       <Section
@@ -97,9 +101,14 @@ function Updates({ overview }: { readonly overview: UpdatesOverview }) {
       >
         <Card>
           <div className="flex min-w-0 flex-col gap-4">
-            <Release overview={overview} run={run} />
+            {git === null ? (
+              <Release overview={overview} run={run} />
+            ) : (
+              <GitBranch overview={overview} git={git} run={run} />
+            )}
             <CheckNowStatus overview={overview} check={check} />
-            {overview.check.enabled ? <IncludeBetas /> : null}
+            {/* A branch has no betas: git mode installs its latest commit, whatever its version. */}
+            {overview.check.enabled && git === null ? <IncludeBetas /> : null}
           </div>
         </Card>
       </Section>
@@ -127,6 +136,11 @@ function Updates({ overview }: { readonly overview: UpdatesOverview }) {
   );
 }
 
+/** The branch updates come from in git mode; null for releases. */
+function gitOf(overview: UpdatesOverview): GitUpdates | null {
+  return overview.source === "git" ? overview.git : null;
+}
+
 /** The translation key of each check failure, under `settings.updates.checkFailure`. */
 const checkFailureKeys = {
   network: "network",
@@ -144,37 +158,12 @@ function Release({
   const { t } = useTranslation();
   const formatMoment = useFormatMoment();
   const { check, latest } = overview;
+  const { runningItems, lastUpdateItem } = useBuildItems(overview, run);
   return (
     <>
       <DescriptionList
         items={[
-          {
-            label: t("settings.updates.release.running"),
-            value: (
-              <VersionWithBeta
-                version={overview.running.version}
-                branch={overview.running.branch}
-              />
-            ),
-          },
-          ...(overview.running.commit === null
-            ? []
-            : [
-                {
-                  label: t("settings.updates.release.commit"),
-                  value: (
-                    <CommitLink commit={overview.running.commit} repository={overview.repository} />
-                  ),
-                },
-              ]),
-          ...(overview.running.branch === null
-            ? []
-            : [
-                {
-                  label: t("settings.updates.release.branch"),
-                  value: <span className="break-all">{overview.running.branch}</span>,
-                },
-              ]),
+          ...runningItems,
           {
             label: t("settings.updates.release.latest"),
             value:
@@ -218,11 +207,7 @@ function Release({
                   ),
                 },
               ]),
-          {
-            label: t("settings.updates.release.lastUpdate"),
-            value:
-              run === null ? t("settings.updates.release.noUpdateYet") : <RunSummary run={run} />,
-          },
+          lastUpdateItem,
         ]}
       />
       {/* Below the list, where the notes have the card's whole width on a phone. */}
@@ -231,6 +216,148 @@ function Release({
           {/* Plain text from GitHub, never rendered as HTML. */}
           <p className="m-0 break-words whitespace-pre-wrap">{latest.notes}</p>
         </Disclosure>
+      )}
+    </>
+  );
+}
+
+/** The rows of the build running and of the last run, the release's and git mode's alike. */
+function useBuildItems(overview: UpdatesOverview, run: UpdateRun | null) {
+  const { t } = useTranslation();
+  const runningItems = [
+    {
+      label: t("settings.updates.release.running"),
+      value: (
+        <VersionWithBeta version={overview.running.version} branch={overview.running.branch} />
+      ),
+    },
+    ...(overview.running.commit === null
+      ? []
+      : [
+          {
+            label: t("settings.updates.release.commit"),
+            value: <CommitLink commit={overview.running.commit} repository={overview.repository} />,
+          },
+        ]),
+    ...(overview.running.branch === null
+      ? []
+      : [
+          {
+            label: t("settings.updates.release.branch"),
+            value: <span className="break-all">{overview.running.branch}</span>,
+          },
+        ]),
+  ];
+  const lastUpdateItem = {
+    label: t("settings.updates.release.lastUpdate"),
+    value: run === null ? t("settings.updates.release.noUpdateYet") : <RunSummary run={run} />,
+  };
+  return { runningItems, lastUpdateItem };
+}
+
+/**
+ * Git mode (docs/installation/git-mode.md): the branch this test instance follows, its latest commit
+ * the last check found, and why the check or the last build warned.
+ */
+function GitBranch({
+  overview,
+  git,
+  run,
+}: {
+  readonly overview: UpdatesOverview;
+  readonly git: GitUpdates;
+  readonly run: UpdateRun | null;
+}) {
+  const { t } = useTranslation();
+  const formatMoment = useFormatMoment();
+  const { runningItems, lastUpdateItem } = useBuildItems(overview, run);
+  const guide = gitModeGuide(overview.repository);
+  return (
+    <>
+      <p className="m-0 type-body break-words">
+        <SourceLine branch={git.branch} repository={git.repository} />
+      </p>
+      <DescriptionList
+        items={[
+          ...runningItems,
+          {
+            label: t("settings.updates.git.latestCommit"),
+            value:
+              git.latestCommit === null ? (
+                t("settings.updates.release.noneFound")
+              ) : (
+                <CommitLink
+                  commit={git.latestCommit}
+                  repository={githubRepositoryOf(git.repository)}
+                />
+              ),
+          },
+          {
+            label: t("settings.updates.release.lastCheck"),
+            value:
+              git.checkedAt === null
+                ? t("settings.updates.release.never")
+                : formatMoment(git.checkedAt),
+          },
+          lastUpdateItem,
+        ]}
+      />
+      {git.failure === null ? null : (
+        <Alert tone="danger">
+          <span className="flex min-w-0 flex-col gap-2">
+            <span className="break-words">
+              {t("settings.updates.git.checkFailed", { failure: git.failure })}
+            </span>
+            {guide === null ? null : (
+              <a
+                href={guide}
+                target="_blank"
+                rel="noreferrer"
+                className="relative hit-area type-body-sm text-indicator underline hover:text-foreground"
+              >
+                {t("settings.updates.git.setupLink")}
+              </a>
+            )}
+          </span>
+        </Alert>
+      )}
+      {git.buildWarning === null ? null : (
+        <Alert tone="warning">
+          <span className="break-words">
+            {t("settings.updates.git.buildWarning", { warning: git.buildWarning })}
+          </span>
+        </Alert>
+      )}
+    </>
+  );
+}
+
+/** Stands in for the branch in its sentence, which is then split around it to set it in bold. */
+const BRANCH_MARK = "\u0001";
+
+/** "Updates from <branch> of <repository>", the branch in bold. */
+function SourceLine({
+  branch,
+  repository,
+}: {
+  readonly branch: string;
+  readonly repository: string;
+}) {
+  const { t } = useTranslation();
+  const parts = t("settings.updates.git.source", { branch: BRANCH_MARK, repository }).split(
+    BRANCH_MARK,
+  );
+  return (
+    <>
+      {parts.flatMap((part, index) =>
+        index === 0
+          ? [part]
+          : [
+              <strong key={index} className="font-semibold break-all text-foreground">
+                {branch}
+              </strong>,
+              part,
+            ],
       )}
     </>
   );
@@ -263,7 +390,7 @@ function VersionWithBeta({
   );
 }
 
-/** The running build's short commit, a link to it on GitHub when the repository is known. */
+/** A commit's short sha, a link to it on GitHub when the repository (`owner/name`) is known. */
 function CommitLink({
   commit,
   repository,
@@ -314,6 +441,7 @@ const reasonKeys = {
   interrupted: "interrupted",
   "bad-request": "badRequest",
   "download-missing": "downloadMissing",
+  "build-failed": "buildFailed",
   "too-large": "tooLarge",
   "no-space": "noSpace",
   "no-pinned-keys": "noPinnedKeys",
@@ -461,24 +589,35 @@ function Action({
 }) {
   const { t } = useTranslation();
   const { latest, newer, older, running } = overview;
+  const git = gitOf(overview);
   const developmentBuild = running.branch !== null;
-  // A development build is offered no releases, so its notice stands in for the up-to-date text.
-  const upToDate = developmentBuild ? (
-    <p className="m-0 type-body-sm text-muted-foreground">
-      {t("settings.updates.devBuild.notice")}
-    </p>
-  ) : latest !== null && older ? (
-    <p className="m-0 type-body">
-      {t(
-        running.version.includes("-")
-          ? "settings.updates.olderLatestBeta"
-          : "settings.updates.olderLatest",
-        { running: running.version, latest: latest.version },
-      )}
-    </p>
-  ) : latest !== null && !newer ? (
-    <p className="m-0 type-body">{t("settings.updates.upToDate")}</p>
-  ) : null;
+  // A development build is offered no releases, so its notice stands in for the up-to-date text;
+  // in git mode the branch's latest commit does.
+  const upToDate =
+    git !== null ? (
+      git.latestCommit === null ? (
+        <p className="m-0 type-body-sm text-muted-foreground">
+          {t("settings.updates.git.noCommit")}
+        </p>
+      ) : newer ? null : (
+        <p className="m-0 type-body">{t("settings.updates.git.upToDate")}</p>
+      )
+    ) : developmentBuild ? (
+      <p className="m-0 type-body-sm text-muted-foreground">
+        {t("settings.updates.devBuild.notice")}
+      </p>
+    ) : latest !== null && older ? (
+      <p className="m-0 type-body">
+        {t(
+          running.version.includes("-")
+            ? "settings.updates.olderLatestBeta"
+            : "settings.updates.olderLatest",
+          { running: running.version, latest: latest.version },
+        )}
+      </p>
+    ) : latest !== null && !newer ? (
+      <p className="m-0 type-body">{t("settings.updates.upToDate")}</p>
+    ) : null;
   if (overview.installMethod === "container") {
     return (
       <>
@@ -509,6 +648,12 @@ function Action({
         )}
       </>
     );
+  }
+  if (git !== null) {
+    if (git.latestCommit !== null && git.latestVersion !== null && newer) {
+      return <InstallUpdate version={git.latestVersion} install={install} git />;
+    }
+    return upToDate;
   }
   if (latest !== null && newer) return <InstallUpdate version={latest.version} install={install} />;
   return (
@@ -592,23 +737,35 @@ const installErrorKeys: Readonly<Record<string, string>> = {
   [problemTypes.updateInProgress]: "inProgress",
   [problemTypes.updateNotNewer]: "notNewer",
   [problemTypes.updateNotLatest]: "notLatest",
+  [problemTypes.updateSameCommit]: "sameCommit",
   [problemTypes.updatesUnavailable]: "unavailable",
   [problemTypes.recentSignInRequired]: "confirmPassword",
 };
 
+/** Install update of the latest release, or in git mode Update to the branch's latest commit. */
 function InstallUpdate({
   version,
   install,
+  git = false,
 }: {
   readonly version: string;
   readonly install: ReturnType<typeof useInstallUpdate>;
+  readonly git?: boolean;
 }) {
   const { t } = useTranslation();
   const error = install.error;
-  const errorKey = installErrorKeys[problemTypeOf(error) ?? ""];
+  const problemType = problemTypeOf(error);
+  const errorKey =
+    git && problemType === problemTypes.updateNotLatest
+      ? "notLatestCommit"
+      : installErrorKeys[problemType ?? ""];
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <p className="m-0 type-body">{t("settings.updates.install.newer", { version })}</p>
+      <p className="m-0 type-body">
+        {git
+          ? t("settings.updates.git.newCommit", { version })
+          : t("settings.updates.install.newer", { version })}
+      </p>
       {error === null ? null : (
         <Alert tone="danger">
           {errorKey === undefined
@@ -625,7 +782,9 @@ function InstallUpdate({
         >
           {install.isPending
             ? t("settings.updates.install.starting")
-            : t("settings.updates.install.button")}
+            : git
+              ? t("settings.updates.git.button")
+              : t("settings.updates.install.button")}
         </Button>
       </div>
     </div>
@@ -635,6 +794,7 @@ function InstallUpdate({
 /** The translation key of each step, under `settings.updates.step`. */
 const stepKeys = {
   downloading: "downloading",
+  building: "building",
   checking: "checking",
   "backing-up": "backingUp",
   installing: "installing",

@@ -9,7 +9,9 @@ import { auditOriginOf } from "../http/request-context.ts";
 import { handle, type RouteHandlers } from "../http/routes.ts";
 import type { ReleaseCheck } from "./release-check.ts";
 import {
+  NotLatest,
   NotNewer,
+  SameCommit,
   UpdateInProgress,
   UpdateUnavailable,
   type UpdateRun,
@@ -20,7 +22,7 @@ import {
  * The handlers of Settings › Updates' install (docs/installation/decisions/0014-updates-screen.md):
  * the last run, and Install update, which answers once the download has started. Only the latest
  * release the check kept can be installed, so a stale screen or a crafted request can't install
- * an older one.
+ * an older one; in git mode, only the branch's latest commit the git check found.
  */
 export function createUpdatesHandlers(
   updates: UpdateService,
@@ -38,17 +40,17 @@ export function createUpdatesHandlers(
     })),
     ...handle(updatesRoutes.installUpdate, async ({ body }, context) => {
       if (context.caller === null) throw new Error("An admin route ran without a caller");
-      const latest = releaseCheck.latest();
-      if (latest?.version !== body.version) {
-        throw new HttpProblem(409, problemTypes.updateNotLatest, {
-          detail:
-            "Only the latest release the check found can be installed; check for updates again.",
-        });
+      let tag: string | null = null;
+      // In git mode the service holds the version to head.json's itself.
+      if (updates.source().kind === "release") {
+        const latest = releaseCheck.latest();
+        if (latest?.version !== body.version) throw notLatest();
+        tag = latest.tag;
       }
       try {
         const run = await updates.request({
           version: body.version,
-          tag: latest.tag,
+          tag,
           memberId: context.caller.memberId,
           origin: auditOriginOf(context),
         });
@@ -62,8 +64,20 @@ export function createUpdatesHandlers(
   };
 }
 
+function notLatest(): HttpProblem {
+  return new HttpProblem(409, problemTypes.updateNotLatest, {
+    detail: "Only the latest release the check found can be installed; check for updates again.",
+  });
+}
+
 /** The problem a refused request answers; undefined for any other error. */
 function refusalOf(error: unknown): HttpProblem | undefined {
+  if (error instanceof NotLatest) return notLatest();
+  if (error instanceof SameCommit) {
+    return new HttpProblem(409, problemTypes.updateSameCommit, {
+      detail: "The branch's latest commit is the one running; check for updates again.",
+    });
+  }
   if (error instanceof UpdateInProgress) {
     return new HttpProblem(409, problemTypes.updateInProgress, {
       detail: "An update is running; wait for its result.",

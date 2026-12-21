@@ -35,7 +35,7 @@ import kotlinx.serialization.encoding.*
  * @param fromVersion The version running when the run was asked for.
  * @param toVersion The version the run installs.
  * @param state `running`, or how it ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted`, which `sudo nothomealone update-recover` finishes.
- * @param step The step it is at, or the step it ended at; the server restarts while `restarting`.
+ * @param step The step it is at, or the step it ended at: `building` the branch on the server in git mode; the server restarts while `restarting`.
  * @param reason Why it failed, was rolled back or was interrupted; null while running or once it succeeded.
  * @param startedAt When it was asked for.
  * @param finishedAt When it ended; null while it runs.
@@ -56,7 +56,7 @@ data class CheckForUpdates200ResponseRun (
     /* `running`, or how it ended: `succeeded`, `rolled-back` to the version before, `failed` before anything changed, or `interrupted`, which `sudo nothomealone update-recover` finishes. */
     @SerialName(value = "state") @Required val state: CheckForUpdates200ResponseRun.State,
 
-    /* The step it is at, or the step it ended at; the server restarts while `restarting`. */
+    /* The step it is at, or the step it ended at: `building` the branch on the server in git mode; the server restarts while `restarting`. */
     @SerialName(value = "step") @Required val step: CheckForUpdates200ResponseRun.Step,
 
     /* Why it failed, was rolled back or was interrupted; null while running or once it succeeded. */
@@ -85,13 +85,14 @@ data class CheckForUpdates200ResponseRun (
         override fun toString(): kotlin.String = value
     }
     /**
-     * The step it is at, or the step it ended at; the server restarts while `restarting`.
+     * The step it is at, or the step it ended at: `building` the branch on the server in git mode; the server restarts while `restarting`.
      *
-     * Values: downloading,checking,backingMinusUp,installing,restarting,rollingMinusBack
+     * Values: downloading,building,checking,backingMinusUp,installing,restarting,rollingMinusBack
      */
     @Serializable
     enum class Step(val value: kotlin.String) {
         @SerialName(value = "downloading") downloading("downloading"),
+        @SerialName(value = "building") building("building"),
         @SerialName(value = "checking") checking("checking"),
         @SerialName(value = "backing-up") backingMinusUp("backing-up"),
         @SerialName(value = "installing") installing("installing"),
@@ -102,7 +103,7 @@ data class CheckForUpdates200ResponseRun (
     /**
      * Why it failed, was rolled back or was interrupted; null while running or once it succeeded.
      *
-     * Values: switchedMinusOff,busy,interrupted,badMinusRequest,downloadMinusMissing,tooMinusLarge,noMinusSpace,noMinusPinnedMinusKeys,badMinusSignature,checksumMinusMismatch,notMinusNewer,sameMinusCommit,wrongMinusArchitecture,unsafeMinusArchive,migrationsMinusMissing,rollbackMinusUnsafe,backupMinusFailed,installMinusFailed,startMinusFailed,unhealthy,rollbackMinusFailed
+     * Values: switchedMinusOff,busy,interrupted,badMinusRequest,downloadMinusMissing,buildMinusFailed,tooMinusLarge,noMinusSpace,noMinusPinnedMinusKeys,badMinusSignature,checksumMinusMismatch,notMinusNewer,sameMinusCommit,wrongMinusArchitecture,unsafeMinusArchive,migrationsMinusMissing,rollbackMinusUnsafe,backupMinusFailed,installMinusFailed,startMinusFailed,unhealthy,rollbackMinusFailed
      */
     @Serializable
     enum class Reason(val value: kotlin.String) {
@@ -111,6 +112,7 @@ data class CheckForUpdates200ResponseRun (
         @SerialName(value = "interrupted") interrupted("interrupted"),
         @SerialName(value = "bad-request") badMinusRequest("bad-request"),
         @SerialName(value = "download-missing") downloadMinusMissing("download-missing"),
+        @SerialName(value = "build-failed") buildMinusFailed("build-failed"),
         @SerialName(value = "too-large") tooMinusLarge("too-large"),
         @SerialName(value = "no-space") noMinusSpace("no-space"),
         @SerialName(value = "no-pinned-keys") noMinusPinnedMinusKeys("no-pinned-keys"),

@@ -4,7 +4,7 @@ import { moduleKeySchema, permissionSchema } from "./modules.ts";
 import { defineRoute } from "./route.ts";
 import { secondFactorKinds, secondFactorMethods } from "./sign-in-methods.ts";
 import { ssoProviderKinds } from "./sso-link.ts";
-import { releaseVersionSchema, updateRunReasons } from "./updates.ts";
+import { devOrReleaseVersionSchema, updateRunReasons } from "./updates.ts";
 
 /**
  * The security audit log (docs/accounts-and-access/decisions/0015-audit-log.md): security events
@@ -297,8 +297,10 @@ const settingsChangedDetails = z
   .describe("Which settings changed, and their values before and after.");
 
 const updateVersions = {
-  fromVersion: releaseVersionSchema.describe("The version running when the update was asked for."),
-  toVersion: releaseVersionSchema.describe("The version asked for."),
+  fromVersion: devOrReleaseVersionSchema.describe(
+    "The version running when the update was asked for.",
+  ),
+  toVersion: devOrReleaseVersionSchema.describe("The version asked for."),
 };
 
 /** How an update run ended, as an `update.finished` entry's `result`. */

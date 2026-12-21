@@ -6,6 +6,7 @@ import {
 } from "@nothomealone/contracts";
 import type { Clock } from "../clock.ts";
 import { HttpProblem } from "../http/problems.ts";
+import type { GitCheck } from "./git-check.ts";
 import { RateLimiter, type RateLimitRule } from "../http/rate-limit.ts";
 import { handle, type RouteHandlers } from "../http/routes.ts";
 import type { ReleaseCheck } from "./release-check.ts";
@@ -13,7 +14,7 @@ import type { UpdateService } from "./update-service.ts";
 import { runAnswer } from "./updates-routes.ts";
 
 /**
- * How often Check now asks GitHub, for the whole instance (docs/installation/decisions/0020-release-check.md):
+ * How often Check now asks GitHub, or in git mode starts the git check, for the whole instance (docs/installation/decisions/0020-release-check.md):
  * once a minute and 10 times an hour, well within GitHub's 60 unauthenticated requests an hour.
  */
 export const CHECK_NOW_LIMITS: readonly RateLimitRule[] = [
@@ -30,6 +31,8 @@ export interface UpdatesOverviewDependencies {
     ReleaseCheck,
     "enabled" | "check" | "overview" | "includeBetas" | "setIncludeBetas"
   >;
+  /** In git mode, the check of the branch, which Check now starts instead of asking GitHub. */
+  readonly gitCheck: Pick<GitCheck, "enabled" | "check" | "overview"> | null;
   readonly installMethod: InstallMethod;
   readonly clock: Clock;
 }
@@ -38,30 +41,43 @@ export interface UpdatesOverviewDependencies {
  * The handlers of Settings › Updates' overview (docs/installation/decisions/0014-updates-screen.md):
  * the release running, the latest release the check kept, the check's state and the last run, and
  * Check now, which answers the overview after the check, even a failed one, as the check keeps it;
- * and the settings, whose change checks again when Check now's limit allows.
+ * and the settings, whose change checks again when Check now's limit allows. In git mode the
+ * overview answers the branch's latest commit, and Check now starts the git check.
  */
 export function createUpdatesOverviewHandlers(
   dependencies: UpdatesOverviewDependencies,
 ): RouteHandlers {
-  const { updates, releaseCheck, installMethod } = dependencies;
+  const { updates, releaseCheck, gitCheck, installMethod } = dependencies;
   const checkNowLimiter = new RateLimiter(CHECK_NOW_LIMITS, dependencies.clock);
+  const activeCheck = gitCheck ?? releaseCheck;
 
   const overview = async (): Promise<UpdatesOverview> => {
     const { version, architecture, commit, branch } = updates.runningRelease();
     const [availability, run] = await Promise.all([updates.availability(), updates.status()]);
-    return {
+    const common = {
       installMethod,
       running: { version, architecture, commit, branch },
-      ...releaseCheck.overview({ version }),
       availability,
       run: run === null ? null : runAnswer(run),
+    };
+    const release = releaseCheck.overview({ version });
+    if (gitCheck === null) return { ...common, ...release, source: "release", git: null };
+    // A test instance is offered its branch's latest commit, never a release.
+    return {
+      ...common,
+      ...(await gitCheck.overview({ commit })),
+      repository: release.repository,
+      source: "git",
+      latest: null,
+      older: false,
+      sameTrack: false,
     };
   };
 
   return {
     ...handle(updatesRoutes.getUpdates, async () => ({ status: 200, body: await overview() })),
     ...handle(updatesRoutes.checkForUpdates, async () => {
-      if (!releaseCheck.enabled) {
+      if (!activeCheck.enabled) {
         throw new HttpProblem(409, problemTypes.releaseCheckOff, {
           detail: "The release check is off on this server (UPDATE_CHECK=false).",
         });
@@ -71,7 +87,7 @@ export function createUpdatesOverviewHandlers(
         "Check now runs once a minute and 10 times an hour. Try again later.",
       );
       checkNowLimiter.record(CHECK_NOW_KEY);
-      await releaseCheck.check();
+      await activeCheck.check();
       return { status: 200, body: await overview() };
     }),
     ...handle(updatesRoutes.getUpdateSettings, () => ({

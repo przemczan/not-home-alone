@@ -1,10 +1,15 @@
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  BUILD_UNIT,
+  formatBuilt,
+  formatBuildStatus,
+  formatHead,
   formatRequest,
   formatStatus,
   PROTOCOL_FORMAT,
   releaseFileNames,
+  VERIFY_UNIT,
   type HelperPaths,
   type UpdateStatus,
 } from "@nothomealone/update-helper";
@@ -22,6 +27,7 @@ import { migratedDatabase, migrationsFolder, silentLogger } from "../../test-sup
 import { journalTags } from "../database/migration-tags.ts";
 import {
   FakeSystemctl,
+  MACHINE_COMMIT,
   scriptInstallMachine,
   servingRelease,
   type MachineOptions,
@@ -34,7 +40,9 @@ import { ensureInstanceFamily } from "../family.ts";
 import type { Fetch } from "./release-download.ts";
 import {
   HelperUpdateService,
+  NotLatest,
   NotNewer,
+  SameCommit,
   UpdateInProgress,
   UpdateUnavailable,
   type UpdateServiceDependencies,
@@ -66,9 +74,11 @@ interface Fixture {
   auditTypes(): string[];
 }
 
-/** A script install of RUNNING on a machine rooted in a temporary folder. */
+/** A script install of RUNNING, unless `version` names another, rooted in a temporary folder. */
 async function fixture(
-  options: Pick<MachineOptions, "repository" | "scriptInstall"> = {},
+  options: Partial<
+    Pick<MachineOptions, "version" | "repository" | "scriptInstall" | "gitMode">
+  > = {},
 ): Promise<Fixture> {
   const machine = await scriptInstallMachine({ version: RUNNING, architecture, ...options });
   cleanups.push(() => machine.remove());
@@ -163,6 +173,11 @@ async function filesIn(folder: string): Promise<string[]> {
   } catch {
     return [];
   }
+}
+
+/** The systemctl call that starts `unit` without waiting for it. */
+function startCall(unit: string): string[] {
+  return ["--no-ask-password", "--no-block", "start", unit];
 }
 
 describe("HelperUpdateService.availability", () => {
@@ -631,5 +646,158 @@ describe("HelperUpdateService.status", () => {
       reason: "interrupted",
     });
     expect(machine.auditTypes()).toEqual(["update.requested", "update.finished"]);
+  });
+});
+
+describe("HelperUpdateService in git mode", () => {
+  const BRANCH = "feature/maps";
+  const HEAD_COMMIT = "fedcba9876543210fedcba9876543210fedcba98";
+  const DEV_RUNNING = "1.3.0-dev+0123456";
+  const DEV_HEAD = "1.3.0-dev+fedcba9";
+  const updateSource = {
+    kind: "git",
+    repository: "https://github.com/family-apps/nothomealone.git",
+    branch: BRANCH,
+  } as const;
+
+  interface GitFixture extends Fixture {
+    /** Has the build unit, once started, end in `phase`, writing built.json of `builtCommit`. */
+    buildEnds(options: { phase: "built" | "failed"; builtCommit?: string; journal?: string }): void;
+  }
+
+  /** A git-mode machine running DEV_RUNNING, whose git check found DEV_HEAD on BRANCH. */
+  async function gitFixture(): Promise<GitFixture> {
+    const machine = await fixture({ version: DEV_RUNNING, gitMode: true });
+    const { paths, clock } = machine;
+    await writeFile(
+      paths.headFile,
+      formatHead({
+        commit: HEAD_COMMIT,
+        branch: BRANCH,
+        version: DEV_HEAD,
+        checkedAt: clock.now().toISOString(),
+        failure: null,
+      }),
+    );
+    return {
+      ...machine,
+      service: (more = {}) =>
+        machine.service({ updateSource, timing: { buildPollMs: 5 }, ...more }),
+      buildEnds: ({ phase, builtCommit = HEAD_COMMIT, journal }) => {
+        machine.systemctl.onStart.set(BUILD_UNIT, async () => {
+          const { tarball } = releaseFileNames(DEV_HEAD, architecture);
+          if (phase === "built") {
+            await writeFile(
+              join(paths.buildOutFolder, tarball),
+              releaseTarball(DEV_HEAD, architecture, journal),
+            );
+            await writeFile(
+              join(paths.buildOutFolder, paths.builtFileName),
+              formatBuilt({
+                commit: builtCommit,
+                branch: BRANCH,
+                version: DEV_HEAD,
+                tarball,
+                sha256: "0".repeat(64),
+              }),
+            );
+          }
+          await writeFile(
+            paths.buildStatusFile,
+            formatBuildStatus({
+              commit: HEAD_COMMIT,
+              version: DEV_HEAD,
+              phase,
+              logTail: phase === "failed" ? "pnpm build: exit 1" : "",
+              warnings: [],
+              updatedAt: clock.now().toISOString(),
+            }),
+          );
+        });
+      },
+    };
+  }
+
+  it("builds the branch's latest commit, checks its migrations and starts verify", async () => {
+    const machine = await gitFixture();
+    machine.buildEnds({ phase: "built" });
+    const service = machine.service();
+    const verifyStarted = machine.systemctl.started();
+
+    const run = await service.request({ version: DEV_HEAD, tag: null, memberId, origin });
+    await verifyStarted;
+
+    expect(run).toMatchObject({ fromVersion: DEV_RUNNING, toVersion: DEV_HEAD, step: "building" });
+    const starts = machine.systemctl.calls.filter((call) => call.includes("start"));
+    expect(starts).toEqual([startCall(BUILD_UNIT), startCall(VERIFY_UNIT)]);
+    const requestFile = join(machine.paths.requestFolder, machine.paths.requestFileName);
+    expect(await readFile(requestFile, "utf8")).toBe(
+      formatRequest({ format: PROTOCOL_FORMAT, requestId: run.requestId, version: DEV_HEAD }),
+    );
+    expect(await service.status()).toMatchObject({ state: "running", step: "checking" });
+  });
+
+  it("refuses a version that isn't the latest commit's, and the commit running", async () => {
+    const machine = await gitFixture();
+    const service = machine.service();
+
+    await expect(
+      service.request({ version: "1.3.0-dev+1111111", tag: null, memberId, origin }),
+    ).rejects.toThrow(NotLatest);
+
+    await writeFile(
+      machine.paths.headFile,
+      formatHead({
+        commit: MACHINE_COMMIT,
+        branch: BRANCH,
+        version: DEV_RUNNING,
+        checkedAt: machine.clock.now().toISOString(),
+        failure: null,
+      }),
+    );
+    await expect(
+      service.request({ version: DEV_RUNNING, tag: null, memberId, origin }),
+    ).rejects.toThrow(SameCommit);
+    expect(machine.auditTypes()).toEqual([]);
+    expect(machine.systemctl.calls).toEqual([]);
+  });
+
+  it.each([
+    ["the build fails", { phase: "failed" } as const],
+    ["built.json is of another commit", { phase: "built", builtCommit: MACHINE_COMMIT } as const],
+  ])("fails as build-failed when %s", async (_case, ending) => {
+    const machine = await gitFixture();
+    machine.buildEnds(ending);
+    const service = machine.service();
+
+    await service.request({ version: DEV_HEAD, tag: null, memberId, origin });
+
+    await vi.waitFor(async () => {
+      expect(await service.status()).toMatchObject({ state: "failed", reason: "build-failed" });
+    });
+    expect(machine.systemctl.calls).not.toContainEqual(startCall(VERIFY_UNIT));
+    expect(await filesIn(machine.paths.requestFolder)).toEqual([]);
+    expect(machine.auditTypes()).toEqual(["update.requested", "update.finished"]);
+  });
+
+  it("fails as migrations-missing when the built tarball lacks one of the database's migrations", async () => {
+    const machine = await gitFixture();
+    const tags = journalTags(repositoryJournal);
+    machine.buildEnds({
+      phase: "built",
+      journal: journalOf([...tags.slice(0, -1), `9999_${tags.at(-1)}`]),
+    });
+    const service = machine.service();
+
+    await service.request({ version: DEV_HEAD, tag: null, memberId, origin });
+
+    await vi.waitFor(async () => {
+      expect(await service.status()).toMatchObject({
+        state: "failed",
+        reason: "migrations-missing",
+      });
+    });
+    expect(machine.systemctl.calls).not.toContainEqual(startCall(VERIFY_UNIT));
+    expect(await filesIn(machine.paths.requestFolder)).toEqual([]);
   });
 });

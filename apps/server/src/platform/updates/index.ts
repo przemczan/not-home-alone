@@ -5,12 +5,16 @@ export {
   type RunningRelease,
   type RunningReleaseOptions,
 } from "./release-root.ts";
+export { GitCheck, type GitCheckDependencies, type GitCheckTiming } from "./git-check.ts";
+export { GitSource } from "./git-source.ts";
+export type { Systemctl } from "./systemctl.ts";
 export {
   HelperUpdateService,
+  NotLatest,
   NotNewer,
+  SameCommit,
   UpdateInProgress,
   UpdateUnavailable,
-  type Systemctl,
   type UpdateRequest,
   type UpdateRun,
   type UpdateService,

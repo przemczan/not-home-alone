@@ -70,7 +70,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf45Details (
     /**
      * Why it didn't succeed, as a reason code; null once it succeeded.
      *
-     * Values: switchedMinusOff,busy,interrupted,badMinusRequest,downloadMinusMissing,tooMinusLarge,noMinusSpace,noMinusPinnedMinusKeys,badMinusSignature,checksumMinusMismatch,notMinusNewer,sameMinusCommit,wrongMinusArchitecture,unsafeMinusArchive,migrationsMinusMissing,rollbackMinusUnsafe,backupMinusFailed,installMinusFailed,startMinusFailed,unhealthy,rollbackMinusFailed
+     * Values: switchedMinusOff,busy,interrupted,badMinusRequest,downloadMinusMissing,buildMinusFailed,tooMinusLarge,noMinusSpace,noMinusPinnedMinusKeys,badMinusSignature,checksumMinusMismatch,notMinusNewer,sameMinusCommit,wrongMinusArchitecture,unsafeMinusArchive,migrationsMinusMissing,rollbackMinusUnsafe,backupMinusFailed,installMinusFailed,startMinusFailed,unhealthy,rollbackMinusFailed
      */
     @Serializable
     enum class Reason(val value: kotlin.String) {
@@ -79,6 +79,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf45Details (
         @SerialName(value = "interrupted") interrupted("interrupted"),
         @SerialName(value = "bad-request") badMinusRequest("bad-request"),
         @SerialName(value = "download-missing") downloadMinusMissing("download-missing"),
+        @SerialName(value = "build-failed") buildMinusFailed("build-failed"),
         @SerialName(value = "too-large") tooMinusLarge("too-large"),
         @SerialName(value = "no-space") noMinusSpace("no-space"),
         @SerialName(value = "no-pinned-keys") noMinusPinnedMinusKeys("no-pinned-keys"),

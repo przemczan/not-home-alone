@@ -37,10 +37,10 @@ interface UpdatesRepository {
     suspend fun checkNow(): UpdatesOverview
 
     /**
-     * Starts installing [version], the latest release, through Confirm it's you, and answers the new run once it
+     * Starts installing [version], the latest release (in git mode, the version of the branch's latest commit), through Confirm it's you, and answers the new run once it
      * started (null only if the server answers none); [UpdateRunFollower] follows it from there. Fails with an
      * [ApiProblemException] of [UpdateProblems.UPDATE_IN_PROGRESS], [UpdateProblems.UPDATE_NOT_NEWER],
-     * [UpdateProblems.UPDATE_NOT_LATEST] or [UpdateProblems.UPDATES_UNAVAILABLE], after which the overview loads
+     * [UpdateProblems.UPDATE_NOT_LATEST], [UpdateProblems.UPDATE_SAME_COMMIT] or [UpdateProblems.UPDATES_UNAVAILABLE], after which the overview loads
      * again to show what the server has.
      */
     suspend fun install(version: String): RecentSignInResult<UpdateRun?>
@@ -63,8 +63,11 @@ object UpdateProblems {
     /** The release isn't newer than the one running. */
     const val UPDATE_NOT_NEWER = "/problems/update-not-newer"
 
-    /** The release isn't the latest the check found; the check has passed it since. */
+    /** The release isn't the latest the check found; the check has passed it since. In git mode, the commit isn't. */
     const val UPDATE_NOT_LATEST = "/problems/update-not-latest"
+
+    /** In git mode: the branch's latest commit is the one running. */
+    const val UPDATE_SAME_COMMIT = "/problems/update-same-commit"
 
     /** Updates from Settings are switched off or unsupported on this install. */
     const val UPDATES_UNAVAILABLE = "/problems/updates-unavailable"

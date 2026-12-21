@@ -4,6 +4,8 @@ import {
   type ProblemType,
   type UpdatesOverview,
 } from "@nothomealone/contracts";
+import { writeFile } from "node:fs/promises";
+import { formatHead, GIT_CHECK_UNIT } from "@nothomealone/update-helper";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeFamily, type Family } from "../../../test/support/members.ts";
@@ -14,7 +16,11 @@ import {
   migrationsFolder,
   silentLogger,
 } from "../../test-support/test-app.ts";
-import { MACHINE_COMMIT, scriptInstallMachine } from "../../test-support/update-machine.ts";
+import {
+  FakeSystemctl,
+  MACHINE_COMMIT,
+  scriptInstallMachine,
+} from "../../test-support/update-machine.ts";
 import { AuditLog } from "../audit/audit-log.ts";
 import { loadConfig } from "../config.ts";
 import { ensureInstanceFamily } from "../family.ts";
@@ -179,6 +185,8 @@ describe("GET /api/v1/updates", () => {
       sameTrack: false,
       availability: "available",
       run: null,
+      source: "release",
+      git: null,
     } satisfies UpdatesOverview);
     expect(github.requests).toBe(0);
   });
@@ -219,6 +227,8 @@ describe("GET /api/v1/updates", () => {
       sameTrack: false,
       availability: "unsupported",
       run: null,
+      source: "release",
+      git: null,
     } satisfies UpdatesOverview);
   });
 
@@ -408,6 +418,120 @@ describe("PUT /api/v1/updates/settings", () => {
     const parent = await family.makeSignedInMember({ role: "parent" });
 
     expectProblem(await changeSettings(family, parent.cookie, true), 403, problemTypes.forbidden);
+    expect(github.requests).toBe(0);
+  });
+});
+
+describe("git mode", () => {
+  const BRANCH = "feature/maps";
+  const HEAD_COMMIT = "fedcba9876543210fedcba9876543210fedcba98";
+  const NEXT_COMMIT = "abcdef0123456789abcdef0123456789abcdef01";
+
+  /** A test instance running BRANCH's MACHINE_COMMIT, whose last git check found HEAD_COMMIT. */
+  async function gitFamily() {
+    const machine = await scriptInstallMachine({
+      version: "1.3.0-dev+0123456",
+      architecture: "arm64",
+      branch: BRANCH,
+      gitMode: true,
+    });
+    const head = (commit: string, checkedAt: string) =>
+      formatHead({
+        commit,
+        branch: BRANCH,
+        version: `1.3.0-dev+${commit.slice(0, 7)}`,
+        checkedAt,
+        failure: null,
+      });
+    const database = migratedDatabase();
+    const familyId = ensureInstanceFamily(database.db);
+    const clock = new FakeClock();
+    // Checked an hour ago, so the update timer doesn't check again as the server starts.
+    const checkedAt = new Date(clock.now().getTime() - 60 * 60 * 1000).toISOString();
+    await writeFile(machine.paths.headFile, head(HEAD_COMMIT, checkedAt));
+    const github = new FakeGitHub();
+    const systemctl = new FakeSystemctl();
+    systemctl.onStart.set(GIT_CHECK_UNIT, () =>
+      writeFile(machine.paths.headFile, head(NEXT_COMMIT, clock.now().toISOString())),
+    );
+    const environment = {
+      NOTHOMEALONE_UPDATE_SOURCE: "git",
+      NOTHOMEALONE_UPDATE_REPOSITORY: `https://github.com/${REPOSITORY}.git`,
+      NOTHOMEALONE_UPDATE_BRANCH: BRANCH,
+    };
+    const config = loadConfig(environment);
+    const updates = new HelperUpdateService({
+      db: database.db,
+      sqlite: database.sqlite,
+      migrationsFolder,
+      auditLog: new AuditLog({ db: database.db, familyId, clock }),
+      release: machine.release,
+      updateCheck: true,
+      updateSource: config.updateSource,
+      paths: machine.paths,
+      systemctl: systemctl.run,
+      clock,
+      logger: silentLogger,
+    });
+    const family = await makeFamily({
+      database,
+      updates,
+      fetch: github.fetch,
+      config,
+      gitCheckTiming: { pollMs: 1 },
+    });
+    cleanups.push(
+      () => family.close(),
+      async () => {
+        database.sqlite.close();
+      },
+      () => machine.remove(),
+    );
+    return { family, github, systemctl, checkedAt };
+  }
+
+  it("answers the branch's latest commit, newer when it isn't the one running", async () => {
+    const { family, github, checkedAt } = await gitFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    const response = await getOverview(family, admin.cookie);
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json()).toMatchObject({
+      source: "git",
+      git: {
+        repository: `https://github.com/${REPOSITORY}.git`,
+        branch: BRANCH,
+        latestCommit: HEAD_COMMIT,
+        latestVersion: "1.3.0-dev+fedcba9",
+        checkedAt,
+        failure: null,
+        buildWarning: null,
+      },
+      latest: null,
+      newer: true,
+    } satisfies Partial<UpdatesOverview>);
+    expect(github.requests).toBe(0);
+  });
+
+  it("starts the git check on Check now and answers what it found", async () => {
+    const { family, github, systemctl } = await gitFamily();
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+
+    const response = await checkNow(family, admin.cookie);
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(systemctl.calls).toContainEqual([
+      "--no-ask-password",
+      "--no-block",
+      "start",
+      GIT_CHECK_UNIT,
+    ]);
+    expect(response.json()).toMatchObject({
+      source: "git",
+      git: { latestCommit: NEXT_COMMIT, checkedAt: family.clock.now().toISOString() },
+      newer: true,
+    });
     expect(github.requests).toBe(0);
   });
 });

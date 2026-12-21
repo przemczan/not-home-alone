@@ -1650,7 +1650,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Asks GitHub for the latest release now and answers the overview; a failed check still answers 200, with the failure. Once a minute and 10 times an hour per instance: &#x60;rate-limited&#x60; with &#x60;Retry-After&#x60; beyond that. &#x60;release-check-off&#x60; under &#x60;UPDATE_CHECK&#x3D;false&#x60;. Admins only.
+     * Asks GitHub for the latest release now, or in git mode runs the git check of the branch, and answers the overview; a failed check still answers 200, with the failure. Once a minute and 10 times an hour per instance: &#x60;rate-limited&#x60; with &#x60;Retry-After&#x60; beyond that. &#x60;release-check-off&#x60; under &#x60;UPDATE_CHECK&#x3D;false&#x60;. Admins only.
      * @return CheckForUpdates200Response
      */
     @Suppress("UNCHECKED_CAST")
@@ -4976,8 +4976,8 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Starts installing the latest release: the server downloads it, checks its signature, and the helper service backs up, installs and restarts, rolling back on failure. Answers at once; &#x60;GET /api/v1/updates/run&#x60; follows the run. &#x60;update-in-progress&#x60; while a run is active, &#x60;update-not-latest&#x60; for any release but the latest the check found, &#x60;update-not-newer&#x60; for a release not newer than the one running, &#x60;updates-unavailable&#x60; when updates from Settings are off or unsupported. Admins only, with a recent sign-in.
-     * @param installUpdateRequest The release to install.
+     * Starts installing the latest release: the server downloads it, checks its signature (in git mode, builds the branch&#39;s latest commit instead), and the helper service backs up, installs and restarts, rolling back on failure. Answers at once; &#x60;GET /api/v1/updates/run&#x60; follows the run. &#x60;update-in-progress&#x60; while a run is active, &#x60;update-not-latest&#x60; for any release but the latest the check found, &#x60;update-not-newer&#x60; for a release not newer than the one running, &#x60;update-same-commit&#x60; in git mode for the commit running, &#x60;updates-unavailable&#x60; when updates from Settings are off or unsupported. Admins only, with a recent sign-in.
+     * @param installUpdateRequest The release, or in git mode the branch&#39;s latest commit, to install.
      * @return InstallUpdate202Response
      */
     @Suppress("UNCHECKED_CAST")

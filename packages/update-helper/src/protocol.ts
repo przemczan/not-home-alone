@@ -13,9 +13,13 @@ export const updateStates = [
 ] as const;
 export type UpdateState = (typeof updateStates)[number];
 
-/** `downloading` is the app's own step; the helper's status starts at `checking`. */
+/**
+ * `downloading`, and in git mode `building`, are the app's own steps; the helper's status starts at
+ * `checking`.
+ */
 export const updateSteps = [
   "downloading",
+  "building",
   "checking",
   "backing-up",
   "installing",
@@ -30,6 +34,8 @@ export const updateReasons = [
   "interrupted",
   "bad-request",
   "download-missing",
+  /** In git mode, the app's own: the build failed, or made another commit than the one asked. */
+  "build-failed",
   "too-large",
   "no-space",
   "no-pinned-keys",

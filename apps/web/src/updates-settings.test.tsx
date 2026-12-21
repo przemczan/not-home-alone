@@ -26,6 +26,8 @@ const overview: UpdatesOverview = {
   installMethod: "script",
   running: { version: "1.3.0", architecture: "x64", commit: null, branch: null },
   repository: "family-apps/nothomealone",
+  source: "release",
+  git: null,
   check: {
     enabled: true,
     lastCheckedAt: "2026-12-12T09:00:00.000Z",
@@ -311,6 +313,48 @@ describe("Settings › Updates", () => {
       screen.getByText("This is a development build from a branch. Releases aren't offered to it."),
     ).toBeVisible();
     expect(screen.queryByText("You're on the latest release.")).toBeNull();
+  });
+
+  it("shows git mode's branch, its new commit and the build's warning, with Update", async () => {
+    const latestCommit = "89abcdef0123456789abcdef0123456789abcdef";
+    stubUpdates({
+      ...overview,
+      running: {
+        version: "1.4.1-dev+0123456",
+        architecture: "x64",
+        commit: "0123456789abcdef0123456789abcdef01234567",
+        branch: "main",
+      },
+      source: "git",
+      git: {
+        repository: "git@github.com:family-apps/nothomealone.git",
+        branch: "feature/week",
+        latestCommit,
+        latestVersion: "1.4.1-dev+89abcde",
+        checkedAt: "2026-12-12T09:00:00.000Z",
+        failure: null,
+        buildWarning: "the ffmpeg recipe differs",
+      },
+      latest: null,
+    });
+    renderApp("/settings/updates");
+
+    expect((await screen.findByText("feature/week")).tagName).toBe("STRONG");
+    const release = screen.getByRole("region", { name: "Release" });
+    expect(within(release).getByRole("link", { name: "89abcde" })).toHaveAttribute(
+      "href",
+      `https://github.com/family-apps/nothomealone/commit/${latestCommit}`,
+    );
+    expect(
+      within(release).getByText("The last build warned: the ffmpeg recipe differs"),
+    ).toBeVisible();
+    expect(within(release).queryByRole("switch")).toBeNull();
+    const update = screen.getByRole("region", { name: "Update" });
+    expect(
+      within(update).getByText(/^A new commit is available: 1\.4\.1-dev\+89abcde\./),
+    ).toBeVisible();
+    expect(within(update).getByRole("button", { name: "Update" })).toBeEnabled();
+    expect(screen.queryByText(/Releases aren't offered to it/)).toBeNull();
   });
 
   it("hands a container the compose commands, and the image tag for a new major version", async () => {

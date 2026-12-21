@@ -413,6 +413,17 @@
         "badge": "Development build",
         "notice": "This is a development build from a branch. Releases aren't offered to it."
       },
+      "git": {
+        "source": "Updates from {{branch}} of {{repository}}",
+        "latestCommit": "Latest commit",
+        "noCommit": "No commit has been found yet. Check now fetches the branch.",
+        "upToDate": "You're on the branch's latest commit.",
+        "newCommit": "A new commit is available: {{version}}. Updating builds it on the server and backs the server up first, then puts this version back if the new one doesn't start.",
+        "button": "Update",
+        "checkFailed": "The last check of the branch failed: {{failure}}",
+        "setupLink": "How to set up git mode",
+        "buildWarning": "The last build warned: {{warning}}"
+      },
       "release": {
         "title": "Release",
         "running": "Version running",
@@ -466,6 +477,7 @@
         "checksumMismatch": "The release's checksum didn't match.",
         "notNewer": "The release isn't newer than the one running.",
         "sameCommit": "This build is of the commit that runs now: there is nothing new to install.",
+        "buildFailed": "Building the branch's latest commit on the server failed, so nothing changed. The server log has the build's last lines.",
         "wrongArchitecture": "The release isn't built for this server's processor.",
         "unsafeArchive": "The release's archive held unsafe paths.",
         "migrationsMissing": "{{to}} doesn't know some of this database's changes (likely from a beta), so it wasn't installed. Nothing changed; the server keeps running.",
@@ -501,11 +513,14 @@
         "inProgress": "An update is already running.",
         "notNewer": "That release isn't newer than the one running.",
         "notLatest": "A newer release has been found since. Check the release above and install again.",
+        "notLatestCommit": "A newer commit has been found since. Check the commit above and update again.",
+        "sameCommit": "The branch's latest commit is the one running: there is nothing new to install.",
         "unavailable": "Updates can't be installed from Settings on this server.",
         "confirmPassword": "Confirm your password to install the update."
       },
       "step": {
         "downloading": "Downloading",
+        "building": "Building on the server",
         "checking": "Checking the signature",
         "backingUp": "Backing up",
         "installing": "Installing",

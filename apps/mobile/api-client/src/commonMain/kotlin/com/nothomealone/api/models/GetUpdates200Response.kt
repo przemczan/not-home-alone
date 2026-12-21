@@ -24,6 +24,7 @@
 package com.nothomealone.api.models
 
 import com.nothomealone.api.models.GetUpdates200ResponseCheck
+import com.nothomealone.api.models.GetUpdates200ResponseGit
 import com.nothomealone.api.models.GetUpdates200ResponseLatest
 import com.nothomealone.api.models.GetUpdates200ResponseRun
 import com.nothomealone.api.models.GetUpdates200ResponseRunning
@@ -38,9 +39,11 @@ import kotlinx.serialization.encoding.*
  * @param installMethod How the instance was installed: `script`, or the `container` image.
  * @param running
  * @param repository The GitHub repository releases come from, `owner/name`, as the install script's one-liner names it; null for a build that names none.
+ * @param source Where updates come from: `release`, or `git` on a test instance that builds one branch's latest commit.
+ * @param git
  * @param check
  * @param latest
- * @param newer Whether the latest release is newer than the one running.
+ * @param newer Whether the latest release is newer than the one running; in git mode, whether the branch's latest commit differs from the one running.
  * @param older Whether the latest release is older than the one running, which Settings never installs.
  * @param sameTrack Whether the latest release is on the running release's image tag track (`0.Y` while the major is 0, else the major), which `docker compose pull` follows.
  * @param availability Whether an update can be installed from Settings: `available`, or why not: `switched-off` on the server, `checks-off` by `UPDATE_CHECK=false`, or `unsupported` by this install.
@@ -58,11 +61,16 @@ data class GetUpdates200Response (
     /* The GitHub repository releases come from, `owner/name`, as the install script's one-liner names it; null for a build that names none. */
     @SerialName(value = "repository") @Required val repository: kotlin.String?,
 
+    /* Where updates come from: `release`, or `git` on a test instance that builds one branch's latest commit. */
+    @SerialName(value = "source") @Required val source: GetUpdates200Response.Source,
+
+    @SerialName(value = "git") @Required val git: GetUpdates200ResponseGit?,
+
     @SerialName(value = "check") @Required val check: GetUpdates200ResponseCheck,
 
     @SerialName(value = "latest") @Required val latest: GetUpdates200ResponseLatest?,
 
-    /* Whether the latest release is newer than the one running. */
+    /* Whether the latest release is newer than the one running; in git mode, whether the branch's latest commit differs from the one running. */
     @SerialName(value = "newer") @Required val newer: kotlin.Boolean,
 
     /* Whether the latest release is older than the one running, which Settings never installs. */
@@ -87,6 +95,17 @@ data class GetUpdates200Response (
     enum class InstallMethod(val value: kotlin.String) {
         @SerialName(value = "script") script("script"),
         @SerialName(value = "container") container("container");
+        override fun toString(): kotlin.String = value
+    }
+    /**
+     * Where updates come from: `release`, or `git` on a test instance that builds one branch's latest commit.
+     *
+     * Values: release,git
+     */
+    @Serializable
+    enum class Source(val value: kotlin.String) {
+        @SerialName(value = "release") release("release"),
+        @SerialName(value = "git") git("git");
         override fun toString(): kotlin.String = value
     }
     /**

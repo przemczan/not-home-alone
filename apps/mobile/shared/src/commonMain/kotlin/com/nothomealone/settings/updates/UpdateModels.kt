@@ -20,10 +20,14 @@ data class UpdatesOverview(
     val running: RunningRelease,
     /** The GitHub repository releases come from, `owner/name`, which [oneLiner] names; null for a build that names none. */
     val repository: String?,
+    /** Where updates come from: signed releases, or on a test instance one git branch. */
+    val source: UpdateSource = UpdateSource.Release,
+    /** The git branch a test instance updates from, in [UpdateSource.Git]; null otherwise. */
+    val git: GitSource? = null,
     val check: ReleaseCheck,
-    /** The latest release the last good check found; null before one, or when there is none. */
+    /** The latest release the last good check found; null before one, or when there is none, and in git mode. */
     val latest: Release?,
-    /** Whether [latest] is newer than the release running. */
+    /** Whether [latest] is newer than the release running; in git mode, whether the branch's latest commit isn't the one running. */
     val newer: Boolean,
     /** Whether [latest] is older than the release running, which Settings never installs. */
     val older: Boolean = false,
@@ -44,6 +48,26 @@ data class RunningRelease(
 )
 
 enum class Architecture { X64, Arm64 }
+
+/** Where an install's updates come from: signed [Release]s, or on a test instance the latest commit of one [Git] branch. */
+enum class UpdateSource { Release, Git }
+
+/** The branch a test instance in git mode is locked to, and what its last check found. */
+data class GitSource(
+    /** The repository the branch is fetched from, as the installer's config.env names it: a URL or an scp-like path. */
+    val repository: String,
+    val branch: String,
+    /** The full sha of the branch's latest commit the last check found; null before one. */
+    val latestCommit: String?,
+    /** The version a build of [latestCommit] installs as, `X.Y.Z-dev+<sha7>`, which Update asks for; null before a check. */
+    val latestVersion: String?,
+    /** When the branch was last checked; null before the first. */
+    val checkedAt: Instant?,
+    /** Why the last check failed, in the check's own words; null when it didn't. */
+    val failure: String?,
+    /** A warning of the last build; null when there is none. */
+    val buildWarning: String?,
+)
 
 /** A release published on GitHub. */
 data class Release(
@@ -100,8 +124,11 @@ data class UpdateRun(
  */
 enum class UpdateRunState { Running, Succeeded, RolledBack, Failed, Interrupted }
 
-/** A run's steps: the app downloads, the helper does the rest; [RollingBack] is outside a successful run's. */
-enum class UpdateRunStep { Downloading, Checking, BackingUp, Installing, Restarting, RollingBack }
+/**
+ * A run's steps: the app downloads a release, or in git mode builds the branch's latest commit, the helper does the
+ * rest; [RollingBack] is outside a successful run's.
+ */
+enum class UpdateRunStep { Downloading, Building, Checking, BackingUp, Installing, Restarting, RollingBack }
 
 /** Why a run failed, was rolled back or was refused, as a code the screen words. */
 enum class UpdateRunReason {
@@ -110,6 +137,7 @@ enum class UpdateRunReason {
     Interrupted,
     BadRequest,
     DownloadMissing,
+    BuildFailed,
     TooLarge,
     NoSpace,
     NoPinnedKeys,
@@ -142,6 +170,9 @@ internal data class UpdatesOverviewBody(
     val installMethod: InstallMethodBody,
     val running: RunningBody,
     val repository: String?,
+    // A server from before git mode sends neither: it updates from releases.
+    val source: SourceBody = SourceBody.Release,
+    val git: GitBody? = null,
     val check: CheckBody,
     val latest: ReleaseBody?,
     val newer: Boolean,
@@ -167,6 +198,26 @@ internal enum class InstallMethodBody {
     @SerialName("container")
     Container,
 }
+
+@Serializable
+internal enum class SourceBody {
+    @SerialName("release")
+    Release,
+
+    @SerialName("git")
+    Git,
+}
+
+@Serializable
+internal data class GitBody(
+    val repository: String,
+    val branch: String,
+    val latestCommit: String?,
+    val latestVersion: String?,
+    val checkedAt: Instant?,
+    val failure: String?,
+    val buildWarning: String?,
+)
 
 @Serializable
 internal data class RunningBody(
@@ -264,6 +315,9 @@ internal enum class RunStepBody {
     @SerialName("downloading")
     Downloading,
 
+    @SerialName("building")
+    Building,
+
     @SerialName("checking")
     Checking,
 
@@ -289,6 +343,7 @@ internal enum class RunReasonBody(
     Interrupted("interrupted"),
     BadRequest("bad-request"),
     DownloadMissing("download-missing"),
+    BuildFailed("build-failed"),
     TooLarge("too-large"),
     NoSpace("no-space"),
     NoPinnedKeys("no-pinned-keys"),
@@ -344,6 +399,23 @@ internal fun UpdatesOverviewBody.toOverview(): UpdatesOverview =
                 branch = running.branch,
             ),
         repository = repository,
+        source =
+            when (source) {
+                SourceBody.Release -> UpdateSource.Release
+                SourceBody.Git -> UpdateSource.Git
+            },
+        git =
+            git?.let {
+                GitSource(
+                    repository = it.repository,
+                    branch = it.branch,
+                    latestCommit = it.latestCommit,
+                    latestVersion = it.latestVersion,
+                    checkedAt = it.checkedAt,
+                    failure = it.failure,
+                    buildWarning = it.buildWarning,
+                )
+            },
         check =
             ReleaseCheck(
                 enabled = check.enabled,
@@ -389,6 +461,7 @@ internal fun UpdateRunBody.toRun(): UpdateRun =
         step =
             when (step) {
                 RunStepBody.Downloading -> UpdateRunStep.Downloading
+                RunStepBody.Building -> UpdateRunStep.Building
                 RunStepBody.Checking -> UpdateRunStep.Checking
                 RunStepBody.BackingUp -> UpdateRunStep.BackingUp
                 RunStepBody.Installing -> UpdateRunStep.Installing

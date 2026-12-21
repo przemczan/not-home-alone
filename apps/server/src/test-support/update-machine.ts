@@ -1,10 +1,16 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { helperPaths, type HelperPaths } from "@nothomealone/update-helper";
+import {
+  BUILD_UNIT,
+  GIT_CHECK_UNIT,
+  helperPaths,
+  VERIFY_UNIT,
+  type HelperPaths,
+} from "@nothomealone/update-helper";
 import type { Fetch } from "../platform/updates/release-download.ts";
 import { readRunningRelease, type RunningRelease } from "../platform/updates/release-root.ts";
-import type { Systemctl } from "../platform/updates/update-service.ts";
+import type { Systemctl } from "../platform/updates/systemctl.ts";
 import {
   makeSigningKey,
   writePinnedKeys,
@@ -24,6 +30,8 @@ export interface MachineOptions {
   readonly branch?: string;
   /** False leaves the helper and systemd out, as on a machine the script didn't install. */
   readonly scriptInstall?: boolean;
+  /** config.env names git mode, so a development build is a script install too. */
+  readonly gitMode?: boolean;
 }
 
 /** The commit a test machine's release was built from, unless the test names another. */
@@ -63,11 +71,17 @@ export async function scriptInstallMachine(options: MachineOptions): Promise<Tes
     await mkdir(join(root, "run/systemd/system"), { recursive: true });
   }
   await mkdir(paths.stateFolder, { recursive: true });
+  await mkdir(paths.buildOutFolder, { recursive: true });
   await mkdir(join(root, "etc/nothomealone"), { recursive: true });
   return {
     root,
     paths,
-    release: readRunningRelease({ releaseRoot, release: options.version, filesystemRoot: root }),
+    release: readRunningRelease({
+      releaseRoot,
+      release: options.version,
+      filesystemRoot: root,
+      gitMode: options.gitMode === true,
+    }),
     key,
     remove: () => rm(root, { recursive: true, force: true }),
   };
@@ -92,23 +106,31 @@ export class FakeSystemctl {
   readonly calls: string[][] = [];
   /** What `is-active` prints for the two helper units. */
   unitStates = "inactive\ninactive\n";
+  /** What `is-active` prints for git mode's check or build unit. */
+  gitUnitState = "inactive";
   startExitCode = 0;
-  #onStart: (() => void) | undefined;
+  /** Runs as a unit is started, before the start answers, as the unit itself would. */
+  readonly onStart = new Map<string, () => void | Promise<void>>();
+  readonly #started = new Map<string, () => void>();
 
   readonly run: Systemctl = async (args) => {
     this.calls.push([...args]);
     if (args[0] === "is-active") {
-      const anyActive = this.unitStates.split("\n").includes("active");
-      return { exitCode: anyActive ? 0 : 3, stdout: this.unitStates };
+      const gitUnit = args.includes(GIT_CHECK_UNIT) || args.includes(BUILD_UNIT);
+      const stdout = gitUnit ? `${this.gitUnitState}\n` : this.unitStates;
+      const anyActive = stdout.split("\n").includes("active");
+      return { exitCode: anyActive ? 0 : 3, stdout };
     }
-    this.#onStart?.();
+    const unit = args.at(-1) ?? "";
+    await this.onStart.get(unit)?.();
+    this.#started.get(unit)?.();
     return { exitCode: this.startExitCode, stdout: "" };
   };
 
-  /** Resolves once the helper's verify unit is started. */
-  async started(): Promise<void> {
+  /** Resolves once the unit, the helper's verify unit by default, is started. */
+  async started(unit: string = VERIFY_UNIT): Promise<void> {
     return new Promise((resolve) => {
-      this.#onStart = resolve;
+      this.#started.set(unit, resolve);
     });
   }
 }

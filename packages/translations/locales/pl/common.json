@@ -421,6 +421,17 @@
         "badge": "Wersja deweloperska",
         "notice": "To wersja deweloperska zbudowana z gałęzi. Nowe wersje nie są dla niej proponowane."
       },
+      "git": {
+        "source": "Aktualizacje z gałęzi {{branch}} repozytorium {{repository}}",
+        "latestCommit": "Najnowszy commit",
+        "noCommit": "Nie znaleziono jeszcze żadnego commita. „Sprawdź teraz” pobiera gałąź.",
+        "upToDate": "Działa najnowszy commit gałęzi.",
+        "newCommit": "Dostępny jest nowy commit: {{version}}. Aktualizacja kompiluje go na serwerze i najpierw robi kopię zapasową serwera, a jeśli nowa wersja nie uruchomi się, przywraca obecną.",
+        "button": "Aktualizuj",
+        "checkFailed": "Ostatnie sprawdzenie gałęzi się nie powiodło: {{failure}}",
+        "setupLink": "Jak skonfigurować tryb git",
+        "buildWarning": "Ostatnia kompilacja zgłosiła ostrzeżenie: {{warning}}"
+      },
       "release": {
         "title": "Wersja",
         "running": "Działająca wersja",
@@ -474,6 +485,7 @@
         "checksumMismatch": "Suma kontrolna wersji się nie zgadza.",
         "notNewer": "Ta wersja nie jest nowsza od działającej.",
         "sameCommit": "Ta wersja pochodzi z commita, który już działa: nie ma nic nowego do zainstalowania.",
+        "buildFailed": "Kompilacja najnowszego commita gałęzi na serwerze się nie powiodła, więc nic się nie zmieniło. Ostatnie wiersze kompilacji są w logu serwera.",
         "wrongArchitecture": "Ta wersja nie jest zbudowana dla procesora tego serwera.",
         "unsafeArchive": "Archiwum wersji zawierało niebezpieczne ścieżki.",
         "migrationsMissing": "Wersja {{to}} nie zna części zmian w bazie danych (zapewne z wersji beta), więc nie została zainstalowana. Nic się nie zmieniło; serwer działa dalej.",
@@ -509,11 +521,14 @@
         "inProgress": "Aktualizacja już trwa.",
         "notNewer": "Ta wersja nie jest nowsza od działającej.",
         "notLatest": "W międzyczasie pojawiła się nowsza wersja. Sprawdź wersję powyżej i zainstaluj ponownie.",
+        "notLatestCommit": "W międzyczasie pojawił się nowszy commit. Sprawdź commit powyżej i zaktualizuj ponownie.",
+        "sameCommit": "Najnowszy commit gałęzi już działa: nie ma nic nowego do zainstalowania.",
         "unavailable": "Na tym serwerze nie da się instalować aktualizacji z Ustawień.",
         "confirmPassword": "Potwierdź hasło, aby zainstalować aktualizację."
       },
       "step": {
         "downloading": "Pobieranie",
+        "building": "Kompilacja na serwerze",
         "checking": "Sprawdzanie podpisu",
         "backingUp": "Kopia zapasowa",
         "installing": "Instalacja",

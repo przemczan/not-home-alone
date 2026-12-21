@@ -25,10 +25,13 @@ fun oneLiner(repository: String): String = "curl -fsSL https://github.com/$repos
 /** The steps a run goes through when it succeeds, in order; rolling back is outside them. */
 const val UPDATE_STEP_COUNT = 5
 
-/** The step's number, from 1 to [UPDATE_STEP_COUNT], or null for rolling back, which no successful run takes. */
+/**
+ * The step's number, from 1 to [UPDATE_STEP_COUNT], or null for rolling back, which no successful run takes; building,
+ * in git mode, stands where downloading does.
+ */
 fun stepIndex(step: UpdateRunStep): Int? =
     when (step) {
-        UpdateRunStep.Downloading -> 1
+        UpdateRunStep.Downloading, UpdateRunStep.Building -> 1
         UpdateRunStep.Checking -> 2
         UpdateRunStep.BackingUp -> 3
         UpdateRunStep.Installing -> 4

@@ -150,14 +150,22 @@ class UpdatesViewModel(
         }
     }
 
-    /** "Install update": installs the latest release, after Confirm it's you if the server asks for it, then follows it. */
+    /**
+     * "Install update": installs the latest release, or in git mode the branch's latest commit, after Confirm it's you
+     * if the server asks for it, then follows it.
+     */
     fun install() {
-        val latest = (uiState.value.overview as? LoadState.Content)?.data?.latest ?: return
+        val overview = (uiState.value.overview as? LoadState.Content)?.data ?: return
+        val version =
+            when (overview.source) {
+                UpdateSource.Release -> overview.latest?.version
+                UpdateSource.Git -> overview.git?.latestVersion
+            } ?: return
         if (local.value.installing) return
         local.update { it.copy(installing = true, installError = null) }
         viewModelScope.launch {
             try {
-                when (val result = repository.install(latest.version)) {
+                when (val result = repository.install(version)) {
                     is RecentSignInResult.Done -> {
                         installAnswer = result.value
                         finishedRequestId = null
@@ -216,6 +224,7 @@ private fun Exception.toInstallError(): InstallError =
         UpdateProblems.UPDATE_IN_PROGRESS -> InstallError.InProgress
         UpdateProblems.UPDATE_NOT_NEWER -> InstallError.NotNewer
         UpdateProblems.UPDATE_NOT_LATEST -> InstallError.NotLatest
+        UpdateProblems.UPDATE_SAME_COMMIT -> InstallError.SameCommit
         UpdateProblems.UPDATES_UNAVAILABLE -> InstallError.Unavailable
         else -> InstallError.Other(this)
     }
@@ -279,6 +288,9 @@ sealed interface InstallError {
     data object NotNewer : InstallError
 
     data object NotLatest : InstallError
+
+    /** In git mode: the branch's latest commit is the one running. */
+    data object SameCommit : InstallError
 
     data object Unavailable : InstallError
 

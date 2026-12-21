@@ -107,11 +107,13 @@ import { TusUploads, UPLOAD_CREATION_LIMIT } from "./platform/storage/uploads/tu
 import {
   createUpdatesHandlers,
   createUpdatesOverviewHandlers,
+  GitCheck,
   HelperUpdateService,
   readRunningRelease,
   ReleaseCheck,
   ReleaseCheckTimer,
   type Fetch,
+  type GitCheckTiming,
   type UpdateService,
 } from "./platform/updates/index.ts";
 import {
@@ -147,6 +149,8 @@ export interface AppDependencies {
   readonly migrationsFolder: string;
   /** Updates from Settings through the helper service by default; tests pass a fake. */
   readonly updates?: UpdateService;
+  /** How long git mode's Check now waits for the git check; tests shorten it. */
+  readonly gitCheckTiming?: GitCheckTiming;
   /** Reaches GitHub for the release check; tests pass a fake, which reaches nothing. */
   readonly fetch?: Fetch;
   /** A number in [0, 1) for the release check's timing, `Math.random` by default. */
@@ -581,25 +585,44 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       sqlite: deps.db.sqlite,
       migrationsFolder: deps.migrationsFolder,
       auditLog,
-      release: readRunningRelease({ releaseRoot: deps.releaseRoot, release: deps.release }),
+      release: readRunningRelease({
+        releaseRoot: deps.releaseRoot,
+        release: deps.release,
+        gitMode: config.updateSource.kind === "git",
+      }),
       updateCheck: config.updateCheck,
+      updateSource: config.updateSource,
       clock,
       logger: deps.logger,
     });
   updates.start();
+  const updateSource = updates.source();
+  const gitSource = updates.gitSource();
+  const gitCheck =
+    updateSource.kind === "git" && gitSource !== null
+      ? new GitCheck({
+          source: gitSource,
+          repository: updateSource.repository,
+          branch: updateSource.branch,
+          enabled: config.updateCheck,
+          logger: deps.logger,
+          ...(deps.gitCheckTiming === undefined ? {} : { timing: deps.gitCheckTiming }),
+        })
+      : null;
   const releaseCheck = new ReleaseCheck({
     db: deps.db.db,
     familyId: deps.familyId,
     // A build run from the repository has no REPOSITORY file; UPDATE_CHECK_REPOSITORY names one.
     repository: updates.runningRelease().repository ?? config.updateCheckRepository ?? null,
-    enabled: config.updateCheck,
+    // In git mode nothing asks GitHub: the git check looks for the branch's latest commit instead.
+    enabled: config.updateCheck && gitCheck === null,
     clock,
     logger: deps.logger,
     apiOrigin: config.updateCheckApiOrigin,
     ...(deps.fetch === undefined ? {} : { fetch: deps.fetch }),
   });
   const releaseCheckTimer = new ReleaseCheckTimer({
-    check: releaseCheck,
+    check: gitCheck ?? releaseCheck,
     clock,
     logger: deps.logger,
     ...(deps.random === undefined ? {} : { random: deps.random }),
@@ -610,6 +633,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     hourlyChores.stop();
     // Before the caller closes the file storage and the database, which a running backup uses.
     await dailyBackupTimer.stop();
+    await gitCheck?.stop();
     await releaseCheckTimer.stop();
     await updates.stop();
     await startedNotifications().reminderTimer.stop();
@@ -697,6 +721,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...createUpdatesOverviewHandlers({
         updates,
         releaseCheck,
+        gitCheck,
         installMethod: config.installMethod,
         clock,
       }),

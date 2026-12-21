@@ -1,6 +1,12 @@
 import { dirname, isAbsolute, join } from "node:path";
 import { installMethods, type InstallMethod } from "@nothomealone/contracts";
 import { languages, type Language } from "@nothomealone/translations";
+import {
+  UPDATE_SOURCE_KEY,
+  updateSourceOf,
+  UpdateSourceError,
+  type UpdateSource,
+} from "@nothomealone/update-helper";
 import { z } from "zod";
 import { REPOSITORY_PATTERN } from "./updates/release-root.ts";
 
@@ -40,6 +46,12 @@ export interface Config {
    * (`UPDATE_CHECK_REPOSITORY`, outside production only), such as a server run from the repository.
    */
   readonly updateCheckRepository: string | undefined;
+  /**
+   * Where updates come from (`NOTHOMEALONE_UPDATE_SOURCE`, `_REPOSITORY` and `_BRANCH`, which only
+   * the installer writes): signed releases, or on a test instance one branch of one repository
+   * (docs/installation/git-mode.md). The app only reads them.
+   */
+  readonly updateSource: UpdateSource;
   /**
    * The folder holding `ffmpeg` and `ffprobe` (`FFMPEG_DIR`), which video and HEIC are prepared
    * with (docs/chat/decisions/0008); the release's own by default.
@@ -163,7 +175,10 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
       problems.push({ key, message: "is for development only and not allowed in production" });
     }
   }
-  if (!parsed.success || problems.length > 0) throw new ConfigError(problems);
+  const updateSource = readUpdateSource(environment, problems);
+  if (!parsed.success || problems.length > 0 || updateSource === undefined) {
+    throw new ConfigError(problems);
+  }
 
   const values = parsed.data;
   return {
@@ -182,6 +197,7 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
         ? GITHUB_API_ORIGIN
         : new URL(values.UPDATE_CHECK_API_ORIGIN).origin,
     updateCheckRepository: values.UPDATE_CHECK_REPOSITORY,
+    updateSource,
     ffmpegDir: values.FFMPEG_DIR ?? releaseFfmpegDir(process.execPath),
     mapAssetsDir: values.MAP_ASSETS_DIR ?? releaseMapAssetsDir(process.execPath),
     locationMapSource: values.LOCATION_MAP_SOURCE,
@@ -191,6 +207,20 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
         ? undefined
         : new URL(values.APPLE_SIGN_IN_ORIGIN).origin,
   };
+}
+
+/** The update source the environment names, as the helper reads it; undefined after a problem. */
+function readUpdateSource(
+  environment: Readonly<Record<string, string | undefined>>,
+  problems: ConfigProblem[],
+): UpdateSource | undefined {
+  try {
+    return updateSourceOf((key) => environment[key]);
+  } catch (error) {
+    if (!(error instanceof UpdateSourceError)) throw error;
+    problems.push({ key: UPDATE_SOURCE_KEY, message: error.message });
+    return undefined;
+  }
 }
 
 /**
