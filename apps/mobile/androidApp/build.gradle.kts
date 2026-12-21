@@ -199,8 +199,9 @@ dependencies {
     "playImplementation"(libs.play.services.location)
     // Google Maps, drawn when the admin chose it and the build has a key (docs/location/maps.md#a-hosted-map).
     "playImplementation"(libs.maps.compose)
-    // The debug build's location measuring screen, drawn with Foundation alone (docs/location/measuring.md).
-    debugImplementation(libs.compose.foundation)
+    // The Google family map's layout (the Play build) and the debug build's location measuring screen, drawn with
+    // Foundation alone (docs/location/measuring.md).
+    implementation(libs.compose.foundation)
 }
 
 /** Fails when a runtime classpath holds a module of a forbidden group, with [problem] as the message. */
