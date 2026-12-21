@@ -75,7 +75,8 @@ target above, but not to the files folder's disk.
    `compose.yaml`, run `docker compose up -d`, then choose `/files`.
 4. Restart the server, if the command didn't. The files move at the start, so
    a large library on another disk can delay it; the log shows progress every
-   10 seconds.
+   10 seconds. Stopping the server during the move is safe: the files stay
+   whole in the old folder, and the next start carries on where it stopped.
 
 If anything is wrong the server starts from the old folder and Settings › Files
 says why: see

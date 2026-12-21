@@ -1,7 +1,5 @@
-import { constants } from "node:fs";
 import {
   chmod,
-  copyFile,
   link,
   mkdir,
   open,
@@ -25,6 +23,7 @@ import type { Logger } from "../logger.ts";
 import type { DataPaths } from "../paths.ts";
 import { removeRestoreMarker, writeRestoreMarker } from "../restore-marker.ts";
 import { readSecretKey, SECRET_KEY_BYTES, type SecretKeySource } from "../secret-key.ts";
+import { copyFileWhole } from "../storage/copy-file-whole.ts";
 import type { FreeSpace } from "../storage/free-space.ts";
 import { STORED_FILE_ID_PATTERN } from "../storage/local-disk-file-storage.ts";
 import type { BackupService } from "./backup-service.ts";
@@ -370,9 +369,8 @@ async function stage(source: RestoreSource, staging: StagingFolders): Promise<St
  * staged key's path, if any.
  */
 async function stageSnapshot(snapshot: string, staged: StagedData): Promise<string | undefined> {
-  await copyFile(snapshotDatabasePath(snapshot), staged.database, constants.COPYFILE_EXCL);
+  await copyFileWhole(snapshotDatabasePath(snapshot), staged.database, PRIVATE_FILE_MODE);
   await chmod(staged.database, PRIVATE_FILE_MODE);
-  await syncFile(staged.database);
   const filesFolder = snapshotFilesPath(snapshot);
   for (const entry of await readdir(filesFolder, { withFileTypes: true })) {
     if (!entry.isFile() || !STORED_FILE_ID_PATTERN.test(entry.name)) {
@@ -393,8 +391,7 @@ async function linkOrCopy(from: string, to: string): Promise<void> {
   } catch (error) {
     // A snapshot copied to another volume can't be linked from.
     if (codeOf(error) !== "EXDEV") throw error;
-    await copyFile(from, to, constants.COPYFILE_EXCL);
-    await syncFile(to);
+    await copyFileWhole(from, to, STORED_FILE_MODE);
   }
   await chmod(to, STORED_FILE_MODE);
 }
@@ -663,17 +660,15 @@ async function makePrivateFolder(folder: string): Promise<void> {
   await chmod(folder, PRIVATE_FOLDER_MODE);
 }
 
-async function syncFile(path: string): Promise<void> {
-  const handle = await open(path, "r");
+/** Makes the entries created or renamed in the folder survive a power loss. */
+async function syncFolder(folder: string): Promise<void> {
+  const handle = await open(folder, "r");
   try {
     await handle.sync();
   } finally {
     await handle.close();
   }
 }
-
-/** Makes the entries created or renamed in the folder survive a power loss. */
-const syncFolder = syncFile;
 
 async function isFile(path: string): Promise<boolean> {
   try {

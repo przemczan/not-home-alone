@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { link, open, readdir, realpath, rm, stat, statfs } from "node:fs/promises";
+import { chmod, link, open, readdir, realpath, rm, stat, statfs } from "node:fs/promises";
 import { isAbsolute, join, normalize, relative, sep } from "node:path";
 import type {
   FilesFolder,
@@ -46,7 +46,17 @@ export interface FilesFolderFs {
   canLink(from: string, to: string): Promise<boolean>;
   /** Bytes an unprivileged process may still write on the volume `path` is on. */
   freeBytes(path: string): Promise<number>;
+  /**
+   * Whether `path` is on a CIFS/SMB share, whose mount options (uid, file_mode, dir_mode) decide
+   * every file's owner and mode, so a chmod there may be refused.
+   */
+  isSmbShare(path: string): Promise<boolean>;
+  /** chmod; rejects with the system's error, such as `EPERM` from a share that refuses it. */
+  setMode(path: string, mode: number): Promise<void>;
 }
+
+/** statfs `f_type` of CIFS, SMB2 and the old SMB (linux/magic.h). */
+const SMB_FILESYSTEM_TYPES = new Set([0xff534d42, 0xfe534d42, 0x517b]);
 
 export const nodeFilesFolderFs: FilesFolderFs = {
   stat: async (path) => {
@@ -91,6 +101,8 @@ export const nodeFilesFolderFs: FilesFolderFs = {
     const stats = await statfs(path, { bigint: true });
     return Number(stats.bavail * stats.bsize);
   },
+  isSmbShare: async (path) => SMB_FILESYSTEM_TYPES.has((await statfs(path)).type),
+  setMode: (path, mode) => chmod(path, mode),
 };
 
 /** The folder can't be the files folder; {@link reasons} say why. */

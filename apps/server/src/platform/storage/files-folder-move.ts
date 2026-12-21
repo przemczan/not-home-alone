@@ -1,21 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { constants } from "node:fs";
-import {
-  chmod,
-  copyFile,
-  link,
-  lstat,
-  mkdir,
-  open,
-  readdir,
-  rename,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { link, lstat, mkdir, open, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { FilesFolderProblem } from "@nothomealone/contracts";
 import { INCOMING_PREFIX, RESTORE_STAGING_PREFIX } from "../backups/layout.ts";
 import type { Logger } from "../logger.ts";
+import { copyFileWhole } from "./copy-file-whole.ts";
 import {
   codeOf,
   FILES_FOLDER_MARKER,
@@ -181,13 +170,15 @@ async function moveFiles(from: string, to: string, options: MoveOptions): Promis
   const sameDisk = await fs.canLink(from, to);
   if (!sameDisk) await checkRoom(fs, from, to);
   if (options.markTarget) await writeFile(join(to, FILES_FOLDER_MARKER), "", { flush: true });
+  const modes = new TargetModes(fs, to, await fs.isSmbShare(to), logger);
   const moving = join(to, MOVING_FOLDER);
   await rm(moving, { recursive: true, force: true });
-  await makePrivateFolder(moving);
+  await makePrivateFolder(moving, modes);
   const progress = new MoveProgress(logger, from, to);
   const carried = new Map<string, string>();
   for (const name of MOVED_FOLDERS) {
-    await carryFolder(join(from, name), join(to, name), { sameDisk, moving, carried, progress });
+    const context = { sameDisk, moving, carried, modes, progress };
+    await carryFolder(join(from, name), join(to, name), context);
   }
   await rm(moving, { recursive: true, force: true });
   await syncFolder(to);
@@ -200,6 +191,7 @@ interface CarryContext {
   readonly moving: string;
   /** Each source file's inode, by `dev:ino`, and where it was carried: its links stay links. */
   readonly carried: Map<string, string>;
+  readonly modes: TargetModes;
   readonly progress: MoveProgress;
 }
 
@@ -211,7 +203,7 @@ async function carryFolder(source: string, target: string, context: CarryContext
     if (codeOf(error) === "ENOENT") return;
     throw error;
   }
-  await makePrivateFolder(target);
+  await makePrivateFolder(target, context.modes);
   for (const entry of entries) {
     if (isDeadWork(entry.name)) continue;
     const from = join(source, entry.name);
@@ -242,9 +234,11 @@ async function carryFile(from: string, to: string, context: CarryContext): Promi
     context.progress.count(0);
   } else {
     const copy = join(context.moving, randomUUID());
-    await copyFile(from, copy, constants.COPYFILE_EXCL);
-    await chmod(copy, source.mode & 0o777);
-    await syncFile(copy);
+    const mode = source.mode & 0o777;
+    // Created with its mode through the umask, so it is never looser than the source's, then set
+    // exactly; a write-protected mode still lets the copy write the file it opened.
+    await copyFileWhole(from, copy, mode);
+    await context.modes.set(copy, mode);
     await rename(copy, to);
     context.progress.count(source.size);
   }
@@ -319,6 +313,40 @@ function keepState(stateFile: string, state: FilesFolderState): FilesFolderState
   return state;
 }
 
+/**
+ * Sets modes in the target files folder. A CIFS/SMB share's mount options (uid, file_mode,
+ * dir_mode) decide its modes and may refuse a chmod: there a refused one is warned of once per move
+ * and let be. Anywhere else it stops the move.
+ */
+class TargetModes {
+  readonly #fs: FilesFolderFs;
+  readonly #folder: string;
+  readonly #onSmbShare: boolean;
+  readonly #logger: Logger;
+  #warned = false;
+
+  constructor(fs: FilesFolderFs, folder: string, onSmbShare: boolean, logger: Logger) {
+    this.#fs = fs;
+    this.#folder = folder;
+    this.#onSmbShare = onSmbShare;
+    this.#logger = logger;
+  }
+
+  async set(path: string, mode: number): Promise<void> {
+    try {
+      await this.#fs.setMode(path, mode);
+    } catch (error) {
+      if (!this.#onSmbShare || codeOf(error) !== "EPERM") throw error;
+      if (this.#warned) return;
+      this.#warned = true;
+      this.#logger.warn(
+        { folder: this.#folder },
+        "The chosen files folder is on a CIFS/SMB share that refuses to change modes: its mount options (uid, file_mode, dir_mode) decide who can read the files",
+      );
+    }
+  }
+}
+
 /** Logs how far a move is, at most every 10 seconds, as a copy across disks can take long. */
 class MoveProgress {
   readonly #logger: Logger;
@@ -375,19 +403,10 @@ function isOutOfSpace(error: unknown): boolean {
   return code === "ENOSPC" || code === "EDQUOT";
 }
 
-async function makePrivateFolder(folder: string): Promise<void> {
+async function makePrivateFolder(folder: string, modes: TargetModes): Promise<void> {
   await mkdir(folder, { recursive: true, mode: PRIVATE_FOLDER_MODE });
   // mkdir's mode goes through the umask; the chmod sets it exactly.
-  await chmod(folder, PRIVATE_FOLDER_MODE);
-}
-
-async function syncFile(path: string): Promise<void> {
-  const handle = await open(path, "r");
-  try {
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
+  await modes.set(folder, PRIVATE_FOLDER_MODE);
 }
 
 async function syncFolder(folder: string): Promise<void> {

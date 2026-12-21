@@ -458,7 +458,15 @@ type, and Tab completes one path part.
   across disks can delay the start. The configured folder switches only once
   everything is across; then the old `files/`, `files-incoming/` and
   `backups/` are removed. If it is stopped midway, the old folder is still
-  whole and serving, and the next start goes on.
+  whole and serving, and the next start goes on. A stop waits for the write
+  in flight, which a slow share can hold up, so the unit's `TimeoutStopSec=`
+  is 5 minutes. Files (and backups) are copied without an owner change, since
+  the unit's syscall filter forbids one.
+- **CIFS/SMB share:** the mount's options (`uid`, `file_mode`, `dir_mode`)
+  decide who owns the files and their modes. Mount it with `uid=` set to the
+  service user; a share that refuses a mode change is logged as a warning
+  once and the move goes on. A refused mode change on any other disk stops
+  the move, and the files stay where they are.
 - **Restore** puts the files into the files folder in use now and keeps the
   setting, which lives in `files-folder.json`, not the database. It never
   starts a move, and stages the files under the files folder.

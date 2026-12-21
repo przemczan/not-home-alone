@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { recordingLogger, WARN } from "../../test-support/media.ts";
 import { silentLogger } from "../../test-support/test-app.ts";
 import { FILES_FOLDER_MARKER, nodeFilesFolderFs, type FilesFolderFs } from "./files-folder.ts";
 import { FilesFolderNotMountedError, settleFilesFolder } from "./files-folder-move.ts";
@@ -100,11 +101,22 @@ function onOtherDisk(folder: string, overrides: Partial<FilesFolderFs> = {}): Fi
   };
 }
 
-function settle(fs?: FilesFolderFs): ReturnType<typeof settleFilesFolder> {
+/** On another disk, as {@link onOtherDisk}, where every chmod inside `folder` is refused. */
+function refusingModes(folder: string, onSmbShare: boolean): FilesFolderFs {
+  return onOtherDisk(folder, {
+    isSmbShare: (path) => Promise.resolve(onSmbShare && path === folder),
+    setMode: (path, mode) =>
+      path.startsWith(`${folder}/`)
+        ? Promise.reject(Object.assign(new Error("refused"), { code: "EPERM" }))
+        : nodeFilesFolderFs.setMode(path, mode),
+  });
+}
+
+function settle(fs?: FilesFolderFs, logger = silentLogger): ReturnType<typeof settleFilesFolder> {
   return settleFilesFolder({
     dataFolder,
     stateFile,
-    logger: silentLogger,
+    logger,
     ...(fs === undefined ? {} : { fs }),
   });
 }
@@ -227,6 +239,28 @@ describe("settleFilesFolder", () => {
     await expectFilesIn(wanted);
     expect(await inodeOf(join(wanted, "files", "file-a"))).not.toBe(inode);
     await expectEmptied(dataFolder);
+  });
+
+  it("moves the files to a CIFS/SMB share that refuses chmod, warning once", async () => {
+    const wanted = await emptyFolder("nas");
+    setState({ wanted: { folder: wanted, device: device + OTHER_DISK } });
+    const { logger, lines } = recordingLogger();
+
+    expect(await settle(refusingModes(wanted, true), logger)).toEqual({
+      filesRoot: wanted,
+      problem: null,
+    });
+
+    await expectFilesIn(wanted);
+    expect(lines.filter((line) => line["level"] === WARN)).toEqual([
+      expect.objectContaining({ folder: wanted, msg: expect.stringContaining("CIFS/SMB") }),
+    ]);
+  });
+
+  it("stops the move when a chmod is refused off a CIFS/SMB share", async () => {
+    const wanted = await emptyFolder("usb");
+
+    await expectStayed(wanted, device + OTHER_DISK, "move-failed", refusingModes(wanted, false));
   });
 
   it("checks the room for a copy to a folder mounted on its own", async () => {

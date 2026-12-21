@@ -29,7 +29,9 @@ RuntimeDirectoryMode=0700
 UMask=0077
 Restart=on-failure
 RestartSec=5s
-TimeoutStopSec=30s
+# A stop during a files-folder move waits for the write in flight, which can take minutes on a slow
+# share; the move goes on at the next start. Normal stops take seconds.
+TimeoutStopSec=5min
 
 # Hardening
 NoNewPrivileges=yes

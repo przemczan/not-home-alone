@@ -1,14 +1,7 @@
-import {
-  chmodSync,
-  closeSync,
-  copyFileSync,
-  fstatSync,
-  fsyncSync,
-  openSync,
-  rmSync,
-} from "node:fs";
-import { chmod, copyFile, open, rm } from "node:fs/promises";
+import { chmodSync, closeSync, openSync, rmSync, statSync } from "node:fs";
+import { chmod, open, rm, stat } from "node:fs/promises";
 import { PRIVATE_FILE_MODE } from "../backups/layout.ts";
+import { copyFileWhole, copyFileWholeSync } from "../storage/copy-file-whole.ts";
 import type { Sqlite } from "./open.ts";
 
 /**
@@ -31,14 +24,8 @@ export async function copyDatabase(sqlite: Sqlite, copy: DatabaseCopy): Promise<
   try {
     await createPrivateFile(copy.workFile);
     vacuumInto(sqlite, copy.workFile);
-    await createPrivateFile(copy.target);
-    try {
-      await copyFile(copy.workFile, copy.target);
-      return await syncFile(copy.target);
-    } catch (error) {
-      await rm(copy.target, { force: true });
-      throw error;
-    }
+    await copyFileWhole(copy.workFile, copy.target, PRIVATE_FILE_MODE);
+    return await makePrivate(copy.target);
   } finally {
     await rm(copy.workFile, { force: true });
   }
@@ -49,14 +36,8 @@ export function copyDatabaseSync(sqlite: Sqlite, copy: DatabaseCopy): number {
   try {
     createPrivateFileSync(copy.workFile);
     vacuumInto(sqlite, copy.workFile);
-    createPrivateFileSync(copy.target);
-    try {
-      copyFileSync(copy.workFile, copy.target);
-      return syncFileSync(copy.target);
-    } catch (error) {
-      rmSync(copy.target, { force: true });
-      throw error;
-    }
+    copyFileWholeSync(copy.workFile, copy.target, PRIVATE_FILE_MODE);
+    return makePrivateSync(copy.target);
   } finally {
     rmSync(copy.workFile, { force: true });
   }
@@ -66,47 +47,37 @@ function vacuumInto(sqlite: Sqlite, file: string): void {
   sqlite.exec(`VACUUM INTO '${file.replaceAll("'", "''")}'`);
 }
 
-// Each file is created empty and private first (failing if it exists), so no copy is ever
-// readable by others; the chmod undoes the umask, and a file it fails on doesn't stay.
+// Each file is created private (failing if it exists), so no copy is ever readable by others; the
+// chmod undoes the umask, and a file it fails on doesn't stay.
 
 async function createPrivateFile(file: string): Promise<void> {
   const created = await open(file, "wx", PRIVATE_FILE_MODE);
   await created.close();
+  await makePrivate(file);
+}
+
+function createPrivateFileSync(file: string): void {
+  closeSync(openSync(file, "wx", PRIVATE_FILE_MODE));
+  makePrivateSync(file);
+}
+
+/** Answers the file's size. */
+async function makePrivate(file: string): Promise<number> {
   try {
     await chmod(file, PRIVATE_FILE_MODE);
+    return (await stat(file)).size;
   } catch (error) {
     await rm(file, { force: true });
     throw error;
   }
 }
 
-function createPrivateFileSync(file: string): void {
-  closeSync(openSync(file, "wx", PRIVATE_FILE_MODE));
+function makePrivateSync(file: string): number {
   try {
     chmodSync(file, PRIVATE_FILE_MODE);
+    return statSync(file).size;
   } catch (error) {
     rmSync(file, { force: true });
     throw error;
-  }
-}
-
-/** Makes the file's content survive a power loss; answers its size. */
-async function syncFile(file: string): Promise<number> {
-  const handle = await open(file, "r");
-  try {
-    await handle.sync();
-    return (await handle.stat()).size;
-  } finally {
-    await handle.close();
-  }
-}
-
-function syncFileSync(file: string): number {
-  const descriptor = openSync(file, "r");
-  try {
-    fsyncSync(descriptor);
-    return fstatSync(descriptor).size;
-  } finally {
-    closeSync(descriptor);
   }
 }
