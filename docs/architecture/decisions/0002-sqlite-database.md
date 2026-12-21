@@ -23,6 +23,9 @@ install goal is one container, one secret, one volume.
   2. each migration runs in its own transaction;
   3. if a migration fails, the server refuses to start, and the snapshot is
      there to restore.
+
+  Their tags, and drizzle-kit's snapshots after a merge, are
+  [0021](0021-migration-tags-and-snapshot-chain.md).
 - **Expand-only:** a migration only adds to what the previous release reads,
   so a rollback to that release still works.
 - **Table rebuilds are expected:** where SQLite's `ALTER TABLE` can't make a

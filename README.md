@@ -92,6 +92,12 @@ The code is a pnpm workspace: `apps/server` (Fastify), `apps/web` (React),
 `apps/mobile` (Kotlin Multiplatform), `packages/` (the API's contracts, the
 design system, the translations) and `deploy/`.
 
+### Database migrations
+
+How to add a migration, and how to fix drizzle-kit's snapshots after merging
+main into a branch with migrations of its own, is in
+[docs/architecture/migrations.md](docs/architecture/migrations.md).
+
 ### Screenshots
 
 After a change to the UI, refresh the screenshots and commit them:

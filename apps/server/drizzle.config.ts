@@ -5,4 +5,7 @@ export default defineConfig({
   dialect: "sqlite",
   schema: ["./src/platform/database/schema.ts", "./src/modules/*/adapters/sqlite/schema.ts"],
   out: "./drizzle",
+  // A timestamp tag, so two branches can't make the same one; see
+  // docs/architecture/decisions/0021-migration-tags-and-snapshot-chain.md.
+  migrations: { prefix: "timestamp" },
 });
