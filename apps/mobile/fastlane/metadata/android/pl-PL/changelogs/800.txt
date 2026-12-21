@@ -1,0 +1,7 @@
+Nowości:
+• Redesign the Android Location screen as one map, with address search and place icons
+
+Poprawki:
+• Never show a sent tick as not bought while the list reloads
+• Refuse an update whose migrations don't include the database's
+• Fresh member names, clearer passkey fallback, simpler Today, Settings for children, licences
