@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -32,7 +33,12 @@ beforeEach(async () => {
   ensureDataFolders(paths);
   clock = new FakeClock("2026-12-12T03:00:00.000Z");
   database = openDatabase(paths.database);
-  migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger: silentLogger });
+  migrate(database, {
+    migrationsFolder,
+    backupsFolder: paths.backups,
+    snapshotWorkFolder: paths.snapshotWork,
+    logger: silentLogger,
+  });
   files = new LocalDiskFileStorage({ database, paths, logger: silentLogger, clock });
   familyId = ensureInstanceFamily(database.db);
   lock = BackupLock.take({ database, clock, holder: "test", phase: "snapshot" });
@@ -57,6 +63,15 @@ async function store(content: string): Promise<string> {
     mediaType: "text/plain",
   });
   return stored.id;
+}
+
+function integrityOfCopy(snapshotPath: string): unknown {
+  const copy = new BetterSqlite3(join(snapshotPath, "nothomealone.sqlite"), { readonly: true });
+  try {
+    return copy.pragma("integrity_check", { simple: true });
+  } finally {
+    copy.close();
+  }
 }
 
 /** The ids the snapshot's database copy names in its `files` table. */
@@ -110,6 +125,8 @@ describe("taking a snapshot", () => {
       expect(linked.ino).toBe((await stat(join(paths.files, id))).ino);
     }
     expect(copied.mode & 0o777).toBe(0o600);
+    expect(integrityOfCopy(snapshot.path)).toBe("ok");
+    expect(await readdir(paths.snapshotWork)).toEqual([]);
     expect((await stat(snapshot.path)).mode & 0o777).toBe(0o700);
     expect((await stat(join(snapshot.path, "files"))).mode & 0o777).toBe(0o700);
     expect(lockPhase()).toBe("copy");
@@ -129,14 +146,16 @@ describe("taking a snapshot", () => {
     expect(snapshot.bytes).toBe((await stat(join(snapshot.path, "nothomealone.sqlite"))).size);
   });
 
-  it("removes incoming folders a dead run left", async () => {
+  it("removes incoming folders and work files a dead run left", async () => {
     const stale = join(paths.backups, incomingSnapshotName("daily-20261211T030000000Z"));
     await mkdir(join(stale, "files"), { recursive: true });
     await writeFile(join(stale, "nothomealone.sqlite"), "half a copy");
+    await writeFile(join(paths.snapshotWork, "daily-20261211T030000000Z.sqlite"), "half a copy");
 
     const snapshot = await takeSnapshot(deps(), lock, "daily");
 
     expect(await backupsEntries()).toEqual([snapshot.name]);
+    expect(await readdir(paths.snapshotWork)).toEqual([]);
   });
 
   it("keeps the newest 7 daily and manual snapshots, listed newest first", async () => {
@@ -202,7 +221,7 @@ describe("taking a snapshot", () => {
     const failing = deps({
       files: { takeSnapshotHold: () => ({ release }) },
       // The copy is written, then reading the stored files fails.
-      paths: { backups: paths.backups, files: join(dataDir, "missing") },
+      paths: { ...paths, files: join(dataDir, "missing") },
     });
 
     const attempt = takeSnapshot(failing, lock, "manual");
@@ -229,6 +248,28 @@ describe("taking a snapshot", () => {
       takeSnapshot(deps({ database: { ...database, sqlite } }), lock, "daily"),
     ).rejects.toThrow(/The snapshot failed: disk I\/O error/);
 
+    expect(await backupsEntries()).toEqual([]);
+    expect(await readdir(paths.snapshotWork)).toEqual([]);
+  });
+
+  it("removes the work copy and the incoming folder when copying it in fails", async () => {
+    const name = snapshotName("manual", clock.now());
+    // Runs the copy into the work folder, then takes its target's name in the incoming folder.
+    const sqlite = new Proxy(database.sqlite, {
+      get(target, property, receiver) {
+        if (property !== "exec") return Reflect.get(target, property, receiver) as unknown;
+        return (source: string) => {
+          target.exec(source);
+          writeFileSync(join(paths.backups, incomingSnapshotName(name), "nothomealone.sqlite"), "");
+          return target;
+        };
+      },
+    }) satisfies Sqlite;
+
+    const attempt = takeSnapshot(deps({ database: { ...database, sqlite } }), lock, "manual");
+
+    await expect(attempt).rejects.toMatchObject({ cause: { code: "EEXIST" } });
+    expect(await readdir(paths.snapshotWork)).toEqual([]);
     expect(await backupsEntries()).toEqual([]);
   });
 });

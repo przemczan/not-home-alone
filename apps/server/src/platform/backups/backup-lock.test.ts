@@ -12,7 +12,12 @@ const taken: BackupLock[] = [];
 
 beforeEach(() => {
   database = openDatabase(IN_MEMORY);
-  migrate(database, { migrationsFolder, backupsFolder: "/nonexistent", logger: silentLogger });
+  migrate(database, {
+    migrationsFolder,
+    backupsFolder: "/nonexistent",
+    snapshotWorkFolder: "/nonexistent",
+    logger: silentLogger,
+  });
   clock = new FakeClock();
 });
 

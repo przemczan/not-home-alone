@@ -47,7 +47,12 @@ function openStorage(options: Pick<LocalDiskFileStorageOptions, "afterRename"> =
   familyId: string;
 } {
   const database = openDatabase(paths.database);
-  migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger: silentLogger });
+  migrate(database, {
+    migrationsFolder,
+    backupsFolder: paths.backups,
+    snapshotWorkFolder: paths.snapshotWork,
+    logger: silentLogger,
+  });
   const files = new LocalDiskFileStorage({ database, paths, logger: silentLogger, ...options });
   opened.push({ database, files });
   return { database, files, familyId: ensureInstanceFamily(database.db) };

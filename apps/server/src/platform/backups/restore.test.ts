@@ -68,7 +68,12 @@ beforeEach(async () => {
 /** Opens the data as a command does: after a restore released it, the restored data. */
 function reopenData(): void {
   database = openDatabase(paths.database);
-  migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger: silentLogger });
+  migrate(database, {
+    migrationsFolder,
+    backupsFolder: paths.backups,
+    snapshotWorkFolder: paths.snapshotWork,
+    logger: silentLogger,
+  });
   files = new LocalDiskFileStorage({ database, paths, logger: silentLogger, clock });
   familyId = ensureInstanceFamily(database.db);
   commands = newCommands();

@@ -56,7 +56,12 @@ beforeEach(async () => {
   ensureDataFolders(paths);
   clock = new FakeClock("2026-12-12T03:00:00.000Z");
   database = openDatabase(paths.database);
-  migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger: silentLogger });
+  migrate(database, {
+    migrationsFolder,
+    backupsFolder: paths.backups,
+    snapshotWorkFolder: paths.snapshotWork,
+    logger: silentLogger,
+  });
   files = new LocalDiskFileStorage({ database, paths, logger: silentLogger, clock });
   delivered = [];
   checks = 0;
@@ -99,7 +104,7 @@ function newService(overrides: Partial<BackupServiceDependencies> = {}): BackupS
 
 /** A service whose snapshots fail: the stored files' folder is missing. */
 function failingService(): BackupService {
-  return newService({ paths: { backups: paths.backups, files: join(root, "missing") } });
+  return newService({ paths: { ...paths, files: join(root, "missing") } });
 }
 
 function nextDay(): void {
@@ -274,7 +279,7 @@ describe("the daily backup", () => {
   it("logs a delivery that fails, and still alerts the day once", async () => {
     const service = failingService();
     const failingDelivery = newService({
-      paths: { backups: paths.backups, files: join(root, "missing") },
+      paths: { ...paths, files: join(root, "missing") },
       delivery: { deliver: () => Promise.reject(new Error("no channel")) },
     });
 

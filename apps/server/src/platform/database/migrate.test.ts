@@ -1,10 +1,11 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import BetterSqlite3 from "better-sqlite3";
 import { pino } from "pino";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { dataPaths, ensureDataFolders, type DataPaths } from "../paths.ts";
-import { migrate, MigrationError, prepareDatabase } from "./migrate.ts";
+import { migrate, MigrationError, prepareDatabase, type MigrateOptions } from "./migrate.ts";
 import { IN_MEMORY, openDatabase, type Database } from "./open.ts";
 
 const logger = pino({ level: "silent" });
@@ -49,7 +50,12 @@ function withoutPlaceLink(row: Record<string, unknown>): Record<string, unknown>
 describe("migrate", () => {
   it("creates the tables on a fresh database, then applies nothing", () => {
     const database = openDatabase(IN_MEMORY);
-    const options = { migrationsFolder, backupsFolder: "/nonexistent", logger };
+    const options = {
+      migrationsFolder,
+      backupsFolder: "/nonexistent",
+      snapshotWorkFolder: "/nonexistent",
+      logger,
+    };
     expect(migrate(database, options)).toEqual({
       applied: [
         "0000_families",
@@ -272,6 +278,16 @@ describe("migrate", () => {
       await rm(root, { recursive: true, force: true });
     });
 
+    /** The options `prepareDatabase` migrates `paths`' database with, from `folder`. */
+    function fileOptions(folder: string): MigrateOptions {
+      return {
+        migrationsFolder: folder,
+        backupsFolder: paths.backups,
+        snapshotWorkFolder: paths.snapshotWork,
+        logger,
+      };
+    }
+
     const good = "CREATE TABLE `good` (`id` text PRIMARY KEY NOT NULL);";
     const bad =
       "CREATE TABLE `partial` (`id` text);\n--> statement-breakpoint\nINSERT INTO `missing` VALUES (1);";
@@ -282,7 +298,7 @@ describe("migrate", () => {
       const database = openDatabase(paths.database);
       let error: unknown;
       try {
-        migrate(database, { migrationsFolder: folder, backupsFolder: paths.backups, logger });
+        migrate(database, fileOptions(folder));
       } catch (thrown) {
         error = thrown;
       }
@@ -309,18 +325,36 @@ describe("migrate", () => {
           "CREATE TABLE `child` (`parent_id` text NOT NULL REFERENCES `parent`(`id`));\n--> statement-breakpoint\nINSERT INTO `child` VALUES ('nobody');",
       });
       const database = openDatabase(paths.database);
-      expect(() =>
-        migrate(database, { migrationsFolder: folder, backupsFolder: paths.backups, logger }),
-      ).toThrow(/0001_child/);
+      expect(() => migrate(database, fileOptions(folder))).toThrow(/0001_child/);
       expect(tables(database)).not.toContain("child");
       database.sqlite.close();
+    });
+
+    it("makes the snapshot in the local work folder and copies it whole and private into backups", async () => {
+      const folder = join(root, "migrations");
+      await writeMigrations(folder, { "0000_good": good });
+      const database = openDatabase(paths.database);
+      database.sqlite.exec("CREATE TABLE `kept` (`id` text); INSERT INTO `kept` VALUES ('row');");
+      const { snapshot } = migrate(database, fileOptions(folder));
+      database.sqlite.close();
+
+      expect(snapshot).toBeDefined();
+      const copy = new BetterSqlite3(snapshot ?? "", { readonly: true });
+      try {
+        expect(copy.pragma("integrity_check", { simple: true })).toBe("ok");
+        expect(copy.prepare("SELECT id FROM kept").pluck().all()).toEqual(["row"]);
+      } finally {
+        copy.close();
+      }
+      expect((await stat(snapshot ?? "")).mode & 0o777).toBe(0o600);
+      expect(await readdir(paths.snapshotWork)).toEqual([]);
     });
 
     it("keeps only the newest snapshot after a successful run", async () => {
       const folder = join(root, "migrations");
       await writeMigrations(folder, { "0000_good": good });
       const database = openDatabase(paths.database);
-      const options = { migrationsFolder: folder, backupsFolder: paths.backups, logger };
+      const options = fileOptions(folder);
       const first = migrate(database, { ...options, now: () => new Date("2026-01-01T00:00:00Z") });
       await writeMigrations(folder, {
         "0000_good": good,
@@ -347,14 +381,10 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.prepare("INSERT INTO families (id, created_at) VALUES ('family', 0)").run();
 
-      const upgrade = migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      const upgrade = migrate(database, fileOptions(migrationsFolder));
 
       expect(upgrade.applied).toEqual([newest]);
       expect(appliedTags(database)).toEqual(tags);
@@ -373,11 +403,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -388,7 +414,7 @@ describe("migrate", () => {
           bought_at, updated_at) VALUES ('item', 'family', 'list', 'milk', 'member', 0, 'member', 5, 5);
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM shopping_items").all()).toEqual([
         {
@@ -423,11 +449,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -438,7 +460,7 @@ describe("migrate", () => {
           VALUES ('item', 'family', 'list', 'milk', 'member', 0, 0);
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM shopping_lists").all()).toEqual([
         {
@@ -470,11 +492,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at)
@@ -486,7 +504,7 @@ describe("migrate", () => {
           VALUES ('family', 90, 30, 100, 0, 'member');
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite.prepare("SELECT shared_device, user_agent, ip FROM sessions").all(),
@@ -519,11 +537,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(
         "INSERT INTO families (id, created_at) VALUES ('big', 0), ('small', 0);",
       );
@@ -546,7 +560,7 @@ describe("migrate", () => {
         )
         .run();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite
@@ -603,11 +617,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -620,7 +630,7 @@ describe("migrate", () => {
       `);
       const links = database.sqlite.prepare("SELECT * FROM setup_links ORDER BY id").all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT id, name, time_zone FROM families").all()).toEqual([
         { id: "family", name: null, time_zone: null },
@@ -662,11 +672,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -687,7 +693,7 @@ describe("migrate", () => {
       `);
       const steps = database.sqlite.prepare("SELECT * FROM task_checklist_steps").all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite
@@ -752,11 +758,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -776,7 +778,7 @@ describe("migrate", () => {
         .prepare("SELECT * FROM task_points_entries ORDER BY id")
         .all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite
@@ -824,11 +826,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -843,7 +841,7 @@ describe("migrate", () => {
       `);
       const tasks = database.sqlite.prepare("SELECT * FROM tasks ORDER BY id").all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM tasks ORDER BY id").all()).toEqual(tasks);
       // A comment names its task and author, and goes with the task; a removed author's stays.
@@ -877,11 +875,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -892,7 +886,7 @@ describe("migrate", () => {
         .prepare<[], Record<string, unknown>>("SELECT * FROM members ORDER BY id")
         .all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       // Later migrations add the pending email, which members without an email leave empty, and
       // the custom colour, which no member has picked yet.
@@ -937,11 +931,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -956,7 +946,7 @@ describe("migrate", () => {
         .prepare<[], Record<string, unknown>>("SELECT * FROM calendar_events")
         .all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM calendar_events").all()).toEqual(
         events.map(withoutPlaceLink),
@@ -1011,11 +1001,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -1037,7 +1023,7 @@ describe("migrate", () => {
         .prepare<[], Record<string, unknown>>("SELECT * FROM calendar_events ORDER BY id")
         .all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM calendar_events ORDER BY id").all()).toEqual(
         events.map(withoutPlaceLink),
@@ -1075,11 +1061,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -1094,7 +1076,7 @@ describe("migrate", () => {
         .prepare<[], Record<string, unknown>>("SELECT * FROM calendar_events")
         .all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM calendar_events").all()).toEqual(
         events.map(withoutPlaceLink),
@@ -1130,11 +1112,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -1149,7 +1127,7 @@ describe("migrate", () => {
         .prepare<[], Record<string, unknown>>("SELECT * FROM chat_messages")
         .all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(
         messages.map((message) => ({
@@ -1210,11 +1188,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -1228,7 +1202,7 @@ describe("migrate", () => {
         .prepare<[], Record<string, unknown>>("SELECT * FROM chat_messages")
         .all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(
         messages.map((message) => ({ ...message, link_module: null, link_item_id: null })),
@@ -1275,11 +1249,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -1293,7 +1263,7 @@ describe("migrate", () => {
         .prepare<[], Record<string, unknown>>("SELECT * FROM chat_messages")
         .all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(
         messages.map((message) => ({ ...message, link_module: null, link_item_id: null })),
@@ -1322,11 +1292,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0), ('other', 0), ('kept', 0);
         INSERT INTO member_module_permissions (family_id, member_id, module_key, permission, changed_at, changed_by_member_id)
@@ -1353,7 +1319,7 @@ describe("migrate", () => {
                  ('kept', 'rewards', 1, 18, 'admin');
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite
@@ -1518,11 +1484,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -1532,7 +1494,7 @@ describe("migrate", () => {
           VALUES ('shared', 'family', 'member', x'01', 1, 2, 1, 1, 'Firefox', '10.0.0.1');
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite.prepare("SELECT id, shared_device, client, user_agent FROM sessions").all(),
@@ -1571,11 +1533,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO push_subscriptions (id, family_id, member_id, session_id, endpoint, p256dh,
@@ -1584,7 +1542,7 @@ describe("migrate", () => {
             x'04', x'05', 1, 2);
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite
@@ -1629,11 +1587,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour, email)
@@ -1649,7 +1603,7 @@ describe("migrate", () => {
                  ('oidc-link', 'family', 'mum', 'oidc', 'https://id.example.org', 'o1', 'mum@example.org', 1);
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite.prepare("SELECT id, email, pending_email FROM members ORDER BY id").all(),
@@ -1687,11 +1641,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO notification_type_settings (family_id, member_id, type, in_app, push, changed_at)
@@ -1699,7 +1649,7 @@ describe("migrate", () => {
                  ('family', 'kid', 'chat.room-message', 1, 0, 2);
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite
@@ -1725,18 +1675,14 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO release_checks (family_id, latest_version, checked_at)
           VALUES ('family', '1.3.0', 1);
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite.prepare("SELECT latest_version, latest_tag FROM release_checks").all(),
@@ -1755,11 +1701,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -1771,7 +1713,7 @@ describe("migrate", () => {
           VALUES ('google-link', 'family', 'mum', 'google', 'https://accounts.google.com', 'g1', 'mum@gmail.com', 1);
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite.prepare("SELECT id, kind, issuer, client_id FROM sso_providers").all(),
@@ -1818,18 +1760,14 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO release_checks (family_id, latest_version, latest_tag, checked_at)
           VALUES ('family', '1.3.0', 'v1.3.0', 1);
       `);
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(
         database.sqlite.prepare("SELECT latest_version, include_betas FROM release_checks").all(),
@@ -1848,11 +1786,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour,
@@ -1866,7 +1800,7 @@ describe("migrate", () => {
         .prepare<[], Record<string, unknown>>("SELECT * FROM members ORDER BY id")
         .all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM members ORDER BY id").all()).toEqual(
         rows.map((row) => ({ ...row, custom_colour: null })),
@@ -1903,11 +1837,7 @@ describe("migrate", () => {
       }
       await writeMigrations(previousRelease, previousMigrations);
       const database = openDatabase(paths.database);
-      migrate(database, {
-        migrationsFolder: previousRelease,
-        backupsFolder: paths.backups,
-        logger,
-      });
+      migrate(database, fileOptions(previousRelease));
       database.sqlite.exec(`
         INSERT INTO families (id, created_at) VALUES ('family', 0);
         INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
@@ -1928,7 +1858,7 @@ describe("migrate", () => {
         .prepare<[], Record<string, unknown>>("SELECT * FROM sso_flows")
         .all();
 
-      migrate(database, { migrationsFolder, backupsFolder: paths.backups, logger });
+      migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM sso_providers").all()).toEqual(
         providers.map((row) => ({ ...row, apple_team_id: null, apple_key_id: null })),

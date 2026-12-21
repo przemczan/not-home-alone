@@ -55,10 +55,13 @@ uploads and their snapshots sit elsewhere.
 
 - **Layout:** the files folder (the "files root") holds `files/`,
   `files-incoming/` and `backups/`, which includes the pre-migration
-  snapshot. `DATA_DIR` keeps `db/`, `media-work/`, the lock, the restore
-  marker and `files-folder.json`, the state: the folder in use, the folder
+  snapshot. `DATA_DIR` keeps `db/`, `media-work/`, `snapshot-work/`, the lock,
+  the restore marker and `files-folder.json`, the state: the folder in use, the folder
   wanted at the next start, and any leftover. The default files folder is
-  `DATA_DIR`, so an install that never sets it is unchanged.
+  `DATA_DIR`, so an install that never sets it is unchanged. SQLite never
+  writes in the files folder: each database copy for `backups/` is made with
+  `VACUUM INTO` in `snapshot-work/` and copied in as a plain file, because
+  SQLite needs working file locks and the files folder may be a network share.
 - **Snapshots beside the files:** `backups/` stays on the files' filesystem,
   so snapshots keep hard-linking the files and cost no space
   ([0009](0009-backups-cover-files.md)). `files-incoming/` stays beside

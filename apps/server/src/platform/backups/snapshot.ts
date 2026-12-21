@@ -1,7 +1,8 @@
 import { chmod, link, mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { Clock } from "../clock.ts";
-import type { Database, Sqlite } from "../database/open.ts";
+import { copyDatabase } from "../database/copy-database.ts";
+import type { Database } from "../database/open.ts";
 import type { Logger } from "../logger.ts";
 import type { DataPaths } from "../paths.ts";
 import type { FileStorage, SnapshotHold } from "../storage/file-storage.ts";
@@ -11,7 +12,6 @@ import {
   INCOMING_PREFIX,
   incomingSnapshotName,
   parseSnapshotName,
-  PRIVATE_FILE_MODE,
   PRIVATE_FOLDER_MODE,
   snapshotDatabasePath,
   snapshotFilesPath,
@@ -23,7 +23,7 @@ import { pruneSnapshots } from "./retention.ts";
 export interface SnapshotDependencies {
   readonly database: Database;
   readonly files: Pick<FileStorage, "takeSnapshotHold">;
-  readonly paths: Pick<DataPaths, "backups" | "files">;
+  readonly paths: Pick<DataPaths, "backups" | "files" | "snapshotWork">;
   readonly clock: Clock;
   readonly logger: Logger;
 }
@@ -35,8 +35,9 @@ export interface SnapshotOptions {
 
 /**
  * Takes a snapshot (docs/installation/updates-and-backups.md#backups): a `VACUUM INTO` copy of the
- * database and hard links of the stored files, built in `.incoming-<name>/` and renamed once
- * whole, then prunes the older snapshots. The map file in `<data>/maps/` is left out by design
+ * database, made in the local `snapshot-work/` and copied in (`copy-database.ts`), and hard links
+ * of the stored files, built in `.incoming-<name>/` and renamed once whole, then prunes the older
+ * snapshots. The map file in `<data>/maps/` is left out by design
  * (docs/location/decisions/0005-maps-and-place-names.md). The caller has taken `lock` in phase `snapshot`, which
  * holds the unlinks of other processes; the port's hold holds this one's
  * (docs/architecture/decisions/0017-write-once-storage-port.md). Answers with the lock in phase
@@ -58,8 +59,9 @@ export async function takeSnapshot(
   let bytes: number;
   try {
     await removeIncomingFolders(deps.paths.backups);
+    await emptySnapshotWork(deps.paths.snapshotWork);
     hold = deps.files.takeSnapshotHold();
-    bytes = await buildSnapshot(deps, incoming);
+    bytes = await buildSnapshot(deps, name, incoming);
     await rename(incoming, path);
     renamed = true;
     await syncFolder(deps.paths.backups);
@@ -110,36 +112,33 @@ async function removeIncomingFolders(backupsFolder: string): Promise<void> {
   for (const name of stale) await rm(join(backupsFolder, name), { recursive: true, force: true });
 }
 
+/** Work files left at the start are a dead run's, for the same reason. */
+async function emptySnapshotWork(workFolder: string): Promise<void> {
+  for (const name of await readdir(workFolder)) {
+    await rm(join(workFolder, name), { recursive: true, force: true });
+  }
+}
+
 /**
  * Copies the database, then links the stored files: every file the copy names had its row when
  * it was taken, so it is still in `files/` while the hold keeps unlinks waiting. Answers the bytes.
  */
-async function buildSnapshot(deps: SnapshotDependencies, folder: string): Promise<number> {
+async function buildSnapshot(
+  deps: SnapshotDependencies,
+  name: string,
+  folder: string,
+): Promise<number> {
   await makePrivateFolder(folder);
-  const databaseFile = snapshotDatabasePath(folder);
-  const databaseBytes = await copyDatabase(deps.database.sqlite, databaseFile);
+  const databaseBytes = await copyDatabase(deps.database.sqlite, {
+    workFile: join(deps.paths.snapshotWork, `${name}.sqlite`),
+    target: snapshotDatabasePath(folder),
+  });
   const filesFolder = snapshotFilesPath(folder);
   await makePrivateFolder(filesFolder);
   const filesBytes = await linkFiles(deps.paths.files, filesFolder);
   await syncFolder(filesFolder);
   await syncFolder(folder);
   return databaseBytes + filesBytes;
-}
-
-/** Copies the database consistently, as the pre-migration snapshot does; answers its size. */
-async function copyDatabase(sqlite: Sqlite, file: string): Promise<number> {
-  // Created empty and private first (failing if it exists), so the copy is never readable by others.
-  const created = await open(file, "wx", PRIVATE_FILE_MODE);
-  await created.close();
-  await chmod(file, PRIVATE_FILE_MODE);
-  sqlite.exec(`VACUUM INTO '${file.replaceAll("'", "''")}'`);
-  const copy = await open(file, "r");
-  try {
-    await copy.sync();
-    return (await copy.stat()).size;
-  } finally {
-    await copy.close();
-  }
 }
 
 /** Hard-links every stored file into the snapshot; answers their bytes. */

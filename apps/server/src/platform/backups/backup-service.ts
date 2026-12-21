@@ -34,7 +34,7 @@ const BACKUP_SETTINGS_PATH = "/settings/backups";
 export interface BackupServiceDependencies {
   readonly database: Database;
   readonly files: Pick<FileStorage, "takeSnapshotHold" | "unlinkPending">;
-  readonly paths: Pick<DataPaths, "backups" | "files">;
+  readonly paths: Pick<DataPaths, "backups" | "files" | "snapshotWork">;
   /** The data folder, which the target must be off. */
   readonly dataFolder: string;
   /**

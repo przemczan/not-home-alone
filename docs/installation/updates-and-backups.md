@@ -379,6 +379,11 @@ address to remember:
   `manual` (`nothomealone backup`), `pre-update` or `pre-restore`, such as
   `daily-20261213T020000000Z/`, holding `nothomealone.sqlite` and `files/`.
   One is built in `.incoming-<name>/` and renamed once whole.
+- **Database copy:** made with `VACUUM INTO` in the data folder's local
+  `snapshot-work/`, then copied into `backups/` as a plain file, synced, and
+  the local copy removed, for snapshots and the pre-migration copy alike.
+  SQLite needs working file locks on the file it writes, and the files folder
+  may be a network share (CIFS) that doesn't give them.
 - **Kept:** daily and manual snapshots share one pool of the newest 7, so
   backups by hand never keep more than 7 on the data volume, each taking the
   oldest one's place; pre-update ones keep their own newest 3. `pre-migration-*.sqlite` files are the migration's own,
@@ -408,7 +413,9 @@ type, and Tab completes one path part.
 
 - **Layout:** the files folder holds `files/`, `files-incoming/` and
   `backups/` (snapshots, the pre-migration one included). The data folder
-  keeps `db/`, `media-work/`, the lock, the restore marker and
+  keeps `db/`, `media-work/`, `snapshot-work/` (where each database copy is
+  made before it is copied into `backups/`, as SQLite needs working file
+  locks, which a network share may not give), the lock, the restore marker and
   `files-folder.json`, which records the folder in use, the folder wanted at
   the next start and any leftover. The default is the data folder, so an
   install that never sets it is unchanged. Snapshots stay beside the files and

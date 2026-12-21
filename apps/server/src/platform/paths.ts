@@ -21,6 +21,11 @@ export interface DataPaths {
   /** Each image or video being prepared, in a folder of its own; emptied at start. */
   readonly mediaWork: string;
   /**
+   * Where a snapshot's database copy is made before it is copied into `backups`: local, as SQLite
+   * needs working file locks on the file it writes, and the files folder may be a network share.
+   */
+  readonly snapshotWork: string;
+  /**
    * The Location module's map file (docs/location/maps.md#the-map-file): public data downloaded
    * again at any time, so backups leave it out (they take `files`, the database and nothing else).
    */
@@ -42,6 +47,7 @@ export function dataPaths(dataDir: string, filesRoot: string = dataDir): DataPat
     files: join(filesRoot, "files"),
     filesIncoming: join(filesRoot, "files-incoming"),
     mediaWork: join(dataDir, "media-work"),
+    snapshotWork: join(dataDir, "snapshot-work"),
     maps: join(dataDir, "maps"),
     lock: join(dataDir, "nothomealone.lock"),
     restoreMarker: join(dataDir, "restore-in-progress"),
@@ -69,6 +75,7 @@ export function ensureDataFolders(paths: DataPaths): void {
     paths.files,
     paths.filesIncoming,
     paths.mediaWork,
+    paths.snapshotWork,
     paths.maps,
   ]) {
     mkdirSync(folder, { recursive: true, mode: PRIVATE_FOLDER });

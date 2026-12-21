@@ -1,8 +1,9 @@
-import { closeSync, openSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync, rmSync } from "node:fs";
+import { basename, join } from "node:path";
 import { fileTimestamp } from "../backups/layout.ts";
 import type { Logger } from "../logger.ts";
 import type { DataPaths } from "../paths.ts";
+import { copyDatabaseSync } from "./copy-database.ts";
 import { appliedMigrationTags, migrationTags } from "./migration-tags.ts";
 import { openDatabase, type Database, type Sqlite } from "./open.ts";
 
@@ -23,6 +24,8 @@ export interface MigrateOptions {
   readonly migrationsFolder: string;
   /** Where the pre-migration snapshot of a file database goes. */
   readonly backupsFolder: string;
+  /** Where the snapshot is made before it is copied into `backupsFolder`: `snapshot-work/`. */
+  readonly snapshotWorkFolder: string;
   readonly logger: Logger;
   readonly now?: () => Date;
 }
@@ -39,8 +42,9 @@ const SNAPSHOT_PATTERN = /^pre-migration-\d{8}T\d{9}Z\.sqlite$/;
 /**
  * Applies the migrations the database hasn't recorded in `schema_migrations`, each in its own
  * transaction (docs/architecture/decisions/0002-sqlite-database.md). A file database is first
- * copied to `pre-migration-<UTC timestamp>.sqlite`; once every migration succeeded, older such
- * snapshots are deleted.
+ * copied to `pre-migration-<UTC timestamp>.sqlite`, made in the work folder and copied into the
+ * backups folder (`copy-database.ts`); once every migration succeeded, older such snapshots are
+ * deleted.
  */
 export function migrate(database: Database, options: MigrateOptions): MigrationResult {
   const { sqlite } = database;
@@ -54,7 +58,7 @@ export function migrate(database: Database, options: MigrateOptions): MigrationR
     return { applied: [], snapshot: undefined };
   }
 
-  const snapshot = sqlite.memory ? undefined : takeSnapshot(sqlite, options.backupsFolder, now());
+  const snapshot = sqlite.memory ? undefined : takeSnapshot(sqlite, options, now());
   if (snapshot !== undefined) options.logger.info({ snapshot }, "Took a pre-migration snapshot");
 
   for (const tag of pending) {
@@ -119,17 +123,17 @@ function applyMigration(
   }
 }
 
-function takeSnapshot(sqlite: Sqlite, backupsFolder: string, at: Date): string {
-  const file = join(backupsFolder, `pre-migration-${fileTimestamp(at)}.sqlite`);
-  // Created empty and private first (failing if it exists), so the copy is never readable by others.
-  closeSync(openSync(file, "wx", 0o600));
-  try {
-    sqlite.exec(`VACUUM INTO '${file.replaceAll("'", "''")}'`);
-  } catch (error) {
-    rmSync(file, { force: true });
-    throw error;
-  }
-  return file;
+function takeSnapshot(
+  sqlite: Sqlite,
+  folders: Pick<MigrateOptions, "backupsFolder" | "snapshotWorkFolder">,
+  at: Date,
+): string {
+  const target = join(folders.backupsFolder, `pre-migration-${fileTimestamp(at)}.sqlite`);
+  copyDatabaseSync(sqlite, {
+    workFile: join(folders.snapshotWorkFolder, basename(target)),
+    target,
+  });
+  return target;
 }
 
 function deleteOlderSnapshots(backupsFolder: string, keep: string): void {
@@ -148,7 +152,11 @@ export interface PrepareDatabaseOptions {
 export function prepareDatabase(paths: DataPaths, options: PrepareDatabaseOptions): Database {
   const database = openDatabase(paths.database);
   try {
-    migrate(database, { ...options, backupsFolder: paths.backups });
+    migrate(database, {
+      ...options,
+      backupsFolder: paths.backups,
+      snapshotWorkFolder: paths.snapshotWork,
+    });
   } catch (error) {
     database.sqlite.close();
     throw error;

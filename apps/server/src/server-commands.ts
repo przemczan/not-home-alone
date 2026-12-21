@@ -104,7 +104,10 @@ export interface ServerCommandsDependencies {
   /** `DATA_DIR`, which a backup target and a files folder must be outside of. */
   readonly dataFolder: string;
   /** The data folder's paths, with the files folder in use as the running server has them. */
-  readonly paths: Pick<DataPaths, "backups" | "files" | "filesRoot" | "filesFolderState" | "maps">;
+  readonly paths: Pick<
+    DataPaths,
+    "backups" | "files" | "snapshotWork" | "filesRoot" | "filesFolderState" | "maps"
+  >;
   /**
    * How the instance was installed, which a files folder's state names; `script`, as the config's
    * own default, when left out.

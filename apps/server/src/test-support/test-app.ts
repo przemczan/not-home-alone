@@ -45,7 +45,12 @@ export const apiHeaders = { origin: "http://localhost:8470", "x-nha-request": "1
 /** An in-memory database with every migration applied. */
 export function migratedDatabase(): Database {
   const database = openDatabase(IN_MEMORY);
-  migrate(database, { migrationsFolder, backupsFolder: "/nonexistent", logger: silentLogger });
+  migrate(database, {
+    migrationsFolder,
+    backupsFolder: "/nonexistent",
+    snapshotWorkFolder: "/nonexistent",
+    logger: silentLogger,
+  });
   return database;
 }
 
