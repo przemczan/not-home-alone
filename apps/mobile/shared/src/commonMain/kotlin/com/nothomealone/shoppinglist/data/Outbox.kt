@@ -48,6 +48,22 @@ enum class OutboxKind(
 
 val OutboxEntity.outboxKind: OutboxKind get() = OutboxKind.of(kind)
 
+/** The member's changes as the lists show them, and how many applied changes the outbox forgot: see [Outbox.shownChanges]. */
+data class ShownChanges(
+    val changes: List<OverlayChange>,
+    /**
+     * How many applied changes were taken off [changes] so far. A list loaded before the last of them was
+     * applied (its [LoadedList.appliedCount] is lower) shows the item as before, so it waits for the next load.
+     */
+    val forgotten: Long,
+)
+
+private data class SentChanges(
+    val entries: List<OutboxEntity> = emptyList(),
+    val applied: Long = 0,
+    val forgotten: Long = 0,
+)
+
 /**
  * The signed-in member's changes to items, kept on the phone until sent (live-updates 0007): every add,
  * tick, untick and edit goes in here, online or not, and shows at once through [shownList]. The
@@ -68,8 +84,8 @@ class Outbox(
     /** The ticks and unticks being saved, by change id. */
     private val savingChangeIds = MutableStateFlow<Set<String>>(emptySet())
 
-    /** The changes sent since the lists last loaded again after a pass. */
-    private val sentEntries = MutableStateFlow<List<OutboxEntity>>(emptyList())
+    /** The changes sent since the lists last loaded again after a pass, and how many were sent, and forgotten, so far. */
+    private val sent = MutableStateFlow(SentChanges())
 
     /** Fires each time a change is put in, so the sender sends it at once. */
     val enqueued: SharedFlow<Unit> = enqueuedFlow.asSharedFlow()
@@ -83,22 +99,27 @@ class Outbox(
             .flatMapLatest { memberId -> if (memberId == null) flowOf(emptyList()) else dao.observe(memberId) }
 
     /** The member's changes as the lists show them ([shownList]): those sent but not yet loaded back, then those waiting. */
-    val shown: Flow<List<OverlayChange>> =
-        combine(pending, sentEntries, savingChangeIds) { waiting, sent, saving ->
+    val shownChanges: Flow<ShownChanges> =
+        combine(pending, sent, savingChangeIds) { waiting, sentChanges, saving ->
             val memberId = memberIdOf(session.value)
-            val sentSequences = sent.map { it.sequence }.toSet()
-            (sent.filter { it.memberId == memberId } + waiting.filter { it.sequence !in sentSequences })
-                .sortedBy { it.sequence }
-                .map { entry ->
-                    val state =
-                        when {
-                            entry.changeId in saving -> OverlayState.Saving
-                            entry.sequence in sentSequences -> OverlayState.Sent
-                            else -> OverlayState.Waiting
-                        }
-                    OverlayChange(entry, state)
-                }
+            val sentSequences = sentChanges.entries.map { it.sequence }.toSet()
+            val changes =
+                (sentChanges.entries.filter { it.memberId == memberId } + waiting.filter { it.sequence !in sentSequences })
+                    .sortedBy { it.sequence }
+                    .map { entry ->
+                        val state =
+                            when {
+                                entry.changeId in saving -> OverlayState.Saving
+                                entry.sequence in sentSequences -> OverlayState.Sent
+                                else -> OverlayState.Waiting
+                            }
+                        OverlayChange(entry, state)
+                    }
+            ShownChanges(changes, sentChanges.forgotten)
         }.distinctUntilChanged()
+
+    /** [shownChanges] without the count of those sent and forgotten. */
+    val shown: Flow<List<OverlayChange>> = shownChanges.map { it.changes }.distinctUntilChanged()
 
     /** How many of the member's changes wait to be sent. */
     val count: Flow<Int> = pending.map { it.size }.distinctUntilChanged()
@@ -152,16 +173,19 @@ class Outbox(
         put(entry(OutboxKind.Edit, newChangeId(), listId, item.id, name, changes.toPayload().toString()))
     }
 
+    /** How many changes were applied so far: a load that starts now holds them all ([ShownChanges.forgotten]). */
+    internal val appliedCount: Long get() = sent.value.applied
+
     /** [entry] was applied: it keeps showing until [forgetSent], once its list has loaded again. */
-    internal fun markSent(entry: OutboxEntity) = sentEntries.update { it + entry }
+    internal fun markSent(entry: OutboxEntity) = sent.update { it.copy(entries = it.entries + entry, applied = it.applied + 1) }
 
     /** The lists the changes sent since [forgetSent] are on. */
-    internal fun sentListIds(): Set<String> = sentEntries.value.mapTo(mutableSetOf()) { it.listId }
+    internal fun sentListIds(): Set<String> = sent.value.entries.mapTo(mutableSetOf()) { it.listId }
 
     /** The lists loaded again with what was sent: those changes come off them. */
     internal fun forgetSent() {
-        val sent = sentEntries.getAndUpdate { emptyList() }
-        savingChangeIds.update { saving -> saving - sent.mapTo(mutableSetOf()) { it.changeId } }
+        val before = sent.getAndUpdate { it.copy(entries = emptyList(), forgotten = it.applied) }
+        savingChangeIds.update { saving -> saving - before.entries.mapTo(mutableSetOf()) { it.changeId } }
     }
 
     /** The change [changeId] was dropped: it shows as being saved no more. */

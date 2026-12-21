@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -178,9 +179,15 @@ class ApiShoppingRepository(
     override val droppedChanges: Flow<List<DroppedChange>> = outbox.dropped
 
     override fun list(listId: String): Flow<LoadState<ListScreenData>> =
-        combine(queryCache.observe(ShoppingQueries.list(listId)) { loadList(listId) }, outbox.shown) { state, changes ->
-            state.mapContent { loaded -> ListScreenData(shownList(loaded.details, changes), loaded.fromOfflineCopy) }
-        }
+        combine(queryCache.observe(ShoppingQueries.list(listId)) { loadList(listId) }, outbox.shownChanges) { state, shown ->
+            // The list and the outbox update apart: until the list loaded after the changes the outbox forgot, it
+            // would show their items as before for a moment, so what showed last stays.
+            if (state is LoadState.Content && state.staleError == null && state.data.appliedCount < shown.forgotten) {
+                null
+            } else {
+                state.mapContent { loaded -> ListScreenData(shownList(loaded.details, shown.changes), loaded.fromOfflineCopy) }
+            }
+        }.filterNotNull()
 
     override suspend fun dismissDroppedChanges() = outbox.dismissDropped()
 
@@ -335,11 +342,14 @@ class ApiShoppingRepository(
             }
         }
 
-    private suspend fun loadList(listId: String): LoadedList =
-        onlineOrCopy(
-            online = { LoadedList(loadListOnline(listId), fromOfflineCopy = false) },
-            copy = { savedList(listId)?.let { LoadedList(it, fromOfflineCopy = true) } },
+    private suspend fun loadList(listId: String): LoadedList {
+        // Read before loading: every change applied by now is in what the server answers.
+        val appliedCount = outbox.appliedCount
+        return onlineOrCopy(
+            online = { LoadedList(loadListOnline(listId), fromOfflineCopy = false, appliedCount) },
+            copy = { savedList(listId)?.let { LoadedList(it, fromOfflineCopy = true, appliedCount) } },
         )
+    }
 
     private suspend fun loadListOnline(listId: String): ListDetails {
         val answer =
@@ -415,6 +425,8 @@ class ApiShoppingRepository(
     private class LoadedList(
         val details: ListDetails,
         val fromOfflineCopy: Boolean,
+        /** How many changes the outbox had applied when it started loading ([Outbox.appliedCount]). */
+        val appliedCount: Long,
     )
 
     private companion object {
