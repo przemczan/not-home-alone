@@ -14,7 +14,7 @@ import {
   migrationsFolder,
   silentLogger,
 } from "../../test-support/test-app.ts";
-import { scriptInstallMachine } from "../../test-support/update-machine.ts";
+import { MACHINE_COMMIT, scriptInstallMachine } from "../../test-support/update-machine.ts";
 import { AuditLog } from "../audit/audit-log.ts";
 import { loadConfig } from "../config.ts";
 import { ensureInstanceFamily } from "../family.ts";
@@ -170,7 +170,7 @@ describe("GET /api/v1/updates", () => {
     expect(response.statusCode, response.body).toBe(200);
     expect(response.json()).toEqual({
       installMethod: "script",
-      running: { version: RUNNING, architecture: "arm64" },
+      running: { version: RUNNING, architecture: "arm64", commit: MACHINE_COMMIT, branch: null },
       repository: REPOSITORY,
       check: { enabled: true, lastCheckedAt: null, lastFailedAt: null, failure: null },
       latest: null,
@@ -193,7 +193,12 @@ describe("GET /api/v1/updates", () => {
     expect(response.statusCode, response.body).toBe(200);
     expect(response.json()).toEqual({
       installMethod: "container",
-      running: { version: "dev", architecture: expect.stringMatching(/^(x64|arm64)$/) },
+      running: {
+        version: "dev",
+        architecture: expect.stringMatching(/^(x64|arm64)$/),
+        commit: null,
+        branch: null,
+      },
       repository: REPOSITORY,
       check: {
         enabled: true,

@@ -227,6 +227,19 @@ stops the service.
   `NODE_ENV=production`. The e2e tests use them with
   `e2e/support/mock-github-release.ts`.
 
+### Development builds
+
+Every tarball carries a `COMMIT` file, the full sha of the commit it was
+built from (`build-tarball.ts --commit`, HEAD's by default). A build made
+from a branch rather than a release is a development build: its version is
+`<next version>-dev+<sha7>`, the version the web app's next release would
+have, worked out as a beta's is (`node scripts/release/app-versions.ts
+--dev`), and it carries a `BRANCH` file too. So the installer orders
+1.25.1-dev+abc1234 after 1.25.0 and before 1.25.1, and asks before going back
+from it to 1.25.0. The server answers both in `GET /api/v1/updates`'s
+`running`. The release check and the helper take no version with `+build`,
+so a development build is offered no release and can't update from Settings.
+
 ### Settings › Updates
 
 ([0014](decisions/0014-updates-screen.md)), for admins, on the web and in the
@@ -235,6 +248,10 @@ Android app:
 - **A Card with a DescriptionList:** version running, latest release and its
   notes, last check (or when it failed), **Check now**. The last update's
   result is a Badge, and so is "Beta" beside a beta's version.
+- **Commit and branch:** the commit the running build was made from, as a
+  short sha linking to it on GitHub when the repository is known, and for a
+  development build its branch, a "Development build" Badge and a notice that
+  releases aren't offered to it.
 - **Include beta versions** (web): a switch under the check, hidden while
   the check is off. Turning it on or off checks again and shows the latest
   release it finds.

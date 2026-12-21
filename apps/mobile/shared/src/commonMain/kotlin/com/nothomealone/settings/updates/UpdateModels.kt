@@ -35,6 +35,10 @@ data class UpdatesOverview(
 data class RunningRelease(
     val version: String,
     val architecture: Architecture,
+    /** The commit the build was made from, 40 hex digits; null for a build that names none. */
+    val commit: String? = null,
+    /** The branch a development build was made from; null for a release. */
+    val branch: String? = null,
 )
 
 enum class Architecture { X64, Arm64 }
@@ -163,6 +167,9 @@ internal enum class InstallMethodBody {
 internal data class RunningBody(
     val version: String,
     val architecture: ArchitectureBody,
+    // Defaulted, so an older server's answer, without them, still reads.
+    val commit: String? = null,
+    val branch: String? = null,
 )
 
 @Serializable
@@ -327,6 +334,8 @@ internal fun UpdatesOverviewBody.toOverview(): UpdatesOverview =
                         ArchitectureBody.X64 -> Architecture.X64
                         ArchitectureBody.Arm64 -> Architecture.Arm64
                     },
+                commit = running.commit,
+                branch = running.branch,
             ),
         repository = repository,
         check =

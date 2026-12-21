@@ -47,11 +47,11 @@ export function createUpdatesOverviewHandlers(
   const checkNowLimiter = new RateLimiter(CHECK_NOW_LIMITS, dependencies.clock);
 
   const overview = async (): Promise<UpdatesOverview> => {
-    const { version, architecture } = updates.runningRelease();
+    const { version, architecture, commit, branch } = updates.runningRelease();
     const [availability, run] = await Promise.all([updates.availability(), updates.status()]);
     return {
       installMethod,
-      running: { version, architecture },
+      running: { version, architecture, commit, branch },
       ...releaseCheck.overview({ version }),
       availability,
       run: run === null ? null : runAnswer(run),

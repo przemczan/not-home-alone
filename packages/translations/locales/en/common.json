@@ -407,6 +407,10 @@
         "hint": "Betas are test versions released before the final one. They may have bugs.",
         "badge": "Beta"
       },
+      "devBuild": {
+        "badge": "Development build",
+        "notice": "This is a development build from a branch. Releases aren't offered to it."
+      },
       "release": {
         "title": "Release",
         "running": "Version running",
@@ -419,7 +423,9 @@
         "lastFailure": "Last check failed",
         "lastUpdate": "Last update",
         "noUpdateYet": "None yet",
-        "runVersions": "{{from}} → {{to}}, {{moment}}"
+        "runVersions": "{{from}} → {{to}}, {{moment}}",
+        "commit": "Commit",
+        "branch": "Branch"
       },
       "checkFailure": {
         "network": "GitHub couldn't be reached.",

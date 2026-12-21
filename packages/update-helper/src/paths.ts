@@ -45,6 +45,10 @@ export const POLKIT_RULE_NAME = "50-nothomealone-update.rules";
 export const RELEASE_VERSION_FILE = "VERSION";
 export const RELEASE_ARCHITECTURE_FILE = "ARCH";
 export const RELEASE_REPOSITORY_FILE = "REPOSITORY";
+/** The full sha of the commit a build was made from, which every build carries. */
+export const RELEASE_COMMIT_FILE = "COMMIT";
+/** The branch a development build was made from; a release or a beta carries none. */
+export const RELEASE_BRANCH_FILE = "BRANCH";
 export const RELEASE_KEYS_FOLDER = "release-signing-keys";
 export const RELEASE_INSTALLER = "installer/install.sh";
 

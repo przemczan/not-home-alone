@@ -5,11 +5,13 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GRADLE_FILE } from "../../tools/mobile-release/src/gradle-version.ts";
 import {
+  devOutputLines,
   lastRelease,
   nextBetaNumber,
   outputLines,
   parseVersion,
   planBeta,
+  planDev,
   planRelease,
   releaseHolding,
   releaseTagOf,
@@ -229,6 +231,21 @@ describe("planBeta", () => {
     await expect(planBeta(root)).rejects.toThrow(
       "main's HEAD is already v1.0.1-beta.1: nothing new to test",
     );
+  });
+});
+
+describe("planDev", () => {
+  it("versions a branch's build as the next release with -dev+<sha7>, with its commit and branch", async () => {
+    await release();
+    git("switch", "--quiet", "--create", "feature/week");
+    await commit("feat(web): plan the week", { "apps/web/src/week.ts": "export {};\n" });
+    const head = git("rev-parse", "HEAD");
+
+    expect(devOutputLines(await planDev(root, undefined))).toEqual([
+      `version=1.1.0-dev+${head.slice(0, 7)}`,
+      `commit=${head}`,
+      "branch=feature/week",
+    ]);
   });
 });
 

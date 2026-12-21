@@ -415,6 +415,10 @@
         "hint": "Wersje beta to wersje testowe wydawane przed wersją ostateczną. Mogą zawierać błędy.",
         "badge": "Beta"
       },
+      "devBuild": {
+        "badge": "Wersja deweloperska",
+        "notice": "To wersja deweloperska zbudowana z gałęzi. Nowe wersje nie są dla niej proponowane."
+      },
       "release": {
         "title": "Wersja",
         "running": "Działająca wersja",
@@ -427,7 +431,9 @@
         "lastFailure": "Nieudane sprawdzenie",
         "lastUpdate": "Ostatnia aktualizacja",
         "noUpdateYet": "Jeszcze żadnej",
-        "runVersions": "{{from}} → {{to}}, {{moment}}"
+        "runVersions": "{{from}} → {{to}}, {{moment}}",
+        "commit": "Commit",
+        "branch": "Gałąź"
       },
       "checkFailure": {
         "network": "Nie udało się połączyć z GitHubem.",

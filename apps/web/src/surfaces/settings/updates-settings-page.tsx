@@ -150,8 +150,31 @@ function Release({
         items={[
           {
             label: t("settings.updates.release.running"),
-            value: <VersionWithBeta version={overview.running.version} />,
+            value: (
+              <VersionWithBeta
+                version={overview.running.version}
+                branch={overview.running.branch}
+              />
+            ),
           },
+          ...(overview.running.commit === null
+            ? []
+            : [
+                {
+                  label: t("settings.updates.release.commit"),
+                  value: (
+                    <CommitLink commit={overview.running.commit} repository={overview.repository} />
+                  ),
+                },
+              ]),
+          ...(overview.running.branch === null
+            ? []
+            : [
+                {
+                  label: t("settings.updates.release.branch"),
+                  value: <span className="break-all">{overview.running.branch}</span>,
+                },
+              ]),
           {
             label: t("settings.updates.release.latest"),
             value:
@@ -213,15 +236,53 @@ function Release({
   );
 }
 
-/** A version, marked Beta when it is a pre-release (`1.4.0-beta.1`). */
-function VersionWithBeta({ version }: { readonly version: string }) {
+/**
+ * A version, marked Beta when it is a pre-release (`1.4.0-beta.1`), or Development build when it
+ * was made from a branch.
+ */
+function VersionWithBeta({
+  version,
+  branch = null,
+}: {
+  readonly version: string;
+  readonly branch?: string | null;
+}) {
   const { t } = useTranslation();
-  if (!version.includes("-")) return <span>{version}</span>;
+  const badge =
+    branch !== null
+      ? t("settings.updates.devBuild.badge")
+      : version.includes("-")
+        ? t("settings.updates.betas.badge")
+        : null;
+  if (badge === null) return <span>{version}</span>;
   return (
     <span className="flex flex-wrap items-center gap-2">
       <span>{version}</span>
-      <Badge tone="neutral">{t("settings.updates.betas.badge")}</Badge>
+      <Badge tone="neutral">{badge}</Badge>
     </span>
+  );
+}
+
+/** The running build's short commit, a link to it on GitHub when the repository is known. */
+function CommitLink({
+  commit,
+  repository,
+}: {
+  readonly commit: string;
+  readonly repository: string | null;
+}) {
+  const short = <code className="font-mono">{commit.slice(0, 7)}</code>;
+  if (repository === null) return <span title={commit}>{short}</span>;
+  return (
+    <a
+      href={`https://github.com/${repository}/commit/${commit}`}
+      target="_blank"
+      rel="noreferrer"
+      title={commit}
+      className="relative hit-area text-indicator underline hover:text-foreground"
+    >
+      {short}
+    </a>
   );
 }
 
@@ -399,10 +460,15 @@ function Action({
 }) {
   const { t } = useTranslation();
   const { latest, newer } = overview;
-  const upToDate =
-    latest !== null && !newer ? (
-      <p className="m-0 type-body">{t("settings.updates.upToDate")}</p>
-    ) : null;
+  const developmentBuild = overview.running.branch !== null;
+  // A development build is offered no releases, so its notice stands in for the up-to-date text.
+  const upToDate = developmentBuild ? (
+    <p className="m-0 type-body-sm text-muted-foreground">
+      {t("settings.updates.devBuild.notice")}
+    </p>
+  ) : latest !== null && !newer ? (
+    <p className="m-0 type-body">{t("settings.updates.upToDate")}</p>
+  ) : null;
   if (overview.installMethod === "container") {
     return (
       <>
@@ -424,11 +490,13 @@ function Action({
     return (
       <>
         {upToDate}
-        <p className="m-0 type-body-sm text-muted-foreground">
-          {overview.availability === "checks-off"
-            ? t("settings.updates.checksOff")
-            : t("settings.updates.unsupported")}
-        </p>
+        {developmentBuild ? null : (
+          <p className="m-0 type-body-sm text-muted-foreground">
+            {overview.availability === "checks-off"
+              ? t("settings.updates.checksOff")
+              : t("settings.updates.unsupported")}
+          </p>
+        )}
       </>
     );
   }

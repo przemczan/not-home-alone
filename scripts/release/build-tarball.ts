@@ -10,6 +10,8 @@
 //
 //   node scripts/release/build-tarball.ts --arch x64|arm64 [--arch …] [--version X.Y.Z] [--out dist/release]
 //     [--repository owner/name]   (GITHUB_REPOSITORY's by default; none for a local build)
+//     [--commit <sha>]            (HEAD's by default)
+//     [--branch <name>]           (a development build's, from app-versions.ts --dev; none for a release)
 import { execFileSync } from "node:child_process";
 import { chmod, copyFile, mkdir, realpath, rm } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
@@ -87,7 +89,12 @@ function pack(folder: string, name: string, tarball: string): void {
 
 async function buildTarball(
   pins: Pins,
-  release: { readonly version: string; readonly repository: string | null },
+  release: {
+    readonly version: string;
+    readonly repository: string | null;
+    readonly commit: string;
+    readonly branch: string | null;
+  },
   architecture: Architecture,
   out: string,
   mapAssets: string,
@@ -112,6 +119,8 @@ async function buildTarball(
     version,
     architecture,
     repository: release.repository,
+    commit: release.commit,
+    branch: release.branch,
     deployFolder: join(repository, "deploy"),
     builtHelper: join(repository, "packages", "update-helper", "dist"),
   });
@@ -142,6 +151,8 @@ async function main(): Promise<number> {
       version: await manifestVersion(join(repository, "package.json"), "package.json"),
       out: "dist/release",
       repository: process.env["GITHUB_REPOSITORY"],
+      commit: () =>
+        execFileSync("git", ["rev-parse", "HEAD"], { cwd: repository, encoding: "utf8" }).trim(),
     });
   } catch (error) {
     if (!(error instanceof ArgumentsError)) throw error;

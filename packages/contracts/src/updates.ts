@@ -177,6 +177,17 @@ export const updatesOverviewSchema = z
       .strictObject({
         version: z.string().describe("The version running."),
         architecture: z.enum(["x64", "arm64"]).describe("The machine's architecture."),
+        commit: z
+          .string()
+          .regex(/^[0-9a-f]{40}$/)
+          .nullable()
+          .describe("The full sha of the commit the release was built from; null when unknown."),
+        branch: z
+          .string()
+          .nullable()
+          .describe(
+            "The branch a development build was made from; null for a release or a beta. Releases aren't offered to a development build.",
+          ),
       })
       .describe("The release running."),
     repository: z

@@ -61,6 +61,8 @@ export interface UpdateService {
     version: string;
     architecture: ReleaseArchitecture;
     repository: string | null;
+    commit: string | null;
+    branch: string | null;
   };
   availability(): Promise<UpdateAvailability>;
   /** Throws {@link UpdateUnavailable}, {@link UpdateInProgress} or {@link NotNewer}. */
@@ -195,8 +197,8 @@ export class HelperUpdateService implements UpdateService {
   }
 
   runningRelease() {
-    const { version, architecture, repository } = this.#release;
-    return { version, architecture, repository };
+    const { version, architecture, repository, commit, branch } = this.#release;
+    return { version, architecture, repository, commit, branch };
   }
 
   async availability(): Promise<UpdateAvailability> {

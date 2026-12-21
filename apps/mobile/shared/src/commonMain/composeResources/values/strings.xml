@@ -2124,6 +2124,8 @@
   <string name="common_settings_updates_copied">Copied</string>
   <string name="common_settings_updates_copy_command">Copy command</string>
   <string name="common_settings_updates_copy_failed">Copying didn't work. Select the command and copy it by hand.</string>
+  <string name="common_settings_updates_dev_build_badge">Development build</string>
+  <string name="common_settings_updates_dev_build_notice">This is a development build from a branch. Releases aren't offered to it.</string>
   <string name="common_settings_updates_install_button">Install update</string>
   <string name="common_settings_updates_install_confirm_password">Confirm your password to install the update.</string>
   <string name="common_settings_updates_install_in_progress">An update is already running.</string>
@@ -2162,6 +2164,8 @@
   <string name="common_settings_updates_reason_unknown">The update didn't finish for a reason this app doesn't know.</string>
   <string name="common_settings_updates_reason_unsafe_archive">The release's archive held unsafe paths.</string>
   <string name="common_settings_updates_reason_wrong_architecture">The release isn't built for this server's processor.</string>
+  <string name="common_settings_updates_release_branch">Branch</string>
+  <string name="common_settings_updates_release_commit">Commit</string>
   <string name="common_settings_updates_release_last_check">Last check</string>
   <string name="common_settings_updates_release_last_failure">Last check failed</string>
   <string name="common_settings_updates_release_last_update">Last update</string>

@@ -15552,9 +15552,20 @@
                           "type": "string",
                           "enum": ["x64", "arm64"],
                           "description": "The machine's architecture."
+                        },
+                        "commit": {
+                          "anyOf": [
+                            { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+                            { "type": "null" }
+                          ],
+                          "description": "The full sha of the commit the release was built from; null when unknown."
+                        },
+                        "branch": {
+                          "description": "The branch a development build was made from; null for a release or a beta. Releases aren't offered to a development build.",
+                          "type": ["string", "null"]
                         }
                       },
-                      "required": ["version", "architecture"],
+                      "required": ["version", "architecture", "commit", "branch"],
                       "additionalProperties": false,
                       "description": "The release running."
                     },
@@ -15847,9 +15858,20 @@
                           "type": "string",
                           "enum": ["x64", "arm64"],
                           "description": "The machine's architecture."
+                        },
+                        "commit": {
+                          "anyOf": [
+                            { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+                            { "type": "null" }
+                          ],
+                          "description": "The full sha of the commit the release was built from; null when unknown."
+                        },
+                        "branch": {
+                          "description": "The branch a development build was made from; null for a release or a beta. Releases aren't offered to a development build.",
+                          "type": ["string", "null"]
                         }
                       },
-                      "required": ["version", "architecture"],
+                      "required": ["version", "architecture", "commit", "branch"],
                       "additionalProperties": false,
                       "description": "The release running."
                     },

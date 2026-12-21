@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ArgumentsError, parseBuildArguments } from "./arguments.ts";
 
-const defaults = { version: "0.1.0", out: "dist/release" };
+const HEAD = "0123456789abcdef0123456789abcdef01234567";
+const defaults = { version: "0.1.0", out: "dist/release", commit: () => HEAD };
 
 describe("parseBuildArguments", () => {
   it("takes the root version and dist/release by default, and no repository", () => {
@@ -10,6 +11,8 @@ describe("parseBuildArguments", () => {
       version: "0.1.0",
       out: "dist/release",
       repository: null,
+      commit: HEAD,
+      branch: null,
     });
   });
 
@@ -46,6 +49,19 @@ describe("parseBuildArguments", () => {
       version: "1.2.3-rc.1",
       out: "out",
       repository: null,
+      commit: HEAD,
+      branch: null,
+    });
+  });
+
+  it("takes a development build's version, commit and branch", () => {
+    const commit = "abc1234def567890abc1234def567890abc12345";
+    const args = ["--arch", "x64", "--version", "1.2.3-dev+abc1234", "--commit", commit];
+
+    expect(parseBuildArguments([...args, "--branch", "feature/week"], defaults)).toMatchObject({
+      version: "1.2.3-dev+abc1234",
+      commit,
+      branch: "feature/week",
     });
   });
 
@@ -61,6 +77,8 @@ describe("parseBuildArguments", () => {
     [["--arch", "x64", "--repository=-owner/name"], /is not a repository/],
     [["--arch", "x64", "--repository", "owner/.."], /is not a repository/],
     [["--arch", "x64", "--repository", "owner/na me"], /is not a repository/],
+    [["--arch", "x64", "--commit", "abc1234"], /"abc1234" is not a full commit sha/],
+    [["--arch", "x64", "--branch", "../main"], /is not a branch name/],
   ])("refuses %j", (args, message) => {
     expect(() => parseBuildArguments(args, defaults)).toThrow(ArgumentsError);
     expect(() => parseBuildArguments(args, defaults)).toThrow(message);

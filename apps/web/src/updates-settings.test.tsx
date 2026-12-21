@@ -24,7 +24,7 @@ const releaseUrl = "https://github.com/family-apps/nothomealone/releases/tag/v1.
 
 const overview: UpdatesOverview = {
   installMethod: "script",
-  running: { version: "1.3.0", architecture: "x64" },
+  running: { version: "1.3.0", architecture: "x64", commit: null, branch: null },
   repository: "family-apps/nothomealone",
   check: {
     enabled: true,
@@ -258,11 +258,40 @@ describe("Settings › Updates", () => {
   });
 
   it("says the server is on the latest release", async () => {
-    stubUpdates({ ...overview, running: { version: "1.4.0", architecture: "x64" }, newer: false });
+    stubUpdates({ ...overview, running: { ...overview.running, version: "1.4.0" }, newer: false });
     renderApp("/settings/updates");
 
     expect(await screen.findByText("You're on the latest release.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Install update" })).toBeNull();
+  });
+
+  it("shows a development build's commit and branch, and no release offer", async () => {
+    const commit = "0123456789abcdef0123456789abcdef01234567";
+    stubUpdates({
+      ...overview,
+      running: {
+        version: "1.4.1-dev+0123456",
+        architecture: "x64",
+        commit,
+        branch: "feature/week",
+      },
+      newer: false,
+    });
+    renderApp("/settings/updates");
+
+    const link = await screen.findByRole("link", { name: "0123456" });
+    expect(link).toHaveAttribute(
+      "href",
+      `https://github.com/family-apps/nothomealone/commit/${commit}`,
+    );
+    expect(link).toHaveAttribute("title", commit);
+    expect(screen.getByText("feature/week")).toBeVisible();
+    expect(screen.getByText("Development build")).toBeVisible();
+    expect(screen.queryByText("Beta")).toBeNull();
+    expect(
+      screen.getByText("This is a development build from a branch. Releases aren't offered to it."),
+    ).toBeVisible();
+    expect(screen.queryByText("You're on the latest release.")).toBeNull();
   });
 
   it("hands a container the compose commands, and the image tag for a new major version", async () => {
@@ -348,7 +377,7 @@ describe("Settings › Updates", () => {
         () => {
           current = {
             ...overview,
-            running: { version: "1.4.0", architecture: "x64" },
+            running: { ...overview.running, version: "1.4.0" },
             newer: false,
             run: succeeded.run,
           };

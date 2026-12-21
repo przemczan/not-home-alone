@@ -60,6 +60,8 @@ import com.nothomealone.resources.common_settings_updates_container_title
 import com.nothomealone.resources.common_settings_updates_copied
 import com.nothomealone.resources.common_settings_updates_copy_command
 import com.nothomealone.resources.common_settings_updates_copy_failed
+import com.nothomealone.resources.common_settings_updates_dev_build_badge
+import com.nothomealone.resources.common_settings_updates_dev_build_notice
 import com.nothomealone.resources.common_settings_updates_install_button
 import com.nothomealone.resources.common_settings_updates_install_in_progress
 import com.nothomealone.resources.common_settings_updates_install_newer
@@ -96,6 +98,8 @@ import com.nothomealone.resources.common_settings_updates_reason_unhealthy
 import com.nothomealone.resources.common_settings_updates_reason_unknown
 import com.nothomealone.resources.common_settings_updates_reason_unsafe_archive
 import com.nothomealone.resources.common_settings_updates_reason_wrong_architecture
+import com.nothomealone.resources.common_settings_updates_release_branch
+import com.nothomealone.resources.common_settings_updates_release_commit
 import com.nothomealone.resources.common_settings_updates_release_last_check
 import com.nothomealone.resources.common_settings_updates_release_last_failure
 import com.nothomealone.resources.common_settings_updates_release_last_update
@@ -209,6 +213,7 @@ fun UpdatesScreen(
                     onRefresh = viewModel::refresh,
                     onCheckNow = viewModel::checkNow,
                     onOpenReleaseNotes = { url -> browserLauncher.openInTab(url) },
+                    onOpenCommit = { url -> browserLauncher.openInTab(url) },
                     onInstall = viewModel::install,
                     onFollowAgain = viewModel::followAgain,
                     onDone = viewModel::done,
@@ -225,6 +230,8 @@ internal class UpdatesActions(
     val onCheckNow: () -> Unit = {},
     /** "Release notes on GitHub", in a Custom Tab. */
     val onOpenReleaseNotes: (String) -> Unit = {},
+    /** The running build's commit on GitHub, in a Custom Tab. */
+    val onOpenCommit: (String) -> Unit = {},
     val onInstall: () -> Unit = {},
     /** "Try again" once following a run failed. */
     val onFollowAgain: () -> Unit = {},
@@ -339,9 +346,27 @@ private fun ReleaseCard(
             buildList {
                 add(
                     Description(stringResource(Res.string.common_settings_updates_release_running)) {
-                        ValueText(overview.running.version)
+                        RunningVersion(overview.running)
                     },
                 )
+                overview.running.commit?.let { commit ->
+                    add(
+                        Description(stringResource(Res.string.common_settings_updates_release_commit)) {
+                            val repository = overview.repository
+                            CommitLink(
+                                commit = commit,
+                                onOpen = repository?.let { { actions.onOpenCommit(commitUrl(it, commit)) } },
+                            )
+                        },
+                    )
+                }
+                overview.running.branch?.let { branch ->
+                    add(
+                        Description(stringResource(Res.string.common_settings_updates_release_branch)) {
+                            ValueText(branch)
+                        },
+                    )
+                }
                 add(
                     Description(stringResource(Res.string.common_settings_updates_release_latest)) {
                         if (latest == null) {
@@ -403,6 +428,51 @@ private fun ReleaseCard(
         }
     }
 }
+
+/** The running version, with the web's Development build badge when it was made from a branch. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RunningVersion(running: RunningRelease) {
+    if (running.branch == null) {
+        ValueText(running.version)
+        return
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        ValueText(running.version)
+        Badge(text = stringResource(Res.string.common_settings_updates_dev_build_badge))
+    }
+}
+
+/** The running build's short commit in monospace, a link to it on GitHub when [onOpen] is given. */
+@Composable
+private fun CommitLink(
+    commit: String,
+    onOpen: (() -> Unit)?,
+) {
+    val modifier =
+        if (onOpen == null) {
+            Modifier
+        } else {
+            Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onOpen)
+        }
+    Text(
+        text = commit.take(SHORT_COMMIT_LENGTH),
+        style = NhaTheme.typography.mono,
+        color = if (onOpen == null) NhaTheme.colors.foreground else NhaTheme.colors.indicator,
+        modifier = modifier.testTag("commit-link"),
+    )
+}
+
+private fun commitUrl(
+    repository: String,
+    commit: String,
+): String = "https://github.com/$repository/commit/$commit"
+
+private const val SHORT_COMMIT_LENGTH = 7
 
 /** The latest release's version, and its notes on GitHub, a link out. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -612,8 +682,16 @@ private fun Action(
     onInstall: () -> Unit,
 ) {
     val latest = overview.latest
+    val developmentBuild = overview.running.branch != null
     val upToDate = latest != null && !overview.newer
-    val upToDateText = @Composable { if (upToDate) BodyText(stringResource(Res.string.common_settings_updates_up_to_date)) }
+    // A development build is offered no releases, so its notice stands in for the up-to-date text.
+    val upToDateText =
+        @Composable {
+            when {
+                developmentBuild -> MutedText(stringResource(Res.string.common_settings_updates_dev_build_notice))
+                upToDate -> BodyText(stringResource(Res.string.common_settings_updates_up_to_date))
+            }
+        }
     when {
         overview.installMethod == InstallMethod.Container -> {
             upToDateText()
@@ -631,22 +709,24 @@ private fun Action(
 
         overview.availability != UpdateAvailability.Available -> {
             upToDateText()
-            MutedText(
-                stringResource(
-                    if (overview.availability == UpdateAvailability.ChecksOff) {
-                        Res.string.common_settings_updates_checks_off
-                    } else {
-                        Res.string.common_settings_updates_unsupported
-                    },
-                ),
-            )
+            if (!developmentBuild) {
+                MutedText(
+                    stringResource(
+                        if (overview.availability == UpdateAvailability.ChecksOff) {
+                            Res.string.common_settings_updates_checks_off
+                        } else {
+                            Res.string.common_settings_updates_unsupported
+                        },
+                    ),
+                )
+            }
         }
 
         latest != null && overview.newer -> {
             InstallUpdate(latest.version, uiState.installing, uiState.installError, onInstall)
         }
 
-        upToDate -> {
+        upToDate || developmentBuild -> {
             upToDateText()
         }
 

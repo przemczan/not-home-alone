@@ -33,6 +33,8 @@ import kotlinx.serialization.encoding.*
  *
  * @param version The version running.
  * @param architecture The machine's architecture.
+ * @param commit The full sha of the commit the release was built from; null when unknown.
+ * @param branch The branch a development build was made from; null for a release or a beta. Releases aren't offered to a development build.
  */
 @Serializable
 
@@ -42,7 +44,13 @@ data class GetUpdates200ResponseRunning (
     @SerialName(value = "version") @Required val version: kotlin.String,
 
     /* The machine's architecture. */
-    @SerialName(value = "architecture") @Required val architecture: GetUpdates200ResponseRunning.Architecture
+    @SerialName(value = "architecture") @Required val architecture: GetUpdates200ResponseRunning.Architecture,
+
+    /* The full sha of the commit the release was built from; null when unknown. */
+    @SerialName(value = "commit") @Required val commit: kotlin.String?,
+
+    /* The branch a development build was made from; null for a release or a beta. Releases aren't offered to a development build. */
+    @SerialName(value = "branch") @Required val branch: kotlin.String?
 
 ) {
 

@@ -4,6 +4,8 @@ import {
   helperPaths,
   isVersion,
   RELEASE_ARCHITECTURE_FILE,
+  RELEASE_BRANCH_FILE,
+  RELEASE_COMMIT_FILE,
   RELEASE_KEYS_FOLDER,
   RELEASE_REPOSITORY_FILE,
 } from "@nothomealone/update-helper";
@@ -22,6 +24,15 @@ export interface RunningRelease {
   readonly architecture: ReleaseArchitecture;
   /** `owner/name` from the signed `REPOSITORY` file; null without one, which updates need. */
   readonly repository: string | null;
+  /** The full sha of the commit built, from `COMMIT`; null without a release or a valid file. */
+  readonly commit: string | null;
+  /**
+   * The branch a development build was made from, from `BRANCH`; null for a release or a beta. A
+   * development build's version, `<next>-dev+<sha7>`, isn't a version {@link isVersion} takes, so it
+   * is never a script install the helper updates and no release is offered to it: the git-mode test
+   * instances give it its own update source.
+   */
+  readonly branch: string | null;
   /** The keys the release pins, which a downloaded release must be signed with; null without a release. */
   readonly keysFolder: string | null;
   /**
@@ -48,6 +59,12 @@ export interface RunningReleaseOptions {
 /** A GitHub `owner/name`, as the signed `REPOSITORY` file holds it. */
 export const REPOSITORY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 
+/** A full commit sha, as the `COMMIT` file holds it (scripts/release/arguments.ts writes it). */
+const COMMIT_PATTERN = /^[0-9a-f]{40}$/;
+
+/** A branch name the `BRANCH` file may hold, as scripts/release/arguments.ts allows it. */
+const BRANCH_PATTERN = /^(?!.*\.\.)[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$/;
+
 /** Reads the running release once, at start: a release's files don't change while it runs. */
 export function readRunningRelease(options: RunningReleaseOptions): RunningRelease {
   const machine = options.machineArchitecture ?? process.arch;
@@ -57,6 +74,8 @@ export function readRunningRelease(options: RunningReleaseOptions): RunningRelea
       version: options.release,
       architecture: machineArchitecture,
       repository: null,
+      commit: null,
+      branch: null,
       keysFolder: null,
       scriptInstall: false,
     };
@@ -65,10 +84,14 @@ export function readRunningRelease(options: RunningReleaseOptions): RunningRelea
   const root = realRoot(options.releaseRoot);
   const architecture = readLine(join(root, RELEASE_ARCHITECTURE_FILE));
   const repository = readLine(join(root, RELEASE_REPOSITORY_FILE));
+  const commit = readLine(join(root, RELEASE_COMMIT_FILE));
+  const branch = readLine(join(root, RELEASE_BRANCH_FILE));
   return {
     version: options.release,
     architecture: isArchitecture(architecture) ? architecture : machineArchitecture,
     repository: repository !== undefined && REPOSITORY_PATTERN.test(repository) ? repository : null,
+    commit: commit !== undefined && COMMIT_PATTERN.test(commit) ? commit : null,
+    branch: branch !== undefined && BRANCH_PATTERN.test(branch) ? branch : null,
     keysFolder: join(root, RELEASE_KEYS_FOLDER),
     scriptInstall:
       dirname(root) === realRoot(helperPaths(filesystemRoot).installFolder) &&

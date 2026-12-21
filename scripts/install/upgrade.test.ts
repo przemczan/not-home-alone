@@ -250,6 +250,28 @@ describe("an upgrade", () => {
     });
   });
 
+  describe("with a development build", () => {
+    it("takes 1.25.1-dev+<sha> as newer than 1.25.0, and doesn't ask", () => {
+      installVersion(sandbox, "1.25.0");
+
+      const ran = install(sandbox, makeRelease(sandbox, { version: "1.25.1-dev+abc1234" }), [], {
+        tty: null,
+      });
+
+      expect(ran.status, ran.stderr).toBe(0);
+      expect(linkOf(sandbox, "opt/nothomealone/current")).toBe("1.25.1-dev+abc1234");
+    });
+
+    it("takes 1.25.0 as older than 1.25.1-dev+<sha>, and asks", () => {
+      installVersion(sandbox, "1.25.1-dev+abc1234");
+
+      const ran = install(sandbox, makeRelease(sandbox, { version: "1.25.0" }), [], { tty: null });
+
+      expect(ran.status).toBe(1);
+      expect(ran.stderr).toContain("no terminal to confirm going back to 1.25.0");
+    });
+  });
+
   describe("with --apply-update", () => {
     it("swaps and reloads, and never asks, stops, starts or backs up", () => {
       firstInstall(sandbox);

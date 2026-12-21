@@ -18,9 +18,16 @@ export interface MachineOptions {
   readonly architecture: "x64" | "arm64";
   /** `REPOSITORY`'s line; null leaves the file out. */
   readonly repository?: string | null;
+  /** `COMMIT`'s line, {@link MACHINE_COMMIT} by default; null leaves the file out. */
+  readonly commit?: string | null;
+  /** `BRANCH`'s line, as a development build has; none by default. */
+  readonly branch?: string;
   /** False leaves the helper and systemd out, as on a machine the script didn't install. */
   readonly scriptInstall?: boolean;
 }
+
+/** The commit a test machine's release was built from, unless the test names another. */
+export const MACHINE_COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
 /** A machine rooted in a temporary folder, with a release installed by the script. */
 export interface TestMachine {
@@ -43,6 +50,12 @@ export async function scriptInstallMachine(options: MachineOptions): Promise<Tes
   if (options.repository !== null) {
     const repository = options.repository ?? "family-apps/nothomealone";
     await writeFile(join(releaseRoot, "REPOSITORY"), `${repository}\n`);
+  }
+  if (options.commit !== null) {
+    await writeFile(join(releaseRoot, "COMMIT"), `${options.commit ?? MACHINE_COMMIT}\n`);
+  }
+  if (options.branch !== undefined) {
+    await writeFile(join(releaseRoot, "BRANCH"), `${options.branch}\n`);
   }
   if (options.scriptInstall !== false) {
     await mkdir(join(root, "usr/lib/nothomealone/helper"), { recursive: true });

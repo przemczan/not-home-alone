@@ -157,6 +157,13 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
       "The install script's one-liner Settings › Updates shows the admin to copy and run on the server: text, never fetched by the browser.",
   },
   {
+    // A template literal in the source, so the minified bundle holds `${<variable>}` for the repository and the commit.
+    url: /^https:\/\/github\.com\/\$\{\w+\}\/commit\/\$\{\w+\}$/,
+    files: /\.js$/,
+    reason:
+      "The running commit's link in Settings › Updates, opened only when the admin follows it: never fetched.",
+  },
+  {
     url: "https://github.com/maplibre/maplibre-gl-js/blob/",
     files: MAPLIBRE_SCRIPT,
     reason: "MapLibre GL JS's licence banner comment: text, never fetched.",

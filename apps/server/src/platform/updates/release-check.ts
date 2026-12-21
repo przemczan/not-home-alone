@@ -203,7 +203,9 @@ export class ReleaseCheck {
       },
       // The tag is how the server downloads the release; the screen has no use for it.
       latest: latest === null ? null : releaseOf(latest),
-      // A build that isn't a release, such as one run from the repository, is never offered one.
+      // A build that isn't a release, such as one run from the repository or a development build's
+      // `X.Y.Z-dev+<sha7>`, which isVersion refuses for its `+build`, is never offered one: the
+      // git-mode test instances give a development build its own update source.
       newer: comparable && compareVersions(latest.version, running.version) > 0,
       sameTrack: comparable && composeTrack(latest.version) === composeTrack(running.version),
     };

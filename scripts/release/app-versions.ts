@@ -14,7 +14,10 @@
  * `v<version>-beta.<N>`, which {@link lastRelease} never counts, so it moves no release's version. It
  * carries the Android app's last release unchanged, and is refused when HEAD already carries a `v` tag.
  *
- * Writes to the step's outputs:
+ * With `--dev`, it works out a development build of HEAD, on any branch: the same next version with
+ * `-dev+<sha7>` after it, never tagged. It writes only `version`, `commit` (the full sha) and `branch`.
+ *
+ * Otherwise it writes to the step's outputs:
  * - `commit`: the commit it read, main's HEAD;
  * - `release`: `true` when at least one app is bumped, else `false`;
  * - `beta`: `true` for a beta;
@@ -22,7 +25,7 @@
  *   isn't, the release tag whose web files the release carries; likewise `mobile_*`;
  * - `tag`: the release's tag, `web-<version>_mobile-<version>`, or a beta's `v<version>-beta.<N>`.
  *
- *   node scripts/release/app-versions.ts [--beta]
+ *   node scripts/release/app-versions.ts [--beta | --dev]
  */
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
@@ -280,6 +283,18 @@ export function nextBetaNumber(version: Version, tags: readonly string[]): numbe
 }
 
 /**
+ * The version the web app's next release from HEAD would have: the one its commits since its last
+ * release call for, a patch when none does.
+ */
+export async function nextWebVersion(root: string, tags: readonly string[]): Promise<Version> {
+  const lastWeb = lastRelease("web", tags);
+  const type = (await releaseTypeOf(root, appCommits(root, "web", tags))) ?? "patch";
+  return lastWeb === null
+    ? STREAMS.web.firstVersion(root, type)
+    : raiseVersion(lastWeb.version, type);
+}
+
+/**
  * A beta of the web app from main's HEAD, checked out with every tag in `root`: the version its
  * commits since the web app's last release call for, a patch when none does, as a beta. Refused when
  * HEAD already carries a `v` tag, a beta's or a release's: that commit has nothing new to test.
@@ -293,10 +308,7 @@ export async function planBeta(root: string): Promise<ReleasePlan> {
     throw new AppVersionsError(`main's HEAD is already ${headTag}: nothing new to test`);
   }
   const tags = readTags(root);
-  const lastWeb = lastRelease("web", tags);
-  const type = (await releaseTypeOf(root, appCommits(root, "web", tags))) ?? "patch";
-  const version =
-    lastWeb === null ? STREAMS.web.firstVersion(root, type) : raiseVersion(lastWeb.version, type);
+  const version = await nextWebVersion(root, tags);
   const lastMobile = lastRelease("mobile", tags);
   if (lastMobile === null) {
     throw new AppVersionsError(
@@ -315,6 +327,38 @@ export async function planBeta(root: string): Promise<ReleasePlan> {
     tag: `${STREAMS.web.tagPrefix}${beta}`,
     beta,
   };
+}
+
+/** A build of the web app from a branch: neither a release nor a beta, and never tagged. */
+export interface DevPlan {
+  /** `<next version>-dev+<sha7>`, ordered after the release before it and before its own. */
+  readonly version: string;
+  readonly commit: string;
+  readonly branch: string;
+}
+
+/**
+ * A development build of HEAD, checked out with every tag in `root`: the web app's next version, as
+ * a beta's is worked out, with `-dev+<sha7>` after it. The branch is `refName` (CI's
+ * `GITHUB_REF_NAME`, as its checkout has a detached HEAD) or the one checked out.
+ */
+export async function planDev(root: string, refName: string | undefined): Promise<DevPlan> {
+  const tags = readTags(root);
+  const version = await nextWebVersion(root, tags);
+  const commit = git(root, ["rev-parse", "HEAD"]).trim();
+  const branch =
+    refName !== undefined && refName !== ""
+      ? refName
+      : git(root, ["rev-parse", "--abbrev-ref", "HEAD"]).trim();
+  if (branch === "HEAD") {
+    throw new AppVersionsError("HEAD is detached: check out a branch or set GITHUB_REF_NAME");
+  }
+  return { version: `${formatVersion(version)}-dev+${commit.slice(0, 7)}`, commit, branch };
+}
+
+/** A development build's plan as step outputs. */
+export function devOutputLines(plan: DevPlan): string[] {
+  return [`version=${plan.version}`, `commit=${plan.commit}`, `branch=${plan.branch}`];
 }
 
 /** The plan as the workflow's step outputs. */
@@ -337,9 +381,19 @@ export function outputLines(plan: ReleasePlan): string[] {
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { beta: { type: "boolean", default: false } } });
-  const plan = values.beta ? await planBeta(process.cwd()) : await planRelease(process.cwd());
-  const lines = outputLines(plan).join("\n");
+  const { values } = parseArgs({
+    options: {
+      beta: { type: "boolean", default: false },
+      dev: { type: "boolean", default: false },
+    },
+  });
+  if (values.beta && values.dev) throw new AppVersionsError("Give --beta or --dev, not both");
+  const root = process.cwd();
+  const lines = (
+    values.dev
+      ? devOutputLines(await planDev(root, process.env["GITHUB_REF_NAME"]))
+      : outputLines(values.beta ? await planBeta(root) : await planRelease(root))
+  ).join("\n");
   process.stdout.write(`${lines}\n`);
   const output = process.env["GITHUB_OUTPUT"];
   if (output !== undefined && output !== "") appendFileSync(output, `${lines}\n`);

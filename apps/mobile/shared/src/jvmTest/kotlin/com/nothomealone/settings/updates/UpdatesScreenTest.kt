@@ -62,6 +62,7 @@ class UpdatesScreenTest {
                                 onRefresh = { events += "refresh" },
                                 onCheckNow = { events += "check now" },
                                 onOpenReleaseNotes = { events += "open $it" },
+                                onOpenCommit = { events += "open-commit $it" },
                                 onInstall = { events += "install" },
                                 onFollowAgain = { events += "follow again" },
                                 onDone = { events += "done" },
@@ -251,6 +252,24 @@ class UpdatesScreenTest {
 
             shows("You're on the latest release.")
             onNode(button("Install update")).assertDoesNotExist()
+        }
+
+    @Test
+    fun aDevelopmentBuildShowsItsCommitAndBranchAndNoticeInsteadOfUpToDate() =
+        runTest {
+            val commit = "0123456789abcdef0123456789abcdef01234567"
+            val running = UpdatesStates.upToDate.running.copy(commit = commit, branch = "feature/lists")
+            show(UpdatesStates.loaded(UpdatesStates.upToDate.copy(running = running)))
+
+            shows("0123456")
+            shows("feature/lists")
+            shows("Development build")
+            shows("This is a development build from a branch. Releases aren't offered to it.")
+            showsNo("You're on the latest release.")
+
+            onNode(hasTestTag("commit-link")).performClick()
+
+            assertEquals(listOf("open-commit https://github.com/nothomealone/nothomealone/commit/$commit"), events)
         }
 
     @Test

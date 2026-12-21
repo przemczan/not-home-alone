@@ -2210,6 +2210,8 @@
   <string name="common_settings_updates_copied">Skopiowano</string>
   <string name="common_settings_updates_copy_command">Kopiuj polecenie</string>
   <string name="common_settings_updates_copy_failed">Kopiowanie nie zadziałało. Zaznacz polecenie i skopiuj je ręcznie.</string>
+  <string name="common_settings_updates_dev_build_badge">Wersja deweloperska</string>
+  <string name="common_settings_updates_dev_build_notice">To wersja deweloperska zbudowana z gałęzi. Nowe wersje nie są dla niej proponowane.</string>
   <string name="common_settings_updates_install_button">Zainstaluj aktualizację</string>
   <string name="common_settings_updates_install_confirm_password">Potwierdź hasło, aby zainstalować aktualizację.</string>
   <string name="common_settings_updates_install_in_progress">Aktualizacja już trwa.</string>
@@ -2248,6 +2250,8 @@
   <string name="common_settings_updates_reason_unknown">Aktualizacja nie została ukończona z powodu, którego ta aplikacja nie zna.</string>
   <string name="common_settings_updates_reason_unsafe_archive">Archiwum wersji zawierało niebezpieczne ścieżki.</string>
   <string name="common_settings_updates_reason_wrong_architecture">Ta wersja nie jest zbudowana dla procesora tego serwera.</string>
+  <string name="common_settings_updates_release_branch">Gałąź</string>
+  <string name="common_settings_updates_release_commit">Commit</string>
   <string name="common_settings_updates_release_last_check">Ostatnie sprawdzenie</string>
   <string name="common_settings_updates_release_last_failure">Nieudane sprawdzenie</string>
   <string name="common_settings_updates_release_last_update">Ostatnia aktualizacja</string>

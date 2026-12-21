@@ -21,6 +21,7 @@ export function releaseName(version: string, architecture: Architecture): string
  */
 export const requiredEntries = [
   "ARCH",
+  "COMMIT",
   "VERSION",
   "installer/install.sh",
   "deploy/bin/nothomealone",
@@ -237,9 +238,9 @@ async function copyHelper(stage: string, builtHelper: string): Promise<void> {
 }
 
 /**
- * Adds `VERSION`, `ARCH`, `REPOSITORY` when the repository is known, the installer, the deploy
- * files the release installs and the pinned release signing keys, from `deployFolder`, and the
- * helper's code from `builtHelper`.
+ * Adds `VERSION`, `ARCH`, `COMMIT`, `REPOSITORY` when the repository is known, `BRANCH` for a
+ * development build, the installer, the deploy files the release installs and the pinned release
+ * signing keys, from `deployFolder`, and the helper's code from `builtHelper`.
  */
 export async function writeReleaseFiles(
   stage: string,
@@ -247,6 +248,8 @@ export async function writeReleaseFiles(
     readonly version: string;
     readonly architecture: Architecture;
     readonly repository: string | null;
+    readonly commit: string;
+    readonly branch: string | null;
     readonly deployFolder: string;
     readonly builtHelper: string;
   },
@@ -262,4 +265,8 @@ export async function writeReleaseFiles(
   }
   await writeFile(join(stage, "VERSION"), `${release.version}\n`, { mode: 0o644 });
   await writeFile(join(stage, "ARCH"), `${release.architecture}\n`, { mode: 0o644 });
+  await writeFile(join(stage, "COMMIT"), `${release.commit}\n`, { mode: 0o644 });
+  if (release.branch !== null) {
+    await writeFile(join(stage, "BRANCH"), `${release.branch}\n`, { mode: 0o644 });
+  }
 }

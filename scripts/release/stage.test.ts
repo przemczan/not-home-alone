@@ -19,6 +19,7 @@ import { newTestKey, writePinnedKeys } from "./test-keys.ts";
 
 const deployFolder = fileURLToPath(new URL("../../deploy/", import.meta.url));
 const ARM64_PREBUILD = "the arm64 prebuild";
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
 /** packages/update-helper/dist/ as tsc leaves it: JavaScript and the declarations, left out. */
 const builtHelperFiles: Readonly<Record<string, string>> = {
@@ -67,7 +68,15 @@ describe("the release folder", () => {
 
   /** The release files of 1.2.3 for an architecture, from this repository's deploy/ folder. */
   function release(architecture: "x64" | "arm64", repository: string | null = "owner/name") {
-    return { version: "1.2.3", architecture, repository, deployFolder, builtHelper };
+    return {
+      version: "1.2.3",
+      architecture,
+      repository,
+      commit: COMMIT,
+      branch: null,
+      deployFolder,
+      builtHelper,
+    };
   }
 
   async function put(path: string, text = ""): Promise<void> {
@@ -188,6 +197,16 @@ describe("the release folder", () => {
     await rm(join(stage, "REPOSITORY"));
     await writeReleaseFiles(stage, release("x64", null));
     await expect(stat(join(stage, "REPOSITORY"))).rejects.toThrow(/ENOENT/);
+  });
+
+  it("names the commit in COMMIT, and the branch in BRANCH only for a development build", async () => {
+    await writeReleaseFiles(stage, release("x64"));
+    expect(await readFile(join(stage, "COMMIT"), "utf8")).toBe(`${COMMIT}\n`);
+    await expect(stat(join(stage, "BRANCH"))).rejects.toThrow(/ENOENT/);
+
+    await writeReleaseFiles(stage, { ...release("x64"), branch: "feature/week" });
+    expect(await readFile(join(stage, "BRANCH"), "utf8")).toBe("feature/week\n");
+    expect((await stat(join(stage, "BRANCH"))).mode & 0o777).toBe(0o644);
   });
 
   it("carries ffmpeg's build beside Node, with its licences and configure line", async () => {
