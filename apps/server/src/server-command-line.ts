@@ -21,6 +21,9 @@ import type { ServerCommands } from "./server-commands.ts";
 
 export const RESTORE_USAGE = "cli.js restore <snapshot folder | snapshot name | archive.tar>";
 
+export const CHECK_MIGRATIONS_USAGE =
+  "cli.js check-migrations [--running-journal <the running release's _journal.json>]";
+
 export const USAGE = [
   "Usage: cli.js setup-link",
   "       cli.js reset-admin <username>",
@@ -29,6 +32,7 @@ export const USAGE = [
   "       cli.js map-area [--country <code> | --box <west,south,east,north>] [--detail zoom-12|full] [--world] [--yes]",
   "       cli.js files-folder [<folder> | --data-folder]",
   `       ${RESTORE_USAGE}`,
+  `       ${CHECK_MIGRATIONS_USAGE}`,
 ].join("\n");
 
 /** Runs a command and answers the text it prints; `output` hears what it says on the way. */

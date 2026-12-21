@@ -8,7 +8,12 @@ import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeFamily, type Family } from "../../../test/support/members.ts";
 import { FakeClock } from "../../test-support/fake-clock.ts";
-import { apiHeaders, migratedDatabase, silentLogger } from "../../test-support/test-app.ts";
+import {
+  apiHeaders,
+  migratedDatabase,
+  migrationsFolder,
+  silentLogger,
+} from "../../test-support/test-app.ts";
 import { scriptInstallMachine } from "../../test-support/update-machine.ts";
 import { AuditLog } from "../audit/audit-log.ts";
 import { loadConfig } from "../config.ts";
@@ -80,6 +85,8 @@ async function scriptFamily(environment: Record<string, string> = {}): Promise<F
   const github = new FakeGitHub();
   const updates = new HelperUpdateService({
     db: database.db,
+    sqlite: database.sqlite,
+    migrationsFolder,
     auditLog: new AuditLog({ db: database.db, familyId, clock }),
     release: machine.release,
     updateCheck: environment["UPDATE_CHECK"] !== "false",

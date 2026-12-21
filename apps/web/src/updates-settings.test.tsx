@@ -463,6 +463,15 @@ describe("Settings › Updates", () => {
     expect(within(release).getByText(badge)).toBeVisible();
   });
 
+  it("names the versions in a migrations-missing reason", async () => {
+    stubUpdates({ ...overview, run: runAt("checking", "failed", "migrations-missing") });
+    renderApp("/settings/updates");
+
+    expect(
+      await screen.findByText(/^1\.4\.0 doesn't know some of this database's changes/),
+    ).toBeVisible();
+  });
+
   it("follows a run already going when the page opens", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     stubUpdates(

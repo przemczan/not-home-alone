@@ -325,6 +325,18 @@ class UpdatesScreenTest {
         }
 
     @Test
+    fun aMigrationsMissingRunNamesTheReleaseThatDidNotInstall() =
+        runTest {
+            val run = UpdatesStates.ended(UpdateRunState.Failed, UpdateRunReason.MigrationsMissing)
+            show(UpdatesStates.loaded(card = UpdateCard.Result(run)))
+
+            shows(
+                "1.7.0 doesn't know some of this database's changes (likely from a beta), so it wasn't installed. " +
+                    "Nothing changed; the server keeps running.",
+            )
+        }
+
+    @Test
     fun aLostServerOffersTryAgain() =
         runTest {
             show(UpdatesStates.loaded(card = UpdateCard.Lost))

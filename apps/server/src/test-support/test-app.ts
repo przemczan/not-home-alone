@@ -186,6 +186,7 @@ export async function buildTestApp(
     db: database,
     familyId,
     release: options.release ?? "0.0.0-test",
+    migrationsFolder,
     ...(options.apiVersions === undefined ? {} : { apiVersions: options.apiVersions }),
     events: options.events ?? new DomainEventBus(silentLogger),
     files,

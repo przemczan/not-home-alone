@@ -143,6 +143,8 @@ export interface AppDependencies {
    * tests, updates from Settings are unsupported.
    */
   readonly releaseRoot?: string;
+  /** The release's migrations, which the update guard checks the database against. */
+  readonly migrationsFolder: string;
   /** Updates from Settings through the helper service by default; tests pass a fake. */
   readonly updates?: UpdateService;
   /** Reaches GitHub for the release check; tests pass a fake, which reaches nothing. */
@@ -576,6 +578,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     deps.updates ??
     new HelperUpdateService({
       db: deps.db.db,
+      sqlite: deps.db.sqlite,
+      migrationsFolder: deps.migrationsFolder,
       auditLog,
       release: readRunningRelease({ releaseRoot: deps.releaseRoot, release: deps.release }),
       updateCheck: config.updateCheck,

@@ -1,9 +1,9 @@
 import { closeSync, openSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { z } from "zod";
 import { fileTimestamp } from "../backups/layout.ts";
 import type { Logger } from "../logger.ts";
 import type { DataPaths } from "../paths.ts";
+import { appliedMigrationTags, migrationTags } from "./migration-tags.ts";
 import { openDatabase, type Database, type Sqlite } from "./open.ts";
 
 /** Thrown when a migration fails; the database is left as it was before that migration. */
@@ -32,10 +32,6 @@ export interface MigrationResult {
   /** The pre-migration snapshot, taken only when a file database had migrations to apply. */
   readonly snapshot: string | undefined;
 }
-
-const journalSchema = z.object({
-  entries: z.array(z.object({ idx: z.number(), tag: z.string() })),
-});
 
 const STATEMENT_BREAKPOINT = "--> statement-breakpoint";
 const SNAPSHOT_PATTERN = /^pre-migration-\d{8}T\d{9}Z\.sqlite$/;
@@ -79,22 +75,6 @@ export function migrate(database: Database, options: MigrateOptions): MigrationR
 function pendingMigrations(sqlite: Sqlite, migrationsFolder: string): string[] {
   const applied = new Set(appliedMigrationTags(sqlite));
   return migrationTags(migrationsFolder).filter((tag) => !applied.has(tag));
-}
-
-/** The release's migrations, in the order they apply. */
-export function migrationTags(migrationsFolder: string): string[] {
-  const journal = journalSchema.parse(
-    JSON.parse(readFileSync(join(migrationsFolder, "meta", "_journal.json"), "utf8")),
-  );
-  return journal.entries.toSorted((a, b) => a.idx - b.idx).map((entry) => entry.tag);
-}
-
-/** The migrations the database has recorded; it must have a `schema_migrations` table. */
-export function appliedMigrationTags(sqlite: Sqlite): string[] {
-  return sqlite
-    .prepare<[], { tag: string }>("SELECT tag FROM schema_migrations")
-    .all()
-    .map((row) => row.tag);
 }
 
 function readStatements(migrationsFolder: string, tag: string): string[] {

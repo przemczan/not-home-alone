@@ -216,6 +216,17 @@ class ApiUpdatesRepositoryTest {
         }
 
     @Test
+    fun aReasonThisAppDoesNotKnowReadsAsUnknown() =
+        runTest {
+            val repository = repository()
+            answer("GET /api/v1/updates", overviewJson(run = runJson("failed", "checking", "\"from-the-future\"")))
+
+            val loaded = assertIs<LoadState.Content<UpdatesOverview>>(repository.overview.first { it !is LoadState.Loading }).data
+
+            assertEquals(UpdateRunReason.Unknown, loaded.run?.reason)
+        }
+
+    @Test
     fun checkingNowPutsTheNewOverviewInPlace() =
         runTest {
             val repository = repository()

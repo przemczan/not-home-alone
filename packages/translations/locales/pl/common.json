@@ -467,11 +467,14 @@
         "notNewer": "Ta wersja nie jest nowsza od działającej.",
         "wrongArchitecture": "Ta wersja nie jest zbudowana dla procesora tego serwera.",
         "unsafeArchive": "Archiwum wersji zawierało niebezpieczne ścieżki.",
+        "migrationsMissing": "Wersja {{to}} nie zna części zmian w bazie danych (zapewne z wersji beta), więc nie została zainstalowana. Nic się nie zmieniło; serwer działa dalej.",
+        "rollbackUnsafe": "Wersja {{from}} nie potrafiła przywrócić własnej kopii zapasowej tej bazy danych (zawiera zmiany z nowszej wersji), więc aktualizacja nie została rozpoczęta. Nic się nie zmieniło.",
         "backupFailed": "Kopia zapasowa przed aktualizacją się nie udała.",
         "installFailed": "Instalacja wersji się nie udała.",
         "startFailed": "Nowa wersja się nie uruchomiła.",
         "unhealthy": "Nowa wersja się uruchomiła, ale nie przeszła kontroli stanu.",
-        "rollbackFailed": "Nie udało się przywrócić poprzedniej wersji. Uruchom update-recover na serwerze."
+        "rollbackFailed": "Nie udało się przywrócić poprzedniej wersji. Uruchom update-recover na serwerze.",
+        "unknown": "Aktualizacja nie została ukończona z powodu, którego ta aplikacja nie zna."
       },
       "container": {
         "title": "Zaktualizuj, pobierając obraz",

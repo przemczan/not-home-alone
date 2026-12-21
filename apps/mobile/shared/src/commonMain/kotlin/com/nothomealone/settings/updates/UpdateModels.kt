@@ -1,8 +1,14 @@
 package com.nothomealone.settings.updates
 
 import com.nothomealone.settings.InstallMethod
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlin.time.Instant
 
 /**
@@ -106,11 +112,16 @@ enum class UpdateRunReason {
     NotNewer,
     WrongArchitecture,
     UnsafeArchive,
+    MigrationsMissing,
+    RollbackUnsafe,
     BackupFailed,
     InstallFailed,
     StartFailed,
     Unhealthy,
     RollbackFailed,
+
+    /** A reason a newer server gave that this app doesn't know; the screen words it generically. */
+    Unknown,
 }
 
 /*
@@ -257,61 +268,48 @@ internal enum class RunStepBody {
     RollingBack,
 }
 
-@Serializable
-internal enum class RunReasonBody {
-    @SerialName("switched-off")
-    SwitchedOff,
+@Serializable(with = RunReasonBodySerializer::class)
+internal enum class RunReasonBody(
+    val wire: String?,
+) {
+    SwitchedOff("switched-off"),
+    Busy("busy"),
+    Interrupted("interrupted"),
+    BadRequest("bad-request"),
+    DownloadMissing("download-missing"),
+    TooLarge("too-large"),
+    NoSpace("no-space"),
+    NoPinnedKeys("no-pinned-keys"),
+    BadSignature("bad-signature"),
+    ChecksumMismatch("checksum-mismatch"),
+    NotNewer("not-newer"),
+    WrongArchitecture("wrong-architecture"),
+    UnsafeArchive("unsafe-archive"),
+    MigrationsMissing("migrations-missing"),
+    RollbackUnsafe("rollback-unsafe"),
+    BackupFailed("backup-failed"),
+    InstallFailed("install-failed"),
+    StartFailed("start-failed"),
+    Unhealthy("unhealthy"),
+    RollbackFailed("rollback-failed"),
 
-    @SerialName("busy")
-    Busy,
+    /** Any reason this app doesn't know, such as one a newer server added. */
+    Unknown(null),
+}
 
-    @SerialName("interrupted")
-    Interrupted,
+/** Reads a reason by its wire name, and any name it doesn't know as [RunReasonBody.Unknown], so a new reason doesn't fail the run's parsing. */
+internal object RunReasonBodySerializer : KSerializer<RunReasonBody> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("RunReason", PrimitiveKind.STRING)
 
-    @SerialName("bad-request")
-    BadRequest,
+    override fun deserialize(decoder: Decoder): RunReasonBody {
+        val wire = decoder.decodeString()
+        return RunReasonBody.entries.firstOrNull { it.wire == wire } ?: RunReasonBody.Unknown
+    }
 
-    @SerialName("download-missing")
-    DownloadMissing,
-
-    @SerialName("too-large")
-    TooLarge,
-
-    @SerialName("no-space")
-    NoSpace,
-
-    @SerialName("no-pinned-keys")
-    NoPinnedKeys,
-
-    @SerialName("bad-signature")
-    BadSignature,
-
-    @SerialName("checksum-mismatch")
-    ChecksumMismatch,
-
-    @SerialName("not-newer")
-    NotNewer,
-
-    @SerialName("wrong-architecture")
-    WrongArchitecture,
-
-    @SerialName("unsafe-archive")
-    UnsafeArchive,
-
-    @SerialName("backup-failed")
-    BackupFailed,
-
-    @SerialName("install-failed")
-    InstallFailed,
-
-    @SerialName("start-failed")
-    StartFailed,
-
-    @SerialName("unhealthy")
-    Unhealthy,
-
-    @SerialName("rollback-failed")
-    RollbackFailed,
+    override fun serialize(
+        encoder: Encoder,
+        value: RunReasonBody,
+    ) = encoder.encodeString(value.wire ?: "unknown")
 }
 
 internal fun UpdatesOverviewBody.toOverview(): UpdatesOverview =

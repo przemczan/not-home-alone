@@ -15,7 +15,11 @@ import {
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import BetterSqlite3 from "better-sqlite3";
 import type { Clock } from "../clock.ts";
-import { appliedMigrationTags, migrationTags } from "../database/migrate.ts";
+import {
+  appliedMigrationTags,
+  migrationTags,
+  unknownMigrationTags,
+} from "../database/migration-tags.ts";
 import type { Database } from "../database/open.ts";
 import type { Logger } from "../logger.ts";
 import type { DataPaths } from "../paths.ts";
@@ -449,8 +453,10 @@ function checkStagedDatabase(file: string, migrationsFolder: string): void {
     if (!hasMigrations) {
       throw new RestoreRefusedError("The backup's database isn't a NotHomeAlone database");
     }
-    const known = new Set(migrationTags(migrationsFolder));
-    const newer = appliedMigrationTags(sqlite).filter((tag) => !known.has(tag));
+    const newer = unknownMigrationTags(
+      appliedMigrationTags(sqlite),
+      migrationTags(migrationsFolder),
+    );
     if (newer.length > 0) {
       throw new RestoreRefusedError(
         `The backup was taken by a newer release of NotHomeAlone (its database has migration ${newer.join(", ")}); update this server first`,

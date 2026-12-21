@@ -10,8 +10,16 @@ import {
 } from "@nothomealone/update-helper";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FakeClock } from "../../test-support/fake-clock.ts";
-import { makeSigningKey, signedRelease } from "../../test-support/signed-release.ts";
-import { migratedDatabase, silentLogger } from "../../test-support/test-app.ts";
+import {
+  journalOf,
+  makeSigningKey,
+  releaseTarball,
+  repositoryJournal,
+  signedRelease,
+  type TestSigningKey,
+} from "../../test-support/signed-release.ts";
+import { migratedDatabase, migrationsFolder, silentLogger } from "../../test-support/test-app.ts";
+import { journalTags } from "../database/migration-tags.ts";
 import {
   FakeSystemctl,
   scriptInstallMachine,
@@ -48,6 +56,8 @@ afterEach(async () => {
 
 interface Fixture {
   readonly paths: HelperPaths;
+  /** The key the running release pins, which signs the releases it is offered. */
+  readonly key: TestSigningKey;
   readonly database: Database;
   readonly clock: FakeClock;
   readonly systemctl: FakeSystemctl;
@@ -73,12 +83,15 @@ async function fixture(
   const files = signedRelease(NEWER, architecture, machine.key);
   return {
     paths: machine.paths,
+    key: machine.key,
     database,
     clock,
     systemctl,
     service: (more = {}) => {
       const service = new HelperUpdateService({
         db: database.db,
+        sqlite: database.sqlite,
+        migrationsFolder,
         auditLog,
         release: machine.release,
         updateCheck: true,
@@ -305,6 +318,50 @@ describe("HelperUpdateService.request", () => {
     expect(machine.auditTypes()).toEqual(["update.requested", "update.finished"]);
     expect(machine.systemctl.calls.filter((call) => call.includes("start"))).toEqual([]);
     expect(await filesIn(machine.paths.downloadsFolder)).toEqual([]);
+  });
+
+  it("fails as migrations-missing when the new release lacks one of the database's migrations", async () => {
+    const machine = await fixture();
+    const tags = journalTags(repositoryJournal);
+    // As a beta's branch was merged: its last migration renumbered in the new release.
+    const renumbered = journalOf([...tags.slice(0, -1), `9999_${tags.at(-1)}`]);
+    const files = signedRelease(
+      NEWER,
+      architecture,
+      machine.key,
+      releaseTarball(NEWER, architecture, renumbered),
+    );
+    const service = machine.service({ fetch: servingRelease(files) });
+
+    await service.request({ version: NEWER, tag: TAG, memberId, origin });
+
+    await vi.waitFor(async () => {
+      expect(await service.status()).toMatchObject({
+        state: "failed",
+        reason: "migrations-missing",
+      });
+    });
+    expect(machine.systemctl.calls.filter((call) => call.includes("start"))).toEqual([]);
+    expect(await filesIn(machine.paths.requestFolder)).toEqual([]);
+    expect(await filesIn(machine.paths.downloadsFolder)).toEqual([]);
+  });
+
+  it("fails as rollback-unsafe, before downloading, when this release lacks one of the database's migrations", async () => {
+    const machine = await fixture();
+    machine.database.sqlite
+      .prepare("INSERT INTO schema_migrations (tag, applied_at) VALUES (?, ?)")
+      .run("9999_from_a_beta", 0);
+    const fetch = vi.fn<Fetch>(hangingFetch);
+    const service = machine.service({ fetch });
+
+    await service.request({ version: NEWER, tag: TAG, memberId, origin });
+
+    await vi.waitFor(async () => {
+      expect(await service.status()).toMatchObject({ state: "failed", reason: "rollback-unsafe" });
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(machine.systemctl.calls.filter((call) => call.includes("start"))).toEqual([]);
+    expect(await filesIn(machine.paths.requestFolder)).toEqual([]);
   });
 
   it("fails as start-failed when systemctl can't start verify", async () => {

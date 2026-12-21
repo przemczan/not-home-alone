@@ -675,6 +675,8 @@
           "not-newer": "Wydanie nie było nowsze od działającego.",
           "wrong-architecture": "Wydanie zbudowano dla innego procesora.",
           "unsafe-archive": "Archiwum wydania zawierało niebezpieczne pliki.",
+          "migrations-missing": "Wydanie nie znało części zmian w bazie danych.",
+          "rollback-unsafe": "Działające wydanie nie potrafiło przywrócić własnej kopii zapasowej.",
           "backup-failed": "Kopia zapasowa przed aktualizacją się nie powiodła.",
           "install-failed": "Instalacja wydania się nie powiodła.",
           "start-failed": "Usługa się nie uruchomiła.",

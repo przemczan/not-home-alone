@@ -657,6 +657,8 @@
           "not-newer": "The release wasn't newer than the one running.",
           "wrong-architecture": "The release was built for another processor.",
           "unsafe-archive": "The release's archive held unsafe files.",
+          "migrations-missing": "The release didn't know some of the database's changes.",
+          "rollback-unsafe": "The running release couldn't restore its own backup.",
           "backup-failed": "The backup before the update failed.",
           "install-failed": "Installing the release failed.",
           "start-failed": "A service didn't start.",

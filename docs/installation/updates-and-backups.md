@@ -96,9 +96,11 @@ server. Then the Settings screens, the alerts to admins and restore.
 - **Reason codes:** `switched-off`, `busy`, `interrupted`, `bad-request`,
   `download-missing`, `too-large`, `no-space`, `no-pinned-keys`,
   `bad-signature`, `checksum-mismatch`, `not-newer`, `wrong-architecture`,
-  `unsafe-archive`, `backup-failed`, `install-failed`, `start-failed`,
-  `unhealthy`, `rollback-failed`. A failed rollback's `detail` names the
-  commands to finish by hand; the service is left stopped.
+  `unsafe-archive`, `migrations-missing`, `rollback-unsafe`, `backup-failed`,
+  `install-failed`, `start-failed`, `unhealthy`, `rollback-failed`. A failed
+  rollback's `detail` names the commands to finish by hand; the service is
+  left stopped. `migrations-missing` and `rollback-unsafe` are the app's own,
+  from the [migration guard](#migration-guard), before the helper starts.
 - **Journal phases:** `verified`, `backing-up`, `installing`, `restarting`,
   `rolling-back`, each synced before it starts, with the snapshot and
   whether the new release has started (`dataTouched`). A finished update
@@ -130,6 +132,30 @@ server. Then the Settings screens, the alerts to admins and restore.
   `ProtectSystem=strict` with `ReadWritePaths=` for the install's paths
   only, and `IPAddressAllow=localhost`. The installer's exposure limits: 1.5
   for verify, 3.0 for apply.
+
+### Migration guard
+
+A migration is known by its tag (`schema_migrations`, from drizzle's
+`meta/_journal.json`), and **a shipped tag never changes**. An update goes
+ahead only when every tag the database has applied is in both journals:
+
+- **The new release's**, read from the downloaded tarball
+  (`server/drizzle/meta/_journal.json`) once its signature checked. Otherwise
+  the new release would run a renumbered migration again, or miss one, as
+  when a beta built on a branch left the database with tags main later
+  renumbered. The run fails as `migrations-missing`.
+- **The running release's own.** It takes the pre-update backup and restores
+  it on a rollback, and the [restore check](#restore) refuses a database with
+  tags its release doesn't know, so the rollback would fail and leave the
+  service down. The run fails as `rollback-unsafe`, checked before anything
+  is downloaded.
+
+Either way no request is written, the helper isn't started and the service
+keeps running; the server's log names the tags. The rule is
+`unknownMigrationTags` in `apps/server/src/platform/database/migration-tags.ts`,
+which the restore check uses too. The
+[shell update](#updating-from-the-servers-shell) runs the same check before it
+stops the service.
 
 ### The release check
 
@@ -247,6 +273,14 @@ address to remember:
   that release; it checks the tarball against the pinned keys it carries, as
   the one-liner does. A compromised download or mirror gets no further than an
   update from Settings could ([Privilege boundary](#privilege-boundary)).
+- **Migration guard:** after staging the new release and before stopping the
+  service, the installer runs the new release's `cli.js check-migrations`
+  (through `nothomealone check-migrations <release folder>`, as the service
+  user, reading the database read-only) with the running release's journal as
+  `--running-journal`. It applies the [migration guard](#migration-guard)'s
+  rule, prints the unknown tags and exits 3, and the installer stops with the
+  service still running. `--apply-update` skips it, as the app checked
+  already.
 - **From a terminal:** it runs from an ordinary SSH session; the service
   user's one-off units never get the terminal as stdin, so the pre-update
   snapshot works there.

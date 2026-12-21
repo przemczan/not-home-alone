@@ -341,6 +341,33 @@ describe("an upgrade", () => {
     expect(linkOf(sandbox, "opt/nothomealone/current")).toBe("1.0.0");
   });
 
+  it("refuses a database the releases don't both know before stopping anything", () => {
+    installVersion(sandbox, {
+      version: "1.0.0",
+      extraFiles: { "server/drizzle/meta/_journal.json": '{ "entries": [] }\n' },
+    });
+    const before = listTree(sandbox.root);
+    clearShimLog(sandbox);
+    answer(
+      sandbox,
+      "node",
+      `[[ " $* " == *" dist/cli.js check-migrations "* ]] && { echo "migrations-missing: 0061_places. Nothing was changed and the service keeps running." >&2; exit 3; }`,
+    );
+
+    const ran = install(sandbox, makeRelease(sandbox, { version: "2.0.0" }), ["--yes"]);
+
+    expectRefused(sandbox, before, ran);
+    expect(ran.stderr).toContain("migrations-missing: 0061_places");
+    expect(ran.stderr).toContain("nothing was updated and 1.0.0 keeps running");
+    const log = shimLog(sandbox);
+    expect(log[lineIndex(log, "systemd-run")]).toContain(
+      "/opt/nothomealone/.2.0.0.partial/node/bin/node --disable-proto=delete dist/cli.js check-migrations --running-journal /opt/nothomealone/current/server/drizzle/meta/_journal.json",
+    );
+    expect(
+      log.filter((line) => /^systemctl (stop|start|restart|enable|daemon-reload)/.test(line)),
+    ).toEqual([]);
+  });
+
   it("prints the rollback with the snapshot when the new release isn't healthy", () => {
     firstInstall(sandbox);
 

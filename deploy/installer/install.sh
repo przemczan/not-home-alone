@@ -923,6 +923,22 @@ run_checks() {
 # ---------------------------------------------------------------------------------------------------
 # The service
 
+# Before anything is stopped, the staged release checks the database the service runs on against
+# its own migration journal and the running release's (the wrapper's check-migrations, which runs it
+# read-only as the service user): a tag the new release lacks would have it run a renumbered
+# migration again (migrations-missing), and one the running release lacks would stop it restoring
+# its own pre-update snapshot (rollback-unsafe). The release in /opt/nothomealone is checked, not
+# $RELEASE, which the service user may not reach.
+check_migrations() {
+  local release="$OPT_DIR/$VERSION" status=0
+  [[ -z "$STAGED" ]] || release="${STAGED#"$ROOT"}"
+  step "Checking the database's migrations against $VERSION and $OLD_VERSION"
+  bash "$RELEASE/deploy/bin/nothomealone" check-migrations "$release" || status=$?
+  ((status == 0)) && return
+  remove_staged
+  die "$VERSION can't update this database (check-migrations exit $status; see the lines above), so nothing was updated and $OLD_VERSION keeps running."
+}
+
 SNAPSHOT=""
 
 stop_service() {
@@ -1115,6 +1131,7 @@ install_main() {
   install_polkit
   stage_release
   if "$UPGRADE"; then
+    check_migrations
     stop_service
     take_pre_update_snapshot
   fi

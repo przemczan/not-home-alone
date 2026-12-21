@@ -10,7 +10,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeFamily, type Family } from "../../../test/support/members.ts";
 import { FakeClock } from "../../test-support/fake-clock.ts";
 import { signedRelease } from "../../test-support/signed-release.ts";
-import { apiHeaders, migratedDatabase, silentLogger } from "../../test-support/test-app.ts";
+import {
+  apiHeaders,
+  migratedDatabase,
+  migrationsFolder,
+  silentLogger,
+} from "../../test-support/test-app.ts";
 import {
   FakeSystemctl,
   scriptInstallMachine,
@@ -85,6 +90,8 @@ async function fixture(): Promise<Fixture> {
   const fetched: string[] = [];
   const updates = new HelperUpdateService({
     db: database.db,
+    sqlite: database.sqlite,
+    migrationsFolder,
     auditLog: new AuditLog({ db: database.db, familyId, clock }),
     release: machine.release,
     updateCheck: true,

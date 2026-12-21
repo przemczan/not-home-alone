@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { tar, tarGz, type TarEntry } from "../test-support/tar.ts";
-import { unpackRelease } from "./archive.ts";
+import { readReleaseFile, unpackRelease } from "./archive.ts";
 import { ReleaseRefusal } from "./refusal.ts";
 
 const TOP = "nothomealone-1.2.3-linux-x64";
@@ -546,6 +546,52 @@ describe("unpackRelease", () => {
 
     await expect(unpack([{ name: `${TOP}/a`, content: "x" }])).rejects.toThrow(
       "must be an empty folder",
+    );
+  });
+});
+
+describe("readReleaseFile", () => {
+  const JOURNAL = "server/drizzle/meta/_journal.json";
+  let folder: string;
+  let tarball: string;
+
+  beforeEach(async () => {
+    folder = await mkdtemp(join(tmpdir(), "nothomealone-archive-"));
+    tarball = join(folder, `${TOP}.tar.gz`);
+  });
+
+  afterEach(async () => {
+    await rm(folder, { recursive: true, force: true });
+  });
+
+  async function read(entries: readonly TarEntry[], maxBytes = 1024): Promise<string> {
+    await writeFile(tarball, tarGz(entries));
+    const contents = await readReleaseFile({ tarball, topFolder: TOP, path: JOURNAL, maxBytes });
+    return contents.toString("utf8");
+  }
+
+  it("reads the one file, skipping the others", async () => {
+    const contents = await read([
+      { name: `${TOP}/`, type: "5" },
+      { name: `${TOP}/server/main.js`, content: "x".repeat(700) },
+      { name: `${TOP}/${JOURNAL}`, content: '{"entries":[]}' },
+      { name: `${TOP}/web/index.html`, content: "<html>" },
+    ]);
+
+    expect(contents).toBe('{"entries":[]}');
+  });
+
+  it("refuses a tarball without the file", async () => {
+    await expectRefused(
+      read([{ name: `${TOP}/server/main.js`, content: "x" }]),
+      /has no .*_journal\.json/,
+    );
+  });
+
+  it("refuses a file larger than the cap", async () => {
+    await expectRefused(
+      read([{ name: `${TOP}/${JOURNAL}`, content: "x".repeat(33) }], 32),
+      /larger than 32 bytes/,
     );
   });
 });

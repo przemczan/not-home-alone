@@ -102,7 +102,7 @@ data class GetUpdates200ResponseRun (
     /**
      * Why it failed, was rolled back or was interrupted; null while running or once it succeeded.
      *
-     * Values: switchedMinusOff,busy,interrupted,badMinusRequest,downloadMinusMissing,tooMinusLarge,noMinusSpace,noMinusPinnedMinusKeys,badMinusSignature,checksumMinusMismatch,notMinusNewer,wrongMinusArchitecture,unsafeMinusArchive,backupMinusFailed,installMinusFailed,startMinusFailed,unhealthy,rollbackMinusFailed
+     * Values: switchedMinusOff,busy,interrupted,badMinusRequest,downloadMinusMissing,tooMinusLarge,noMinusSpace,noMinusPinnedMinusKeys,badMinusSignature,checksumMinusMismatch,notMinusNewer,wrongMinusArchitecture,unsafeMinusArchive,migrationsMinusMissing,rollbackMinusUnsafe,backupMinusFailed,installMinusFailed,startMinusFailed,unhealthy,rollbackMinusFailed
      */
     @Serializable
     enum class Reason(val value: kotlin.String) {
@@ -119,6 +119,8 @@ data class GetUpdates200ResponseRun (
         @SerialName(value = "not-newer") notMinusNewer("not-newer"),
         @SerialName(value = "wrong-architecture") wrongMinusArchitecture("wrong-architecture"),
         @SerialName(value = "unsafe-archive") unsafeMinusArchive("unsafe-archive"),
+        @SerialName(value = "migrations-missing") migrationsMinusMissing("migrations-missing"),
+        @SerialName(value = "rollback-unsafe") rollbackMinusUnsafe("rollback-unsafe"),
         @SerialName(value = "backup-failed") backupMinusFailed("backup-failed"),
         @SerialName(value = "install-failed") installMinusFailed("install-failed"),
         @SerialName(value = "start-failed") startMinusFailed("start-failed"),

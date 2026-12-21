@@ -83,14 +83,17 @@ import com.nothomealone.resources.common_settings_updates_reason_checksum_mismat
 import com.nothomealone.resources.common_settings_updates_reason_download_missing
 import com.nothomealone.resources.common_settings_updates_reason_install_failed
 import com.nothomealone.resources.common_settings_updates_reason_interrupted
+import com.nothomealone.resources.common_settings_updates_reason_migrations_missing
 import com.nothomealone.resources.common_settings_updates_reason_no_pinned_keys
 import com.nothomealone.resources.common_settings_updates_reason_no_space
 import com.nothomealone.resources.common_settings_updates_reason_not_newer
 import com.nothomealone.resources.common_settings_updates_reason_rollback_failed
+import com.nothomealone.resources.common_settings_updates_reason_rollback_unsafe
 import com.nothomealone.resources.common_settings_updates_reason_start_failed
 import com.nothomealone.resources.common_settings_updates_reason_switched_off
 import com.nothomealone.resources.common_settings_updates_reason_too_large
 import com.nothomealone.resources.common_settings_updates_reason_unhealthy
+import com.nothomealone.resources.common_settings_updates_reason_unknown
 import com.nothomealone.resources.common_settings_updates_reason_unsafe_archive
 import com.nothomealone.resources.common_settings_updates_reason_wrong_architecture
 import com.nothomealone.resources.common_settings_updates_release_last_check
@@ -503,7 +506,7 @@ private fun RunSummary(
             )
             StateBadge(run.state)
         }
-        run.reason?.let { MutedText(stringResource(reasonText(it))) }
+        run.reason?.let { MutedText(reasonText(it, run)) }
     }
 }
 
@@ -520,26 +523,33 @@ private fun StateBadge(state: UpdateRunState) {
     Badge(text = stringResource(text), tone = tone)
 }
 
-private fun reasonText(reason: UpdateRunReason): StringResource =
+@Composable
+private fun reasonText(
+    reason: UpdateRunReason,
+    run: UpdateRun,
+): String =
     when (reason) {
-        UpdateRunReason.SwitchedOff -> Res.string.common_settings_updates_reason_switched_off
-        UpdateRunReason.Busy -> Res.string.common_settings_updates_reason_busy
-        UpdateRunReason.Interrupted -> Res.string.common_settings_updates_reason_interrupted
-        UpdateRunReason.BadRequest -> Res.string.common_settings_updates_reason_bad_request
-        UpdateRunReason.DownloadMissing -> Res.string.common_settings_updates_reason_download_missing
-        UpdateRunReason.TooLarge -> Res.string.common_settings_updates_reason_too_large
-        UpdateRunReason.NoSpace -> Res.string.common_settings_updates_reason_no_space
-        UpdateRunReason.NoPinnedKeys -> Res.string.common_settings_updates_reason_no_pinned_keys
-        UpdateRunReason.BadSignature -> Res.string.common_settings_updates_reason_bad_signature
-        UpdateRunReason.ChecksumMismatch -> Res.string.common_settings_updates_reason_checksum_mismatch
-        UpdateRunReason.NotNewer -> Res.string.common_settings_updates_reason_not_newer
-        UpdateRunReason.WrongArchitecture -> Res.string.common_settings_updates_reason_wrong_architecture
-        UpdateRunReason.UnsafeArchive -> Res.string.common_settings_updates_reason_unsafe_archive
-        UpdateRunReason.BackupFailed -> Res.string.common_settings_updates_reason_backup_failed
-        UpdateRunReason.InstallFailed -> Res.string.common_settings_updates_reason_install_failed
-        UpdateRunReason.StartFailed -> Res.string.common_settings_updates_reason_start_failed
-        UpdateRunReason.Unhealthy -> Res.string.common_settings_updates_reason_unhealthy
-        UpdateRunReason.RollbackFailed -> Res.string.common_settings_updates_reason_rollback_failed
+        UpdateRunReason.SwitchedOff -> stringResource(Res.string.common_settings_updates_reason_switched_off)
+        UpdateRunReason.Busy -> stringResource(Res.string.common_settings_updates_reason_busy)
+        UpdateRunReason.Interrupted -> stringResource(Res.string.common_settings_updates_reason_interrupted)
+        UpdateRunReason.BadRequest -> stringResource(Res.string.common_settings_updates_reason_bad_request)
+        UpdateRunReason.DownloadMissing -> stringResource(Res.string.common_settings_updates_reason_download_missing)
+        UpdateRunReason.TooLarge -> stringResource(Res.string.common_settings_updates_reason_too_large)
+        UpdateRunReason.NoSpace -> stringResource(Res.string.common_settings_updates_reason_no_space)
+        UpdateRunReason.NoPinnedKeys -> stringResource(Res.string.common_settings_updates_reason_no_pinned_keys)
+        UpdateRunReason.BadSignature -> stringResource(Res.string.common_settings_updates_reason_bad_signature)
+        UpdateRunReason.ChecksumMismatch -> stringResource(Res.string.common_settings_updates_reason_checksum_mismatch)
+        UpdateRunReason.NotNewer -> stringResource(Res.string.common_settings_updates_reason_not_newer)
+        UpdateRunReason.WrongArchitecture -> stringResource(Res.string.common_settings_updates_reason_wrong_architecture)
+        UpdateRunReason.UnsafeArchive -> stringResource(Res.string.common_settings_updates_reason_unsafe_archive)
+        UpdateRunReason.MigrationsMissing -> stringResource(Res.string.common_settings_updates_reason_migrations_missing, run.toVersion)
+        UpdateRunReason.RollbackUnsafe -> stringResource(Res.string.common_settings_updates_reason_rollback_unsafe, run.fromVersion)
+        UpdateRunReason.BackupFailed -> stringResource(Res.string.common_settings_updates_reason_backup_failed)
+        UpdateRunReason.InstallFailed -> stringResource(Res.string.common_settings_updates_reason_install_failed)
+        UpdateRunReason.StartFailed -> stringResource(Res.string.common_settings_updates_reason_start_failed)
+        UpdateRunReason.Unhealthy -> stringResource(Res.string.common_settings_updates_reason_unhealthy)
+        UpdateRunReason.RollbackFailed -> stringResource(Res.string.common_settings_updates_reason_rollback_failed)
+        UpdateRunReason.Unknown -> stringResource(Res.string.common_settings_updates_reason_unknown)
     }
 
 /** Why Check now failed, as the web's alert under the card says it. */
@@ -839,7 +849,7 @@ private fun RunResult(
                 BodyText(stringResource(text, run.toVersion))
             }
         }
-        run.reason?.let { MutedText(stringResource(reasonText(it))) }
+        run.reason?.let { MutedText(reasonText(it, run)) }
         if (run.reason == UpdateRunReason.RollbackFailed) UpdateCommand(UPDATE_RECOVER)
     }
     Button(

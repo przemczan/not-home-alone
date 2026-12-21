@@ -1,6 +1,9 @@
 import { createHash, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import { releaseFileNames } from "@nothomealone/update-helper";
 
 /** A release signing key made for a test, as the release workflow's would sign. */
@@ -39,12 +42,58 @@ export async function writePinnedKeys(
 /** A release's three downloads, by their names on the release page. */
 export type ReleaseFiles = ReadonlyMap<string, Buffer>;
 
-/** A release's SHA256SUMS listing `tarball`, signed by `key`, and the tarball itself. */
+/** This repository's migration journal, which a release built from it carries. */
+export const repositoryJournal = readFileSync(
+  fileURLToPath(new URL("../../drizzle/meta/_journal.json", import.meta.url)),
+  "utf8",
+);
+
+/** A journal listing `tags`, in drizzle-kit's form. */
+export function journalOf(tags: readonly string[]): string {
+  return JSON.stringify({ entries: tags.map((tag, idx) => ({ idx, tag })) });
+}
+
+/**
+ * A release tarball holding only `server/drizzle/meta/_journal.json` under its top folder, as one
+ * ustar entry: what the app reads of a download before it starts the helper.
+ */
+export function releaseTarball(
+  version: string,
+  architecture: string,
+  journal: string = repositoryJournal,
+): Buffer {
+  const topFolder = releaseFileNames(version, architecture).tarball.replace(/\.tar\.gz$/, "");
+  const contents = Buffer.from(journal);
+  const header = Buffer.alloc(BLOCK);
+  const octal = (offset: number, length: number, value: number): void => {
+    header.write(`${value.toString(8).padStart(length - 1, "0")}\0`, offset, "latin1");
+  };
+  header.write(`${topFolder}/server/drizzle/meta/_journal.json`, 0, "utf8");
+  octal(100, 8, 0o644);
+  octal(108, 8, 0);
+  octal(116, 8, 0);
+  octal(124, 12, contents.length);
+  octal(136, 12, 1_700_000_000);
+  header.write("0", 156, "latin1");
+  header.write("ustar\u000000", 257, "latin1");
+  header.fill(0x20, 148, 156);
+  const checksum = header.reduce((total, byte) => total + byte, 0);
+  header.write(`${checksum.toString(8).padStart(6, "0")}\0 `, 148, "latin1");
+  const padding = Buffer.alloc((BLOCK - (contents.length % BLOCK)) % BLOCK);
+  return gzipSync(Buffer.concat([header, contents, padding, Buffer.alloc(BLOCK * 2)]));
+}
+
+const BLOCK = 512;
+
+/**
+ * A release's SHA256SUMS listing `tarball`, signed by `key`, and the tarball itself: by default
+ * one carrying this repository's journal, so the migration guard lets it through.
+ */
 export function signedRelease(
   version: string,
   architecture: string,
   key: TestSigningKey,
-  tarball: Buffer = Buffer.from(`the ${version} release`),
+  tarball: Buffer = releaseTarball(version, architecture),
 ): ReleaseFiles {
   const names = releaseFileNames(version, architecture);
   const sha256 = createHash("sha256").update(tarball).digest("hex");

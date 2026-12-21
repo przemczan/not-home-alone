@@ -459,11 +459,14 @@
         "notNewer": "The release isn't newer than the one running.",
         "wrongArchitecture": "The release isn't built for this server's processor.",
         "unsafeArchive": "The release's archive held unsafe paths.",
+        "migrationsMissing": "{{to}} doesn't know some of this database's changes (likely from a beta), so it wasn't installed. Nothing changed; the server keeps running.",
+        "rollbackUnsafe": "{{from}} couldn't restore its own backup of this database (it has changes from a newer build), so the update wasn't started. Nothing changed.",
         "backupFailed": "The backup before the update failed.",
         "installFailed": "Installing the release failed.",
         "startFailed": "The new version didn't start.",
         "unhealthy": "The new version started but didn't pass its health check.",
-        "rollbackFailed": "Putting the version before back failed. Run update-recover on the server."
+        "rollbackFailed": "Putting the version before back failed. Run update-recover on the server.",
+        "unknown": "The update didn't finish for a reason this app doesn't know."
       },
       "container": {
         "title": "Update by pulling the image",

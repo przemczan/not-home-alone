@@ -90,10 +90,8 @@ export async function startServer(
     ensureDataFolders(paths);
     const secretKey = loadSecretKey({ environment, dataDir: config.dataDir });
     assertNoPendingRestoredKey(config.dataDir, secretKey);
-    database = prepareDatabase(paths, {
-      migrationsFolder: options.migrationsFolder ?? defaultMigrationsFolder,
-      logger,
-    });
+    const migrationsFolder = options.migrationsFolder ?? defaultMigrationsFolder;
+    database = prepareDatabase(paths, { migrationsFolder, logger });
     const familyId = ensureInstanceFamily(database.db);
     files = new LocalDiskFileStorage({ database, paths, logger });
     await files.startSweep();
@@ -105,6 +103,7 @@ export async function startServer(
       familyId,
       release: readRelease(defaultReleaseFiles),
       releaseRoot: defaultReleaseRoot,
+      migrationsFolder,
       events: new DomainEventBus(logger),
       files,
       filesFolder,

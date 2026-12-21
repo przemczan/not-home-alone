@@ -51,6 +51,8 @@ export const updateRunReasons = [
   "not-newer",
   "wrong-architecture",
   "unsafe-archive",
+  "migrations-missing",
+  "rollback-unsafe",
   "backup-failed",
   "install-failed",
   "start-failed",

@@ -340,6 +340,8 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "common_settings_updates_container_new_major" to listOf(TextArgument("version")),
         "common_settings_updates_install_newer" to listOf(TextArgument("version")),
         "common_settings_updates_mobile_succeeded" to listOf(TextArgument("version")),
+        "common_settings_updates_reason_migrations_missing" to listOf(TextArgument("to")),
+        "common_settings_updates_reason_rollback_unsafe" to listOf(TextArgument("from")),
         "common_settings_updates_release_run_versions" to listOf(TextArgument("from"), TextArgument("to"), TextArgument("moment")),
         "common_settings_updates_result_failed" to listOf(TextArgument("version")),
         "common_settings_updates_result_rolled_back" to listOf(TextArgument("version")),

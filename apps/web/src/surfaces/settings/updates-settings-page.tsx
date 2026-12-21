@@ -261,6 +261,8 @@ const reasonKeys = {
   "not-newer": "notNewer",
   "wrong-architecture": "wrongArchitecture",
   "unsafe-archive": "unsafeArchive",
+  "migrations-missing": "migrationsMissing",
+  "rollback-unsafe": "rollbackUnsafe",
   "backup-failed": "backupFailed",
   "install-failed": "installFailed",
   "start-failed": "startFailed",
@@ -286,7 +288,10 @@ function RunSummary({ run }: { readonly run: UpdateRun }) {
       </span>
       {run.reason === null ? null : (
         <span className="type-body-sm break-words text-muted-foreground">
-          {t(`settings.updates.reason.${reasonKeys[run.reason]}`)}
+          {t(`settings.updates.reason.${reasonKeys[run.reason]}`, {
+            from: run.fromVersion,
+            to: run.toVersion,
+          })}
         </span>
       )}
     </span>
@@ -615,7 +620,10 @@ function RunResult({ run }: { readonly run: UpdateRun }) {
       </span>
       {run.reason === null ? null : (
         <p className="m-0 type-body-sm break-words text-muted-foreground">
-          {t(`settings.updates.reason.${reasonKeys[run.reason]}`)}
+          {t(`settings.updates.reason.${reasonKeys[run.reason]}`, {
+            from: run.fromVersion,
+            to: run.toVersion,
+          })}
         </p>
       )}
       <div>

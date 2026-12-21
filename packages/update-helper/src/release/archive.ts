@@ -383,7 +383,24 @@ async function prepareDestination(destination: string): Promise<void> {
   }
 }
 
-async function unpackEntries(reader: ArchiveReader, unpacker: Unpacker, topFolder: string) {
+interface Entry {
+  readonly path: string;
+  readonly header: Header;
+  /** The contents' size; only a file has any. */
+  readonly size: number;
+  readonly linkName: string;
+}
+
+/**
+ * Walks the archive's entries, checking each header as any reader of a release must. A file's
+ * visitor reads exactly `entry.size` bytes of its contents from the reader; the walk then skips
+ * its padding.
+ */
+async function walkEntries(
+  reader: ArchiveReader,
+  topFolder: string,
+  visit: (entry: Entry) => Promise<void>,
+): Promise<void> {
   let pax: PaxOverrides | null = null;
   for (;;) {
     const block = await reader.exactly(BLOCK);
@@ -414,16 +431,23 @@ async function unpackEntries(reader: ArchiveReader, unpacker: Unpacker, topFolde
     if (!KNOWN_TYPES.has(header.type)) {
       refuse(`${path} has the unknown type ${JSON.stringify(header.type)}`);
     }
-    if (header.type === "0" || header.type === "\0") {
-      await unpacker.file(path, header, size, reader);
-      await reader.skip(padding(size));
-      continue;
-    }
-    if (size !== 0) refuse(`${path} has contents, but is not a file`);
-    if (header.type === "5") await unpacker.directory(path);
+    if (!isFile(header) && size !== 0) refuse(`${path} has contents, but is not a file`);
+    await visit({ path, header, size, linkName });
+    if (isFile(header)) await reader.skip(padding(size));
+  }
+}
+
+function isFile(header: Header): boolean {
+  return header.type === "0" || header.type === "\0";
+}
+
+async function unpackEntries(reader: ArchiveReader, unpacker: Unpacker, topFolder: string) {
+  await walkEntries(reader, topFolder, async ({ path, header, size, linkName }) => {
+    if (isFile(header)) await unpacker.file(path, header, size, reader);
+    else if (header.type === "5") await unpacker.directory(path);
     else if (header.type === "2") await unpacker.symlink(path, linkName);
     else await unpacker.hardLink(path, entryPath(linkName, topFolder));
-  }
+  });
 }
 
 /**
@@ -436,14 +460,61 @@ async function unpackEntries(reader: ArchiveReader, unpacker: Unpacker, topFolde
  */
 export async function unpackRelease(options: UnpackOptions): Promise<void> {
   await prepareDestination(options.destination);
+  await readArchive(options.tarball, options.maxUnpackedBytes, (reader) =>
+    unpackEntries(reader, new Unpacker(options), options.topFolder),
+  );
+}
+
+async function readArchive(
+  tarball: string,
+  maxUnpackedBytes: number | undefined,
+  read: (reader: ArchiveReader) => Promise<void>,
+): Promise<void> {
   const gunzip = createGunzip();
   // pipeline destroys the gunzip stream on a read error, which its iterator then throws.
-  pipeline(createReadStream(options.tarball), gunzip, () => {});
-  const reader = new ArchiveReader(gunzip, options.maxUnpackedBytes ?? DEFAULT_MAX_UNPACKED_BYTES);
+  pipeline(createReadStream(tarball), gunzip, () => {});
+  const reader = new ArchiveReader(gunzip, maxUnpackedBytes ?? DEFAULT_MAX_UNPACKED_BYTES);
   try {
-    await unpackEntries(reader, new Unpacker(options), options.topFolder);
+    await read(reader);
     await reader.drain();
   } finally {
     gunzip.destroy();
   }
+}
+
+export interface ReadReleaseFileOptions {
+  readonly tarball: string;
+  /** The tarball's one top folder, such as `nothomealone-1.2.3-linux-x64`. */
+  readonly topFolder: string;
+  /** The file's path under the top folder, such as `server/drizzle/meta/_journal.json`. */
+  readonly path: string;
+  /** The most the file may hold. */
+  readonly maxBytes: number;
+  /** The most the whole tarball may gunzip to, 1 GiB when left out, as for `unpackRelease`. */
+  readonly maxUnpackedBytes?: number;
+}
+
+/**
+ * Reads one file of a release tarball without unpacking it, such as the new release's migration
+ * journal before an update. The whole archive is walked with `unpackRelease`'s header checks, so a
+ * damaged or unsafe tarball is refused here as there. Refuses, as `unsafe-archive`, a file that is
+ * missing, given twice, not a regular file or larger than `maxBytes`.
+ */
+export async function readReleaseFile(options: ReadReleaseFileOptions): Promise<Buffer> {
+  const wanted = `${options.topFolder}/${options.path}`;
+  let contents: Buffer | undefined;
+  await readArchive(options.tarball, options.maxUnpackedBytes, async (reader) => {
+    await walkEntries(reader, options.topFolder, async ({ path, header, size }) => {
+      if (path !== wanted) {
+        if (isFile(header)) await reader.skip(size);
+        return;
+      }
+      if (contents !== undefined) refuse(`${path} is in the tarball twice`);
+      if (!isFile(header)) refuse(`${path} is not a file`);
+      if (size > options.maxBytes) refuse(`${path} is larger than ${options.maxBytes} bytes`);
+      contents = await reader.exactly(size);
+    });
+  });
+  if (contents === undefined) refuse(`The tarball has no ${wanted}`);
+  return contents;
 }

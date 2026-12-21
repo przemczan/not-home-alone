@@ -128,6 +128,14 @@ above:
   `previous` points at the release `current` pointed at before; only those two are kept, and
   stale `.partial` and `.old` folders are deleted. Running an installed release's own
   `installer/install.sh` uses its folder as it is, which is the rollback path.
+- **The migration check:** before an upgrade stops the service, the staged release checks the
+  database's applied migrations, read-only as the service user
+  (`nothomealone check-migrations <staged folder>`, which runs the staged release's
+  `cli.js check-migrations --running-journal /opt/nothomealone/current/server/drizzle/meta/_journal.json`).
+  A tag the new release's journal lacks (`migrations-missing`) or the running release's lacks
+  (`rollback-unsafe`) makes it exit 3, and the installer stops with the service still running. A
+  running release without a journal is checked against the new one only; `--apply-update` doesn't
+  check, as the app did before it started the helper.
 - **The pre-update backup** is taken by the release installed so far, before the swap
   (`nothomealone backup --pre-update`), as the new one would migrate the database first. If that
   release doesn't know `--pre-update` (exit 2), the upgrade warns and goes on; any other failure

@@ -23,9 +23,14 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type { AuditLog } from "../audit/audit-log.ts";
 import { NO_AUDIT_ORIGIN, type AuditOrigin } from "../audit/audit-entry.ts";
 import type { Clock } from "../clock.ts";
-import type { Db } from "../database/open.ts";
+import type { Db, Sqlite } from "../database/open.ts";
 import { updateRuns } from "../database/schema.ts";
 import type { Logger } from "../logger.ts";
+import {
+  checkNewReleaseKnowsDatabase,
+  checkRollbackSafe,
+  readReleaseJournal,
+} from "./migration-guard.ts";
 import { downloadRelease, type Fetch } from "./release-download.ts";
 import type { ReleaseArchitecture, RunningRelease } from "./release-root.ts";
 
@@ -113,6 +118,10 @@ export interface UpdateServiceTiming {
 
 export interface UpdateServiceDependencies {
   readonly db: Db;
+  /** The same database, read for the migrations it has applied. */
+  readonly sqlite: Sqlite;
+  /** The running release's migrations, `drizzle/` with its `meta/_journal.json`. */
+  readonly migrationsFolder: string;
   readonly auditLog: Pick<AuditLog, "record">;
   readonly release: RunningRelease;
   /** `UPDATE_CHECK`: off, nothing is installed from Settings. */
@@ -149,6 +158,8 @@ const BUSY_UNIT_STATES: ReadonlySet<string> = new Set([
  */
 export class HelperUpdateService implements UpdateService {
   readonly #db: Db;
+  readonly #sqlite: Sqlite;
+  readonly #migrationsFolder: string;
   readonly #auditLog: Pick<AuditLog, "record">;
   readonly #release: RunningRelease;
   readonly #updateCheck: boolean;
@@ -168,6 +179,8 @@ export class HelperUpdateService implements UpdateService {
 
   constructor(dependencies: UpdateServiceDependencies) {
     this.#db = dependencies.db;
+    this.#sqlite = dependencies.sqlite;
+    this.#migrationsFolder = dependencies.migrationsFolder;
     this.#auditLog = dependencies.auditLog;
     this.#release = dependencies.release;
     this.#updateCheck = dependencies.updateCheck;
@@ -266,7 +279,11 @@ export class HelperUpdateService implements UpdateService {
     return { repository, keysFolder };
   }
 
-  /** Downloads and checks the release, writes the request and starts the helper. */
+  /**
+   * Downloads and checks the release, and the database's migrations against both releases'
+   * journals (docs/installation/updates-and-backups.md#migration-guard), then writes the request
+   * and starts the helper.
+   */
   async #runDownload(
     row: UpdateRunRow,
     tag: string,
@@ -275,6 +292,12 @@ export class HelperUpdateService implements UpdateService {
   ): Promise<void> {
     let failure: UpdateReason | undefined;
     try {
+      // Checked first, so a run this release couldn't roll back fails before the download.
+      checkRollbackSafe({
+        sqlite: this.#sqlite,
+        migrationsFolder: this.#migrationsFolder,
+        fromVersion: row.fromVersion,
+      });
       await downloadRelease({
         ...source,
         version: row.toVersion,
@@ -285,11 +308,24 @@ export class HelperUpdateService implements UpdateService {
         signal,
         ...(this.#downloadIdleMs === undefined ? {} : { idleTimeoutMs: this.#downloadIdleMs }),
       });
+      checkNewReleaseKnowsDatabase({
+        sqlite: this.#sqlite,
+        journal: await readReleaseJournal({
+          downloadsFolder: this.#paths.downloadsFolder,
+          version: row.toVersion,
+          architecture: this.#release.architecture,
+        }),
+        fromVersion: row.fromVersion,
+        toVersion: row.toVersion,
+      });
       await this.#writeRequest(row);
       this.#update(row.requestId, { step: "checking", updatedAt: this.#clock.now() });
     } catch (error) {
       failure = signal.aborted ? "interrupted" : reasonOf(error);
-      this.#logger.warn({ err: error, toVersion: row.toVersion }, "The update's download failed");
+      this.#logger.warn(
+        { err: error, toVersion: row.toVersion },
+        "The update failed before the helper started",
+      );
     } finally {
       this.#download = undefined;
     }
