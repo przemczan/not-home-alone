@@ -619,9 +619,9 @@ version_tag() {
   die "there is no release of version $version among the 100 newest at https://github.com/$repository/releases. Nothing changed."
 }
 
-# Whether release $1 is newer than the installed $2: by major, minor and patch, then a release
-# after its own prereleases. "latest" never names a prerelease, so two prereleases of one version
-# aren't ordered here.
+# Whether version $1 is newer than $2, one the latest release and the other the installed one: by
+# major, minor and patch, then a release after its own prereleases. "latest" never names a
+# prerelease, so two prereleases of one version aren't ordered here.
 is_newer() {
   local -a release installed
   local index
@@ -697,6 +697,10 @@ command_update() {
 
   if [[ -n "$version" && "$release" != "$version" ]]; then
     die "release $version's SHA256SUMS lists version $release. Nothing changed."
+  elif [[ -z "$version" ]] && is_newer "$installed" "$release"; then
+    printf 'NotHomeAlone %s is newer than the latest release %s; an older release is not installed by default. Nothing changed.\n' \
+      "$installed" "$release"
+    return 0
   elif [[ -z "$version" ]] && ! is_newer "$release" "$installed"; then
     printf 'NotHomeAlone %s is up to date: the latest release is %s. Nothing changed.\n' \
       "$installed" "$release"

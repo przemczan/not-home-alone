@@ -2229,6 +2229,8 @@
   <string name="common_settings_updates_mobile_lost">Serwer nie odpowiada od 10 minut. Sprawdź go na serwerze, a potem spróbuj ponownie.</string>
   <string name="common_settings_updates_mobile_succeeded">Wersja %1$s jest zainstalowana.</string>
   <string name="common_settings_updates_no_release">Nie znaleziono jeszcze żadnej wersji. „Sprawdź teraz” zapyta GitHuba.</string>
+  <string name="common_settings_updates_older_latest">Ten serwer działa na wersji %1$s, nowszej niż najnowsze wydanie %2$s. Ustawienia nigdy nie wracają do starszej wersji: baza danych może już zawierać zmiany, których ta wersja nie zna. Pierwsza wersja nowsza niż %1$s pojawi się tutaj.</string>
+  <string name="common_settings_updates_older_latest_beta">Ten serwer działa na wersji beta %1$s, nowszej niż najnowsze wydanie %2$s. Ustawienia nigdy nie wracają do starszej wersji: baza danych może już zawierać zmiany, których ta wersja nie zna. Pierwsza wersja nowsza niż %1$s pojawi się tutaj. Aby dostawać też nowsze bety, włącz „Uwzględniaj wersje beta”.</string>
   <string name="common_settings_updates_reason_backup_failed">Kopia zapasowa przed aktualizacją się nie udała.</string>
   <string name="common_settings_updates_reason_bad_request">Usługa pomocnicza serwera odrzuciła żądanie.</string>
   <string name="common_settings_updates_reason_bad_signature">Podpis wersji nie pasuje do kluczy podpisujących.</string>

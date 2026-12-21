@@ -1112,12 +1112,23 @@ describe("update", () => {
     expect(readdirSync(join(sandbox.work, "tmp"))).toEqual([]);
   });
 
+  it("with the latest release installed, says it is up to date and runs nothing", () => {
+    const sandbox = hostForUpdate("1.3.0");
+    publishLatest(sandbox, "v1.3.0");
+    helperReads(sandbox, "1.3.0");
+    const ran = update(sandbox);
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toBe(
+      "NotHomeAlone 1.3.0 is up to date: the latest release is 1.3.0. Nothing changed.\n",
+    );
+    expect(installerRuns(sandbox)).toEqual([]);
+  });
+
   it.each([
-    ["1.3.0", "1.3.0"],
     ["1.3.0", "1.2.9"],
-    ["1.3.0-rc.1", "1.2.0"],
+    ["1.4.0-beta.1", "1.3.0"],
   ])(
-    "with %s installed and %s the latest, says it is up to date and runs nothing",
+    "with %s installed and %s the latest, says the installed one is newer and runs nothing",
     (installed, latest) => {
       const sandbox = hostForUpdate(installed);
       publishLatest(sandbox, `v${latest}`);
@@ -1125,7 +1136,7 @@ describe("update", () => {
       const ran = update(sandbox);
       expect(ran.status).toBe(0);
       expect(ran.stdout).toBe(
-        `NotHomeAlone ${installed} is up to date: the latest release is ${latest}. Nothing changed.\n`,
+        `NotHomeAlone ${installed} is newer than the latest release ${latest}; an older release is not installed by default. Nothing changed.\n`,
       );
       expect(installerRuns(sandbox)).toEqual([]);
     },

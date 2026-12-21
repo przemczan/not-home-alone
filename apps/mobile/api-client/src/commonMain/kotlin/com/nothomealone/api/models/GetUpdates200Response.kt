@@ -41,6 +41,7 @@ import kotlinx.serialization.encoding.*
  * @param check
  * @param latest
  * @param newer Whether the latest release is newer than the one running.
+ * @param older Whether the latest release is older than the one running, which Settings never installs.
  * @param sameTrack Whether the latest release is on the running release's image tag track (`0.Y` while the major is 0, else the major), which `docker compose pull` follows.
  * @param availability Whether an update can be installed from Settings: `available`, or why not: `switched-off` on the server, `checks-off` by `UPDATE_CHECK=false`, or `unsupported` by this install.
  * @param run
@@ -63,6 +64,9 @@ data class GetUpdates200Response (
 
     /* Whether the latest release is newer than the one running. */
     @SerialName(value = "newer") @Required val newer: kotlin.Boolean,
+
+    /* Whether the latest release is older than the one running, which Settings never installs. */
+    @SerialName(value = "older") @Required val older: kotlin.Boolean,
 
     /* Whether the latest release is on the running release's image tag track (`0.Y` while the major is 0, else the major), which `docker compose pull` follows. */
     @SerialName(value = "sameTrack") @Required val sameTrack: kotlin.Boolean,

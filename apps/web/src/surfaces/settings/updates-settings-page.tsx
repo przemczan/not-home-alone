@@ -459,12 +459,21 @@ function Action({
   readonly install: ReturnType<typeof useInstallUpdate>;
 }) {
   const { t } = useTranslation();
-  const { latest, newer } = overview;
-  const developmentBuild = overview.running.branch !== null;
+  const { latest, newer, older, running } = overview;
+  const developmentBuild = running.branch !== null;
   // A development build is offered no releases, so its notice stands in for the up-to-date text.
   const upToDate = developmentBuild ? (
     <p className="m-0 type-body-sm text-muted-foreground">
       {t("settings.updates.devBuild.notice")}
+    </p>
+  ) : latest !== null && older ? (
+    <p className="m-0 type-body">
+      {t(
+        running.version.includes("-")
+          ? "settings.updates.olderLatestBeta"
+          : "settings.updates.olderLatest",
+        { running: running.version, latest: latest.version },
+      )}
     </p>
   ) : latest !== null && !newer ? (
     <p className="m-0 type-body">{t("settings.updates.upToDate")}</p>

@@ -77,6 +77,8 @@ import com.nothomealone.resources.common_settings_updates_mobile_done
 import com.nothomealone.resources.common_settings_updates_mobile_lost
 import com.nothomealone.resources.common_settings_updates_mobile_succeeded
 import com.nothomealone.resources.common_settings_updates_no_release
+import com.nothomealone.resources.common_settings_updates_older_latest
+import com.nothomealone.resources.common_settings_updates_older_latest_beta
 import com.nothomealone.resources.common_settings_updates_reason_backup_failed
 import com.nothomealone.resources.common_settings_updates_reason_bad_request
 import com.nothomealone.resources.common_settings_updates_reason_bad_signature
@@ -689,6 +691,7 @@ private fun Action(
         @Composable {
             when {
                 developmentBuild -> MutedText(stringResource(Res.string.common_settings_updates_dev_build_notice))
+                latest != null && overview.older -> OlderLatest(overview.running.version, latest.version)
                 upToDate -> BodyText(stringResource(Res.string.common_settings_updates_up_to_date))
             }
         }
@@ -734,6 +737,25 @@ private fun Action(
             MutedText(stringResource(Res.string.common_settings_updates_no_release))
         }
     }
+}
+
+/** Why a latest release older than the one running isn't offered: Settings never goes back. */
+@Composable
+private fun OlderLatest(
+    running: String,
+    latest: String,
+) {
+    BodyText(
+        stringResource(
+            if (running.contains('-')) {
+                Res.string.common_settings_updates_older_latest_beta
+            } else {
+                Res.string.common_settings_updates_older_latest
+            },
+            running,
+            latest,
+        ),
+    )
 }
 
 /** 15.6: a server in a container is updated by pulling its image. */

@@ -255,6 +255,23 @@ class UpdatesScreenTest {
         }
 
     @Test
+    fun aBetaNewerThanTheLatestReleaseSaysWhyItIsNotTakenBack() =
+        runTest {
+            show(UpdatesStates.loaded(UpdatesStates.olderLatest))
+
+            onNode(
+                hasText(
+                    "This server runs the beta 1.8.0-beta.1, newer than the latest release 1.7.0. " +
+                        "Settings never goes back to an older release",
+                    substring = true,
+                ),
+                useUnmergedTree = true,
+            ).assertExists()
+            showsNo("You're on the latest release.")
+            onNode(button("Install update")).assertDoesNotExist()
+        }
+
+    @Test
     fun aDevelopmentBuildShowsItsCommitAndBranchAndNoticeInsteadOfUpToDate() =
         runTest {
             val commit = "0123456789abcdef0123456789abcdef01234567"

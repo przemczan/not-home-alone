@@ -174,7 +174,30 @@ version_older() {
     return
   fi
   [[ -n "$a_pre" && -z "$b_pre" ]] && return 0
-  [[ -n "$a_pre" && -n "$b_pre" && "$a_pre" < "$b_pre" ]]
+  [[ -n "$a_pre" && -n "$b_pre" ]] && pre_release_older "${a_pre#-}" "${b_pre#-}"
+}
+
+# Whether pre-release $1 is older than $2, as SemVer orders them: identifier by identifier, as
+# numbers when both are numbers (so beta.9 before beta.10), a number before a word, words as text,
+# and fewer identifiers before more when the rest are equal.
+pre_release_older() {
+  local -a a b
+  local index
+  IFS=. read -r -a a <<<"$1"
+  IFS=. read -r -a b <<<"$2"
+  for ((index = 0; index < ${#a[@]} && index < ${#b[@]}; index++)); do
+    local x="${a[index]}" y="${b[index]}"
+    [[ "$x" == "$y" ]] && continue
+    if [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]]; then
+      ((10#$x < 10#$y))
+    elif [[ "$x" =~ ^[0-9]+$ || "$y" =~ ^[0-9]+$ ]]; then
+      [[ "$x" =~ ^[0-9]+$ ]]
+    else
+      [[ "$x" < "$y" ]]
+    fi
+    return
+  done
+  ((${#a[@]} < ${#b[@]}))
 }
 
 # ---------------------------------------------------------------------------------------------------
@@ -509,7 +532,10 @@ check_caddy_origin() {
 
 confirm_downgrade() {
   "$UPGRADE" && version_older "$VERSION" "$OLD_VERSION" || return 0
-  warn "$VERSION is older than $OLD_VERSION, which is installed now, and the database may already be migrated past what $VERSION knows. To go back to the data from before the update instead, answer no, stop the service (sudo systemctl stop nothomealone), run this installer again with --apply-update, then restore the snapshot taken before the update (sudo nothomealone restore <snapshot>)."
+  local beta=""
+  [[ "${OLD_VERSION%%+*}" == *-* ]] &&
+    beta=" $OLD_VERSION is a pre-release, and a database that ran a beta may hold changes no older release knows."
+  warn "$VERSION is older than $OLD_VERSION, which is installed now, and the database may already be migrated past what $VERSION knows.$beta To go back to the data from before the update instead, answer no, stop the service (sudo systemctl stop nothomealone), run this installer again with --apply-update, then restore the snapshot taken before the update (sudo nothomealone restore <snapshot>)."
   "$ASSUME_YES" && return 0
   has_tty || die "no terminal to confirm going back to $VERSION on: run with --yes. Nothing was changed."
   ask "Go back from $OLD_VERSION to $VERSION? [y/N] " || ANSWER=""

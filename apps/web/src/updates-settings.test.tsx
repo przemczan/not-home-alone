@@ -39,6 +39,7 @@ const overview: UpdatesOverview = {
     publishedAt: "2026-12-11T12:00:00.000Z",
   },
   newer: true,
+  older: false,
   sameTrack: true,
   availability: "available",
   run: null,
@@ -262,6 +263,24 @@ describe("Settings › Updates", () => {
     renderApp("/settings/updates");
 
     expect(await screen.findByText("You're on the latest release.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Install update" })).toBeNull();
+  });
+
+  it("says why a beta newer than the latest release isn't taken back to it", async () => {
+    stubUpdates({
+      ...overview,
+      running: { ...overview.running, version: "1.5.0-beta.1" },
+      newer: false,
+      older: true,
+    });
+    renderApp("/settings/updates");
+
+    expect(
+      await screen.findByText(
+        /^This server runs the beta 1\.5\.0-beta\.1, newer than the latest release 1\.4\.0\. Settings never goes back to an older release/,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText("You're on the latest release.")).toBeNull();
     expect(screen.queryByRole("button", { name: "Install update" })).toBeNull();
   });
 

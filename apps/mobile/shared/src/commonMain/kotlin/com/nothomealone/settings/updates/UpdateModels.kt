@@ -25,6 +25,8 @@ data class UpdatesOverview(
     val latest: Release?,
     /** Whether [latest] is newer than the release running. */
     val newer: Boolean,
+    /** Whether [latest] is older than the release running, which Settings never installs. */
+    val older: Boolean = false,
     /** Whether [latest] is on the running release's image tag track, which `docker compose pull` follows. */
     val sameTrack: Boolean,
     val availability: UpdateAvailability,
@@ -142,6 +144,8 @@ internal data class UpdatesOverviewBody(
     val check: CheckBody,
     val latest: ReleaseBody?,
     val newer: Boolean,
+    // A server from before `older` doesn't send it.
+    val older: Boolean = false,
     val sameTrack: Boolean,
     val availability: AvailabilityBody,
     val run: UpdateRunBody?,
@@ -353,6 +357,7 @@ internal fun UpdatesOverviewBody.toOverview(): UpdatesOverview =
             ),
         latest = latest?.let { Release(it.version, it.url, it.notes, it.publishedAt) },
         newer = newer,
+        older = older,
         sameTrack = sameTrack,
         availability = availability.toAvailability(),
         run = run?.toRun(),

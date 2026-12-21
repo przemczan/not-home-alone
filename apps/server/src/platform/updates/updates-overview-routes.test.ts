@@ -175,6 +175,7 @@ describe("GET /api/v1/updates", () => {
       check: { enabled: true, lastCheckedAt: null, lastFailedAt: null, failure: null },
       latest: null,
       newer: false,
+      older: false,
       sameTrack: false,
       availability: "available",
       run: null,
@@ -214,6 +215,7 @@ describe("GET /api/v1/updates", () => {
       },
       // The build running is no release, so it is offered none.
       newer: false,
+      older: false,
       sameTrack: false,
       availability: "unsupported",
       run: null,
@@ -246,6 +248,7 @@ describe("POST /api/v1/updates/check", () => {
       check: { enabled: true, lastCheckedAt: family.clock.now().toISOString(), failure: null },
       latest: { version: "1.3.0" },
       newer: true,
+      older: false,
       sameTrack: true,
     });
     expect(github.requests).toBe(1);
@@ -350,6 +353,7 @@ describe("PUT /api/v1/updates/settings", () => {
       check: { lastCheckedAt: family.clock.now().toISOString() },
       latest: { version: "1.4.0-beta.1" },
       newer: true,
+      older: false,
       sameTrack: false,
     });
   });

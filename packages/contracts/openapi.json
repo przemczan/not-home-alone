@@ -15653,6 +15653,10 @@
                       "type": "boolean",
                       "description": "Whether the latest release is newer than the one running."
                     },
+                    "older": {
+                      "type": "boolean",
+                      "description": "Whether the latest release is older than the one running, which Settings never installs."
+                    },
                     "sameTrack": {
                       "type": "boolean",
                       "description": "Whether the latest release is on the running release's image tag track (`0.Y` while the major is 0, else the major), which `docker compose pull` follows."
@@ -15780,6 +15784,7 @@
                     "check",
                     "latest",
                     "newer",
+                    "older",
                     "sameTrack",
                     "availability",
                     "run"
@@ -15959,6 +15964,10 @@
                       "type": "boolean",
                       "description": "Whether the latest release is newer than the one running."
                     },
+                    "older": {
+                      "type": "boolean",
+                      "description": "Whether the latest release is older than the one running, which Settings never installs."
+                    },
                     "sameTrack": {
                       "type": "boolean",
                       "description": "Whether the latest release is on the running release's image tag track (`0.Y` while the major is 0, else the major), which `docker compose pull` follows."
@@ -16086,6 +16095,7 @@
                     "check",
                     "latest",
                     "newer",
+                    "older",
                     "sameTrack",
                     "availability",
                     "run"

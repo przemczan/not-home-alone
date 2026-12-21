@@ -172,6 +172,15 @@ stops the service.
   counts as the latest release when it is the newest version, so Settings
   offers it. A beta is older than its final release, and `beta.2` is newer
   than `beta.1`.
+- **Never back to an older release.** Settings never offers or installs a
+  release older than the one running: the latest release the check kept is
+  offered only when it is newer, and an older one is refused as
+  `update-not-newer` by the server and `not-newer` by the helper. A server on
+  a beta newer than the latest release, such as `1.4.0-beta.1` with `1.3.0`
+  the latest, isn't taken back, as its database may hold changes the older
+  release doesn't know. The screen says so instead of "You're on the latest
+  release". The [migration guard](#migration-guard) is the backstop for any
+  way back, the shell's included.
 
 #### As built
 
@@ -209,7 +218,7 @@ stops the service.
   now; then 6 hours ± 30 minutes after each check. It isn't started under
   `UPDATE_CHECK=false` or without a repository.
 - **API:** `GET /api/v1/updates` answers the release running, the repository
-  (which the screen's one-liner names), the latest release, the check's state, whether the latest is newer and on the running
+  (which the screen's one-liner names), the latest release, the check's state, whether the latest is newer, whether it is older, and whether it is on the running
   release's image tag track (`0.Y` while the major is 0, else the major), the
   availability and the last run; a beta's track is its own version, which
   its image alone is tagged with. `POST /api/v1/updates/check` runs the check
@@ -273,9 +282,12 @@ address to remember:
 
 - **Alone,** it installs the latest release, or says
   `NotHomeAlone X is up to date` and changes nothing when the installed one is
-  as new. `--version X.Y.Z` installs that release, a prerelease such as
-  `1.4.0-rc.1` too, which "latest" never names. `--yes` asks nothing; every
-  other option, such as `--public-origin`, goes to the installer unchanged.
+  as new. When the installed one is newer, such as a beta, it says so and
+  changes nothing; an older release is installed only with `--version`, which
+  asks first, and the installer's warning names a beta. `--version X.Y.Z`
+  installs that release, a prerelease such as `1.4.0-rc.1` too, which
+  "latest" never names. `--yes` asks nothing; every other option, such as
+  `--public-origin`, goes to the installer unchanged.
 - **Where from:** the installed release's `REPOSITORY`, written at build time
   ([release signing](release-signing.md#what-a-release-holds)), so the same
   `https://github.com/<owner>/<name>/releases/…/install.sh` the one-liner

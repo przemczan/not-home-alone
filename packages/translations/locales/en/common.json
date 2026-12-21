@@ -399,6 +399,8 @@
       "copyFailed": "Copying didn't work. Select the command and copy it by hand.",
       "upToDate": "You're on the latest release.",
       "noRelease": "No release has been found yet. Check now asks GitHub.",
+      "olderLatest": "This server runs {{running}}, newer than the latest release {{latest}}. Settings never goes back to an older release: the database may already hold changes that release doesn't know. The next release newer than {{running}} will be offered here.",
+      "olderLatestBeta": "This server runs the beta {{running}}, newer than the latest release {{latest}}. Settings never goes back to an older release: the database may already hold changes that release doesn't know. The next release newer than {{running}} will be offered here. To be offered newer betas too, turn on Include beta versions.",
       "unsupported": "This install can't update from Settings. Update it on the server.",
       "checksOff": "Updates can't be installed from Settings while release checks are off.",
       "reload": "Reload",

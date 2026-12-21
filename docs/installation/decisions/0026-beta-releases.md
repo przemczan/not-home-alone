@@ -95,6 +95,10 @@ and a server that ran them can't take that release
 
 - A database that ran a beta can't go back to an older release: its
   migrations are ahead of it.
+- Settings never offers or installs a release older than the one running,
+  and says why while a beta is newer than the latest release; the
+  [migration guard](../updates-and-backups.md#migration-guard) is the
+  backstop.
 - A server on a beta compares by SemVer, so the beta's final release, or a
   newer beta when included, is offered as an update.
 - `sudo nothomealone update` and the installer's default still take the

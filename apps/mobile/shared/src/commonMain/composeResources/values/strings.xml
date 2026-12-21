@@ -2143,6 +2143,8 @@
   <string name="common_settings_updates_mobile_lost">The server hasn't answered for 10 minutes. Check it on the server, then try again.</string>
   <string name="common_settings_updates_mobile_succeeded">Version %1$s is installed.</string>
   <string name="common_settings_updates_no_release">No release has been found yet. Check now asks GitHub.</string>
+  <string name="common_settings_updates_older_latest">This server runs %1$s, newer than the latest release %2$s. Settings never goes back to an older release: the database may already hold changes that release doesn't know. The next release newer than %1$s will be offered here.</string>
+  <string name="common_settings_updates_older_latest_beta">This server runs the beta %1$s, newer than the latest release %2$s. Settings never goes back to an older release: the database may already hold changes that release doesn't know. The next release newer than %1$s will be offered here. To be offered newer betas too, turn on Include beta versions.</string>
   <string name="common_settings_updates_reason_backup_failed">The backup before the update failed.</string>
   <string name="common_settings_updates_reason_bad_request">The server's helper refused the request.</string>
   <string name="common_settings_updates_reason_bad_signature">The release's signature didn't match the signing keys.</string>

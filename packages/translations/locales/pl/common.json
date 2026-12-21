@@ -407,6 +407,8 @@
       "copyFailed": "Kopiowanie nie zadziałało. Zaznacz polecenie i skopiuj je ręcznie.",
       "upToDate": "Masz najnowszą wersję.",
       "noRelease": "Nie znaleziono jeszcze żadnej wersji. „Sprawdź teraz” zapyta GitHuba.",
+      "olderLatest": "Ten serwer działa na wersji {{running}}, nowszej niż najnowsze wydanie {{latest}}. Ustawienia nigdy nie wracają do starszej wersji: baza danych może już zawierać zmiany, których ta wersja nie zna. Pierwsza wersja nowsza niż {{running}} pojawi się tutaj.",
+      "olderLatestBeta": "Ten serwer działa na wersji beta {{running}}, nowszej niż najnowsze wydanie {{latest}}. Ustawienia nigdy nie wracają do starszej wersji: baza danych może już zawierać zmiany, których ta wersja nie zna. Pierwsza wersja nowsza niż {{running}} pojawi się tutaj. Aby dostawać też nowsze bety, włącz „Uwzględniaj wersje beta”.",
       "unsupported": "Tej instalacji nie da się zaktualizować z Ustawień. Zaktualizuj ją na serwerze.",
       "checksOff": "Gdy sprawdzanie wersji jest wyłączone, aktualizacji nie da się zainstalować z Ustawień.",
       "reload": "Odśwież",

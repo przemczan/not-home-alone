@@ -134,6 +134,7 @@ class ApiUpdatesRepositoryTest {
 
     private fun seen() = fixture.requests.map { "${it.method} ${it.path}" }
 
+    /** An overview without `older`, as a server from before it answers, which still loads with `older` false. */
     private fun overviewJson(
         latest: String = "1.4.0",
         failure: String = "null",

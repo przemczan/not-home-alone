@@ -203,6 +203,11 @@ export const updatesOverviewSchema = z
         "The latest release the last good check found; null before one, or when there is none.",
       ),
     newer: z.boolean().describe("Whether the latest release is newer than the one running."),
+    older: z
+      .boolean()
+      .describe(
+        "Whether the latest release is older than the one running, which Settings never installs.",
+      ),
     sameTrack: z
       .boolean()
       .describe(

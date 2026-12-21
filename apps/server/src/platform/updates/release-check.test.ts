@@ -443,6 +443,7 @@ describe("the release check", () => {
       check: { enabled: false, lastCheckedAt: null, lastFailedAt: null, failure: null },
       latest: null,
       newer: false,
+      older: false,
       sameTrack: false,
     });
   });
@@ -692,6 +693,20 @@ describe("the overview", () => {
       await check.check();
 
       expect(check.overview({ version: running }).newer).toBe(newer);
+    },
+  );
+
+  it.each([
+    ["1.4.0-beta.1", "1.3.0", true],
+    ["1.3.0", "1.4.0", false],
+  ])(
+    "says whether, with %s running, the latest release %s is older",
+    async (running, latest, older) => {
+      const { check, github } = setup();
+      github.answer = () => Promise.resolve(releaseAnswer({ tag_name: `v${latest}` }));
+      await check.check();
+
+      expect(check.overview({ version: running })).toMatchObject({ newer: !older, older });
     },
   );
 });

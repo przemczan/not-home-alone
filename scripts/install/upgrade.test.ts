@@ -248,6 +248,30 @@ describe("an upgrade", () => {
       expect(ran.status).toBe(1);
       expect(ran.stderr).toContain("no terminal to confirm going back to 1.0.0-rc.1");
     });
+
+    it("takes 1.0.0-beta.10 as newer than 1.0.0-beta.9, and doesn't ask", () => {
+      installVersion(sandbox, "1.0.0-beta.9", ["--yes"]);
+
+      const ran = install(sandbox, makeRelease(sandbox, { version: "1.0.0-beta.10" }), [], {
+        tty: null,
+      });
+
+      expect(ran.status, ran.stderr).toBe(0);
+      expect(linkOf(sandbox, "opt/nothomealone/current")).toBe("1.0.0-beta.10");
+    });
+
+    it("names the beta in the warning when going back from one, and still asks", () => {
+      installVersion(sandbox, "2.1.0-beta.1", ["--yes"]);
+
+      const ran = install(sandbox, makeRelease(sandbox, { version: "2.0.0" }), [], { tty: ["n"] });
+
+      expect(ran.status).toBe(1);
+      expect(ran.stderr).toContain(
+        "2.1.0-beta.1 is a pre-release, and a database that ran a beta may hold changes no older release knows.",
+      );
+      expect(ran.stderr).toContain("Go back from 2.1.0-beta.1 to 2.0.0? [y/N]");
+      expect(linkOf(sandbox, "opt/nothomealone/current")).toBe("2.1.0-beta.1");
+    });
   });
 
   describe("with a development build", () => {

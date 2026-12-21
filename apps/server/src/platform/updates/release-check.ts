@@ -94,6 +94,8 @@ export interface ReleaseCheckOverview {
   readonly check: ReleaseCheckAnswer;
   readonly latest: Release | null;
   readonly newer: boolean;
+  /** Whether the latest release is older than the one running, which Settings never installs. */
+  readonly older: boolean;
   readonly sameTrack: boolean;
 }
 
@@ -207,6 +209,7 @@ export class ReleaseCheck {
       // `X.Y.Z-dev+<sha7>`, which isVersion refuses for its `+build`, is never offered one: the
       // git-mode test instances give a development build its own update source.
       newer: comparable && compareVersions(latest.version, running.version) > 0,
+      older: comparable && compareVersions(latest.version, running.version) < 0,
       sameTrack: comparable && composeTrack(latest.version) === composeTrack(running.version),
     };
   }

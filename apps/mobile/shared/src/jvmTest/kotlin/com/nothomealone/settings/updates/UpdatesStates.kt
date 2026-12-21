@@ -101,6 +101,7 @@ object UpdatesStates {
         )
     val unsupported = newer.copy(availability = UpdateAvailability.Unsupported)
     val upToDate = newer.copy(running = RunningRelease("1.7.0", Architecture.X64), newer = false)
+    val olderLatest = newer.copy(running = RunningRelease("1.8.0-beta.1", Architecture.X64), newer = false, older = true)
     val noRelease = newer.copy(latest = null, newer = false, check = newer.check.copy(lastCheckedAt = null))
 
     fun <T> content(data: T): LoadState<T> = LoadState.Content(data, loadedAt)
