@@ -1,0 +1,9 @@
+Nowości:
+• Switch a git-mode test instance's branch safely, and go back to main after a merge
+• Update a git-mode test instance from Settings › Updates
+• Install a test instance in git mode and build its branch on the server
+• Say why an older release isn't offered on a beta
+• Carry the build's commit and branch, and show them in Settings › Updates
+
+Poprawki:
+• Load a Child's profile without the family settings
