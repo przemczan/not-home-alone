@@ -65,8 +65,9 @@ class ApiProfileRepositoryTest {
                     respond(profile(), headers = fixture.jsonHeaders)
                 }
 
+                // The family settings are a Parent's: a Child is refused them, so the profile never reads them.
                 "GET /api/v1/settings/family" -> {
-                    respond("""{"name":"Nowak","timeZone":"Europe/Warsaw"}""", headers = fixture.jsonHeaders)
+                    respond("", HttpStatusCode.Forbidden)
                 }
 
                 "PATCH /api/v1/account/profile" -> {
@@ -131,7 +132,7 @@ class ApiProfileRepositoryTest {
     }
 
     @Test
-    fun loadingCombinesTheProfileWithTheFamilysZone() =
+    fun loadingCombinesTheProfileWithTheSessionsFamilyZone() =
         runTest {
             val fixture = SignedInFixture(backgroundScope, directory)
             val repository =

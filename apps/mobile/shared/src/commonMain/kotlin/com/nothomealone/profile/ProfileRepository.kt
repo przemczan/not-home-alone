@@ -11,6 +11,7 @@ import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.data.upload.TusClient
+import com.nothomealone.time.familyTimeZoneOf
 import io.ktor.client.HttpClient
 import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
@@ -95,11 +96,15 @@ class ApiProfileRepository(
     }
 
     private suspend fun load(): Profile {
-        val api = signedInApi.api()
-        val profile = api.getOwnProfile().body()
-        val familyTimeZone = api.getFamilySettings().body().timeZone
-        return profile.toProfile(familyTimeZone)
+        val profile = signedInApi.api().getOwnProfile().body()
+        return profile.toProfile(familyTimeZone())
     }
+
+    /**
+     * The family's zone from the session, as the web's profile form reads it: the family settings are a Parent's
+     * to read, so a Child's profile would be refused.
+     */
+    private fun familyTimeZone(): String = familyTimeZoneOf(signedInSession().family.timeZone).id
 
     private suspend fun changed() {
         queryCache.invalidate(ProfileQueries.PROFILE)
@@ -108,8 +113,10 @@ class ApiProfileRepository(
         authRepository.refreshProfile()
     }
 
-    private fun serverOrigin(): String =
-        (authRepository.session.value as? SessionState.SignedIn ?: throw NotSignedInException()).server.origin
+    private fun serverOrigin(): String = signedInSession().server.origin
+
+    private fun signedInSession(): SessionState.SignedIn =
+        authRepository.session.value as? SessionState.SignedIn ?: throw NotSignedInException()
 
     private companion object {
         const val PROFILE_PATH = "/api/v1/account/profile"
