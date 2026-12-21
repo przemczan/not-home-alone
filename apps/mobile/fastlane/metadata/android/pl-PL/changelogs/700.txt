@@ -1,0 +1,12 @@
+Nowości:
+• Choose the folder the files and their snapshots are kept in
+• Prepare the Play submission for background location
+• Check-ins, and links with Chat and Calendar
+• Places and arrive and leave alerts
+• "locate now" on the server, the web map and Android
+• Android map, sharing settings and permission onboarding
+• Android collection, the location service and the offline queue
+• Web map and sharing settings
+• Map file and map settings on the server
+• Positions and history
+• …
