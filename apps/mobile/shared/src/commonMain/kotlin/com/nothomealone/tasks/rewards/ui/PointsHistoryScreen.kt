@@ -47,7 +47,6 @@ import com.nothomealone.resources.rewards_points_load_failed
 import com.nothomealone.resources.rewards_states_retry
 import com.nothomealone.settings.RowDivider
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.NotAvailableScreen
 import com.nothomealone.states.ScreenState
 import com.nothomealone.states.SwitchedOffScreen
@@ -64,6 +63,7 @@ import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.IconTile
 import com.nothomealone.ui.components.ListRow
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.SnackbarHost
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.Spinner

@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -162,7 +162,8 @@ private fun ChipPill(
             modifier =
                 Modifier
                     .padding(vertical = NhaSpacing.space1)
-                    .heightIn(min = NhaSpacing.space10)
+                    // As wide as its touch area at least, so a short text such as "l" starts on the row's edge.
+                    .sizeIn(minWidth = NhaSpacing.space12, minHeight = NhaSpacing.space10)
                     .nhaFocusRing(interactionSource, CircleShape)
                     .background(if (filled) colors.primary else DesignLook.fill, CircleShape)
                     .padding(
@@ -171,7 +172,7 @@ private fun ChipPill(
                         top = NhaSpacing.space1,
                         bottom = NhaSpacing.space1,
                     ),
-            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
+            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leading != null) {

@@ -24,8 +24,8 @@ import com.nothomealone.resources.location_map_load_failed
 import com.nothomealone.resources.location_map_sheet_label
 import com.nothomealone.resources.location_map_sheet_people
 import com.nothomealone.resources.location_map_sheet_places
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonCircle

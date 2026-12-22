@@ -58,7 +58,6 @@ import com.nothomealone.resources.notes_list_new_note
 import com.nothomealone.resources.notes_list_offline
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.itemactions.ItemActionRouter
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.states.ScreenState
 import com.nothomealone.states.offlineDisabled
@@ -69,6 +68,7 @@ import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.MenuItem
 import com.nothomealone.ui.components.OverflowMenu
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.SnackbarHost
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TopBar

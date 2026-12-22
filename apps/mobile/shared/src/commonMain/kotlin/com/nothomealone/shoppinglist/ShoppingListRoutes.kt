@@ -4,8 +4,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.UnmovedMainScreen
-import com.nothomealone.shoppinglist.ui.ArchivedListsScreen
 import com.nothomealone.shoppinglist.ui.CategoryOrderScreen
 import com.nothomealone.shoppinglist.ui.ShoppingHistoryScreen
 import com.nothomealone.shoppinglist.ui.ShoppingListScreen
@@ -23,10 +21,11 @@ data class ShoppingListRoute(
     val listId: String,
 )
 
-/** Design 6.6: one list in shopping mode. */
+/** One list in shopping mode, opened from the lists or [overList], from the list's own screen. */
 @Serializable
 data class ShoppingModeRoute(
     val listId: String,
+    val overList: Boolean = false,
 )
 
 /** Design 6.4: the family's favourites and history. */
@@ -37,16 +36,14 @@ data object ShoppingHistoryRoute
 @Serializable
 data object CategoryOrderRoute
 
-/** The archived lists, apart from the current ones. */
-@Serializable
-data object ArchivedListsRoute
-
 /** Adds the shopping list's screens to the shell's graph, its root among them. */
 fun NavGraphBuilder.shoppingListGraph(navigator: ShellNavigator) {
-    composable<ShoppingListsRoute> { UnmovedMainScreen { ShoppingListsScreen(navigator = navigator) } }
+    composable<ShoppingListsRoute> { ShoppingListsScreen(navigator = navigator) }
     composable<ShoppingListRoute> { entry -> ShoppingListScreen(listId = entry.toRoute<ShoppingListRoute>().listId, navigator = navigator) }
-    composable<ShoppingModeRoute> { entry -> ShoppingModeScreen(listId = entry.toRoute<ShoppingModeRoute>().listId, navigator = navigator) }
+    composable<ShoppingModeRoute> { entry ->
+        val route = entry.toRoute<ShoppingModeRoute>()
+        ShoppingModeScreen(listId = route.listId, overList = route.overList, navigator = navigator)
+    }
     composable<ShoppingHistoryRoute> { ShoppingHistoryScreen(navigator = navigator) }
     composable<CategoryOrderRoute> { CategoryOrderScreen(navigator = navigator) }
-    composable<ArchivedListsRoute> { ArchivedListsScreen(navigator = navigator) }
 }

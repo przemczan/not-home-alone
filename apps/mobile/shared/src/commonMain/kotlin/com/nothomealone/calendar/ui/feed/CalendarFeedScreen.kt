@@ -53,7 +53,6 @@ import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.settings.RowDivider
 import com.nothomealone.settings.SettingsCard
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
 import com.nothomealone.states.clockTime
 import com.nothomealone.text.dateText
@@ -66,6 +65,7 @@ import com.nothomealone.ui.components.DialogAction
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.IconTile
 import com.nothomealone.ui.components.ListRow
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
 import com.nothomealone.ui.components.SnackbarHost

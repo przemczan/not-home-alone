@@ -3,113 +3,123 @@ package com.nothomealone.shoppinglist.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.mapContent
+import com.nothomealone.di.AppScope
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.shopping_list_history_screen_removed
+import com.nothomealone.shoppinglist.data.ListsScreenData
+import com.nothomealone.shoppinglist.data.ShoppingList
 import com.nothomealone.shoppinglist.data.ShoppingPermissions
 import com.nothomealone.shoppinglist.data.ShoppingRepository
 import com.nothomealone.shoppinglist.data.Suggestion
 import com.nothomealone.states.OfflineState
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /**
- * The family's favourites and history (design 6.4), as the web's page: a member who may edit stars and
- * unstars names and removes history entries, which asks first, while online. One change at a time.
+ * The family's favourites and history. A member who may edit adds a name to one of the lists again, which goes
+ * through the outbox and works offline, and while online stars and unstars names and removes history entries.
+ * Each says what it did, with Undo; a removal is sent only once that can't be undone any more.
  */
 class ShoppingHistoryViewModel(
     private val repository: ShoppingRepository,
     offlineState: OfflineState,
+    appScope: AppScope,
 ) : ViewModel() {
-    private val progress = MutableStateFlow(HistoryProgress())
-    private val noticeChannel = Channel<ShoppingNotice>(Channel.BUFFERED)
+    private val changes = ShoppingChanges(viewModelScope)
+    private val removal = UndoableRemoval(changes, appScope)
 
     /** What the screen tells the member once, as a snackbar. */
-    val notices: Flow<ShoppingNotice> = noticeChannel.receiveAsFlow()
+    val notices: Flow<ShoppingNotice> = changes.notices
 
-    val uiState: StateFlow<ShoppingHistoryUiState> =
+    private val loaded: Flow<ShoppingHistoryUiState> =
         combine(
             repository.suggestions,
+            repository.lists,
             repository.permissions,
             offlineState.offline.map { it != null },
-            progress,
-        ) { suggestions, permissions, offline, progress ->
+            repository.outboxStatus(),
+        ) { suggestions, lists, permissions, offline, outbox ->
             ShoppingHistoryUiState(
                 suggestions = suggestions,
+                lists = lists,
                 permissions = permissions,
                 offline = offline,
-                busy = progress.busy,
-                removing = progress.removing,
+                outbox = outbox,
             )
+        }
+
+    val uiState: StateFlow<ShoppingHistoryUiState> =
+        combine(loaded, removal.hidden) { state, removed ->
+            state.copy(suggestions = state.suggestions.mapContent { it.withoutHistory(removed) })
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ShoppingHistoryUiState())
 
-    /** "Try again". */
+    /** Pull to refresh and "Try again". */
     suspend fun refresh() = repository.refreshSuggestions()
 
-    /** The star on a row: stars its name, or unstars its favourite. */
-    fun onToggleFavourite(suggestion: Suggestion) {
-        val favouriteId = suggestion.favouriteId
-        change { if (favouriteId == null) repository.starFavourite(suggestion.name) else repository.unstarFavourite(favouriteId) }
-    }
+    /** "Add to the list": as it was last bought. */
+    fun onAdd(
+        suggestion: Suggestion,
+        list: ShoppingList,
+    ) = changes.addItem(repository, list, newItemOf(suggestion), mayUndo = !uiState.value.needsConnection)
 
-    /** The bin on a history row: the dialog asks first. */
+    /** Stars the name, or unstars its favourite. */
+    fun onToggleFavourite(suggestion: Suggestion) = changes.toggleFavourite(repository, suggestion.name, suggestion.favouriteId)
+
+    /** "Remove from the history": a favourite of the same name stays. */
     fun onRemove(suggestion: Suggestion) {
-        if (suggestion.historyId != null) progress.update { it.copy(removing = suggestion) }
-    }
-
-    fun onRemoveDismissed() {
-        progress.update { it.copy(removing = null) }
-    }
-
-    fun onRemoveConfirmed() {
-        val historyId = progress.value.removing?.historyId ?: return
-        progress.update { it.copy(removing = null) }
-        change { repository.removeHistoryEntry(historyId) }
-    }
-
-    private fun change(action: suspend () -> Unit) {
-        if (progress.value.busy) return
-        progress.update { it.copy(busy = true) }
-        viewModelScope.launch {
-            try {
-                action()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (exception: Exception) {
-                noticeChannel.send(ShoppingNotice.Failed(exception))
-            } finally {
-                progress.update { it.copy(busy = false) }
-            }
+        val historyId = suggestion.historyId ?: return
+        removal.remove(setOf(historyId), NoticeText.Words(Res.string.shopping_list_history_screen_removed, suggestion.name)) {
+            repository.removeHistoryEntry(historyId)
         }
     }
+
+    /** The member left the screen: a removal still waiting for its snackbar goes now. */
+    fun onLeave() = removal.sendWaiting()
+
+    override fun onCleared() = removal.sendWaiting()
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
 
-private data class HistoryProgress(
-    val busy: Boolean = false,
-    val removing: Suggestion? = null,
-)
+/** These without the history entries [removed]: only a favourite stays, as never bought. */
+private fun List<Suggestion>.withoutHistory(removed: Set<String>): List<Suggestion> =
+    mapNotNull { suggestion ->
+        when {
+            suggestion.historyId !in removed -> suggestion
+            suggestion.favourite -> suggestion.copy(historyId = null, timesBought = 0, lastBoughtAt = null)
+            else -> null
+        }
+    }
 
 data class ShoppingHistoryUiState(
     val suggestions: LoadState<List<Suggestion>> = LoadState.Loading,
+    val lists: LoadState<ListsScreenData> = LoadState.Loading,
     val permissions: ShoppingPermissions = ShoppingPermissions.None,
-    /** The phone is offline: every change is off and says "Needs a connection". */
+    /** The phone is offline. */
     val offline: Boolean = false,
-    /** A change is on its way to the server. */
-    val busy: Boolean = false,
-    /** The history entry "Remove … from the history?" asks about. */
-    val removing: Suggestion? = null,
+    val outbox: OutboxStatus = OutboxStatus(),
 ) {
-    /** Whether the row buttons can be tapped now. */
-    val canChange: Boolean get() = !offline && !busy
+    private val listsData: ListsScreenData? get() = (lists as? LoadState.Content)?.data
+
+    val fromOfflineCopy: Boolean get() = listsData?.fromOfflineCopy == true
+
+    /** Starring and removing are away: offline, or while the server can't be reached. */
+    val needsConnection: Boolean get() = offline || fromOfflineCopy
+
+    /** The lists a name can be added to, in the lists screen's order; null until they load. */
+    val addingTo: List<ShoppingList>? get() = listsData?.let { currentLists(it.lists).filter(permissions::mayChangeItems) }
+
+    val all: List<Suggestion> get() = (suggestions as? LoadState.Content)?.data.orEmpty()
+
+    val favourites: List<Suggestion> get() = all.filter { it.favourite }
+
+    /** What was bought and isn't a favourite, the last bought first. */
+    val boughtLately: List<Suggestion> get() = all.filterNot { it.favourite }.sortedByDescending { it.lastBoughtAt }
 }

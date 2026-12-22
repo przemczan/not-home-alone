@@ -24,7 +24,7 @@ import com.nothomealone.waitFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Shopping mode's own behaviour (design 6.6), on [ShoppingModeContent] with a fixed state. */
+/** Shopping mode's own behaviour, on [ShoppingModeContent] with a fixed state. */
 @OptIn(ExperimentalTestApi::class)
 class ShoppingModeScreenTest {
     private val events = mutableListOf<String>()
@@ -65,27 +65,33 @@ class ShoppingModeScreenTest {
         onNode(hasScrollToIndexAction()).performScrollToNode(matcher).let { onNode(matcher) }
 
     @Test
-    fun anItemWhoseTickIsBeingSavedShowsASpinnerInPlaceOfItsCheckbox() =
-        runComposeUiTest {
-            val milk = ShoppingStates.items[2].copy(saving = true)
-            showShoppingMode(ShoppingStates.listState(items = ShoppingStates.items.map { if (it.item.id == milk.item.id) milk else it }))
-
-            scrolledTo(hasContentDescription("Saving Milk…")).assertExists()
-            onNode(checkbox("Milk")).assertDoesNotExist()
-            onNode(row("Milk") and hasText("Waiting to be sent")).assertDoesNotExist()
-        }
-
-    @Test
-    fun itHasNoQuickAddAndTicksTheItems() =
+    fun itTicksWhatIsToBuyAndShowsNothingElse() =
         runComposeUiTest {
             showShoppingMode(ShoppingStates.listState())
 
-            onNode(hasSetTextAction() and hasContentDescription("Add an item")).assertDoesNotExist()
+            onNode(hasSetTextAction()).assertDoesNotExist()
             scrolledTo(checkbox("Milk")).performClick()
-            scrolledTo(checkbox("Rice")).performClick()
-            onNode(hasText("Done shopping") and hasRole(Role.Button)).performClick()
+            scrolledTo(checkbox("Coffee")).assertExists()
+            onNode(row("Rice")).assertDoesNotExist()
+            onNode(row("Done shopping")).performClick()
 
-            assertEquals(listOf("bought Milk true", "bought Rice false", "done"), events)
+            assertEquals(listOf("bought Milk true", "done"), events)
+        }
+
+    @Test
+    fun aLongCategoryNeverFolds() =
+        runComposeUiTest {
+            showShoppingMode(ShoppingStates.listState(items = List(12) { ShoppingStates.item("n$it", "Item $it", Category.Dairy) }))
+
+            scrolledTo(row("Item 11")).assertExists()
+        }
+
+    @Test
+    fun withNothingToBuyItSaysSo() =
+        runComposeUiTest {
+            showShoppingMode(ShoppingStates.listState(items = ShoppingStates.items.filter { it.item.bought }))
+
+            onNode(hasText("Everything is bought")).assertExists()
         }
 
     @Test

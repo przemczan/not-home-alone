@@ -65,7 +65,6 @@ import com.nothomealone.resources.rewards_rewards_turn_down_title
 import com.nothomealone.resources.rewards_rewards_waiting
 import com.nothomealone.resources.rewards_unknown_member
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
 import com.nothomealone.states.SwitchedOffScreen
 import com.nothomealone.tasks.rewards.ManageRewardsRoute
@@ -92,6 +91,7 @@ import com.nothomealone.ui.components.ListRow
 import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.MenuItem
 import com.nothomealone.ui.components.OverflowMenu
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.SnackbarHost
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.Spinner

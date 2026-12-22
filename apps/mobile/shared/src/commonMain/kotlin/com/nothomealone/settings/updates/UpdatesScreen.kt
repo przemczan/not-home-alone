@@ -187,7 +187,6 @@ import com.nothomealone.settings.SettingsSubSection
 import com.nothomealone.settings.ValueText
 import com.nothomealone.settings.moment
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.RefreshOnReturn
 import com.nothomealone.states.ScreenState
 import com.nothomealone.states.clockTime
@@ -205,6 +204,7 @@ import com.nothomealone.ui.components.MenuItem
 import com.nothomealone.ui.components.PickerField
 import com.nothomealone.ui.components.ProgressBar
 import com.nothomealone.ui.components.ProgressBarVariant
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
 import com.nothomealone.ui.components.TopBar

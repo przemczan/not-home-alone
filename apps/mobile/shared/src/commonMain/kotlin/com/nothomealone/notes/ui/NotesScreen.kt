@@ -76,7 +76,6 @@ import com.nothomealone.resources.notes_list_title
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.TabRootTopBar
 import com.nothomealone.shell.itemactions.ItemActionRouter
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.states.ScreenState
 import com.nothomealone.states.offlineDisabled
@@ -85,6 +84,7 @@ import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.Input
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.SnackbarHost
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.rememberBottomSheetState

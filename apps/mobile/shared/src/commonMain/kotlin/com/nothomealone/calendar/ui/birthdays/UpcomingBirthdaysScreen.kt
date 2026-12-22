@@ -43,10 +43,10 @@ import com.nothomealone.resources.calendar_birthdays_upcoming
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.Fab
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonCircle
 import com.nothomealone.ui.components.SkeletonGroup

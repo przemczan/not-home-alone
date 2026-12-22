@@ -22,12 +22,6 @@ fun suggestionsFor(
         .take(SUGGESTIONS_SHOWN)
 }
 
-/** The family's favourites, as the history screen's first section shows them. */
-fun favourites(suggestions: List<Suggestion>): List<Suggestion> = suggestions.filter { it.favourite }
-
-/** What was bought on shared lists, as the history screen's second section shows it. */
-fun history(suggestions: List<Suggestion>): List<Suggestion> = suggestions.filter { it.historyId != null }
-
 /** The family's favourite of this name, if it starred one. */
 fun favouriteNamed(
     suggestions: List<Suggestion>,

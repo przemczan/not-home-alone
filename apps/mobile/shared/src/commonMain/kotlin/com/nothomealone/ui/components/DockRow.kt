@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,7 +74,9 @@ class DockAction(
  * The dock's row for a list you can add to and for a chat: options at the left, the field, and an orange
  * plus that opens the [fullForm]. While the field holds text or the focus, the left place is a cross that
  * clears it and stops typing, and with text in it the right place is an arrow that calls [onSend] with the
- * trimmed text and empties the field. The keyboard's own Send does the same on a [singleLine] field.
+ * trimmed text and empties the field. The keyboard's own Send does the same on a [singleLine] field. A list you
+ * can only look at gives no [onSend]: its field only finds, so the right place stays empty and the keyboard
+ * offers Search, which closes it.
  *
  * While not [enabled], as in a read-only module offline, the field and the plus are greyed and the
  * [placeholder] says why; the options stay, since reading still works.
@@ -81,14 +85,15 @@ class DockAction(
 fun DockFieldRow(
     state: TextFieldState,
     placeholder: String,
-    sendLabel: String,
-    onSend: (String) -> Unit,
+    sendLabel: String? = null,
+    onSend: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
     onOptions: (() -> Unit)? = null,
     fullForm: DockAction? = null,
     sendIcon: DrawableResource = Res.drawable.ic_arrow_up,
     enabled: Boolean = true,
     singleLine: Boolean = true,
+    maxLength: Int? = null,
 ) {
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -99,31 +104,51 @@ fun DockFieldRow(
     fun send() {
         val text = state.text.toString().trim()
         if (text.isEmpty() || !enabled) return
+        if (onSend == null) {
+            focusManager.clearFocus()
+            return
+        }
         state.clearText()
         onSend(text)
     }
     DockRowLayout(modifier) {
-        if (focused || (state.text.isNotEmpty() && closePanel == null)) {
+        val typing = focused || (state.text.isNotEmpty() && closePanel == null)
+        // One cross for both: pressing it with a mouse takes the field's focus, and must not swap the button under the press.
+        if (typing || closePanel != null) {
             DockRoundButton(
                 icon = Res.drawable.ic_x,
                 label =
-                    if (state.text.isEmpty()) {
-                        stringResource(Res.string.mobile_components_bottom_sheet_close)
-                    } else {
+                    if (typing && state.text.isNotEmpty()) {
                         stringResource(Res.string.mobile_components_dock_clear)
+                    } else {
+                        stringResource(Res.string.mobile_components_bottom_sheet_close)
                     },
                 onClick = {
-                    state.clearText()
-                    focusManager.clearFocus()
+                    if (typing || closePanel == null) {
+                        state.clearText()
+                        focusManager.clearFocus()
+                    } else {
+                        closePanel()
+                    }
                 },
             )
         } else {
             DockLeftPlace(onOptions)
         }
-        DockField(state, placeholder, enabled, singleLine, focused, interactionSource, ::send)
-        if (hasText) {
-            DockRoundButton(icon = sendIcon, label = sendLabel, onClick = ::send, main = true, enabled = enabled)
-        } else if (fullForm != null) {
+        DockField(
+            state = state,
+            placeholder = placeholder,
+            enabled = enabled,
+            singleLine = singleLine,
+            maxLength = maxLength,
+            onlyFinds = onSend == null,
+            focused = focused,
+            interactionSource = interactionSource,
+            onSend = ::send,
+        )
+        if (hasText && onSend != null) {
+            DockRoundButton(icon = sendIcon, label = sendLabel.orEmpty(), onClick = ::send, main = true, enabled = enabled)
+        } else if (!hasText && fullForm != null) {
             DockRoundButton(icon = fullForm.icon, label = fullForm.label, onClick = fullForm.onClick, main = true, enabled = enabled)
         }
     }
@@ -294,6 +319,8 @@ private fun RowScope.DockField(
     placeholder: String,
     enabled: Boolean,
     singleLine: Boolean,
+    maxLength: Int?,
+    onlyFinds: Boolean,
     focused: Boolean,
     interactionSource: MutableInteractionSource,
     onSend: () -> Unit,
@@ -314,9 +341,15 @@ private fun RowScope.DockField(
         keyboardOptions =
             KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
-                imeAction = if (singleLine) ImeAction.Send else ImeAction.Default,
+                imeAction =
+                    when {
+                        onlyFinds -> ImeAction.Search
+                        singleLine -> ImeAction.Send
+                        else -> ImeAction.Default
+                    },
             ),
         onKeyboardAction = { performDefault -> if (singleLine) onSend() else performDefault() },
+        inputTransformation = maxLength?.let { InputTransformation.maxLength(it) },
         modifier =
             Modifier
                 .weight(1f)

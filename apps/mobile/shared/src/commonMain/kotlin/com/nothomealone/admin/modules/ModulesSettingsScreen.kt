@@ -61,12 +61,12 @@ import com.nothomealone.resources.tasks_name
 import com.nothomealone.settings.RowDivider
 import com.nothomealone.settings.SettingsCard
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.Dialog
 import com.nothomealone.ui.components.DialogAction
 import com.nothomealone.ui.components.DisabledAlpha
 import com.nothomealone.ui.components.Icon
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
 import com.nothomealone.ui.components.SnackbarHost

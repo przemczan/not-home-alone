@@ -229,7 +229,9 @@
       "nextEventIn": "Za 49 minut",
       "nextEventDetails": "16:00 · Centrum sportu",
       "faceWork": "W pracy",
-      "faceOnTheWay": "W drodze"
+      "faceOnTheWay": "W drodze",
+      "quantity": "Ilość",
+      "family": "Cała rodzina"
     },
     "sections": {
       "button": "Przycisk",
@@ -272,7 +274,8 @@
       "nextStep": "Następny krok i cofanie",
       "screenStates": "Wczytywanie, pusto, offline, błąd",
       "nextEventCard": "Następne wydarzenie",
-      "faceRow": "Osoby"
+      "faceRow": "Osoby",
+      "itemForm": "Ilość, dłuższy tekst i długi wybór"
     },
     "theme": {
       "label": "Motyw",
@@ -344,6 +347,10 @@
       "toSend_other": "Brak połączenia · {{count}} zmiany do wysłania",
       "couldNotLoad": "Nie udało się wczytać",
       "couldNotRefresh": "Nie udało się odświeżyć · stan z {{time}}"
+    },
+    "quantity": {
+      "less": "Mniej",
+      "more": "Więcej"
     }
   },
   "signIn": {

@@ -6,6 +6,7 @@ import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.NeedsConnectionException
 import com.nothomealone.shoppinglist.data.ShoppingRepository
 import com.nothomealone.shoppinglist.ui.CategoryOrderViewModel
+import com.nothomealone.shoppinglist.ui.NoticeText
 import com.nothomealone.shoppinglist.ui.ShoppingNotice
 import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CompletableDeferred
@@ -55,14 +56,28 @@ class CategoryOrderViewModelTest {
             val model = model()
             val dragged = listOf(Category.Bakery) + saved.filterNot { it == Category.Bakery }
 
-            model.onReorder(dragged)
+            model.onReorder(dragged, moved = Category.Bakery)
 
             assertEquals(listOf("setCategoryOrder ${dragged.joinToString(",") { it.key }}"), repository.calls)
             assertEquals(dragged, model.shown())
         }
 
     @Test
-    fun movingUpOrDownSavesTheOrderOnePlaceOn() =
+    fun aMoveSaysTheNewPlaceAndUndoPutsItBack() =
+        runTest {
+            val model = model()
+
+            model.onMove(Category.Bakery, -3)
+            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
+            assertEquals(NoticeText.Moved(Category.Bakery, position = 1), notice.text)
+            assertEquals(Category.Bakery, model.shown().first())
+
+            notice.onUndo!!()
+            assertEquals(saved, model.shown())
+        }
+
+    @Test
+    fun movingSavesTheOrderAndOutsideTheListNothing() =
         runTest {
             val model = model()
 
@@ -90,12 +105,34 @@ class CategoryOrderViewModelTest {
 
             gated.onMove(Category.Dairy, -1)
             assertEquals(Category.Dairy, gated.shown().first())
-            assertTrue(gated.uiState.value.saving)
 
             gate.complete(Unit)
             assertIs<NeedsConnectionException>(assertIs<ShoppingNotice.Failed>(gated.notices.first()).cause)
             assertEquals(saved, gated.shown())
-            assertTrue(gated.uiState.value.canChange)
+        }
+
+    @Test
+    fun aMoveMadeWhileAnotherIsSavedIsSentAfterIt() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            val slow =
+                object : ShoppingRepository by repository {
+                    override suspend fun setCategoryOrder(categories: List<Category>) {
+                        gate.await()
+                        repository.setCategoryOrder(categories)
+                    }
+                }
+            val gated = CategoryOrderViewModel(slow, OfflineState(network))
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { gated.uiState.collect {} }
+
+            gated.onMove(Category.Dairy, -1)
+            gated.onMove(Category.Bakery, -3)
+            val both = gated.shown()
+            assertEquals(listOf(Category.Bakery, Category.Dairy), both.take(2))
+            gate.complete(Unit)
+
+            assertEquals("setCategoryOrder ${both.joinToString(",") { it.key }}", repository.calls.last())
+            assertEquals(both, gated.shown())
         }
 
     @Test

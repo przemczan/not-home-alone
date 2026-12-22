@@ -11,7 +11,7 @@ members and updated live.
 - [0002-item-fields.md](decisions/0002-item-fields.md): an item shows who added it and holds no photo.
 - [0003-history-and-favourites.md](decisions/0003-history-and-favourites.md): one history entry per item name, kept 12 months; favourites starred by hand.
 - [0004-ticking-off-and-clearing.md](decisions/0004-ticking-off-and-clearing.md): ticking off needs edit; any member with edit clears bought items.
-- [0005-condensed-list-screen.md](decisions/0005-condensed-list-screen.md): an open list shows quick add and the items first; the rest sits in Shopping mode, the ⋯ menu and a Bought group that folds, open by default ([mockup](redesign-mockup.html)).
+- [0005-condensed-list-screen.md](decisions/0005-condensed-list-screen.md): an open list shows quick add and the items first; the rest sits in Shopping mode, the ⋯ menu and a Bought group that folds, open by default ([mockup](redesign-mockup.html)). The mobile app has its own layout.
 
 ## Research
 

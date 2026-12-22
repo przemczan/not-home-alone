@@ -49,7 +49,14 @@ fun parseQuantity(text: String): Double? {
     return value.takeIf { it > 0 && it <= QUANTITY_MAX }
 }
 
-/** An item's fields as the item sheet holds them while typed (design 6.4): the quantity stays text until read. */
+/** The quantity [text] with [step] added, as [language] writes it; null where [text] isn't one, or nothing is left or allowed. */
+fun steppedQuantity(
+    text: String,
+    step: Double,
+    language: String,
+): String? = parseQuantity(text)?.let { formatQuantity(it + step, language) }?.takeIf { parseQuantity(it) != null }
+
+/** An item's fields as its form holds them while typed (design 6.4): the quantity stays text until read. */
 data class ItemDraft(
     val name: String,
     val quantity: String,

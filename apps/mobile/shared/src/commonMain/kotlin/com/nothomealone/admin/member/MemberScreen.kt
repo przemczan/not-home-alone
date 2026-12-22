@@ -92,7 +92,6 @@ import com.nothomealone.resources.common_errors_generic
 import com.nothomealone.resources.common_server_unreachable
 import com.nothomealone.settings.signinmethods.data.SsoLinkItem
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.NotAvailableScreen
 import com.nothomealone.states.RefreshOnReturn
 import com.nothomealone.states.ScreenState
@@ -102,6 +101,7 @@ import com.nothomealone.ui.components.Chip
 import com.nothomealone.ui.components.CropRect
 import com.nothomealone.ui.components.Dialog
 import com.nothomealone.ui.components.DialogAction
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonCircle
 import com.nothomealone.ui.components.SkeletonGroup

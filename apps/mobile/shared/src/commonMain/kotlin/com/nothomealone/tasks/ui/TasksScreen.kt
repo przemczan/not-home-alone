@@ -70,7 +70,6 @@ import com.nothomealone.resources.tasks_views_mine
 import com.nothomealone.shell.OwnViewModelStore
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.TabRootTopBar
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
 import com.nothomealone.tasks.TaskCommentsRoute
 import com.nothomealone.tasks.data.DueGroup
@@ -92,6 +91,7 @@ import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.IconButton
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonCircle

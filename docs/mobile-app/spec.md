@@ -167,7 +167,7 @@ the Android way ([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
 | [Today](design/new-design.html)                       | rebuilt: Today, adding from its dock, Notifications                                                                                                                                                      |
 | [Profile](design/mobile-app.html#a-profile)           | profile, photo from camera or gallery, crop, email states and confirming, sign out with queued changes                                                                                                   |
 | [Settings](design/mobile-app.html#a-settings)         | notifications (in the app, push, email), quiet hours, theme, language, sessions, the Family group, about ([0019](decisions/0019-theme-and-language-per-device.md))                                       |
-| [Shopping list](design/mobile-app.html#a-shopping)    | lists, one list, quick add, item sheet, bought items, shopping mode, offline and merging                                                                                                                 |
+| [Shopping list](design/new-design.html)               | rebuilt: lists, archived lists, one list, an item, options, shopping mode, history and favourites, category order                                                                                        |
 | [Chat](design/mobile-app.html#a-chat)                 | conversations, one conversation, actions, attach, upload queue and errors, image viewer, share in, mentions                                                                                              |
 | [Notes](design/mobile-app.html#a-notes)               | notes, a folder, editor, checklist, version history, save conflict, actions                                                                                                                              |
 | [Tasks](design/mobile-app.html#a-tasks)               | My / All / Completed, a task, new task, approval, points and rewards, comments, "Done!", repeat                                                                                                          |
@@ -202,7 +202,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     the dock, or its plus, adds an item, event, task, note, message or
     check-in, whichever the member may add. The options hold Notifications
     and Upcoming birthdays.
-  - **Shopping** → Lists → one list → item sheet; shopping mode.
+  - **Shopping** → lists → one list → shopping mode; history and favourites;
+    category order. An item, a new list and the options open from the dock
+    ([shopping list](../shopping-list/spec.md#on-the-phone)).
   - **Calendar** → month, week, day or list → event sheet → edit; New event.
   - **Chat** → Conversations → one conversation → image viewer; actions and
     attach sheets.

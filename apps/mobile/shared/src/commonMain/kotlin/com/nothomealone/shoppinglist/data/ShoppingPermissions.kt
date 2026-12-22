@@ -32,8 +32,6 @@ data class ShoppingPermissions(
 
     fun mayRename(list: ShoppingList): Boolean = mayChangeItems(list)
 
-    fun mayClearBought(list: ShoppingList): Boolean = mayChangeItems(list)
-
     /** Only the owner shares their private list, and never back. */
     fun mayShare(list: ShoppingList): Boolean = canEdit && list.isPrivate && list.ownerId == memberId
 

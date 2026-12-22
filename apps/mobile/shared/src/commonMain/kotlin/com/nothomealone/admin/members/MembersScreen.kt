@@ -82,7 +82,6 @@ import com.nothomealone.resources.ic_user_plus
 import com.nothomealone.resources.ic_users
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.memberColor
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.RefreshOnReturn
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.Avatar
@@ -95,6 +94,7 @@ import com.nothomealone.ui.components.Dialog
 import com.nothomealone.ui.components.DialogAction
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.Fab
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
 import com.nothomealone.ui.components.SnackbarHost

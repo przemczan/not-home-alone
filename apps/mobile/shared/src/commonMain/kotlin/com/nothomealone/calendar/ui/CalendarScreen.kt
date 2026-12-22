@@ -62,7 +62,6 @@ import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_users
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.TabRootTopBar
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.time.nowEachMinute
 import com.nothomealone.ui.components.Alert
 import com.nothomealone.ui.components.AlertVariant
@@ -74,6 +73,7 @@ import com.nothomealone.ui.components.Fab
 import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.MenuItem
 import com.nothomealone.ui.components.OverflowMenu
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.theme.NhaSpacing

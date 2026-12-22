@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.mobile_components_menu_more
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
@@ -93,7 +95,7 @@ class RowSwipe(
  *
  * A tap opens it ([onClick]), holding it opens its options ([onOptions]), which the dots must offer too, and a
  * [swipe] to the right does its main action. A [bar] in a member's colour before the text says whose it is.
- * At large text the value goes under the title.
+ * At large text the value goes under the title. A [large] row is for reading at arm's length, as in shopping mode.
  */
 @Composable
 fun ScreenRow(
@@ -106,19 +108,25 @@ fun ScreenRow(
     emphasis: RowEmphasis = RowEmphasis.Plain,
     bar: Color? = null,
     swipe: RowSwipe? = null,
+    large: Boolean = false,
     onOptions: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     SwipeRight(swipe, modifier) {
         RowBox(
-            minHeight = if (supporting != null) NhaSpacing.space16 else NhaSpacing.space14,
+            minHeight =
+                when {
+                    large -> NhaSpacing.space18
+                    supporting != null -> NhaSpacing.space16
+                    else -> NhaSpacing.space14
+                },
             shape = RectangleShape,
             onClick = onClick,
             onOptions = onOptions,
             modifier = Modifier.swipeAction(swipe),
         ) {
             LeadSlot { lead?.invoke() }
-            RowWords(title = title, supporting = supporting, value = value, emphasis = emphasis, bar = bar)
+            RowWords(title = title, supporting = supporting, value = value, emphasis = emphasis, bar = bar, large = large)
             RowValue(value)
             trailing?.invoke()
         }
@@ -150,6 +158,32 @@ fun OptionRow(
         LeadSlot { Icon(icon = icon, contentDescription = null, tint = color) }
         RowWords(title = text, supporting = supporting, value = value, color = color, wrap = true)
         RowValue(value)
+    }
+}
+
+/**
+ * One of a long set to pick from, such as the lists: its [text], with a check at its end while [picked]
+ * (docs/mobile-app/ui-guidelines.md, section 4). A short set is chips instead.
+ */
+@Composable
+fun PickRow(
+    text: String,
+    picked: Boolean,
+    onPick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: DrawableResource? = null,
+) {
+    RowBox(
+        minHeight = NhaSpacing.space13,
+        shape = RoundedCornerShape(NhaRadius.lg),
+        onClick = onPick,
+        onOptions = null,
+        modifier = modifier.semantics { selected = picked },
+    ) {
+        if (icon != null) LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
+        RowWords(title = text, supporting = null, value = null)
+        // The row says it is picked, so the check isn't read too.
+        if (picked) Icon(icon = Res.drawable.ic_check, contentDescription = null, tint = NhaTheme.colors.foreground)
     }
 }
 
@@ -259,6 +293,7 @@ internal fun RowScope.RowWords(
     color: Color = NhaTheme.colors.foreground,
     wrap: Boolean = false,
     bar: Color? = null,
+    large: Boolean = false,
 ) {
     val colors = NhaTheme.colors
     val done = emphasis == RowEmphasis.Done
@@ -273,7 +308,10 @@ internal fun RowScope.RowWords(
     Column(modifier = Modifier.weight(1f).then(if (bar != null) Modifier.memberBar(bar) else Modifier)) {
         Text(
             text = title,
-            style = DesignLook.rowTitle.copy(textDecoration = if (done) TextDecoration.LineThrough else null),
+            style =
+                (if (large) DesignLook.largeRowTitle else DesignLook.rowTitle).copy(
+                    textDecoration = if (done) TextDecoration.LineThrough else null,
+                ),
             fontWeight = weight,
             color = if (done) colors.subtleForeground else color,
             maxLines = lines,
@@ -282,7 +320,7 @@ internal fun RowScope.RowWords(
         listOfNotNull(supporting, value.takeIf { largeText }).forEach { line ->
             Text(
                 text = line,
-                style = NhaTheme.typography.bodySm,
+                style = if (large) NhaTheme.typography.body else NhaTheme.typography.bodySm,
                 color = lineColor,
                 maxLines = lines,
                 overflow = TextOverflow.Ellipsis,

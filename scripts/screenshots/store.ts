@@ -25,7 +25,7 @@ export const STORE_FOLDER = path.join(
 /** The references the store shows, in order, by their name in REFERENCES without `.png`. */
 export const STORE_SCREENS = [
   "6.2-one-list-light",
-  "6.6-shopping-mode-light",
+  "6.2-shopping-mode-light",
   "7.1-conversations-light",
   "7.2-conversation-light",
   "7.7-image-viewer-light",

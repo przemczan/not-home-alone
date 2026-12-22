@@ -37,13 +37,13 @@ import com.nothomealone.resources.accounts_members_invitations_send_again_action
 import com.nothomealone.resources.ic_link
 import com.nothomealone.resources.ic_mail
 import com.nothomealone.resources.mobile_notifications_day_and_month
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.text.shortMonthName
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Card
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.components.IconTile
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.datetime.TimeZone

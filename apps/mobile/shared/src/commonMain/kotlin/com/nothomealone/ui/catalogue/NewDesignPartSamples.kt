@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -41,6 +42,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_description
 import com.nothomealone.resources.mobile_catalogue_new_design_everyone
 import com.nothomealone.resources.mobile_catalogue_new_design_face_on_the_way
 import com.nothomealone.resources.mobile_catalogue_new_design_face_work
+import com.nothomealone.resources.mobile_catalogue_new_design_family
 import com.nothomealone.resources.mobile_catalogue_new_design_from
 import com.nothomealone.resources.mobile_catalogue_new_design_history
 import com.nothomealone.resources.mobile_catalogue_new_design_list
@@ -58,6 +60,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_order_value
 import com.nothomealone.resources.mobile_catalogue_new_design_pin
 import com.nothomealone.resources.mobile_catalogue_new_design_place
 import com.nothomealone.resources.mobile_catalogue_new_design_produce
+import com.nothomealone.resources.mobile_catalogue_new_design_quantity
 import com.nothomealone.resources.mobile_catalogue_new_design_rename
 import com.nothomealone.resources.mobile_catalogue_new_design_repeat
 import com.nothomealone.resources.mobile_catalogue_new_design_send_to_chat
@@ -82,6 +85,7 @@ import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.DesignSurface
 import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DragHandle
 import com.nothomealone.ui.components.Face
 import com.nothomealone.ui.components.FaceRow
 import com.nothomealone.ui.components.LeadTile
@@ -93,6 +97,10 @@ import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelLabel
+import com.nothomealone.ui.components.PanelTextField
+import com.nothomealone.ui.components.PickRow
+import com.nothomealone.ui.components.ProgressRing
+import com.nothomealone.ui.components.QuantityRow
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowSwipe
 import com.nothomealone.ui.components.ScreenRow
@@ -133,6 +141,12 @@ internal fun ScreenRowSamples() {
             title = stringResource(Res.string.mobile_catalogue_new_design_list),
             supporting = stringResource(Res.string.mobile_catalogue_new_design_list_status),
             lead = { LeadTile(Res.drawable.ic_shopping_basket) },
+            onClick = {},
+        )
+        ScreenRow(
+            title = stringResource(Res.string.mobile_catalogue_new_design_list),
+            supporting = stringResource(Res.string.mobile_catalogue_new_design_list_status),
+            lead = { ProgressRing(left = 5, done = 7) },
             onClick = {},
         )
         ScreenRow(
@@ -185,6 +199,52 @@ internal fun ScreenRowSamples() {
             trailing = { Count(count = 2) },
             onClick = {},
         )
+        ScreenRow(
+            title = milk,
+            supporting = stringResource(Res.string.mobile_catalogue_new_design_milk_amount),
+            large = true,
+            lead = {
+                Checkbox(
+                    checked = false,
+                    onCheckedChange = {},
+                    label = milk,
+                    shape = CheckboxShape.Round,
+                    showLabel = false,
+                    large = true,
+                )
+            },
+            onClick = {},
+        )
+        ScreenRow(
+            title = stringResource(Res.string.mobile_catalogue_new_design_dairy),
+            lead = { LeadTile(Res.drawable.ic_shopping_basket) },
+            trailing = { DragHandle(onStart = {}, onDrag = {}, onEnd = {}) },
+            onClick = {},
+        )
+    }
+}
+
+/** An item's quantity, its note and which list it goes on. */
+@Composable
+internal fun ItemFormSamples() {
+    val quantity = rememberTextFieldState("2")
+    val note = rememberTextFieldState()
+    val list = stringResource(Res.string.mobile_catalogue_new_design_list)
+    PanelSample {
+        QuantityRow(
+            label = stringResource(Res.string.mobile_catalogue_new_design_quantity),
+            icon = Res.drawable.ic_shopping_basket,
+            state = quantity,
+            onLess = {},
+            onMore = {},
+        )
+        PanelTextField(
+            state = note,
+            label = stringResource(Res.string.mobile_catalogue_new_design_description),
+            placeholder = stringResource(Res.string.mobile_catalogue_new_design_description),
+        )
+        PickRow(text = list, picked = true, onPick = {})
+        PickRow(text = stringResource(Res.string.mobile_catalogue_new_design_family), picked = false, onPick = {})
     }
 }
 

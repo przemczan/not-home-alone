@@ -82,7 +82,8 @@ data class ScreenStatus(
 /**
  * Every screen of the new design (docs/mobile-app/ui-guidelines.md, section 1): a header with the [title]
  * and one [status] line, the content, and the [dock]. A pushed screen gives [onBack], which makes its title
- * smaller and shows Back before it. Active [filters], as a [ChipRow] of [ActiveFilterChip]s, sit under the header.
+ * smaller and shows Back before it. The header's end can show how far the screen's content is, as a
+ * [ProgressRing] in [progress], but never an action. Active [filters], as a [ChipRow] of [ActiveFilterChip]s, sit under the header.
  *
  * The [content] draws behind the dock: give a list the padding it is passed, so its end scrolls clear of the
  * dock and the next step. The padding doesn't change while a panel is open, so the list stays where it was.
@@ -97,6 +98,7 @@ fun ScreenLayout(
     modifier: Modifier = Modifier,
     status: ScreenStatus? = null,
     onBack: (() -> Unit)? = null,
+    progress: (@Composable () -> Unit)? = null,
     filters: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -113,7 +115,7 @@ fun ScreenLayout(
                         .then(if (state.panelShown) Modifier.clearAndSetSemantics {} else Modifier)
                         .windowInsetsPadding(SideInsets),
             ) {
-                ScreenHeader(title = title, status = status, onBack = onBack)
+                ScreenHeader(title = title, status = status, onBack = onBack, progress = progress)
                 if (filters != null) filters()
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content(contentPadding) }
             }
@@ -187,6 +189,7 @@ private fun ScreenHeader(
     title: String,
     status: ScreenStatus?,
     onBack: (() -> Unit)?,
+    progress: (@Composable () -> Unit)?,
 ) {
     val pushed = onBack != null
     Row(
@@ -234,6 +237,7 @@ private fun ScreenHeader(
             )
             if (status != null) StatusLine(status, small = pushed)
         }
+        progress?.invoke()
     }
 }
 

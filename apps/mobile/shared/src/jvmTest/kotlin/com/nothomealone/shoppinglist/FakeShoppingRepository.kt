@@ -133,7 +133,10 @@ class FakeShoppingRepository(
         return 0
     }
 
-    override suspend fun starFavourite(name: String) = record("starFavourite $name")
+    override suspend fun starFavourite(name: String): String {
+        record("starFavourite $name")
+        return "new-favourite"
+    }
 
     override suspend fun unstarFavourite(favouriteId: String) = record("unstarFavourite $favouriteId")
 

@@ -1,79 +1,80 @@
 package com.nothomealone.shoppinglist.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composeunstyled.Text
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_history
+import com.nothomealone.resources.ic_list
+import com.nothomealone.resources.ic_plus
+import com.nothomealone.resources.ic_shopping_basket
 import com.nothomealone.resources.ic_star
 import com.nothomealone.resources.ic_star_off
 import com.nothomealone.resources.ic_trash_2
-import com.nothomealone.resources.mobile_newer_app_date
-import com.nothomealone.resources.shopping_list_favourites_empty
-import com.nothomealone.resources.shopping_list_favourites_star_named
 import com.nothomealone.resources.shopping_list_favourites_title
-import com.nothomealone.resources.shopping_list_favourites_unstar_named
+import com.nothomealone.resources.shopping_list_favourites_unstar
 import com.nothomealone.resources.shopping_list_history_bought
 import com.nothomealone.resources.shopping_list_history_bought_last
-import com.nothomealone.resources.shopping_list_history_description
-import com.nothomealone.resources.shopping_list_history_empty
-import com.nothomealone.resources.shopping_list_history_heading
-import com.nothomealone.resources.shopping_list_history_load_failed
-import com.nothomealone.resources.shopping_list_history_loading
-import com.nothomealone.resources.shopping_list_history_remove_body
-import com.nothomealone.resources.shopping_list_history_remove_body_favourite
-import com.nothomealone.resources.shopping_list_history_remove_cancel
-import com.nothomealone.resources.shopping_list_history_remove_confirm
-import com.nothomealone.resources.shopping_list_history_remove_named
-import com.nothomealone.resources.shopping_list_history_remove_title
+import com.nothomealone.resources.shopping_list_history_screen_add_to_list
+import com.nothomealone.resources.shopping_list_history_screen_bought_lately
+import com.nothomealone.resources.shopping_list_history_screen_empty_text
+import com.nothomealone.resources.shopping_list_history_screen_empty_title
+import com.nothomealone.resources.shopping_list_history_screen_favourite_count
+import com.nothomealone.resources.shopping_list_history_screen_find
+import com.nothomealone.resources.shopping_list_history_screen_getting
+import com.nothomealone.resources.shopping_list_history_screen_item_count
+import com.nothomealone.resources.shopping_list_history_screen_load_failed
+import com.nothomealone.resources.shopping_list_history_screen_make_favourite
+import com.nothomealone.resources.shopping_list_history_screen_never_bought
+import com.nothomealone.resources.shopping_list_history_screen_no_lists
+import com.nothomealone.resources.shopping_list_history_screen_no_match
+import com.nothomealone.resources.shopping_list_history_screen_nothing_yet
+import com.nothomealone.resources.shopping_list_history_screen_remove_from_history
+import com.nothomealone.resources.shopping_list_history_screen_which_list
 import com.nothomealone.resources.shopping_list_history_title
-import com.nothomealone.resources.shopping_list_offline_needs_connection
-import com.nothomealone.settings.RowDivider
-import com.nothomealone.settings.SettingsSectionHeader
+import com.nothomealone.resources.shopping_list_item_panel_delete_offline
+import com.nothomealone.resources.shopping_list_screens_load_failed_text
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shoppinglist.data.ShoppingList
 import com.nothomealone.shoppinglist.data.Suggestion
-import com.nothomealone.shoppinglist.data.favourites
-import com.nothomealone.shoppinglist.data.history
-import com.nothomealone.states.ScreenState
-import com.nothomealone.today.monthName
-import com.nothomealone.ui.components.Card
-import com.nothomealone.ui.components.Dialog
-import com.nothomealone.ui.components.DialogAction
-import com.nothomealone.ui.components.IconButton
-import com.nothomealone.ui.components.ListRow
-import com.nothomealone.ui.components.Skeleton
-import com.nothomealone.ui.components.SkeletonGroup
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.ChipGroup
+import com.nothomealone.ui.components.ChoiceChip
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockFieldRow
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.DockState
+import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelLabel
+import com.nothomealone.ui.components.PanelText
+import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PickRow
+import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.TopBar
-import com.nothomealone.ui.components.TopBarBackButton
+import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** History and favourites (design 6.4), pushed from the lists: [ShoppingHistoryContent] wired to [viewModel]. */
+/** History and favourites, pushed from the lists: [ShoppingHistoryContent] wired to [viewModel]. */
 @Composable
 internal fun ShoppingHistoryScreen(
     navigator: ShellNavigator,
@@ -82,6 +83,7 @@ internal fun ShoppingHistoryScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
     ShoppingNotices(notices = viewModel.notices, snackbar = snackbar)
+    DisposableEffect(viewModel) { onDispose(viewModel::onLeave) }
     ShoppingHistoryContent(
         uiState = uiState,
         snackbar = snackbar,
@@ -89,10 +91,9 @@ internal fun ShoppingHistoryScreen(
             ShoppingHistoryActions(
                 onBack = navigator::back,
                 onRefresh = viewModel::refresh,
+                onAdd = viewModel::onAdd,
                 onToggleFavourite = viewModel::onToggleFavourite,
                 onRemove = viewModel::onRemove,
-                onRemoveConfirmed = viewModel::onRemoveConfirmed,
-                onRemoveDismissed = viewModel::onRemoveDismissed,
             ),
     )
 }
@@ -101,240 +102,339 @@ internal fun ShoppingHistoryScreen(
 internal class ShoppingHistoryActions(
     val onBack: () -> Unit = {},
     val onRefresh: suspend () -> Unit = {},
+    val onAdd: (Suggestion, ShoppingList) -> Unit = { _, _ -> },
     val onToggleFavourite: (Suggestion) -> Unit = {},
     val onRemove: (Suggestion) -> Unit = {},
-    val onRemoveConfirmed: () -> Unit = {},
-    val onRemoveDismissed: () -> Unit = {},
 )
 
+/** Which name is open in the dock, and the list picked to add it to. */
+@Stable
+private class HistoryScreenState {
+    var opened: String? by mutableStateOf(null)
+        private set
+    var listId: String? by mutableStateOf(null)
+
+    /** The lists to pick from are open over the name's panel. */
+    var picking by mutableStateOf(false)
+
+    fun open(suggestion: Suggestion) {
+        opened = suggestion.name
+        listId = null
+        picking = false
+    }
+
+    fun close() {
+        opened = null
+    }
+}
+
 /**
- * The favourites, then the history, as drawn from [uiState]: each history entry says how often it was
- * bought and when last. A member who may edit has the star on each row and the bin on history rows;
- * offline they are off and the screen says "Needs a connection".
+ * The favourites, then what was bought lately, as drawn from [uiState]. The dock's field finds a name, and a tap on
+ * one opens what the member may do with it: add it to a list again, offline too, star it or remove it.
  */
 @Composable
 internal fun ShoppingHistoryContent(
     uiState: ShoppingHistoryUiState,
     actions: ShoppingHistoryActions,
     snackbar: SnackbarHostState,
-    modifier: Modifier = Modifier,
-    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    now: () -> Instant = Clock.System::now,
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-            TopBar(
-                title = stringResource(Res.string.shopping_list_history_title),
-                navigation = { TopBarBackButton(onClick = actions.onBack) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                ScreenState(
-                    state = uiState.suggestions,
-                    errorTitle = stringResource(Res.string.shopping_list_history_load_failed),
-                    onRetry = actions.onRefresh,
-                    skeleton = { HistorySkeleton() },
-                ) { suggestions ->
-                    HistorySections(suggestions = suggestions, uiState = uiState, actions = actions, timeZone = timeZone)
-                }
-                SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
-            }
-        }
-        RemoveEntryDialog(removing = uiState.removing, actions = actions)
+    val state = remember { HistoryScreenState() }
+    val shownAt = remember { now() }
+    val find = rememberFindText()
+    val boughtOf: @Composable (Suggestion) -> String = { timesBought(it, shownAt) }
+    ScreenLayout(
+        title = stringResource(Res.string.shopping_list_history_title),
+        status =
+            shoppingStatus(
+                state = uiState.suggestions,
+                offline = uiState.offline,
+                fromOfflineCopy = uiState.fromOfflineCopy,
+                outbox = uiState.outbox,
+                loading = stringResource(Res.string.shopping_list_history_screen_getting),
+                ready = { historyStatus(uiState) },
+            ),
+        onBack = actions.onBack,
+        dock = { dock -> HistoryDock(dock, state, find, uiState, actions, snackbar, boughtOf) },
+    ) { padding ->
+        RefreshableLists(onRefresh = actions.onRefresh) { HistoryBody(uiState, state::open, boughtOf, padding) }
     }
 }
 
 @Composable
-private fun HistorySections(
-    suggestions: List<Suggestion>,
+private fun historyStatus(uiState: ShoppingHistoryUiState): String {
+    val items = uiState.all.size
+    if (items == 0) return stringResource(Res.string.shopping_list_history_screen_nothing_yet)
+    val favourites = uiState.favourites.size
+    val starred = pluralStringResource(Res.plurals.shopping_list_history_screen_favourite_count, favourites, favourites)
+    return "$starred · ${pluralStringResource(Res.plurals.shopping_list_history_screen_item_count, items, items)}"
+}
+
+@Composable
+private fun HistoryBody(
     uiState: ShoppingHistoryUiState,
-    actions: ShoppingHistoryActions,
-    timeZone: TimeZone,
+    onOpen: (Suggestion) -> Unit,
+    boughtOf: @Composable (Suggestion) -> String,
+    padding: PaddingValues,
 ) {
-    val mayChangeFavourites = uiState.permissions.mayChangeFavourites
-    val mayRemoveHistory = uiState.permissions.mayRemoveHistory
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space4, bottom = NhaSpacing.space4),
-    ) {
-        ScreenIntro(
-            text = stringResource(Res.string.shopping_list_history_description),
-            needsConnection = uiState.offline && (mayChangeFavourites || mayRemoveHistory),
-        )
-        SettingsSectionHeader(stringResource(Res.string.shopping_list_favourites_title))
-        RowsCard(rows = favourites(suggestions), empty = stringResource(Res.string.shopping_list_favourites_empty)) { suggestion ->
-            ListRow(
-                title = suggestion.name,
-                trailing =
-                    if (mayChangeFavourites) {
-                        (
-                            {
-                                FavouriteButton(
-                                    suggestion,
-                                    uiState.canChange,
-                                    actions.onToggleFavourite,
-                                )
-                            }
-                        )
-                    } else {
-                        null
-                    },
-            )
+    when {
+        uiState.suggestions == LoadState.Loading -> {
+            LoadingRows()
         }
-        SettingsSectionHeader(stringResource(Res.string.shopping_list_history_heading))
-        RowsCard(rows = history(suggestions), empty = stringResource(Res.string.shopping_list_history_empty)) { suggestion ->
-            ListRow(
-                title = suggestion.name,
-                supportingText = timesBought(suggestion, timeZone),
-                trailing =
-                    if (mayChangeFavourites || mayRemoveHistory) {
-                        {
-                            Row {
-                                if (mayChangeFavourites) FavouriteButton(suggestion, uiState.canChange, actions.onToggleFavourite)
-                                if (mayRemoveHistory) {
-                                    IconButton(
-                                        icon = Res.drawable.ic_trash_2,
-                                        contentDescription = stringResource(Res.string.shopping_list_history_remove_named, suggestion.name),
-                                        onClick = { actions.onRemove(suggestion) },
-                                        enabled = uiState.canChange,
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        null
-                    },
-            )
-        }
-    }
-}
 
-/** What a screen is for, and "Needs a connection" under it while its changes are off offline. */
-@Composable
-internal fun ScreenIntro(
-    text: String,
-    needsConnection: Boolean,
-) {
-    Column(modifier = Modifier.padding(horizontal = NhaSpacing.space1), verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1)) {
-        Text(text = text, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.mutedForeground)
-        if (needsConnection) {
-            Text(
-                text = stringResource(Res.string.shopping_list_offline_needs_connection),
-                style = NhaTheme.typography.caption,
-                color = NhaTheme.colors.subtleForeground,
+        uiState.suggestions is LoadState.Error -> {
+            ShoppingMessage(
+                icon = Res.drawable.ic_history,
+                title = stringResource(Res.string.shopping_list_history_screen_load_failed),
+                text = stringResource(Res.string.shopping_list_screens_load_failed_text),
+                padding = padding,
             )
         }
-    }
-}
 
-/** A card of [rows], a hairline between each two, or the [empty] line when there are none. */
-@Composable
-private fun RowsCard(
-    rows: List<Suggestion>,
-    empty: String,
-    row: @Composable (Suggestion) -> Unit,
-) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        if (rows.isEmpty()) {
-            Text(
-                text = empty,
-                style = NhaTheme.typography.bodySm,
-                color = NhaTheme.colors.mutedForeground,
-                modifier = Modifier.padding(NhaSpacing.space4),
+        uiState.all.isEmpty() -> {
+            ShoppingMessage(
+                icon = Res.drawable.ic_history,
+                title = stringResource(Res.string.shopping_list_history_screen_empty_title),
+                text = stringResource(Res.string.shopping_list_history_screen_empty_text),
+                padding = padding,
             )
         }
-        rows.forEachIndexed { index, suggestion ->
-            if (index > 0) RowDivider()
-            row(suggestion)
+
+        else -> {
+            SectionedList(
+                sections =
+                    listOf(
+                        RowsSection("favourites", stringResource(Res.string.shopping_list_favourites_title), uiState.favourites),
+                        RowsSection(
+                            "bought",
+                            stringResource(Res.string.shopping_list_history_screen_bought_lately),
+                            uiState.boughtLately,
+                        ),
+                    ),
+                keyOf = { it.name },
+                padding = padding,
+            ) { HistoryRow(it, boughtOf(it), onOpen) }
         }
     }
 }
 
 @Composable
-private fun FavouriteButton(
+private fun HistoryRow(
     suggestion: Suggestion,
-    enabled: Boolean,
-    onToggle: (Suggestion) -> Unit,
+    bought: String,
+    onOpen: (Suggestion) -> Unit,
 ) {
-    val label =
-        if (suggestion.favourite) Res.string.shopping_list_favourites_unstar_named else Res.string.shopping_list_favourites_star_named
-    IconButton(
-        icon = if (suggestion.favourite) Res.drawable.ic_star_off else Res.drawable.ic_star,
-        contentDescription = stringResource(label, suggestion.name),
-        onClick = { onToggle(suggestion) },
-        enabled = enabled,
+    ScreenRow(
+        title = suggestion.name,
+        supporting = bought,
+        lead = { LeadTile(if (suggestion.favourite) Res.drawable.ic_star else Res.drawable.ic_shopping_basket) },
+        onClick = { onOpen(suggestion) },
     )
 }
 
-/** "Bought 3 times, last on 12 December 2026", as the web's history row says it. */
+/** "Bought 3 times, last on 12 December". */
 @Composable
 private fun timesBought(
     suggestion: Suggestion,
-    timeZone: TimeZone,
+    now: Instant,
 ): String {
     val count = suggestion.timesBought
-    val last = suggestion.lastBoughtAt ?: return pluralStringResource(Res.plurals.shopping_list_history_bought, count, count)
-    return pluralStringResource(Res.plurals.shopping_list_history_bought_last, count, count, boughtDay(last, timeZone))
+    val last = suggestion.lastBoughtAt
+    return when {
+        count == 0 -> stringResource(Res.string.shopping_list_history_screen_never_bought)
+        last == null -> pluralStringResource(Res.plurals.shopping_list_history_bought, count, count)
+        else -> pluralStringResource(Res.plurals.shopping_list_history_bought_last, count, count, shoppingDay(last, now))
+    }
 }
 
 @Composable
-private fun boughtDay(
-    instant: Instant,
-    timeZone: TimeZone,
-): String {
-    val date = instant.toLocalDateTime(timeZone).date
-    return stringResource(
-        Res.string.mobile_newer_app_date,
-        date.day.toString(),
-        stringResource(monthName(date.month)),
-        date.year.toString(),
-    )
-}
-
-/** "Remove <name> from the history?": a favourite of the same name stays. */
-@Composable
-private fun RemoveEntryDialog(
-    removing: Suggestion?,
+private fun HistoryDock(
+    dock: DockState,
+    state: HistoryScreenState,
+    find: FindText,
+    uiState: ShoppingHistoryUiState,
     actions: ShoppingHistoryActions,
+    snackbar: SnackbarHostState,
+    boughtOf: @Composable (Suggestion) -> String,
 ) {
-    Dialog(
-        visible = removing != null,
-        title = stringResource(Res.string.shopping_list_history_remove_title, removing?.name.orEmpty()),
-        text =
-            stringResource(
-                if (removing?.favourite == true) {
-                    Res.string.shopping_list_history_remove_body_favourite
-                } else {
-                    Res.string.shopping_list_history_remove_body
-                },
-            ),
-        confirm = DialogAction(stringResource(Res.string.shopping_list_history_remove_confirm), actions.onRemoveConfirmed),
-        dismiss = DialogAction(stringResource(Res.string.shopping_list_history_remove_cancel), actions.onRemoveDismissed),
-        destructive = true,
-    )
-}
-
-/** Two cards of rows, while the history first loads (design 11.1). */
-@Composable
-private fun HistorySkeleton() {
-    SkeletonGroup(contentDescription = stringResource(Res.string.shopping_list_history_loading)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space5),
-        ) {
-            repeat(SKELETON_ROWS) {
-                Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5)) {
-                    Skeleton(modifier = Modifier.fillMaxWidth(TITLE_WIDTH).height(NhaSpacing.space4))
-                    Skeleton(modifier = Modifier.fillMaxWidth(DETAIL_WIDTH).height(NhaSpacing.space3))
-                }
-            }
+    // As it is now: another member may have removed it.
+    val opened = uiState.all.firstOrNull { it.name == state.opened }
+    Dock(
+        state = dock,
+        snackbar = snackbar,
+        panel =
+            when {
+                opened != null -> openedPanel(opened, boughtOf(opened), state, uiState, actions)
+                find.open && uiState.suggestions is LoadState.Content -> foundPanel(find, uiState, state::open, boughtOf)
+                else -> null
+            },
+    ) {
+        if (uiState.suggestions is LoadState.Error) {
+            TryAgainRow(actions.onRefresh)
+        } else {
+            DockFieldRow(state = find.input, placeholder = stringResource(Res.string.shopping_list_history_screen_find))
         }
     }
 }
 
-private const val SKELETON_ROWS = 5
-private const val TITLE_WIDTH = 0.4f
-private const val DETAIL_WIDTH = 0.6f
+@Composable
+private fun openedPanel(
+    suggestion: Suggestion,
+    bought: String,
+    state: HistoryScreenState,
+    uiState: ShoppingHistoryUiState,
+    actions: ShoppingHistoryActions,
+): DockPanel {
+    val lists = uiState.addingTo.orEmpty()
+    val picked = lists.firstOrNull { it.id == state.listId } ?: lists.firstOrNull()
+    return if (state.picking && picked != null) {
+        pickListPanel(lists, picked, onPick = { state.listId = it.id }, onClose = { state.picking = false })
+    } else {
+        suggestionPanel(suggestion, bought, lists, picked, state, uiState, actions)
+    }
+}
+
+/** What the member may do with [suggestion]; one who may only look sees its category and how often it was bought. */
+@Composable
+private fun suggestionPanel(
+    suggestion: Suggestion,
+    bought: String,
+    lists: List<ShoppingList>,
+    picked: ShoppingList?,
+    state: HistoryScreenState,
+    uiState: ShoppingHistoryUiState,
+    actions: ShoppingHistoryActions,
+): DockPanel {
+    val permissions = uiState.permissions
+    val online = !uiState.needsConnection
+    val noLists = permissions.canEdit && uiState.addingTo?.isEmpty() == true
+
+    fun closeThen(act: () -> Unit): () -> Unit =
+        {
+            state.close()
+            act()
+        }
+    return DockPanel(
+        key = "history-item",
+        title = suggestion.name,
+        onClose = state::close,
+        row =
+            picked?.let { list ->
+                {
+                    DockButtonRow(
+                        text = stringResource(Res.string.shopping_list_history_screen_add_to_list),
+                        icon = Res.drawable.ic_plus,
+                        onClick = closeThen { actions.onAdd(suggestion, list) },
+                    )
+                }
+            },
+    ) {
+        PanelTitle(suggestion.name, supporting = "${stringResource(categoryName(suggestion.category))} · $bought")
+        if (picked != null) WhichList(lists, picked, onPick = { state.listId = it.id }, onPickFromAll = { state.picking = true })
+        if (noLists) PanelText(stringResource(Res.string.shopping_list_history_screen_no_lists))
+        if (online && permissions.mayChangeFavourites) {
+            OptionRow(
+                text =
+                    stringResource(
+                        if (suggestion.favourite) {
+                            Res.string.shopping_list_favourites_unstar
+                        } else {
+                            Res.string.shopping_list_history_screen_make_favourite
+                        },
+                    ),
+                icon = if (suggestion.favourite) Res.drawable.ic_star_off else Res.drawable.ic_star,
+                onClick = closeThen { actions.onToggleFavourite(suggestion) },
+            )
+        }
+        if (online && permissions.mayRemoveHistory && suggestion.historyId != null) {
+            OptionRow(
+                text = stringResource(Res.string.shopping_list_history_screen_remove_from_history),
+                icon = Res.drawable.ic_trash_2,
+                onClick = closeThen { actions.onRemove(suggestion) },
+                destructive = true,
+            )
+        }
+        if (!online && permissions.canEdit) {
+            PanelText(
+                text = stringResource(Res.string.shopping_list_item_panel_delete_offline),
+                modifier = Modifier.padding(top = NhaSpacing.space3),
+            )
+        }
+    }
+}
+
+/** The list a name is added to: a few are chips, and more open as rows to pick from. */
+@Composable
+private fun WhichList(
+    lists: List<ShoppingList>,
+    picked: ShoppingList,
+    onPick: (ShoppingList) -> Unit,
+    onPickFromAll: () -> Unit,
+) {
+    val label = stringResource(Res.string.shopping_list_history_screen_which_list)
+    if (lists.size > LISTS_AS_CHIPS) {
+        OptionRow(text = label, icon = Res.drawable.ic_list, value = picked.name, onClick = onPickFromAll)
+        return
+    }
+    PanelLabel(label)
+    ChipGroup {
+        lists.forEach { list ->
+            ChoiceChip(text = list.name, selected = list.id == picked.id, onSelectedChange = { onPick(list) }, onlyOne = true)
+        }
+    }
+}
+
+@Composable
+private fun pickListPanel(
+    lists: List<ShoppingList>,
+    picked: ShoppingList,
+    onPick: (ShoppingList) -> Unit,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.shopping_list_history_screen_which_list)
+    return DockPanel(key = "history-lists", title = title, onClose = onClose) {
+        PanelTitle(title)
+        lists.forEach { list ->
+            PickRow(
+                text = list.name,
+                picked = list.id == picked.id,
+                onPick = {
+                    onPick(list)
+                    onClose()
+                },
+            )
+        }
+    }
+}
+
+/** Over the field while the member types: the names holding what they typed. */
+@Composable
+private fun foundPanel(
+    find: FindText,
+    uiState: ShoppingHistoryUiState,
+    onOpen: (Suggestion) -> Unit,
+    boughtOf: @Composable (Suggestion) -> String,
+): DockPanel {
+    val found = (uiState.favourites + uiState.boughtLately).filter { it.name.contains(find.text, ignoreCase = true) }.take(FOUND_SHOWN)
+    return DockPanel(
+        key = "history-found",
+        title = stringResource(Res.string.shopping_list_history_screen_find),
+        onClose = find::close,
+        keepsTyping = true,
+    ) {
+        found.forEach { suggestion ->
+            HistoryRow(
+                suggestion = suggestion,
+                bought = boughtOf(suggestion),
+                onOpen = {
+                    find.clear()
+                    onOpen(it)
+                },
+            )
+        }
+        if (found.isEmpty()) PanelText(stringResource(Res.string.shopping_list_history_screen_no_match))
+    }
+}
+
+/** With more lists than this, they are rows of their own panel rather than chips. */
+private const val LISTS_AS_CHIPS = 5

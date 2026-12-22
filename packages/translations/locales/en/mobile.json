@@ -229,7 +229,9 @@
       "nextEventIn": "In 49 minutes",
       "nextEventDetails": "16:00 · Sports centre",
       "faceWork": "At work",
-      "faceOnTheWay": "On the way"
+      "faceOnTheWay": "On the way",
+      "quantity": "Quantity",
+      "family": "Everyone in the family"
     },
     "sections": {
       "button": "Button",
@@ -272,7 +274,8 @@
       "nextStep": "Next step and Undo",
       "screenStates": "Loading, empty, offline, couldn't load",
       "nextEventCard": "Next event",
-      "faceRow": "People"
+      "faceRow": "People",
+      "itemForm": "Quantity, longer text and a long set"
     },
     "theme": {
       "label": "Theme",
@@ -338,6 +341,10 @@
       "toSend_other": "Offline · {{count}} changes to send",
       "couldNotLoad": "Couldn't load",
       "couldNotRefresh": "Couldn't refresh · as of {{time}}"
+    },
+    "quantity": {
+      "less": "Less",
+      "more": "More"
     }
   },
   "signIn": {

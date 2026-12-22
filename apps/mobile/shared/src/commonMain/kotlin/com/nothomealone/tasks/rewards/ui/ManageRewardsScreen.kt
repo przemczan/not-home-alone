@@ -47,7 +47,6 @@ import com.nothomealone.resources.rewards_rewards_off
 import com.nothomealone.resources.rewards_rewards_switch_off
 import com.nothomealone.resources.rewards_rewards_switch_on
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.NotAvailableScreen
 import com.nothomealone.states.ScreenState
 import com.nothomealone.states.SwitchedOffScreen
@@ -63,6 +62,7 @@ import com.nothomealone.ui.components.IconTile
 import com.nothomealone.ui.components.ListRow
 import com.nothomealone.ui.components.Menu
 import com.nothomealone.ui.components.MenuItem
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.SnackbarHost
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TopBar

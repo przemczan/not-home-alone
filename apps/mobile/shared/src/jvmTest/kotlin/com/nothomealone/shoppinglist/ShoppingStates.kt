@@ -1,9 +1,7 @@
 package com.nothomealone.shoppinglist
 
-import com.nothomealone.auth.MemberRole
-import com.nothomealone.auth.SignedInMember
+import com.nothomealone.calendar.CalendarFixture
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.shell.ShellChrome
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.ItemUnit
 import com.nothomealone.shoppinglist.data.ListScreenData
@@ -14,9 +12,12 @@ import com.nothomealone.shoppinglist.data.ShoppingPermissions
 import com.nothomealone.shoppinglist.data.ShownItem
 import com.nothomealone.shoppinglist.data.ShownList
 import com.nothomealone.shoppinglist.data.Suggestion
+import com.nothomealone.shoppinglist.ui.CategoryOrderUiState
 import com.nothomealone.shoppinglist.ui.OutboxStatus
+import com.nothomealone.shoppinglist.ui.ShoppingHistoryUiState
 import com.nothomealone.shoppinglist.ui.ShoppingListUiState
 import com.nothomealone.shoppinglist.ui.ShoppingListsUiState
+import com.nothomealone.shoppinglist.ui.Visit
 import kotlin.time.Instant
 
 /** The shopping lists the screens' tests show, as on design 6.1, seen by Anna (`m1`). */
@@ -43,11 +44,12 @@ object ShoppingStates {
         id = id,
         name = name,
         ownerId = ownerId,
-        createdAt = Instant.parse("2026-12-01T10:00:00Z"),
+        createdAt = Instant.parse("2025-03-01T10:00:00Z"),
         openItemCount = open,
         boughtItemCount = bought,
         isPrivate = isPrivate,
-        archivedAt = if (archived) Instant.parse("2026-12-10T10:00:00Z") else null,
+        // In a year gone by, so its day reads the same whenever the tests run.
+        archivedAt = if (archived) Instant.parse("2025-08-30T10:00:00Z") else null,
         pinned = pinned,
     )
 
@@ -133,7 +135,8 @@ object ShoppingStates {
         offline: Boolean = false,
         fromOfflineCopy: Boolean = false,
         boughtOpen: Boolean = true,
-        clearedItemIds: Set<String> = emptySet(),
+        removedItemIds: Set<String> = emptySet(),
+        tickedItemIds: Set<String> = emptySet(),
         seenItemIds: Set<String>? = null,
         outbox: OutboxStatus = OutboxStatus(),
         archived: Boolean = false,
@@ -145,8 +148,9 @@ object ShoppingStates {
         permissions = permissions,
         offline = offline,
         boughtOpen = boughtOpen,
-        clearedItemIds = clearedItemIds,
-        seenItemIds = seenItemIds,
+        removedItemIds = removedItemIds,
+        visit = Visit(tickedItemIds, seenItemIds),
+        members = CalendarFixture.members,
         outbox = outbox,
     )
 
@@ -161,9 +165,24 @@ object ShoppingStates {
         offline = offline,
     )
 
-    /** What the shell gives a tab root's top bar. */
-    val chrome =
-        ShellChrome(
-            member = SignedInMember("m1", "Anna Nowak", isAdmin = true, role = MemberRole.Parent, colour = "teal"),
-        )
+    fun historyState(
+        suggestions: List<Suggestion> = this.suggestions,
+        lists: List<ShoppingList> = this.lists,
+        permissions: ShoppingPermissions = editor,
+        offline: Boolean = false,
+    ) = ShoppingHistoryUiState(
+        suggestions = LoadState.Content(suggestions, LOADED_AT),
+        lists = LoadState.Content(ListsScreenData(lists, fromOfflineCopy = offline), LOADED_AT),
+        permissions = permissions,
+        offline = offline,
+    )
+
+    fun orderState(
+        permissions: ShoppingPermissions = editor,
+        offline: Boolean = false,
+    ) = CategoryOrderUiState(
+        order = LoadState.Content(Category.entries, LOADED_AT),
+        permissions = permissions,
+        offline = offline,
+    )
 }

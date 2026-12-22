@@ -36,10 +36,10 @@ import com.nothomealone.resources.accounts_member_unmark_self_action
 import com.nothomealone.resources.accounts_member_unmark_self_description
 import com.nothomealone.resources.accounts_member_unmark_self_title
 import com.nothomealone.resources.accounts_member_unmark_title
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Card
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.stringResource

@@ -1,10 +1,14 @@
 package com.nothomealone.shoppinglist
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.nothomealone.calendar.FakeMembersRepository
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.di.AppScope
 import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.shopping_list_clear_bought_cleared
+import com.nothomealone.resources.shopping_list_list_screen_deleted
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.DroppedChange
 import com.nothomealone.shoppinglist.data.NeedsConnectionException
@@ -12,6 +16,7 @@ import com.nothomealone.shoppinglist.data.NewItem
 import com.nothomealone.shoppinglist.data.OutboxSending
 import com.nothomealone.shoppinglist.data.ShoppingItem
 import com.nothomealone.shoppinglist.data.ShownItem
+import com.nothomealone.shoppinglist.ui.NoticeText
 import com.nothomealone.shoppinglist.ui.ShoppingListViewModel
 import com.nothomealone.shoppinglist.ui.ShoppingNotice
 import com.nothomealone.states.OfflineState
@@ -32,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,7 +66,8 @@ class ShoppingListViewModelTest {
                     directory.resolve("device_preferences.preferences_pb").toOkioPath()
                 },
             )
-        val model = ShoppingListViewModel("l2", repository, OfflineState(network), preferences, AppScope(dispatcher))
+        val model =
+            ShoppingListViewModel("l2", repository, FakeMembersRepository(), OfflineState(network), preferences, AppScope(dispatcher))
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(dispatcher) { model.uiState.collect {} }
         // The phone's preferences are read from their file first.
@@ -81,12 +88,12 @@ class ShoppingListViewModelTest {
             val model = model()
 
             model.onClearBought()
-            val notice = assertIs<ShoppingNotice.BoughtCleared>(model.notices.first())
-            assertEquals(bought, notice.itemIds)
+            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
+            assertEquals(NoticeText.Counted(Res.plurals.shopping_list_clear_bought_cleared, 3), notice.text)
             assertTrue(model.shownBought().isEmpty())
             assertTrue(repository.calls.isEmpty())
 
-            model.onClearKept(notice.itemIds)
+            notice.onKept()
             assertEquals(listOf("clearBought l2 i10,i8,i9"), repository.calls)
             assertTrue(model.shownBought().isEmpty())
         }
@@ -97,8 +104,8 @@ class ShoppingListViewModelTest {
             val model = model()
 
             model.onClearBought()
-            val notice = assertIs<ShoppingNotice.BoughtCleared>(model.notices.first())
-            // Milk is ticked off, here or by another member, while the snackbar shows: it shows as bought.
+            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
+            // Milk is ticked off by another member while the snackbar shows: it shows as bought.
             repository.listState.value =
                 LoadState.Content(
                     ShoppingStates.listScreen(
@@ -109,7 +116,7 @@ class ShoppingListViewModelTest {
                     LOADED_AT,
                 )
             assertEquals(setOf("i3"), model.shownBought())
-            model.onClearKept(notice.itemIds)
+            notice.onKept()
 
             assertEquals(listOf("clearBought l2 i10,i8,i9"), repository.calls)
         }
@@ -120,8 +127,8 @@ class ShoppingListViewModelTest {
             val model = model()
 
             model.onClearBought()
-            val notice = assertIs<ShoppingNotice.BoughtCleared>(model.notices.first())
-            model.onUndoClear(notice.itemIds)
+            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
+            notice.onUndo!!()
             model.onLeave()
 
             assertEquals(bought, model.shownBought())
@@ -134,9 +141,10 @@ class ShoppingListViewModelTest {
             val model = model()
 
             model.onClearBought()
+            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
             model.onLeave()
             // The snackbar going later sends nothing more.
-            model.onClearKept(bought)
+            notice.onKept()
 
             assertEquals(listOf("clearBought l2 i10,i8,i9"), repository.calls)
         }
@@ -148,8 +156,7 @@ class ShoppingListViewModelTest {
             repository.failure = NeedsConnectionException()
 
             model.onClearBought()
-            assertIs<ShoppingNotice.BoughtCleared>(model.notices.first())
-            model.onClearKept(bought)
+            assertIs<ShoppingNotice.Done>(model.notices.first()).onKept()
 
             assertIs<ShoppingNotice.Failed>(model.notices.first())
             assertEquals(bought, model.shownBought())
@@ -183,23 +190,64 @@ class ShoppingListViewModelTest {
             assertTrue(model.uiState.first { it.boughtOpen }.boughtOpen)
         }
 
+    /** Tomatoes bought by Anna: the server's answer to her tick, as the list loads again. */
+    private fun answerTomatoesBought() {
+        val tomatoes = ShoppingStates.items[0]
+        val ticked = tomatoes.copy(item = tomatoes.item.copy(boughtBy = "m1", boughtAt = LOADED_AT))
+        repository.listState.value =
+            LoadState.Content(ShoppingStates.listScreen(listOf(ticked) + ShoppingStates.items.drop(1)), LOADED_AT)
+    }
+
     @Test
-    fun anItemTickedFromAFreshStartShowsInTheOpenBoughtGroupAndIsUnticked() =
+    fun aTickedItemKeepsItsPlaceUntilTheMemberLeaves() =
         runTest {
             val model = model()
-            val tomatoes = ShoppingStates.items[0]
 
-            model.onSetBought(tomatoes.item, bought = true)
-            // The server's answer, as the list loads again: Tomatoes bought by Anna.
-            val ticked = tomatoes.copy(item = tomatoes.item.copy(boughtBy = "m1", boughtAt = LOADED_AT))
-            repository.listState.value =
-                LoadState.Content(ShoppingStates.listScreen(listOf(ticked) + ShoppingStates.items.drop(1)), LOADED_AT)
+            model.onSetBought(ShoppingStates.items[0].item, bought = true)
+            answerTomatoesBought()
+            assertEquals(bought, model.shownBought())
 
-            val state = model.uiState.first { "i1" in model.shownBought() }
-            assertTrue(state.boughtOpen)
-            model.onSetBought(ticked.item, bought = false)
+            // Clear takes what shows under Bought, so not the item just ticked.
+            model.onClearBought()
+            model.onLeave()
 
-            assertEquals(listOf("setBought l2 i1 true", "setBought l2 i1 false"), repository.calls)
+            assertEquals(listOf("setBought l2 i1 true", "clearBought l2 i10,i8,i9"), repository.calls)
+            assertEquals(setOf("i1"), model.shownBought())
+        }
+
+    @Test
+    fun aDeletedItemIsHiddenAtOnceAndUndoBringsItBack() =
+        runTest {
+            val model = model()
+            val milk = ShoppingStates.items[2].item
+
+            model.onDeleteItem(milk)
+            val undone = assertIs<ShoppingNotice.Done>(model.notices.first())
+            assertEquals(NoticeText.Words(Res.string.shopping_list_list_screen_deleted, "Milk", "Weekly shop"), undone.text)
+            assertEquals(setOf("i3"), model.uiState.value.removedItemIds)
+            undone.onUndo!!()
+            assertTrue(
+                model.uiState.value.removedItemIds
+                    .isEmpty(),
+            )
+
+            model.onDeleteItem(milk)
+            assertIs<ShoppingNotice.Done>(model.notices.first()).onKept()
+            assertEquals(listOf("deleteItem l2 i3"), repository.calls)
+        }
+
+    @Test
+    fun whatWasAddedCanBeTakenBackWithAConnection() =
+        runTest {
+            val model = model()
+
+            model.onAdd(NewItem("Cheese"))
+            assertIs<ShoppingNotice.Done>(model.notices.first()).onUndo!!()
+            assertEquals(listOf("addItem l2 ${NewItem("Cheese")}", "deleteItem l2 new-item"), repository.calls)
+
+            network.network.value = null
+            model.onAdd(NewItem("Ham"))
+            assertNull(assertIs<ShoppingNotice.Done>(model.notices.first()).onUndo)
         }
 
     @Test

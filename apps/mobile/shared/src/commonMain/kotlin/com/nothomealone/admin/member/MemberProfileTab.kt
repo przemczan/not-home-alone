@@ -42,13 +42,13 @@ import com.nothomealone.resources.accounts_profile_username_hint
 import com.nothomealone.resources.accounts_username_taken
 import com.nothomealone.resources.accounts_validation_username
 import com.nothomealone.settings.signinmethods.ui.rememberHeldTextFieldState
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.Card
 import com.nothomealone.ui.components.Field
 import com.nothomealone.ui.components.Input
 import com.nothomealone.ui.components.ListRow
 import com.nothomealone.ui.components.ListRowChevron
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonCircle
 import com.nothomealone.ui.components.SkeletonGroup

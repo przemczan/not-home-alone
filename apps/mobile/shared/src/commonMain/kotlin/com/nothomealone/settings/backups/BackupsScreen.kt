@@ -97,7 +97,6 @@ import com.nothomealone.settings.ValueText
 import com.nothomealone.settings.longDate
 import com.nothomealone.settings.moment
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.RefreshOnReturn
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.Alert
@@ -108,6 +107,7 @@ import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Card
 import com.nothomealone.ui.components.CommandField
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
 import com.nothomealone.ui.components.SnackbarHost

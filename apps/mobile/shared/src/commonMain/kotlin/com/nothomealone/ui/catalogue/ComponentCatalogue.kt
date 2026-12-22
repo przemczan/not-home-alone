@@ -39,6 +39,7 @@ import com.nothomealone.resources.mobile_catalogue_sections_face_row
 import com.nothomealone.resources.mobile_catalogue_sections_field
 import com.nothomealone.resources.mobile_catalogue_sections_icon_button
 import com.nothomealone.resources.mobile_catalogue_sections_input
+import com.nothomealone.resources.mobile_catalogue_sections_item_form
 import com.nothomealone.resources.mobile_catalogue_sections_list_row
 import com.nothomealone.resources.mobile_catalogue_sections_menu
 import com.nothomealone.resources.mobile_catalogue_sections_next_event_card
@@ -159,6 +160,7 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("face-row", Res.string.mobile_catalogue_sections_face_row) { FaceRowSamples() },
         CatalogueEntry("options", Res.string.mobile_catalogue_sections_options) { OptionsSamples() },
         CatalogueEntry("choices", Res.string.mobile_catalogue_sections_choices) { ChoicesSamples() },
+        CatalogueEntry("item-form", Res.string.mobile_catalogue_sections_item_form) { ItemFormSamples() },
         CatalogueEntry("screen-states", Res.string.mobile_catalogue_sections_screen_states) { ScreenStatesSamples() },
     )
 

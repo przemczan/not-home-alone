@@ -37,13 +37,13 @@ import com.nothomealone.resources.accounts_member_permissions_role_default
 import com.nothomealone.resources.accounts_member_permissions_save
 import com.nothomealone.resources.accounts_member_permissions_unsaved
 import com.nothomealone.resources.ic_layout_dashboard
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.Badge
 import com.nothomealone.ui.components.BadgeTone
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.EmptyState
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup

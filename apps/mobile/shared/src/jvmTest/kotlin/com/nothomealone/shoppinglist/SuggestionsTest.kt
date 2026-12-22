@@ -3,8 +3,6 @@ package com.nothomealone.shoppinglist
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.Suggestion
 import com.nothomealone.shoppinglist.data.favouriteNamed
-import com.nothomealone.shoppinglist.data.favourites
-import com.nothomealone.shoppinglist.data.history
 import com.nothomealone.shoppinglist.data.suggestionsFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,9 +57,7 @@ class SuggestionsTest {
     }
 
     @Test
-    fun theHistoryScreenSplitsFavouritesAndHistory() {
-        assertEquals(listOf("Oat milk", "Bread"), favourites(all).map { it.name })
-        assertEquals(listOf("Milk", "Oat milk", "Almond milk"), history(all).map { it.name })
+    fun aFavouriteIsFoundByItsNameWhateverTheCase() {
         assertEquals("f-Bread", favouriteNamed(all, " bread ")?.favouriteId)
     }
 }

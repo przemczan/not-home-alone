@@ -46,7 +46,7 @@ interface ShoppingRepository {
     /** One list with its items, the member's changes not yet loaded back on top ([shownList]). */
     fun list(listId: String): Flow<LoadState<ListScreenData>>
 
-    /** The family's favourites and history merged by name, in the server's ranking ([suggestionsFor], [favourites], [history]). */
+    /** The family's favourites and history merged by name, in the server's ranking ([suggestionsFor]). */
     val suggestions: Flow<LoadState<List<Suggestion>>>
 
     /** Every category once, in the order lists group their items to buy by. */
@@ -141,8 +141,8 @@ interface ShoppingRepository {
         itemIds: Set<String>,
     ): Int
 
-    /** Stars [name] as a favourite; a name already starred stays as it is. */
-    suspend fun starFavourite(name: String)
+    /** Stars [name] as a favourite; a name already starred stays as it is. Answers the favourite's id. */
+    suspend fun starFavourite(name: String): String
 
     /** Unstars a favourite; its history entry stays. */
     suspend fun unstarFavourite(favouriteId: String)
@@ -276,9 +276,8 @@ class ApiShoppingRepository(
             }
         }
 
-    override suspend fun starFavourite(name: String) {
-        online(ShoppingQueries.SUGGESTIONS) { api -> api.starShoppingFavourite(StarShoppingFavouriteRequest(name)) }
-    }
+    override suspend fun starFavourite(name: String): String =
+        online(ShoppingQueries.SUGGESTIONS) { api -> api.starShoppingFavourite(StarShoppingFavouriteRequest(name)).body().id }
 
     override suspend fun unstarFavourite(favouriteId: String) {
         online(ShoppingQueries.SUGGESTIONS) { api -> api.unstarShoppingFavourite(favouriteId) }

@@ -1,7 +1,5 @@
 package com.nothomealone.shoppinglist
 
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.font.FontWeight
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.FieldChange
 import com.nothomealone.shoppinglist.data.ItemChanges
@@ -9,18 +7,18 @@ import com.nothomealone.shoppinglist.data.ItemUnit
 import com.nothomealone.shoppinglist.data.NewItem
 import com.nothomealone.shoppinglist.ui.ItemDraft
 import com.nothomealone.shoppinglist.ui.changesOf
+import com.nothomealone.shoppinglist.ui.findItems
 import com.nothomealone.shoppinglist.ui.formatQuantity
 import com.nothomealone.shoppinglist.ui.groupItems
-import com.nothomealone.shoppinglist.ui.matchRange
-import com.nothomealone.shoppinglist.ui.matchedName
 import com.nothomealone.shoppinglist.ui.newItemOf
 import com.nothomealone.shoppinglist.ui.parseQuantity
+import com.nothomealone.shoppinglist.ui.steppedQuantity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** One list's pure parts (design 6.2–6.4): grouping, the suggestions' bold match, and the item sheet's fields. */
+/** One list's pure parts: grouping, finding an item, and an item's fields. */
 class ListItemsTest {
     @Test
     fun itemsToBuyGroupByTheFamilysOrderAndTheBoughtComeApart() {
@@ -41,20 +39,44 @@ class ListItemsTest {
     }
 
     @Test
-    fun theLettersTypedAreFoundWhateverTheCase() {
-        assertEquals(0..1, matchRange("Milk", "mi"))
-        assertEquals(7..10, matchRange("Almond milk", " MILK "))
-        assertNull(matchRange("Milk", "bread"))
-        assertNull(matchRange("Milk", "  "))
+    fun anItemTickedInThisVisitKeepsItsPlace() {
+        val milk = ShoppingStates.items.single { it.item.name == "Milk" }
+        val ticked = milk.copy(item = milk.item.copy(boughtBy = "m1", boughtAt = milk.item.addedAt))
+        // The server puts what is bought last.
+        val items = ShoppingStates.items - milk + ticked
 
-        val bold = SpanStyle(fontWeight = FontWeight.Bold)
-        val name = matchedName("Almond milk", "mil", bold)
-        assertEquals("Almond milk", name.text)
-        assertEquals(listOf(7 to 10), name.spanStyles.map { it.start to it.end })
+        val groups = groupItems(items, Category.entries, staying = setOf(milk.item.id))
+
+        val dairy = groups.toBuy.single { it.category == Category.Dairy }
+        assertEquals(listOf("Milk", "Eggs", "Butter"), dairy.items.map { it.item.name })
+        assertEquals(2, dairy.left)
+        assertEquals(listOf("i8", "i9", "i10"), groups.bought.map { it.item.id })
     }
 
     @Test
-    fun theSheetSendsOnlyWhatChanged() {
+    fun typingFindsWhatIsOnTheListThenWhatCanBeAddedAgain() {
+        val items = ShoppingStates.items + ShoppingStates.item("i11", "Coffee filters", Category.Household, bought = true)
+
+        val coffee = findItems(items, ShoppingStates.suggestions, " COFFEE ")
+        assertEquals(listOf("Coffee", "Coffee filters"), coffee.items.map { it.item.name })
+        // Coffee waits to be bought, so it isn't offered again.
+        assertTrue(coffee.offers.isEmpty())
+
+        val milkBought = listOf(ShoppingStates.item("i3", "Milk", Category.Dairy, bought = true))
+        assertEquals(listOf("Milk"), findItems(milkBought, ShoppingStates.suggestions, "mil").offers.map { it.name })
+    }
+
+    @Test
+    fun aQuantityStepsByOneAndNeverToNothing() {
+        assertEquals("3", steppedQuantity("2", 1.0, "en"))
+        assertEquals("1,5", steppedQuantity("0,5", 1.0, "pl"))
+        assertNull(steppedQuantity("1", -1.0, "en"))
+        assertNull(steppedQuantity("9999", 1.0, "en"))
+        assertNull(steppedQuantity("a few", 1.0, "en"))
+    }
+
+    @Test
+    fun theFormSendsOnlyWhatChanged() {
         val milk = ShoppingStates.items[2].item
         val opened = ItemDraft.of(milk, "en")
         assertEquals(ItemChanges(), changesOf(milk, opened.read()!!))

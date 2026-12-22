@@ -74,7 +74,6 @@ import com.nothomealone.resources.location_sharing_history_deleted
 import com.nothomealone.resources.mobile_dates_day_month
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.memberColor
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.ScreenState
 import com.nothomealone.states.clockTime
 import com.nothomealone.text.shortMonthName
@@ -84,6 +83,7 @@ import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.IconButton
+import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonGroup
 import com.nothomealone.ui.components.SnackbarHost
