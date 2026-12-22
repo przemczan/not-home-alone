@@ -13,6 +13,7 @@ import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.places.drawable
+import com.nothomealone.location.ui.map.isLowBattery
 import com.nothomealone.location.ui.map.isStale
 import com.nothomealone.notifications.recentTime
 import com.nothomealone.notifications.shortWeekday
@@ -269,7 +270,7 @@ fun BatteryLevel(
     modifier: Modifier = Modifier,
     colour: Color = NhaTheme.colors.mutedForeground,
 ) {
-    val low = percent < LOW_BATTERY_PERCENT
+    val low = isLowBattery(percent)
     val tint = if (low) NhaTheme.colors.warningForeground else colour
     Row(
         modifier = modifier,
@@ -296,5 +297,4 @@ fun BatteryLevel(
     }
 }
 
-private const val LOW_BATTERY_PERCENT = 15
 private const val FULL_BATTERY_PERCENT = 80

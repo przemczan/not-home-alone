@@ -99,9 +99,9 @@ data class YourSharing(
     /** These settings once [share] starts. */
     fun with(share: TemporaryShare): YourSharing = copy(settings = settings.copy(temporaryShares = settings.temporaryShares + share))
 
-    /** These settings once the temporary share [shareId] ends. */
-    fun ending(shareId: String): YourSharing {
-        val left = settings.temporaryShares.filter { it.id != shareId }
+    /** These settings once [memberId] is in no temporary share. */
+    fun notForAWhile(memberId: String): YourSharing {
+        val left = settings.temporaryShares.map { it.copy(memberIds = it.memberIds - memberId) }
         return copy(settings = settings.copy(temporaryShares = left))
     }
 }

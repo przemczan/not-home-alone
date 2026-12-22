@@ -106,6 +106,8 @@ draws them on a working phone, and
 - The panel above the dock's row has three views:
   1. **Folded**, how it opens: one line, at most 60 dp plus the handle. The
      dates of a history may take two lines. At least 70% of the screen is map.
+     On a phone under 680 dp high it is a little less, about 68% at 640 dp, as
+     the touch areas keep their size.
   2. **Open**: the list or the details. The dock and the panel together never
      cover more than half the screen, and a longer list scrolls inside.
   3. **Only the map**: a tap on the map hides the panel and the tabs. The
@@ -114,6 +116,9 @@ draws them on a working phone, and
   only the map" is also in the options.
 - When the panel changes, the map moves and zooms so that what it showed stays
   in the part still free.
+- **A form about the map**, such as a place's, rests above the dock without a
+  scrim or a handle, so the map shows what changes. It stays open while you
+  type, and asks before unsaved changes go.
 - **A picture** fills the screen on black, in light and dark. The header says
   who sent it and when, and the dock keeps its places. A tap hides both, and
   swiping sideways shows the next one.

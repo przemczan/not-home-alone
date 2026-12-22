@@ -10,10 +10,10 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
-/** How long a pause lasts (design 3.2): an hour, or until a time the member sets. */
+/** How long a pause lasts: an hour, or until a time the member sets. */
 enum class PauseLength { Hour, UntilTime }
 
-/** How long "Share my location for a while" lasts (design 3.4): an hour, until a time, or until the member ends it. */
+/** How long "Share for a while" lasts: an hour, until a time, or until the member ends it. */
 enum class ShareLength { Hour, UntilTime, UntilStopped }
 
 /** The end of a pause of [length] from [now], at [time] on the phone's clock for [PauseLength.UntilTime]. */
@@ -54,6 +54,17 @@ fun nextTimeOfDay(
     val moment = LocalDateTime(today, time).toInstant(timeZone)
     return if (moment > now) moment else LocalDateTime(today.plus(1, DateTimeUnit.DAY), time).toInstant(timeZone)
 }
+
+/**
+ * The time a pause offers beside an hour: 18:00, for the day, or 08:00, for the night, whichever comes first at least an
+ * hour from [now].
+ */
+fun pausePreset(
+    now: Instant,
+    timeZone: TimeZone,
+): LocalTime = PausePresets.minBy { nextTimeOfDay(it, now + 1.hours, timeZone) }
+
+private val PausePresets = listOf(LocalTime(8, 0), LocalTime(18, 0))
 
 /** The time "Until a time" starts at: the first whole hour at least an hour from [now], as on the web. */
 fun defaultUntilTime(

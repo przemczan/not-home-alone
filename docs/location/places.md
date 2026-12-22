@@ -15,7 +15,9 @@ From [0009](decisions/0009-places-and-alerts.md#decision):
 - **Adding a place** starts with a search for an address or place
   ([below](#address-search)), or at where the member is now, or by a pin on
   the map; then the name, icon and radius on the map
-  ([redesign, B.5 and B.6](design/redesign.html#s-b5)).
+  ([redesign, B.5 and B.6](design/redesign.html#s-b5)). In the Android app
+  the search opens in the dock of the list of places, and the pin is a step of
+  the form.
 - Any member with edit adds or changes a place; deleting it is for its
   creator, a Parent or an admin
   ([modules 0011](../modules/decisions/0011-edit-and-delete-default.md)).

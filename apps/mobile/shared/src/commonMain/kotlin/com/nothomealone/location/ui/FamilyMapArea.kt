@@ -1,14 +1,14 @@
 package com.nothomealone.location.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +29,7 @@ import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.MapSource
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_map
+import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.ic_settings
 import com.nothomealone.resources.location_admin_settings_hosted_sources_maptiler_label
 import com.nothomealone.resources.location_admin_settings_hosted_sources_openfreemap_label
@@ -45,9 +46,8 @@ import com.nothomealone.resources.location_map_set_up_title
 import com.nothomealone.resources.location_map_view_load_failed
 import com.nothomealone.resources.location_phone_map_set_up_on_web
 import com.nothomealone.resources.mobile_states_try_again
-import com.nothomealone.states.ScreenState
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.ButtonVariant
+import com.nothomealone.ui.components.DockAction
+import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.EmptyState
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
@@ -66,95 +66,115 @@ fun rememberMapLook(): MapLook {
 fun mapLanguageOf(language: String): String =
     language.take(2).lowercase().takeIf { code -> code.length == 2 && code.all { it in 'a'..'z' } } ?: "en"
 
-/** What [FamilyMapArea] gives the map it draws. */
-fun interface FamilyMapAreaScope {
-    /** The renderer couldn't load the map: the area says so instead (location-fixes design 4.2). */
-    fun onLoadFailed()
+/** Whether the family's map can't be drawn, which its screen's dock then offers to try again. */
+@Stable
+class FamilyMapAreaState {
+    /** The renderer couldn't load the map (location-fixes design 4.2). */
+    var drawFailed by mutableStateOf(false)
+        internal set
+
+    /** Nothing of [map] can be shown until it loads again: "Try again" is the dock's wide button. */
+    fun failed(map: LoadState<FamilyMapSpec>): Boolean = map is LoadState.Error || drawFailed
+
+    /** The map is loaded again, so it may draw again. */
+    fun retry() {
+        drawFailed = false
+    }
 }
 
+@Composable
+fun rememberFamilyMapAreaState(): FamilyMapAreaState = remember { FamilyMapAreaState() }
+
 /**
- * Where the family's map goes, in each state of [map]: the muted area while it loads, what failed and "Try
- * again", and until an admin sets the map up, why there is none (design 2.5): a map the [renderers] can't draw
- * yet. On the phone an admin sets it up on the web, so [canSetUpMap] only changes what the message says. The
- * member list stays over it meanwhile.
+ * Where the family's map goes, in each state of [map]: the muted area while it loads, what failed, and until an admin
+ * sets the map up, why there is none: a map the [renderers] can't draw yet. On the phone an admin sets it up on the
+ * web, so [canSetUpMap] only changes what the message says. These messages keep to the part [messagePadding] leaves.
  *
- * Once the [content]'s map tells [FamilyMapAreaScope.onLoadFailed], "The map couldn't load" stands in its place
- * (location-fixes design 4.2): for an admin with the source that failed and its Map settings on the web, for anyone else
- * to ask an admin. Its "Try again" draws the map anew and calls [onRetry]. These messages keep to the part
- * [messagePadding] leaves, such as above a sheet.
+ * The [content]'s map calls the function it is given once it couldn't load. What failed then stands in its place, and
+ * the screen's dock offers [FamilyMapDockRow] while [state] has [FamilyMapAreaState.failed].
  */
 @Composable
 fun FamilyMapArea(
     map: LoadState<FamilyMapSpec>,
     canSetUpMap: Boolean,
-    onRetry: suspend () -> Unit,
     renderers: FamilyMapRenderers,
     modifier: Modifier = Modifier,
+    state: FamilyMapAreaState = rememberFamilyMapAreaState(),
     messagePadding: PaddingValues = PaddingValues(),
-    content: @Composable FamilyMapAreaScope.(FamilyMapSpec) -> Unit,
+    content: @Composable (spec: FamilyMapSpec, onLoadFailed: () -> Unit) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    ScreenState(
-        state = map,
-        errorTitle = stringResource(Res.string.location_map_view_load_failed),
-        onRetry = onRetry,
-        skeleton = { Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.muted).testTag("location-map-loading")) },
-        isEmpty = { !renderers.hasMap(it) },
-        empty = { MapNotSetUp(canSetUpMap, messagePadding) },
-        modifier = modifier.background(NhaTheme.colors.muted),
-    ) { spec ->
-        // A newer style, such as after "Try again" or the admin's change, is drawn again whatever the last one did.
-        var failed by remember(spec.style) { mutableStateOf(false) }
-        if (failed) {
-            MapLoadFailed(
-                spec = spec,
-                canSetUpMap = canSetUpMap,
-                onRetry = {
-                    failed = false
-                    scope.launch { onRetry() }
-                },
-                padding = messagePadding,
-            )
-        } else {
-            FamilyMapAreaScope { failed = true }.content(spec)
+    Box(modifier = modifier.fillMaxSize().background(NhaTheme.colors.muted)) {
+        when (map) {
+            LoadState.Loading -> {
+                Box(modifier = Modifier.fillMaxSize().testTag("location-map-loading"))
+            }
+
+            is LoadState.Error -> {
+                MapMessage(messagePadding) {
+                    EmptyState(
+                        icon = Res.drawable.ic_map,
+                        title = stringResource(Res.string.location_map_view_load_failed),
+                        text = stringResource(Res.string.location_map_failed_ask_admin),
+                        modifier = Modifier.fillMaxWidth().testTag("location-map-error"),
+                    )
+                }
+            }
+
+            is LoadState.Content -> {
+                val spec = map.data
+                // A newer style, such as after the admin's change, is drawn again whatever the last one did.
+                LaunchedEffect(spec.style) { state.drawFailed = false }
+                when {
+                    !renderers.hasMap(spec) -> MapNotSetUp(canSetUpMap, messagePadding)
+                    state.drawFailed -> MapLoadFailed(spec, canSetUpMap, messagePadding)
+                    else -> content(spec) { state.drawFailed = true }
+                }
+            }
         }
     }
 }
 
-/**
- * Location-fixes design 4.2: the map's style didn't load. An admin is told which source failed, as the web says it,
- * and offered the Location settings on the web; anyone else is told to ask an admin. The member list still works.
- */
+/** The dock's row while the map couldn't load: "Try again", and for an admin the map's settings on the web. */
+@Composable
+fun FamilyMapDockRow(
+    map: LoadState<FamilyMapSpec>,
+    state: FamilyMapAreaState,
+    canSetUpMap: Boolean,
+    onRetry: suspend () -> Unit,
+    onOptions: (() -> Unit)?,
+) {
+    val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    val settings = stringResource(Res.string.location_map_failed_settings)
+    val spec = (map as? LoadState.Content)?.data
+    DockButtonRow(
+        text = stringResource(Res.string.mobile_states_try_again),
+        onClick = {
+            state.retry()
+            scope.launch { onRetry() }
+        },
+        icon = Res.drawable.ic_refresh_cw,
+        onOptions = onOptions,
+        secondary =
+            spec?.takeIf { canSetUpMap }?.let {
+                DockAction(settings, Res.drawable.ic_settings) { uriHandler.openUri(it.serverOrigin + LOCATION_SETTINGS_PATH) }
+            },
+    )
+}
+
+/** The map's style didn't load: an admin is told which source failed, as the web says it, anyone else to ask an admin. */
 @Composable
 private fun MapLoadFailed(
     spec: FamilyMapSpec,
     canSetUpMap: Boolean,
-    onRetry: () -> Unit,
     padding: PaddingValues,
 ) {
-    val uriHandler = LocalUriHandler.current
     MapMessage(padding) {
         EmptyState(
             icon = Res.drawable.ic_map,
             title = stringResource(Res.string.location_map_failed_title),
             text = if (canSetUpMap) failedSourceText(spec.source) else stringResource(Res.string.location_map_failed_ask_admin),
             modifier = Modifier.fillMaxWidth().testTag("location-map-failed"),
-            action = {
-                val tryAgain = stringResource(Res.string.mobile_states_try_again)
-                if (canSetUpMap) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
-                        Button(text = tryAgain, onClick = onRetry)
-                        Button(
-                            text = stringResource(Res.string.location_map_failed_settings),
-                            onClick = { uriHandler.openUri(spec.serverOrigin + LOCATION_SETTINGS_PATH) },
-                            variant = ButtonVariant.Secondary,
-                            leadingIcon = Res.drawable.ic_settings,
-                        )
-                    }
-                } else {
-                    Button(text = tryAgain, onClick = onRetry, variant = ButtonVariant.Secondary)
-                }
-            },
         )
     }
 }

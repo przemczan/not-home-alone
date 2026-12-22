@@ -8,7 +8,6 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.LocationStates
 import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.modules.ModulePermission
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +42,7 @@ class SharingMayStopViewModelTest {
         runTest {
             val shares = MutableStateFlow(false)
             val phone = FakePhoneSetup(PhoneReadiness(background = false))
-            val model = SharingMayStopViewModel(phone, shares, startSharing = {})
+            val model = SharingMayStopViewModel(phone, shares)
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.missing.collect {} }
 
             assertEquals(emptyList(), model.missing.value)
@@ -55,7 +54,7 @@ class SharingMayStopViewModelTest {
     fun readsThePhoneAgainWhenTheAppComesBack() =
         runTest {
             val phone = FakePhoneSetup(PhoneReadiness(locationOn = false))
-            val model = SharingMayStopViewModel(phone, flowOf(true), startSharing = {})
+            val model = SharingMayStopViewModel(phone, flowOf(true))
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.missing.collect {} }
 
             phone.readiness = PhoneReadiness()
@@ -65,49 +64,16 @@ class SharingMayStopViewModelTest {
         }
 
     @Test
-    fun eachFixOpensWhatChangesItAndReadsThePhoneAgain() =
-        runTest {
-            val phone = FakePhoneSetup(PhoneReadiness(batteryOptimised = true, batterySaverLimitsLocation = true))
-            val model = SharingMayStopViewModel(phone, flowOf(true), startSharing = {})
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.missing.collect {} }
+    fun aFixOpensTheStepsOrAndroidsSettingsForWhatHasNone() {
+        val phone = FakePhoneSetup()
+        val model = SharingMayStopViewModel(phone, flowOf(true))
+        val steps = mutableListOf<MissingSetting>()
 
-            MissingSetting.entries.forEach(model::onFix)
+        MissingSetting.entries.forEach { setting -> model.onFix(setting, openSteps = { steps += setting }) }
 
-            assertEquals(
-                listOf("location", "location settings", "background", "battery optimisation", "battery saver settings"),
-                phone.asked,
-            )
-            assertEquals(listOf(MissingSetting.BatterySaver), model.missing.value)
-        }
-
-    @Test
-    fun locationGrantedByItsFixStartsSharing() =
-        runTest {
-            var started = 0
-            val phone = FakePhoneSetup(PhoneReadiness(location = false))
-            val model = SharingMayStopViewModel(phone, flowOf(true), startSharing = { started++ })
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.missing.collect {} }
-
-            model.onFix(MissingSetting.LocationPermission)
-
-            assertEquals(1, started)
-            assertEquals(emptyList(), model.missing.value)
-        }
-
-    @Test
-    fun aSecondTapWhileAndroidAsksDoesNothing() =
-        runTest {
-            val phone = FakePhoneSetup(PhoneReadiness(location = false))
-            phone.locationDialog = CompletableDeferred()
-            val model = SharingMayStopViewModel(phone, flowOf(true), startSharing = {})
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.missing.collect {} }
-
-            model.onFix(MissingSetting.LocationPermission)
-            model.onFix(MissingSetting.LocationPermission)
-            phone.locationDialog?.complete(Unit)
-
-            assertEquals(listOf("location"), phone.asked)
-        }
+        assertEquals(listOf(MissingSetting.LocationPermission, MissingSetting.Background, MissingSetting.BatteryOptimisation), steps)
+        assertEquals(listOf("location settings", "battery saver settings"), phone.asked)
+    }
 
     @Test
     fun thePhoneSharesWhileTheMembersSharingIsOnWithEditOffASharedDevice() =

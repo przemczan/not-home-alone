@@ -26,6 +26,7 @@ import com.nothomealone.live.LiveEventStream
 import com.nothomealone.live.LiveProtocol
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ItemActionSlot
+import com.nothomealone.modules.MemberMessageSlot
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
@@ -84,6 +85,13 @@ class ChatModuleEntry(
     override val itemAction: ItemActionSlot = sendToChat
 
     override val todayAdding: TodayAdding = MessageTodayAdding
+
+    override val memberMessage: MemberMessageSlot =
+        object : MemberMessageSlot {
+            override val needs: ModulePermission = ModulePermission.Edit
+
+            override suspend fun routeTo(memberId: String): Any = ConversationRoute(repository.openDirectMessage(memberId).id)
+        }
 
     override val invalidations: Map<String, Set<String>> =
         listOf(ChatEvents.CONVERSATION_SHOWN, ChatEvents.CONVERSATION_CHANGED, ChatEvents.CONVERSATION_HIDDEN).associateWith {

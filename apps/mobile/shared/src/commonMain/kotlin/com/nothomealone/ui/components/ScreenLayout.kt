@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -60,6 +61,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Where the page's fade behind the dock is fully the page's colour, from its top. */
 private const val FADE_SOLID_FROM = 0.62f
+
+/** Where the page's fade behind the header over full-screen content stops being solid, from its top. */
+private const val HEADER_SOLID_TO = 0.6f
 
 /** The dot before a header's status line. The words always say what it means too. */
 enum class StatusDot {
@@ -89,6 +93,9 @@ data class ScreenStatus(
  * The [content] draws behind the dock: give a list the padding it is passed, so its end scrolls clear of the
  * dock and the next step. The padding doesn't change while a panel is open, so the list stays where it was.
  *
+ * [fullScreen] content, such as a map, fills the screen behind the header and the dock, and its padding says what
+ * both cover, the dock's [RestingPanel] included.
+ *
  * While the dock's panel is open, a scrim covers the header and the content, a tap on it closes the panel, and
  * screen readers find only the dock.
  */
@@ -102,27 +109,33 @@ fun ScreenLayout(
     progress: (@Composable () -> Unit)? = null,
     filters: (@Composable () -> Unit)? = null,
     dates: (@Composable () -> Unit)? = null,
+    fullScreen: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val colors = NhaTheme.colors
     val density = LocalDensity.current
     val state = remember { DockState() }
     val contentPadding = remember(state, density) { DockClearance(state, density) }
+    val hidden = if (state.panelShown) Modifier.clearAndSetSemantics {} else Modifier
     CompositionLocalProvider(LocalDesignSurface provides DesignSurface.Page) {
         Box(modifier = modifier.fillMaxSize().background(colors.page)) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .then(if (state.panelShown) Modifier.clearAndSetSemantics {} else Modifier)
-                        .windowInsetsPadding(SideInsets),
-            ) {
-                ScreenHeader(title = title, status = status, onBack = onBack, progress = progress)
-                filters?.invoke()
-                dates?.invoke()
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content(contentPadding) }
+            if (fullScreen) Box(modifier = Modifier.fillMaxSize().then(hidden)) { content(contentPadding) }
+            Column(modifier = (if (fullScreen) Modifier else Modifier.fillMaxSize()).then(hidden).windowInsetsPadding(SideInsets)) {
+                Column(
+                    modifier =
+                        if (fullScreen) {
+                            Modifier.onSizeChanged { state.headerHeight = it.height }.fadeBehindHeader(colors.page)
+                        } else {
+                            Modifier
+                        },
+                ) {
+                    ScreenHeader(title = title, status = status, onBack = onBack, progress = progress)
+                    filters?.invoke()
+                    dates?.invoke()
+                }
+                if (!fullScreen) Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content(contentPadding) }
             }
-            Box(modifier = Modifier.fillMaxSize().fadeBehindDock(state, colors.page))
+            if (!fullScreen) Box(modifier = Modifier.fillMaxSize().fadeBehindDock(state, colors.page))
             if (state.panelShown) Scrim(state)
             Box(
                 modifier =
@@ -139,19 +152,23 @@ fun ScreenLayout(
 private val SideInsets: WindowInsets
     @Composable get() = WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)
 
-/** The room a list leaves at its end for the dock, read as the list is laid out. */
+/** The room a list leaves at its end for the dock, and full-screen content for the header too, read as it is laid out. */
 private class DockClearance(
     private val state: DockState,
     private val density: Density,
 ) : PaddingValues {
     override fun calculateBottomPadding(): Dp = with(density) { state.restingHeight.toDp() } + NhaSpacing.space3
 
-    override fun calculateTopPadding(): Dp = NhaSpacing.space0
+    override fun calculateTopPadding(): Dp = with(density) { state.headerHeight.toDp() }
 
     override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = NhaSpacing.space0
 
     override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = NhaSpacing.space0
 }
+
+/** Keeps the header readable over full-screen content, which shows more and more towards its lower edge. */
+private fun Modifier.fadeBehindHeader(page: Color): Modifier =
+    drawBehind { drawRect(Brush.verticalGradient(HEADER_SOLID_TO to page, 1f to page.copy(alpha = 0f))) }
 
 /** Fades the list into the page behind the dock, so rows don't show around it. */
 private fun Modifier.fadeBehindDock(

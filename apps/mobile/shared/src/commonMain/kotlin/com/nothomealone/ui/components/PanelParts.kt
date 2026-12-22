@@ -4,8 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -38,10 +41,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.composeunstyled.TextInput
 import com.composeunstyled.UnstyledTextField
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.mobile_components_dock_discard
+import com.nothomealone.resources.mobile_components_dock_discard_text
+import com.nothomealone.resources.mobile_components_dock_discard_title
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import org.jetbrains.compose.resources.stringResource
 
 /** The title at the top of a dock's panel, whole however long, with an optional second line and something at its end, such as an avatar. */
 @Composable
@@ -72,7 +80,7 @@ fun PanelTitle(
     }
 }
 
-/** A sentence in a dock's panel, such as what a question's act will do. */
+/** A sentence in a dock's panel, such as what a question's act will do, or on the page, such as what a step is for. */
 @Composable
 fun PanelText(
     text: String,
@@ -82,11 +90,14 @@ fun PanelText(
         text = text,
         style = NhaTheme.typography.body,
         color = NhaTheme.colors.mutedForeground,
-        modifier = modifier.fillMaxWidth().padding(start = NhaSpacing.space3, end = NhaSpacing.space3, bottom = NhaSpacing.space3Point5),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(start = DesignLook.sidePadding, end = DesignLook.sidePadding, bottom = NhaSpacing.space3Point5),
     )
 }
 
-/** A smaller note under a field or a choice in a dock's panel, such as what it is for. */
+/** A smaller note under a field or a choice in a dock's panel, such as what it is for; what is wrong is a [PanelError]. */
 @Composable
 fun PanelHint(
     text: String,
@@ -141,6 +152,55 @@ fun PanelLabel(
                 .padding(start = NhaSpacing.space3, end = NhaSpacing.space3, top = NhaSpacing.space3Point5, bottom = NhaSpacing.space1)
                 .semantics { heading() },
     )
+}
+
+/** One of a [FactRow]'s facts: its [value], such as "64%", over what it is, such as "battery". */
+data class Fact(
+    val value: String,
+    val label: String,
+)
+
+/** Two or three short facts side by side in a dock's panel, each on a grey tile; at large text one under the other. */
+@Composable
+fun FactRow(
+    facts: List<Fact>,
+    modifier: Modifier = Modifier,
+) {
+    val around =
+        modifier
+            .fillMaxWidth()
+            .padding(start = NhaSpacing.space3, end = NhaSpacing.space3, bottom = NhaSpacing.space2Point5)
+    if (largeText) {
+        Column(modifier = around, verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
+            facts.forEach { FactTile(it, Modifier.fillMaxWidth()) }
+        }
+    } else {
+        Row(modifier = around.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
+            facts.forEach { FactTile(it, Modifier.weight(1f).fillMaxHeight()) }
+        }
+    }
+}
+
+@Composable
+private fun FactTile(
+    fact: Fact,
+    modifier: Modifier,
+) {
+    Column(
+        modifier =
+            modifier
+                .background(DesignLook.fill, RoundedCornerShape(NhaRadius.lg))
+                .padding(horizontal = NhaSpacing.space3Point5, vertical = NhaSpacing.space3)
+                .semantics(mergeDescendants = true) {},
+    ) {
+        Text(
+            text = fact.value,
+            style = DesignLook.rowTitle,
+            fontWeight = NhaFontWeight.weightSemibold,
+            color = NhaTheme.colors.foreground,
+        )
+        Text(text = fact.label, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.mutedForeground)
+    }
 }
 
 /**
@@ -286,3 +346,18 @@ fun questionPanel(
         PanelTitle(title)
         PanelText(text)
     }
+
+/** Asks whether the changes of a [restingForm] may go; a form in a [DockPanel] asks by itself. */
+@Composable
+fun discardPanel(
+    onDiscard: () -> Unit,
+    onClose: () -> Unit,
+): DockPanel =
+    questionPanel(
+        key = "discard",
+        title = stringResource(Res.string.mobile_components_dock_discard_title),
+        text = stringResource(Res.string.mobile_components_dock_discard_text),
+        act = stringResource(Res.string.mobile_components_dock_discard),
+        onAct = onDiscard,
+        onClose = onClose,
+    )

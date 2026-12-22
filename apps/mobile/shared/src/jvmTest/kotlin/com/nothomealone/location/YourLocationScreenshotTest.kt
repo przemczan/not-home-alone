@@ -1,29 +1,25 @@
 package com.nothomealone.location
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.checkin.CheckInPosition
+import com.nothomealone.location.checkin.CheckInRefusal
+import com.nothomealone.location.checkin.CheckInUiState
+import com.nothomealone.location.phone.LocationFix
 import com.nothomealone.location.setup.MissingSetting
-import com.nothomealone.location.setup.SharingMayStopCardContent
-import com.nothomealone.location.sharing.LocationSharingActions
 import com.nothomealone.location.sharing.LocationSharingUiState
-import com.nothomealone.location.sharing.YourLocationCapsuleContent
-import com.nothomealone.location.sharing.YourLocationCapsuleState
-import com.nothomealone.location.sharing.YourLocationContent
-import com.nothomealone.location.sharing.YourLocationMode
-import com.nothomealone.location.sharing.rememberYourLocationSheets
-import com.nothomealone.ui.components.BottomSheetValue
-import com.nothomealone.ui.components.rememberBottomSheetState
-import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.location.ui.map.LocationMapActions
+import com.nothomealone.location.ui.map.LocationMapContent
+import com.nothomealone.location.ui.map.MapPanel
+import com.nothomealone.location.ui.map.MapPanelsUiState
+import com.nothomealone.location.ui.map.rememberMapPanels
+import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.theme.ThemeMode
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.datetime.TimeZone
@@ -32,107 +28,98 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Redesign B.3: the capsule on, paused and off over the map's place, and Your location for Anna, a Parent, and Ola, a
- * Child without control and with it, with its pause and share-for-a-while sheets over it and "Sharing may stop" above it,
- * in light and dark, as `screenshots/screens/<design number>-<name>-<light|dark>.png`, at a fixed now, in UTC.
+ * The panels of the family map's dock in the new design (docs/mobile-app/design/new-design.html, Location), in light and
+ * dark, on a 360 × 780 dp phone, as `screenshots/screens/<name>-<light|dark>.png`: the member's own sharing, for Anna, a
+ * Parent, and for Ola, a Child without control, and check-in. Each is the map's Content with a panel open, at a fixed
+ * now, in UTC.
  */
 @OptIn(ExperimentalTestApi::class)
 class YourLocationScreenshotTest {
+    /** A [panel] open over the map, after [act] on it. */
     private class Scene(
-        val height: Int,
-        val content: @Composable () -> Unit,
+        val panel: MapPanel,
+        val sharing: LocationSharingUiState = sharingState(),
+        val missing: List<MissingSetting> = emptyList(),
+        val checkIn: CheckInUiState = CheckInUiState(),
+        val fontScale: Float = 1f,
+        val act: ComposeUiTest.() -> Unit = {},
     )
 
-    private fun capsule(state: YourLocationCapsuleState) =
-        Scene(CAPSULE_HEIGHT) {
-            // The muted fill stands in for the map the capsule floats over.
-            Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.muted).padding(NhaSpacing.space3)) {
-                YourLocationCapsuleContent(state = state, onClick = {}, timeZone = TimeZone.UTC)
-            }
-        }
-
-    private fun yourLocation(
-        uiState: LocationSharingUiState,
-        pauseOpen: Boolean = false,
-        shareOpen: Boolean = false,
-        topCard: @Composable () -> Unit = {},
-    ) = Scene(HEIGHT) {
-        Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.card)) {
-            YourLocationContent(
-                uiState = uiState,
-                actions = LocationSharingActions(),
-                snackbar = rememberSnackbarHostState(),
-                onClose = {},
-                sheets =
-                    rememberYourLocationSheets(
-                        pause = rememberBottomSheetState(if (pauseOpen) BottomSheetValue.Expanded else BottomSheetValue.Hidden),
-                        share = rememberBottomSheetState(if (shareOpen) BottomSheetValue.Expanded else BottomSheetValue.Hidden),
-                    ),
-                timeZone = TimeZone.UTC,
-                topCard = topCard,
-            )
-        }
-    }
-
-    private val annaOn =
-        YourLocationCapsuleState(
-            mode = YourLocationMode.On,
-            pausedUntil = null,
-            seeing = listOf(LocationStates.tomek, LocationStates.ewa, LocationStates.jan),
-            viewOnly = false,
-            now = LocationStates.NOW,
+    /** Anna's check-in, her position known, to Tomek and Jan, as her own recipients, chat on. */
+    private val annasCheckIn =
+        CheckInUiState(
+            canCheckIn = true,
+            recipients =
+                LoadState.Content(
+                    listOf(LocationStates.ola, LocationStates.tomek, LocationStates.jan, LocationStates.ewa),
+                    LocationStates.LOADED_AT,
+                ),
+            picked = listOf("m3", "m4"),
+            position = CheckInPosition.Found(LocationFix(52.2297, 21.0122, 12.0, LocationStates.NOW)),
+            mayPostToChat = true,
         )
 
     private val scenes: Map<String, Scene> =
         mapOf(
-            "B.3-location-capsule-on" to capsule(annaOn),
-            "B.3-location-capsule-paused" to
-                capsule(annaOn.copy(mode = YourLocationMode.Paused, pausedUntil = LocationStates.annasPause.pausedUntil)),
-            "B.3-location-capsule-off" to capsule(annaOn.copy(mode = YourLocationMode.Off)),
-            "B.3-location-your-location" to yourLocation(sharingState()),
-            "B.3-location-your-location-child-without-control" to
-                yourLocation(sharingState(LocationStates.olasSharing, me = LocationStates.olaSignedIn)),
-            "B.3-location-your-location-child-with-control" to
-                yourLocation(sharingState(LocationStates.olasSharing.copy(decidesOwnLocation = true), me = LocationStates.olaSignedIn)),
-            "B.3-location-pause-sheet" to yourLocation(sharingState(), pauseOpen = true),
-            "B.3-location-share-for-a-while-sheet" to yourLocation(sharingState(), shareOpen = true),
-            "6.5-location-may-stop-your-location" to
-                yourLocation(
-                    sharingState(),
-                    topCard = {
-                        SharingMayStopCardContent(
-                            listOf(MissingSetting.Background, MissingSetting.BatteryOptimisation),
-                            backgroundOption = "Allow all the time",
-                            onFix = {},
-                        )
-                    },
-                ),
+            "location-options" to Scene(MapPanel.YourLocation),
+            "location-options-paused" to Scene(MapPanel.YourLocation, sharingState(LocationStates.annasPause)),
+            "location-options-text-200" to Scene(MapPanel.YourLocation, fontScale = 2f),
+            "location-options-child-without-control" to
+                Scene(MapPanel.YourLocation, sharingState(LocationStates.olasSharing, me = LocationStates.olaSignedIn)),
+            "location-who-sees-you" to Scene(MapPanel.WhoSeesYou),
+            "location-share-for-a-while" to Scene(MapPanel.ShareForAWhile),
+            "location-pause" to Scene(MapPanel.Pause),
+            "location-pause-another-time" to Scene(MapPanel.Pause) { onNode(hasText("Another time")).performClick() },
+            "location-check-ins-go-to" to Scene(MapPanel.CheckInsGoTo),
+            "location-may-stop" to Scene(MapPanel.MayStop, missing = listOf(MissingSetting.Background, MissingSetting.BatteryOptimisation)),
+            "location-check-in" to Scene(MapPanel.CheckIn, checkIn = annasCheckIn),
+            "location-check-in-finding" to
+                Scene(MapPanel.CheckIn, checkIn = annasCheckIn.copy(position = CheckInPosition.Finding)),
+            "location-check-in-refused" to
+                Scene(MapPanel.CheckIn, checkIn = annasCheckIn.copy(refusal = CheckInRefusal.Failed)),
         )
+
+    @Composable
+    private fun Draw(scene: Scene) {
+        LocationMapContent(
+            uiState = mapState(),
+            map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
+            panelsUiState =
+                MapPanelsUiState(
+                    scene.sharing,
+                    scene.missing,
+                    backgroundOption = "Allow all the time",
+                    checkIn = scene.checkIn,
+                ),
+            canSetUpMap = false,
+            now = LocationStates.NOW,
+            renderers = plainRenderers,
+            actions = LocationMapActions(onCheckIn = {}),
+            timeZone = TimeZone.UTC,
+            panels = rememberMapPanels(scene.panel),
+        )
+    }
 
     @Test
     fun yourLocationLooksAsRecorded() {
         val failures = mutableListOf<String>()
-        val systemTimeZone = java.util.TimeZone.getDefault()
-        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
-        try {
-            scenes.forEach { (key, scene) ->
-                listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
-                    val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
-                    try {
-                        runDesktopComposeUiTest(width = WIDTH, height = scene.height) {
-                            setContent { LocationHost(mode) { scene.content() } }
-                            waitForIdle()
-                            onAllNodes(isRoot()).onLast().captureRoboImage(path)
-                        }
-                    } catch (error: AssertionError) {
-                        failures += "$path: ${error.message}"
-                    } catch (error: Exception) {
-                        fail("$path couldn't be rendered", error)
+        scenes.forEach { (key, scene) ->
+            listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+                val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
+                try {
+                    runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+                        setContent { LocationHost(mode) { WithFontScale(scene.fontScale) { Draw(scene) } } }
+                        waitForIdle()
+                        scene.act(this)
+                        waitForIdle()
+                        onRoot().captureRoboImage(path)
                     }
+                } catch (error: AssertionError) {
+                    failures += "$path: ${error.message}"
+                } catch (error: Exception) {
+                    fail("$path couldn't be rendered", error)
                 }
             }
-        } finally {
-            java.util.TimeZone.setDefault(systemTimeZone)
         }
         assertTrue(failures.isEmpty(), "These screenshots differ from the recorded ones:\n${failures.joinToString("\n")}")
     }
@@ -140,6 +127,5 @@ class YourLocationScreenshotTest {
     private companion object {
         const val WIDTH = 360
         const val HEIGHT = 780
-        const val CAPSULE_HEIGHT = 96
     }
 }

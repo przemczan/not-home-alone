@@ -57,6 +57,7 @@ class DockTest {
     private val sent = mutableListOf<String>()
     private var panel by mutableStateOf<String?>(null)
     private var changed by mutableStateOf(false)
+    private var resting by mutableStateOf<PanelView?>(null)
     private var locked by mutableStateOf(false)
     private var nextStep by mutableStateOf<DockNextStep?>(null)
 
@@ -76,6 +77,7 @@ class DockTest {
                                 Dock(
                                     state = state,
                                     panel = panel?.let(::formPanel),
+                                    resting = resting?.let(::familyPanel),
                                     tabs = tabs,
                                     nextStep = nextStep,
                                     snackbar = snackbar,
@@ -98,6 +100,15 @@ class DockTest {
         }
         waitForIdle()
     }
+
+    private fun familyPanel(view: PanelView) =
+        RestingPanel(
+            title = "Family",
+            view = view,
+            onViewChange = { resting = it },
+            folded = { ScreenRow(title = "Ola at school") },
+            open = { repeat(FAMILY_ROWS) { ScreenRow(title = "Member $it") } },
+        )
 
     private fun formPanel(name: String) =
         DockPanel(
@@ -346,4 +357,38 @@ class DockTest {
             runOnUiThread { actions.single().action() }
             assertEquals(1, bought)
         }
+
+    @Test
+    fun aRestingPanelOpensOnHalfTheScreenAtMostAndBackFoldsIt() =
+        runComposeUiTest {
+            resting = PanelView.Folded
+            showScreen()
+
+            onNodeWithContentDescription("Open the panel").performClick()
+            waitForIdle()
+
+            val top = onNodeWithText("Family").getBoundsInRoot().top
+            assertTrue(top >= 320.dp, "The panel starts at $top of 640 dp")
+            back.press()
+            waitForIdle()
+            assertEquals(PanelView.Folded, resting)
+            onNodeWithText("Ola at school").assertIsDisplayed()
+        }
+
+    @Test
+    fun onlyTheMapHidesTheRestingPanelAndTheTabsButNotTheRow() =
+        runComposeUiTest {
+            resting = PanelView.OnlyMap
+            showScreen(tabs = listOf(DockTab("Today", Res.drawable.ic_house, selected = true, onClick = {})))
+
+            onNodeWithText("Ola at school").assertDoesNotExist()
+            onNodeWithText("Today").assertDoesNotExist()
+            onNodeWithText("Add an item").assertIsDisplayed()
+            back.press()
+            waitForIdle()
+            assertEquals(PanelView.Folded, resting)
+        }
 }
+
+/** More rows than half the screen holds. */
+private const val FAMILY_ROWS = 12

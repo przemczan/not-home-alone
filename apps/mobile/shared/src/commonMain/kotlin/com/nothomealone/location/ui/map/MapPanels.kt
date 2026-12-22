@@ -1,0 +1,232 @@
+package com.nothomealone.location.ui.map
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.checkin.CheckInUiState
+import com.nothomealone.location.checkin.checkInPanel
+import com.nothomealone.location.setup.MissingSetting
+import com.nothomealone.location.setup.SharingSwitchedOn
+import com.nothomealone.location.setup.mayStopPanel
+import com.nothomealone.location.sharing.LocationSharingUiState
+import com.nothomealone.location.sharing.LocationSharingViewModel
+import com.nothomealone.location.sharing.SharingNotice
+import com.nothomealone.location.sharing.YourLocationLinks
+import com.nothomealone.location.sharing.checkInsGoToPanel
+import com.nothomealone.location.sharing.failureText
+import com.nothomealone.location.sharing.pausePanel
+import com.nothomealone.location.sharing.shareForAWhilePanel
+import com.nothomealone.location.sharing.whoSeesPanel
+import com.nothomealone.location.sharing.yourLocationPanel
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.location_sharing_undo
+import com.nothomealone.resources.location_your_location_off_snackbar
+import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.RefreshOnReturn
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.SnackbarResult
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.getString
+import org.koin.compose.koinInject
+
+/** What opens from the family map's dock, over the family. */
+internal enum class MapPanel { YourLocation, WhoSeesYou, ShareForAWhile, Pause, CheckInsGoTo, MayStop, CheckIn }
+
+/** The map's open panel, with those it was opened from, which Back returns to. */
+@Stable
+internal class MapPanels(
+    initial: List<MapPanel> = emptyList(),
+) {
+    private var stack by mutableStateOf(initial)
+
+    val open: MapPanel? get() = stack.lastOrNull()
+
+    /** Opens [panel] from the map, in place of any that is open. */
+    fun show(panel: MapPanel) {
+        stack = listOf(panel)
+    }
+
+    /** Opens [panel] from the one that is open. */
+    fun push(panel: MapPanel) {
+        stack = stack + panel
+    }
+
+    fun back() {
+        stack = stack.dropLast(1)
+    }
+
+    fun close() {
+        stack = emptyList()
+    }
+
+    companion object {
+        /** A check-in isn't kept: it is about where the phone was when it opened. */
+        val Saver: Saver<MapPanels, Any> =
+            listSaver(
+                save = { panels -> panels.stack.filter { it != MapPanel.CheckIn }.map { it.name } },
+                restore = { names -> MapPanels(names.map(MapPanel::valueOf)) },
+            )
+    }
+}
+
+/** [MapPanels] kept while the map is away behind another screen; [initial] is open from the start. */
+@Composable
+internal fun rememberMapPanels(initial: MapPanel? = null): MapPanels =
+    rememberSaveable(saver = MapPanels.Saver) { MapPanels(listOfNotNull(initial)) }
+
+/** The one of [panels] that is open, or null, also while what it shows isn't in. */
+@Composable
+internal fun openPanel(
+    panels: MapPanels,
+    uiState: MapPanelsUiState,
+    placeCount: Int,
+    timeZone: TimeZone,
+    actions: LocationMapActions,
+    onShowEveryone: () -> Unit,
+    onOnlyMap: () -> Unit,
+): DockPanel? {
+    val sharing = (uiState.sharing.sharing as? LoadState.Content)?.data
+    val busy = uiState.sharing.busy
+    val change = actions.sharing
+
+    fun closeThen(act: () -> Unit): () -> Unit =
+        {
+            panels.close()
+            act()
+        }
+    return when (panels.open) {
+        null -> {
+            null
+        }
+
+        MapPanel.YourLocation -> {
+            yourLocationPanel(
+                uiState = uiState.sharing,
+                placeCount = placeCount,
+                timeZone = timeZone,
+                actions = change,
+                links =
+                    YourLocationLinks(
+                        onWhoSeesYou = { panels.push(MapPanel.WhoSeesYou) },
+                        onShareForAWhile = { panels.push(MapPanel.ShareForAWhile) },
+                        onPause = { panels.push(MapPanel.Pause) },
+                        onCheckInsGoTo = { panels.push(MapPanel.CheckInsGoTo) },
+                        onHistory = { memberId -> closeThen { actions.onOpenHistory(memberId) }() },
+                        onPlaces = closeThen(actions.onOpenPlaces),
+                        onShowEveryone = closeThen(onShowEveryone),
+                        onOnlyMap = closeThen(onOnlyMap),
+                    ),
+                onClose = panels::back,
+            )
+        }
+
+        MapPanel.WhoSeesYou -> {
+            sharing?.let {
+                whoSeesPanel(
+                    sharing = it,
+                    busy = busy,
+                    timeZone = timeZone,
+                    actions = change,
+                    onShareForAWhile = { panels.push(MapPanel.ShareForAWhile) },
+                    onClose = panels::back,
+                )
+            }
+        }
+
+        MapPanel.ShareForAWhile -> {
+            sharing?.let { shareForAWhilePanel(it, busy, timeZone, onShare = change.onShareForAWhile, onClose = panels::back) }
+        }
+
+        MapPanel.Pause -> {
+            sharing?.let { pausePanel(it, busy, timeZone, onPause = change.onPause, onClose = panels::back) }
+        }
+
+        MapPanel.CheckInsGoTo -> {
+            sharing?.let { checkInsGoToPanel(it, busy, onSave = change.onCheckInRecipients, onClose = panels::back) }
+        }
+
+        MapPanel.MayStop -> {
+            if (uiState.missing.isEmpty()) {
+                null
+            } else {
+                mayStopPanel(uiState.missing, uiState.backgroundOption, onFix = actions.onFix, onClose = panels::back)
+            }
+        }
+
+        MapPanel.CheckIn -> {
+            checkInPanel(uiState.checkIn, actions.checkIn, onClose = panels::back)
+        }
+    }
+}
+
+/** What the map's panels draw from. */
+internal data class MapPanelsUiState(
+    val sharing: LocationSharingUiState = LocationSharingUiState(),
+    /** What the phone lacks for sharing in the background, the worst first; none while nothing is, or while the member doesn't share. */
+    val missing: List<MissingSetting> = emptyList(),
+    /** How Android names "Allow all the time"; null where it doesn't say. */
+    val backgroundOption: String? = null,
+    val checkIn: CheckInUiState = CheckInUiState(),
+)
+
+/**
+ * What the member's own sharing says once, followed for as long as the map shows, whether a panel is open or not: Undo
+ * on "Location off" and a change still saving as its panel closes answer once it is gone. It closes the panel whose
+ * change is saved, and the rest goes on [snackbar]. Once the server accepts that the member's sharing goes on,
+ * [switchedOn] starts it from here, where its steps may push. Coming back to the app loads the settings again.
+ */
+@Composable
+internal fun SharingNotices(
+    navigator: ShellNavigator,
+    panels: MapPanels,
+    snackbar: SnackbarHostState,
+    viewModel: LocationSharingViewModel,
+    switchedOn: SharingSwitchedOn = koinInject(),
+) {
+    LaunchedEffect(viewModel, panels, snackbar) {
+        viewModel.notices.collect { notice ->
+            when (notice) {
+                SharingNotice.SwitchedOn -> {
+                    switchedOn.switchedOn(navigator)
+                }
+
+                SharingNotice.Paused -> {
+                    if (panels.open == MapPanel.Pause) panels.close()
+                }
+
+                SharingNotice.SharedForAWhile -> {
+                    if (panels.open == MapPanel.ShareForAWhile) panels.close()
+                }
+
+                SharingNotice.CheckInRecipientsSaved -> {
+                    if (panels.open == MapPanel.CheckInsGoTo) panels.back()
+                }
+
+                is SharingNotice.Stopped -> {
+                    launch {
+                        val said =
+                            snackbar.show(
+                                getString(Res.string.location_your_location_off_snackbar),
+                                getString(Res.string.location_sharing_undo),
+                            )
+                        if (said == SnackbarResult.ActionPerformed) viewModel.onUndoStop(notice.pausedBefore)
+                    }
+                }
+
+                is SharingNotice.Failed -> {
+                    launch { snackbar.show(getString(failureText(notice.cause))) }
+                }
+            }
+        }
+    }
+    RefreshOnReturn(viewModel) { viewModel.refresh() }
+}

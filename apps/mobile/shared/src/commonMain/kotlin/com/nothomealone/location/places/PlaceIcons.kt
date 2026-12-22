@@ -1,13 +1,5 @@
 package com.nothomealone.location.places
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import com.nothomealone.location.data.AddressKind
 import com.nothomealone.location.data.PlaceIcon
 import com.nothomealone.resources.Res
@@ -29,10 +21,6 @@ import com.nothomealone.resources.location_places_icons_shopping
 import com.nothomealone.resources.location_places_icons_sport
 import com.nothomealone.resources.location_places_icons_swimming
 import com.nothomealone.resources.location_places_icons_work
-import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.theme.NhaRadius
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -50,7 +38,7 @@ val PlaceIcon.drawable: DrawableResource
             PlaceIcon.Shopping -> Res.drawable.ic_shopping_cart
         }
 
-/** What screen readers call the icon in the form's picker: "Family home". */
+/** What the form's chips call the icon: "Family home". */
 val PlaceIcon.label: StringResource
     get() =
         when (this) {
@@ -64,7 +52,7 @@ val PlaceIcon.label: StringResource
             PlaceIcon.Shopping -> Res.string.location_places_icons_shopping
         }
 
-/** The icon a search result of [kind] is drawn with in B.5's list. */
+/** The icon a search result of [kind] is drawn with. */
 val AddressKind.drawable: DrawableResource
     get() =
         when (this) {
@@ -86,41 +74,3 @@ fun placeIconFor(kind: AddressKind?): PlaceIcon =
         AddressKind.Shop -> PlaceIcon.Shopping
         else -> PlaceIcon.Pin
     }
-
-/** How a [PlaceTile] is tinted. */
-enum class PlaceTileTone {
-    /** One of the family's places: the info tint. */
-    Place,
-
-    /** Something on the map that isn't a place yet, such as a search result: the neutral tint. */
-    OnMap,
-
-    /** Something wrong, such as a member's location off: the warning tint. */
-    Warning,
-}
-
-/**
- * The design's `.ptile`: [icon] in a rounded square of the info tint, 40 dp, or [size] such as the card's 48 dp; an
- * [PlaceTileTone.OnMap] tile, such as a search result's, is neutral, and a [PlaceTileTone.Warning] one amber.
- */
-@Composable
-fun PlaceTile(
-    icon: DrawableResource,
-    modifier: Modifier = Modifier,
-    tone: PlaceTileTone = PlaceTileTone.Place,
-    size: Dp = NhaSpacing.space10,
-) {
-    val colors = NhaTheme.colors
-    val (fill, tint) =
-        when (tone) {
-            PlaceTileTone.Place -> colors.infoSubtle to colors.infoForeground
-            PlaceTileTone.OnMap -> colors.secondary to colors.mutedForeground
-            PlaceTileTone.Warning -> colors.warningSubtle to colors.warningForeground
-        }
-    Box(
-        modifier = modifier.size(size).background(fill, RoundedCornerShape(NhaRadius.md)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon = icon, contentDescription = null, size = NhaSpacing.space5, tint = tint)
-    }
-}

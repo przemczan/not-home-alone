@@ -237,31 +237,12 @@
   },
   "yourLocation": {
     "title": "Twoja lokalizacja",
-    "open": "Otwórz „Twoja lokalizacja”",
-    "on": "Twoja lokalizacja jest włączona",
-    "off": "Twoja lokalizacja jest wyłączona",
-    "onBody_one": "Wysyła ją ten telefon. Widzi cię {{count}} osoba.",
-    "onBody_few": "Wysyła ją ten telefon. Widzą cię {{count}} osoby.",
-    "onBody_many": "Wysyła ją ten telefon. Widzi cię {{count}} osób.",
-    "onBody_other": "Wysyła ją ten telefon. Widzi cię {{count}} osoby.",
-    "onBodyNobody": "Wysyła ją ten telefon. Nikt cię jeszcze nie widzi: włącz kogoś poniżej.",
-    "pausedBody": "Do tego czasu nikt cię nie widzi. Udostępnianie wznowi się samo.",
-    "offBody": "Rodzina widzi „Nie udostępnia”. Telefon nie zapisuje pozycji.",
     "modeOn": "Włączona",
     "modePaused": "Wstrzymana",
     "modeOff": "Wyłączona",
     "parentDecides": "Decyduje o tym za ciebie rodzic",
-    "seenBy_one": "{{names}} cię widzi",
-    "seenBy_few": "{{names}} cię widzą",
-    "seenBy_many": "{{names}} cię widzą",
-    "seenBy_other": "{{names}} cię widzą",
     "nobodySees": "Nikt cię nie widzi",
-    "familySeesNotSharing": "Rodzina widzi „Nie udostępnia”",
     "whoSees": "Kto cię widzi",
-    "seesYou": "Widzi cię",
-    "doesntSee": "Nie widzi cię",
-    "always": "Zawsze",
-    "shareForAWhile": "Udostępnij na jakiś czas…",
     "checkInsGoTo": "Meldunki trafiają do",
     "checkInsNobody": "Nikogo nie wybrano",
     "historyKept_one": "Przechowywana {{count}} dzień",
@@ -581,7 +562,6 @@
     },
     "map": {
       "setUpOnWeb": "Wybierz obszar mapy w ustawieniach Lokalizacji, w przeglądarce.",
-      "yourLocation": "Twoja lokalizacja",
       "credits": "Autorzy mapy",
       "hideCredits": "Ukryj autorów mapy"
     },
@@ -591,14 +571,36 @@
       "dotNotSharing": "Ty, nie udostępniasz"
     },
     "history": {
-      "otherDay": "{{weekday}}, {{date}}"
+      "otherDay": "{{weekday}}, {{date}}",
+      "keptDays_one": "{{day}} · historia z {{count}} dnia",
+      "keptDays_few": "{{day}} · historia z {{count}} dni",
+      "keptDays_many": "{{day}} · historia z {{count}} dni",
+      "keptDays_other": "{{day}} · historia z {{count}} dnia",
+      "newestOnly": "{{day}} · tylko najnowsza pozycja",
+      "noPositions": "{{day}} · brak pozycji",
+      "nothingYet": "Nic jeszcze nie zapisano. Od teraz nowe pozycje pojawią się tutaj.",
+      "fromTo": "{{from}}–{{to}}",
+      "toNow": "od {{from}} do teraz",
+      "onTheWay": "W drodze",
+      "onePosition": "Jedna pozycja",
+      "notSharedWithYou": "Nieudostępniane Ci",
+      "nothingKnown": "Brak pozycji"
     },
     "sharing": {
-      "sharedDevice": "Ten telefon jest zalogowany jako urządzenie współdzielone, więc nie może włączyć udostępniania ani dodać nikogo nowego."
+      "sharedDevice": "Ten telefon jest zalogowany jako urządzenie współdzielone, więc nie może włączyć udostępniania ani dodać nikogo nowego.",
+      "anotherTime": "Inna godzina",
+      "chooseOthers": "O pozostałych decydujesz Ty",
+      "parentsAlwaysSee_one": "Zawsze widzi, gdzie jesteś",
+      "parentsAlwaysSee_few": "Zawsze widzą, gdzie jesteś",
+      "parentsAlwaysSee_many": "Zawsze widzą, gdzie jesteś",
+      "parentsAlwaysSee_other": "Zawsze widzą, gdzie jesteś",
+      "save": "Zapisz",
+      "whoSeesWhere": "Na mapie, w Twojej historii i w powiadomieniach o miejscach",
+      "withSomeoneOff": "Komuś, kto teraz Cię nie widzi"
     },
     "setup": {
       "stepOf": "Krok {{step}} z {{count}}",
-      "optional": "Opcjonalnie",
+      "stepOfOptional": "Krok {{step}} z {{count}} · opcjonalnie",
       "continue": "Dalej",
       "notNow": "Nie teraz",
       "noThanks": "Nie, dziękuję",
@@ -607,41 +609,38 @@
       "done": "Gotowe",
       "open": "Otwórz",
       "location": {
-        "title": "Udostępniaj lokalizację rodzinie",
-        "lead": "NotHomeAlone potrzebuje twojej lokalizacji, aby pokazać cię na rodzinnej mapie. Za chwilę zapyta o nią Android.",
+        "title": "Udostępnij lokalizację",
+        "lead": "Rodzinna mapa musi wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to Android.",
         "chooseTitle": "Tylko osoby, które wybierzesz",
         "chooseBody": "Dla wszystkich jest wyłączone, dopóki kogoś nie włączysz.",
-        "pauseTitle": "Wstrzymaj lub zatrzymaj w każdej chwili",
-        "pauseBody": "Na karcie Udostępnianie, w tym telefonie albo w przeglądarce.",
+        "pauseTitle": "Zatrzymasz w każdej chwili",
+        "pauseBody": "Wstrzymasz lub wyłączysz to w Lokalizacji, pod trzema kropkami.",
         "inSightTitle": "Zawsze na widoku",
-        "inSightBody": "Dopóki lokalizacja jest udostępniana, telefon pokazuje powiadomienie.",
+        "inSightBody": "Gdy udostępniasz lokalizację, telefon pokazuje powiadomienie.",
         "parentsTitle": "Rodzice widzą, gdzie jesteś",
         "parentsBody": "Na razie decydują o tym rodzice. Później mogą pozwolić decydować tobie.",
         "childrenTitle": "Inne dzieci tylko wtedy, gdy wybierzesz",
         "childrenBody": "Dla każdego jest wyłączone, dopóki go nie włączysz."
       },
       "background": {
-        "title": "Udostępniaj, gdy aplikacja jest zamknięta",
+        "title": "Po zamknięciu aplikacji",
         "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.",
-        "choose": "Na następnym ekranie wybierz „{{option}}”.",
+        "chooseTitle": "Wybierz „{{option}}”",
+        "chooseBody": "Ta opcja jest na następnym ekranie, który pokaże Android.",
         "allowAllTheTime": "Zezwalaj zawsze",
         "withoutTitle": "Bez tego",
         "withoutBody": "Udostępnianie zatrzyma się po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację, a „Zlokalizuj teraz” będzie wymagać dotknięcia na tym telefonie."
       },
       "battery": {
-        "title": "Nie pozwól Androidowi zatrzymać udostępniania",
-        "lead": "Aby oszczędzać baterię, Android zatrzymuje aplikacje, których według niego nie używasz. Te przełączniki utrzymają udostępnianie.",
+        "title": "Bateria",
+        "lead": "Aby oszczędzać baterię, Android zamyka aplikacje, których według niego nie używasz. Te przełączniki utrzymają udostępnianie.",
         "optimisationTitle": "Optymalizacja baterii wyłączona",
         "optimisationHint": "Za chwilę zapyta Android",
-        "unusedTitle": "„Wstrzymuj aktywność w aplikacji, jeśli nie jest używana”: wyłączone",
-        "unusedHint": "Na stronie aplikacji w Ustawieniach",
-        "done": "Zrobione"
+        "unusedTitle": "Nie wstrzymuj aplikacji",
+        "unusedHint": "Wyłącz „Wstrzymuj aktywność w aplikacji, jeśli nie jest używana”"
       },
       "maker": {
-        "title_one": "{{count}} ustawienie na telefonie {{maker}}",
-        "title_few": "{{count}} ustawienia na telefonie {{maker}}",
-        "title_many": "{{count}} ustawień na telefonie {{maker}}",
-        "title_other": "{{count}} ustawienia na telefonie {{maker}}",
+        "title": "Ustawienia {{maker}}",
         "lead": "Telefony {{maker}} zamykają aplikacje działające w tle, dopóki tego nie zmienisz.",
         "autostart": {
           "title": "Autostart",
@@ -677,42 +676,99 @@
         }
       },
       "activity": {
-        "title": "Oszczędzaj baterię, gdy się nie ruszasz",
-        "lead": "Z uprawnieniem „Aktywność fizyczna” Android informuje NotHomeAlone, gdy zaczynasz iść lub jechać, więc telefon rzadziej sprawdza lokalizację, gdy się nie ruszasz.",
-        "notNeededTitle": "Niepotrzebne do udostępniania",
+        "title": "Aktywność fizyczna",
+        "lead": "Gdy się nie ruszasz, telefon rzadziej sprawdza, gdzie jest, i oszczędza baterię. Android daje aplikacji znać, gdy ruszasz.",
+        "notNeededTitle": "Możesz to pominąć",
         "notNeededBody": "Udostępnianie działa tak samo bez tego."
       }
     },
     "mayStop": {
       "title": "Udostępnianie może się zatrzymać",
-      "bannerTitle": "Udostępnianie może się zatrzymać.",
       "body": "Udostępniasz lokalizację, ale ten telefon może przestać ją wysyłać.",
       "fix": "Napraw",
       "locationPermission": {
         "title": "Dostęp do lokalizacji",
-        "hint": "Zezwól NotHomeAlone na używanie lokalizacji",
-        "banner": "Dostęp do lokalizacji jest wyłączony."
+        "hint": "Zezwól NotHomeAlone na używanie lokalizacji"
       },
       "locationOff": {
         "title": "Lokalizacja jest wyłączona",
-        "hint": "Włącz lokalizację",
-        "banner": "Lokalizacja jest wyłączona."
+        "hint": "Włącz lokalizację"
       },
       "background": {
         "title": "Lokalizacja w tle",
-        "hint": "Wybierz „{{option}}”",
-        "banner": "Lokalizacja w tle jest wyłączona."
+        "hint": "Wybierz „{{option}}”"
       },
       "batteryOptimisation": {
         "title": "Optymalizacja baterii",
-        "hint": "Android może zatrzymać aplikację",
-        "banner": "Optymalizacja baterii jest włączona."
+        "hint": "Android może zatrzymać aplikację"
       },
       "batterySaver": {
         "title": "Oszczędzanie baterii jest włączone",
-        "hint": "Wyłącza lokalizację, gdy ekran jest wygaszony",
-        "banner": "Oszczędzanie baterii jest włączone."
+        "hint": "Wyłącza lokalizację, gdy ekran jest wygaszony"
       }
+    },
+    "familyMap": {
+      "sharingWith_one": "Udostępniasz {{count}} osobie",
+      "sharingWith_few": "Udostępniasz {{count}} osobom",
+      "sharingWith_many": "Udostępniasz {{count}} osobom",
+      "sharingWith_other": "Udostępniasz {{count}} osoby",
+      "notSharing": "Nie udostępniasz lokalizacji",
+      "parentsSee": "Rodzice widzą, gdzie jesteś",
+      "onMapOf": "Na mapie: {{count}} z {{total}}",
+      "shareAgain": "Udostępnij znowu",
+      "showWhereIAm": "Pokaż, gdzie jestem",
+      "seeWhatToFix": "Zobacz, co naprawić",
+      "onlyMap": "Pokaż tylko mapę",
+      "family": "Rodzina",
+      "everyone": "Wszyscy",
+      "lowBattery": "Słaba bateria {{count}}",
+      "lowBatteryIcon": "Słaba bateria",
+      "placesAndAlerts": "Miejsca i powiadomienia",
+      "yourHistory": "Twoja historia",
+      "updated": "aktualizacja",
+      "battery": "bateria",
+      "accuracy": "dokładność",
+      "timeAndBattery": "{{time}} · bateria {{percent}}%",
+      "saveAsPlace": "Zapisz jako miejsce",
+      "placeAlerts": "Przyjście i wyjście",
+      "historyOf": "Historia: {{name}}",
+      "backWhenSharing": "{{name}} pojawi się znowu po włączeniu udostępniania.",
+      "noAnswer": "{{name}}: telefon jeszcze nie odpowiada.",
+      "message": "Napisz: {{name}}",
+      "messageFailed": "Nie udało się otworzyć wiadomości ({{name}}). Spróbuj ponownie."
+    },
+    "places": {
+      "count_one": "{{count}} miejsce",
+      "count_few": "{{count}} miejsca",
+      "count_many": "{{count}} miejsc",
+      "count_other": "{{count}} miejsca",
+      "noneYet": "Jeszcze żadnych",
+      "inUse": "teraz ktoś jest w {{count}}",
+      "someoneHere": "Ktoś tu jest",
+      "otherPlaces": "Inne miejsca",
+      "find": "Znajdź miejsce",
+      "findOrAdd": "Znajdź lub dodaj miejsce",
+      "addTyped": "Dodaj „{{name}}” jako miejsce",
+      "noMatch": "Żadne miejsce się tak nie nazywa.",
+      "emptyText": "Dodaj poniżej dom, szkołę albo trening, a potem wybierz, o czyim przyjściu lub wyjściu chcesz wiedzieć.",
+      "emptyViewOnly": "Tutaj pojawią się miejsca dodane przez twoją rodzinę.",
+      "alertsBoth": "Powiadomienia o przyjściu i wyjściu",
+      "alertsArrive": "Powiadomienia o przyjściu",
+      "alertsLeave": "Powiadomienia o wyjściu",
+      "around": "{{radius}} wokół",
+      "onlyYou": "Te powiadomienia dostajesz tylko ty",
+      "edit": "Edytuj miejsce",
+      "openInMaps": "Otwórz w mapach",
+      "noMapsApp": "Żadna aplikacja na tym telefonie nie otwiera map.",
+      "delete": "Usuń miejsce",
+      "deleteText": "Zniknie z mapy całej rodziny razem ze wszystkimi powiadomieniami o nim. Tego nie da się cofnąć.",
+      "pickTitle": "Wskaż miejsce",
+      "useSpot": "Użyj tego miejsca",
+      "name": "Nazwij miejsce",
+      "aroundIt": "Wokół",
+      "movePin": "Przesuń pinezkę",
+      "save": "Zapisz miejsce",
+      "saveChanges": "Zapisz zmiany"
     }
   },
   "places": {
@@ -798,24 +854,16 @@
       "nobodyHere": "Nikogo tu nie ma"
     },
     "card": {
-      "radius": "Promień {{radius}}",
-      "more": "Więcej",
-      "close": "Zamknij",
       "tellMeWhen": "Powiadom mnie",
-      "paused": "Wstrzymane",
-      "eachPicked": "Dostaniesz powiadomienie o każdym zaznaczonym przyjściu i wyjściu.",
-      "nothingOn": "Nic nie jest włączone, dopóki czegoś nie zaznaczysz."
+      "paused": "Wstrzymane"
     },
     "search": {
       "title": "Dodaj miejsce",
       "field": "Szukaj adresu lub miejsca",
-      "clear": "Wyczyść",
-      "whereIAm": "Użyj miejsca, w którym jestem",
-      "pickOnMap": "Wskaż na mapie",
+      "whereIAm": "Miejsce, w którym teraz jestem",
+      "pickOnMap": "Wskaż je na mapie",
       "pickOnMapHint": "Przesuń mapę pod pinezkę",
-      "familyPlaces": "Miejsca twojej rodziny",
       "alreadyAdded": "Już dodane",
-      "onTheMap": "Na mapie",
       "kinds": {
         "street": "Ulica",
         "area": "Obszar",
@@ -831,19 +879,13 @@
       "nothingBody": "Mapa zna ulice, numery domów i wiele nazwanych miejsc, ale nie każdy sklep czy gabinet. Wpisz ulicę z numerem albo postaw pinezkę samodzielnie.",
       "sourceMapFile": "Wyniki z mapy twojej rodziny. To, co wpisujesz, zostaje na twoim serwerze.",
       "sourceHosted": "Wyniki z {{provider}}. To, co wpisujesz, trafia do {{provider}}.",
-      "failed": "Nie udało się teraz wyszukać.",
-      "retry": "Spróbuj ponownie"
-    },
-    "pin": {
-      "dragHint": "Przesuń mapę, aby przestawić pinezkę",
-      "change": "Zmień",
-      "nameHint": "U babci, Piłka nożna, Praca"
+      "failed": "Nie udało się teraz wyszukać."
     }
   },
   "checkIn": {
     "open": "Zamelduj się",
     "title": "Zamelduj się",
-    "sentWithPosition": "Wysyłane z Twoim położeniem",
+    "sentWithPosition": "Wysyłane z miejscem, w którym teraz jesteś",
     "waitingForPosition": "Ustalanie Twojego położenia…",
     "noPosition": "Twoje położenie nie jest jeszcze znane. Sprawdź, czy lokalizacja jest włączona.",
     "texts": {
@@ -856,7 +898,7 @@
     "to": "Do",
     "pickRecipients": "Wybierz co najmniej jedną osobę.",
     "noOneToTell": "Nikt inny nie widzi jeszcze mapy.",
-    "postToChat": "Opublikuj też na czacie rodziny",
+    "postToChat": "Opublikuj też w kanale Ogólny",
     "postToChatHint": "Przeczytają to wszyscy w kanale Ogólny, nie tylko wybrane osoby.",
     "send": "Wyślij „{{text}}”",
     "sent": "Wysłano meldunek",

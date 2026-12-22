@@ -39,6 +39,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.max
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
@@ -288,7 +292,7 @@ internal fun WheelColumn(
             state = state,
             flingBehavior = flingBehavior,
             contentPadding = PaddingValues(vertical = rowHeight),
-            modifier = Modifier.fillMaxWidth().height(rowHeight * VISIBLE_ROWS),
+            modifier = Modifier.nestedScroll(KeepsScroll).fillMaxWidth().height(rowHeight * VISIBLE_ROWS),
         ) {
             items(values.size) { index ->
                 val isCentred = index == centred
@@ -306,6 +310,21 @@ internal fun WheelColumn(
 }
 
 private const val VISIBLE_ROWS = 3
+
+/** Turning a wheel past its first or last value stops there, rather than pull down the panel or sheet it is in. */
+private val KeepsScroll =
+    object : NestedScrollConnection {
+        override fun onPostScroll(
+            consumed: Offset,
+            available: Offset,
+            source: NestedScrollSource,
+        ): Offset = available
+
+        override suspend fun onPostFling(
+            consumed: Velocity,
+            available: Velocity,
+        ): Velocity = available
+    }
 
 /**
  * The index of the item in the middle row. The content padding is one row, so the item at the top

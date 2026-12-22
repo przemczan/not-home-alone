@@ -1,10 +1,13 @@
 package com.nothomealone.location.map
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import com.nothomealone.location.data.PlaceIcon
 import org.koin.compose.koinInject
 
@@ -68,6 +71,14 @@ data class MapMarker(
     val stale: Boolean = false,
     /** "Locate now" asks the member's phone: a ring pulses around the dot (design 1.3). */
     val locating: Boolean = false,
+    /** The others in the same place, whose faces stand beside this one on the one marker. */
+    val others: List<MapFace> = emptyList(),
+)
+
+/** One of the people on a shared [MapMarker]. */
+data class MapFace(
+    val initials: String,
+    val colour: Color,
 )
 
 /**
@@ -165,8 +176,8 @@ interface FamilyMapRenderer {
     /**
      * Draws the map with [places] under the [markers] and [you]; [onCameraMove], when given, hears where the camera
      * is once the map shows and again as it moves, and [onLongPress], when given, the spot a long-press on the map
-     * itself was at, never one on a marker. [contentPadding] is the part of the map covered, such as by a sheet:
-     * the camera frames what is left, and the attribution stands above it. [onLoadFailed] hears that the map's style
+     * itself was at, never one on a marker, as [onMapTap] hears a tap. [contentPadding] is the part of the map covered, such as by a sheet:
+     * the camera frames what is left, keeps what it showed there as it changes ([KeepShown]), and the attribution stands above it. [onLoadFailed] hears that the map's style
      * couldn't load.
      */
     @Composable
@@ -180,6 +191,7 @@ interface FamilyMapRenderer {
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
         onLongPress: ((LatLng) -> Unit)?,
+        onMapTap: (() -> Unit)?,
         contentPadding: PaddingValues,
         onLoadFailed: () -> Unit,
         modifier: Modifier,
@@ -221,11 +233,21 @@ fun FamilyMap(
     places: List<MapPlace> = emptyList(),
     onCameraMove: ((MapCamera) -> Unit)? = null,
     onLongPress: ((LatLng) -> Unit)? = null,
+    onMapTap: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(),
     onLoadFailed: () -> Unit = {},
     renderers: FamilyMapRenderers = koinInject(),
 ) {
     val renderer = renderers.forSpec(spec)
+    val direction = LocalLayoutDirection.current
+    // As plain values: a renderer hands them to its library, which tells a change by comparing them.
+    val covered =
+        PaddingValues(
+            start = contentPadding.calculateStartPadding(direction),
+            top = contentPadding.calculateTopPadding(),
+            end = contentPadding.calculateEndPadding(direction),
+            bottom = contentPadding.calculateBottomPadding(),
+        )
     key(renderer) {
         renderer.Draw(
             spec,
@@ -237,7 +259,8 @@ fun FamilyMap(
             places,
             onCameraMove,
             onLongPress,
-            contentPadding,
+            onMapTap,
+            covered,
             onLoadFailed,
             modifier,
         )

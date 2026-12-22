@@ -10,6 +10,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -36,7 +37,7 @@ class LocationSetupViewModelTest {
     fun walksEveryStepInOrderAndStartsSharingOnceLocationIsGranted() {
         val phone = FakePhoneSetup(bareXiaomi)
         val model = model(phone)
-        val shown = mutableListOf<Pair<SetupStep?, Int?>>()
+        val shown = mutableListOf<Pair<SetupStep?, Int>>()
 
         repeat(SetupStep.entries.size) {
             shown += model.uiState.value.step to model.uiState.value.number
@@ -44,17 +45,17 @@ class LocationSetupViewModelTest {
         }
 
         assertEquals(
-            listOf<Pair<SetupStep?, Int?>>(
+            listOf<Pair<SetupStep?, Int>>(
                 SetupStep.Location to 1,
                 SetupStep.Background to 2,
                 SetupStep.Battery to 3,
                 SetupStep.Maker to 4,
-                SetupStep.PhysicalActivity to null,
+                SetupStep.PhysicalActivity to 5,
             ),
             shown,
         )
         assertNull(model.uiState.value.step)
-        assertEquals(4, model.uiState.value.numberedCount)
+        assertEquals(5, model.uiState.value.count)
         assertEquals(
             listOf("location", "background", "battery optimisation", "unused app restrictions", "physical activity"),
             phone.asked,
@@ -70,7 +71,7 @@ class LocationSetupViewModelTest {
         assertEquals(1, started)
         assertEquals(SetupStep.Background, model.uiState.value.step)
         assertEquals(1, model.uiState.value.number)
-        assertEquals(2, model.uiState.value.numberedCount)
+        assertEquals(2, model.uiState.value.count)
     }
 
     @Test
@@ -128,6 +129,24 @@ class LocationSetupViewModelTest {
         model.onContinue()
 
         assertEquals(listOf("unused app restrictions"), phone.asked)
+        assertNull(model.uiState.value.step)
+    }
+
+    @Test
+    fun openOnABatterySwitchAsksForItAloneAndTheStepStays() {
+        val phone = FakePhoneSetup(PhoneReadiness(batteryOptimised = true, unusedAppRestrictions = true))
+        val model = model(phone)
+
+        model.onOpenUnusedAppRestrictions()
+        assertEquals(listOf("unused app restrictions"), phone.asked)
+        assertFalse(model.uiState.value.phone.unusedAppRestrictions)
+
+        model.onOpenBatteryOptimisation()
+        assertEquals(SetupStep.Battery, model.uiState.value.step)
+        assertFalse(model.uiState.value.busy)
+
+        model.onContinue()
+        assertEquals(listOf("unused app restrictions", "battery optimisation"), phone.asked)
         assertNull(model.uiState.value.step)
     }
 

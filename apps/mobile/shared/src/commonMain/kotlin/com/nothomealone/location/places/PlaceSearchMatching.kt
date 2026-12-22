@@ -8,8 +8,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * [text] as a search compares it: lower-case, with accents removed letter by letter ("Puławska" as "pulawska"), so each
- * letter keeps its place and a match's range is the original's too.
+ * [text] as a search compares it: lower-case, with accents removed letter by letter ("Puławska" as "pulawska").
  */
 fun foldForSearch(text: String): String = buildString(text.length) { text.forEach { append(foldLetter(it.lowercaseChar())) } }
 
@@ -32,25 +31,6 @@ private val FOLDED: Map<Char, Char> =
         "ýÿ" to 'y',
         "źżž" to 'z',
     ).flatMap { (letters, plain) -> letters.map { it to plain } }.toMap()
-
-/**
- * The letters of [text] that [query] matches, accents and case aside: the whole query where it appears, else each of its
- * words where it first appears; empty when nothing matches.
- */
-fun matchedRanges(
-    text: String,
-    query: String,
-): List<IntRange> {
-    val folded = foldForSearch(text)
-    val words = foldForSearch(query).trim()
-    if (words.isEmpty()) return emptyList()
-    folded.indexOf(words).takeIf { it >= 0 }?.let { return listOf(it until it + words.length) }
-    return words
-        .split(' ')
-        .filter { it.isNotEmpty() }
-        .mapNotNull { word -> folded.indexOf(word).takeIf { it >= 0 }?.let { it until it + word.length } }
-        .sortedBy { it.first }
-}
 
 /** Whether [text] holds [query], accents and case aside: "pulawska" finds "Puławska". */
 fun matchesSearch(

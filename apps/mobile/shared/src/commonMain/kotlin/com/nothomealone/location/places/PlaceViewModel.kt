@@ -7,6 +7,7 @@ import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.data.LocationRepository
+import com.nothomealone.location.data.MapLook
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.PlaceAlert
@@ -14,6 +15,7 @@ import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.data.isForbidden
+import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.members.MembersRepository
@@ -86,7 +88,13 @@ class PlaceViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlaceUiState())
 
-    /** Pull to refresh and "Try again": the places, the member's alerts and who is where. */
+    /** The family's map in [look], the app's colours and language. */
+    fun map(look: MapLook): Flow<LoadState<FamilyMapSpec>> = repository.mapSpec(look)
+
+    /** "Try again" on the map. */
+    suspend fun refreshMap(look: MapLook) = repository.refreshMapSpec(look)
+
+    /** "Try again": the places, the member's alerts and who is where. */
     suspend fun refresh() = repository.refreshPlaces()
 
     /** The Arrives switch of [memberId]'s row turned to [on]. */
@@ -101,12 +109,12 @@ class PlaceViewModel(
         on: Boolean,
     ) = changeAlert(memberId) { copy(onLeave = on) }
 
-    /** "Delete place" in the menu: asks first. */
+    /** "Delete the place" in the options: asks first. */
     fun onDelete() = local.update { it.copy(askingToDelete = true) }
 
     fun onDeleteDismissed() = local.update { it.copy(askingToDelete = false) }
 
-    /** "Delete place" in the confirm: the place goes for the whole family, with everyone's alerts for it. */
+    /** "Delete the place" on the question: the place goes for the whole family, with everyone's alerts for it. */
     fun onDeleteConfirmed() {
         if ((uiState.value.place as? LoadState.Content)?.data == null || local.value.deleting) return
         local.update { it.copy(askingToDelete = false, deleting = true) }
@@ -310,9 +318,9 @@ data class PlaceDetails(
     val addedBy: Member?,
     /** Who the map has at the place now, with their newest positions. */
     val hereNow: List<MemberOnMap>,
-    /** Edit on Location: the pencil shows. */
+    /** Edit on Location: "Edit the place" shows. */
     val mayEdit: Boolean,
-    /** The place's creator, a Parent or an admin, with edit: "Delete place" shows. */
+    /** The place's creator, a Parent or an admin, with edit: "Delete the place" shows. */
     val mayDelete: Boolean,
 )
 
@@ -323,7 +331,10 @@ data class AlertRow(
     val sharesWithYou: Boolean,
     val onArrive: Boolean,
     val onLeave: Boolean,
-)
+) {
+    /** How many of its two chips are on. */
+    val alertsOn: Int get() = (if (onArrive) 1 else 0) + (if (onLeave) 1 else 0)
+}
 
 /** What the place screen tells the member once, or does once. */
 sealed interface PlaceNotice {

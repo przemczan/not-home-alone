@@ -7,8 +7,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -26,10 +28,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.mobile_components_avatar_stack_overflow
 import com.nothomealone.ui.theme.NhaFontSize
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A member's spot on the map, the same in every renderer: a dot of their colour with a white edge, which reads
@@ -47,7 +52,7 @@ fun MapMarkerPin(
     Layout(
         modifier = modifier.alpha(if (marker.stale) STALE_ALPHA else 1f),
         content = {
-            MarkerDot(marker)
+            if (marker.others.isEmpty()) MarkerDot(marker) else MarkerFaces(marker)
             if (marker.name.isNotEmpty()) MarkerLabel(marker.name)
         },
     ) { measurables, constraints ->
@@ -61,6 +66,33 @@ fun MapMarkerPin(
             dot.place((width - dot.width) / 2, below)
             label?.place((width - label.width) / 2, below + dot.height + gap)
         }
+    }
+}
+
+/** The dots of everyone on a shared [marker], overlapping: at most [MAX_FACES] circles, the last then counting the rest. */
+@Composable
+private fun MarkerFaces(marker: MapMarker) {
+    val faces = listOf(MapFace(marker.initials, marker.colour)) + marker.others
+    val shown = if (faces.size > MAX_FACES) faces.take(MAX_FACES - 1) else faces
+    val hidden = faces.size - shown.size
+    Row(horizontalArrangement = Arrangement.spacedBy(-NhaSpacing.space2), verticalAlignment = Alignment.CenterVertically) {
+        shown.forEach { MarkerDot(marker.copy(initials = it.initials, colour = it.colour)) }
+        if (hidden > 0) MarkerCount(stringResource(Res.string.mobile_components_avatar_stack_overflow, hidden.toString()))
+    }
+}
+
+/** "+2" after the faces of a shared marker. */
+@Composable
+private fun MarkerCount(text: String) {
+    Box(
+        modifier =
+            Modifier
+                .size(NhaSpacing.space8)
+                .background(NhaTheme.colors.card, CircleShape)
+                .border(NhaSpacing.space0Point5, Color.White, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = text, style = NhaTheme.typography.label, color = NhaTheme.colors.foreground, singleLine = true)
     }
 }
 
@@ -106,7 +138,7 @@ private fun MarkerLabel(name: String) {
         modifier =
             Modifier
                 .then(NhaTheme.shadows.md.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(CircleShape, shadow) })
-                .height(NhaSpacing.space7)
+                .heightIn(min = NhaSpacing.space7)
                 .background(colors.card, CircleShape)
                 .padding(horizontal = NhaSpacing.space2Point5),
         contentAlignment = Alignment.Center,
@@ -169,6 +201,9 @@ private fun pulse(colour: Color): Modifier {
 private const val STALE_ALPHA = 0.5f
 
 private const val SELECTED_RING_ALPHA = 0.35f
+
+/** A shared marker shows this many circles at most. */
+private const val MAX_FACES = 3
 
 /** The white ring around the member's own dot, 3 dp as the design draws it, less the hairline outside it. */
 private val YOU_RING = NhaSpacing.space0Point5

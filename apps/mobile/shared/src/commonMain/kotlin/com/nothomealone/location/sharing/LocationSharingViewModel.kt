@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -30,7 +29,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Your location (redesign B.3) and its capsule: the member's own sharing on, paused or off, who sees them, "Share for
+ * Your location on the family map: the member's own sharing on, paused or off, who sees them, "Share for
  * a while", whom their check-ins go to, and their history, as the web's Sharing page changes them. A change of
  * the settings shows at once while it is saved and goes back if the server refuses it. Once the server accepts a
  * change that turns the member's sharing on, [SharingNotice.SwitchedOn] says so, so the phone starts sending; one that
@@ -65,12 +64,6 @@ class LocationSharingViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LocationSharingUiState())
 
-    /** The capsule's own state (redesign B.1 and B.3), from the same settings as [uiState]; null until they are in. */
-    val capsule: StateFlow<YourLocationCapsuleState?> =
-        uiState
-            .map { state -> (state.sharing as? LoadState.Content)?.data?.let(::YourLocationCapsuleState) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
-
     private val shown: YourSharing?
         get() = (uiState.value.sharing as? LoadState.Content)?.data
 
@@ -83,18 +76,16 @@ class LocationSharingViewModel(
         on: Boolean,
     ) = change { copy(shareWith = toggled(shareWith, memberId, on)) }
 
-    /** A check-in recipient chip picked or not. */
-    fun onCheckInRecipient(
-        memberId: String,
-        picked: Boolean,
-    ) = change { copy(checkInRecipients = toggled(checkInRecipients, memberId, picked)) }
+    /** Save on "Check-ins go to"; the panel closes once it is saved ([SharingNotice.CheckInRecipientsSaved]). */
+    fun onCheckInRecipients(memberIds: List<String>) =
+        change(done = SharingNotice.CheckInRecipientsSaved) { copy(checkInRecipients = memberIds) }
 
-    /** "Pause until …" in the pause sheet, from on or off; the sheet closes once it is saved ([SharingNotice.Paused]). */
+    /** "Pause until …", from on or off; the panel closes once it is saved ([SharingNotice.Paused]). */
     fun onPause(
         length: PauseLength,
         time: LocalTime,
     ) {
-        // Counted from now, not from when the sheet opened: a time that passed meanwhile is tomorrow's.
+        // Counted from now, not from when the panel opened: a time that passed meanwhile is tomorrow's.
         val until = pauseEnd(length, time, clock.now(), timeZone)
         change(done = SharingNotice.Paused) { copy(stopped = false, pausedUntil = until) }
     }
@@ -115,7 +106,7 @@ class LocationSharingViewModel(
     /** Undo on "Location off": sharing as before, or paused until the same moment if it is still ahead. */
     fun onUndoStop(pausedBefore: Instant?) = change { copy(stopped = false, pausedUntil = pausedBefore?.takeIf { it > clock.now() }) }
 
-    /** "Share with …" in the share-for-a-while sheet; the sheet closes once it is made ([SharingNotice.SharedForAWhile]). */
+    /** "Share with …" on "Share for a while"; the panel closes once it is made ([SharingNotice.SharedForAWhile]). */
     fun onShareForAWhile(
         memberIds: List<String>,
         length: ShareLength,
@@ -131,12 +122,20 @@ class LocationSharingViewModel(
         }
     }
 
-    /** "End" on one of the member's temporary shares; the last one to see the member switches sharing off. */
-    fun onEndTemporaryShare(shareId: String) {
-        val before = shown
+    /**
+     * The switch of someone who sees the member only for a while, turned off. A share is ended whole, so the others in
+     * it get one of their own until the same end first, and never lose sight of the member. The last one to see the
+     * member switches sharing off.
+     */
+    fun onStopSharingForAWhile(memberId: String) {
+        val before = shown ?: return
         run {
-            repository.endTemporaryShare(shareId)
-            if (before != null && before.on && !before.ending(shareId).on) switchedOff.switchedOff(pausedUntil = null)
+            before.temporaryShares.filter { memberId in it.memberIds }.forEach { share ->
+                val stay = before.others.map { it.id }.filter { it in share.memberIds && it != memberId }
+                if (stay.isNotEmpty()) repository.shareForAWhile(stay, share.until)
+                repository.endTemporaryShare(share.id)
+            }
+            if (before.on && !before.notForAWhile(memberId).on) switchedOff.switchedOff(pausedUntil = null)
         }
     }
 
@@ -253,15 +252,18 @@ sealed interface SharingNotice {
     /** The server accepted a change that turned the member's sharing on: the phone starts sending. */
     data object SwitchedOn : SharingNotice
 
-    /** The pause is saved: its sheet closes. */
+    /** The pause is saved: its panel closes. */
     data object Paused : SharingNotice
+
+    /** Whom check-ins go to is saved: its panel closes. */
+    data object CheckInRecipientsSaved : SharingNotice
 
     /** "Location off", with Undo back to sharing, or to the pause until [pausedBefore] if it is still ahead. */
     data class Stopped(
         val pausedBefore: Instant?,
     ) : SharingNotice
 
-    /** The temporary share is made: its sheet closes. */
+    /** The temporary share is made: its panel closes. */
     data object SharedForAWhile : SharingNotice
 
     /** The server refused, or couldn't be reached: the change shows as before. */

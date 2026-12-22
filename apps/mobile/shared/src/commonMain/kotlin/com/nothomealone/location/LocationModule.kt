@@ -82,7 +82,7 @@ object LocationModuleEntry : ModuleEntry {
 
     override val tab: ModuleTab = ModuleTab(Res.string.location_name, Res.drawable.ic_map_pin, TabPlace.More, order = 3)
 
-    override val rootRoute: Any = LocationRoute()
+    override val rootRoute: Any = LocationRoute
 
     /** From More, Today or a link to `/location`, Location always opens on its Map, whatever tab was left (design 2). */
     override val opensAfresh: Boolean = true
@@ -114,8 +114,8 @@ object LocationModuleEntry : ModuleEntry {
     override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
 
     /**
-     * `/location/members/<id>/history` opens the member's history; `/location/places/<id>` the map with the place's
-     * card, as an arrive or leave alert opens it, and `/location/sharing` the map with Your location open, as the
+     * `/location/members/<id>/history` opens the member's history; `/location/places/<id>` the place,
+     * as an arrive or leave alert opens it, and `/location/sharing` the map with Your location open, as the
      * ongoing notification opens it; `/location`, with or without a member, and the admins' settings open the map.
      */
     override fun routeForLink(link: AppLink): Any? {
@@ -187,8 +187,8 @@ val locationModule: Module =
                 from = params.getOrNull<NewPlaceFrom>() ?: NewPlaceFrom(),
             )
         }
-        // "Add a place", with the words the route brings back.
-        viewModel { params -> AddPlaceViewModel(params.getOrNull<String>().orEmpty(), get()) }
+        // The search for a place to add.
+        viewModel { AddPlaceViewModel(get()) }
         viewModel {
             LocationSharingViewModel(
                 repository = get(),
@@ -200,7 +200,7 @@ val locationModule: Module =
                 switchedOff = get(),
             )
         }
-        // Sharing went on from the Sharing tab: design 6's steps first while the phone needs any, else it starts at once.
+        // Sharing went on: the permission set-up first while the phone needs any step, else it starts at once.
         single<SharingSwitchedOn> { StepsBeforeSharing(get(), get<LocationSharingStarter>()::switchedOn) }
         // A pause or a stop saved there stops the phone's sharing at once, and a pause starts it again when it ends.
         single {
@@ -219,7 +219,6 @@ val locationModule: Module =
             SharingMayStopViewModel(
                 phone = get(),
                 shares = phoneShouldShareFrom(this),
-                startSharing = get<LocationSharingStarter>()::switchedOn,
             )
         }
         single {

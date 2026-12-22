@@ -67,7 +67,7 @@ internal fun foundPlaces(
     val ours =
         listed.filter { matchesSearch(it.name, query) }.map { FoundPlace(it.name, family, it.icon.drawable, placeLinkOf(it.id)) }
     val others =
-        onMap?.results.orEmpty().map { (result, _, _) ->
+        onMap?.results.orEmpty().map { (result) ->
             FoundPlace(
                 name = result.name,
                 supporting = result.area,

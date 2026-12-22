@@ -77,7 +77,7 @@ class PlaceFormViewModelTest {
 
     /** A family's first place with nobody on the map: the map shows its own view, which is no spot to save. */
     @Test
-    fun withNowhereToStartNothingIsSavedUntilTheMapIsMoved() =
+    fun withNowhereToStartNothingIsSavedUntilASpotIsPicked() =
         runTest {
             val form = form(repository = FakeLocationRepository(members = emptyList(), places = emptyList()))
             form.model.name.setTextAndPlaceCursorAtEnd("Home")
@@ -87,7 +87,7 @@ class PlaceFormViewModelTest {
             form.model.save()
             assertFalse(form.repository.calls.any { it.startsWith("addPlace") })
 
-            form.model.onCentreChange(pin)
+            form.model.onSpotPicked(pin)
             assertTrue(form.state.canSave(form.model.name.text))
             form.model.save()
             assertEquals("addPlace ${PlaceDraft("Home", pin, 150)}", form.repository.calls.last())
@@ -97,7 +97,7 @@ class PlaceFormViewModelTest {
     fun savePlaceIsOffUntilThereIsAName() =
         runTest {
             val form = form()
-            form.model.onCentreChange(pin)
+            form.model.onSpotPicked(pin)
 
             assertFalse(form.state.canSave(form.model.name.text))
             form.model.name.setTextAndPlaceCursorAtEnd("Grandma's")
@@ -110,13 +110,16 @@ class PlaceFormViewModelTest {
         runTest {
             val school = LatLng(52.2297, 21.0122)
             val from =
-                NewPlaceFrom(school, "Szkoła Podstawowa nr 12", "Szkoła Podstawowa nr 12", "Śródmieście", AddressKind.School, "szkola")
+                NewPlaceFrom(school, "Szkoła Podstawowa nr 12", "Szkoła Podstawowa nr 12", "Śródmieście", AddressKind.School)
             val form = form(from = from)
 
             assertEquals("Szkoła Podstawowa nr 12", "${form.model.name.text}")
             assertEquals(PlaceIcon.School, form.state.icon)
             assertEquals(school, form.state.start)
-            assertEquals(FoundAt("Szkoła Podstawowa nr 12", "Śródmieście", AddressKind.School), form.state.address)
+            assertEquals("Szkoła Podstawowa nr 12, Śródmieście", form.state.address)
+
+            form.model.onSpotPicked(pin)
+            assertNull(form.state.address)
         }
 
     @Test
@@ -125,7 +128,7 @@ class PlaceFormViewModelTest {
             val form = form(from = NewPlaceFrom(address = "Puławska 12", kind = AddressKind.Address))
             assertEquals(PlaceIcon.Pin, form.state.icon)
             form.model.name.setTextAndPlaceCursorAtEnd("Grandma's")
-            form.model.onCentreChange(pin)
+            form.model.onSpotPicked(pin)
 
             form.model.onIconChange(PlaceIcon.FamilyHome)
             form.model.save()
@@ -137,7 +140,7 @@ class PlaceFormViewModelTest {
     fun aNameIsNeeded() =
         runTest {
             val form = form()
-            form.model.onCentreChange(pin)
+            form.model.onSpotPicked(pin)
             form.model.name.setTextAndPlaceCursorAtEnd("   ")
 
             form.model.save()
@@ -147,23 +150,12 @@ class PlaceFormViewModelTest {
         }
 
     @Test
-    fun nothingIsSavedBeforeTheMapGivesThePinsSpot() =
-        runTest {
-            val form = form()
-            form.model.name.setTextAndPlaceCursorAtEnd("Ewa's")
-
-            form.model.save()
-
-            assertFalse(form.repository.calls.any { it.startsWith("addPlace") })
-        }
-
-    @Test
     fun savesTheTrimmedNameAtThePinWithTheRadius() =
         runTest {
             val form = form()
             form.model.name.setTextAndPlaceCursorAtEnd("  Ewa's  ")
-            form.model.onCentreChange(pin)
-            form.model.onRadiusChange(304f)
+            form.model.onSpotPicked(pin)
+            repeat(3) { form.model.onRadiusStep(larger = true) }
 
             form.model.save()
 
@@ -176,7 +168,7 @@ class PlaceFormViewModelTest {
         runTest {
             val form = form()
             form.model.name.setTextAndPlaceCursorAtEnd("Ewa's")
-            form.model.onCentreChange(pin)
+            form.model.onSpotPicked(pin)
 
             form.model.save()
             form.model.save()
@@ -187,9 +179,11 @@ class PlaceFormViewModelTest {
 
     @Test
     fun theRadiusStaysWithin50MetresAnd1Kilometre() {
-        assertEquals(50, radiusOf(12f))
-        assertEquals(1000, radiusOf(1400f))
-        assertEquals(160, radiusOf(157f))
+        assertEquals(50, nextRadius(50, larger = false))
+        assertEquals(1000, nextRadius(1000, larger = true))
+        // One the web's slider left between the steps goes to the next step.
+        assertEquals(200, nextRadius(160, larger = true))
+        assertEquals(150, nextRadius(160, larger = false))
     }
 
     @Test
@@ -198,7 +192,7 @@ class PlaceFormViewModelTest {
             val form = form()
             form.repository.failure = IllegalStateException("offline")
             form.model.name.setTextAndPlaceCursorAtEnd("Ewa's")
-            form.model.onCentreChange(pin)
+            form.model.onSpotPicked(pin)
 
             form.model.save()
 
@@ -217,7 +211,7 @@ class PlaceFormViewModelTest {
             assertEquals(LocationStates.school.centre, form.state.start)
             assertEquals(LocationStates.school.centre, form.state.centre)
 
-            form.model.onRadiusChange(300f)
+            repeat(3) { form.model.onRadiusStep(larger = true) }
             form.model.save()
 
             assertEquals(
@@ -227,18 +221,17 @@ class PlaceFormViewModelTest {
             assertEquals(listOf<PlaceFormNotice>(PlaceFormNotice.Saved(LocationStates.SCHOOL_ID)), form.notices)
         }
 
-    /** Until the map gives the camera's spot, an edited place keeps its own pin, and Save is on. */
     @Test
-    fun anEditedPlaceKeepsItsPinUntilTheMapMoves() =
+    fun onlyAFormThatDiffersFromItsStartHasChanges() =
         runTest {
             val form = form(LocationStates.SCHOOL_ID)
+            assertFalse(form.state.hasChanges("School "))
+            assertTrue(form.state.hasChanges("Ola's school"))
 
-            assertTrue(form.state.canSave(form.model.name.text))
-            form.model.save()
-            assertEquals(
-                "changePlace p-school ${PlaceDraft("School", LocationStates.school.centre, 150, PlaceIcon.School)}",
-                form.repository.calls.last(),
-            )
+            form.model.onRadiusStep(larger = true)
+            assertTrue(form.state.hasChanges("School"))
+            form.model.onRadiusStep(larger = false)
+            assertFalse(form.state.hasChanges("School"))
         }
 
     @Test

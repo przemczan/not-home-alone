@@ -16,7 +16,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.minimumTouchTarget
@@ -27,6 +30,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonArray
@@ -118,26 +122,31 @@ object MapLibreFamilyMap :
             }
         }
 
-    /** North up, and with [longPresses] a long-press on the map, never on a marker drawn over it, telling [onLongPress] where. */
+    /** North up, with a tap on the map telling [onMapTap] and a long-press [onLongPress] where, never those on a marker drawn over it. */
     @Composable
     private fun rememberInteractions(
-        longPresses: Boolean,
-        onLongPress: (LatLng) -> Unit,
+        onLongPress: ((LatLng) -> Unit)?,
+        onMapTap: (() -> Unit)?,
     ): MapInteractions {
         val latestOnLongPress by rememberUpdatedState(onLongPress)
-        return remember(longPresses) {
-            if (!longPresses) {
-                northUp
-            } else {
-                MapInteractions(northUp) {
-                    callbacks {
-                        longClick {
-                            onEvent { event ->
-                                // No spot while the map has none to give, such as before its style loads.
-                                val at = event.position ?: return@onEvent ClickResult.Pass
-                                latestOnLongPress(LatLng(at.latitude, at.longitude))
-                                ClickResult.Consume
-                            }
+        val latestOnMapTap by rememberUpdatedState(onMapTap)
+        return remember {
+            MapInteractions(northUp) {
+                callbacks {
+                    click {
+                        onEvent {
+                            val tapped = latestOnMapTap ?: return@onEvent ClickResult.Pass
+                            tapped()
+                            ClickResult.Consume
+                        }
+                    }
+                    longClick {
+                        onEvent { event ->
+                            val pressed = latestOnLongPress ?: return@onEvent ClickResult.Pass
+                            // No spot while the map has none to give, such as before its style loads.
+                            val at = event.position ?: return@onEvent ClickResult.Pass
+                            pressed(LatLng(at.latitude, at.longitude))
+                            ClickResult.Consume
                         }
                     }
                 }
@@ -156,6 +165,7 @@ object MapLibreFamilyMap :
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
         onLongPress: ((LatLng) -> Unit)?,
+        onMapTap: (() -> Unit)?,
         contentPadding: PaddingValues,
         onLoadFailed: () -> Unit,
         modifier: Modifier,
@@ -186,6 +196,7 @@ object MapLibreFamilyMap :
                         places = places,
                         onCameraMove = onCameraMove?.takeIf { newest },
                         onLongPress = onLongPress?.takeIf { newest },
+                        onMapTap = onMapTap?.takeIf { newest },
                         contentPadding = contentPadding,
                         onSettled = { failed ->
                             if (newest) {
@@ -213,6 +224,7 @@ object MapLibreFamilyMap :
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
         onLongPress: ((LatLng) -> Unit)?,
+        onMapTap: (() -> Unit)?,
         contentPadding: PaddingValues,
         onSettled: (failed: Boolean) -> Unit,
         modifier: Modifier,
@@ -265,14 +277,28 @@ object MapLibreFamilyMap :
             latestOnSettled(settledAs is StyleLoadState.Failed)
         }
         val framed = remember(mapState) { FramedOnce() }
-        FrameCamera(mapState, framed, focus, everythingShown(markers, path))
+        val shown = remember(mapState) { ShownPart() }
+        val density = LocalDensity.current
+        var size by remember { mutableStateOf(DpSize.Zero) }
+        FrameCamera(mapState, framed, shown, focus, everythingShown(markers, path))
+        KeepShown(
+            shown = shown,
+            size = size,
+            covered = contentPadding,
+            view = {
+                val at = mapState.cameraPosition
+                MapView(LatLng(at.center.latitude, at.center.longitude), at.zoom)
+                    .takeIf { framed.value || mapState.cameraMoveReason == CameraMoveReason.Gesture }
+            },
+            move = { mapState.showAt(it.centre, it.zoom, animate = true) },
+        )
         if (onCameraMove != null) ReportCamera(mapState, framed, onCameraMove)
         MaplibreMap(
-            modifier = modifier,
+            modifier = modifier.onSizeChanged { size = with(density) { DpSize(it.width.toDp(), it.height.toDp()) } },
             state = mapState,
             // The camera frames what the padding leaves, such as the part above a sheet.
             viewportInsets = contentPadding,
-            interactions = rememberInteractions(onLongPress != null) { onLongPress?.invoke(it) },
+            interactions = rememberInteractions(onLongPress, onMapTap),
             overlay = {
                 // Each named place's label stands on the top of its circle, under the markers.
                 places.filter { it.name.isNotEmpty() }.forEach { place ->
@@ -354,6 +380,7 @@ object MapLibreFamilyMap :
     private fun FrameCamera(
         mapState: MapState,
         framed: FramedOnce,
+        shown: ShownPart,
         focus: MapFocus,
         everything: MapBounds?,
     ) {
@@ -362,7 +389,9 @@ object MapLibreFamilyMap :
         LaunchedEffect(mapState, focus.intent, everything == null) {
             while (true) {
                 try {
-                    if (mapState.frame(latestFocus, latestEverything, animate = framed.value)) framed.value = true
+                    shown.moving.withLock {
+                        if (mapState.frame(latestFocus, latestEverything, animate = framed.value)) framed.value = true
+                    }
                     return@LaunchedEffect
                 } catch (moved: CancellationException) {
                     // The map moved to another surface or engine mid-move, which MapLibre ends as a cancellation of

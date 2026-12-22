@@ -3,6 +3,7 @@ package com.nothomealone.location
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
@@ -13,7 +14,6 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.StoredLink
 import com.nothomealone.location.checkin.CheckInActions
 import com.nothomealone.location.checkin.CheckInPosition
-import com.nothomealone.location.checkin.CheckInSheet
 import com.nothomealone.location.checkin.CheckInUiState
 import com.nothomealone.location.data.AddressKind
 import com.nothomealone.location.data.AddressResult
@@ -26,16 +26,15 @@ import com.nothomealone.location.places.FoundAddress
 import com.nothomealone.location.places.foundPlaces
 import com.nothomealone.location.ui.map.LocationMapActions
 import com.nothomealone.location.ui.map.LocationMapContent
-import com.nothomealone.location.ui.map.LocationMapSlots
+import com.nothomealone.location.ui.map.MapPanelsUiState
 import com.nothomealone.modules.FoundPlaces
 import com.nothomealone.modules.ModuleKeys
-import com.nothomealone.ui.components.BottomSheetValue
-import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.waitFor
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Check in's button and sheet (design 5.1), and the family places' picker another module's form shows. */
+/** Check in's button and panel, and the family places' picker another module's form shows. */
 @OptIn(ExperimentalTestApi::class)
 class CheckInAndPlacePickerTest {
     private val events = mutableListOf<String>()
@@ -57,81 +56,72 @@ class CheckInAndPlacePickerTest {
             onSend = { events += "send" },
         )
 
+    private fun ComposeUiTest.showMap(
+        checkIn: () -> CheckInUiState,
+        offered: () -> Boolean = { true },
+    ) {
+        setContent {
+            LocationHost {
+                LocationMapContent(
+                    uiState = mapState(),
+                    map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
+                    panelsUiState = MapPanelsUiState(checkIn = checkIn()),
+                    canSetUpMap = false,
+                    now = LocationStates.NOW,
+                    renderers = plainRenderers,
+                    actions = LocationMapActions(onCheckIn = if (offered()) ({ events += "open" }) else null, checkIn = actions),
+                    timeZone = TimeZone.UTC,
+                )
+            }
+        }
+        if (offered()) onNode(hasText("Check in")).performClick()
+        waitForIdle()
+    }
+
     @Test
-    fun checkInFloatsOverTheMapOnlyWhenOffered() =
+    fun checkInIsTheWideButtonOnlyWhenOffered() =
         runComposeUiTest {
             var offered by mutableStateOf(false)
-            setContent {
-                LocationHost {
-                    LocationMapContent(
-                        uiState = mapState(),
-                        map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
-                        canSetUpMap = false,
-                        now = LocationStates.NOW,
-                        renderers = plainRenderers,
-                        actions = LocationMapActions(onCheckIn = if (offered) ({ events += "check in" }) else null),
-                        slots = LocationMapSlots(),
-                        timeZone = TimeZone.UTC,
-                    )
-                }
-            }
-            onNode(hasTestTag("location-check-in")).assertDoesNotExist()
+            showMap({ found }, { offered })
+            onNode(hasText("Check in")).assertDoesNotExist()
 
             offered = true
             waitForIdle()
-            onNode(hasTestTag("location-check-in")).performClick()
+            onNode(hasText("Check in")).performClick()
+            waitFor(hasText("Send \"I've arrived\""))
 
-            assertEquals(listOf("check in"), events)
+            assertEquals(listOf("open"), events)
         }
 
     @Test
-    fun theSheetSendsTheTextPicked() =
+    fun thePanelSendsTheTextPicked() =
         runComposeUiTest {
-            setContent {
-                LocationHost {
-                    CheckInSheet(
-                        rememberBottomSheetState(BottomSheetValue.Expanded),
-                        found.copy(text = CheckInText.Home),
-                        actions,
-                    )
-                }
-            }
-            waitForIdle()
+            showMap({ found.copy(text = CheckInText.Home) })
 
-            onNode(hasText("Sent with your position")).assertExists()
-            onNode(hasTestTag("check-in-text-Left")).performClick()
-            onNode(hasTestTag("location-chip-m4")).performClick()
+            onNode(hasText("Sent with where you are now")).assertExists()
+            onNode(hasText("I've left")).performClick()
+            onNode(hasTestTag("location-pick-m4")).performClick()
             onNode(hasTestTag("check-in-post-to-chat")).performClick()
             onNode(hasText("Send \"I'm home\"")).performClick()
 
-            assertEquals(listOf("text Left", "recipient m4 true", "chat true", "send"), events)
+            assertEquals(listOf("open", "text Left", "recipient m4 true", "chat true", "send"), events)
         }
 
     @Test
-    fun theSheetWaitsForThePositionAndHidesChatWithoutEditOnIt() =
+    fun thePanelWaitsForThePositionAndHidesChatWithoutEditOnIt() =
         runComposeUiTest {
-            setContent {
-                LocationHost {
-                    CheckInSheet(
-                        rememberBottomSheetState(BottomSheetValue.Expanded),
-                        found.copy(position = CheckInPosition.Finding, mayPostToChat = false),
-                        actions,
-                    )
-                }
-            }
-            waitForIdle()
+            showMap({ found.copy(position = CheckInPosition.Finding, mayPostToChat = false) })
 
             onNode(hasText("Finding your position…")).assertExists()
-            onNode(hasTestTag("check-in-send")).assertIsNotEnabled()
+            onNode(hasText("Send \"I've arrived\"")).assertIsNotEnabled()
             onNode(hasTestTag("check-in-post-to-chat")).assertDoesNotExist()
         }
 
     @Test
-    fun theSheetAsksToPickSomeoneAndSaysWhenNobodyCanBeTold() =
+    fun thePanelAsksToPickSomeoneAndSaysWhenNobodyCanBeTold() =
         runComposeUiTest {
             var state by mutableStateOf(found.copy(picked = emptyList(), tried = true))
-            setContent { LocationHost { CheckInSheet(rememberBottomSheetState(BottomSheetValue.Expanded), state, actions) } }
-            waitForIdle()
+            showMap({ state })
             onNode(hasText("Pick at least one person.")).assertExists()
 
             state = found.copy(recipients = LoadState.Content(emptyList(), LocationStates.LOADED_AT), picked = emptyList(), tried = true)
@@ -151,7 +141,7 @@ class CheckInAndPlacePickerTest {
                     found =
                         foundPlaces(
                             places = LoadState.Content(LocationStates.places, LocationStates.LOADED_AT),
-                            onMap = AddressResults.Shown(AddressSearchSource.MapTiler, listOf(FoundAddress(address, null, emptyList()))),
+                            onMap = AddressResults.Shown(AddressSearchSource.MapTiler, listOf(FoundAddress(address, null))),
                             query = "home",
                             onRetry = {},
                         )

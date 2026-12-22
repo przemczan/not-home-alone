@@ -156,6 +156,27 @@ class LocationSharingViewModelTest {
         }
 
     @Test
+    fun aPauseOffersTheNextEveningOrMorningAtLeastAnHourAhead() {
+        fun presetAt(time: String) = pausePreset(Instant.parse("2026-12-19T$time:00Z"), TimeZone.UTC)
+
+        assertEquals(LocalTime(18, 0), presetAt("14:35"))
+        assertEquals(LocalTime(8, 0), presetAt("17:30"))
+        assertEquals(LocalTime(8, 0), presetAt("03:00"))
+    }
+
+    @Test
+    fun savingWhomCheckInsGoToKeepsTheRest() =
+        runTest {
+            val tab = tab()
+
+            tab.model.onCheckInRecipients(listOf("m5"))
+
+            assertEquals(listOf("m5"), tab.shown.settings.checkInRecipients)
+            assertEquals(listOf("m3", "m5"), tab.shown.settings.shareWith)
+            assertEquals(listOf<SharingNotice>(SharingNotice.CheckInRecipientsSaved), tab.notices)
+        }
+
+    @Test
     fun turningOnEndsThePauseAndSwitchesSharingOn() =
         runTest {
             val tab = tab(sharing = LocationStates.annasPause)
@@ -273,10 +294,22 @@ class LocationSharingViewModelTest {
         runTest {
             val tab = tab()
 
-            tab.model.onEndTemporaryShare("s-jan")
+            tab.model.onStopSharingForAWhile("m4")
 
             assertEquals(listOf("endTemporaryShare s-jan"), tab.repository.calls)
             assertEquals(emptyList(), tab.shown.temporaryShares)
+        }
+
+    @Test
+    fun stoppingForOnePersonKeepsTheShareForTheOthers() =
+        runTest {
+            val both = LocationStates.annasSharing.temporaryShares.map { it.copy(memberIds = listOf("m4", "m2")) }
+            val tab = tab(sharing = LocationStates.annasSharing.copy(temporaryShares = both))
+
+            tab.model.onStopSharingForAWhile("m4")
+
+            assertEquals(listOf("shareForAWhile m2 until 2026-12-19T18:00:00Z", "endTemporaryShare s-jan"), tab.repository.calls)
+            assertEquals(listOf("m2"), tab.shown.temporaryShares.flatMap { it.memberIds })
         }
 
     @Test

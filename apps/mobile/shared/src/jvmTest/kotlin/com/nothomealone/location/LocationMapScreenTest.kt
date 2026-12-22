@@ -1,14 +1,8 @@
 package com.nothomealone.location
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -17,37 +11,28 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.SystemBack
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.di.AppScope
-import com.nothomealone.location.data.MapWatching
 import com.nothomealone.location.data.MemberOnMap
-import com.nothomealone.location.places.LocationPlacesActions
-import com.nothomealone.location.places.PlaceActions
-import com.nothomealone.location.places.PlaceCardContent
-import com.nothomealone.location.places.PlacesSheetListContent
+import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.location.data.SharingState
+import com.nothomealone.location.sharing.LocationSharingActions
+import com.nothomealone.location.ui.map.LocateStep
 import com.nothomealone.location.ui.map.LocationMapActions
 import com.nothomealone.location.ui.map.LocationMapContent
-import com.nothomealone.location.ui.map.LocationMapSlots
-import com.nothomealone.location.ui.map.LocationMapViewModel
-import com.nothomealone.modules.ModulePermission
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.SheetStop
-import com.nothomealone.ui.components.hasRole
+import com.nothomealone.location.ui.map.LocationMapUiState
+import com.nothomealone.location.ui.map.LocationMemberActions
+import com.nothomealone.location.ui.map.LocationMemberContent
+import com.nothomealone.location.ui.map.MapPanelsUiState
+import com.nothomealone.location.ui.map.MemberLocate
 import com.nothomealone.waitFor
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The one map's own behaviour (docs/location/design/redesign.html B.1 to B.4), on its Content wired to a view model on
- * a fake repository, with stand-ins for the capsule and Your location, and the Places list and a place's card drawn from
+ * The family map's and a person's own behaviour (docs/mobile-app/ui-guidelines.md, section 5), on their Content with
  * fixed states.
- *
- * A card opens and closes through the view model's state, updated on viewModelScope, which waitForIdle doesn't wait
- * for: each step waits for the card, or for it to go, instead.
  */
 @OptIn(ExperimentalTestApi::class)
 class LocationMapScreenTest {
@@ -56,52 +41,26 @@ class LocationMapScreenTest {
 
     private fun ComposeUiTest.showMap(
         members: List<MemberOnMap> = LocationStates.sharing,
-        stop: SheetStop = SheetStop.Lowest,
-        placeId: String? = null,
-        placeAdded: Boolean = false,
-        yourLocationOpen: Boolean = false,
+        settings: SharingSettings = LocationStates.annasSharing,
     ) {
-        val repository = FakeLocationRepository(members = members)
-        val model = LocationMapViewModel(repository, MapWatching(repository, AppScope()), flowOf(null), flowOf(ModulePermission.Edit))
         setContent {
-            val uiState by model.uiState.collectAsStateWithLifecycle()
             back.Provide {
                 LocationHost {
                     LocationMapContent(
-                        uiState = uiState,
+                        uiState = mapState(members),
                         map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
+                        panelsUiState = MapPanelsUiState(sharingState(settings)),
                         canSetUpMap = false,
                         now = LocationStates.NOW,
                         renderers = plainRenderers,
                         actions =
                             LocationMapActions(
-                                onSelect = model::select,
-                                onOpenPlace = model::openPlace,
-                                onOpenHistory = { events += "history $it" },
+                                onOpenMember = { events += "open $it" },
+                                onOpenPlaces = { events += "places" },
+                                sharing = LocationSharingActions(onTurnOn = { events += "share" }),
                                 onCheckIn = { events += "check in" },
                             ),
-                        slots =
-                            LocationMapSlots(
-                                capsule = { onClick, modifier -> Button("Capsule", onClick, modifier.testTag("capsule")) },
-                                yourLocation = { _, onTurnedOff ->
-                                    Button("Off", { onTurnedOff { events += "undo" } }, Modifier.testTag("your-location"))
-                                },
-                                places = { modifier ->
-                                    PlacesSheetListContent(placesState(), LocationPlacesActions(onOpen = model::openPlace), modifier)
-                                },
-                                placeCard = { _, modifier ->
-                                    PlaceCardContent(
-                                        schoolState(),
-                                        PlaceActions(onBack = { model.openPlace(null) }),
-                                        modifier.fillMaxWidth(),
-                                    )
-                                },
-                            ),
                         timeZone = TimeZone.UTC,
-                        initialStop = stop,
-                        placeId = placeId,
-                        placeAdded = placeAdded,
-                        yourLocationOpen = yourLocationOpen,
                     )
                 }
             }
@@ -109,70 +68,51 @@ class LocationMapScreenTest {
         waitForIdle()
     }
 
-    /** The sheet's handle at [stop], as screen readers name it. */
-    private fun handleAt(stop: String) = hasContentDescription("Sheet, $stop.", substring = true) and hasRole(Role.Button)
-
-    /**
-     * Moves the paused clock a frame at a time until [matcher] shows, as the view model's state comes on its own
-     * thread, so a snackbar's own time hardly runs meanwhile.
-     */
-    private fun ComposeUiTest.stepUntil(matcher: SemanticsMatcher) =
-        waitUntil(timeoutMillis = 5_000) {
-            mainClock.advanceTimeByFrame()
-            onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    private fun ComposeUiTest.showMember(
+        memberId: String,
+        uiState: LocationMapUiState = mapState(),
+    ) {
+        setContent {
+            LocationHost {
+                LocationMemberContent(
+                    memberId = memberId,
+                    uiState = uiState,
+                    map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
+                    canSetUpMap = false,
+                    now = LocationStates.NOW,
+                    renderers = plainRenderers,
+                    actions =
+                        LocationMemberActions(
+                            onBack = { events += "back" },
+                            onLocate = { events += "locate" },
+                            onOpenHistory = { events += "history" },
+                            onOpenPlace = { events += "place $it" },
+                            onMessage = { events += "message" },
+                        ),
+                    timeZone = TimeZone.UTC,
+                )
+            }
         }
-
-    private fun ComposeUiTest.waitUntilGone(tag: String) =
-        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty() }
+        waitForIdle()
+    }
 
     @Test
-    fun aChipOpensThePersonsCardAtTheMiddleStopWithoutCheckIn() =
+    fun thePanelOpensToTheListAndBackFoldsIt() =
         runComposeUiTest {
             showMap()
-            onNode(hasTestTag("location-check-in")).assertExists()
+            onNode(hasTestTag("location-people-line")).assertExists()
 
-            onNode(hasTestTag("location-chip-m2")).performClick()
-            waitFor(hasTestTag("location-card-m2"))
-            waitFor(handleAt("middle stop"))
-
-            onNode(hasText("At School")).assertExists()
-            onNode(hasText("You get an alert when Ola arrives at or leaves School.", substring = true)).assertExists()
-            onNode(hasTestTag("location-check-in")).assertDoesNotExist()
-            onNode(hasTestTag("capsule")).assertExists()
-            onNode(hasTestTag("location-card-history")).performClick()
-            assertEquals(listOf("history m2"), events)
-        }
-
-    @Test
-    fun closingTheCardGoesBackToTheStopItCameFrom() =
-        runComposeUiTest {
-            showMap()
-            onNode(hasTestTag("location-chip-m3")).performClick()
-            waitFor(hasTestTag("location-card-m3"))
-            waitFor(handleAt("middle stop"))
-
-            onNode(hasTestTag("location-card-close")).performClick()
-
-            waitUntilGone("location-card-m3")
-            waitFor(handleAt("lowest stop"))
-            onNode(hasTestTag("location-chips")).assertExists()
-        }
-
-    @Test
-    fun systemBackClosesTheCard() =
-        runComposeUiTest {
-            showMap(stop = SheetStop.Middle)
+            onNode(hasContentDescription("Open the panel")).performClick()
+            waitFor(hasTestTag("location-member-m3"))
             onNode(hasTestTag("location-member-m3")).performClick()
-            waitFor(hasTestTag("location-card-m3"))
+            assertEquals(listOf("open m3"), events)
 
             runOnUiThread { back.press() }
-
-            waitUntilGone("location-card-m3")
-            onNode(hasTestTag("location-members")).assertExists()
+            waitFor(hasTestTag("location-people-line"))
         }
 
     @Test
-    fun tappingAMarkerOpensThePersonsCard() =
+    fun aMarkerOpensThePerson() =
         runComposeUiTest {
             showMap()
 
@@ -180,71 +120,70 @@ class LocationMapScreenTest {
                 hasText("J") and hasClickAction() and hasAnyAncestor(hasTestTag("location-map")),
             ).performSemanticsAction(SemanticsActions.OnClick)
 
-            waitFor(hasTestTag("location-card-m4"))
+            assertEquals(listOf("open m4"), events)
         }
 
     @Test
-    fun theSwitchShowsThePlacesAndAPlaceOpensItsCard() =
-        runComposeUiTest {
-            showMap(stop = SheetStop.Middle)
-
-            onNode(hasText("Places") and hasAnyAncestor(hasTestTag("location-sheet-switch"))).performClick()
-            onNode(hasTestTag("location-place-${LocationStates.SCHOOL_ID}")).performClick()
-
-            waitFor(hasTestTag("location-place-card"))
-            onNode(hasTestTag("location-check-in")).assertDoesNotExist()
-            onNode(hasTestTag("location-sheet-switch")).assertDoesNotExist()
-        }
-
-    @Test
-    fun theCapsuleOpensYourLocation() =
+    fun theWideButtonChecksIn() =
         runComposeUiTest {
             showMap()
-
-            onNode(hasTestTag("capsule")).performClick()
-
-            waitFor(hasTestTag("your-location"))
+            onNode(hasText("Check in")).performClick()
+            assertEquals(listOf("check in"), events)
         }
 
     @Test
-    fun offInYourLocationClosesItAndOffersUndo() =
+    fun whileOffTheWideButtonSharesAgain() =
         runComposeUiTest {
-            showMap(yourLocationOpen = true)
-            // The snackbar's own time runs on the test's clock, which moves only as told here.
-            mainClock.autoAdvance = false
-
-            onNode(hasTestTag("your-location")).performClick()
-            mainClock.advanceTimeBy(SETTLE_MILLIS)
-            onNode(hasText("Location off. Nobody sees you.")).assertExists()
-            onNode(hasTestTag("your-location")).assertDoesNotExist()
-            onNode(hasText("Undo")).performClick()
-            mainClock.advanceTimeBy(SETTLE_MILLIS)
-
-            assertEquals(listOf("undo"), events)
-        }
-
-    @Test
-    fun aPlaceJustAddedOpensItsCardAndSaysSo() =
-        runComposeUiTest {
-            mainClock.autoAdvance = false
-            showMap(placeId = LocationStates.SCHOOL_ID, placeAdded = true)
-
-            stepUntil(hasTestTag("location-place-card"))
-            stepUntil(hasText("School added. The whole family sees it."))
-        }
-
-    @Test
-    fun nobodySharingInvitesTheMemberToShareTheirOwn() =
-        runComposeUiTest {
-            showMap(members = emptyList(), stop = SheetStop.Middle)
-
+            showMap(settings = LocationStates.annasSharing.copy(stopped = true))
+            onNode(hasText("You're not sharing")).assertExists()
             onNode(hasText("Share my location")).performClick()
-
-            waitFor(hasTestTag("your-location"))
+            assertEquals(listOf("share"), events)
         }
 
-    private companion object {
-        /** Long enough for a sheet to close and a snackbar to come in, well under its own time on screen. */
-        const val SETTLE_MILLIS = 1_000L
-    }
+    @Test
+    fun aPersonIsLocatedAndTheirPlaceOpensItsAlerts() =
+        runComposeUiTest {
+            showMember("m2")
+
+            onNode(hasText("Locate now")).performClick()
+            onNode(hasTestTag("location-member-line")).performClick()
+            waitFor(hasText("You get an alert when Ola arrives at or leaves School."))
+            onNode(hasText("Arrives and leaves")).performClick()
+
+            assertEquals(listOf("locate", "place ${LocationStates.SCHOOL_ID}"), events)
+        }
+
+    @Test
+    fun aPhoneThatDoesntAnswerIsSaidInASnackbar() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            showMember("m2", mapState().copy(locates = mapOf("m2" to MemberLocate(LocateStep.NoAnswer, LocationStates.NOW))))
+
+            waitUntil(timeoutMillis = 5_000) {
+                mainClock.advanceTimeByFrame()
+                onAllNodes(hasText("No answer yet from Ola's phone.")).fetchSemanticsNodes().isNotEmpty()
+            }
+            onNode(hasText("Locate again")).assertExists()
+        }
+
+    @Test
+    fun someoneWhoDoesntShareIsWrittenToInstead() =
+        runComposeUiTest {
+            showMember(
+                "m2",
+                mapState(listOf(LocationStates.you, MemberOnMap(LocationStates.ola, SharingState.NotSharing, null, latest = null))),
+            )
+
+            onNode(hasText("Message Ola")).performClick()
+
+            assertEquals(listOf("message"), events)
+        }
+
+    @Test
+    fun aPersonWhoIsNoLongerSharedClosesTheirScreen() =
+        runComposeUiTest {
+            showMember("gone")
+
+            assertEquals(listOf("back"), events)
+        }
 }

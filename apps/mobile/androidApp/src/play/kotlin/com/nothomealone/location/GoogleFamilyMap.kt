@@ -12,7 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.maps.CameraUpdate
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -34,6 +36,7 @@ import com.nothomealone.location.map.EVERYONE_PADDING
 import com.nothomealone.location.map.FOCUS_ZOOM
 import com.nothomealone.location.map.FamilyMapRenderer
 import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.map.KeepShown
 import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.map.MapBounds
 import com.nothomealone.location.map.MapCamera
@@ -43,11 +46,14 @@ import com.nothomealone.location.map.MapMarkerPin
 import com.nothomealone.location.map.MapPath
 import com.nothomealone.location.map.MapPlace
 import com.nothomealone.location.map.MapPlaceLabel
+import com.nothomealone.location.map.MapView
 import com.nothomealone.location.map.MapYou
 import com.nothomealone.location.map.MapYouDot
+import com.nothomealone.location.map.ShownPart
 import com.nothomealone.location.map.bounds
 import com.nothomealone.location.map.everythingShown
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.cos
 import kotlin.math.pow
 import com.google.android.gms.maps.model.LatLng as GoogleLatLng
@@ -84,6 +90,7 @@ object GoogleFamilyMap : FamilyMapRenderer {
         places: List<MapPlace>,
         onCameraMove: ((MapCamera) -> Unit)?,
         onLongPress: ((LatLng) -> Unit)?,
+        onMapTap: (() -> Unit)?,
         contentPadding: PaddingValues,
         onLoadFailed: () -> Unit,
         modifier: Modifier,
@@ -96,23 +103,38 @@ object GoogleFamilyMap : FamilyMapRenderer {
         val padding = with(density) { EVERYONE_PADDING.roundToPx() }
         val areaPadding = with(density) { AREA_PADDING.roundToPx() }
         val framed = remember { FramedOnce() }
+        val shown = remember { ShownPart() }
+        var size by remember { mutableStateOf(DpSize.Zero) }
         val latestFocus by rememberUpdatedState(focus)
         val latestEverything by rememberUpdatedState(everything)
         // Framed again only when what the member asked to see changes, never as positions move, so their panning stays.
         LaunchedEffect(loaded, focus.intent, everything == null) {
             if (!loaded) return@LaunchedEffect
-            val animate = framed.value
-            val focusNow = latestFocus
-            val everythingNow = latestEverything
-            when {
-                focusNow is MapFocus.On -> camera.showAt(focusNow.position, FOCUS_ZOOM, animate)
-                focusNow is MapFocus.Area -> camera.fit(focusNow.bounds(), areaPadding, FOCUS_ZOOM, animate)
-                everythingNow == null -> return@LaunchedEffect
-                everythingNow.isPoint -> camera.showAt(everythingNow.centre, EVERYONE_MAX_ZOOM, animate)
-                else -> camera.fit(everythingNow, padding, EVERYONE_MAX_ZOOM, animate)
+            shown.moving.withLock {
+                val animate = framed.value
+                val focusNow = latestFocus
+                val everythingNow = latestEverything
+                when {
+                    focusNow is MapFocus.On -> camera.showAt(focusNow.position, FOCUS_ZOOM, animate)
+                    focusNow is MapFocus.Area -> camera.fit(focusNow.bounds(), areaPadding, FOCUS_ZOOM, animate)
+                    everythingNow == null -> return@LaunchedEffect
+                    everythingNow.isPoint -> camera.showAt(everythingNow.centre, EVERYONE_MAX_ZOOM, animate)
+                    else -> camera.fit(everythingNow, padding, EVERYONE_MAX_ZOOM, animate)
+                }
+                framed.value = true
             }
-            framed.value = true
         }
+        KeepShown(
+            shown = shown,
+            size = size,
+            covered = contentPadding,
+            view = {
+                val at = camera.position
+                MapView(LatLng(at.target.latitude, at.target.longitude), at.zoom.toDouble())
+                    .takeIf { framed.value || camera.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE }
+            },
+            move = { camera.showAt(it.centre, it.zoom, animate = true) },
+        )
 
         // Once framed or moved by the member: never the map's own first view at 0,0, which is no spot anyone chose.
         if (onCameraMove != null) {
@@ -129,11 +151,12 @@ object GoogleFamilyMap : FamilyMapRenderer {
         }
 
         GoogleMap(
-            modifier = modifier,
+            modifier = modifier.onSizeChanged { size = with(density) { DpSize(it.width.toDp(), it.height.toDp()) } },
             cameraPositionState = camera,
             contentPadding = contentPadding,
             uiSettings = uiSettings,
             onMapLoaded = { loaded = true },
+            onMapClick = onMapTap?.let { { _ -> it() } },
             onMapLongClick = onLongPress?.let { { at -> it(LatLng(at.latitude, at.longitude)) } },
         ) {
             places.forEach { place ->

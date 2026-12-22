@@ -37,7 +37,7 @@ import kotlin.time.Duration.Companion.seconds
  * Check in (design 5.1), from the map: one of the five fixed texts, sent with the phone's position to the members
  * picked, the member's own check-in recipients at first, and, while the member may post in the family chat, to it
  * too. Each opening ([onOpen]) starts afresh and asks the phone for a fresh position. Once sent, [CheckInNotice.Sent]
- * says so; a refusal shows in the sheet, which stays open so the member can change what was refused.
+ * says so; a refusal shows in the panel, which stays open so the member can change what was refused.
  */
 class CheckInViewModel(
     private val repository: LocationRepository,
@@ -78,7 +78,7 @@ class CheckInViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CheckInUiState())
 
-    /** The sheet opened: as at first, the member's own recipients picked, while the phone finds its position. */
+    /** The check-in opened: as at first, the member's own recipients picked, while the phone finds its position. */
     fun onOpen() {
         local.value = LocalState()
         locating?.cancel()
@@ -102,7 +102,7 @@ class CheckInViewModel(
 
     fun onPostToChat(post: Boolean) = local.update { it.copy(postToChat = post, refusal = null) }
 
-    /** Send: nothing while nobody is picked, which the sheet then asks for, or while the position isn't known. */
+    /** Send: nothing while nobody is picked, which the panel then asks for, or while the position isn't known. */
     fun onSend() {
         val state = uiState.value
         if (state.sending) return
@@ -124,7 +124,7 @@ class CheckInViewModel(
         }
     }
 
-    /** The refusal shown in the sheet; a recipient no longer allowed is no longer picked, so the member picks again. */
+    /** The refusal shown in the panel; a recipient no longer allowed is no longer picked, so the member picks again. */
     private fun refused(exception: Exception) {
         val refusal = refusalOf(exception)
         // The server names who may not be told; the others stay picked.
@@ -226,7 +226,7 @@ sealed interface CheckInPosition {
     data object NotFound : CheckInPosition
 }
 
-/** Why a check-in wasn't sent, as the sheet says it. */
+/** Why a check-in wasn't sent, as the panel says it. */
 enum class CheckInRefusal {
     /** The family chat is switched off. */
     ChatOff,
@@ -243,7 +243,7 @@ enum class CheckInRefusal {
 
 /** What the check-in tells the map once. */
 sealed interface CheckInNotice {
-    /** "Check-in sent": the sheet closes. */
+    /** "Check-in sent": the panel closes. */
     data object Sent : CheckInNotice
 }
 

@@ -35,9 +35,8 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * Location's map (docs/location/design/redesign.html B.1, B.2 and B.4): who shares with the member, newest first, the
- * family's places and the member's alerts for them, and the person's or the place's card open in the sheet, one at a
- * time. Long-pressing the map to add a place needs edit on Location ([permission]). While the map is in view
+ * Location's map, of the whole family or around one person: who shares with the member ([mapMembersOf]), the family's
+ * places and the member's alerts for them. Long-pressing the map to add a place needs edit on Location ([permission]). While the map is in view
  * ([mapShown]) it tells the server which members it draws, again every minute, so their phones stay live;
  * [mapHidden] says the map closed.
  *
@@ -57,7 +56,6 @@ class LocationMapViewModel(
     /** The member's permission on Location; null until known. */
     permission: Flow<ModulePermission?>,
 ) : ViewModel() {
-    private val open = MutableStateFlow(OpenCard())
     private var renewing: Job? = null
     private val locates = MutableStateFlow<Map<String, MemberLocate>>(emptyMap())
     private val locating = mutableMapOf<String, Job>()
@@ -79,17 +77,14 @@ class LocationMapViewModel(
     val uiState: StateFlow<LocationMapUiState> =
         combine(
             repository.membersOnMap,
-            open,
             locates,
             phoneFix,
             placesAndAlerts,
-        ) { members, card, asked, fix, placed ->
+        ) { members, asked, fix, placed ->
             val mapMembers = members.mapContent(::mapMembersOf)
             val loaded = (mapMembers as? LoadState.Content)?.data
             LocationMapUiState(
                 members = mapMembers,
-                selectedMemberId = card.memberId,
-                openPlaceId = card.placeId,
                 locates = asked.filterNot { (memberId, locate) -> locate.answeredBy(loaded?.find(memberId)) },
                 yourDot = yourDotOf(loaded?.you, fix),
                 places = placed.places,
@@ -101,18 +96,8 @@ class LocationMapViewModel(
     /** The family's map in [look], the app's colours and language. */
     fun map(look: MapLook): Flow<LoadState<FamilyMapSpec>> = repository.mapSpec(look)
 
-    /** Opens [memberId]'s card, from the list or their marker, in place of any card open; null closes it, back to the list. */
-    fun select(memberId: String?) {
-        open.value = OpenCard(memberId = memberId)
-    }
-
-    /** Opens [placeId]'s card, from the Places list or a link, in place of any card open; null closes it, back to the list. */
-    fun openPlace(placeId: String?) {
-        open.value = OpenCard(placeId = placeId)
-    }
-
     /**
-     * "Locate now" or "Locate again" on [memberId]'s card: asks the server to push to their phone, then waits
+     * "Locate now" or "Locate again" on [memberId]'s screen: asks the server to push to their phone, then waits
      * [LOCATE_ANSWER_WAIT] for a newer position, which the map's live event brings. Asking again starts over.
      */
     fun locate(memberId: String) {
@@ -200,12 +185,6 @@ class LocationMapViewModel(
         if (renewing != null) mapHidden()
     }
 
-    /** The card open in the sheet: a person's or a place's, never both; neither shows the lists. */
-    private data class OpenCard(
-        val memberId: String? = null,
-        val placeId: String? = null,
-    )
-
     private data class PlacesAndAlerts(
         val places: List<Place>,
         val alerts: List<PlaceAlert>,
@@ -220,9 +199,6 @@ class LocationMapViewModel(
 
 data class LocationMapUiState(
     val members: LoadState<MapMembers> = LoadState.Loading,
-    val selectedMemberId: String? = null,
-    /** The place whose card is open (B.4). */
-    val openPlaceId: String? = null,
     /** "Locate now" by member, those a newer position answered left out. */
     val locates: Map<String, MemberLocate> = emptyMap(),
     /** Where the member's own dot is drawn (design 1.5); null with no position to draw. */
@@ -242,13 +218,8 @@ data class LocationMapUiState(
     val locatingIds: Set<String>
         get() = locates.filterValues { it.step == LocateStep.Locating }.keys
 
-    /** The member whose card is open, once the list loaded with them in it; their card closes when they leave it. */
-    val selected: MemberOnMap?
-        get() = selectedMemberId?.let { id -> (members as? LoadState.Content)?.data?.find(id) }
-
-    /** The place whose card is open, once the places loaded with it. */
-    val openPlace: Place?
-        get() = openPlaceId?.let { id -> places.find { it.id == id } }
+    /** [memberId] as the map has them, once the list loaded; null also once they left it. */
+    fun member(memberId: String): MemberOnMap? = (members as? LoadState.Content)?.data?.find(memberId)
 
     /** [placeId]'s place, such as the one a member is at, once the places loaded with it. */
     fun place(placeId: String): Place? = places.find { it.id == placeId }

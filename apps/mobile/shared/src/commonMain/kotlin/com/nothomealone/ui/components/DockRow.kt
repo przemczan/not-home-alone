@@ -79,6 +79,12 @@ class DockAction(
     val onClick: () -> Unit,
 )
 
+/** A second choice that needs words, such as "Not now": a grey wide button above the dock's orange one. */
+class DockChoice(
+    val label: String,
+    val onClick: () -> Unit,
+)
+
 /**
  * The dock's row for a list you can add to and for a chat: options at the left, the field, and an orange
  * plus that opens the [fullForm]. While the field holds text or the focus, the left place is a cross that
@@ -135,7 +141,10 @@ fun DockFieldRow(
                         stringResource(Res.string.mobile_components_bottom_sheet_close)
                     },
                 onClick = {
-                    if (typing || closePanel == null) {
+                    if (closePanel != null && state.text.isEmpty()) {
+                        focusManager.clearFocus()
+                        closePanel()
+                    } else if (typing || closePanel == null) {
                         state.clearText()
                         focusManager.clearFocus()
                     } else {
@@ -170,7 +179,8 @@ fun DockFieldRow(
  * The dock's row where there is nothing to type: options at the left, one wide orange button with the main
  * action, and at the right, in grey, the [secondary] one or none. In an open panel the left place is a
  * cross, unless the panel's own row has options of its own, as an event's details do. A [destructive] button is red
- * and names the act. While [busy] it waits with a spinner.
+ * and names the act. While [busy] it waits with a spinner. A [choice] that needs words is a grey wide button above
+ * it, and waits too.
  */
 @Composable
 fun DockButtonRow(
@@ -183,7 +193,9 @@ fun DockButtonRow(
     destructive: Boolean = false,
     enabled: Boolean = true,
     busy: Boolean = false,
+    choice: DockChoice? = null,
 ) {
+    if (choice != null) DockChoiceButton(choice, enabled = !busy)
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -227,6 +239,40 @@ fun DockButtonRow(
         if (secondary != null) {
             DockRoundButton(icon = secondary.icon, label = secondary.label, onClick = secondary.onClick, count = secondary.count)
         }
+    }
+}
+
+/** The grey wide button of a [choice], as wide as the dock. */
+@Composable
+private fun DockChoiceButton(
+    choice: DockChoice,
+    enabled: Boolean,
+) {
+    val colors = NhaTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    UnstyledButton(
+        onClick = choice.onClick,
+        enabled = enabled,
+        role = Role.Button,
+        interactionSource = interactionSource,
+        contentPadding = PaddingValues(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space1),
+        modifier =
+            Modifier
+                .padding(start = NhaSpacing.space2, top = NhaSpacing.space2, end = NhaSpacing.space2)
+                .fillMaxWidth()
+                .heightIn(min = NhaSpacing.controlLg)
+                .nhaFocusRing(interactionSource, ControlShape)
+                .clip(ControlShape)
+                .background(if (pressed) colors.accentPressed else DesignLook.fill),
+    ) {
+        Text(
+            text = choice.label,
+            style = DesignLook.rowTitle,
+            fontWeight = NhaFontWeight.weightSemibold,
+            color = if (enabled) colors.foreground else colors.mutedForeground,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

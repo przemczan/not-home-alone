@@ -1,26 +1,24 @@
 package com.nothomealone.location
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.data.api.ApiProblem
+import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.location.checkin.CheckInActions
-import com.nothomealone.location.checkin.CheckInPosition
-import com.nothomealone.location.checkin.CheckInSheet
-import com.nothomealone.location.checkin.CheckInUiState
+import com.nothomealone.location.LocationStates.point
 import com.nothomealone.location.data.MemberOnMap
+import com.nothomealone.location.data.PathPoint
+import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.map.MapSource
 import com.nothomealone.location.phone.LocationFix
-import com.nothomealone.location.places.LocationPlacesActions
-import com.nothomealone.location.places.PlaceActions
-import com.nothomealone.location.places.PlaceCardContent
-import com.nothomealone.location.places.PlacesSheetListContent
 import com.nothomealone.location.setup.LocationSetupActions
 import com.nothomealone.location.setup.LocationSetupContent
 import com.nothomealone.location.setup.LocationSetupUiState
@@ -28,26 +26,24 @@ import com.nothomealone.location.setup.MissingSetting
 import com.nothomealone.location.setup.PhoneMaker
 import com.nothomealone.location.setup.PhoneReadiness
 import com.nothomealone.location.setup.SetupStep
-import com.nothomealone.location.setup.SharingMayStopBannerContent
-import com.nothomealone.location.sharing.YourLocationCapsuleContent
-import com.nothomealone.location.sharing.YourLocationCapsuleState
-import com.nothomealone.location.sharing.YourLocationMode
-import com.nothomealone.location.ui.LocationRoot
+import com.nothomealone.location.ui.history.HistoryPanels
 import com.nothomealone.location.ui.history.LocationHistoryActions
 import com.nothomealone.location.ui.history.LocationHistoryContent
 import com.nothomealone.location.ui.history.LocationHistoryUiState
-import com.nothomealone.location.ui.map.LocateStep
 import com.nothomealone.location.ui.map.LocationMapActions
 import com.nothomealone.location.ui.map.LocationMapContent
-import com.nothomealone.location.ui.map.LocationMapSlots
 import com.nothomealone.location.ui.map.LocationMapUiState
-import com.nothomealone.location.ui.map.MemberLocate
-import com.nothomealone.location.ui.map.SheetList
-import com.nothomealone.ui.components.BottomSheetValue
-import com.nothomealone.ui.components.SheetStop
-import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.location.ui.map.LocationMemberActions
+import com.nothomealone.location.ui.map.LocationMemberContent
+import com.nothomealone.location.ui.map.MapPanelsUiState
+import com.nothomealone.ui.components.PanelView
+import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.WithFontScale
+import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.theme.ThemeMode
 import io.github.takahirom.roborazzi.captureRoboImage
+import io.ktor.http.Headers
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -55,14 +51,11 @@ import kotlin.test.fail
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * Location's one map (docs/location/design/redesign.html B.1 to B.4: the sheet at its lowest and middle stops, Ola's
- * card and Jan's with location off, the capsule paused and "Off, with Undo", the Places switch and a place's card on the
- * map), the states the map keeps from design 1 and 2 (1.3 "No answer yet", 2.1, 2.3 and 2.5, the list at the top stop,
- * a card dragged to the lowest stop and "The map couldn't load" of location-fixes 1.2, 1.3 and 4.2, as `fixes-…`), a
- * member's history and your own with its delete confirm (1.4), Check in's sheet (5.1), and the Android setup's steps
- * and "Sharing may stop" (6.1 to 6.5), in light and dark, on a 360 × 780 dp phone, as
- * `screenshots/screens/<design number>-<name>-<light|dark>.png`: their Content with a fixed state, at a fixed now, in
- * UTC, the map drawn by the plain renderer.
+ * Location's screens in the new design (docs/mobile-app/design/new-design.html, Location), in light and dark, on a
+ * 360 × 780 dp phone, as `screenshots/screens/<name>-<light|dark>.png`: the family map in its three views, with a small
+ * family and a big one, in each state of the member's sharing and of the map; one person; a day's history; and the
+ * permission set-up. Each is its Content with a fixed state, at a fixed now, in UTC, the map drawn by the plain
+ * renderer.
  */
 @OptIn(ExperimentalTestApi::class)
 class LocationScreenshotTest {
@@ -72,64 +65,68 @@ class LocationScreenshotTest {
      */
     private class Scene(
         val frozen: Boolean = false,
+        val fontScale: Float = 1f,
         val content: @Composable () -> Unit,
     )
 
     private fun mapScene(
         uiState: LocationMapUiState,
+        view: PanelView = PanelView.Folded,
         map: FamilyMapSpec = LocationStates.readyMap,
         canSetUpMap: Boolean = false,
-        capsule: YourLocationCapsuleState = annaOn,
-        list: SheetList = SheetList.People,
-        banner: @Composable () -> Unit = {},
-        checkInOpen: Boolean = false,
-        stop: SheetStop = SheetStop.Lowest,
+        settings: SharingSettings = LocationStates.annasSharing,
+        mayStop: Boolean = false,
         renderers: FamilyMapRenderers = plainRenderers,
-        turnedOff: Boolean = false,
-    ) = Scene(frozen = turnedOff) {
-        LocationRoot {
-            LocationMapContent(
-                uiState = uiState,
-                map = LoadState.Content(map, LocationStates.LOADED_AT),
-                canSetUpMap = canSetUpMap,
-                now = LocationStates.NOW,
-                renderers = renderers,
-                actions = LocationMapActions(onCheckIn = {}),
-                slots =
-                    LocationMapSlots(
-                        capsule = { onClick, modifier ->
-                            YourLocationCapsuleContent(state = capsule, onClick = onClick, modifier = modifier, timeZone = TimeZone.UTC)
-                        },
-                        // Off, as tapped in Your location: it closes and the map says so.
-                        yourLocation = { _, onTurnedOff -> LaunchedEffect(Unit) { onTurnedOff {} } },
-                        places = { modifier -> PlacesSheetListContent(placesState(), LocationPlacesActions(), modifier) },
-                        placeCard = { _, modifier -> PlaceCardContent(schoolState(), PlaceActions(), modifier) },
-                    ),
-                timeZone = TimeZone.UTC,
-                initialStop = stop,
-                initialList = list,
-                yourLocationOpen = turnedOff,
-                banner = banner,
-            )
-        }
-        if (checkInOpen) {
-            CheckInSheet(state = rememberBottomSheetState(BottomSheetValue.Expanded), uiState = annasCheckIn, actions = CheckInActions())
-        }
+        fontScale: Float = 1f,
+        offlineStatus: @Composable () -> ScreenStatus? = { null },
+    ) = Scene(fontScale = fontScale) {
+        LocationMapContent(
+            uiState = uiState,
+            map = LoadState.Content(map, LocationStates.LOADED_AT),
+            panelsUiState =
+                MapPanelsUiState(
+                    sharingState(settings),
+                    missing = if (mayStop) listOf(MissingSetting.Background) else emptyList(),
+                ),
+            canSetUpMap = canSetUpMap,
+            now = LocationStates.NOW,
+            renderers = renderers,
+            actions = LocationMapActions(onCheckIn = {}),
+            timeZone = TimeZone.UTC,
+            initialView = view,
+            offlineStatus = offlineStatus(),
+        )
     }
 
-    /** B.1: Anna's location on, Tomek, Ewa and Jan seeing her. */
-    private val annaOn =
-        YourLocationCapsuleState(
-            mode = YourLocationMode.On,
-            pausedUntil = null,
-            seeing = listOf(LocationStates.tomek, LocationStates.ewa, LocationStates.jan),
-            viewOnly = false,
+    private fun memberScene(
+        memberId: String,
+        uiState: LocationMapUiState,
+        view: PanelView = PanelView.Folded,
+        fontScale: Float = 1f,
+    ) = Scene(fontScale = fontScale) {
+        LocationMemberContent(
+            memberId = memberId,
+            uiState = uiState,
+            map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
+            canSetUpMap = false,
             now = LocationStates.NOW,
+            renderers = plainRenderers,
+            actions = LocationMemberActions(onMessage = {}),
+            timeZone = TimeZone.UTC,
+            initialView = view,
         )
+    }
 
     /** B.1: Ola at School, Tomek and Jan sharing, Ewa paused until 18:00, and Anna herself. */
     private val family =
         LocationStates.sharing + MemberOnMap(LocationStates.ewa, SharingState.Paused, LocationStates.annasPause.pausedUntil, latest = null)
+
+    /** A big family: Ola and Hania at School together, Jan low on battery, three more on the move or not sharing. */
+    private val busy =
+        family +
+            LocationStates.sharing.filterNot { it.isYou }.mapIndexed { index, onMap ->
+                onMap.copy(member = onMap.member.copy(id = "more-$index", displayName = listOf("Hania", "Marek", "Zosia")[index % 3]))
+            }
 
     /** B.2: Jan's location off, last seen at 14:02. */
     private val janOff =
@@ -141,56 +138,82 @@ class LocationScreenshotTest {
             }
         }
 
-    /** Design 5.1: Anna's check-in, her position known, to Tomek and Jan, as her own recipients, chat on. */
-    private val annasCheckIn =
-        CheckInUiState(
-            canCheckIn = true,
-            recipients =
-                LoadState.Content(
-                    listOf(LocationStates.ola, LocationStates.tomek, LocationStates.jan, LocationStates.ewa),
-                    LocationStates.LOADED_AT,
-                ),
-            picked = listOf("m3", "m4"),
-            position = CheckInPosition.Found(LocationFix(52.2297, 21.0122, 12.0, LocationStates.NOW)),
-            mayPostToChat = true,
-        )
-
-    /** Design 1.4: Ola's day; with [yours], Anna's own, which she may delete, the confirm open with [asking]. */
+    /** Ola's day at [view], or [positions] instead; with [yours], Anna's own, the delete's question open with [asking]. */
     private fun history(
+        view: PanelView = PanelView.Folded,
+        positions: LoadState<List<PathPoint>> = LoadState.Content(LocationStates.olasDay, LocationStates.LOADED_AT),
+        day: LocalDate = LocationStates.TODAY,
+        historyDays: Int = 7,
+        onTheMap: List<MemberOnMap> = family,
         yours: Boolean = false,
         asking: Boolean = false,
-    ) = Scene {
+        optionsOpen: Boolean = false,
+        renderers: FamilyMapRenderers = plainRenderers,
+        fontScale: Float = 1f,
+    ) = Scene(fontScale = fontScale) {
+        val member = if (yours) LocationStates.anna else LocationStates.ola
         LocationHistoryContent(
+            memberId = member.id,
             uiState =
                 LocationHistoryUiState(
                     today = LocationStates.TODAY,
-                    day = LocationStates.TODAY,
-                    member = if (yours) LocationStates.anna else LocationStates.ola,
-                    positions = LoadState.Content(LocationStates.olasDay, LocationStates.LOADED_AT),
-                    historyDays = 7,
+                    day = day,
+                    member = member,
+                    positions = positions,
+                    historyDays = historyDays,
                     isYou = yours,
                     askingToDelete = asking,
                 ),
+            mapUiState = mapState(onTheMap),
             map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
-            renderers = plainRenderers,
-            actions = LocationHistoryActions(),
+            now = LocationStates.NOW,
+            renderers = renderers,
+            actions = LocationHistoryActions(onCheckIn = {}, onMessage = {}),
             timeZone = TimeZone.UTC,
+            initialView = view,
+            panels = remember { HistoryPanels().apply { this.optionsOpen = optionsOpen } },
         )
     }
 
-    /** Design 6's [step] on [phone], numbered [number] of [count] where it is numbered. */
+    /** A busy day: from Home to School, the pool and back to School until now, with a time not shared in between. */
+    private val busyDay =
+        LoadState.Content(
+            listOf(
+                point("00:05", LocationStates.home.centre),
+                point("00:40", LocationStates.home.centre),
+                point("01:20", LocationStates.home.centre),
+                point("06:50", LocationStates.home.centre),
+                point("07:20", LocationStates.home.centre),
+            ) + LocationStates.olasDay +
+                listOf(
+                    point("09:15", LocationStates.pool.centre),
+                    point("09:55", LocationStates.pool.centre),
+                    point("10:35", LocationStates.pool.centre),
+                    point("10:50", LatLng(52.2350, 21.0200)),
+                    point("11:05", LatLng(52.2330, 21.0300)),
+                    point("11:40", LatLng(52.2330, 21.0300)),
+                    point("13:10", LocationStates.school.centre),
+                    point("13:50", LocationStates.school.centre),
+                    point("14:32", LocationStates.school.centre),
+                ),
+            LocationStates.LOADED_AT,
+        )
+
+    private val notShared =
+        LoadState.Error(ApiProblemException(ApiProblem("/problems/not-shared-with-you", "Not shared with you", 403), Headers.Empty))
+
+    /** The permission set-up's [step] on [phone], on a phone that needs them all. */
     private fun setup(
         step: SetupStep,
-        number: Int?,
         phone: PhoneReadiness = PhoneReadiness(),
-        count: Int = 4,
-    ) = Scene {
+        fontScale: Float = 1f,
+    ) = Scene(fontScale = fontScale) {
         LocationSetupContent(
             uiState =
                 LocationSetupUiState(
                     step = step,
-                    number = number,
-                    numberedCount = count,
+                    number = step.ordinal + 1,
+                    count = SetupStep.entries.size,
                     atStart = PhoneReadiness(batteryOptimised = true, unusedAppRestrictions = true),
                     phone = phone,
                     backgroundOption = "Allow all the time",
@@ -219,51 +242,63 @@ class LocationScreenshotTest {
 
     private val scenes: Map<String, Scene> =
         mapOf(
-            "B.1-location-map-lowest" to mapScene(mapState(family)),
-            "B.1-location-map-middle" to mapScene(mapState(family), stop = SheetStop.Middle),
-            "B.2-location-person-card" to mapScene(mapState(family, selected = "m2"), stop = SheetStop.Middle),
-            "B.2-location-person-card-off" to mapScene(mapState(janOff, selected = "m4"), stop = SheetStop.Middle),
-            "B.3-location-paused" to
-                mapScene(
-                    mapState(annaIs(SharingState.Paused)),
-                    capsule = annaOn.copy(mode = YourLocationMode.Paused, pausedUntil = LocationStates.annasPause.pausedUntil),
-                ),
-            "B.3-location-off-undo" to
-                mapScene(mapState(annaIs(SharingState.NotSharing)), capsule = annaOn.copy(mode = YourLocationMode.Off), turnedOff = true),
-            "B.4-location-places" to mapScene(mapState(family), list = SheetList.Places, stop = SheetStop.Middle),
-            "B.4-location-place-on-map" to mapScene(mapState(family, openPlace = LocationStates.SCHOOL_ID), stop = SheetStop.Middle),
-            "1.3-location-locate-no-answer" to
-                mapScene(
-                    mapState(selected = "m4").copy(
-                        locates = mapOf("m4" to MemberLocate(LocateStep.NoAnswer, shownAt = LocationStates.NOW - 12.minutes)),
-                    ),
-                    stop = SheetStop.Middle,
-                ),
-            "1.4-location-history" to history(),
-            "1.4-location-history-yours" to history(yours = true),
-            "1.4-location-history-delete" to history(yours = true, asking = true),
-            "5.1-location-check-in-sheet" to mapScene(mapState(), checkInOpen = true),
-            "2.1-location-member-states" to mapScene(mapState(LocationStates.everyState), stop = SheetStop.Middle),
-            "2.3-location-nobody-shares" to mapScene(mapState(emptyList()), stop = SheetStop.Middle),
-            "2.5-location-map-not-set-up" to mapScene(mapState(), map = LocationStates.mapNotSetUp),
-            "2.5-location-map-not-set-up-admin" to mapScene(mapState(), map = LocationStates.mapNotSetUp, canSetUpMap = true),
-            "6.1-location-setup-location" to setup(SetupStep.Location, number = 1),
-            "6.2-location-setup-background" to setup(SetupStep.Background, number = 2),
-            "6.3-location-setup-battery" to setup(SetupStep.Battery, number = 3, phone = PhoneReadiness(unusedAppRestrictions = true)),
-            "6.4-location-setup-xiaomi" to setup(SetupStep.Maker, number = 4, phone = PhoneReadiness(maker = PhoneMaker.Xiaomi)),
-            "6.4-location-setup-physical-activity" to setup(SetupStep.PhysicalActivity, number = null),
-            "6.5-location-may-stop-map" to
-                mapScene(mapState(), banner = { SharingMayStopBannerContent(MissingSetting.Background, onFix = {}) }),
-            "fixes-1.2-location-list-top" to mapScene(mapState(LocationStates.everyState), stop = SheetStop.Top),
-            "fixes-1.3-location-card-lowest" to mapScene(mapState(selected = "m2")),
-            "fixes-4.2-location-map-failed" to mapScene(mapState(), renderers = failingRenderers),
-            "fixes-4.2-location-map-failed-admin" to
+            "location-map" to mapScene(mapState(family)),
+            "location-map-open" to mapScene(mapState(family), PanelView.Open),
+            "location-map-only" to mapScene(mapState(family), PanelView.OnlyMap),
+            "location-map-busy" to mapScene(mapState(busy)),
+            "location-map-busy-open" to mapScene(mapState(busy), PanelView.Open),
+            "location-map-paused" to mapScene(mapState(annaIs(SharingState.Paused)), settings = LocationStates.annasPause),
+            "location-map-off" to
+                mapScene(mapState(annaIs(SharingState.NotSharing)), settings = LocationStates.annasSharing.copy(stopped = true)),
+            "location-map-offline" to mapScene(mapState(family), offlineStatus = { offlineStatus(asOf = "14:02") }),
+            "location-map-text-200" to mapScene(mapState(busy), fontScale = 2f),
+            "location-map-open-text-200" to mapScene(mapState(busy), PanelView.Open, fontScale = 2f),
+            "location-map-may-stop" to mapScene(mapState(family), mayStop = true),
+            "location-map-every-state" to mapScene(mapState(LocationStates.everyState), PanelView.Open),
+            "location-map-nobody" to mapScene(mapState(emptyList()), PanelView.Open),
+            "location-map-not-set-up" to mapScene(mapState(), map = LocationStates.mapNotSetUp),
+            "location-map-failed-admin" to
                 mapScene(
                     mapState(),
                     map = LocationStates.readyMap.copy(source = MapSource.MapTiler),
                     canSetUpMap = true,
                     renderers = failingRenderers,
                 ),
+            "location-member" to memberScene("m2", mapState(family)),
+            "location-member-open" to memberScene("m2", mapState(family), PanelView.Open),
+            "location-member-text-200" to memberScene("m2", mapState(family), fontScale = 2f),
+            "location-member-open-text-200" to memberScene("m2", mapState(family), PanelView.Open, fontScale = 2f),
+            "location-member-off" to memberScene("m4", mapState(janOff), PanelView.Open),
+            "location-member-paused" to memberScene("m5", mapState(family), PanelView.Open),
+            "location-history" to history(),
+            "location-history-open" to history(PanelView.Open),
+            "location-history-only-map" to history(PanelView.OnlyMap),
+            "location-history-busy" to history(PanelView.Open, busyDay),
+            "location-history-text-200" to history(positions = busyDay, fontScale = 2f),
+            "location-history-open-text-200" to history(PanelView.Open, busyDay, fontScale = 2f),
+            "location-history-options" to history(optionsOpen = true),
+            "location-history-yours" to history(yours = true),
+            "location-history-yours-options" to history(yours = true, optionsOpen = true),
+            "location-history-delete" to history(yours = true, asking = true),
+            "location-history-loading" to history(PanelView.Open, LoadState.Loading),
+            "location-history-empty" to
+                history(PanelView.Open, LoadState.Content(emptyList(), LocationStates.LOADED_AT), day = LocalDate(2026, 12, 16)),
+            "location-history-newest-only" to
+                history(PanelView.Open, LoadState.Content(emptyList(), LocationStates.LOADED_AT), historyDays = 0),
+            "location-history-not-shared" to
+                history(
+                    PanelView.Open,
+                    notShared,
+                    onTheMap = listOf(LocationStates.you, MemberOnMap(LocationStates.ola, SharingState.NotSharing, null, latest = null)),
+                ),
+            "location-history-error" to history(PanelView.Open, LoadState.Error(IllegalStateException("offline"))),
+            "location-history-map-failed" to history(renderers = failingRenderers),
+            "location-setup-location" to setup(SetupStep.Location),
+            "location-setup-background" to setup(SetupStep.Background),
+            "location-setup-background-text-200" to setup(SetupStep.Background, fontScale = 2f),
+            "location-setup-battery" to setup(SetupStep.Battery, PhoneReadiness(batteryOptimised = true)),
+            "location-setup-xiaomi" to setup(SetupStep.Maker, PhoneReadiness(maker = PhoneMaker.Xiaomi)),
+            "location-setup-physical-activity" to setup(SetupStep.PhysicalActivity),
         )
 
     @Test
@@ -278,7 +313,7 @@ class LocationScreenshotTest {
                     try {
                         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
                             if (scene.frozen) mainClock.autoAdvance = false
-                            setContent { LocationHost(mode) { scene.content() } }
+                            setContent { LocationHost(mode) { WithFontScale(scene.fontScale) { scene.content() } } }
                             if (scene.frozen) mainClock.advanceTimeBy(FROZEN_MILLIS) else waitForIdle()
                             onAllNodes(isRoot()).onLast().captureRoboImage(path)
                         }

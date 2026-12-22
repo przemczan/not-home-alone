@@ -123,9 +123,7 @@ internal class DockPanelLayer(
         // The question stays while the panel it closed sinks, so the form doesn't show again.
         if (panel != null && (panel.key != open?.key || !panel.hasUnsavedChanges)) asking = false
         open = panel
-        if (panel != null) {
-            leaving = panel
-        }
+        if (panel != null) leaving = panel
     }
 
     /** Closes the topmost layer: the question about unsaved changes, else the panel. */

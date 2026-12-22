@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -98,6 +99,7 @@ class RowSwipe(
  * A tap opens it ([onClick]), holding it opens its options ([onOptions]), which the dots must offer too, and a
  * [swipe] to the right does its main action. A [bar] in a member's colour before the text says whose it is.
  * At large text the value goes under the title. A [large] row is for reading at arm's length, as in shopping mode.
+ * With [wrap] both texts show in full on as many lines as they need, as in an explanation.
  */
 @Composable
 fun ScreenRow(
@@ -111,6 +113,7 @@ fun ScreenRow(
     bar: Color? = null,
     swipe: RowSwipe? = null,
     large: Boolean = false,
+    wrap: Boolean = false,
     onOptions: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -126,18 +129,20 @@ fun ScreenRow(
             onClick = onClick,
             onOptions = onOptions,
             modifier = Modifier.swipeAction(swipe),
+            verticalAlignment = if (wrap) Alignment.Top else Alignment.CenterVertically,
         ) {
             LeadSlot { lead?.invoke() }
-            RowWords(title = title, supporting = supporting, value = value, emphasis = emphasis, bar = bar, large = large)
-            RowValue(value)
-            trailing?.invoke()
+            RowWords(title = title, supporting = supporting, value = value, emphasis = emphasis, wrap = wrap, bar = bar, large = large)
+            RowValue(value, Modifier.align(Alignment.CenterVertically))
+            if (trailing != null) Box(modifier = Modifier.align(Alignment.CenterVertically)) { trailing() }
         }
     }
 }
 
 /**
  * An option in the dock's panel: an [icon], its [text] and, for one that opens a choice, the [value] chosen
- * now. A [destructive] one, such as Delete, is red and comes last. One not [enabled] says why in [supporting].
+ * now, or what shows it in [trailing], such as the people picked. A [destructive] one, such as Delete, is red
+ * and comes last. One not [enabled] says why in [supporting].
  */
 @Composable
 fun OptionRow(
@@ -149,6 +154,7 @@ fun OptionRow(
     value: String? = null,
     destructive: Boolean = false,
     enabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val color = if (destructive) NhaTheme.colors.destructiveText else NhaTheme.colors.foreground
     RowBox(
@@ -162,6 +168,7 @@ fun OptionRow(
         LeadSlot { Icon(icon = icon, contentDescription = null, tint = color) }
         RowWords(title = text, supporting = supporting, value = value, color = color, wrap = true)
         RowValue(value)
+        trailing?.invoke()
     }
 }
 
@@ -199,8 +206,8 @@ fun DetailRow(
 
 /**
  * One of a long set to pick from, such as the lists: its [text] over a [supporting] line, with a check at its end
- * while [picked] (docs/mobile-app/ui-guidelines.md, section 4). A short set is chips instead. One not [enabled] can't
- * be picked now, as when enough are.
+ * while [picked] (docs/mobile-app/ui-guidelines.md, section 4). An [icon] or a [lead], such as a member's avatar,
+ * goes before the text. A short set is chips instead. One not [enabled] can't be picked now, as when enough are.
  */
 @Composable
 fun PickRow(
@@ -210,6 +217,7 @@ fun PickRow(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     icon: DrawableResource? = null,
+    lead: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
 ) {
     RowBox(
@@ -220,7 +228,12 @@ fun PickRow(
         modifier = modifier.semantics { selected = picked },
         enabled = enabled,
     ) {
-        if (icon != null) LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
+        if (lead != null) {
+            // The text already says it, as beside a member's name.
+            LeadSlot { Box(modifier = Modifier.clearAndSetSemantics {}) { lead() } }
+        } else if (icon != null) {
+            LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
+        }
         RowWords(title = text, supporting = supporting, value = null, wrap = largeText)
         // The row says it is picked, so the check isn't read too.
         if (picked) Icon(icon = Res.drawable.ic_check, contentDescription = null, tint = NhaTheme.colors.foreground)
@@ -375,7 +388,10 @@ internal fun RowScope.RowWords(
 
 /** A row's value at its end, on at most half the room so the title keeps its own; at large text [RowWords] shows it under the title instead. */
 @Composable
-internal fun RowValue(value: String?) {
+internal fun RowValue(
+    value: String?,
+    modifier: Modifier = Modifier,
+) {
     if (value == null || largeText) return
     Text(
         text = value,
@@ -384,7 +400,7 @@ internal fun RowValue(value: String?) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier =
-            Modifier.layout { measurable, constraints ->
+            modifier.layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth / 2))
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             },

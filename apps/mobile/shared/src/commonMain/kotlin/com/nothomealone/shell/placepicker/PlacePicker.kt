@@ -7,7 +7,7 @@ import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleAccess
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.PlacePickerSlot
-import com.nothomealone.modules.covers
+import com.nothomealone.modules.firstOfferedSlot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -35,14 +35,7 @@ class PlacePickerRouter(
 fun offeredPlacePicker(
     registered: List<ModuleEntry>,
     access: Map<String, ModuleAccess>?,
-): PlacePickerSlot? {
-    if (access == null) return null
-    return registered.firstNotNullOfOrNull { entry ->
-        val picker = entry.placePicker ?: return@firstNotNullOfOrNull null
-        val open = access[entry.key] as? ModuleAccess.Open ?: return@firstNotNullOfOrNull null
-        picker.takeIf { open.permission.covers(it.needs) }
-    }
-}
+): PlacePickerSlot? = firstOfferedSlot(registered, access, PlacePickerSlot::needs) { it.placePicker }
 
 /** The picker of places another module offers a form, null for none, so the form keeps its place as text. */
 @Composable

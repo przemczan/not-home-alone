@@ -1,35 +1,32 @@
 package com.nothomealone.location.ui.history
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composeunstyled.Text
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.LocationPlacesRoute
+import com.nothomealone.location.checkin.CheckInActions
+import com.nothomealone.location.checkin.CheckInNotices
+import com.nothomealone.location.checkin.CheckInUiState
+import com.nothomealone.location.checkin.CheckInViewModel
+import com.nothomealone.location.checkin.checkInPanel
 import com.nothomealone.location.data.PathPoint
+import com.nothomealone.location.data.Place
+import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.data.isNotSharedWithYou
 import com.nothomealone.location.map.FamilyMap
 import com.nothomealone.location.map.FamilyMapRenderers
@@ -37,28 +34,37 @@ import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.MapFocus
 import com.nothomealone.location.map.MapMarker
 import com.nothomealone.location.map.MapPath
+import com.nothomealone.location.map.MapPlace
 import com.nothomealone.location.sharing.failureText
 import com.nothomealone.location.ui.FamilyMapArea
-import com.nothomealone.location.ui.MapWithSheet
+import com.nothomealone.location.ui.FamilyMapAreaState
+import com.nothomealone.location.ui.FamilyMapDockRow
+import com.nothomealone.location.ui.map.LocateNotices
+import com.nothomealone.location.ui.map.LocateStep
+import com.nothomealone.location.ui.map.LocationMapUiState
+import com.nothomealone.location.ui.map.LocationMapViewModel
+import com.nothomealone.location.ui.map.isStale
+import com.nothomealone.location.ui.map.messageAction
+import com.nothomealone.location.ui.rememberFamilyMapAreaState
 import com.nothomealone.location.ui.rememberMapLook
+import com.nothomealone.location.ui.rememberOfflineStatus
 import com.nothomealone.members.Member
 import com.nothomealone.notifications.shortWeekday
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_chevron_left
-import com.nothomealone.resources.ic_chevron_right
-import com.nothomealone.resources.ic_eye_off
+import com.nothomealone.resources.common_moments_today
+import com.nothomealone.resources.common_moments_yesterday
+import com.nothomealone.resources.ic_bell
+import com.nothomealone.resources.ic_crosshair
+import com.nothomealone.resources.ic_map_pin_check
+import com.nothomealone.resources.ic_maximize
+import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_trash_2
-import com.nothomealone.resources.location_history_day_after
-import com.nothomealone.resources.location_history_day_before
-import com.nothomealone.resources.location_history_first
-import com.nothomealone.resources.location_history_first_today
+import com.nothomealone.resources.location_check_in_open
 import com.nothomealone.resources.location_history_foot_note
-import com.nothomealone.resources.location_history_gap
 import com.nothomealone.resources.location_history_kept
 import com.nothomealone.resources.location_history_kept_newest_only
 import com.nothomealone.resources.location_history_load_failed
-import com.nothomealone.resources.location_history_moving_again
-import com.nothomealone.resources.location_history_newest
+import com.nothomealone.resources.location_history_loading
 import com.nothomealone.resources.location_history_none
 import com.nothomealone.resources.location_history_not_shared
 import com.nothomealone.resources.location_history_not_shared_unnamed
@@ -68,32 +74,62 @@ import com.nothomealone.resources.location_history_title
 import com.nothomealone.resources.location_history_title_unknown
 import com.nothomealone.resources.location_history_today
 import com.nothomealone.resources.location_history_yesterday
+import com.nothomealone.resources.location_locate_action
+import com.nothomealone.resources.location_locate_again
+import com.nothomealone.resources.location_locate_locating
+import com.nothomealone.resources.location_phone_family_map_message
+import com.nothomealone.resources.location_phone_family_map_only_map
+import com.nothomealone.resources.location_phone_family_map_places_and_alerts
+import com.nothomealone.resources.location_phone_family_map_your_history
+import com.nothomealone.resources.location_phone_history_from_to
+import com.nothomealone.resources.location_phone_history_kept_days
+import com.nothomealone.resources.location_phone_history_newest_only
+import com.nothomealone.resources.location_phone_history_no_positions
+import com.nothomealone.resources.location_phone_history_not_shared_with_you
+import com.nothomealone.resources.location_phone_history_nothing_known
+import com.nothomealone.resources.location_phone_history_nothing_yet
+import com.nothomealone.resources.location_phone_history_on_the_way
+import com.nothomealone.resources.location_phone_history_one_position
 import com.nothomealone.resources.location_phone_history_other_day
+import com.nothomealone.resources.location_phone_history_to_now
+import com.nothomealone.resources.location_sharing_delete_dialog_backups
+import com.nothomealone.resources.location_sharing_delete_dialog_body
+import com.nothomealone.resources.location_sharing_delete_dialog_title
 import com.nothomealone.resources.location_sharing_history_delete
 import com.nothomealone.resources.location_sharing_history_deleted
+import com.nothomealone.resources.location_states_hours
+import com.nothomealone.resources.location_states_minutes
+import com.nothomealone.resources.location_states_not_sharing
 import com.nothomealone.resources.mobile_dates_day_month
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.memberColor
-import com.nothomealone.states.ScreenState
 import com.nothomealone.states.clockTime
 import com.nothomealone.text.shortMonthName
 import com.nothomealone.time.deviceTimeZone
-import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.ButtonVariant
-import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.IconButton
-import com.nothomealone.ui.components.RefreshableLists
-import com.nothomealone.ui.components.Skeleton
-import com.nothomealone.ui.components.SkeletonGroup
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.time.nowEachMinute
+import com.nothomealone.ui.components.DayStrip
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.DockTryAgainRow
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelHint
+import com.nothomealone.ui.components.PanelText
+import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PanelView
+import com.nothomealone.ui.components.RestingPanel
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.TopBar
-import com.nothomealone.ui.components.TopBarBackButton
+import com.nothomealone.ui.components.StatusDot
+import com.nothomealone.ui.components.StripDay
+import com.nothomealone.ui.components.TimelineDot
+import com.nothomealone.ui.components.TimelineRow
+import com.nothomealone.ui.components.couldNotLoadStatus
 import com.nothomealone.ui.components.initials
+import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaBorderWidth
-import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch
@@ -107,22 +143,34 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 /**
- * Design 1.4, a member's history, pushed from their card or from Your history: [LocationHistoryContent] wired to
- * [viewModel]; its delete says it is done, or why not, in a snackbar.
+ * A member's history, pushed from their screen or from Your location: [LocationHistoryContent] wired to [viewModel], to
+ * the map's own for Locate now and the family's places, and to the member's check-in. A delete says it is done, or why
+ * not, in a snackbar.
  */
 @Composable
 fun LocationHistoryScreen(
     memberId: String,
     navigator: ShellNavigator,
     viewModel: LocationHistoryViewModel = koinViewModel(key = "location-history-$memberId") { parametersOf(memberId) },
+    mapViewModel: LocationMapViewModel = koinViewModel(key = "location-history-map"),
+    checkInViewModel: CheckInViewModel = koinViewModel(key = "location-history-check-in"),
+    clock: Clock = koinInject(),
     renderers: FamilyMapRenderers = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val mapUiState by mapViewModel.uiState.collectAsStateWithLifecycle()
+    val checkIn by checkInViewModel.uiState.collectAsStateWithLifecycle()
     val look = rememberMapLook()
     val map by remember(look) { viewModel.map(look) }.collectAsStateWithLifecycle(LoadState.Loading)
+    val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
     val snackbar = rememberSnackbarHostState()
+    val panels = remember { HistoryPanels() }
     LaunchedEffect(viewModel) {
         viewModel.notices.collect { notice ->
             when (notice) {
@@ -131,17 +179,32 @@ fun LocationHistoryScreen(
             }
         }
     }
+    CheckInNotices(checkInViewModel, snackbar, onSent = { panels.checkInOpen = false })
     LocationHistoryContent(
+        memberId = memberId,
         uiState = uiState,
+        mapUiState = mapUiState,
         map = map,
+        now = now,
         renderers = renderers,
+        checkIn = checkIn,
+        panels = panels,
+        offlineStatus = rememberOfflineStatus(uiState.positions),
         actions =
             LocationHistoryActions(
                 onBack = navigator::back,
                 onRefresh = viewModel::refresh,
                 onRetryMap = { viewModel.refreshMap(look) },
-                onDayBefore = viewModel::showDayBefore,
-                onDayAfter = viewModel::showDayAfter,
+                onDay = viewModel::showDay,
+                onLocate = {
+                    // The position it brings is today's.
+                    viewModel.showToday()
+                    mapViewModel.locate(memberId)
+                },
+                onCheckIn = checkInViewModel::onOpen.takeIf { checkIn.canCheckIn },
+                checkIn = CheckInActions(checkInViewModel),
+                onMessage = messageAction(memberId, uiState.member?.displayName.orEmpty(), navigator, snackbar),
+                onOpenPlaces = { navigator.push(LocationPlacesRoute) },
                 onDeleteHistory = viewModel::onDeleteHistory,
                 onDeleteHistoryConfirmed = viewModel::onDeleteHistoryConfirmed,
                 onDeleteHistoryDismissed = viewModel::onDeleteHistoryDismissed,
@@ -153,107 +216,158 @@ fun LocationHistoryScreen(
 /** What the history's controls do: [LocationHistoryScreen] wires them; tests pass only those they follow. */
 internal class LocationHistoryActions(
     val onBack: () -> Unit = {},
-    /** Pull to refresh and "Try again" on the day's positions. */
+    /** "Try again" on the day's positions. */
     val onRefresh: suspend () -> Unit = {},
     /** "Try again" on the map. */
     val onRetryMap: suspend () -> Unit = {},
-    val onDayBefore: () -> Unit = {},
-    val onDayAfter: () -> Unit = {},
+    val onDay: (LocalDate) -> Unit = {},
+    val onLocate: () -> Unit = {},
+    /** The member's own check-in opens, and starts afresh; null for one without edit. */
+    val onCheckIn: (() -> Unit)? = null,
+    val checkIn: CheckInActions = CheckInActions(),
+    /** Writes to them; null while no module offers it. */
+    val onMessage: (() -> Unit)? = null,
+    val onOpenPlaces: () -> Unit = {},
     /** "Delete my history", on the member's own history. */
     val onDeleteHistory: () -> Unit = {},
     val onDeleteHistoryConfirmed: () -> Unit = {},
     val onDeleteHistoryDismissed: () -> Unit = {},
 )
 
+/** Which of the history's panels are open; the delete's question is the view model's, over the options. */
+internal class HistoryPanels {
+    var optionsOpen by mutableStateOf(false)
+    var checkInOpen by mutableStateOf(false)
+}
+
 /**
- * The member's path on the day shown, in their colour on the map with their newest position, the day picker over
- * the map and the day's times in the sheet under it (design 1.4 on a phone). Times they didn't share with the
- * member leave gaps, and the sheet says so. The sheet ends with how long the family keeps history, the setting the
- * member's card no longer shows, and on the member's own history "Delete my history" (redesign B.2 and B.3), its
- * confirm over the screen and [snackbar] over the sheet's foot.
+ * [memberId]'s path on the day shown, in their colour on a map that fills the screen, with their newest position and
+ * the family's places. The resting panel shows the days there are, and open the day's steps under them; times they
+ * didn't share with the member leave gaps, and it says so. A tap on the map leaves only the map.
+ *
+ * The wide button is Locate now, or Check in on the member's own history; for someone who doesn't share a message to
+ * them. While the map or the day couldn't load it is Try again. How long the family keeps history is in the header and
+ * over the options, which end with "Delete my history" on the member's own.
  */
 @Composable
 internal fun LocationHistoryContent(
+    memberId: String,
     uiState: LocationHistoryUiState,
+    mapUiState: LocationMapUiState,
     map: LoadState<FamilyMapSpec>,
+    now: Instant,
     renderers: FamilyMapRenderers,
     actions: LocationHistoryActions,
-    modifier: Modifier = Modifier,
     timeZone: TimeZone = deviceTimeZone(),
+    initialView: PanelView = PanelView.Folded,
+    checkIn: CheckInUiState = CheckInUiState(),
+    panels: HistoryPanels = remember { HistoryPanels() },
     snackbar: SnackbarHostState = rememberSnackbarHostState(),
+    /** Takes the status line while the phone is offline ([rememberOfflineStatus]). */
+    offlineStatus: ScreenStatus? = null,
 ) {
     val member = uiState.member
-    Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        TopBar(
-            title =
-                member?.let { stringResource(Res.string.location_history_title, it.displayName) }
-                    ?: stringResource(Res.string.location_history_title_unknown),
-            navigation = { TopBarBackButton(onClick = actions.onBack) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        MapWithSheet(
-            sheetFraction = SHEET_HEIGHT,
-            map = { mapModifier ->
-                FamilyMapArea(map, uiState.canSetUpMap, actions.onRetryMap, renderers, modifier = mapModifier) { spec ->
-                    // A path loaded before the member stopped sharing isn't the viewer's to see any more.
-                    val points = (uiState.positions as? LoadState.Content)?.data?.takeUnless { uiState.positions.isNotSharedWithYou() }
-                    PathMap(spec, member, uiState.day, points.orEmpty(), renderers)
-                }
-            },
-            overMap = { DayPicker(uiState, actions, Modifier.align(Alignment.TopCenter).padding(NhaSpacing.space3)) },
-            sheetModifier = Modifier.testTag("location-history-sheet"),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                DayTimes(uiState, actions, timeZone)
-                SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+    val step = mapUiState.locates[memberId]?.step
+    var view by rememberSaveable { mutableStateOf(initialView) }
+    val area = rememberFamilyMapAreaState()
+    LocateNotices(step, member?.displayName, snackbar)
+    val title =
+        when {
+            uiState.isYou -> stringResource(Res.string.location_phone_family_map_your_history)
+            member != null -> stringResource(Res.string.location_history_title, member.displayName)
+            else -> stringResource(Res.string.location_history_title_unknown)
+        }
+    ScreenLayout(
+        title = title,
+        status = offlineStatus ?: historyStatus(uiState, step, timeZone),
+        onBack = actions.onBack,
+        fullScreen = true,
+        dock = { dock ->
+            Dock(
+                state = dock,
+                panel = openPanel(title, uiState, checkIn, panels, actions, onOnlyMap = { view = PanelView.OnlyMap }),
+                resting = daysPanel(title, uiState, mapUiState.places, view, { view = it }, now, timeZone, actions.onDay),
+                snackbar = snackbar,
+            ) {
+                HistoryRow(memberId, uiState, mapUiState, map, area, actions, panels)
             }
-            HistoryFoot(uiState, actions)
+        },
+    ) { padding ->
+        FamilyMapArea(
+            map = map,
+            canSetUpMap = uiState.canSetUpMap,
+            renderers = renderers,
+            state = area,
+            messagePadding = padding,
+        ) { spec, onLoadFailed ->
+            PathMap(
+                spec = spec,
+                member = member,
+                day = uiState.day,
+                // A path loaded before the member stopped sharing isn't the viewer's to see any more.
+                points = uiState.shownPoints.orEmpty(),
+                places = mapUiState.places,
+                locating = step == LocateStep.Locating,
+                renderers = renderers,
+                covered = padding,
+                onLoadFailed = onLoadFailed,
+                onMarkerClick = { view = PanelView.Open },
+                onMapTap = { view = if (view == PanelView.OnlyMap) PanelView.Folded else PanelView.OnlyMap },
+            )
         }
     }
-    DeleteHistoryDialog(
-        visible = uiState.askingToDelete,
-        busy = uiState.deleting,
-        onConfirm = actions.onDeleteHistoryConfirmed,
-        onDismiss = actions.onDeleteHistoryDismissed,
-    )
 }
 
-/** Under a hairline: how long the family keeps history, and on the member's own history "Delete my history". */
+/** The day's positions while they are the viewer's to see; null while there are none in. */
+private val LocationHistoryUiState.shownPoints: List<PathPoint>?
+    get() = (positions as? LoadState.Content)?.data?.takeUnless { positions.isNotSharedWithYou() }
+
+/** The header's line: the day and how long history is kept, or what keeps the day from showing. */
 @Composable
-private fun HistoryFoot(
+private fun historyStatus(
     uiState: LocationHistoryUiState,
-    actions: LocationHistoryActions,
-) {
-    val days = uiState.historyDays
-    if (days == null && !uiState.isYou) return
-    Box(modifier = Modifier.fillMaxWidth().height(NhaBorderWidth.borderWidth).background(NhaTheme.colors.border))
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2),
-        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
-    ) {
-        if (days != null) {
-            Text(
-                text =
-                    if (days == 0) {
-                        stringResource(Res.string.location_history_kept_newest_only)
-                    } else {
-                        pluralStringResource(Res.plurals.location_history_kept, days, days)
-                    },
-                style = NhaTheme.typography.bodySm,
-                color = NhaTheme.colors.mutedForeground,
-                modifier = Modifier.testTag("location-history-kept"),
-            )
+    step: LocateStep?,
+    timeZone: TimeZone,
+): ScreenStatus {
+    val positions = uiState.positions
+    val today = uiState.today
+    val day = uiState.day
+    val kept = uiState.historyDays
+    return when {
+        step == LocateStep.Locating -> {
+            ScreenStatus(stringResource(Res.string.location_locate_locating), StatusDot.Live)
         }
-        if (uiState.isYou) {
-            Button(
-                text = stringResource(Res.string.location_sharing_history_delete),
-                onClick = actions.onDeleteHistory,
-                variant = ButtonVariant.DangerGhost,
-                leadingIcon = Res.drawable.ic_trash_2,
-                enabled = !uiState.deleting,
-                modifier = Modifier.testTag("location-delete-history"),
-            )
+
+        positions.isNotSharedWithYou() -> {
+            ScreenStatus(stringResource(Res.string.location_states_not_sharing))
+        }
+
+        positions is LoadState.Error -> {
+            couldNotLoadStatus()
+        }
+
+        positions !is LoadState.Content || today == null || day == null -> {
+            ScreenStatus(stringResource(Res.string.location_history_loading))
+        }
+
+        positions.staleError != null -> {
+            couldNotLoadStatus(asOf = clockTime(positions.loadedAt, timeZone))
+        }
+
+        kept == 0 -> {
+            ScreenStatus(stringResource(Res.string.location_phone_history_newest_only, dayName(day, today)))
+        }
+
+        positions.data.isEmpty() -> {
+            ScreenStatus(stringResource(Res.string.location_phone_history_no_positions, dayName(day, today)))
+        }
+
+        kept == null -> {
+            ScreenStatus(dayName(day, today))
+        }
+
+        else -> {
+            ScreenStatus(pluralStringResource(Res.plurals.location_phone_history_kept_days, kept, dayName(day, today), kept))
         }
     }
 }
@@ -265,9 +379,16 @@ private fun PathMap(
     member: Member?,
     day: LocalDate?,
     points: List<PathPoint>,
+    places: List<Place>,
+    locating: Boolean,
     renderers: FamilyMapRenderers,
+    covered: PaddingValues,
+    onLoadFailed: () -> Unit,
+    onMarkerClick: () -> Unit,
+    onMapTap: () -> Unit,
 ) {
     val colour = memberColor(member?.colour).color
+    val placeColour = NhaTheme.colors.info
     val newest = points.lastOrNull()
     val markers =
         if (member == null || newest == null) {
@@ -281,6 +402,7 @@ private fun PathMap(
                     initials = initials(member.displayName),
                     colour = colour,
                     selected = true,
+                    locating = locating,
                 ),
             )
         }
@@ -288,58 +410,382 @@ private fun PathMap(
         spec = spec,
         markers = markers,
         path = MapPath(points.map { it.position }, colour).takeIf { member != null },
+        places = places.map { MapPlace(it.id, it.centre, it.radiusMeters.toDouble(), placeColour, it.name, it.icon) },
         // Keyed by the day, so a path that grows as they move leaves the member's panning be.
         focus = MapFocus.Everything(key = day),
+        onMarkerClick = { onMarkerClick() },
+        onMapTap = onMapTap,
+        contentPadding = covered,
+        onLoadFailed = onLoadFailed,
         renderers = renderers,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("location-history-map"),
     )
 }
 
-/** Day before and Day after, around the day shown: never past today, nor before the oldest day kept. */
+/** The dock's row: options and the one wide button. */
 @Composable
-private fun DayPicker(
+private fun HistoryRow(
+    memberId: String,
     uiState: LocationHistoryUiState,
+    mapUiState: LocationMapUiState,
+    map: LoadState<FamilyMapSpec>,
+    area: FamilyMapAreaState,
     actions: LocationHistoryActions,
-    modifier: Modifier = Modifier,
+    panels: HistoryPanels,
 ) {
-    val today = uiState.today ?: return
-    val day = uiState.day ?: return
-    val shape = RoundedCornerShape(NhaRadius.full)
-    Row(
-        modifier =
-            modifier
-                .background(NhaTheme.colors.popover, shape)
-                .border(NhaBorderWidth.borderWidth, NhaTheme.colors.border, shape)
-                .padding(horizontal = NhaSpacing.space1)
-                .testTag("location-history-days"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(
-            icon = Res.drawable.ic_chevron_left,
-            contentDescription = stringResource(Res.string.location_history_day_before),
-            onClick = actions.onDayBefore,
-            enabled = uiState.canGoBack,
-            modifier = Modifier.testTag("location-history-day-before"),
-        )
-        Text(
-            text = dayLabel(day, today),
-            style = NhaTheme.typography.label,
-            color = NhaTheme.colors.foreground,
-            textAlign = TextAlign.Center,
-            singleLine = true,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        IconButton(
-            icon = Res.drawable.ic_chevron_right,
-            contentDescription = stringResource(Res.string.location_history_day_after),
-            onClick = actions.onDayAfter,
-            enabled = uiState.canGoOn,
-            modifier = Modifier.testTag("location-history-day-after"),
-        )
+    val scope = rememberCoroutineScope()
+    val onOptions = { panels.optionsOpen = true }
+    val dayFailed = uiState.positions is LoadState.Error && !uiState.positions.isNotSharedWithYou()
+    val step = mapUiState.locates[memberId]?.step
+    val membersLoading = mapUiState.members is LoadState.Loading
+    val onCheckIn = actions.onCheckIn
+    val onMessage = actions.onMessage
+    when {
+        area.failed(map) -> {
+            FamilyMapDockRow(
+                map = map,
+                state = area,
+                canSetUpMap = uiState.canSetUpMap,
+                onRetry = {
+                    actions.onRetryMap()
+                    if (dayFailed) actions.onRefresh()
+                },
+                onOptions = onOptions,
+            )
+        }
+
+        dayFailed -> {
+            DockTryAgainRow(onClick = { scope.launch { actions.onRefresh() } }, onOptions = onOptions)
+        }
+
+        uiState.isYou && onCheckIn != null -> {
+            DockButtonRow(
+                text = stringResource(Res.string.location_check_in_open),
+                icon = Res.drawable.ic_map_pin_check,
+                onClick = {
+                    onCheckIn()
+                    panels.checkInOpen = true
+                },
+                onOptions = onOptions,
+            )
+        }
+
+        !uiState.isYou && (membersLoading || mapUiState.member(memberId)?.sharing == SharingState.Sharing) -> {
+            DockButtonRow(
+                text =
+                    stringResource(
+                        when (step) {
+                            LocateStep.Locating -> Res.string.location_locate_locating
+                            LocateStep.NoAnswer -> Res.string.location_locate_again
+                            else -> Res.string.location_locate_action
+                        },
+                    ),
+                icon = Res.drawable.ic_crosshair,
+                onClick = actions.onLocate,
+                onOptions = onOptions,
+                enabled = !membersLoading,
+                busy = step == LocateStep.Locating,
+            )
+        }
+
+        !uiState.isYou && uiState.member != null && onMessage != null -> {
+            DockButtonRow(
+                text = stringResource(Res.string.location_phone_family_map_message, uiState.member.displayName),
+                icon = Res.drawable.ic_message_circle,
+                onClick = onMessage,
+                onOptions = onOptions,
+            )
+        }
+
+        else -> {
+            DockButtonRow(
+                text = stringResource(Res.string.location_phone_family_map_places_and_alerts),
+                icon = Res.drawable.ic_bell,
+                onClick = actions.onOpenPlaces,
+                onOptions = onOptions,
+            )
+        }
     }
 }
 
-/** The day picker's label: "Today, 19 Dec", "Yesterday, 18 Dec", "Wed, 16 Dec". */
+/** The days there are, whatever the view; open, the steps of the one shown. Null until today is known. */
+@Composable
+private fun daysPanel(
+    title: String,
+    uiState: LocationHistoryUiState,
+    places: List<Place>,
+    view: PanelView,
+    onViewChange: (PanelView) -> Unit,
+    now: Instant,
+    timeZone: TimeZone,
+    onDay: (LocalDate) -> Unit,
+): RestingPanel? {
+    val today = uiState.today ?: return null
+    val days = uiState.days
+    return RestingPanel(
+        title = title,
+        view = view,
+        onViewChange = onViewChange,
+        heading = false,
+        folded = {
+            DayStrip(
+                days =
+                    days.map {
+                        StripDay(
+                            weekday = stringResource(shortWeekday(it.dayOfWeek)),
+                            number = it.day.toString(),
+                            label = dayLabel(it, today),
+                            today = it == today,
+                        )
+                    },
+                selected = days.indexOf(uiState.day),
+                onSelect = { onDay(days[it]) },
+                modifier = Modifier.testTag("location-history-days"),
+            )
+        },
+        open = { DaySteps(uiState, places, now, timeZone) },
+    )
+}
+
+/** The day's steps, newest first, or why there are none. */
+@Composable
+private fun DaySteps(
+    uiState: LocationHistoryUiState,
+    places: List<Place>,
+    now: Instant,
+    timeZone: TimeZone,
+) {
+    val positions = uiState.positions
+    val name = uiState.member?.displayName
+    when {
+        positions.isNotSharedWithYou() -> {
+            PanelText(
+                text =
+                    name?.let { stringResource(Res.string.location_history_not_shared, it) }
+                        ?: stringResource(Res.string.location_history_not_shared_unnamed),
+                modifier = Modifier.padding(top = NhaSpacing.space2).testTag("location-history-not-shared"),
+            )
+        }
+
+        positions is LoadState.Error -> {
+            PanelText(stringResource(Res.string.location_history_load_failed), Modifier.padding(top = NhaSpacing.space2))
+        }
+
+        positions !is LoadState.Content -> {
+            LoadingRows(rows = LOADING_STEPS)
+        }
+
+        positions.data.isEmpty() -> {
+            PanelText(
+                text =
+                    stringResource(
+                        when {
+                            uiState.historyDays == 0 -> Res.string.location_history_kept_newest_only
+                            uiState.isYou && uiState.day == uiState.today -> Res.string.location_phone_history_nothing_yet
+                            else -> Res.string.location_history_none
+                        },
+                    ),
+                modifier = Modifier.padding(top = NhaSpacing.space2).testTag("location-history-none"),
+            )
+        }
+
+        else -> {
+            val steps = remember(positions.data, places) { stepsOf(positions.data, places) }
+            val timeline = stringResource(Res.string.location_history_timeline)
+            Column(modifier = Modifier.semantics { contentDescription = timeline }.testTag("location-history-timeline")) {
+                steps.forEachIndexed { index, step ->
+                    // A phone silent for long may be anywhere by now.
+                    val current = index == 0 && uiState.day == uiState.today && !isStale(step.to, now)
+                    StepRow(step, current, first = index == 0, last = index == steps.lastIndex, uiState.isYou, now, timeZone)
+                }
+            }
+            // Your own history has no times you didn't share with yourself.
+            if (name != null && !uiState.isYou) PanelHint(stringResource(Res.string.location_history_foot_note, name))
+        }
+    }
+}
+
+@Composable
+private fun StepRow(
+    step: HistoryStep,
+    current: Boolean,
+    first: Boolean,
+    last: Boolean,
+    isYou: Boolean,
+    now: Instant,
+    timeZone: TimeZone,
+) {
+    val from = clockTime(step.from, timeZone)
+    val toNow = current && step is HistoryStep.Stay
+    TimelineRow(
+        title =
+            when (step) {
+                is HistoryStep.Stay -> {
+                    step.place?.name
+                        ?: stringResource(
+                            if (step.from == step.to) {
+                                Res.string.location_phone_history_one_position
+                            } else {
+                                Res.string.location_history_stopped
+                            },
+                        )
+                }
+
+                is HistoryStep.OnTheWay -> {
+                    stringResource(Res.string.location_phone_history_on_the_way)
+                }
+
+                is HistoryStep.Gap -> {
+                    stringResource(
+                        if (isYou) {
+                            Res.string.location_phone_history_nothing_known
+                        } else {
+                            Res.string.location_phone_history_not_shared_with_you
+                        },
+                    )
+                }
+            },
+        supporting = durationText((if (toNow) now else step.to) - step.from),
+        value =
+            when {
+                toNow -> stringResource(Res.string.location_phone_history_to_now, from)
+                step.from == step.to -> from
+                else -> stringResource(Res.string.location_phone_history_from_to, from, clockTime(step.to, timeZone))
+            },
+        first = first,
+        last = last,
+        dot =
+            when {
+                step is HistoryStep.Gap -> TimelineDot.Unknown
+                current -> TimelineDot.Now
+                else -> TimelineDot.Past
+            },
+    )
+}
+
+/** "1 h 49 min", "12 min" or "2 h"; null under a minute. */
+@Composable
+private fun durationText(duration: Duration): String? {
+    val hours = duration.inWholeHours.toInt()
+    val minutes = (duration - hours.hours).inWholeMinutes.toInt()
+    return listOfNotNull(
+        hours.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.location_states_hours, it, it) },
+        minutes.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.location_states_minutes, it, it) },
+    ).joinToString(" ").ifEmpty { null }
+}
+
+/** The panel open over the days: the delete's question, else the check-in, else the options; null for none. */
+@Composable
+private fun openPanel(
+    title: String,
+    uiState: LocationHistoryUiState,
+    checkIn: CheckInUiState,
+    panels: HistoryPanels,
+    actions: LocationHistoryActions,
+    onOnlyMap: () -> Unit,
+): DockPanel? =
+    when {
+        uiState.askingToDelete || uiState.deleting -> {
+            questionPanel(
+                key = "delete-history",
+                title = stringResource(Res.string.location_sharing_delete_dialog_title),
+                text =
+                    stringResource(Res.string.location_sharing_delete_dialog_body) + " " +
+                        stringResource(Res.string.location_sharing_delete_dialog_backups),
+                act = stringResource(Res.string.location_sharing_history_delete),
+                onAct = {
+                    // Not back to the options once it is deleted.
+                    panels.optionsOpen = false
+                    actions.onDeleteHistoryConfirmed()
+                },
+                onClose = actions.onDeleteHistoryDismissed,
+                busy = uiState.deleting,
+            )
+        }
+
+        panels.checkInOpen -> {
+            checkInPanel(checkIn, actions.checkIn, onClose = { panels.checkInOpen = false })
+        }
+
+        panels.optionsOpen -> {
+            optionsPanel(title, uiState, actions, onClose = { panels.optionsOpen = false }, onOnlyMap)
+        }
+
+        else -> {
+            null
+        }
+    }
+
+@Composable
+private fun optionsPanel(
+    title: String,
+    uiState: LocationHistoryUiState,
+    actions: LocationHistoryActions,
+    onClose: () -> Unit,
+    onOnlyMap: () -> Unit,
+): DockPanel {
+    val name = uiState.member?.displayName
+    val kept =
+        uiState.historyDays?.let {
+            if (it == 0) {
+                stringResource(Res.string.location_history_kept_newest_only)
+            } else {
+                pluralStringResource(Res.plurals.location_history_kept, it, it)
+            }
+        }
+
+    fun closeThen(act: () -> Unit): () -> Unit =
+        {
+            onClose()
+            act()
+        }
+    return DockPanel(key = "history-options", title = title, onClose = onClose) {
+        PanelTitle(title, supporting = kept)
+        if (!uiState.isYou) {
+            if (name != null && actions.onMessage != null) {
+                OptionRow(
+                    text = stringResource(Res.string.location_phone_family_map_message, name),
+                    icon = Res.drawable.ic_message_circle,
+                    onClick = closeThen(actions.onMessage),
+                )
+            }
+            OptionRow(
+                text = stringResource(Res.string.location_phone_family_map_places_and_alerts),
+                icon = Res.drawable.ic_bell,
+                onClick = closeThen(actions.onOpenPlaces),
+            )
+        }
+        OptionRow(
+            text = stringResource(Res.string.location_phone_family_map_only_map),
+            icon = Res.drawable.ic_maximize,
+            onClick = closeThen(onOnlyMap),
+        )
+        if (uiState.isYou) {
+            OptionRow(
+                text = stringResource(Res.string.location_sharing_history_delete),
+                icon = Res.drawable.ic_trash_2,
+                destructive = true,
+                // The options stay behind the question, which returns to them.
+                onClick = actions.onDeleteHistory,
+                modifier = Modifier.testTag("location-delete-history"),
+            )
+        }
+    }
+}
+
+/** The day in the header: "Today", "Yesterday", "Wed, 16 Dec". */
+@Composable
+private fun dayName(
+    day: LocalDate,
+    today: LocalDate,
+): String =
+    when (day) {
+        today -> stringResource(Res.string.common_moments_today)
+        today.minus(1, DateTimeUnit.DAY) -> stringResource(Res.string.common_moments_yesterday)
+        else -> dayLabel(day, today)
+    }
+
+/** A day as screen readers say it: "Today, 19 Dec", "Yesterday, 18 Dec", "Wed, 16 Dec". */
 @Composable
 private fun dayLabel(
     day: LocalDate,
@@ -353,187 +799,5 @@ private fun dayLabel(
     }
 }
 
-/** The sheet: the day's times, newest first, or why there are none; then the gaps' foot note. */
-@Composable
-private fun DayTimes(
-    uiState: LocationHistoryUiState,
-    actions: LocationHistoryActions,
-    timeZone: TimeZone,
-) {
-    val positions = uiState.positions
-    if (positions.isNotSharedWithYou()) {
-        NotSharedNow(uiState.member)
-        return
-    }
-    ScreenState(
-        state = positions,
-        errorTitle = stringResource(Res.string.location_history_load_failed),
-        onRetry = actions.onRefresh,
-        skeleton = { TimesSkeleton() },
-        isEmpty = { it.isEmpty() },
-        empty = { NoPositions() },
-        timeZone = timeZone,
-        modifier = Modifier.fillMaxSize(),
-    ) { points ->
-        RefreshableLists(onRefresh = actions.onRefresh) {
-            Timeline(
-                entries = remember(points) { timelineOf(points) },
-                isToday = uiState.day == uiState.today,
-                // Your own history has no times you didn't share with yourself.
-                member = uiState.member?.takeUnless { uiState.isYou },
-                timeZone = timeZone,
-            )
-        }
-    }
-}
-
-/** The timeline's lines, newest first: a time in bold and what happened, or a gap; then the foot note. */
-@Composable
-private fun Timeline(
-    entries: List<TimelineEntry>,
-    isToday: Boolean,
-    member: Member?,
-    timeZone: TimeZone,
-) {
-    val timelineLabel = stringResource(Res.string.location_history_timeline)
-    LazyColumn(modifier = Modifier.fillMaxSize().semantics { contentDescription = timelineLabel }.testTag("location-history-timeline")) {
-        items(entries, key = { it.key() }) { entry ->
-            when (entry) {
-                is TimelineEntry.At -> TimeLine(clockTime(entry.at, timeZone), momentText(entry.moment, isToday))
-                is TimelineEntry.Gap -> GapLine(entry, timeZone)
-            }
-        }
-        if (member != null) item(key = "foot-note") { FootNote(member) }
-    }
-}
-
-private fun TimelineEntry.key(): String =
-    when (this) {
-        is TimelineEntry.At -> "${moment.name}-$at"
-        is TimelineEntry.Gap -> "gap-$from"
-    }
-
-@Composable
-private fun momentText(
-    moment: TimelineMoment,
-    isToday: Boolean,
-): String =
-    stringResource(
-        when (moment) {
-            TimelineMoment.Newest -> Res.string.location_history_newest
-            TimelineMoment.First -> if (isToday) Res.string.location_history_first_today else Res.string.location_history_first
-            TimelineMoment.Stopped -> Res.string.location_history_stopped
-            TimelineMoment.MovingAgain -> Res.string.location_history_moving_again
-        },
-    )
-
-@Composable
-private fun TimeLine(
-    time: String,
-    text: String,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
-    ) {
-        Text(
-            text = time,
-            style = NhaTheme.typography.label,
-            color = NhaTheme.colors.foreground,
-            modifier = Modifier.width(NhaSpacing.space14),
-        )
-        Text(text = text, style = NhaTheme.typography.body, color = NhaTheme.colors.foreground)
-    }
-}
-
-/** "Not shared with you 07:10 to 07:41", in a dashed-looking muted box. */
-@Composable
-private fun GapLine(
-    gap: TimelineEntry.Gap,
-    timeZone: TimeZone,
-) {
-    val shape = RoundedCornerShape(NhaRadius.md)
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space1)
-                .border(NhaBorderWidth.borderWidth, NhaTheme.colors.border, shape)
-                .padding(horizontal = NhaSpacing.space3, vertical = NhaSpacing.space2),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            icon = Res.drawable.ic_eye_off,
-            contentDescription = null,
-            size = NhaSpacing.space3Point5,
-            tint = NhaTheme.colors.mutedForeground,
-        )
-        Text(
-            text = stringResource(Res.string.location_history_gap, clockTime(gap.from, timeZone), clockTime(gap.to, timeZone)),
-            style = NhaTheme.typography.bodySm,
-            color = NhaTheme.colors.mutedForeground,
-        )
-    }
-}
-
-/** Times the member didn't share with the viewer aren't shown. */
-@Composable
-private fun FootNote(member: Member) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-    ) {
-        Icon(icon = Res.drawable.ic_eye_off, contentDescription = null, size = NhaSpacing.space4, tint = NhaTheme.colors.mutedForeground)
-        Text(
-            text = stringResource(Res.string.location_history_foot_note, member.displayName),
-            style = NhaTheme.typography.bodySm,
-            color = NhaTheme.colors.mutedForeground,
-        )
-    }
-}
-
-@Composable
-private fun NoPositions() {
-    Text(
-        text = stringResource(Res.string.location_history_none),
-        style = NhaTheme.typography.body,
-        color = NhaTheme.colors.mutedForeground,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = NhaSpacing.space4,
-                    vertical = NhaSpacing.space2,
-                ).testTag("location-history-none"),
-    )
-}
-
-/** The member stopped sharing with the viewer: their history isn't the viewer's to see now. */
-@Composable
-private fun NotSharedNow(member: Member?) {
-    Alert(
-        text =
-            member?.let { stringResource(Res.string.location_history_not_shared, it.displayName) }
-                ?: stringResource(Res.string.location_history_not_shared_unnamed),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4).testTag("location-history-not-shared"),
-    )
-}
-
-/** Lines of a time and a label, while the day first loads (design 11.1). */
-@Composable
-private fun TimesSkeleton() {
-    SkeletonGroup {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space4),
-        ) {
-            repeat(SKELETON_ROWS) { Skeleton(modifier = Modifier.fillMaxWidth(LINE_WIDTH).height(NhaSpacing.space4)) }
-        }
-    }
-}
-
-/** The sheet's share of the map's height, as the phone frame draws it. */
-private const val SHEET_HEIGHT = 0.45f
-private const val SKELETON_ROWS = 3
-private const val LINE_WIDTH = 0.6f
+/** What fits the open panel under the days. */
+private const val LOADING_STEPS = 3

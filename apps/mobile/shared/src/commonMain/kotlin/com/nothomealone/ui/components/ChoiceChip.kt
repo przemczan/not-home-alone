@@ -119,6 +119,33 @@ fun AddMoreChip(
     )
 }
 
+/**
+ * A person where they are, such as over the family map: their [avatar], their [name] and a word or two ([detail]).
+ * An [icon] at the end warns of something, such as a low battery, and [iconLabel] says it. A tap opens the person.
+ */
+@Composable
+fun PersonChip(
+    name: String,
+    detail: String,
+    onClick: () -> Unit,
+    avatar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: DrawableResource? = null,
+    iconLabel: String? = null,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    ChipPill(
+        text = name,
+        detail = detail,
+        filled = false,
+        interactionSource = interactionSource,
+        modifier = modifier.clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick),
+        leading = avatar,
+        trailingIcon = icon,
+        trailingIconLabel = iconLabel,
+    )
+}
+
 /** Chips in one line that scrolls sideways, edge to edge. */
 @Composable
 fun ChipRow(
@@ -152,7 +179,9 @@ private fun ChipPill(
     interactionSource: MutableInteractionSource,
     modifier: Modifier,
     icon: DrawableResource? = null,
+    detail: String? = null,
     trailingIcon: DrawableResource? = null,
+    trailingIconLabel: String? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val colors = NhaTheme.colors
@@ -184,12 +213,15 @@ private fun ChipPill(
             Text(
                 text = text,
                 style = DesignLook.status,
-                fontWeight = NhaFontWeight.weightMedium,
+                fontWeight = if (detail == null) NhaFontWeight.weightMedium else NhaFontWeight.weightSemibold,
                 color = content,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (trailingIcon != null) Icon(icon = trailingIcon, contentDescription = null, size = NhaSpacing.space4, tint = content)
+            if (detail != null) Text(text = detail, style = DesignLook.status, color = content, maxLines = 1)
+            if (trailingIcon != null) {
+                Icon(icon = trailingIcon, contentDescription = trailingIconLabel, size = NhaSpacing.space4, tint = content)
+            }
         }
     }
 }

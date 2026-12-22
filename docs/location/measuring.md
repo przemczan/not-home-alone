@@ -151,7 +151,7 @@ Test on a Pixel and an older Samsung, each with the `play` build and then
 the `fdroid` build. For `fdroid`, install ntfy first and pick it as the push
 distributor. The server must run a version with the locate route.
 
-On the asker's map, open the member's card and tap **Locate now**. Try each
+On the asker's map, open the member and tap **Locate now**. Try each
 case in this order, a minute apart (the server allows one ask a minute):
 
 1. **Foreground:** the app is open on the map.

@@ -1,0 +1,260 @@
+package com.nothomealone.location.sharing
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.ui.untilText
+import com.nothomealone.members.Member
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_eye
+import com.nothomealone.resources.ic_history
+import com.nothomealone.resources.ic_map_pin
+import com.nothomealone.resources.ic_maximize
+import com.nothomealone.resources.ic_message_square
+import com.nothomealone.resources.ic_refresh_cw
+import com.nothomealone.resources.ic_users
+import com.nothomealone.resources.location_map_controls_show_everyone
+import com.nothomealone.resources.location_phone_family_map_only_map
+import com.nothomealone.resources.location_phone_family_map_places_and_alerts
+import com.nothomealone.resources.location_phone_family_map_your_history
+import com.nothomealone.resources.location_phone_sharing_choose_others
+import com.nothomealone.resources.location_phone_sharing_parents_always_see
+import com.nothomealone.resources.location_sharing_load_failed
+import com.nothomealone.resources.location_sharing_status_control_info
+import com.nothomealone.resources.location_sharing_status_view_only
+import com.nothomealone.resources.location_sharing_status_view_only_body
+import com.nothomealone.resources.location_states_paused_until
+import com.nothomealone.resources.location_your_location_check_ins_go_to
+import com.nothomealone.resources.location_your_location_check_ins_nobody
+import com.nothomealone.resources.location_your_location_history_kept
+import com.nothomealone.resources.location_your_location_history_kept_newest_only
+import com.nothomealone.resources.location_your_location_mode_off
+import com.nothomealone.resources.location_your_location_mode_on
+import com.nothomealone.resources.location_your_location_mode_paused
+import com.nothomealone.resources.location_your_location_nobody_sees
+import com.nothomealone.resources.location_your_location_parent_decides
+import com.nothomealone.resources.location_your_location_title
+import com.nothomealone.resources.location_your_location_who_sees
+import com.nothomealone.resources.mobile_states_try_again
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelHint
+import com.nothomealone.ui.components.PanelLabel
+import com.nothomealone.ui.components.PanelText
+import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.components.SegmentedControl
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** What the controls of Your location do: the map's screen wires them to the view model; tests pass only those they follow. */
+internal class LocationSharingActions(
+    /** "Try again" when the settings couldn't load. */
+    val onRetry: () -> Unit = {},
+    val onShareWith: (memberId: String, on: Boolean) -> Unit = { _, _ -> },
+    val onCheckInRecipients: (memberIds: List<String>) -> Unit = {},
+    val onPause: (PauseLength, LocalTime) -> Unit = { _, _ -> },
+    /** Sharing goes on again, from paused or off. */
+    val onTurnOn: () -> Unit = {},
+    val onTurnOff: () -> Unit = {},
+    val onShareForAWhile: (memberIds: List<String>, ShareLength, LocalTime) -> Unit = { _, _, _ -> },
+    val onStopSharingForAWhile: (memberId: String) -> Unit = {},
+)
+
+/** Where the rows of [yourLocationPanel] lead: another panel, a screen or the map. */
+internal class YourLocationLinks(
+    val onWhoSeesYou: () -> Unit,
+    val onShareForAWhile: () -> Unit,
+    val onPause: () -> Unit,
+    val onCheckInsGoTo: () -> Unit,
+    val onHistory: (memberId: String) -> Unit,
+    val onPlaces: () -> Unit,
+    val onShowEveryone: () -> Unit,
+    val onOnlyMap: () -> Unit,
+)
+
+/**
+ * The map's options, under the dock's dots: the member's own sharing, On, Paused or Off, and who sees them, then their
+ * history, the family's [placeCount] places, whom their check-ins go to, and the map's own views. On and Off are done at once and
+ * [onClose] the panel. A Child without control reads that a parent decides, and chooses here about the other Children; a
+ * member with view only gets no control of what they don't share.
+ */
+@Composable
+internal fun yourLocationPanel(
+    uiState: LocationSharingUiState,
+    placeCount: Int,
+    timeZone: TimeZone,
+    actions: LocationSharingActions,
+    links: YourLocationLinks,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.location_your_location_title)
+    val sharing = (uiState.sharing as? LoadState.Content)?.data
+    val failed = uiState.sharing is LoadState.Error
+    return DockPanel(key = "your-location", title = title, onClose = onClose) {
+        PanelTitle(title, supporting = sharing?.let { stateText(it, timeZone) })
+        when {
+            sharing != null -> {
+                YourSharingControls(sharing, uiState.busy, timeZone, actions, links, onClose)
+            }
+
+            failed -> {
+                PanelText(stringResource(Res.string.location_sharing_load_failed))
+                OptionRow(stringResource(Res.string.mobile_states_try_again), Res.drawable.ic_refresh_cw, onClick = actions.onRetry)
+            }
+
+            else -> {
+                LoadingRows()
+            }
+        }
+        if (sharing != null) {
+            OptionRow(
+                text = stringResource(Res.string.location_phone_family_map_your_history),
+                icon = Res.drawable.ic_history,
+                value = historyKept(sharing.settings.historyDays),
+                onClick = { links.onHistory(sharing.me.id) },
+            )
+        }
+        OptionRow(
+            text = stringResource(Res.string.location_phone_family_map_places_and_alerts),
+            icon = Res.drawable.ic_map_pin,
+            value = placeCount.takeIf { it > 0 }?.toString(),
+            onClick = links.onPlaces,
+        )
+        if (sharing?.canEdit == true) CheckInsRow(sharing, links.onCheckInsGoTo)
+        OptionRow(
+            text = stringResource(Res.string.location_map_controls_show_everyone),
+            icon = Res.drawable.ic_users,
+            onClick = links.onShowEveryone,
+        )
+        OptionRow(
+            text = stringResource(Res.string.location_phone_family_map_only_map),
+            icon = Res.drawable.ic_maximize,
+            onClick = links.onOnlyMap,
+        )
+    }
+}
+
+/** What the title's second line says where the On / Paused / Off control doesn't say it all. */
+@Composable
+private fun stateText(
+    sharing: YourSharing,
+    timeZone: TimeZone,
+): String? {
+    val pausedUntil = sharing.pausedUntil
+    return when {
+        !sharing.canEdit -> stringResource(Res.string.location_sharing_status_view_only)
+        sharing.childWithoutControl -> stringResource(Res.string.location_your_location_parent_decides)
+        pausedUntil != null -> stringResource(Res.string.location_states_paused_until, untilText(pausedUntil, sharing.now, timeZone))
+        else -> null
+    }
+}
+
+@Composable
+private fun YourSharingControls(
+    sharing: YourSharing,
+    busy: Boolean,
+    timeZone: TimeZone,
+    actions: LocationSharingActions,
+    links: YourLocationLinks,
+    onClose: () -> Unit,
+) {
+    if (!sharing.canEdit) {
+        PanelText(stringResource(Res.string.location_sharing_status_view_only_body))
+        return
+    }
+    if (sharing.childWithoutControl) {
+        ParentsRow(sharing.parents)
+        if (sharing.choosable.isNotEmpty()) {
+            PanelLabel(stringResource(Res.string.location_phone_sharing_choose_others))
+            WhoSeesRows(sharing, busy, timeZone, actions)
+        }
+        return
+    }
+    ModeControl(sharing, busy, onMode = { mode ->
+        when {
+            // Paused again picks another end for the pause.
+            mode == YourLocationMode.Paused -> {
+                links.onPause()
+            }
+
+            // The state already chosen stays as it is: Off again would offer an Undo that turns sharing on.
+            mode == sharing.mode -> {}
+
+            else -> {
+                onClose()
+                if (mode == YourLocationMode.On) actions.onTurnOn() else actions.onTurnOff()
+            }
+        }
+    })
+    // A Child a Parent lets decide is reminded what their Parents see, as the web's page says.
+    if (sharing.childWithControl) PanelHint(stringResource(Res.string.location_sharing_status_control_info))
+    val seeing = sharing.seeing
+    OptionRow(
+        text = stringResource(Res.string.location_your_location_who_sees),
+        icon = Res.drawable.ic_eye,
+        value = if (seeing.isEmpty()) stringResource(Res.string.location_your_location_nobody_sees) else null,
+        trailing = if (seeing.isEmpty()) null else ({ MemberStack(seeing) }),
+        onClick = links.onWhoSeesYou,
+    )
+    ShareForAWhileRow(links.onShareForAWhile)
+}
+
+@Composable
+private fun ModeControl(
+    sharing: YourSharing,
+    busy: Boolean,
+    onMode: (YourLocationMode) -> Unit,
+) {
+    val labels =
+        mapOf(
+            YourLocationMode.On to stringResource(Res.string.location_your_location_mode_on),
+            YourLocationMode.Paused to stringResource(Res.string.location_your_location_mode_paused),
+            YourLocationMode.Off to stringResource(Res.string.location_your_location_mode_off),
+        )
+    SegmentedControl(
+        options = YourLocationMode.entries,
+        selected = sharing.mode,
+        onSelectedChange = onMode,
+        optionLabel = { labels.getValue(it) },
+        enabled = !busy,
+        modifier = Modifier.testTag("location-your-mode"),
+    )
+}
+
+/** The Parents of a Child without control, who always see them. */
+@Composable
+private fun ParentsRow(parents: List<Member>) {
+    if (parents.isEmpty()) return
+    ScreenRow(
+        title = namesOf(parents),
+        supporting = pluralStringResource(Res.plurals.location_phone_sharing_parents_always_see, parents.size),
+        lead = { MemberStack(parents) },
+    )
+}
+
+@Composable
+private fun CheckInsRow(
+    sharing: YourSharing,
+    onClick: () -> Unit,
+) {
+    val recipients = sharing.others.filter { it.id in sharing.settings.checkInRecipients }
+    OptionRow(
+        text = stringResource(Res.string.location_your_location_check_ins_go_to),
+        icon = Res.drawable.ic_message_square,
+        value = if (recipients.isEmpty()) stringResource(Res.string.location_your_location_check_ins_nobody) else namesOf(recipients),
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun historyKept(historyDays: Int): String =
+    if (historyDays == 0) {
+        stringResource(Res.string.location_your_location_history_kept_newest_only)
+    } else {
+        pluralStringResource(Res.plurals.location_your_location_history_kept, historyDays, historyDays)
+    }

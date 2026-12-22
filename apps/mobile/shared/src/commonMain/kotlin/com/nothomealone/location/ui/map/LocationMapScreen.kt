@@ -1,0 +1,408 @@
+package com.nothomealone.location.ui.map
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.admin.actsAsAdmin
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.LocationHistoryRoute
+import com.nothomealone.location.LocationMemberRoute
+import com.nothomealone.location.LocationNewPlaceRoute
+import com.nothomealone.location.LocationPlacesRoute
+import com.nothomealone.location.LocationSetupRoute
+import com.nothomealone.location.checkin.CheckInActions
+import com.nothomealone.location.checkin.CheckInNotices
+import com.nothomealone.location.checkin.CheckInViewModel
+import com.nothomealone.location.map.FamilyMapRenderers
+import com.nothomealone.location.map.FamilyMapSpec
+import com.nothomealone.location.map.LatLng
+import com.nothomealone.location.setup.MissingSetting
+import com.nothomealone.location.setup.SharingMayStopViewModel
+import com.nothomealone.location.sharing.LocationSharingActions
+import com.nothomealone.location.sharing.LocationSharingViewModel
+import com.nothomealone.location.sharing.YourLocationMode
+import com.nothomealone.location.sharing.YourSharing
+import com.nothomealone.location.ui.FamilyMapArea
+import com.nothomealone.location.ui.FamilyMapAreaState
+import com.nothomealone.location.ui.FamilyMapDockRow
+import com.nothomealone.location.ui.rememberFamilyMapAreaState
+import com.nothomealone.location.ui.rememberMapLook
+import com.nothomealone.location.ui.rememberOfflineStatus
+import com.nothomealone.location.ui.untilText
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_locate_fixed
+import com.nothomealone.resources.ic_map_pin
+import com.nothomealone.resources.ic_map_pin_check
+import com.nothomealone.resources.ic_maximize
+import com.nothomealone.resources.ic_play
+import com.nothomealone.resources.ic_triangle_alert
+import com.nothomealone.resources.location_check_in_open
+import com.nothomealone.resources.location_map_controls_show_everyone
+import com.nothomealone.resources.location_map_empty_share
+import com.nothomealone.resources.location_name
+import com.nothomealone.resources.location_phone_family_map_not_sharing
+import com.nothomealone.resources.location_phone_family_map_on_map_of
+import com.nothomealone.resources.location_phone_family_map_parents_see
+import com.nothomealone.resources.location_phone_family_map_see_what_to_fix
+import com.nothomealone.resources.location_phone_family_map_share_again
+import com.nothomealone.resources.location_phone_family_map_sharing_with
+import com.nothomealone.resources.location_phone_family_map_show_where_iam
+import com.nothomealone.resources.location_phone_may_stop_title
+import com.nothomealone.resources.location_states_paused_until
+import com.nothomealone.resources.location_your_location_nobody_sees
+import com.nothomealone.shell.LocalShellChrome
+import com.nothomealone.shell.MainScreenDock
+import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.RefreshOnReturn
+import com.nothomealone.states.clockTime
+import com.nothomealone.time.nowEachMinute
+import com.nothomealone.ui.components.DockAction
+import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockNextStep
+import com.nothomealone.ui.components.PanelView
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.StatusDot
+import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.rememberSnackbarHostState
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/**
+ * Location's root (docs/mobile-app/design/new-design.html, Location): [LocationMapContent] wired to its view models.
+ * While it is in view the map's members are watched ([LocationMapViewModel.mapShown]). A person opens their own
+ * screen, and a long-press on the map a new place at that spot. With [yourLocationOpen], Your location is open from the
+ * start, as its link asks.
+ */
+@Composable
+fun LocationMapScreen(
+    navigator: ShellNavigator,
+    yourLocationOpen: Boolean = false,
+    viewModel: LocationMapViewModel = koinViewModel(key = "location-map"),
+    checkInViewModel: CheckInViewModel = koinViewModel(key = "location-check-in"),
+    sharingViewModel: LocationSharingViewModel = koinViewModel(key = "location-sharing"),
+    mayStopViewModel: SharingMayStopViewModel = koinViewModel(key = "location-may-stop"),
+    clock: Clock = koinInject(),
+    renderers: FamilyMapRenderers = koinInject(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val sharing by sharingViewModel.uiState.collectAsStateWithLifecycle()
+    val checkIn by checkInViewModel.uiState.collectAsStateWithLifecycle()
+    val missing by mayStopViewModel.missing.collectAsStateWithLifecycle()
+    val snackbar = rememberSnackbarHostState()
+    val scope = rememberCoroutineScope()
+    val panels = rememberMapPanels(initial = if (yourLocationOpen) MapPanel.YourLocation else null)
+    val look = rememberMapLook()
+    val map by remember(look) { viewModel.map(look) }.collectAsStateWithLifecycle(LoadState.Loading)
+    val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
+    WatchWhileShown(viewModel)
+    RefreshOnReturn(mayStopViewModel) { mayStopViewModel.recheck() }
+    LocationMapContent(
+        uiState = uiState,
+        map = map,
+        panelsUiState = MapPanelsUiState(sharing, missing, mayStopViewModel.backgroundOption, checkIn),
+        canSetUpMap = actsAsAdmin(LocalShellChrome.current.member),
+        now = now,
+        renderers = renderers,
+        snackbar = snackbar,
+        panels = panels,
+        offlineStatus = rememberOfflineStatus(uiState.members),
+        actions =
+            LocationMapActions(
+                onRefresh = viewModel::refresh,
+                onRetryMap = { viewModel.refreshMap(look) },
+                onOpenMember = { navigator.push(LocationMemberRoute(it)) },
+                onOpenHistory = { navigator.push(LocationHistoryRoute(it)) },
+                onOpenPlaces = { navigator.push(LocationPlacesRoute) },
+                onCheckIn = checkInViewModel::onOpen.takeIf { checkIn.canCheckIn },
+                onNewPlaceAt = { at -> navigator.push(LocationNewPlaceRoute(latitude = at.latitude, longitude = at.longitude)) },
+                onFix = { setting -> mayStopViewModel.onFix(setting, openSteps = { navigator.push(LocationSetupRoute) }) },
+                sharing =
+                    LocationSharingActions(
+                        onRetry = { scope.launch { sharingViewModel.refresh() } },
+                        onShareWith = sharingViewModel::onShareWith,
+                        onCheckInRecipients = sharingViewModel::onCheckInRecipients,
+                        onPause = sharingViewModel::onPause,
+                        onTurnOn = sharingViewModel::onTurnOn,
+                        onTurnOff = sharingViewModel::onStop,
+                        onShareForAWhile = sharingViewModel::onShareForAWhile,
+                        onStopSharingForAWhile = sharingViewModel::onStopSharingForAWhile,
+                    ),
+                checkIn = CheckInActions(checkInViewModel),
+            ),
+    )
+    SharingNotices(navigator, panels, snackbar, sharingViewModel)
+    CheckInNotices(checkInViewModel, snackbar, onSent = { if (panels.open == MapPanel.CheckIn) panels.close() })
+}
+
+/** Keeps the members a map draws live for as long as it is in view. */
+@Composable
+internal fun WatchWhileShown(viewModel: LocationMapViewModel) {
+    LifecycleResumeEffect(viewModel) {
+        viewModel.mapShown()
+        onPauseOrDispose { viewModel.mapHidden() }
+    }
+}
+
+/** What the family map's controls do: [LocationMapScreen] wires them; tests pass only those they follow. */
+internal class LocationMapActions(
+    /** "Try again" on the list. */
+    val onRefresh: suspend () -> Unit = {},
+    /** "Try again" on the map. */
+    val onRetryMap: suspend () -> Unit = {},
+    val onOpenMember: (memberId: String) -> Unit = {},
+    val onOpenHistory: (memberId: String) -> Unit = {},
+    val onOpenPlaces: () -> Unit = {},
+    /** The check-in opens, and starts afresh; null for a member without edit. */
+    val onCheckIn: (() -> Unit)? = null,
+    /** A long-press on the map, for a member with edit: a new place at that spot. */
+    val onNewPlaceAt: (LatLng) -> Unit = {},
+    /** Fix on what the phone lacks for sharing in the background. */
+    val onFix: (MissingSetting) -> Unit = {},
+    val sharing: LocationSharingActions = LocationSharingActions(),
+    val checkIn: CheckInActions = CheckInActions(),
+)
+
+/**
+ * The family map filling the screen, with the family in the dock's resting panel, from [initialView] on: folded it is a
+ * line of people, open a list. A tap on the map leaves only the map, and another brings the panel back. A tap on a
+ * person opens them, on a marker several share the panel, and on the member's own dot Your location.
+ *
+ * The header says whether the member shares, and that it may stop. The wide button is Check in, or the way back to
+ * sharing while it is paused or off; for someone who may only look it is Show everyone. While the map or the list
+ * couldn't load it is Try again. The options, the member's own sharing and the check-in open from the dock as [panels].
+ */
+@Composable
+internal fun LocationMapContent(
+    uiState: LocationMapUiState,
+    map: LoadState<FamilyMapSpec>,
+    panelsUiState: MapPanelsUiState,
+    canSetUpMap: Boolean,
+    now: Instant,
+    renderers: FamilyMapRenderers,
+    actions: LocationMapActions,
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    initialView: PanelView = PanelView.Folded,
+    snackbar: SnackbarHostState = rememberSnackbarHostState(),
+    panels: MapPanels = rememberMapPanels(),
+    /** Takes the status line while the phone is offline ([rememberOfflineStatus]). */
+    offlineStatus: ScreenStatus? = null,
+) {
+    val yourSharing = (panelsUiState.sharing.sharing as? LoadState.Content)?.data
+    val mayStop = panelsUiState.missing.isNotEmpty()
+    var view by rememberSaveable { mutableStateOf(initialView) }
+    val camera = remember { FamilyCamera() }
+    val area = rememberFamilyMapAreaState()
+    val panel = familyPanel(uiState.members, view, onViewChange = { view = it }, now, timeZone, onOpen = actions.onOpenMember)
+    val youId = uiState.you?.member?.id
+    // Once all is fixed there is nothing to come back to.
+    LaunchedEffect(mayStop) { if (!mayStop && panels.open == MapPanel.MayStop) panels.close() }
+    ScreenLayout(
+        title = stringResource(Res.string.location_name),
+        status = offlineStatus ?: mapStatus(uiState, yourSharing, mayStop, now, timeZone),
+        fullScreen = true,
+        dock = { dock ->
+            MainScreenDock(
+                state = dock,
+                panel =
+                    openPanel(
+                        panels = panels,
+                        uiState = panelsUiState,
+                        placeCount = uiState.places.size,
+                        timeZone = timeZone,
+                        actions = actions,
+                        onShowEveryone = camera::showEveryone,
+                        onOnlyMap = { view = PanelView.OnlyMap },
+                    ),
+                resting = panel,
+                nextStep =
+                    when {
+                        mayStop -> {
+                            DockNextStep(
+                                stringResource(Res.string.location_phone_family_map_see_what_to_fix),
+                                Res.drawable.ic_triangle_alert,
+                                onClick = { panels.show(MapPanel.MayStop) },
+                            )
+                        }
+
+                        view == PanelView.Folded && camera.showsYou -> {
+                            DockNextStep(
+                                stringResource(Res.string.location_map_controls_show_everyone),
+                                Res.drawable.ic_maximize,
+                                camera::showEveryone,
+                            )
+                        }
+
+                        else -> {
+                            null
+                        }
+                    },
+                snackbar = snackbar,
+            ) { MapRow(uiState, map, area, canSetUpMap, yourSharing, camera, actions, panels) }
+        },
+    ) { padding ->
+        FamilyMapArea(
+            map = map,
+            canSetUpMap = canSetUpMap,
+            renderers = renderers,
+            state = area,
+            messagePadding = padding,
+        ) { spec, onLoadFailed ->
+            MembersMap(
+                spec = spec,
+                uiState = uiState,
+                now = now,
+                renderers = renderers,
+                focus = camera.focus(uiState),
+                covered = padding,
+                onLoadFailed = onLoadFailed,
+                onMarkerClick = { id ->
+                    when {
+                        id == youId -> panels.show(MapPanel.YourLocation)
+                        uiState.member(id) == null -> view = PanelView.Open
+                        else -> actions.onOpenMember(id)
+                    }
+                },
+                onMapTap = { view = if (view == PanelView.OnlyMap) PanelView.Folded else PanelView.OnlyMap },
+                onLongPress = actions.onNewPlaceAt.takeIf { uiState.canEdit },
+            )
+        }
+    }
+}
+
+/** The dock's row of the family map: options, the one wide button, and Show where I am. */
+@Composable
+private fun MapRow(
+    uiState: LocationMapUiState,
+    map: LoadState<FamilyMapSpec>,
+    area: FamilyMapAreaState,
+    canSetUpMap: Boolean,
+    yourSharing: YourSharing?,
+    camera: FamilyCamera,
+    actions: LocationMapActions,
+    panels: MapPanels,
+) {
+    val onOptions = { panels.show(MapPanel.YourLocation) }
+    val membersFailed = uiState.members is LoadState.Error
+    if (area.failed(map) || membersFailed) {
+        FamilyMapDockRow(
+            map = map,
+            state = area,
+            canSetUpMap = canSetUpMap && area.drawFailed,
+            onRetry = {
+                actions.onRetryMap()
+                if (membersFailed) actions.onRefresh()
+            },
+            onOptions = onOptions,
+        )
+        return
+    }
+    val showYou = stringResource(Res.string.location_phone_family_map_show_where_iam)
+    val mode = yourSharing?.takeIf { it.canEdit }?.mode
+    val onCheckIn = actions.onCheckIn
+    val (text, icon, onClick) =
+        when {
+            mode == YourLocationMode.Paused -> {
+                Triple(Res.string.location_phone_family_map_share_again, Res.drawable.ic_play, actions.sharing.onTurnOn)
+            }
+
+            mode == YourLocationMode.Off -> {
+                Triple(Res.string.location_map_empty_share, Res.drawable.ic_map_pin, actions.sharing.onTurnOn)
+            }
+
+            onCheckIn != null -> {
+                Triple(Res.string.location_check_in_open, Res.drawable.ic_map_pin_check) {
+                    onCheckIn()
+                    panels.show(MapPanel.CheckIn)
+                }
+            }
+
+            else -> {
+                Triple(Res.string.location_map_controls_show_everyone, Res.drawable.ic_maximize, camera::showEveryone)
+            }
+        }
+    DockButtonRow(
+        text = stringResource(text),
+        onClick = onClick,
+        icon = icon,
+        onOptions = onOptions,
+        secondary = uiState.yourDot?.let { DockAction(showYou, Res.drawable.ic_locate_fixed, onClick = camera::showYou) },
+    )
+}
+
+/**
+ * The header's line: that sharing may stop or the family couldn't load, else whether the member shares and with how many;
+ * for someone who only looks, how many are on the map.
+ */
+@Composable
+private fun mapStatus(
+    uiState: LocationMapUiState,
+    yourSharing: YourSharing?,
+    mayStop: Boolean,
+    now: Instant,
+    timeZone: TimeZone,
+): ScreenStatus? {
+    val members = uiState.members
+    val pausedUntil = yourSharing?.pausedUntil
+    return when {
+        mayStop -> {
+            ScreenStatus(stringResource(Res.string.location_phone_may_stop_title), StatusDot.Warning)
+        }
+
+        members is LoadState.Error -> {
+            couldNotLoadStatus()
+        }
+
+        members is LoadState.Content && members.staleError != null -> {
+            couldNotLoadStatus(asOf = clockTime(members.loadedAt, timeZone))
+        }
+
+        yourSharing == null || !yourSharing.canEdit -> {
+            (members as? LoadState.Content)?.data?.takeUnless { it.isEmpty }?.let { ScreenStatus(onMapText(it)) }
+        }
+
+        yourSharing.stopped -> {
+            ScreenStatus(stringResource(Res.string.location_phone_family_map_not_sharing))
+        }
+
+        pausedUntil != null -> {
+            ScreenStatus(stringResource(Res.string.location_states_paused_until, untilText(pausedUntil, now, timeZone)))
+        }
+
+        yourSharing.childWithoutControl -> {
+            ScreenStatus(stringResource(Res.string.location_phone_family_map_parents_see), StatusDot.Live)
+        }
+
+        yourSharing.seeing.isEmpty() -> {
+            ScreenStatus(stringResource(Res.string.location_your_location_nobody_sees))
+        }
+
+        else -> {
+            val count = yourSharing.seeing.size
+            ScreenStatus(pluralStringResource(Res.plurals.location_phone_family_map_sharing_with, count, count), StatusDot.Live)
+        }
+    }
+}
+
+/** "9 of 12 on the map". */
+@Composable
+internal fun onMapText(members: MapMembers): String =
+    stringResource(
+        Res.string.location_phone_family_map_on_map_of,
+        members.onMap.size.toString(),
+        (members.sharing.size + members.notOnMap.size).toString(),
+    )

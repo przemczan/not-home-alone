@@ -56,11 +56,18 @@ import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.ListMessage
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.ROWS_WITHOUT_COUNTS
 import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.RowsAction
+import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.SectionFolding
+import com.nothomealone.ui.components.SectionJump
+import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.TryAgainRow
@@ -250,7 +257,7 @@ internal fun OneListBody(
     val groups = data?.let(uiState::groups)
     when {
         uiState.list is LoadState.Error -> {
-            ShoppingMessage(
+            ListMessage(
                 icon = Res.drawable.ic_shopping_basket,
                 title = stringResource(Res.string.shopping_list_screens_list_load_failed),
                 text = stringResource(Res.string.shopping_list_screens_load_failed_text),
@@ -263,7 +270,7 @@ internal fun OneListBody(
         }
 
         groups.isEmpty && uiState.outbox.dropped.isEmpty() -> {
-            ShoppingMessage(
+            ListMessage(
                 icon = Res.drawable.ic_shopping_basket,
                 title = stringResource(Res.string.shopping_list_list_screen_empty_title),
                 text =
@@ -308,7 +315,7 @@ private fun boughtSection(
         title = stringResource(Res.string.shopping_list_list_bought),
         rows = bought,
         count = bought.size,
-        action = SectionAction(clear, actions.onClearBought).takeIf { uiState.mayChangeItems && !uiState.needsConnection },
+        action = RowsAction(clear, actions.onClearBought).takeIf { uiState.mayChangeItems && !uiState.needsConnection },
         folding = SectionFolding(uiState.boughtOpen, actions.onSetBoughtOpen),
     )
 }

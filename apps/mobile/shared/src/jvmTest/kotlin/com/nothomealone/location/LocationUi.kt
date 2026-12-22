@@ -29,15 +29,24 @@ import com.nothomealone.location.places.PlaceDetails
 import com.nothomealone.location.places.PlaceRow
 import com.nothomealone.location.places.PlaceUiState
 import com.nothomealone.location.places.PlacesUiState
-import com.nothomealone.location.places.alertsOn
 import com.nothomealone.location.places.hereNow
+import com.nothomealone.location.places.placeAlertsOf
 import com.nothomealone.location.sharing.LocationSharingUiState
 import com.nothomealone.location.sharing.YourSharing
 import com.nothomealone.location.ui.map.LocationMapUiState
 import com.nothomealone.location.ui.map.mapMembersOf
 import com.nothomealone.location.ui.map.yourDotOf
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_calendar
+import com.nothomealone.resources.ic_house
+import com.nothomealone.resources.ic_layout_grid
+import com.nothomealone.resources.ic_message_circle
+import com.nothomealone.resources.ic_shopping_cart
+import com.nothomealone.shell.LocalMainTabs
 import com.nothomealone.shell.LocalShellChrome
+import com.nothomealone.shell.MainTabs
 import com.nothomealone.shell.ShellChrome
+import com.nothomealone.ui.components.DockTab
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 
@@ -60,6 +69,7 @@ internal val failingRenderers =
                     places: List<MapPlace>,
                     onCameraMove: ((MapCamera) -> Unit)?,
                     onLongPress: ((LatLng) -> Unit)?,
+                    onMapTap: (() -> Unit)?,
                     contentPadding: PaddingValues,
                     onLoadFailed: () -> Unit,
                     modifier: Modifier,
@@ -75,14 +85,28 @@ private val locationChrome =
         member = SignedInMember("m1", "Anna", isAdmin = false, role = MemberRole.Parent, colour = "teal"),
     )
 
-/** Draws [content] in the theme of [mode] with the shell's chrome, as Location's screens are drawn in the shell. */
+/** The shell's tabs under the family map's dock, More being the one that leads to it. */
+private val locationTabs =
+    MainTabs(
+        tabs =
+            listOf(
+                DockTab("Today", Res.drawable.ic_house, selected = false) {},
+                DockTab("Shopping", Res.drawable.ic_shopping_cart, selected = false) {},
+                DockTab("Calendar", Res.drawable.ic_calendar, selected = false) {},
+                DockTab("Chat", Res.drawable.ic_message_circle, selected = false) {},
+                DockTab("More", Res.drawable.ic_layout_grid, selected = true) {},
+            ),
+        more = null,
+    )
+
+/** Draws [content] in the theme of [mode] with the shell's chrome and tabs, as Location's screens are drawn in the shell. */
 @Composable
 internal fun LocationHost(
     mode: ThemeMode = ThemeMode.Light,
     content: @Composable () -> Unit,
 ) {
     NhaTheme(mode) {
-        CompositionLocalProvider(LocalShellChrome provides locationChrome, content = content)
+        CompositionLocalProvider(LocalShellChrome provides locationChrome, LocalMainTabs provides locationTabs, content = content)
     }
 }
 
@@ -94,7 +118,7 @@ internal fun placesState(places: List<Place> = LocationStates.places): PlacesUiS
                 places.map {
                     PlaceRow(
                         place = it,
-                        alertsOn = alertsOn(it.id, LocationStates.annasAlerts, LocationStates.annasSharing.membersWithAccess),
+                        alerts = placeAlertsOf(it.id, LocationStates.annasAlerts, LocationStates.annasSharing.membersWithAccess),
                         hereNow = hereNow(it.id, LocationStates.sharing),
                     )
                 },
@@ -155,20 +179,15 @@ internal fun sharingState(
     )
 
 /**
- * The map's state with [members] loaded, the design's places and Anna's alerts, as she may edit, and [selected]'s card or
- * [openPlace]'s open; the member's own dot at [phoneFix], this phone's reading, or at their last shared position.
+ * The map's state with [members] loaded, the design's places and Anna's alerts, as she may edit; the member's own dot at [phoneFix], this phone's reading, or at their last shared position.
  */
 internal fun mapState(
     members: List<MemberOnMap> = LocationStates.sharing,
-    selected: String? = null,
-    openPlace: String? = null,
     phoneFix: LocationFix? = null,
 ): LocationMapUiState {
     val loaded = mapMembersOf(members)
     return LocationMapUiState(
         members = LoadState.Content(loaded, LocationStates.LOADED_AT),
-        selectedMemberId = selected,
-        openPlaceId = openPlace,
         yourDot = yourDotOf(loaded.you, phoneFix),
         places = LocationStates.places,
         alerts = LocationStates.annasAlerts,

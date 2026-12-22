@@ -1,6 +1,7 @@
 package com.nothomealone.location.ui.map
 
 import com.nothomealone.location.data.MemberOnMap
+import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.phone.LocationFix
@@ -9,7 +10,7 @@ import kotlin.time.Instant
 
 /** The map's list in its two groups (design 1.1 and 2.1), and the caller apart from both (design 1.5). */
 data class MapMembers(
-    /** Sharing with the caller, a Child's location off included: newest position first. */
+    /** Sharing with the caller, a Child's location off included: low on battery first, then newest position. */
     val sharing: List<MemberOnMap>,
     /** Paused or not sharing: listed by name under "Not on the map", with no marker. */
     val notOnMap: List<MemberOnMap>,
@@ -22,6 +23,9 @@ data class MapMembers(
     /** Those with a marker, as the list's badge counts them. */
     val onMap: List<MemberOnMap> get() = sharing.filter { it.onMap }
 
+    /** Those the "Low battery" chip narrows the list to. */
+    val lowOnBattery: List<MemberOnMap> get() = sharing.filter { it.lowOnBattery }
+
     /** The members whose phones the open map asks to send more often: those it draws. */
     val watchedIds: List<String> get() = onMap.map { it.member.id }
 
@@ -29,20 +33,31 @@ data class MapMembers(
     fun find(memberId: String): MemberOnMap? = (sharing + notOnMap).find { it.member.id == memberId }
 }
 
-/** Sorts the members on the map into the list's two groups, the caller apart, as the web's location-people.ts does. */
+/** Sorts the members on the map into the list's two groups, the caller apart. Unlike on the web, low batteries come first. */
 fun mapMembersOf(members: List<MemberOnMap>): MapMembers {
     val (yours, others) = members.partition { it.isYou }
     val (notOnMap, sharing) = others.partition { it.notOnMap }
     return MapMembers(
-        sharing = sharing.sortedWith(newestFirst),
+        sharing = sharing.sortedWith(lowBatteryThenNewest),
         notOnMap = notOnMap.sortedBy { it.member.displayName },
         you = yours.firstOrNull(),
     )
 }
 
-/** Newest position first; one without a position yet after those with one, by name. */
-private val newestFirst: Comparator<MemberOnMap> =
-    compareByDescending<MemberOnMap, Instant?>(nullsFirst()) { it.latest?.recordedAt }
+/** Under this a phone's battery counts as low: its member comes first, in the warning colour. */
+private const val LOW_BATTERY_PERCENT = 15
+
+/** Whether a phone at [percent] is low on battery. */
+fun isLowBattery(percent: Int): Boolean = percent < LOW_BATTERY_PERCENT
+
+/** Whether the member's phone is on the map and low on battery, as its newest position said. */
+val MemberOnMap.lowOnBattery: Boolean
+    get() = onMap && latest?.batteryPercent?.let(::isLowBattery) == true
+
+/** Low on battery first, then newest position; one without a position yet after those with one, by name. */
+private val lowBatteryThenNewest: Comparator<MemberOnMap> =
+    compareByDescending<MemberOnMap> { it.lowOnBattery }
+        .thenByDescending(nullsFirst<Instant>()) { it.latest?.recordedAt }
         .thenBy { it.member.displayName }
 
 /**
@@ -71,7 +86,32 @@ data class MemberPin(
     val selected: Boolean,
     /** "Locate now" asks their phone: the marker pulses (design 1.3). */
     val locating: Boolean = false,
+    /** The family's place they are at now; null elsewhere. */
+    val placeId: String? = null,
 )
+
+/** One marker of the map: one person, or everyone who is at the same family place, newest position first. */
+data class MarkerGroup(
+    val pins: List<MemberPin>,
+) {
+    val shared: Boolean get() = pins.size > 1
+
+    /** What a tap on the marker names: the person, or for a shared one the place. */
+    val id: String get() = if (shared) sharedMarkerId(pins.first().placeId.orEmpty()) else pins.first().memberId
+}
+
+/** The id of the marker shared by those at [placeId], which is no member's. */
+fun sharedMarkerId(placeId: String): String = "place-$placeId"
+
+/**
+ * [pins] with those at the same family place on one marker (ui-guidelines.md, section 6). The person whose card is
+ * open, and one whose position is too old to say they are still there, keep a marker of their own.
+ */
+fun markerGroups(pins: List<MemberPin>): List<MarkerGroup> =
+    pins
+        .groupBy { pin -> pin.placeId?.takeUnless { pin.selected || pin.faded }?.let(::sharedMarkerId) ?: pin.memberId }
+        .values
+        .map(::MarkerGroup)
 
 /** The markers of everyone [members] draws on the map at [now], with [selectedId]'s marked and [locatingIds]' pulsing. */
 fun memberPins(
@@ -91,6 +131,7 @@ fun memberPins(
                 faded = onMap.sharing == SharingState.LocationOff || isStale(latest.recordedAt, now),
                 selected = onMap.member.id == selectedId,
                 locating = onMap.member.id in locatingIds,
+                placeId = (latest.placeName as? PlaceName.AtPlace)?.placeId,
             )
         }
     }

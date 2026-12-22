@@ -15,8 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
+import com.nothomealone.notifications.shortWeekday
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_battery_low
 import com.nothomealone.resources.ic_check
+import com.nothomealone.resources.ic_circle_alert
+import com.nothomealone.resources.ic_circle_dashed
 import com.nothomealone.resources.ic_clock
 import com.nothomealone.resources.ic_file_text
 import com.nothomealone.resources.ic_history
@@ -31,9 +35,20 @@ import com.nothomealone.resources.ic_shopping_basket
 import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.resources.ic_sun
 import com.nothomealone.resources.ic_trash_2
+import com.nothomealone.resources.ic_users
+import com.nothomealone.resources.location_phone_places_around_it
+import com.nothomealone.resources.location_phone_setup_background_without_body
+import com.nothomealone.resources.location_phone_setup_background_without_title
+import com.nothomealone.resources.location_phone_setup_battery_lead
+import com.nothomealone.resources.location_places_alerts_arrives
+import com.nothomealone.resources.location_places_alerts_leaves
+import com.nothomealone.resources.location_places_metres
+import com.nothomealone.resources.location_states_battery
+import com.nothomealone.resources.location_states_battery_percent
 import com.nothomealone.resources.mobile_catalogue_avatar_anna
 import com.nothomealone.resources.mobile_catalogue_avatar_jan
 import com.nothomealone.resources.mobile_catalogue_avatar_tomek
+import com.nothomealone.resources.mobile_catalogue_field_error
 import com.nothomealone.resources.mobile_catalogue_new_design_add_more
 import com.nothomealone.resources.mobile_catalogue_new_design_all_day
 import com.nothomealone.resources.mobile_catalogue_new_design_bought
@@ -73,6 +88,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_shop
 import com.nothomealone.resources.mobile_catalogue_new_design_starts
 import com.nothomealone.resources.mobile_catalogue_new_design_swimming
 import com.nothomealone.resources.mobile_catalogue_new_design_swimming_place
+import com.nothomealone.resources.mobile_catalogue_new_design_time
 import com.nothomealone.resources.mobile_catalogue_new_design_to
 import com.nothomealone.resources.mobile_catalogue_new_design_tomatoes
 import com.nothomealone.resources.mobile_catalogue_new_design_tomatoes_amount
@@ -83,22 +99,28 @@ import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.AddMoreChip
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
+import com.nothomealone.ui.components.AvatarStack
 import com.nothomealone.ui.components.AvatarStackMember
 import com.nothomealone.ui.components.Checkbox
 import com.nothomealone.ui.components.CheckboxShape
 import com.nothomealone.ui.components.ChipGroup
 import com.nothomealone.ui.components.ChipRow
 import com.nothomealone.ui.components.ChoiceChip
+import com.nothomealone.ui.components.ChoiceRow
 import com.nothomealone.ui.components.Count
+import com.nothomealone.ui.components.DayStrip
 import com.nothomealone.ui.components.DesignSurface
 import com.nothomealone.ui.components.DetailRow
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DragHandle
 import com.nothomealone.ui.components.Face
 import com.nothomealone.ui.components.FaceRow
+import com.nothomealone.ui.components.Fact
+import com.nothomealone.ui.components.FactRow
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LeadTime
 import com.nothomealone.ui.components.LocalDesignSurface
+import com.nothomealone.ui.components.Meter
 import com.nothomealone.ui.components.NextEventCard
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
@@ -107,7 +129,9 @@ import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelError
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelLabel
+import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTextField
+import com.nothomealone.ui.components.PersonChip
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.ProgressRing
 import com.nothomealone.ui.components.QuantityRow
@@ -120,6 +144,10 @@ import com.nothomealone.ui.components.ScreenText
 import com.nothomealone.ui.components.SectionMoreRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SegmentedControl
+import com.nothomealone.ui.components.StepRow
+import com.nothomealone.ui.components.StripDay
+import com.nothomealone.ui.components.TimelineDot
+import com.nothomealone.ui.components.TimelineRow
 import com.nothomealone.ui.components.ValueRow
 import com.nothomealone.ui.components.WeekdayPicker
 import com.nothomealone.ui.theme.NhaSpacing
@@ -237,8 +265,23 @@ internal fun ScreenRowSamples() {
             trailing = { DragHandle(onStart = {}, onDrag = {}, onEnd = {}) },
             onClick = {},
         )
+        ScreenRow(
+            title = stringResource(Res.string.location_phone_setup_background_without_title),
+            supporting = stringResource(Res.string.location_phone_setup_background_without_body),
+            lead = { LeadTile(Res.drawable.ic_circle_alert) },
+            wrap = true,
+        )
         ScreenText(stringResource(Res.string.mobile_catalogue_new_design_screen_text))
         ScreenHint(stringResource(Res.string.mobile_catalogue_new_design_hint))
+    }
+}
+
+/** A step's meter over its sentence. */
+@Composable
+internal fun MeterSamples() {
+    PageSample {
+        Meter(part = 2, all = 5)
+        PanelText(stringResource(Res.string.location_phone_setup_battery_lead))
     }
 }
 
@@ -258,6 +301,22 @@ internal fun ItemFormSamples() {
             onLess = {},
             onMore = {},
         )
+        StepRow(
+            label = stringResource(Res.string.location_phone_places_around_it),
+            icon = Res.drawable.ic_circle_dashed,
+            value = stringResource(Res.string.location_places_metres, "150"),
+            onLess = null,
+            onMore = {},
+        )
+        ChoiceRow(
+            title = stringResource(Res.string.mobile_catalogue_new_design_ola),
+            lead = {
+                Avatar(name = stringResource(Res.string.mobile_catalogue_new_design_ola), color = NhaTheme.colors.members.violet)
+            },
+        ) {
+            ChoiceChip(stringResource(Res.string.location_places_alerts_arrives), selected = true, onSelectedChange = {})
+            ChoiceChip(stringResource(Res.string.location_places_alerts_leaves), selected = false, onSelectedChange = {})
+        }
         ValueRow(
             label = stringResource(Res.string.mobile_catalogue_new_design_starts),
             icon = Res.drawable.ic_clock,
@@ -279,6 +338,13 @@ internal fun ItemFormSamples() {
         PanelHint(stringResource(Res.string.mobile_catalogue_new_design_hint))
         PickRow(text = list, picked = true, onPick = {})
         PickRow(text = stringResource(Res.string.mobile_catalogue_new_design_family), picked = false, onPick = {})
+        val ola = stringResource(Res.string.mobile_catalogue_new_design_ola)
+        PickRow(
+            text = ola,
+            picked = true,
+            onPick = {},
+            lead = { Avatar(name = ola, color = NhaTheme.colors.members.violet) },
+        )
     }
 }
 
@@ -370,6 +436,7 @@ internal fun OptionsSamples() {
 internal fun ListOptions(onDelete: () -> Unit) {
     var pinned by remember { mutableStateOf(true) }
     var unreadOnly by remember { mutableStateOf(false) }
+    var sharedWithOla by remember { mutableStateOf(true) }
     OptionTiles(
         tiles =
             listOf(
@@ -401,6 +468,20 @@ internal fun ListOptions(onDelete: () -> Unit) {
         icon = Res.drawable.ic_inbox,
         checked = unreadOnly,
         onCheckedChange = { unreadOnly = it },
+    )
+    val ola = stringResource(Res.string.mobile_catalogue_new_design_ola)
+    val violet = NhaTheme.colors.members.violet
+    OptionSwitchRow(
+        text = ola,
+        checked = sharedWithOla,
+        onCheckedChange = { sharedWithOla = it },
+        lead = { Avatar(name = ola, color = violet) },
+    )
+    OptionRow(
+        text = stringResource(Res.string.mobile_catalogue_new_design_who),
+        icon = Res.drawable.ic_users,
+        trailing = { AvatarStack(members = listOf(AvatarStackMember(ola, violet))) },
+        onClick = {},
     )
     OptionRow(
         text = stringResource(Res.string.mobile_catalogue_new_design_delete_list),
@@ -450,6 +531,60 @@ private fun WhoChips() {
     }
 }
 
+/** A person's chip over a map, the facts of their panel, and the days and steps of their history. */
+@Composable
+private fun PersonSamples() {
+    val ola = stringResource(Res.string.mobile_catalogue_new_design_ola)
+    PersonChip(
+        name = ola,
+        detail = stringResource(Res.string.mobile_catalogue_new_design_face_on_the_way),
+        onClick = {},
+        avatar = { Avatar(name = ola, color = NhaTheme.colors.members.violet, size = AvatarSize.Xs) },
+        modifier = Modifier.padding(horizontal = NhaSpacing.space3),
+        icon = Res.drawable.ic_battery_low,
+        iconLabel = stringResource(Res.string.location_states_battery),
+    )
+    FactRow(
+        listOf(
+            Fact(stringResource(Res.string.location_states_battery_percent, "64"), stringResource(Res.string.location_states_battery)),
+            Fact(stringResource(Res.string.mobile_catalogue_new_design_time), stringResource(Res.string.mobile_catalogue_new_design_place)),
+        ),
+    )
+    HistorySamples()
+}
+
+@Composable
+private fun HistorySamples() {
+    val weekdays = DayOfWeek.entries.reversed().map { stringResource(shortWeekday(it)) }
+    var day by remember { mutableStateOf(2) }
+    DayStrip(
+        days = weekdays.mapIndexed { index, name -> StripDay(name, "${20 - index}", "$name ${20 - index}", today = index == 0) },
+        selected = day,
+        onSelect = { day = it },
+    )
+    val time = stringResource(Res.string.mobile_catalogue_new_design_time)
+    TimelineRow(
+        title = stringResource(Res.string.mobile_catalogue_new_design_swimming_place),
+        value = time,
+        first = true,
+        last = false,
+        dot = TimelineDot.Now,
+    )
+    TimelineRow(
+        title = stringResource(Res.string.mobile_catalogue_new_design_face_on_the_way),
+        value = time,
+        first = false,
+        last = false,
+    )
+    TimelineRow(
+        title = stringResource(Res.string.mobile_catalogue_new_design_place),
+        value = time,
+        first = false,
+        last = true,
+        dot = TimelineDot.Unknown,
+    )
+}
+
 @Composable
 internal fun ChoicesSamples() {
     val orders =
@@ -471,6 +606,7 @@ internal fun ChoicesSamples() {
             ActiveFilterChip(text = stringResource(Res.string.mobile_catalogue_new_design_unread_only), onRemove = {})
             AddMoreChip(text = stringResource(Res.string.mobile_catalogue_new_design_add_more), onClick = {})
         }
+        PersonSamples()
         SegmentedControl(
             options = orders,
             selected = order,

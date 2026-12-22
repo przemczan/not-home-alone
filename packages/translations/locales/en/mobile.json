@@ -277,6 +277,7 @@
       "dock": "Dock",
       "dockPanel": "Dock panel",
       "screenRow": "Row",
+      "meter": "Meter",
       "sectionTitle": "Section title",
       "options": "Options",
       "choices": "Choices",
@@ -335,7 +336,9 @@
       "clear": "Clear what you typed",
       "discardTitle": "Discard your changes?",
       "discardText": "What you changed here won't be saved.",
-      "discard": "Discard the changes"
+      "discard": "Discard the changes",
+      "openPanel": "Open the panel",
+      "foldPanel": "Fold the panel"
     },
     "section": {
       "more_one": "{{count}} more in {{section}}",

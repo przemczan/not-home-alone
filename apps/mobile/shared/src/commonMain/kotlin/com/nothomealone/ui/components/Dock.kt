@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -64,11 +65,14 @@ class DockState internal constructor() {
     /** Whether a panel is open or on its way out. */
     internal var panelShown by mutableStateOf(false)
 
-    /** The dock's height with no panel, its insets included. */
+    /** The dock's height with no [DockPanel], its insets and its [RestingPanel] included. */
     internal var dockHeight by mutableIntStateOf(0)
 
     /** The height of the next step above the dock, 0 without one. */
     internal var nextStepHeight by mutableIntStateOf(0)
+
+    /** The header's height, which full-screen content keeps clear of. */
+    internal var headerHeight by mutableIntStateOf(0)
 
     /** Asks the open panel to close, as Back does. */
     internal var close: () -> Unit by mutableStateOf({})
@@ -90,10 +94,12 @@ internal val LocalDockClose = compositionLocalOf<(() -> Unit)?> { null }
  *   row of its own.
  * - [panel] opens upwards from the row: options, details, a form or a question. The row's left place is a
  *   cross while it is open. Setting it to null closes it.
+ * - [resting], on a screen whose content is a map, rests above the row while no [panel] is open, and never takes
+ *   more than half the screen with the dock. The tabs step aside with it in [PanelView.OnlyMap].
  * - [nextStep] and the [snackbar] share the place just above the dock: a snackbar first, and no next step
  *   while a panel is open or the member types.
  *
- * Back closes one layer at a time: the keyboard, then the panel, then the screen. A swipe down on the
+ * Back closes one layer at a time: the keyboard, then the panel, then the resting panel's view, then the screen. A swipe down on the
  * panel, a tap outside it and the cross close it too. A panel with unsaved changes asks first, in its
  * own place, and the cross and Back return from the question to the form. Only its wide button closes a
  * locked panel.
@@ -107,6 +113,7 @@ fun Dock(
     state: DockState,
     modifier: Modifier = Modifier,
     panel: DockPanel? = null,
+    resting: RestingPanel? = null,
     tabs: List<DockTab> = emptyList(),
     nextStep: DockNextStep? = null,
     snackbar: SnackbarHostState? = null,
@@ -125,8 +132,14 @@ fun Dock(
 
     NavigationEventHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = textInput.active || panel != null,
-        onBackCompleted = { if (textInput.active) stopTyping() else layer.close() },
+        isBackEnabled = textInput.active || panel != null || resting?.takesBack == true,
+        onBackCompleted = {
+            when {
+                textInput.active -> stopTyping()
+                panel != null -> layer.close()
+                else -> resting?.back()
+            }
+        },
     )
     // Before the panel's own content, so a form may still take the focus as it opens.
     LaunchedEffect(panel?.key) { if (panel != null && !panel.keepsTyping) stopTyping() }
@@ -135,11 +148,13 @@ fun Dock(
     val shown = layer.shown
     val typing = textInput.active
     val ownRow = layer.row
+    val room = remember { DockRoom() }
+    val rests = resting != null && shown == null
     InterceptPlatformTextInput(textInput) {
         CompositionLocalProvider(LocalDesignSurface provides DesignSurface.Dock) {
             Column(
                 modifier =
-                    modifier
+                    with(room) { modifier.noted() }
                         .fillMaxWidth()
                         .windowInsetsPadding(DockInsets.only(WindowInsetsSides.Horizontal))
                         .padding(horizontal = NhaSpacing.space2),
@@ -154,13 +169,19 @@ fun Dock(
                 )
                 Box(
                     modifier =
-                        Modifier
-                            .weight(1f, fill = false)
-                            .restingHeight(state)
+                        with(room) { Modifier.weight(1f, fill = false).atMostHalf(rests && !typing) }
+                            .restingHeight(state, atRest = shown == null)
                             .windowInsetsPadding(DockInsets.only(WindowInsetsSides.Bottom))
                             .padding(bottom = NhaSpacing.space2),
                 ) {
-                    DockSurface(open = shown != null) {
+                    DockSurface(open = shown != null || (rests && resting.view != PanelView.OnlyMap)) {
+                        if (resting != null) {
+                            // Without a weight once a panel is open, which would else get only half of the room.
+                            RestingPanelContent(
+                                panel = resting.takeIf { rests && (!typing || it.onClose != null) },
+                                modifier = if (rests) Modifier.weight(1f, fill = false) else Modifier,
+                            )
+                        }
                         if (shown != null) {
                             DockPanelContent(
                                 layer = layer,
@@ -173,7 +194,13 @@ fun Dock(
                                         ).then(if (shown.fullHeight) Modifier.fillMaxHeight() else Modifier),
                             )
                         }
-                        CompositionLocalProvider(LocalDockClose provides if (panel != null && !panel.locked) layer::close else null) {
+                        val close =
+                            when {
+                                panel == null -> resting?.onClose
+                                panel.locked -> null
+                                else -> layer::close
+                            }
+                        CompositionLocalProvider(LocalDockClose provides close) {
                             when {
                                 ownRow != null -> {
                                     key(panel?.key, layer.asking) {
@@ -186,7 +213,7 @@ fun Dock(
                                 }
                             }
                         }
-                        if (tabs.isNotEmpty() && ownRow == null && !typing) {
+                        if (tabs.isNotEmpty() && ownRow == null && !typing && !(rests && resting.view == PanelView.OnlyMap)) {
                             val alone = row == null && shown == null
                             DockTabs(tabs, if (alone) Modifier.padding(top = NhaSpacing.space1Point5) else Modifier)
                         }
@@ -225,15 +252,19 @@ private val DockInsets: WindowInsets
 
 /** Tells [state] the dock's height whenever no panel is in it. */
 @Composable
-private fun Modifier.restingHeight(state: DockState): Modifier {
+private fun Modifier.restingHeight(
+    state: DockState,
+    atRest: Boolean,
+): Modifier {
     var height by remember { mutableIntStateOf(0) }
+    val rests by rememberUpdatedState(atRest)
     LaunchedEffect(state) {
-        snapshotFlow { height.takeUnless { state.panelShown } }.filterNotNull().collect { state.dockHeight = it }
+        snapshotFlow { height.takeIf { rests } }.filterNotNull().collect { state.dockHeight = it }
     }
     return onSizeChanged {
         height = it.height
         // In the same frame, so a list isn't drawn once with the wrong padding.
-        if (!state.panelShown) state.dockHeight = it.height
+        if (rests) state.dockHeight = it.height
     }
 }
 

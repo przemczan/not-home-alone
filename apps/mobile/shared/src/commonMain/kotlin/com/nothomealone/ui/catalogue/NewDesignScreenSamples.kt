@@ -3,6 +3,7 @@ package com.nothomealone.ui.catalogue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -43,6 +44,7 @@ import com.nothomealone.resources.mobile_catalogue_bottom_bar_more
 import com.nothomealone.resources.mobile_catalogue_bottom_bar_new_messages
 import com.nothomealone.resources.mobile_catalogue_bottom_bar_shopping
 import com.nothomealone.resources.mobile_catalogue_bottom_bar_today
+import com.nothomealone.resources.mobile_catalogue_button_not_now
 import com.nothomealone.resources.mobile_catalogue_new_design_add_item
 import com.nothomealone.resources.mobile_catalogue_new_design_add_item_form
 import com.nothomealone.resources.mobile_catalogue_new_design_bought
@@ -93,6 +95,7 @@ import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockChoice
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
@@ -105,6 +108,9 @@ import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PanelNameField
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PanelView
+import com.nothomealone.ui.components.RestingPanel
+import com.nothomealone.ui.components.RestingPanelLine
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowSwipe
 import com.nothomealone.ui.components.ScreenLayout
@@ -316,6 +322,8 @@ internal fun DockSamples() {
     }
     DockSample { DockButtonRow(text = checkIn, onClick = {}, onOptions = {}, busy = true) }
     DockSample { DockButtonRow(text = checkIn, onClick = {}, enabled = false) }
+    val notNow = DockChoice(stringResource(Res.string.mobile_catalogue_button_not_now), onClick = {})
+    DockSample { DockButtonRow(text = checkIn, onClick = {}, choice = notNow) }
     // Under a main screen that hasn't moved to the new design.
     DockSample(tabs = sampleTabs(), row = null)
 }
@@ -330,6 +338,45 @@ internal fun DockPanelSamples() {
     DockSample(panel = eventDatePanel()) {}
     DockSample(panel = deleteListPanel(onClose = {})) {}
     DockSample(panel = privateLinkPanel()) {}
+    RestingPanelSample(PanelView.Folded)
+    RestingPanelSample(PanelView.Open)
+}
+
+/** What rests over a map, which stays in use above it: its line, folded, and the details, open. */
+@Composable
+private fun RestingPanelSample(initialView: PanelView) {
+    var view by remember { mutableStateOf(initialView) }
+    val ola = stringResource(Res.string.mobile_catalogue_new_design_ola)
+    val time = stringResource(Res.string.mobile_catalogue_new_design_time)
+    val checkIn = stringResource(Res.string.mobile_catalogue_new_design_check_in)
+    val violet = NhaTheme.colors.members.violet
+    ScreenLayout(
+        title = ola,
+        status = ScreenStatus(time, StatusDot.Live),
+        fullScreen = true,
+        dock = { state ->
+            Dock(
+                state = state,
+                resting =
+                    RestingPanel(
+                        title = ola,
+                        supporting = time,
+                        view = view,
+                        onViewChange = { view = it },
+                        folded = {
+                            RestingPanelLine(
+                                title = ola,
+                                supporting = time,
+                                onClick = { view = PanelView.Open },
+                                lead = { Avatar(name = ola, color = violet) },
+                            )
+                        },
+                        open = { ListOptions(onDelete = {}) },
+                    ),
+            ) { DockButtonRow(text = checkIn, icon = Res.drawable.ic_map_pin, onClick = {}, onOptions = {}) }
+        },
+        modifier = Modifier.height(ScreenHeight),
+    ) { Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.muted)) }
 }
 
 @Composable

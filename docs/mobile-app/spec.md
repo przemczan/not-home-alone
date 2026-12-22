@@ -214,6 +214,18 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     out. → Notifications, with how many are new. → Tasks → task sheet → edit;
     New task. → Notes → folder → note → version history. → Location. →
     Rewards. → Members, for a Parent. → Settings.
+  - **Location** (from More) → a person → a day's history; Places → a place
+    → edit; adding a place, by a search in the dock or a pin. Your location, who
+    sees you and the check-in open from the dock over the map
+    ([on the phone](../location/spec.md#on-the-phone)). It differs from its
+    design in two ways:
+    - Nobody is shown as moving: the phones don't send it yet. The "Moving"
+      chip, word and order come with
+      [Show who is moving on the family map](/tasks/f0390ccf-df13-44f4-888b-d4d2ee45e7aa).
+      Until then low batteries come first, then the newest position.
+    - A saved place shows its radius only, such as "150 m around", as no
+      address is kept for it. Addresses show in the search while adding one,
+      and finding in the list of places matches names only.
 - **Settings** → Notifications → quiet hours; Theme and Language sheets;
   Sessions; Sign-in methods; About. The Family group shows what the web lets
   the member do: an admin gets Members, Name and time zone, Modules, Backups
@@ -386,6 +398,13 @@ shows both.
 | OptionTiles, OptionRow, OptionSwitchRow      | Unstyled `Button`                 | a panel's options                                                 |
 | SectionTitle, SectionMoreRow                 | Unstyled `Button`                 | folds; shows 5 rows, then "9 more in Produce"                     |
 | ChoiceChip, ActiveFilterChip, AddMoreChip    | Foundation                        | in a `ChipRow` that scrolls or a `ChipGroup` that wraps           |
+| PersonChip                                   | Foundation                        | an avatar, a name and where they are; a tap opens the person      |
+| RestingPanel                                 | Foundation                        | folded, open or only the map, above the dock on a map's screen    |
+| FactRow                                      | Foundation                        | two or three short facts in a panel, stacked at large text        |
+| DayStrip                                     | Foundation                        | a week of days to pick from; older ones scroll in                 |
+| TimelineRow                                  | Foundation                        | a step of a day, on a line that joins it to the next              |
+| Meter                                        | Foundation                        | how far through a set of steps you are                            |
+| StepRow, ChoiceRow                           | Unstyled `Button`                 | less and more of an amount; one to pick from a list               |
 | LoadingRows, EmptyMessage                    | Foundation                        | with `offlineStatus` and `couldNotLoadStatus` for the status line |
 
 - **A main screen not yet moved** sits in a `DockTabsFrame`: the dock has only

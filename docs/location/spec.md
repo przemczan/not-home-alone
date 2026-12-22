@@ -151,6 +151,40 @@ The first version ([0008](decisions/0008-first-version-and-later.md#decision)):
   The check-in texts offered come with the
   [screen design](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
 
+### On the phone
+
+The Android app's screens follow the
+[UI guidelines](../mobile-app/ui-guidelines.md) and the Location section of the
+[design](../mobile-app/design/new-design.html). Nobody is shown as moving yet, and
+a saved place shows its radius only ([mobile spec](../mobile-app/spec.md)).
+Smaller differences:
+
+- While no map is set up, the status line still says whether you share.
+- The pin step shows no address, as only the search knows addresses.
+- Nothing is said after a place is deleted: its screen closes.
+- The question before deleting history also says what backups keep.
+
+The screens:
+
+- **The family map** fills the screen. The panel above the dock is folded, open
+  or away. Low batteries come first, then the newest position, and people at one
+  place share a marker. While offline, the status line says since when.
+- **Your location** opens from the dots or your own dot: pause for an hour,
+  until 18:00 or 08:00, or until another time; who sees you; share for a while,
+  which you can end for one person and keep for the others; whom check-ins go
+  to. "Sharing may stop" says what to fix, and Fix opens the permission steps or
+  Android's settings.
+- **A person** shows where they are and how old that is, their battery, and the
+  alerts for the place they are at. The wide button is Locate now, or a message
+  to someone who doesn't share.
+- **A day's history** lists stays, ways between them and gaps, worked out on the
+  phone from the saved positions. A stay is 5 minutes or more within 100 m or at
+  one place. Silence of over 45 minutes is a gap. A stay at none of the family's
+  places reads "Stopped", as history has no street names. "Delete my history" is
+  in the options of your own.
+- **Check in on Today** opens as a sheet of its own; on the map it opens from
+  the dock.
+
 ## Places
 
 Places with arrive and leave alerts, search, the link target and links with

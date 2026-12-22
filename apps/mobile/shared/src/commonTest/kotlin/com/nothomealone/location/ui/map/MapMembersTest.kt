@@ -3,6 +3,7 @@ package com.nothomealone.location.ui.map
 import com.nothomealone.location.LocationStates
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.SharingState
+import com.nothomealone.location.map.LatLng
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -10,13 +11,24 @@ import kotlin.time.Duration.Companion.minutes
 
 class MapMembersTest {
     @Test
-    fun thoseSharingComeNewestFirstAndThosePausedOrNotSharingByName() {
+    fun thoseSharingComeLowBatteryFirstAndThosePausedOrNotSharingByName() {
         val members = mapMembersOf(LocationStates.everyState.reversed())
 
-        // Ola's location went off 33 minutes ago; Tomek was last seen 3 hours ago.
-        assertEquals(listOf("m2", "m3"), members.sharing.map { it.member.id })
+        // Tomek was last seen 3 hours ago, low on battery; Ola's location went off 33 minutes ago.
+        assertEquals(listOf("m3", "m2"), members.sharing.map { it.member.id })
         // Ewa, then Jan.
         assertEquals(listOf("m5", "m4"), members.notOnMap.map { it.member.id })
+    }
+
+    @Test
+    fun aPhoneLowOnBatteryComesBeforeNewerPositions() {
+        val low = LocationStates.onMap(LocationStates.jan, ago = 50.minutes, place = null, battery = 14)
+        val newer = LocationStates.onMap(LocationStates.ola, ago = 1.minutes, place = null, battery = 15)
+
+        val members = mapMembersOf(listOf(newer, low))
+
+        assertEquals(listOf("m4", "m2"), members.sharing.map { it.member.id })
+        assertEquals(listOf("m4"), members.lowOnBattery.map { it.member.id })
     }
 
     @Test
@@ -25,8 +37,8 @@ class MapMembersTest {
 
         val members = mapMembersOf(listOf(noPosition) + LocationStates.sharing)
 
-        assertEquals(listOf("m2", "m3", "m4", "m5"), members.sharing.map { it.member.id })
-        assertEquals(listOf("m2", "m3", "m4"), members.watchedIds)
+        assertEquals(listOf("m4", "m2", "m3", "m5"), members.sharing.map { it.member.id })
+        assertEquals(listOf("m4", "m2", "m3"), members.watchedIds)
     }
 
     @Test
@@ -35,9 +47,9 @@ class MapMembersTest {
 
         val pins = memberPins(members, selectedId = "m3", now = LocationStates.NOW)
 
-        assertEquals(listOf("m2", "m3"), pins.map { it.memberId })
+        assertEquals(listOf("m3", "m2"), pins.map { it.memberId })
         assertTrue(pins.all { it.faded })
-        assertEquals(listOf(false, true), pins.map { it.selected })
+        assertEquals(listOf(true, false), pins.map { it.selected })
     }
 
     @Test
@@ -64,5 +76,29 @@ class MapMembersTest {
         assertTrue(members.notOnMap.isEmpty())
         assertEquals(listOf("m2"), memberPins(members, selectedId = null, now = LocationStates.NOW).map { it.memberId })
         assertTrue(mapMembersOf(listOf(LocationStates.you)).isEmpty)
+    }
+
+    @Test
+    fun thoseAtOnePlaceShareAMarkerButNotTheOneWhoseCardIsOpenNorAFadedOne() {
+        fun pin(
+            id: String,
+            placeId: String?,
+            selected: Boolean = false,
+            faded: Boolean = false,
+        ) = MemberPin(id, id, "teal", LatLng(52.2, 21.0), 20.0, faded, selected, placeId = placeId)
+
+        val groups =
+            markerGroups(
+                listOf(
+                    pin("ola", "school"),
+                    pin("tomek", null),
+                    pin("hania", "school"),
+                    pin("jan", "school", selected = true),
+                    pin("ewa", "school", faded = true),
+                ),
+            )
+
+        assertEquals(listOf(sharedMarkerId("school"), "tomek", "jan", "ewa"), groups.map { it.id })
+        assertEquals(listOf("ola", "hania"), groups.first().pins.map { it.memberId })
     }
 }

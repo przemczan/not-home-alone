@@ -89,7 +89,8 @@ tuned without a new ADR after the feature is live, in
 
 ## Permissions, in steps
 
-Each step is explained before it is asked:
+Each step is explained before it is asked. The screen counts the steps this
+phone needs, "Step 2 of 5", with "optional" on physical activity:
 
 1. **Location** when the member switches sharing on: fine and coarse in one
    request.

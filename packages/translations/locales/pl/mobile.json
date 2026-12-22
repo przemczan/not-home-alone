@@ -277,6 +277,7 @@
       "dock": "Dok",
       "dockPanel": "Panel doku",
       "screenRow": "Wiersz",
+      "meter": "Pasek postępu",
       "sectionTitle": "Tytuł sekcji",
       "options": "Opcje",
       "choices": "Wybór",
@@ -337,7 +338,9 @@
       "clear": "Wyczyść wpisany tekst",
       "discardTitle": "Odrzucić zmiany?",
       "discardText": "To, co tu zmieniono, nie zostanie zapisane.",
-      "discard": "Odrzuć zmiany"
+      "discard": "Odrzuć zmiany",
+      "openPanel": "Otwórz panel",
+      "foldPanel": "Zwiń panel"
     },
     "section": {
       "more_one": "Jeszcze {{count}} w sekcji {{section}}",

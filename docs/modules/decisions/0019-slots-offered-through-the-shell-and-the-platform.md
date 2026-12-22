@@ -96,6 +96,17 @@ The using module names neither the filling module nor its parts.
   family's places, as links, and addresses on the map, as text. The shell's
   `placePanel` draws them in the dock.
 
+### Android: `memberMessage`
+
+A person's screen can offer to write to them without its module knowing chat.
+`ModuleEntry.memberMessage` is a `MemberMessageSlot`
+(`modules/MemberMessageSlot.kt`): `needs`, and `routeTo(memberId)`, which makes
+the conversation when there is none and gives the route of its screen. Chat
+fills it with `needs: Edit`. The shell's `MemberMessageRouter`
+(`shell/membermessage/MemberMessage.kt`) gives the first one open to the
+member, and Location's screen of one person uses it. The web has no such
+screen, so it has no slot yet.
+
 ### Calendar stores the link
 
 - **Stored** is `placeLink`, a nullable `StoredLink`, and never the place's

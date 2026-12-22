@@ -5,7 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -36,7 +36,7 @@ fun MapPlaceLabel(
         modifier =
             modifier
                 .then(NhaTheme.shadows.xs.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(CircleShape, shadow) })
-                .height(NhaSpacing.space7)
+                .heightIn(min = NhaSpacing.space7)
                 .background(colors.card, CircleShape)
                 .border(NhaBorderWidth.borderWidth, colors.border, CircleShape)
                 .padding(start = NhaSpacing.space1Point5, end = NhaSpacing.space2Point5),

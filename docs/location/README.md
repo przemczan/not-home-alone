@@ -19,6 +19,7 @@ the feature is live is under [Handed to the build](#handed-to-the-build).
 
 ## Design
 
+- [mobile-app/design/new-design.html](../mobile-app/design/new-design.html): the Android app's Location screens as they are now ([on the phone](spec.md#on-the-phone)). The three below came before it, and still hold for the web.
 - [design/location.html](design/location.html): the Location screens for the web app and the Android app, in light and dark: the family map and location card, every member state, sharing for a member, a Parent and a Child, places and alerts, check-ins, the Android permission steps and notifications, and what the design assumed where the spec is silent. One self-contained file that opens offline.
 - [design/location-fixes.html](design/location-fixes.html): what changed after first use. The Android map's sheet has three stops and Check in moves into its head; you show on the map as a dot with your own card; Location always opens on Map from More; the map switches when an admin changes its source; and the web map says when it couldn't load. It replaces assumptions 2 and 14 of location.html.
 - [design/redesign.html](design/redesign.html): the redesign of the Android Location screen: why today's screen confuses, the words and rules every variant shares (Family and You, one On / Paused / Off control, one "Who sees you" list, one person card), the chosen variant, B · One map, with adding a place by searching an address or place, and the variants not chosen, A · Clear tabs and C · Who's where, with the comparison and open questions.

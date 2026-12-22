@@ -18,9 +18,11 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.itemactions.ItemActions
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.ListMessage
 import com.nothomealone.ui.components.ProgressRing
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.TryAgainRow
@@ -104,7 +106,7 @@ internal fun ShoppingModeContent(
         RefreshableLists(onRefresh = actions.onRefresh) {
             OneListBody(uiState, padding) { groups ->
                 if (groups.toBuy.isEmpty() && uiState.outbox.dropped.isEmpty()) {
-                    ShoppingMessage(
+                    ListMessage(
                         icon = Res.drawable.ic_shopping_basket,
                         title = stringResource(Res.string.shopping_list_screens_everything_bought),
                         text = stringResource(Res.string.shopping_list_list_screen_nothing_to_shop_text),

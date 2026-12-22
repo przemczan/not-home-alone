@@ -2,6 +2,7 @@ package com.nothomealone.ui.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -11,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.composeunstyled.UnstyledSwitch
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
@@ -23,6 +25,26 @@ fun OptionSwitchRow(
     icon: DrawableResource,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+    enabled: Boolean = true,
+) = OptionSwitchRow(
+    text = text,
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    lead = { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) },
+    modifier = modifier,
+    supporting = supporting,
+    enabled = enabled,
+)
+
+/** An [OptionSwitchRow] about someone or something with its own [lead], such as a member's avatar; the [text] names it. */
+@Composable
+fun OptionSwitchRow(
+    text: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    lead: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     supporting: String? = null,
     enabled: Boolean = true,
@@ -44,7 +66,7 @@ fun OptionSwitchRow(
             horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3Point5),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
+            LeadSlot { Box(modifier = Modifier.clearAndSetSemantics {}) { lead() } }
             RowWords(title = text, supporting = supporting, value = null, wrap = true)
             SwitchTrack(interactionSource)
         }

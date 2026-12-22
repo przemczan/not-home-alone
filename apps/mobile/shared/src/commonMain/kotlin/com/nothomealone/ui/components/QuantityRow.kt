@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -26,7 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import com.composeunstyled.Text
@@ -61,6 +66,45 @@ fun QuantityRow(
     modifier: Modifier = Modifier,
     supporting: String? = null,
 ) {
+    SteppedRow(label, icon, modifier, supporting) { Stepper(label, state, onLess, onMore) }
+}
+
+/**
+ * A size that goes in steps, in a form in the dock's panel: the [label], then the [value] as it is said, such as
+ * "150 m", between less and more. [onLess] or [onMore] is null at the end of the range. At large text the value goes
+ * under the label.
+ */
+@Composable
+fun StepRow(
+    label: String,
+    icon: DrawableResource,
+    value: String,
+    onLess: (() -> Unit)?,
+    onMore: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    SteppedRow(label, icon, modifier) {
+        Steps(onLess, onMore) {
+            Text(
+                text = value,
+                style = amountStyle(),
+                color = NhaTheme.colors.foreground,
+                softWrap = false,
+                modifier = Modifier.widthIn(min = NhaSpacing.space14).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+/** The [label] with its [icon], and the [stepper] at the row's end or, at large text, under it. */
+@Composable
+private fun SteppedRow(
+    label: String,
+    icon: DrawableResource,
+    modifier: Modifier,
+    supporting: String? = null,
+    stepper: @Composable () -> Unit,
+) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier =
@@ -73,13 +117,13 @@ fun QuantityRow(
         ) {
             LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
             RowWords(title = label, supporting = supporting, value = null)
-            if (!largeText) Stepper(label, state, onLess, onMore)
+            if (!largeText) stepper()
         }
         if (largeText) {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = DesignLook.sidePadding),
                 contentAlignment = Alignment.CenterEnd,
-            ) { Stepper(label, state, onLess, onMore) }
+            ) { stepper() }
         }
     }
 }
@@ -91,12 +135,30 @@ private fun Stepper(
     onLess: (() -> Unit)?,
     onMore: (() -> Unit)?,
 ) {
+    Steps(onLess, onMore) { Amount(label, state) }
+}
+
+@Composable
+private fun Steps(
+    onLess: (() -> Unit)?,
+    onMore: (() -> Unit)?,
+    amount: @Composable () -> Unit,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5), verticalAlignment = Alignment.CenterVertically) {
         StepButton(Res.drawable.ic_minus, stringResource(Res.string.mobile_components_quantity_less), onLess)
-        Amount(label, state)
+        amount()
         StepButton(Res.drawable.ic_plus, stringResource(Res.string.mobile_components_quantity_more), onMore)
     }
 }
+
+@Composable
+private fun amountStyle(): TextStyle =
+    NhaTheme.typography.body.copy(
+        fontSize = NhaFontSize.textXl,
+        fontWeight = NhaFontWeight.weightSemibold,
+        fontFeatureSettings = "tnum",
+        textAlign = TextAlign.Center,
+    )
 
 @Composable
 private fun Amount(
@@ -106,13 +168,7 @@ private fun Amount(
     val colors = NhaTheme.colors
     // Narrow enough to leave the label whole beside it; a longer amount scrolls.
     val width = if (largeText) NhaSpacing.space24 else NhaSpacing.space14
-    val style =
-        NhaTheme.typography.body.copy(
-            fontSize = NhaFontSize.textXl,
-            fontWeight = NhaFontWeight.weightSemibold,
-            fontFeatureSettings = "tnum",
-            textAlign = TextAlign.Center,
-        )
+    val style = amountStyle()
     UnstyledTextField(
         state = state,
         accessibilityLabel = label,

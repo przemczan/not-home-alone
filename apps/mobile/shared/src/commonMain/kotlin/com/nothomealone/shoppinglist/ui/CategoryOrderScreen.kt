@@ -52,6 +52,7 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DragHandle
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.ListMessage
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
@@ -162,7 +163,7 @@ private fun OrderBody(
         }
 
         is LoadState.Error -> {
-            ShoppingMessage(
+            ListMessage(
                 icon = Res.drawable.ic_list_ordered,
                 title = stringResource(Res.string.shopping_list_order_screen_load_failed),
                 text = stringResource(Res.string.shopping_list_screens_load_failed_text),
