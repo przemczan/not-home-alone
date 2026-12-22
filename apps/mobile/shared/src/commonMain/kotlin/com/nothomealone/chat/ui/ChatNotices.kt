@@ -63,19 +63,22 @@ internal fun ChatNotices(
 ) {
     LaunchedEffect(notices, snackbar) {
         notices.collect { notice ->
-            launch {
-                when (notice) {
-                    is ChatNotice.Failed -> snackbar.show(getString(chatFailureText(notice.cause)))
-                    is ChatNotice.DirectMessageFailed -> snackbar.show(getString(Res.string.chat_direct_open_failed, notice.name))
-                    is ChatNotice.TooManyFiles -> snackbar.show(getString(Res.string.chat_files_too_many, notice.max.toString()))
-                    is ChatNotice.FilesNotUsable -> snackbar.show(getString(Res.string.chat_files_not_usable))
-                    is ChatNotice.SharedFilesNotUsable -> snackbar.show(getString(Res.string.chat_share_not_usable))
-                    is ChatNotice.NoCameraApp -> snackbar.show(getString(Res.string.chat_attach_no_camera_app))
-                    is ChatNotice.Saved -> snackbar.show(getString(savedText(notice.inDownloads)))
-                    is ChatNotice.SaveFailed -> snackbar.show(getString(Res.string.chat_viewer_save_failed))
-                }
-            }
+            launch { snackbar.showNotice(notice) }
         }
+    }
+}
+
+/** Shows [notice], until it goes away. */
+internal suspend fun SnackbarHostState.showNotice(notice: ChatNotice) {
+    when (notice) {
+        is ChatNotice.Failed -> show(getString(chatFailureText(notice.cause)))
+        is ChatNotice.DirectMessageFailed -> show(getString(Res.string.chat_direct_open_failed, notice.name))
+        is ChatNotice.TooManyFiles -> show(getString(Res.string.chat_files_too_many, notice.max.toString()))
+        is ChatNotice.FilesNotUsable -> show(getString(Res.string.chat_files_not_usable))
+        is ChatNotice.SharedFilesNotUsable -> show(getString(Res.string.chat_share_not_usable))
+        is ChatNotice.NoCameraApp -> show(getString(Res.string.chat_attach_no_camera_app))
+        is ChatNotice.Saved -> show(getString(savedText(notice.inDownloads)))
+        is ChatNotice.SaveFailed -> show(getString(Res.string.chat_viewer_save_failed))
     }
 }
 

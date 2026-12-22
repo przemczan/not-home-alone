@@ -40,10 +40,6 @@ internal class NotesHostState(
 internal val notesChrome =
     ShellChrome(
         member = SignedInMember("m1", "Anna Nowak", isAdmin = true, role = MemberRole.Parent, colour = "teal"),
-        avatarPhotoUrl = null,
-        unreadNotifications = 3,
-        onOpenNotifications = {},
-        onOpenAccount = {},
     )
 
 /**

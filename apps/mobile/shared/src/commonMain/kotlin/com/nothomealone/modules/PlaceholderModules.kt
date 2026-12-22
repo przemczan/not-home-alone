@@ -15,6 +15,7 @@ import com.nothomealone.resources.shopping_list_lists_title
 import com.nothomealone.shell.ComingSoonScreen
 import com.nothomealone.shell.Placeholder
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.UnmovedMainScreen
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -42,11 +43,13 @@ abstract class ComingSoonModule(
     Placeholder {
     final override fun NavGraphBuilder.graph(navigator: ShellNavigator) {
         composable(route = rootRoute::class) {
-            ComingSoonScreen(
-                title = stringResource(title),
-                icon = tab.icon,
-                webPath = "/$key",
-            )
+            UnmovedMainScreen {
+                ComingSoonScreen(
+                    title = stringResource(title),
+                    icon = tab.icon,
+                    webPath = "/$key",
+                )
+            }
         }
     }
 }

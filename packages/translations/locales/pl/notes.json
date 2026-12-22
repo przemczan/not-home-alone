@@ -227,5 +227,9 @@
     "description": "Ostatnie 20 wersji. Przywrócenie którejś dodaje nową wersję, więc nic nie przepada.",
     "isCurrent": "Tak notatka wygląda teraz.",
     "nowAt": "Notatka jest teraz w wersji {{number}}."
+  },
+  "today": {
+    "note": "Notatka",
+    "start": "Zacznij notatkę"
   }
 }

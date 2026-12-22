@@ -289,6 +289,10 @@
     "more_one": "Jeszcze {{count}} lista",
     "more_few": "Jeszcze {{count}} listy",
     "more_many": "Jeszcze {{count}} list",
-    "more_other": "Jeszcze {{count}} list"
+    "more_other": "Jeszcze {{count}} list",
+    "item": "Pozycja",
+    "itemIn": "Pozycja na liście {{list}}",
+    "addTo": "Dodaj do listy {{list}}",
+    "added": "Dodano {{name}} do listy {{list}}"
   }
 }

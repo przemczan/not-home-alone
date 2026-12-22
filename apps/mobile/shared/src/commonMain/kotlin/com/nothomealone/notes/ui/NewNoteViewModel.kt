@@ -3,6 +3,7 @@ package com.nothomealone.notes.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.notes.NewNoteRoute
+import com.nothomealone.notes.data.NOTE_TITLE_MAX_LENGTH
 import com.nothomealone.notes.data.NotesRepository
 import com.nothomealone.notes.ui.checklist.DraftChecklist
 
@@ -20,5 +21,6 @@ class NewNoteViewModel(
             checklistTitle = checklistTitle,
             scope = viewModelScope,
             checklist = if (route.checklist) DraftChecklist() else null,
+            initialTitle = route.title.orEmpty().take(NOTE_TITLE_MAX_LENGTH),
         )
 }

@@ -4,6 +4,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.UnmovedMainScreen
 import com.nothomealone.tasks.ui.TasksScreen
 import com.nothomealone.tasks.ui.comments.TaskCommentsScreen
 import kotlinx.serialization.Serializable
@@ -29,7 +30,7 @@ data class TaskCommentsRoute(
 
 /** Adds Tasks' screens to the shell's graph, its root among them. */
 fun NavGraphBuilder.tasksGraph(navigator: ShellNavigator) {
-    composable<TasksRoute> { TasksScreen(navigator = navigator) }
+    composable<TasksRoute> { UnmovedMainScreen { TasksScreen(navigator = navigator) } }
     composable<TaskRoute> { entry ->
         TasksScreen(
             navigator = navigator,

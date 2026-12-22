@@ -9,6 +9,7 @@ import com.nothomealone.calendar.ui.comments.EventCommentsScreen
 import com.nothomealone.calendar.ui.feed.CalendarFeedScreen
 import com.nothomealone.calendar.view.ViewTarget
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.UnmovedMainScreen
 import kotlinx.serialization.Serializable
 
 /** Design 10.1 to 10.4, the calendar, its tab root. */
@@ -32,7 +33,7 @@ data class CalendarEventCommentsRoute(
     val occurrence: String? = null,
 )
 
-/** Upcoming birthdays: the 12 months from today, by month, pushed from Today's card and the calendar's overflow. */
+/** Upcoming birthdays: the 12 months from today, by month, pushed from Today's options and the calendar's overflow. */
 @Serializable
 data object UpcomingBirthdaysRoute
 
@@ -42,7 +43,7 @@ data object CalendarFeedRoute
 
 /** Adds the calendar's screens to the shell's graph, its root among them. */
 fun NavGraphBuilder.calendarGraph(navigator: ShellNavigator) {
-    composable<CalendarRoute> { CalendarScreen(navigator = navigator) }
+    composable<CalendarRoute> { UnmovedMainScreen { CalendarScreen(navigator = navigator) } }
     composable<CalendarEventRoute> { entry ->
         val route = entry.toRoute<CalendarEventRoute>()
         CalendarScreen(

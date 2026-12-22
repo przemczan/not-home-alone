@@ -7,6 +7,7 @@ import com.nothomealone.chat.ui.ConversationScreen
 import com.nothomealone.chat.ui.ConversationsScreen
 import com.nothomealone.chat.ui.share.SendToScreen
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.UnmovedMainScreen
 import kotlinx.serialization.Serializable
 
 /** Design 7.1, the Chat tab's root. */
@@ -25,7 +26,7 @@ data object SendToRoute
 
 /** Adds chat's screens to the shell's graph, its root among them. */
 fun NavGraphBuilder.chatGraph(navigator: ShellNavigator) {
-    composable<ConversationsRoute> { ConversationsScreen(navigator = navigator) }
+    composable<ConversationsRoute> { UnmovedMainScreen { ConversationsScreen(navigator = navigator) } }
     composable<ConversationRoute> { entry ->
         ConversationScreen(conversationId = entry.toRoute<ConversationRoute>().conversationId, navigator = navigator)
     }

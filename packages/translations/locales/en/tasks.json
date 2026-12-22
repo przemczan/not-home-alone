@@ -1,10 +1,6 @@
 {
   "name": "Tasks",
   "summary": "Chores and to-dos, and who does them.",
-  "mobile": {
-    "dueToday_one": "{{count}} due today",
-    "dueToday_other": "{{count}} due today"
-  },
   "views": {
     "label": "Which tasks",
     "mine": "My tasks",
@@ -64,7 +60,13 @@
     "more_one": "{{count}} more",
     "more_other": "{{count}} more",
     "mobile": {
-      "title": "Due today"
+      "title": "To do",
+      "all": "All {{count}}",
+      "anyone": "Anyone can do it",
+      "label": "Task",
+      "typed": "Task for you",
+      "send": "Add a task for you",
+      "added": "{{title}} added to your tasks"
     }
   },
   "task": {

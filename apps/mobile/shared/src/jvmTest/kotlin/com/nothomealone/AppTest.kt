@@ -3,9 +3,7 @@ package com.nothomealone
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -101,14 +99,18 @@ class AppTest {
         }
 
     @Test
-    fun signedInItOpensTodayAndSignsOutFromTheAccountSheet() =
+    fun signedInItOpensTodayAndSignsOutFromProfile() =
         runComposeUiTest {
             signIn()
             setContent { App() }
 
-            waitFor(hasText("Nowakowie") and isHeading())
-            onNode(hasText("Nothing for today") and isHeading()).assertIsDisplayed()
-            openTheAccountSheet()
+            waitFor(hasText(", Anna", substring = true) and isHeading())
+            // The server lists no modules here.
+            waitFor(hasText("Couldn't load today"))
+            openMore()
+            clickOnUiThread(memberRow)
+            // The server has no profile to give here: Sign out can't depend on it.
+            waitFor(button("Sign out"))
             clickOnUiThread(button("Sign out"))
 
             waitFor(button("Sign in in your browser"))
@@ -143,8 +145,8 @@ class AppTest {
             signIn()
             setContent { App() }
 
-            openTheAccountSheet()
-            onNode(button("Profile")).assertIsDisplayed()
+            openMore()
+            onNode(memberRow).assertIsDisplayed()
             onNode(button("Component catalogue")).assertDoesNotExist()
         }
 
@@ -154,16 +156,18 @@ class AppTest {
             signIn()
             setContent { App(debugTools = true) }
 
-            openTheAccountSheet()
+            openMore()
             clickOnUiThread(button("Component catalogue"))
 
             onNode(hasText("Components") and isHeading()).assertIsDisplayed()
         }
 
-    private fun ComposeUiTest.openTheAccountSheet() {
-        val avatar = hasContentDescription("Account: Anna Nowak") and hasRole(Role.Button)
-        waitFor(avatar)
-        clickOnUiThread(avatar)
-        waitFor(button("Sign out"))
+    private val memberRow = button("Anna Nowak")
+
+    private fun ComposeUiTest.openMore() {
+        val more = hasText("More") and hasRole(Role.Tab)
+        waitFor(more)
+        clickOnUiThread(more)
+        waitFor(memberRow)
     }
 }

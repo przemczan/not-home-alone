@@ -50,6 +50,9 @@ class EnabledModules(
             }
         }
 
+    /** Loads the modules again, as "Try again" does where they couldn't be loaded. */
+    suspend fun refresh() = queryCache.refresh(ModuleQueries.ENABLED)
+
     /** Whether the member may open the module of [key], null until loaded; the last loaded while a reload fails. */
     fun accessOf(key: String): Flow<ModuleAccess?> =
         access

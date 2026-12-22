@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The keys of the modules with a screen on one of the shell's back stacks, which the shell keeps up to date
+ * The keys of the modules with a screen on one of the shell's back stacks, Today's sections included, which the shell keeps up to date
  * and the live-updates socket subscribes for (docs/mobile-app/decisions/0005).
  */
 class ModulesOnBackStack {

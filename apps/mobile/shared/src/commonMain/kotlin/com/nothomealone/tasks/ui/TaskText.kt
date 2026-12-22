@@ -27,8 +27,6 @@ import com.nothomealone.resources.tasks_task_mobile_priorities_high
 import com.nothomealone.resources.tasks_task_mobile_priorities_low
 import com.nothomealone.resources.tasks_task_mobile_priorities_medium
 import com.nothomealone.resources.tasks_task_state_changed
-import com.nothomealone.resources.tasks_today_due_today
-import com.nothomealone.resources.tasks_today_due_today_at
 import com.nothomealone.resources.tasks_today_overdue
 import com.nothomealone.tasks.data.DueGroup
 import com.nothomealone.tasks.data.Task
@@ -93,19 +91,16 @@ fun rowDue(
     return DueLine(text, overdue = group == DueGroup.Overdue && task.status != TaskStatus.Done)
 }
 
-/** When a task on Today's card is due, as the web's card says it: "Overdue · 13 Dec", "Today · 18:00" or "Today". */
-fun todayCardDue(
+/** When a task on Today is due: "Overdue · 13 Dec", or today its time, "18:00"; null for today without a time. */
+fun todayDueText(
     task: Task,
     today: LocalDate,
-): DueLine {
-    val dueDate = task.dueDate ?: today
+): ResourceText? {
+    val dueDate = task.dueDate ?: return null
     if (dueGroupOf(dueDate, today) == DueGroup.Overdue) {
-        return DueLine(ResourceText.Single(Res.string.tasks_today_overdue, listOf(shortDayText(dueDate, today))), overdue = true)
+        return ResourceText.Single(Res.string.tasks_today_overdue, listOf(shortDayText(dueDate, today)))
     }
-    val text =
-        task.dueTime?.let { ResourceText.Single(Res.string.tasks_today_due_today_at, listOf(ResourceText.Plain(clockText(it)))) }
-            ?: ResourceText.Single(Res.string.tasks_today_due_today)
-    return DueLine(text, overdue = false)
+    return task.dueTime?.let { ResourceText.Plain(clockText(it)) }
 }
 
 /** The sheet's due date and time (design 9.2), "21 Dec 2026, 18:00"; null for no due date. */

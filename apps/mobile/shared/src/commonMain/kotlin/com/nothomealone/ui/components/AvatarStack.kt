@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,7 +35,7 @@ data class AvatarStackMember(
 )
 
 /**
- * Up to [max] overlapping avatars on Foundation, each with a ring of the card colour, then "+N" for
+ * Up to [max] overlapping avatars on Foundation, each with a [ring] in the colour behind them, then "+N" for
  * the rest: who an item is shared with, or who has seen a message. Screen readers hear it as one
  * description listing the names, and how many more there are.
  */
@@ -44,13 +45,13 @@ fun AvatarStack(
     modifier: Modifier = Modifier,
     max: Int = 3,
     size: AvatarSize = AvatarSize.Xs,
+    ring: Color = NhaTheme.colors.card,
 ) {
     val shown = members.take(max.coerceAtLeast(0))
     val hidden = members.size - shown.size
     val names = shown.joinToString(separator = ", ") { it.name }
     val description =
         if (hidden > 0) pluralStringResource(Res.plurals.mobile_components_avatar_stack_and_more, hidden, names, hidden) else names
-    val ring = NhaTheme.colors.card
 
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },

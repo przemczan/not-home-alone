@@ -12,10 +12,10 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.modules.TabPlace
-import com.nothomealone.modules.TodayCard
+import com.nothomealone.modules.TodayAdding
+import com.nothomealone.modules.TodaySection
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_list_checks
-import com.nothomealone.resources.tasks_mobile_due_today
 import com.nothomealone.resources.tasks_name
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.tasks.data.ApiTasksRepository
@@ -31,7 +31,8 @@ import com.nothomealone.tasks.ui.form.TaskFormViewModel
 import com.nothomealone.tasks.ui.reminders.TaskReminderSettingViewModel
 import com.nothomealone.tasks.ui.reminders.TasksNotificationSettings
 import com.nothomealone.tasks.ui.sheet.TaskViewModel
-import com.nothomealone.tasks.ui.today.TasksTodayCard
+import com.nothomealone.tasks.ui.today.TasksTodayAdding
+import com.nothomealone.tasks.ui.today.TasksTodaySection
 import com.nothomealone.tasks.ui.today.TasksTodayViewModel
 import com.nothomealone.tasks.ui.today.dueTodayOf
 import com.nothomealone.time.familyTimeZone
@@ -40,7 +41,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.pluralStringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -64,10 +64,10 @@ object TasksEvents {
 }
 
 /**
- * Tasks in the shell (design 9): a row of More with how many of the member's tasks are due today or overdue,
- * "2 due today", which also puts the dot on More (2.1); its screens; its Today card (3.1); its reminder setting in
+ * Tasks in the shell (design 9): a tile of More with how many of the member's tasks are due today or overdue,
+ * which also puts the dot on More (2.1); its screens; its part of Today and adding to it from there; its reminder setting in
  * Settings › Notifications; and what each live event loads again. A task's change can move it between every view,
- * so each one loads again every view and every task shown; the count and the card read the All view, so they move
+ * so each one loads again every view and every task shown; the count and Today read the All view, so they move
  * with it.
  */
 class TasksModuleEntry(
@@ -84,7 +84,6 @@ class TasksModuleEntry(
             Res.drawable.ic_list_checks,
             TabPlace.More,
             order = 1,
-            moreSupporting = { count -> pluralStringResource(Res.plurals.tasks_mobile_due_today, count, count) },
         )
 
     override val rootRoute: Any = TasksRoute
@@ -97,7 +96,9 @@ class TasksModuleEntry(
             .map { (it as? LoadState.Content)?.data?.size ?: 0 }
             .distinctUntilChanged()
 
-    override val todayCard: TodayCard = TasksTodayCard
+    override val todaySection: TodaySection = TasksTodaySection
+
+    override val todayAdding: TodayAdding = TasksTodayAdding
 
     override val notificationSettings: NotificationSettingsSection = TasksNotificationSettings { koinViewModel() }
 
@@ -150,7 +151,7 @@ val tasksModule: Module =
         single { TasksModuleEntry(get(), taskViewer(), familyTimeZone(), get()) } bind ModuleEntry::class
         single<TasksRepository> { ApiTasksRepository(get(), get()) }
         viewModelOf(::TaskReminderSettingViewModel)
-        // The list, Today's card, a task's sheet by its id and its comments by its id; today is the family's.
+        // The list, Today's part, a task's sheet by its id and its comments by its id; today is the family's.
         viewModel { TasksViewModel(get(), get(), taskViewer(), familyTimeZone(), get()) }
         viewModel { TasksTodayViewModel(get(), get(), taskViewer(), familyTimeZone(), get()) }
         viewModel { params -> TaskViewModel(params.get(), get(), get(), taskViewer()) }

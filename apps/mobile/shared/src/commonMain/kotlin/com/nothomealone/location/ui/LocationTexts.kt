@@ -197,6 +197,42 @@ fun memberLine(
     }
 }
 
+/**
+ * A member in a word or two, as the map's chips say it under their name: how old the position on the map is, "Paused",
+ * else the whole [memberLine], such as "Not sharing".
+ */
+@Composable
+fun shortMemberText(
+    onMap: MemberOnMap,
+    now: Instant,
+    timeZone: TimeZone,
+): String {
+    val recordedAt = onMap.latest?.recordedAt?.takeIf { onMap.onMap }
+    return when {
+        recordedAt != null -> shortAgoText(recordedAt, now, timeZone)
+        onMap.sharing == SharingState.Paused -> stringResource(Res.string.location_states_paused)
+        else -> memberLine(onMap, now, timeZone).text
+    }
+}
+
+/**
+ * Where a member is in a word or two, as Today says it: the family's place they are at, "School", unless their phone
+ * stopped sending since; "Location off"; else as the map's chips say it ([shortMemberText]).
+ */
+@Composable
+fun whereaboutsText(
+    onMap: MemberOnMap,
+    now: Instant,
+    timeZone: TimeZone,
+): String {
+    val place = onMap.latest?.takeUnless { isStale(it.recordedAt, now) }?.placeName as? PlaceName.AtPlace
+    return when {
+        onMap.sharing == SharingState.LocationOff -> stringResource(Res.string.location_states_location_off)
+        place != null && onMap.onMap -> place.name
+        else -> shortMemberText(onMap, now, timeZone)
+    }
+}
+
 /** The colour of a [MemberLine]'s [tone]. */
 @Composable
 fun lineColour(tone: LineTone): Color =

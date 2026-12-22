@@ -84,7 +84,8 @@ internal val LocalDockClose = compositionLocalOf<(() -> Unit)?> { null }
  * The dock: every action of a screen, at its bottom (docs/mobile-app/ui-guidelines.md, sections 2 to 4).
  * A [ScreenLayout] places it.
  *
- * - [row] is its one row of three places: a [DockFieldRow], a [DockButtonRow] or a [DockTryAgainRow].
+ * - [row] is its one row of three places: a [DockFieldRow], a [DockButtonRow] or a [DockTryAgainRow]. Only a
+ *   [DockTabsFrame]'s dock has none.
  * - [tabs], on main screens only, show under the row. They hide while typing and while the panel has a
  *   row of its own.
  * - [panel] opens upwards from the row: options, details, a form or a question. The row's left place is a
@@ -108,7 +109,7 @@ fun Dock(
     tabs: List<DockTab> = emptyList(),
     nextStep: DockNextStep? = null,
     snackbar: SnackbarHostState? = null,
-    row: @Composable () -> Unit,
+    row: (@Composable () -> Unit)?,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -127,7 +128,7 @@ fun Dock(
         onBackCompleted = { if (textInput.active) stopTyping() else layer.close() },
     )
     // Before the panel's own content, so a form may still take the focus as it opens.
-    LaunchedEffect(panel?.key) { if (panel != null) stopTyping() }
+    LaunchedEffect(panel?.key) { if (panel != null && !panel.keepsTyping) stopTyping() }
     ClearFocusWithKeyboard()
 
     val shown = layer.shown
@@ -172,9 +173,15 @@ fun Dock(
                             )
                         }
                         CompositionLocalProvider(LocalDockClose provides if (panel != null) layer::close else null) {
-                            if (ownRow != null) key(panel?.key, layer.asking) { ownRow() } else row()
+                            when {
+                                ownRow != null -> key(panel?.key, layer.asking) { ownRow() }
+                                panel?.standsOnTabs != true -> row?.invoke()
+                            }
                         }
-                        if (tabs.isNotEmpty() && ownRow == null && !typing) DockTabs(tabs)
+                        if (tabs.isNotEmpty() && ownRow == null && !typing) {
+                            val alone = row == null && shown == null
+                            DockTabs(tabs, if (alone) Modifier.padding(top = NhaSpacing.space1Point5) else Modifier)
+                        }
                     }
                 }
             }

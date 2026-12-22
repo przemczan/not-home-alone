@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,16 +58,30 @@ internal class NewConversationState(
     val privateRoomSheet: BottomSheetState,
     val directSheet: BottomSheetState,
 ) {
+    private var moves by mutableIntStateOf(0)
+
+    /** Whether any of its sheets is open, or is giving way to another, when for a moment none is. */
+    val isOpen: Boolean
+        get() = moves > 0 || listOf(choiceSheet, roomSheet, privateRoomSheet, directSheet).any(BottomSheetState::isVisible)
+
     /** New conversation. */
-    fun open() {
-        scope.launch { choiceSheet.show() }
-    }
+    fun open() = move { choiceSheet.show() }
 
     /** One of the choices: the choice sheet gives way to [form]'s. */
-    fun choose(form: BottomSheetState) {
-        scope.launch {
+    fun choose(form: BottomSheetState) =
+        move {
             choiceSheet.hide()
             form.show()
+        }
+
+    private fun move(steps: suspend () -> Unit) {
+        moves++
+        scope.launch {
+            try {
+                steps()
+            } finally {
+                moves--
+            }
         }
     }
 }

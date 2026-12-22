@@ -448,6 +448,9 @@
     }
   },
   "today": {
+    "family": "Rodzina",
+    "map": "Mapa",
+    "checkIn": "Meldunek",
     "title": "Kto gdzie jest",
     "emptyTitle": "Nikt jeszcze nie udostępnia ci swojej lokalizacji",
     "emptyBody": "Udostępnij swoją i poproś rodzinę, żeby w aplikacji udostępniła swoje.",

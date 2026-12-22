@@ -256,6 +256,8 @@ The card `due` on the Today screen ([modules](../modules/spec.md#today-cards)):
 - **Reads:** only `listTasks`, so what the member may see is the Tasks list's.
 - Kept current by the tasks' `liveQueries`. It has loading, empty and error
   states, in English and Polish.
+- **In the mobile app** a "To do" section takes the card's place, with a tick
+  and Undo on each row. "All N" counts the same tasks and opens Tasks.
 
 ## Who may do what
 
@@ -312,6 +314,6 @@ Points and Rewards show only while the Rewards module is on
 - **The reminder setting** is in Settings › Notifications, at the top of
   Tasks. Reminders arrive as push notifications from the server; the phone
   schedules none.
-- **Today** shows the Due today card, and the More row says how many tasks
-  are due today. Changes by others arrive live, and a `/tasks/<id>` link opens
+- **Today** shows the To do section, and the Tasks tile in More has the number
+  of tasks due today. Changes by others arrive live, and a `/tasks/<id>` link opens
   the task.

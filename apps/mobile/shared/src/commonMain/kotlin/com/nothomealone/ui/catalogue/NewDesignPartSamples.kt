@@ -28,6 +28,9 @@ import com.nothomealone.resources.ic_shopping_basket
 import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.resources.ic_sun
 import com.nothomealone.resources.ic_trash_2
+import com.nothomealone.resources.mobile_catalogue_avatar_anna
+import com.nothomealone.resources.mobile_catalogue_avatar_jan
+import com.nothomealone.resources.mobile_catalogue_avatar_tomek
 import com.nothomealone.resources.mobile_catalogue_new_design_add_more
 import com.nothomealone.resources.mobile_catalogue_new_design_all_day
 import com.nothomealone.resources.mobile_catalogue_new_design_bought
@@ -36,6 +39,8 @@ import com.nothomealone.resources.mobile_catalogue_new_design_dairy
 import com.nothomealone.resources.mobile_catalogue_new_design_delete_list
 import com.nothomealone.resources.mobile_catalogue_new_design_description
 import com.nothomealone.resources.mobile_catalogue_new_design_everyone
+import com.nothomealone.resources.mobile_catalogue_new_design_face_on_the_way
+import com.nothomealone.resources.mobile_catalogue_new_design_face_work
 import com.nothomealone.resources.mobile_catalogue_new_design_from
 import com.nothomealone.resources.mobile_catalogue_new_design_history
 import com.nothomealone.resources.mobile_catalogue_new_design_list
@@ -45,6 +50,8 @@ import com.nothomealone.resources.mobile_catalogue_new_design_message_time
 import com.nothomealone.resources.mobile_catalogue_new_design_milk
 import com.nothomealone.resources.mobile_catalogue_new_design_milk_amount
 import com.nothomealone.resources.mobile_catalogue_new_design_milk_note
+import com.nothomealone.resources.mobile_catalogue_new_design_next_event_details
+import com.nothomealone.resources.mobile_catalogue_new_design_next_event_in
 import com.nothomealone.resources.mobile_catalogue_new_design_ola
 import com.nothomealone.resources.mobile_catalogue_new_design_order
 import com.nothomealone.resources.mobile_catalogue_new_design_order_value
@@ -66,6 +73,7 @@ import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.AddMoreChip
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
+import com.nothomealone.ui.components.AvatarStackMember
 import com.nothomealone.ui.components.Checkbox
 import com.nothomealone.ui.components.CheckboxShape
 import com.nothomealone.ui.components.ChipGroup
@@ -74,9 +82,12 @@ import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.DesignSurface
 import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.Face
+import com.nothomealone.ui.components.FaceRow
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LeadTime
 import com.nothomealone.ui.components.LocalDesignSurface
+import com.nothomealone.ui.components.NextEventCard
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.OptionTile
@@ -191,6 +202,47 @@ internal fun SectionTitleSamples() {
         SectionTitle(title = history, count = 12, expanded = expanded, onExpandedChange = { expanded = it })
         SectionTitle(title = history, count = 12, expanded = true, onExpandedChange = {})
         SectionMoreRow(hidden = 7, section = history, onClick = {})
+    }
+}
+
+@Composable
+internal fun NextEventCardSamples() {
+    val members = NhaTheme.colors.members
+    PageSample {
+        NextEventCard(
+            startsIn = stringResource(Res.string.mobile_catalogue_new_design_next_event_in),
+            title = stringResource(Res.string.mobile_catalogue_new_design_swimming),
+            details = stringResource(Res.string.mobile_catalogue_new_design_next_event_details),
+            members =
+                listOf(
+                    AvatarStackMember(stringResource(Res.string.mobile_catalogue_avatar_anna), members.blue),
+                    AvatarStackMember(stringResource(Res.string.mobile_catalogue_avatar_jan), members.green),
+                ),
+            onClick = {},
+        )
+    }
+}
+
+@Composable
+internal fun FaceRowSamples() {
+    val members = NhaTheme.colors.members
+    PageSample {
+        FaceRow(
+            listOf(
+                Face(
+                    name = stringResource(Res.string.mobile_catalogue_avatar_tomek),
+                    color = members.orange,
+                    status = stringResource(Res.string.mobile_catalogue_new_design_face_work),
+                    onClick = {},
+                ),
+                Face(
+                    name = stringResource(Res.string.mobile_catalogue_new_design_ola),
+                    color = members.pink,
+                    status = stringResource(Res.string.mobile_catalogue_new_design_face_on_the_way),
+                    onClick = {},
+                ),
+            ),
+        )
     }
 }
 

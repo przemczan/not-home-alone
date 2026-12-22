@@ -1,7 +1,7 @@
 /**
  * Writes the native app's vector drawables into apps/mobile/shared's composeResources/drawable/:
- * `ic_<name>.xml` for every Lucide icon the mobile design uses (the keys of its `ICONS` table in
- * docs/mobile-app/design/mobile-app.html), drawn from the lucide-react this package pins with the
+ * `ic_<name>.xml` for every Lucide icon the mobile designs use (the keys of the `ICONS` table in
+ * docs/mobile-app/design/mobile-app.html and the symbols in new-design.html), drawn from the lucide-react this package pins with the
  * web's stroke, and `logo_*.xml` from the logo files in src/brand. It also writes the app's
  * NOTICE.md, which names that lucide-react version and carries its licence.
  * The outputs are committed; `--check` fails when one differs, is missing, or when the drawable
@@ -24,6 +24,8 @@ const brand = new URL("src/brand/", packageRoot);
 
 /** The mobile design; its `ICONS` table holds every icon its screens draw. */
 export const designPath = "docs/mobile-app/design/mobile-app.html";
+/** The new mobile design; it draws its icons from `<symbol id="i-…">`s. */
+export const newDesignPath = "docs/mobile-app/design/new-design.html";
 const scriptPath = "packages/design-system/scripts/build-mobile-icons.ts";
 
 /** The web's Icon stroke (src/components/Icon/Icon.tsx). */
@@ -295,6 +297,16 @@ export function designIcons(html: string): string[] {
   return [...new Set(names)].toSorted();
 }
 
+/** The icon names the new design draws: the ids of its symbols, without their `i-`, sorted. */
+export function newDesignIcons(html: string): string[] {
+  const names = Array.from(
+    html.matchAll(/<symbol id="i-([a-z0-9-]+)"/g),
+    (match) => match[1] ?? "",
+  );
+  if (names.length === 0) throw new Error(`${newDesignPath} has no \`<symbol id="i-…">\`.`);
+  return [...new Set(names)].toSorted();
+}
+
 const lucideRoot = dirname(
   createRequire(import.meta.url).resolve("lucide-react/package.json", {
     paths: [fileURLToPath(packageRoot)],
@@ -335,7 +347,9 @@ export async function lucideIcon(name: string): Promise<LucideIcon> {
   try {
     text = readFileSync(lucideIconFile(name), "utf8");
   } catch {
-    throw new Error(`"${name}" in ${designPath} isn't an icon of lucide-react ${lucideVersion()}.`);
+    throw new Error(
+      `"${name}" in the mobile designs isn't an icon of lucide-react ${lucideVersion()}.`,
+    );
   }
   const renamed = /export \{ default \} from '\.\/([a-z0-9-]+)\.mjs';/.exec(text)?.[1];
   const module: unknown = await import(pathToFileURL(lucideIconFile(renamed ?? name)).href);
@@ -542,12 +556,19 @@ function drawablePath(resource: string): string {
   return fileURLToPath(new URL(`${resource}.xml`, drawable));
 }
 
+function readRepoFile(path: string): string {
+  return readFileSync(new URL(path, repoRoot), "utf8");
+}
+
 /** The files the generator owns, with the text each should have. */
 export async function outputs(): Promise<Output[]> {
   const version = lucideVersion();
-  const html = readFileSync(fileURLToPath(new URL(designPath, repoRoot)), "utf8");
+  const names = new Set([
+    ...designIcons(readRepoFile(designPath)),
+    ...newDesignIcons(readRepoFile(newDesignPath)),
+  ]);
   const icons = await Promise.all(
-    designIcons(html).map(async (name) => ({
+    [...names].map(async (name) => ({
       path: drawablePath(iconResource(name)),
       expected: renderVector(await iconVector(name, version)),
     })),

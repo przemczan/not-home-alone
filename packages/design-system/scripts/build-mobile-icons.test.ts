@@ -4,6 +4,7 @@ import { basename } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   designIcons,
+  newDesignIcons,
   formatNumber,
   iconResource,
   logoVector,
@@ -87,6 +88,11 @@ describe("build-mobile-icons", () => {
   it("reads the design's icons from its ICONS table, sorted", () => {
     const table = ['  "x": \'<path d="M18 6 6 18"/>\',', "  \"bell\": '<path/>',"].join("\n");
     expect(designIcons(html(table, '<i data-i="bell"></i>'))).toEqual(["bell", "x"]);
+  });
+
+  it("reads the new design's icons from its symbols, sorted", () => {
+    const symbols = '<symbol id="i-x" viewBox="0 0 24 24"/><symbol id="i-layout-grid"/>';
+    expect(newDesignIcons(symbols)).toEqual(["layout-grid", "x"]);
   });
 
   it("fails loudly when the design uses an icon its ICONS table lacks", () => {

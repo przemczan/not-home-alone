@@ -4,6 +4,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.UnmovedMainScreen
 import com.nothomealone.shoppinglist.ui.ArchivedListsScreen
 import com.nothomealone.shoppinglist.ui.CategoryOrderScreen
 import com.nothomealone.shoppinglist.ui.ShoppingHistoryScreen
@@ -42,7 +43,7 @@ data object ArchivedListsRoute
 
 /** Adds the shopping list's screens to the shell's graph, its root among them. */
 fun NavGraphBuilder.shoppingListGraph(navigator: ShellNavigator) {
-    composable<ShoppingListsRoute> { ShoppingListsScreen(navigator = navigator) }
+    composable<ShoppingListsRoute> { UnmovedMainScreen { ShoppingListsScreen(navigator = navigator) } }
     composable<ShoppingListRoute> { entry -> ShoppingListScreen(listId = entry.toRoute<ShoppingListRoute>().listId, navigator = navigator) }
     composable<ShoppingModeRoute> { entry -> ShoppingModeScreen(listId = entry.toRoute<ShoppingModeRoute>().listId, navigator = navigator) }
     composable<ShoppingHistoryRoute> { ShoppingHistoryScreen(navigator = navigator) }

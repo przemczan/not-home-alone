@@ -164,6 +164,10 @@ the member to share. It reads `GET /api/v1/location/members`
 ([0008](decisions/0008-first-version-and-later.md#decision),
 [modules › Today cards](../modules/spec.md#today-cards)).
 
+In the mobile app a "Family" section takes the card's place: a face for each
+member who shares with you, with where they are, and "Map", which opens the
+map.
+
 ## Notifications
 
 The module's notification types, audience `members`, each with its texts in

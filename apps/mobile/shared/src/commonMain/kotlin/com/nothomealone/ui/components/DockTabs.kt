@@ -68,8 +68,10 @@ internal fun DockTabs(
                 tabs.all { measurer.measure(it.label, style, maxLines = 1, density = density).size.width <= share }
             }
         // Every other tab still gets a full touch target beside the active one's label.
-        val widest = maxWidth - MinimumTouchTarget * (tabs.size - 1)
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val widest = maxWidth - LabelInset * 2 - MinimumTouchTarget * (tabs.size - 1)
+        // The active label takes its own width, so at either end it needs room to the dock's rounded side.
+        val inset = if (allFit) NhaSpacing.space0 else LabelInset
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = inset), verticalAlignment = Alignment.CenterVertically) {
             tabs.forEach { tab ->
                 val width = if (tab.selected && !allFit) Modifier.widthIn(min = MinimumTouchTarget, max = widest) else Modifier.weight(1f)
                 DockTabItem(tab = tab, showLabel = allFit || tab.selected, modifier = width)
@@ -77,6 +79,8 @@ internal fun DockTabs(
         }
     }
 }
+
+private val LabelInset = NhaSpacing.space3
 
 @Composable
 private fun DockTabItem(

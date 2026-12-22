@@ -10,6 +10,7 @@ import com.nothomealone.notes.ui.NotesPlaceScreen
 import com.nothomealone.notes.ui.NotesScreen
 import com.nothomealone.notes.ui.history.NoteHistoryScreen
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.UnmovedMainScreen
 import kotlinx.serialization.Serializable
 
 /** Design 8.1, the notes, Notes' root, opened from More. */
@@ -36,11 +37,15 @@ data class NoteRoute(
     val noteId: String,
 )
 
-/** A new note, filed in [folderId] once made from a folder, a checklist when [checklist] (design 8.3). */
+/**
+ * A new note, filed in [folderId] once made from a folder, a checklist when [checklist] (design 8.3); [title] is
+ * in its title already, as typed by the member.
+ */
 @Serializable
 data class NewNoteRoute(
     val folderId: String? = null,
     val checklist: Boolean = false,
+    val title: String? = null,
 )
 
 /** Design 8.5: a note's versions, pushed from its overflow. */
@@ -51,7 +56,7 @@ data class NoteHistoryRoute(
 
 /** Adds the notes' screens to the shell's graph, their root among them. */
 fun NavGraphBuilder.notesGraph(navigator: ShellNavigator) {
-    composable<NotesRoute> { NotesScreen(navigator = navigator) }
+    composable<NotesRoute> { UnmovedMainScreen { NotesScreen(navigator = navigator) } }
     composable<NoteFolderRoute> { entry ->
         NotesPlaceScreen(place = NotesPlace.Folder(entry.toRoute<NoteFolderRoute>().folderId), navigator = navigator)
     }

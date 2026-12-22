@@ -6,7 +6,7 @@ import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.ui.TaskNotice
 import com.nothomealone.tasks.ui.rowDue
 import com.nothomealone.tasks.ui.taskNoticeText
-import com.nothomealone.tasks.ui.todayCardDue
+import com.nothomealone.tasks.ui.todayDueText
 import com.nothomealone.text.ResourceText
 import com.nothomealone.text.resolve
 import io.ktor.http.Headers
@@ -19,6 +19,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The tasks' words: the snackbars of design 11.11 and when a task is due, in English and Polish. */
@@ -112,10 +113,11 @@ class TaskTextTest {
         }
 
     @Test
-    fun todaysCardSaysOverdueOrToday() =
+    fun todaySaysOverdueOrTheTime() =
         runTest {
-            assertEquals("Overdue · 13 Dec", todayCardDue(task(dueDate = LocalDate(2026, 12, 13)), today).text.inLanguage("en"))
-            assertEquals("Today · 18:00", todayCardDue(task(dueDate = today, dueTime = LocalTime(18, 0)), today).text.inLanguage("en"))
-            assertEquals("Po terminie · 13 gru", todayCardDue(task(dueDate = LocalDate(2026, 12, 13)), today).text.inLanguage("pl"))
+            assertEquals("Overdue · 13 Dec", todayDueText(task(dueDate = LocalDate(2026, 12, 13)), today)!!.inLanguage("en"))
+            assertEquals("18:00", todayDueText(task(dueDate = today, dueTime = LocalTime(18, 0)), today)!!.inLanguage("en"))
+            assertNull(todayDueText(task(dueDate = today), today))
+            assertEquals("Po terminie · 13 gru", todayDueText(task(dueDate = LocalDate(2026, 12, 13)), today)!!.inLanguage("pl"))
         }
 }

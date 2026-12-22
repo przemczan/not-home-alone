@@ -19,6 +19,7 @@ import com.nothomealone.resources.tasks_task_next_copy_kept
 import com.nothomealone.resources.tasks_task_next_copy_kept_body
 import com.nothomealone.resources.tasks_task_next_copy_made
 import com.nothomealone.resources.tasks_task_next_copy_made_due
+import com.nothomealone.resources.tasks_toast_added
 import com.nothomealone.resources.tasks_toast_approved_no_points
 import com.nothomealone.resources.tasks_toast_done_waiting
 import com.nothomealone.resources.tasks_toast_mobile_approved
@@ -91,6 +92,11 @@ sealed interface TaskNotice {
         val task: Task,
     ) : TaskNotice
 
+    /** [task] was made with the form opened over Today. */
+    data class Added(
+        val task: Task,
+    ) : TaskNotice
+
     /** An undo kept the next copy, as someone had changed it: it stays on the list. */
     data object NextCopyKept : TaskNotice
 
@@ -101,8 +107,8 @@ sealed interface TaskNotice {
 }
 
 /**
- * Marking a task done and opening it again, as the list, a task's sheet and Today's card all do (designs 9.1,
- * 9.2, 3.1), and a Parent's Approve and Send back (9.4), like the web's use-task-actions.tsx: the tick shows at
+ * Marking a task done and opening it again, as the list, a task's sheet and Today all do (designs 9.1,
+ * 9.2), and a Parent's Approve and Send back (9.4), like the web's use-task-actions.tsx: the tick shows at
  * once, the server is asked in [scope], and the outcome comes back as a [TaskNotice] for the screen's snackbar, or
  * a Child's Done! sheet. A task marked done here stays in [justDone] while its snackbar or sheet shows, so the open
  * lists keep its row in place, struck through, until it goes (design 11.11). A task being marked done or opened
@@ -201,6 +207,11 @@ class TaskActions(
         } finally {
             markingState.update { it - task.id }
         }
+
+    /** Says [task] was added, once the form that made it is gone. */
+    fun sayAdded(task: Task) {
+        noticeChannel.trySend(TaskNotice.Added(task))
+    }
 
     /** [notice]'s snackbar went: its task leaves the open lists. */
     fun settle(notice: TaskNotice.Done) = settle(notice.task)
@@ -373,6 +384,10 @@ fun taskNoticeText(
 
         is TaskNotice.SentBack -> {
             ResourceText.Single(Res.string.tasks_toast_sent_back, listOf(ResourceText.Plain(notice.task.title)))
+        }
+
+        is TaskNotice.Added -> {
+            ResourceText.Single(Res.string.tasks_toast_added, listOf(ResourceText.Plain(notice.task.title)))
         }
 
         TaskNotice.NextCopyKept -> {

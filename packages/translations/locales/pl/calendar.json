@@ -180,10 +180,6 @@
     "next": "{{name}}, {{when}}",
     "mobile": {
       "profile": "Urodziny: {{name}}",
-      "inDays_one": "Za {{count}} dzień",
-      "inDays_few": "Za {{count}} dni",
-      "inDays_many": "Za {{count}} dni",
-      "inDays_other": "Za {{count}} dnia",
       "noneHint": "Tu widać urodziny z profili i wydarzenia z kategorii Urodziny."
     }
   },
@@ -360,6 +356,27 @@
     "title": "Dzisiejsze wydarzenia",
     "none": "Na dziś nic nie zaplanowano",
     "birthdays": "Urodziny w najbliższych 7 dniach",
-    "showAll": "Pokaż wszystkie urodziny"
+    "showAll": "Pokaż wszystkie urodziny",
+    "mobile": {
+      "later": "Później dzisiaj",
+      "now": "Teraz",
+      "inMinutes_one": "Za {{count}} minutę",
+      "inMinutes_few": "Za {{count}} minuty",
+      "inMinutes_many": "Za {{count}} minut",
+      "inMinutes_other": "Za {{count}} minuty",
+      "inHours_one": "Za {{count}} godzinę",
+      "inHours_few": "Za {{count}} godziny",
+      "inHours_many": "Za {{count}} godzin",
+      "inHours_other": "Za {{count}} godziny",
+      "birthdayTomorrow": "{{name}} jutro",
+      "birthdayInDays_one": "{{name}} za {{count}} dzień",
+      "birthdayInDays_few": "{{name}} za {{count}} dni",
+      "birthdayInDays_many": "{{name}} za {{count}} dni",
+      "birthdayInDays_other": "{{name}} za {{count}} dnia",
+      "event": "Wydarzenie",
+      "eventToday": "Wydarzenie na dziś",
+      "addEventToday": "Dodaj wydarzenie na dziś",
+      "added": "Dodano na dziś: {{title}}"
+    }
   }
 }

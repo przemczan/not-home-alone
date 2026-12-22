@@ -34,7 +34,7 @@ import kotlin.time.Clock
 
 /**
  * Today in the family's [zone], as the zone is now, again at each of the family's midnights: the tasks are due on
- * the family's wall clock (docs/tasks/spec.md), so the list's groups and Today's card move on with it.
+ * the family's wall clock (docs/tasks/spec.md), so the list's groups and Today move on with it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun familyToday(

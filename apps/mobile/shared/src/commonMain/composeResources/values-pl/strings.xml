@@ -890,12 +890,6 @@
   <string name="calendar_all_day">Cały dzień</string>
   <string name="calendar_birthdays_add">Dodaj urodziny</string>
   <string name="calendar_birthdays_load_failed">Nie udało się wczytać urodzin. Spróbuj ponownie.</string>
-  <plurals name="calendar_birthdays_mobile_in_days">
-    <item quantity="one">Za %1$d dzień</item>
-    <item quantity="few">Za %1$d dni</item>
-    <item quantity="many">Za %1$d dni</item>
-    <item quantity="other">Za %1$d dnia</item>
-  </plurals>
   <string name="calendar_birthdays_mobile_none_hint">Tu widać urodziny z profili i wydarzenia z kategorii Urodziny.</string>
   <string name="calendar_birthdays_mobile_profile">Urodziny: %1$s</string>
   <string name="calendar_birthdays_next">%1$s, %2$s</string>
@@ -1167,6 +1161,31 @@
   <string name="calendar_states_try_again">Spróbuj ponownie</string>
   <string name="calendar_summary">Wydarzenia, urodziny i przypomnienia.</string>
   <string name="calendar_today_birthdays">Urodziny w najbliższych 7 dniach</string>
+  <string name="calendar_today_mobile_add_event_today">Dodaj wydarzenie na dziś</string>
+  <string name="calendar_today_mobile_added">Dodano na dziś: %1$s</string>
+  <plurals name="calendar_today_mobile_birthday_in_days">
+    <item quantity="one">%1$s za %2$d dzień</item>
+    <item quantity="few">%1$s za %2$d dni</item>
+    <item quantity="many">%1$s za %2$d dni</item>
+    <item quantity="other">%1$s za %2$d dnia</item>
+  </plurals>
+  <string name="calendar_today_mobile_birthday_tomorrow">%1$s jutro</string>
+  <string name="calendar_today_mobile_event">Wydarzenie</string>
+  <string name="calendar_today_mobile_event_today">Wydarzenie na dziś</string>
+  <plurals name="calendar_today_mobile_in_hours">
+    <item quantity="one">Za %1$d godzinę</item>
+    <item quantity="few">Za %1$d godziny</item>
+    <item quantity="many">Za %1$d godzin</item>
+    <item quantity="other">Za %1$d godziny</item>
+  </plurals>
+  <plurals name="calendar_today_mobile_in_minutes">
+    <item quantity="one">Za %1$d minutę</item>
+    <item quantity="few">Za %1$d minuty</item>
+    <item quantity="many">Za %1$d minut</item>
+    <item quantity="other">Za %1$d minuty</item>
+  </plurals>
+  <string name="calendar_today_mobile_later">Później dzisiaj</string>
+  <string name="calendar_today_mobile_now">Teraz</string>
   <string name="calendar_today_none">Na dziś nic nie zaplanowano</string>
   <string name="calendar_today_show_all">Pokaż wszystkie urodziny</string>
   <string name="calendar_today_title">Dzisiejsze wydarzenia</string>
@@ -1487,6 +1506,7 @@
   <string name="chat_share_unavailable">Czat nie jest dla Ciebie dostępny, więc nie ma dokąd tego wysłać.</string>
   <string name="chat_share_video">Film</string>
   <string name="chat_summary">Rozmowy całej rodziny albo w cztery oczy.</string>
+  <string name="chat_today_message">Wiadomość</string>
   <plurals name="chat_today_more">
     <item quantity="one">Jeszcze %1$d rozmowa</item>
     <item quantity="few">Jeszcze %1$d rozmowy</item>
@@ -3052,8 +3072,11 @@
   <string name="location_tabs_map">Mapa</string>
   <string name="location_tabs_places">Miejsca</string>
   <string name="location_tabs_sharing">Udostępnianie</string>
+  <string name="location_today_check_in">Meldunek</string>
   <string name="location_today_empty_body">Udostępnij swoją i poproś rodzinę, żeby w aplikacji udostępniła swoje.</string>
   <string name="location_today_empty_title">Nikt jeszcze nie udostępnia ci swojej lokalizacji</string>
+  <string name="location_today_family">Rodzina</string>
+  <string name="location_today_map">Mapa</string>
   <plurals name="location_today_more">
     <item quantity="one">Jeszcze %1$d osoba na mapie</item>
     <item quantity="few">Jeszcze %1$d osoby na mapie</item>
@@ -3239,6 +3262,8 @@
   <string name="mobile_catalogue_new_design_event_name">Nazwa wydarzenia</string>
   <string name="mobile_catalogue_new_design_event_title">Łyżwy</string>
   <string name="mobile_catalogue_new_design_everyone">Wszyscy</string>
+  <string name="mobile_catalogue_new_design_face_on_the_way">W drodze</string>
+  <string name="mobile_catalogue_new_design_face_work">W pracy</string>
   <string name="mobile_catalogue_new_design_find_me">Pokaż, gdzie jestem</string>
   <string name="mobile_catalogue_new_design_from">16:00</string>
   <string name="mobile_catalogue_new_design_history">Historia</string>
@@ -3252,6 +3277,8 @@
   <string name="mobile_catalogue_new_design_milk_deleted">Mleko usunięte z listy Cotygodniowe zakupy</string>
   <string name="mobile_catalogue_new_design_milk_note">To 3,2%</string>
   <string name="mobile_catalogue_new_design_new_messages">128 nowych</string>
+  <string name="mobile_catalogue_new_design_next_event_details">16:00 · Centrum sportu</string>
+  <string name="mobile_catalogue_new_design_next_event_in">Za 49 minut</string>
   <string name="mobile_catalogue_new_design_offline_field">Dodasz w sieci</string>
   <string name="mobile_catalogue_new_design_ola">Ola</string>
   <string name="mobile_catalogue_new_design_order">Kolejność kategorii</string>
@@ -3294,7 +3321,6 @@
   <string name="mobile_catalogue_sections_avatar">Awatar</string>
   <string name="mobile_catalogue_sections_avatar_stack">Stos awatarów</string>
   <string name="mobile_catalogue_sections_badge">Plakietka</string>
-  <string name="mobile_catalogue_sections_bottom_bar">Dolny pasek</string>
   <string name="mobile_catalogue_sections_bottom_sheet">Arkusz dolny</string>
   <string name="mobile_catalogue_sections_button">Przycisk</string>
   <string name="mobile_catalogue_sections_card">Karta</string>
@@ -3308,11 +3334,13 @@
   <string name="mobile_catalogue_sections_dot">Kropka</string>
   <string name="mobile_catalogue_sections_empty_state">Pusty stan</string>
   <string name="mobile_catalogue_sections_fab">Pływający przycisk akcji</string>
+  <string name="mobile_catalogue_sections_face_row">Osoby</string>
   <string name="mobile_catalogue_sections_field">Pole formularza</string>
   <string name="mobile_catalogue_sections_icon_button">Przycisk z ikoną</string>
   <string name="mobile_catalogue_sections_input">Pole tekstowe</string>
   <string name="mobile_catalogue_sections_list_row">Wiersz listy</string>
   <string name="mobile_catalogue_sections_menu">Menu</string>
+  <string name="mobile_catalogue_sections_next_event_card">Następne wydarzenie</string>
   <string name="mobile_catalogue_sections_next_step">Następny krok i cofanie</string>
   <string name="mobile_catalogue_sections_offline_banner">Baner offline</string>
   <string name="mobile_catalogue_sections_options">Opcje</string>
@@ -3421,9 +3449,15 @@
   <string name="mobile_notifications_day_and_month">%1$s %2$s</string>
   <string name="mobile_notifications_day_and_time">%1$s %2$s</string>
   <string name="mobile_notifications_earlier">Wcześniej</string>
+  <string name="mobile_notifications_empty_text">Tu pojawi się to, co wymaga Twojej uwagi. Co to ma być, wybierzesz w ustawieniach poniżej.</string>
   <string name="mobile_notifications_fallback_title">Nowe powiadomienie</string>
+  <string name="mobile_notifications_load_failed_title">Nie udało się wczytać powiadomień</string>
   <string name="mobile_notifications_mark_all_read_failed">Nie udało się oznaczyć powiadomień jako przeczytanych. Spróbuj ponownie.</string>
   <string name="mobile_notifications_mark_read">Oznacz jako przeczytane</string>
+  <string name="mobile_notifications_new">Nowe</string>
+  <string name="mobile_notifications_offline">Jesteś offline. Oznaczysz jako przeczytane po powrocie do sieci</string>
+  <string name="mobile_notifications_older_failed">Nie udało się wczytać starszych powiadomień</string>
+  <string name="mobile_notifications_settings">Ustawienia powiadomień</string>
   <string name="mobile_notifications_weekdays_short_friday">pt.</string>
   <string name="mobile_notifications_weekdays_short_monday">pon.</string>
   <string name="mobile_notifications_weekdays_short_saturday">sob.</string>
@@ -3454,11 +3488,18 @@
   <string name="mobile_push_device_shared_device_text">Ten telefon jest zalogowany jako wspólne urządzenie, więc nie dostaje powiadomień push. Powiadomienia nadal pokazują się w aplikacji.</string>
   <string name="mobile_push_device_shared_device_title">Nie na wspólnym urządzeniu</string>
   <string name="mobile_push_device_turn_on">Włącz powiadomienia</string>
-  <string name="mobile_shell_account_signed_in_to">Zalogowano na %1$s</string>
   <string name="mobile_shell_coming_soon_open_on_web">Otwórz w przeglądarce</string>
   <string name="mobile_shell_coming_soon_text">%1$s: tego jeszcze nie ma w aplikacji. Na razie skorzystaj z wersji w przeglądarce.</string>
   <string name="mobile_shell_coming_soon_title">Wkrótce w aplikacji</string>
-  <string name="mobile_shell_more_settings_supporting">Powiadomienia, motyw, język</string>
+  <string name="mobile_shell_more_nothing_new">Nic nowego</string>
+  <string name="mobile_shell_more_profile">Profil i wylogowanie</string>
+  <string name="mobile_shell_more_profile_in_family">%1$s · profil i wylogowanie</string>
+  <plurals name="mobile_shell_more_waiting">
+    <item quantity="one">%1$d nowe</item>
+    <item quantity="few">%1$d nowe</item>
+    <item quantity="many">%1$d nowych</item>
+    <item quantity="other">%1$d nowego</item>
+  </plurals>
   <string name="mobile_shell_tabs_shopping">Zakupy</string>
   <string name="mobile_sign_in_change_server">Zmień serwer</string>
   <string name="mobile_sign_in_failed_text">Logowanie trwało za długo albo zostało przerwane w przeglądarce. Spróbuj ponownie.</string>
@@ -3498,13 +3539,22 @@
   <string name="mobile_states_server_error">Serwer nie odpowiedział. Spróbuj ponownie za chwilę.</string>
   <string name="mobile_states_stale">Nie udało się odświeżyć. Widzisz dane wczytane o %1$s.</string>
   <string name="mobile_states_try_again">Spróbuj ponownie</string>
+  <string name="mobile_today_add_action">Dodaj</string>
+  <string name="mobile_today_add_failed">Nie udało się dodać „%1$s”</string>
+  <string name="mobile_today_add_field">Dodaj cokolwiek</string>
+  <string name="mobile_today_add_offline">Jesteś offline. Resztę dodasz, gdy wrócisz do sieci.</string>
+  <string name="mobile_today_add_offline_field">Jesteś offline. Dodasz po powrocie do sieci</string>
+  <string name="mobile_today_add_send">Dodaj</string>
+  <string name="mobile_today_add_title">Dodaj</string>
+  <string name="mobile_today_add_typed">Dodaj „%1$s” jako</string>
   <string name="mobile_today_date">%1$s, %2$s %3$s</string>
-  <string name="mobile_today_empty_nothing_needs_attention">Nic nie wymaga Twojej uwagi.</string>
-  <string name="mobile_today_empty_open_calendar">Otwórz kalendarz</string>
+  <string name="mobile_today_empty_nothing_needs_attention">Nic nie wymaga Twojej uwagi. Gdy coś Ci przyjdzie do głowy, dodaj to na dole.</string>
   <string name="mobile_today_empty_title">Nic na dziś</string>
   <string name="mobile_today_greeting_afternoon">Dzień dobry, %1$s</string>
   <string name="mobile_today_greeting_evening">Dobry wieczór, %1$s</string>
   <string name="mobile_today_greeting_morning">Dzień dobry, %1$s</string>
+  <string name="mobile_today_load_failed_text">Sprawdź połączenie i spróbuj ponownie.</string>
+  <string name="mobile_today_load_failed_title">Nie udało się wczytać dzisiejszego dnia</string>
   <string name="mobile_today_months_april">kwietnia</string>
   <string name="mobile_today_months_august">sierpnia</string>
   <string name="mobile_today_months_december">grudnia</string>
@@ -3517,6 +3567,12 @@
   <string name="mobile_today_months_november">listopada</string>
   <string name="mobile_today_months_october">października</string>
   <string name="mobile_today_months_september">września</string>
+  <plurals name="mobile_today_more_notifications">
+    <item quantity="one">I jeszcze %1$d powiadomienie</item>
+    <item quantity="few">I jeszcze %1$d powiadomienia</item>
+    <item quantity="many">I jeszcze %1$d powiadomień</item>
+    <item quantity="other">I jeszcze %1$d powiadomienia</item>
+  </plurals>
   <string name="mobile_today_weekdays_friday">Piątek</string>
   <string name="mobile_today_weekdays_monday">Poniedziałek</string>
   <string name="mobile_today_weekdays_saturday">Sobota</string>
@@ -3735,6 +3791,8 @@
   <string name="notes_share_private_hint">Tylko Ty widzisz tę notatkę.</string>
   <string name="notes_share_shared_hint">Cała rodzina widzi tę notatkę.</string>
   <string name="notes_summary">Notatki i listy kontrolne wspólne dla rodziny.</string>
+  <string name="notes_today_note">Notatka</string>
+  <string name="notes_today_start">Zacznij notatkę</string>
   <string name="notes_untitled">Bez tytułu</string>
   <string name="notifications_admin_reset_body">Hasło i drugi składnik konta %1$s zresetowano z serwera. Jeśli to nie było zaplanowane, sprawdź dziennik zdarzeń.</string>
   <string name="notifications_admin_reset_title">Zresetowano konto administratora</string>
@@ -4299,6 +4357,10 @@
   <string name="shopping_list_suggestions_favourite">Ulubione</string>
   <string name="shopping_list_suggestions_label">Podpowiedzi</string>
   <string name="shopping_list_summary">Czego rodzina potrzebuje ze sklepu.</string>
+  <string name="shopping_list_today_add_to">Dodaj do listy %1$s</string>
+  <string name="shopping_list_today_added">Dodano %1$s do listy %2$s</string>
+  <string name="shopping_list_today_item">Pozycja</string>
+  <string name="shopping_list_today_item_in">Pozycja na liście %1$s</string>
   <plurals name="shopping_list_today_items_on">
     <item quantity="one">%1$d pozycja na liście %2$s</item>
     <item quantity="few">%1$d pozycje na liście %2$s</item>
@@ -4403,12 +4465,6 @@
   <string name="tasks_list_retry">Spróbuj ponownie</string>
   <string name="tasks_list_slow">To trwa dłużej niż zwykle.</string>
   <string name="tasks_list_title">Zadania</string>
-  <plurals name="tasks_mobile_due_today">
-    <item quantity="one">%1$d zadanie na dziś</item>
-    <item quantity="few">%1$d zadania na dziś</item>
-    <item quantity="many">%1$d zadań na dziś</item>
-    <item quantity="other">%1$d zadania na dziś</item>
-  </plurals>
   <string name="tasks_name">Zadania</string>
   <string name="tasks_notifications_mentioned_body">W zadaniu „%1$s”</string>
   <string name="tasks_notifications_mentioned_settings_label">Ktoś wspomina o tobie w komentarzu</string>
@@ -4581,7 +4637,13 @@
   <string name="tasks_today_due_today">Dziś</string>
   <string name="tasks_today_due_today_at">Dziś · %1$s</string>
   <string name="tasks_today_list_label">Zadania na dziś i po terminie</string>
-  <string name="tasks_today_mobile_title">Na dziś</string>
+  <string name="tasks_today_mobile_added">Dodano %1$s do twoich zadań</string>
+  <string name="tasks_today_mobile_all">Wszystkie (%1$s)</string>
+  <string name="tasks_today_mobile_anyone">Każdy może to zrobić</string>
+  <string name="tasks_today_mobile_label">Zadanie</string>
+  <string name="tasks_today_mobile_send">Dodaj zadanie dla siebie</string>
+  <string name="tasks_today_mobile_title">Do zrobienia</string>
+  <string name="tasks_today_mobile_typed">Zadanie dla ciebie</string>
   <plurals name="tasks_today_more">
     <item quantity="one">Jeszcze %1$d zadanie</item>
     <item quantity="few">Jeszcze %1$d zadania</item>

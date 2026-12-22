@@ -4,6 +4,7 @@
   "general": "Ogólny",
   "unknownMember": "ktoś, kogo nie ma już w rodzinie",
   "today": {
+    "message": "Wiadomość",
     "title": "Nieprzeczytane wiadomości",
     "none": "Jesteś na bieżąco",
     "more_one": "Jeszcze {{count}} rozmowa",

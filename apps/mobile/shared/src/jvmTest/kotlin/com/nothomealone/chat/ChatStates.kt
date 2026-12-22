@@ -294,9 +294,5 @@ object ChatStates {
     val chrome =
         ShellChrome(
             member = SignedInMember(ANNA, "Anna", isAdmin = true, role = MemberRole.Parent, colour = "teal"),
-            avatarPhotoUrl = null,
-            unreadNotifications = 3,
-            onOpenNotifications = {},
-            onOpenAccount = {},
         )
 }

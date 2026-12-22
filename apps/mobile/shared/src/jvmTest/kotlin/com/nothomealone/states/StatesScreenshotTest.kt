@@ -50,12 +50,11 @@ class StatesScreenshotTest {
             "11.13-switched-off" to { SwitchedOffScreen(module = "Tasks", onGoToToday = {}, onBack = {}) },
             "11.14-not-available" to { NotAvailableScreen(title = "Manage rewards", onBack = {}) },
             "12.3-newer-app" to {
-                TabRoot("Nowakowie", logo = true, banners = { NewerAppNotice(NewerAppBanner.Available, onUpdate = {}, onDismiss = {}) })
+                TabRoot("Nowakowie", banners = { NewerAppNotice(NewerAppBanner.Available, onUpdate = {}, onDismiss = {}) })
             },
             "12.3-newer-app-update-by" to {
                 TabRoot(
                     "Nowakowie",
-                    logo = true,
                     banners = {
                         NewerAppNotice(
                             NewerAppBanner.UpdateBy(Instant.parse("2027-01-10T12:00:00Z")),
@@ -83,22 +82,17 @@ class StatesScreenshotTest {
     @Composable
     private fun TabRoot(
         title: String,
-        logo: Boolean = false,
         banners: @Composable () -> Unit = {},
         content: @Composable () -> Unit = {},
     ) {
         val chrome =
             ShellChrome(
                 member = SignedInMember("m1", "Anna Nowak", isAdmin = true, role = MemberRole.Parent, colour = "teal"),
-                avatarPhotoUrl = null,
-                unreadNotifications = 3,
-                onOpenNotifications = {},
-                onOpenAccount = {},
                 banners = banners,
             )
         CompositionLocalProvider(LocalShellChrome provides chrome) {
             Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-                TabRootTopBar(title = title, logo = logo)
+                TabRootTopBar(title = title)
                 content()
             }
         }

@@ -225,7 +225,11 @@
       "emptyText": "Wpisz jej nazwę poniżej. Zobaczy ją cała rodzina, chyba że oznaczysz ją jako prywatną.",
       "errorTitle": "Czaty się nie wczytały",
       "errorText": "Serwer nie odpowiedział. Sprawdź, czy działa, i spróbuj ponownie.",
-      "time": "08:15"
+      "time": "08:15",
+      "nextEventIn": "Za 49 minut",
+      "nextEventDetails": "16:00 · Centrum sportu",
+      "faceWork": "W pracy",
+      "faceOnTheWay": "W drodze"
     },
     "sections": {
       "button": "Przycisk",
@@ -246,7 +250,6 @@
       "card": "Karta",
       "listRow": "Wiersz listy",
       "topBar": "Górny pasek",
-      "bottomBar": "Dolny pasek",
       "alert": "Alert",
       "offlineBanner": "Baner offline",
       "emptyState": "Pusty stan",
@@ -267,7 +270,9 @@
       "options": "Opcje",
       "choices": "Wybór",
       "nextStep": "Następny krok i cofanie",
-      "screenStates": "Wczytywanie, pusto, offline, błąd"
+      "screenStates": "Wczytywanie, pusto, offline, błąd",
+      "nextEventCard": "Następne wydarzenie",
+      "faceRow": "Osoby"
     },
     "theme": {
       "label": "Motyw",
@@ -409,10 +414,13 @@
       "shopping": "Zakupy"
     },
     "more": {
-      "settingsSupporting": "Powiadomienia, motyw, język"
-    },
-    "account": {
-      "signedInTo": "Zalogowano na {{address}}"
+      "profile": "Profil i wylogowanie",
+      "profileInFamily": "{{family}} · profil i wylogowanie",
+      "nothingNew": "Nic nowego",
+      "waiting_one": "{{count}} nowe",
+      "waiting_few": "{{count}} nowe",
+      "waiting_many": "{{count}} nowych",
+      "waiting_other": "{{count}} nowego"
     },
     "comingSoon": {
       "title": "Wkrótce w aplikacji",
@@ -472,8 +480,25 @@
     },
     "empty": {
       "title": "Nic na dziś",
-      "nothingNeedsAttention": "Nic nie wymaga Twojej uwagi.",
-      "openCalendar": "Otwórz kalendarz"
+      "nothingNeedsAttention": "Nic nie wymaga Twojej uwagi. Gdy coś Ci przyjdzie do głowy, dodaj to na dole."
+    },
+    "loadFailed": {
+      "title": "Nie udało się wczytać dzisiejszego dnia",
+      "text": "Sprawdź połączenie i spróbuj ponownie."
+    },
+    "moreNotifications_one": "I jeszcze {{count}} powiadomienie",
+    "moreNotifications_few": "I jeszcze {{count}} powiadomienia",
+    "moreNotifications_many": "I jeszcze {{count}} powiadomień",
+    "moreNotifications_other": "I jeszcze {{count}} powiadomienia",
+    "add": {
+      "field": "Dodaj cokolwiek",
+      "action": "Dodaj",
+      "title": "Dodaj",
+      "typed": "Dodaj „{{text}}” jako",
+      "send": "Dodaj",
+      "failed": "Nie udało się dodać „{{text}}”",
+      "offline": "Jesteś offline. Resztę dodasz, gdy wrócisz do sieci.",
+      "offlineField": "Jesteś offline. Dodasz po powrocie do sieci"
     }
   },
   "states": {
@@ -492,7 +517,13 @@
     "date": "{{day}} {{month}} {{year}}"
   },
   "notifications": {
+    "new": "Nowe",
     "earlier": "Wcześniej",
+    "settings": "Ustawienia powiadomień",
+    "emptyText": "Tu pojawi się to, co wymaga Twojej uwagi. Co to ma być, wybierzesz w ustawieniach poniżej.",
+    "loadFailedTitle": "Nie udało się wczytać powiadomień",
+    "olderFailed": "Nie udało się wczytać starszych powiadomień",
+    "offline": "Jesteś offline. Oznaczysz jako przeczytane po powrocie do sieci",
     "markRead": "Oznacz jako przeczytane",
     "markAllReadFailed": "Nie udało się oznaczyć powiadomień jako przeczytanych. Spróbuj ponownie.",
     "fallbackTitle": "Nowe powiadomienie",

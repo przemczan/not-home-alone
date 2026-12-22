@@ -73,10 +73,6 @@ internal val failingRenderers =
 private val locationChrome =
     ShellChrome(
         member = SignedInMember("m1", "Anna", isAdmin = false, role = MemberRole.Parent, colour = "teal"),
-        avatarPhotoUrl = null,
-        unreadNotifications = 0,
-        onOpenNotifications = {},
-        onOpenAccount = {},
     )
 
 /** Draws [content] in the theme of [mode] with the shell's chrome, as Location's screens are drawn in the shell. */

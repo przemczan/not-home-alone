@@ -32,6 +32,7 @@ import com.nothomealone.location.ui.BatteryLevel
 import com.nothomealone.location.ui.MemberLineText
 import com.nothomealone.location.ui.memberLine
 import com.nothomealone.location.ui.shortAgoText
+import com.nothomealone.location.ui.shortMemberText
 import com.nothomealone.notifications.recentTime
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_users
@@ -39,7 +40,6 @@ import com.nothomealone.resources.location_map_empty_body
 import com.nothomealone.resources.location_map_empty_share
 import com.nothomealone.resources.location_map_empty_title
 import com.nothomealone.resources.location_map_not_on_map
-import com.nothomealone.resources.location_states_paused
 import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
@@ -112,7 +112,6 @@ private fun MemberChip(
     val colors = NhaTheme.colors
     val member = onMap.member
     val shape = RoundedCornerShape(NhaRadius.full)
-    val recordedAt = onMap.latest?.recordedAt?.takeIf { onMap.onMap }
     Row(
         modifier =
             Modifier
@@ -141,12 +140,7 @@ private fun MemberChip(
                 singleLine = true,
             )
             Text(
-                text =
-                    when {
-                        recordedAt != null -> shortAgoText(recordedAt, now, timeZone)
-                        onMap.sharing == SharingState.Paused -> stringResource(Res.string.location_states_paused)
-                        else -> memberLine(onMap, now, timeZone).text
-                    },
+                text = shortMemberText(onMap, now, timeZone),
                 style = NhaTheme.typography.bodySm,
                 color = colors.mutedForeground,
                 singleLine = true,

@@ -182,6 +182,9 @@ The card `today` on the Today screen ([modules](../modules/spec.md#today-cards))
   private event shows only to its owner, as on the calendar.
 - Kept current by the calendar's `liveQueries`; it moves to the next day at
   midnight. It has loading, empty and error states, in English and Polish.
+- **In the mobile app** a section takes the card's place: the next event as
+  a card, all-day events and today's birthdays, then "Later today". The other
+  birthdays open from "Upcoming birthdays" in Today's options.
 
 ## Reminders
 

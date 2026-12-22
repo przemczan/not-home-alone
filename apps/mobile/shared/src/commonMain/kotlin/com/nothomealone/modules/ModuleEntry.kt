@@ -7,15 +7,14 @@ import com.nothomealone.links.LinkRouter
 import com.nothomealone.live.InvalidatesOnLiveEvents
 import com.nothomealone.shell.ShellNavigator
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
 /**
  * One of the server's modules in the app (docs/mobile-app/decisions/0009 and 0013). Each module registers
  * its own in Koin, `single { … } bind ModuleEntry::class`, and plugs into the shell without changing it:
- * its tab, its screens, the live events it listens to and what they invalidate, its count, its Today
- * card, its banner, the action it offers on other modules' items and the picker of places it offers their
+ * its tab, its screens, the live events it listens to and what they invalidate, its count, its part of
+ * Today and what can be added there, its banner, the action it offers on other modules' items and the picker of places it offers their
  * forms. The shell shows a module only while it is on with a permission other than none.
  *
  * Until a module has screens in the app, a [ComingSoonModule] stands in for it, registered on its own line
@@ -33,13 +32,16 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
     val key: String
 
     /**
-     * The module's place in the bar or More; null for a module reached only from another module's screens, such
-     * as Rewards from the trophy on Tasks, which has no tab and no row of More.
+     * The module's place in the bar or More; null for a module whose root is pushed
+     * over the current tab, such as Rewards. More still has a tile for it.
      */
     val tab: ModuleTab?
 
     /** The module's name, as the 11.13 screen titles it: its tab's label, or its own for a module with no tab. */
     val name: StringResource? get() = tab?.label
+
+    /** The module's icon: its tab's, or its own for a module with no tab. */
+    val icon: DrawableResource? get() = tab?.icon
 
     /** The route of the module's root screen, its tab root or, with no [tab], pushed; [graph] adds it. */
     val rootRoute: Any
@@ -64,8 +66,11 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
      */
     val unreadCount: Flow<Int>? get() = null
 
-    /** The module's card on Today (design 3.1); null for none. */
-    val todayCard: TodayCard? get() = null
+    /** The module's part of Today; null for none. */
+    val todaySection: TodaySection? get() = null
+
+    /** What can be added to the module from Today's dock; null for nothing. */
+    val todayAdding: TodayAdding? get() = null
 
     /** The module's banner under every tab root's top bar, after the shell's own; null for none. */
     val banner: ShellBanner? get() = null
@@ -112,32 +117,14 @@ enum class TabPlace { Bar, More }
 
 /**
  * A module's destination in the shell: its [label] and [icon], and its place, ordered by [order] within
- * it. [moreSupporting] is its More row's second line for a count, such as "{{count}} due today".
+ * it.
  */
 data class ModuleTab(
     val label: StringResource,
     val icon: DrawableResource,
     val place: TabPlace,
     val order: Int,
-    val moreSupporting: (@Composable (count: Int) -> String)? = null,
 )
-
-/**
- * A module's card on Today. Today draws it only while [hasContent] isn't false, and shows its "Nothing needs your
- * attention" empty state once every card's is.
- */
-interface TodayCard {
-    /**
-     * Whether the card has something to show: true, false once it has loaded nothing for today, null while it is
-     * still loading. Kept in the card's ViewModel, the one [Content] draws from, so Today knows without drawing it.
-     * A card that couldn't load has something to show: its error, with Try again.
-     */
-    @Composable
-    fun hasContent(): StateFlow<Boolean?>
-
-    @Composable
-    fun Content(navigator: ShellNavigator)
-}
 
 /**
  * A module's banner under the tab roots' top bars, such as the shopping list's "Sending 3 changes…"; it

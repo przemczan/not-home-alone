@@ -52,7 +52,6 @@ import com.nothomealone.resources.accounts_profile_save
 import com.nothomealone.resources.common_account_menu_profile
 import com.nothomealone.resources.common_sign_out
 import com.nothomealone.resources.ic_log_out
-import com.nothomealone.shell.SignOutDialog
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.CropRect
 import com.nothomealone.ui.components.Dialog
@@ -173,22 +172,36 @@ internal fun ProfileContent(
                 modifier = Modifier.fillMaxWidth(),
             )
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                ScreenState(
-                    state = uiState.profile,
-                    errorTitle = stringResource(Res.string.accounts_profile_load_failed),
-                    onRetry = actions.onRetry,
-                    skeleton = { ProfileSkeleton() },
-                ) { profile ->
-                    ProfileForm(
-                        uiState = uiState,
-                        profile = profile,
-                        actions = actions,
-                        onChangePhoto = { scope.launch { photoSheet.show() } },
-                        onOpenEmail = { emailDialogShown = true },
-                        onOpenLanguage = { scope.launch { languageSheet.show() } },
-                        onOpenTimeZone = { scope.launch { timeZoneSheet.show() } },
-                        onOpenBirthday = { scope.launch { birthdaySheet.show() } },
-                    )
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        ScreenState(
+                            state = uiState.profile,
+                            errorTitle = stringResource(Res.string.accounts_profile_load_failed),
+                            onRetry = actions.onRetry,
+                            skeleton = { ProfileSkeleton() },
+                        ) { profile ->
+                            ProfileForm(
+                                uiState = uiState,
+                                profile = profile,
+                                actions = actions,
+                                onChangePhoto = { scope.launch { photoSheet.show() } },
+                                onOpenEmail = { emailDialogShown = true },
+                                onOpenLanguage = { scope.launch { languageSheet.show() } },
+                                onOpenTimeZone = { scope.launch { timeZoneSheet.show() } },
+                                onOpenBirthday = { scope.launch { birthdaySheet.show() } },
+                            )
+                        }
+                    }
+                    // The only way to sign out: it can't wait for a profile that may never load.
+                    if (uiState.profile !is LoadState.Content) {
+                        SignOutButton(
+                            onClick = actions.onSignOut,
+                            modifier =
+                                Modifier
+                                    .windowInsetsPadding(WindowInsets.navigationBars)
+                                    .padding(horizontal = NhaSpacing.space0Point5, vertical = NhaSpacing.space4),
+                        )
+                    }
                 }
                 SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
             }

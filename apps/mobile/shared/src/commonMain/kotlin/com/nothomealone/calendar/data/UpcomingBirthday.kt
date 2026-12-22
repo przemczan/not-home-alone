@@ -2,7 +2,7 @@ package com.nothomealone.calendar.data
 
 import kotlinx.datetime.LocalDate
 
-/** A birthday on a day ahead (calendar decision 0010), as Upcoming birthdays and Today's card list them. */
+/** A birthday on a day ahead (calendar decision 0010), as Upcoming birthdays and Today show them. */
 sealed interface UpcomingBirthday {
     val date: LocalDate
 

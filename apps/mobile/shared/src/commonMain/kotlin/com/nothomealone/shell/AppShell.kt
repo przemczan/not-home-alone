@@ -33,7 +33,7 @@ fun AppShell(
     val route = routeOf(session)
     LaunchedEffect(route) { navController.showRoute(route) }
 
-    val transitions = rememberScreenTransitions()
+    val transitions = rememberFadeTransitions()
     NavHost(
         navController = navController,
         startDestination = route,

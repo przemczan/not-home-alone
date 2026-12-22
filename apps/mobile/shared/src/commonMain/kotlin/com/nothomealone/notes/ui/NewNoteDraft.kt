@@ -44,6 +44,8 @@ class NewNoteDraft(
     /** The draft's checklist; null for a note, which has none until it is made. */
     val checklist: DraftChecklist?,
     private val autosaveDelay: Duration = NoteEditing.AUTOSAVE_DELAY,
+    /** The title the draft starts with, which counts as typed. */
+    val initialTitle: String = "",
 ) {
     private val mutableState = MutableStateFlow(NewNoteState())
     val state: StateFlow<NewNoteState> = mutableState.asStateFlow()
@@ -65,6 +67,10 @@ class NewNoteDraft(
 
     /** A Back stayed on making the note failing; the next one leaves the draft behind. */
     private var stayedOnce = false
+
+    init {
+        if (initialTitle.isNotBlank()) change(initialTitle, text)
+    }
 
     /** Whether there is anything to make a note of: a title, text or an item with text. */
     val hasContent: Boolean

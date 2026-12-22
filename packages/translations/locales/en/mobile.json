@@ -225,7 +225,11 @@
       "emptyText": "Type its name below. Everyone in the family sees it, unless you make it private.",
       "errorTitle": "Your chats didn't load",
       "errorText": "The server didn't answer. Check that it's running, then try again.",
-      "time": "08:15"
+      "time": "08:15",
+      "nextEventIn": "In 49 minutes",
+      "nextEventDetails": "16:00 · Sports centre",
+      "faceWork": "At work",
+      "faceOnTheWay": "On the way"
     },
     "sections": {
       "button": "Button",
@@ -246,7 +250,6 @@
       "card": "Card",
       "listRow": "List row",
       "topBar": "Top bar",
-      "bottomBar": "Bottom bar",
       "alert": "Alert",
       "offlineBanner": "Offline banner",
       "emptyState": "Empty state",
@@ -267,7 +270,9 @@
       "options": "Options",
       "choices": "Choices",
       "nextStep": "Next step and Undo",
-      "screenStates": "Loading, empty, offline, couldn't load"
+      "screenStates": "Loading, empty, offline, couldn't load",
+      "nextEventCard": "Next event",
+      "faceRow": "People"
     },
     "theme": {
       "label": "Theme",
@@ -403,10 +408,11 @@
       "shopping": "Shopping"
     },
     "more": {
-      "settingsSupporting": "Notifications, theme, language"
-    },
-    "account": {
-      "signedInTo": "Signed in to {{address}}"
+      "profile": "Profile and sign-out",
+      "profileInFamily": "{{family}} · profile and sign-out",
+      "nothingNew": "Nothing new",
+      "waiting_one": "{{count}} new",
+      "waiting_other": "{{count}} new"
     },
     "comingSoon": {
       "title": "Coming to the app",
@@ -466,8 +472,23 @@
     },
     "empty": {
       "title": "Nothing for today",
-      "nothingNeedsAttention": "Nothing needs your attention.",
-      "openCalendar": "Open the calendar"
+      "nothingNeedsAttention": "Nothing needs your attention. Add something below when you think of it."
+    },
+    "loadFailed": {
+      "title": "Couldn't load today",
+      "text": "Check the connection, then try again."
+    },
+    "moreNotifications_one": "And {{count}} more notification",
+    "moreNotifications_other": "And {{count}} more notifications",
+    "add": {
+      "field": "Add anything",
+      "action": "Add",
+      "title": "Add",
+      "typed": "Add “{{text}}” as",
+      "send": "Add",
+      "failed": "Couldn't add “{{text}}”",
+      "offline": "You're offline. The rest can be added when you're back online.",
+      "offlineField": "You're offline. Add when you're back online"
     }
   },
   "states": {
@@ -486,7 +507,13 @@
     "date": "{{day}} {{month}} {{year}}"
   },
   "notifications": {
+    "new": "New",
     "earlier": "Earlier",
+    "settings": "Notification settings",
+    "emptyText": "What needs your attention shows up here. Choose what that is in the settings below.",
+    "loadFailedTitle": "Couldn't load your notifications",
+    "olderFailed": "Couldn't load older notifications",
+    "offline": "You're offline. Mark as read when you're back online",
     "markRead": "Mark as read",
     "markAllReadFailed": "The notifications couldn't be marked read. Try again.",
     "fallbackTitle": "New notification",

@@ -150,7 +150,8 @@ fun DockButtonRow(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val active = enabled && !busy
-    val content = if (active) colors.brandForeground else colors.disabledForeground
+    // A greyed button says why it can't be used, so its words stay readable.
+    val content = if (active) colors.brandForeground else colors.mutedForeground
     DockRowLayout(modifier) {
         DockLeftPlace(onOptions)
         UnstyledButton(

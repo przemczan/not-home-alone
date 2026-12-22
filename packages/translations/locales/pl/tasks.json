@@ -1,12 +1,6 @@
 {
   "name": "Zadania",
   "summary": "Obowiązki i sprawy do zrobienia oraz kto je robi.",
-  "mobile": {
-    "dueToday_one": "{{count}} zadanie na dziś",
-    "dueToday_few": "{{count}} zadania na dziś",
-    "dueToday_many": "{{count}} zadań na dziś",
-    "dueToday_other": "{{count}} zadania na dziś"
-  },
   "views": {
     "label": "Które zadania",
     "mine": "Moje zadania",
@@ -68,7 +62,13 @@
     "more_many": "Jeszcze {{count}} zadań",
     "more_other": "Jeszcze {{count}} zadania",
     "mobile": {
-      "title": "Na dziś"
+      "title": "Do zrobienia",
+      "all": "Wszystkie ({{count}})",
+      "anyone": "Każdy może to zrobić",
+      "label": "Zadanie",
+      "typed": "Zadanie dla ciebie",
+      "send": "Dodaj zadanie dla siebie",
+      "added": "Dodano {{title}} do twoich zadań"
     }
   },
   "task": {

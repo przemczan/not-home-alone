@@ -44,6 +44,9 @@ internal class ShellNavigation(
     /** The module key of each module destination, by destination id, filled as the graph is built. */
     private val moduleOfDestination = mutableMapOf<Int, String>()
 
+    /** The id of the screen the last change of tabs showed: the tab's root, or the screen it was left on. */
+    private var lastTabChangeTo: String? = null
+
     /** The graph: Today, Notifications, every registered module's and account screen's screens. */
     fun buildGraph(
         accountScreens: List<AccountScreenEntry>,
@@ -59,17 +62,24 @@ internal class ShellNavigation(
             if (debugTools) composable<ComponentCatalogue> { ComponentCatalogueScreen() }
         }
 
-    /** The module keys of [stack]'s screens. */
+    /** The module keys of [stack]'s screens; on Today, those of every module with a section there. */
     fun moduleKeysOf(stack: List<NavBackStackEntry>): Set<String> =
-        stack.mapNotNullTo(mutableSetOf()) { moduleOfDestination[it.destination.id] }
+        stack.flatMapTo(mutableSetOf()) { entry ->
+            if (entry.destination.hasRoute<TodayRoute>()) keysOnToday else listOfNotNull(moduleOfDestination[entry.destination.id])
+        }
+
+    private val keysOnToday: List<String> = modules.filter { it.todaySection != null }.map(ModuleEntry::key)
 
     /**
-     * Whether [screen] is a tab's root, which the bottom bar shows under: Today or the root of a module with a
+     * Whether [screen] is a tab's root, whose dock has the tabs: Today or the root of a module with a
      * tab. A module with no tab, such as Rewards, is always pushed over a tab, so its root isn't one.
      */
-    fun isTabRoot(screen: NavBackStackEntry): Boolean =
+    private fun isTabRoot(screen: NavBackStackEntry): Boolean =
         screen.destination.hasRoute<TodayRoute>() ||
             modules.any { it.tab != null && screen.destination.hasRoute(it.rootRoute::class) }
+
+    /** Whether going forward to [screen] changes tabs, to the tab's root or to where it was left, and isn't a push. */
+    fun isTabChange(screen: NavBackStackEntry): Boolean = isTabRoot(screen) || screen.id == lastTabChangeTo
 
     /**
      * Shows the tab whose root is [root] with its back stack as it was left; on the tab shown, pops to its
@@ -91,6 +101,7 @@ internal class ShellNavigation(
             launchSingleTop = true
             restoreState = true
         }
+        lastTabChangeTo = navController.currentBackStackEntry?.id
     }
 
     override fun push(route: Any) = navController.navigate(route)

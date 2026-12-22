@@ -30,9 +30,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.LocationAddPlaceRoute
 import com.nothomealone.location.LocationHistoryRoute
 import com.nothomealone.location.LocationNewPlaceRoute
-import com.nothomealone.location.checkin.CheckInActions
-import com.nothomealone.location.checkin.CheckInNotice
-import com.nothomealone.location.checkin.CheckInSheet
+import com.nothomealone.location.checkin.CheckInLayer
 import com.nothomealone.location.checkin.CheckInViewModel
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.FamilyMapSpec
@@ -47,7 +45,6 @@ import com.nothomealone.location.sharing.rememberYourLocationState
 import com.nothomealone.location.ui.FamilyMapArea
 import com.nothomealone.location.ui.rememberMapLook
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.location_check_in_sent
 import com.nothomealone.resources.location_places_added
 import com.nothomealone.resources.location_sharing_undo
 import com.nothomealone.resources.location_your_location_off_snackbar
@@ -100,16 +97,6 @@ fun LocationMap(
     val snackbar = rememberSnackbarHostState()
     val yourLocationState = rememberYourLocationState()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(checkInViewModel) {
-        checkInViewModel.notices.collect { notice ->
-            when (notice) {
-                CheckInNotice.Sent -> {
-                    launch { checkInSheet.hide() }
-                    launch { snackbar.show(getString(Res.string.location_check_in_sent)) }
-                }
-            }
-        }
-    }
     val look = rememberMapLook()
     val map by remember(look) { viewModel.map(look) }.collectAsStateWithLifecycle(LoadState.Loading)
     val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
@@ -175,17 +162,7 @@ fun LocationMap(
         banner = { SharingMayStopBanner() },
         snackbar = snackbar,
     )
-    CheckInSheet(
-        state = checkInSheet,
-        uiState = checkIn,
-        actions =
-            CheckInActions(
-                onText = checkInViewModel::onText,
-                onRecipient = checkInViewModel::onRecipient,
-                onPostToChat = checkInViewModel::onPostToChat,
-                onSend = checkInViewModel::onSend,
-            ),
-    )
+    CheckInLayer(state = checkInSheet, viewModel = checkInViewModel, snackbar = snackbar)
 }
 
 /** What the map's controls do: [LocationMap] wires them; tests pass only those they follow. */

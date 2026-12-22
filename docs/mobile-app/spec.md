@@ -130,7 +130,7 @@ delivery by hand before a release:
    services, which means the server took the FCM Web Push endpoint on
    `fcm.googleapis.com`, a host on its list.
 2. From another member's account, mention the member in chat. The push shows
-   in the Chat channel; tapping it opens the room and the bell's count drops.
+   in the Chat channel; tapping it opens the room and the count on More drops.
 3. Send a second message in the same room: the shown notification is
    replaced, not doubled.
 4. Install ntfy, then on the F-Droid build (or in the Play build's distributor
@@ -163,8 +163,8 @@ the Android way ([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
 | Area                                                  | Screens                                                                                                                                                                                                  |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Sign-in](design/mobile-app.html#a-signin)            | server address and its errors, Custom Tab, finishing, failed, notification ask ([0016](decisions/0016-sign-in-from-the-server-address.md), [0020](decisions/0020-notification-permission-in-context.md)) |
-| [App shell](design/mobile-app.html#a-shell)           | More sheet, account sheet, system and predictive back, few modules ([0013](decisions/0013-navigation.md))                                                                                                |
-| [Today](design/mobile-app.html#a-today)               | Today, Notifications                                                                                                                                                                                     |
+| [App shell](design/new-design.html)                   | rebuilt: the dock with tabs, the More panel, system and predictive back, few modules ([0027](decisions/0027-one-dock-on-every-screen.md))                                                                |
+| [Today](design/new-design.html)                       | rebuilt: Today, adding from its dock, Notifications                                                                                                                                                      |
 | [Profile](design/mobile-app.html#a-profile)           | profile, photo from camera or gallery, crop, email states and confirming, sign out with queued changes                                                                                                   |
 | [Settings](design/mobile-app.html#a-settings)         | notifications (in the app, push, email), quiet hours, theme, language, sessions, the Family group, about ([0019](decisions/0019-theme-and-language-per-device.md))                                       |
 | [Shopping list](design/mobile-app.html#a-shopping)    | lists, one list, quick add, item sheet, bought items, shopping mode, offline and merging                                                                                                                 |
@@ -183,7 +183,7 @@ the Android way ([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
 As the web on a phone ([0013](decisions/0013-navigation.md),
 [design-system 0008](../design-system/decisions/0008-phone-navigation.md)):
 
-- **Sign-in** (no bottom bar): server address → Sign in → Custom Tab →
+- **Sign-in** (no tabs): server address → Sign in → Custom Tab →
   Finishing → Today, with the notification ask over it the first time. An
   app or server too old stops at the version prompt. On the Play build, when
   the server reports `googleAccountSignIn`, the screen also offers "Continue
@@ -193,22 +193,23 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   that Google account; a member who needs a second factor is sent to the
   browser sign-in. F-Droid builds have only the browser sign-in. Setup of the
   Google clients is in `apps/mobile/google-sign-in/README.md`.
-- **Bottom bar:** Today, Shopping, Calendar, Chat, More. Each tab keeps its
-  own back stack.
-  - **Today** → an item opens in its module. A card with nothing to show,
-    such as Tasks with nothing due or Calendar with no event today and no
-    birthday this week, isn't drawn; a card still loading shows its
-    skeleton. When no card has anything, Today shows one "Nothing for today"
-    empty state that says "Nothing needs your attention.", with "Open the
-    calendar" while the calendar is on.
+- **Tabs under the dock:** Today, Shopping, Calendar, Chat, More, on main
+  screens only. Each tab keeps its own back stack.
+  - **Today** shows the next event, the newest notification, then a section
+    per module: Later today, To do and Family. A row opens in its module. A
+    section with nothing to show isn't drawn, and one still loading shows
+    grey rows. With nothing at all, Today says "Nothing for today". Typing in
+    the dock, or its plus, adds an item, event, task, note, message or
+    check-in, whichever the member may add. The options hold Notifications
+    and Upcoming birthdays.
   - **Shopping** → Lists → one list → item sheet; shopping mode.
   - **Calendar** → month, week, day or list → event sheet → edit; New event.
   - **Chat** → Conversations → one conversation → image viewer; actions and
     attach sheets.
-  - **More** (a sheet) → Tasks → task sheet → edit; New task; Rewards. →
-    Notes → folder → note → version history. → Settings.
-- **Tab roots' top bar:** the bell → Notifications; the avatar → the account
-  sheet → Profile, Settings, Sign out.
+  - **More** (a panel over the tabs) → the member's row → Profile, with Sign
+    out. → Notifications, with how many are new. → Tasks → task sheet → edit;
+    New task. → Notes → folder → note → version history. → Location. →
+    Rewards. → Members, for a Parent. → Settings.
 - **Settings** → Notifications → quiet hours; Theme and Language sheets;
   Sessions; Sign-in methods; About. The Family group shows what the web lets
   the member do: an admin gets Members, Name and time zone, Modules, Backups
@@ -244,9 +245,11 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     sheet first.
 - **With three modules or fewer** each is a tab. The More tab always shows
   while Settings is available, which is for every member, so a Child with few
-  modules still reaches Settings from the bar. More holds the modules that
-  don't fit the bar, then Settings; with none left over, Settings alone.
-- **Back** closes the keyboard, then a sheet or dialog, then a pushed screen;
+  modules still reaches Settings from the tabs. More holds the modules that
+  don't fit the tabs. Its dot says that something in it is new.
+- **Between screens:** a pushed screen slides in and back out. Changing tabs
+  cuts, and so does everything with reduced motion.
+- **Back** closes the keyboard, then a panel, sheet or dialog, then a pushed screen;
   on a tab root it goes to Today, and on Today it leaves the app.
 - **A push notification** opens its item with the module's root under it.
 - **A share from another app** opens a screen over that app to pick the
@@ -340,12 +343,11 @@ draws them in both themes.
 | ListRow                   | Foundation, tappable on Unstyled `Button` | 56 dp, 72 dp with two lines                                                    |
 | Alert                     | Foundation                                | info, success, warning, danger                                                 |
 | OfflineBanner             | Foundation                                | under the top bar                                                              |
-| Snackbar                  | Foundation                                | our own host and queue, above the bottom bar                                   |
+| Snackbar                  | Foundation                                | our own host and queue, above the dock                                         |
 | ProgressBar               | Unstyled `Progress`                       |                                                                                |
 | Spinner                   | Unstyled `Progress`                       | indeterminate                                                                  |
 | Skeleton                  | Foundation                                |                                                                                |
 | TopBar                    | Foundation                                | 56 dp plus the status bar inset                                                |
-| BottomBar                 | Foundation, tabs on Unstyled `Button`     | 64 dp plus the gesture inset                                                   |
 | BottomSheet               | Unstyled `Drawer`                         | snap points; can be made not dismissable; persistent with stops, no scrim      |
 | Dialog                    | Unstyled `Dialog`                         | blocking questions only                                                        |
 | Menu                      | Unstyled `DropdownMenu`                   | a top bar's overflow                                                           |
@@ -382,6 +384,9 @@ shows both.
 | ChoiceChip, ActiveFilterChip, AddMoreChip    | Foundation                        | in a `ChipRow` that scrolls or a `ChipGroup` that wraps           |
 | LoadingRows, EmptyMessage                    | Foundation                        | with `offlineStatus` and `couldNotLoadStatus` for the status line |
 
+- **A main screen not yet moved** sits in a `DockTabsFrame`: the dock has only
+  the tabs, the screen ends above it, and More's panel opens over the screen.
+  The frame goes once the last main screen has moved.
 - **The look follows the surface.** `ScreenLayout` and `Dock` say what their
   content stands on, which sets the grey fill and the side padding. Switch,
   Checkbox, SegmentedControl and Avatar take their new look there, and keep

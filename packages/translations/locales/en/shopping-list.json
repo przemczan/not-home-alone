@@ -254,6 +254,10 @@
     "itemsOn_other": "{{count}} items on {{list}}",
     "none": "Nothing to buy",
     "more_one": "{{count}} more list",
-    "more_other": "{{count}} more lists"
+    "more_other": "{{count}} more lists",
+    "item": "Item",
+    "itemIn": "Item in {{list}}",
+    "addTo": "Add to {{list}}",
+    "added": "{{name}} added to {{list}}"
   }
 }

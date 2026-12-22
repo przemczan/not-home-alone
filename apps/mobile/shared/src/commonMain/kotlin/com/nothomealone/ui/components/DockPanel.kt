@@ -81,6 +81,10 @@ class DockPanel(
     val hasUnsavedChanges: Boolean = false,
     /** A long form's or list's panel, as high as the screen allows whatever its content. */
     val fullHeight: Boolean = false,
+    /** The panel stands on the tabs, as More does: the screen's row is away while it is open. */
+    val standsOnTabs: Boolean = false,
+    /** Opens over the dock's field while the member types in it: the keyboard and the focus stay. */
+    val keepsTyping: Boolean = false,
     /** What the panel shows. It scrolls when it is taller than the screen allows. */
     val content: @Composable ColumnScope.() -> Unit,
 )

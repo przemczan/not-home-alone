@@ -3,11 +3,14 @@ package com.nothomealone.shell
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.App
 import com.nothomealone.auth.BearerTokenStore
@@ -16,10 +19,14 @@ import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.di.appModule
 import com.nothomealone.di.platformModule
 import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.notifications.notificationJson
+import com.nothomealone.notifications.pageJson
 import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.platform.NetworkMonitor
+import com.nothomealone.shoppinglist.listJson
+import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.waitFor
@@ -43,7 +50,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * The signed-in shell (designs 2.1, 2.2, 2.4, 3.1 and the offline banner of 11.9) in light and dark, on a
+ * The signed-in shell (designs 2.1, 2.4, 3.1 and the offline banner of 11.9) in light and dark, on a
  * 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`. The whole app runs
  * as in ShellTest, against a MockEngine server, at a fixed time in UTC.
  */
@@ -51,27 +58,47 @@ import kotlin.time.Instant
 class ShellScreenshotTest {
     private class Scene(
         val modulesOn: Set<String> = ALL_MODULES,
+        val fontScale: Float = 1f,
+        /** What the server answers instead of [ANSWERS], by path; null for a failure. */
+        val answers: Map<String, String?> = emptyMap(),
+        /** What Today shows once it has loaded. */
+        val shown: SemanticsMatcher = hasText("Parents' evening"),
         val act: ComposeUiTest.(Koin) -> Unit = {},
     )
 
     private val scenes: Map<String, Scene> =
         mapOf(
             "3.1-today-five-tabs" to Scene(),
-            "2.4-four-tabs" to Scene(modulesOn = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CHAT, ModuleKeys.TASKS)),
-            "2.1-more-sheet" to
+            "2.4-four-tabs" to
+                Scene(
+                    modulesOn = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CHAT, ModuleKeys.TASKS),
+                    shown = hasText("Take the bins out"),
+                ),
+            "3.1-today-text-200" to Scene(fontScale = 2f),
+            "3.1-today-empty" to Scene(answers = NOTHING_TODAY, shown = hasText("Nothing for today")),
+            "3.1-today-a-lot" to Scene(answers = A_LOT_TODAY, shown = hasText("Event 2")) { _ -> waitFor(hasText("Task 2")) },
+            "3.1-today-could-not-load" to
+                Scene(answers = ANSWERS_OF_TODAY.associateWith { null }, shown = hasText("Couldn't load today")),
+            "3.1-today-part-could-not-load" to Scene(answers = mapOf(TASKS to null)) { _ -> waitFor(hasText("Try again")) },
+            "3.1-today-add" to
+                Scene { _ ->
+                    clickOnUiThread(hasContentDescription("Add") and hasRole(Role.Button))
+                    waitFor(hasText("Event"))
+                },
+            "3.1-today-typed" to
+                Scene { _ ->
+                    onNode(hasSetTextAction()).performTextInput("Candles")
+                    waitFor(hasText("Item in Weekly shop"))
+                },
+            "2.1-more" to
                 Scene { _ ->
                     clickOnUiThread(hasText("More") and hasRole(Role.Tab))
                     waitFor(hasText("Settings") and hasRole(Role.Button))
                 },
-            "2.2-account-sheet" to
-                Scene { _ ->
-                    clickOnUiThread(hasContentDescription("Account: Anna Nowak") and hasRole(Role.Button))
-                    waitFor(hasText("Sign out") and hasRole(Role.Button))
-                },
             "11.9-offline-banner" to
                 Scene { koin ->
                     runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = null }
-                    waitFor(hasText("Offline. Showing what was loaded at", substring = true))
+                    waitFor(hasText("Offline · as of", substring = true))
                 },
         )
 
@@ -84,15 +111,20 @@ class ShellScreenshotTest {
             scenes.forEach { (key, scene) ->
                 listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
                     val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
-                    val koin = startTheApp(scene.modulesOn, mode)
+                    val koin = startTheApp(scene, mode)
                     try {
                         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-                            setContent { App() }
-                            waitFor(hasText("Nowakowie") and isHeading())
-                            waitFor(hasContentDescription("Notifications, 3 unread") and hasRole(Role.Button))
-                            waitFor(hasText(if (ModuleKeys.CALENDAR in scene.modulesOn) "More" else "Tasks") and hasRole(Role.Tab))
-                            // The Calendar card on Today loads its events after the shell shows.
-                            if (ModuleKeys.CALENDAR in scene.modulesOn) waitFor(hasText("Parents' evening"))
+                            setContent { WithFontScale(scene.fontScale) { App() } }
+                            waitFor(hasText("Good morning, Anna") and isHeading())
+                            waitFor(scene.shown)
+                            if (UNREAD_COUNT !in scene.answers) {
+                                // The dot on More and the row on Today, once the notifications have loaded.
+                                waitFor(hasContentDescription("unread", substring = true))
+                                waitFor(hasText("Jan mentioned you"))
+                            }
+                            // Each section loads on its own.
+                            if (TASKS !in scene.answers) waitFor(hasText("Take the bins out"))
+                            if (LOCATIONS !in scene.answers && ModuleKeys.LOCATION in scene.modulesOn) waitFor(hasText("Family"))
                             scene.act(this, koin)
                             waitForIdle()
                             // A sheet is a popup, a root of its own over the shell's: the last root shows both.
@@ -114,23 +146,20 @@ class ShellScreenshotTest {
     }
 
     private fun startTheApp(
-        modulesOn: Set<String>,
+        scene: Scene,
         mode: ThemeMode,
     ): Koin {
-        val modules = ALL_MODULES.joinToString(",") { """{"key":"$it","on":${it in modulesOn},"requires":[],"permission":"edit"}""" }
+        val modules = ALL_MODULES.joinToString(",") { """{"key":"$it","on":${it in scene.modulesOn},"requires":[],"permission":"edit"}""" }
         val server =
             module {
                 single<HttpClientEngine> {
                     MockEngine { request ->
                         val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-                        when (request.url.encodedPath) {
-                            "/api/meta" -> respond("""{"apiVersions":[{"version":"v1"}],"release":"1.4.2"}""", HttpStatusCode.OK, json)
-                            "/api/v1/modules" -> respond("""{"modules":[$modules]}""", HttpStatusCode.OK, json)
-                            "/api/v1/notifications/unread-count" -> respond("""{"count":3}""", HttpStatusCode.OK, json)
-                            "/api/v1/members" -> respond(MEMBERS_JSON, HttpStatusCode.OK, json)
-                            "/api/v1/calendar/occurrences" -> respond(TODAYS_OCCURRENCES_JSON, HttpStatusCode.OK, json)
-                            "/api/v1/calendar/birthdays" -> respond(WEEKS_BIRTHDAYS_JSON, HttpStatusCode.OK, json)
-                            "/api/v1/tasks" -> respond(TODAYS_TASKS_JSON, HttpStatusCode.OK, json)
+                        val path = request.url.encodedPath
+                        val answer = if (path == "/api/v1/modules") """{"modules":[$modules]}""" else (ANSWERS + scene.answers)[path]
+                        when {
+                            answer != null -> respond(answer, HttpStatusCode.OK, json)
+                            path in scene.answers -> respond("", HttpStatusCode.InternalServerError)
                             else -> respond("", HttpStatusCode.NoContent)
                         }
                     }
@@ -158,7 +187,17 @@ class ShellScreenshotTest {
     private companion object {
         const val WIDTH = 360
         const val HEIGHT = 780
-        val ALL_MODULES = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CALENDAR, ModuleKeys.CHAT, ModuleKeys.TASKS, ModuleKeys.NOTES)
+        const val UNREAD_COUNT = "/api/v1/notifications/unread-count"
+        const val OCCURRENCES = "/api/v1/calendar/occurrences"
+        const val BIRTHDAYS = "/api/v1/calendar/birthdays"
+        const val TASKS = "/api/v1/tasks"
+        const val LOCATIONS = "/api/v1/location/members"
+
+        /** What Today's sections and its row of what is new load. */
+        val ANSWERS_OF_TODAY = listOf(UNREAD_COUNT, OCCURRENCES, BIRTHDAYS, TASKS, LOCATIONS)
+
+        val ALL_MODULES =
+            setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CALENDAR, ModuleKeys.CHAT, ModuleKeys.TASKS, ModuleKeys.NOTES, ModuleKeys.LOCATION)
 
         val MEMBERS_JSON: String =
             listOf("m1" to "Anna" to "teal", "m2" to "Tomek" to "orange", "m4" to "Ola" to "blue").joinToString(
@@ -215,5 +254,72 @@ class ShellScreenshotTest {
                 """"participantIds":[${participantIds.joinToString(",") { "\"$it\"" }}],"repeats":false,""" +
                 """"allDay":false,"start":"2026-12-15T$start","end":"2026-12-15T$end","timeZone":"UTC",""" +
                 """"startsAt":"2026-12-15T$start:00Z","endsAt":"2026-12-15T$end:00Z","turns":null}"""
+
+        /** Where the family is, on Today's faces: Tomek at work, Ola at school. */
+        val LOCATIONS_JSON: String = locationsOf("m2" to "Work", "m4" to "School")
+
+        val ANSWERS: Map<String, String?> =
+            mapOf(
+                "/api/meta" to """{"apiVersions":[{"version":"v1"}],"release":"1.4.2"}""",
+                "/api/v1/members" to MEMBERS_JSON,
+                "/api/v1/shopping-list/lists" to """{"lists":[${listJson(pinned = true)}]}""",
+                "/api/v1/notifications" to
+                    pageJson(
+                        listOf(
+                            notificationJson(
+                                "n1",
+                                "2026-12-15T09:15:00Z",
+                                titleKey = "notifications.mention.title",
+                                bodyKey = "notifications.mention.body",
+                                namespace = "chat",
+                                params = """{"context":"general","author":"Jan"}""",
+                            ),
+                        ),
+                    ),
+                UNREAD_COUNT to """{"count":3}""",
+                OCCURRENCES to TODAYS_OCCURRENCES_JSON,
+                BIRTHDAYS to WEEKS_BIRTHDAYS_JSON,
+                TASKS to TODAYS_TASKS_JSON,
+                LOCATIONS to LOCATIONS_JSON,
+            )
+
+        val NOTHING_TODAY: Map<String, String?> =
+            mapOf(
+                UNREAD_COUNT to """{"count":0}""",
+                OCCURRENCES to """{"occurrences":[]}""",
+                BIRTHDAYS to """{"birthdays":[]}""",
+                TASKS to """{"tasks":[],"nextCursor":null}""",
+                LOCATIONS to """{"members":[]}""",
+            )
+
+        /** Eight events and twelve tasks, with names too long for their row, and more than 99 notifications. */
+        val A_LOT_TODAY: Map<String, String?> =
+            mapOf(
+                UNREAD_COUNT to """{"count":128}""",
+                OCCURRENCES to
+                    List(8) { index ->
+                        val name = if (index == 0) "Swimming lesson with the whole class and their parents" else "Event ${index + 1}"
+                        todaysEvent(
+                            "e$index",
+                            name,
+                            "Aquapark by the river",
+                            listOf("m1", "m2", "m4"),
+                            "${11 + index}:00",
+                            "${12 + index}:00",
+                        )
+                    }.joinToString(separator = ",", prefix = """{"occurrences":[""", postfix = "]}"),
+                TASKS to
+                    List(12) { index ->
+                        val name = if (index == 0) "Take the bins out and bring the empty ones back in" else "Task ${index + 1}"
+                        todaysTask("t$index", name, "\"m1\"", "null")
+                    }.joinToString(separator = ",", prefix = """{"tasks":[""", postfix = """],"nextCursor":null}"""),
+            )
+
+        private fun locationsOf(vararg whereabouts: Pair<String, String>): String =
+            whereabouts.joinToString(separator = ",", prefix = """{"members":[""", postfix = "]}") { (memberId, place) ->
+                """{"memberId":"$memberId","isYou":false,"state":"sharing","latest":{"latitude":52.2,"longitude":21.0,""" +
+                    """"accuracyM":10,"recordedAt":"2026-12-15T09:28:00Z","batteryPercent":80,""" +
+                    """"placeName":{"kind":"place","placeId":"p-$place","name":"$place"}}}"""
+            }
     }
 }

@@ -42,8 +42,6 @@ import com.nothomealone.tasks.ui.sheet.TaskSheetContent
 import com.nothomealone.tasks.ui.sheet.TaskUiState
 import com.nothomealone.tasks.ui.sheet.rememberTaskItemActions
 import com.nothomealone.tasks.ui.taskRowTag
-import com.nothomealone.tasks.ui.today.TasksTodayCardContent
-import com.nothomealone.tasks.ui.today.TasksTodayUiState
 import com.nothomealone.ui.components.BottomSheetValue
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberBottomSheetState
@@ -66,7 +64,7 @@ import kotlin.time.Instant
 
 /**
  * Tasks' own behaviour: the list's groups (design 9.1), ticking with the Undo snackbar (11.11), the actions the
- * sheet offers each member (9.2), its delete question (11.12) and Today's card (3.1).
+ * sheet offers each member (9.2) and its delete question (11.12).
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class TasksScreenTest {
@@ -420,46 +418,4 @@ class TasksScreenTest {
             waitForIdle()
             assertEquals(listOf("delete ${DeleteScope.Series.apiValue}"), events)
         }
-
-    // Today's card.
-
-    private fun ComposeUiTest.showCard(tasks: List<Task>) {
-        setContent {
-            CalendarStates.Host {
-                TasksTodayCardContent(
-                    uiState =
-                        TasksTodayUiState(
-                            tasks = LoadState.Content(tasks, FakeTasksRepository.LOADED_AT),
-                            today = TasksStates.today,
-                            members = TasksStates.members.associateBy { it.id },
-                            viewer = child,
-                        ),
-                    onOpenTasks = {},
-                    onOpenTask = {},
-                    onTick = { _, _ -> },
-                    onRetry = {},
-                )
-            }
-        }
-        waitForIdle()
-    }
-
-    @Test
-    fun todaysCardListsFiveTasksThenCountsTheRest() =
-        runDesktopComposeUiTest(width = 360, height = 1200) {
-            showCard((1..7).map { task(id = "t$it", title = "Task $it", dueDate = TasksStates.today) })
-
-            (1..5).forEach { onNode(hasTestTag(taskRowTag("t$it"))).assertExists() }
-            onNode(hasTestTag(taskRowTag("t6"))).assertDoesNotExist()
-            onNode(hasText("2 more")).assertExists()
-        }
-
-    @Test
-    fun todaysCardHasNoContentWithNothingDue() {
-        val due = TasksTodayUiState(tasks = LoadState.Content(listOf(task()), FakeTasksRepository.LOADED_AT))
-
-        assertEquals(false, due.copy(tasks = LoadState.Content(emptyList(), FakeTasksRepository.LOADED_AT)).hasContent)
-        assertEquals(true, due.hasContent)
-        assertEquals(null, TasksTodayUiState().hasContent)
-    }
 }

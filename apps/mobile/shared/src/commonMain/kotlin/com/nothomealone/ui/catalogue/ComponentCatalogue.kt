@@ -22,7 +22,6 @@ import com.nothomealone.resources.mobile_catalogue_sections_alert
 import com.nothomealone.resources.mobile_catalogue_sections_avatar
 import com.nothomealone.resources.mobile_catalogue_sections_avatar_stack
 import com.nothomealone.resources.mobile_catalogue_sections_badge
-import com.nothomealone.resources.mobile_catalogue_sections_bottom_bar
 import com.nothomealone.resources.mobile_catalogue_sections_bottom_sheet
 import com.nothomealone.resources.mobile_catalogue_sections_button
 import com.nothomealone.resources.mobile_catalogue_sections_card
@@ -36,11 +35,13 @@ import com.nothomealone.resources.mobile_catalogue_sections_dock_panel
 import com.nothomealone.resources.mobile_catalogue_sections_dot
 import com.nothomealone.resources.mobile_catalogue_sections_empty_state
 import com.nothomealone.resources.mobile_catalogue_sections_fab
+import com.nothomealone.resources.mobile_catalogue_sections_face_row
 import com.nothomealone.resources.mobile_catalogue_sections_field
 import com.nothomealone.resources.mobile_catalogue_sections_icon_button
 import com.nothomealone.resources.mobile_catalogue_sections_input
 import com.nothomealone.resources.mobile_catalogue_sections_list_row
 import com.nothomealone.resources.mobile_catalogue_sections_menu
+import com.nothomealone.resources.mobile_catalogue_sections_next_event_card
 import com.nothomealone.resources.mobile_catalogue_sections_next_step
 import com.nothomealone.resources.mobile_catalogue_sections_offline_banner
 import com.nothomealone.resources.mobile_catalogue_sections_options
@@ -67,7 +68,6 @@ import com.nothomealone.ui.components.AlertSamples
 import com.nothomealone.ui.components.AvatarSamples
 import com.nothomealone.ui.components.AvatarStackSamples
 import com.nothomealone.ui.components.BadgeSamples
-import com.nothomealone.ui.components.BottomBarSamples
 import com.nothomealone.ui.components.BottomSheetSamples
 import com.nothomealone.ui.components.ButtonSamples
 import com.nothomealone.ui.components.CardSamples
@@ -136,7 +136,6 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("card", Res.string.mobile_catalogue_sections_card) { CardSamples() },
         CatalogueEntry("list-row", Res.string.mobile_catalogue_sections_list_row) { ListRowSamples() },
         CatalogueEntry("top-bar", Res.string.mobile_catalogue_sections_top_bar) { TopBarSamples() },
-        CatalogueEntry("bottom-bar", Res.string.mobile_catalogue_sections_bottom_bar) { BottomBarSamples() },
         CatalogueEntry("alert", Res.string.mobile_catalogue_sections_alert) { AlertSamples() },
         CatalogueEntry("offline-banner", Res.string.mobile_catalogue_sections_offline_banner) { OfflineBannerSamples() },
         CatalogueEntry("empty-state", Res.string.mobile_catalogue_sections_empty_state) { EmptyStateSamples() },
@@ -156,6 +155,8 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("next-step", Res.string.mobile_catalogue_sections_next_step) { NextStepSamples() },
         CatalogueEntry("screen-row", Res.string.mobile_catalogue_sections_screen_row) { ScreenRowSamples() },
         CatalogueEntry("section-title", Res.string.mobile_catalogue_sections_section_title) { SectionTitleSamples() },
+        CatalogueEntry("next-event-card", Res.string.mobile_catalogue_sections_next_event_card) { NextEventCardSamples() },
+        CatalogueEntry("face-row", Res.string.mobile_catalogue_sections_face_row) { FaceRowSamples() },
         CatalogueEntry("options", Res.string.mobile_catalogue_sections_options) { OptionsSamples() },
         CatalogueEntry("choices", Res.string.mobile_catalogue_sections_choices) { ChoicesSamples() },
         CatalogueEntry("screen-states", Res.string.mobile_catalogue_sections_screen_states) { ScreenStatesSamples() },

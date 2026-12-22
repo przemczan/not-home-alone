@@ -14,11 +14,14 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nothomealone.App
@@ -50,6 +53,7 @@ import com.nothomealone.tasks.TasksModuleEntry
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.TopBar
 import com.nothomealone.ui.components.hasRole
+import com.nothomealone.ui.theme.NhaScreenMotion
 import com.nothomealone.waitFor
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
@@ -73,8 +77,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.fail
+import kotlin.test.assertTrue
 
 // The signed-in shell on the desktop JVM, with the app's real modules and the server answered by a
 // MockEngine, as in AppTest. Shopping and Tasks are test modules here, which replace their placeholders and,
@@ -168,9 +173,18 @@ class ShellTest {
 
     private fun heading(text: String) = hasText(text) and isHeading()
 
+    private val todaysGreeting = hasText(", Anna", substring = true) and isHeading()
+
     private fun ComposeUiTest.openTheShell() {
         setContent { back.Provide { App() } }
-        waitFor(heading("Nowakowie"))
+        waitFor(todaysGreeting)
+    }
+
+    private fun ComposeUiTest.openNotificationsFromMore() {
+        clickOnUiThread(tab("More"))
+        waitFor(button("Notifications"))
+        clickOnUiThread(button("Notifications"))
+        waitFor(heading("Notifications"))
     }
 
     private fun ComposeUiTest.pressBack() {
@@ -216,54 +230,61 @@ class ShellTest {
             waitFor(heading("Weekly shop"))
             // A pushed screen covers the bar.
             onNode(tab("Shopping")).assertDoesNotExist()
+            val pushedLeft = onNode(heading("Weekly shop")).getUnclippedBoundsInRoot().left
 
             clickOnUiThread(button("Open the chat"))
             waitFor(heading("Chat"))
-            val onBackStack = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CHAT)
+            // Today is always under the tabs, so the modules with a section there count too.
+            val onToday = koin.get<EnabledModules>().registered.filter { it.todaySection != null }
+            val onBackStack = onToday.map(ModuleEntry::key).toSet() + ModuleKeys.SHOPPING_LIST + ModuleKeys.CHAT
             waitUntil(timeoutMillis = 5_000) { koin.get<ModulesOnBackStack>().keys.value == onBackStack }
+            mainClock.autoAdvance = false
             clickOnUiThread(tab("Shopping"))
 
-            waitFor(heading("Weekly shop"))
+            // Changing tabs cuts to the screen the tab was left on: it is in place in the first frame it shows.
+            val leftOn = heading("Weekly shop")
+            while (!shows(leftOn)) mainClock.advanceTimeByFrame()
+            assertEquals(pushedLeft, onNode(leftOn).getUnclippedBoundsInRoot().left)
         }
 
     @Test
-    fun theBarGoesAndComesBackInTheFrameItsTabRootDoes() =
+    fun aPushedScreenSlidesOverItsTabRootWhileTheTabsStayInPlace() =
         runComposeUiTest {
             openTheShell()
             waitFor(tab("Shopping"))
             clickOnUiThread(tab("Shopping"))
             waitFor(button("Open Weekly shop"))
-            val root = heading("Test lists")
             val pushed = heading("Weekly shop")
-            // Frame by frame: a bar that went or came a frame early would resize the screen still shown.
+            val dockTop = onNode(tab("Shopping")).getBoundsInRoot().top
+            val framesOfSlide = NhaScreenMotion.durationPushedScreen / MILLIS_A_FRAME
             mainClock.autoAdvance = false
 
             clickOnUiThread(button("Open Weekly shop"))
-            stepUntilShownAlone(pushed, other = root)
-            runOnUiThread { back.press() }
-            stepUntilShownAlone(root, other = pushed)
+            while (!shows(pushed)) mainClock.advanceTimeByFrame()
+            repeat(framesOfSlide / 3) { mainClock.advanceTimeByFrame() }
+
+            // Half way in: the root is still there under it, its tabs where they were.
+            assertTrue(onNode(pushed).getUnclippedBoundsInRoot().left > 0.dp)
+            assertEquals(dockTop, onNode(tab("Shopping")).getBoundsInRoot().top)
+            repeat(framesOfSlide * 2) { mainClock.advanceTimeByFrame() }
+            assertFalse(shows(tab("Shopping")))
         }
 
-    /**
-     * Advances the clock a frame at a time until [screen] shows without [other], checking at each frame that
-     * only one of them shows that the bar shows under the tab root and not under the pushed screen.
-     */
-    private fun ComposeUiTest.stepUntilShownAlone(
-        screen: SemanticsMatcher,
-        other: SemanticsMatcher,
-    ) {
-        val root = heading("Test lists")
-        repeat(MAX_FRAMES) { frame ->
-            mainClock.advanceTimeByFrame()
-            val screenShown = shows(screen)
-            val otherShown = shows(other)
-            if (screenShown != otherShown) {
-                assertEquals(shows(root), shows(tab("Shopping")), "Frame $frame: the bar doesn't follow the screen shown")
-            }
-            if (screenShown && !otherShown) return
+    @Test
+    fun backClosesMoreBeforeItLeavesTheTab() =
+        runComposeUiTest {
+            openTheShell()
+            waitFor(tab("Calendar"))
+            clickOnUiThread(tab("Calendar"))
+            waitFor(heading("Calendar"))
+            clickOnUiThread(tab("More"))
+            waitFor(button("Settings"))
+
+            pressBack()
+
+            waitUntil(timeoutMillis = 5_000) { !shows(button("Settings")) }
+            onNode(tab("Calendar")).assertIsSelected()
         }
-        fail("${screen.description} didn't show alone within $MAX_FRAMES frames")
-    }
 
     private fun ComposeUiTest.shows(matcher: SemanticsMatcher) = onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
@@ -290,19 +311,18 @@ class ShellTest {
             waitFor(tab("Calendar"))
             clickOnUiThread(tab("Calendar"))
             waitFor(heading("Calendar"))
-            clickOnUiThread(hasContentDescription("Notifications") and hasRole(Role.Button))
-            waitFor(heading("Notifications"))
+            openNotificationsFromMore()
 
             pressBack()
             waitFor(tab("Calendar"))
             onNode(tab("Calendar")).assertIsSelected()
 
             pressBack()
-            waitFor(heading("Nowakowie"))
+            waitFor(todaysGreeting)
             onNode(tab("Today")).assertIsSelected()
 
             pressBack()
-            onNode(heading("Nowakowie")).assertIsDisplayed()
+            onNode(todaysGreeting).assertIsDisplayed()
         }
 
     @Test
@@ -319,6 +339,8 @@ class ShellTest {
             waitFor(heading("Chat"))
             clickOnUiThread(tab("Calendar"))
             waitFor(heading("Calendar"))
+            clickOnUiThread(tab("More"))
+            waitFor(button("Settings"))
             val taps = koin.get<NotificationTaps>()
 
             runOnUiThread { taps.deliver(NotificationTap(id = "n1", link = "/shopping-list/weekly")) }
@@ -332,6 +354,8 @@ class ShellTest {
             onNode(tab("Shopping")).assertIsSelected()
             waitForIdle()
             onNode(heading("Test lists")).assertIsDisplayed()
+            // More, open when the push was tapped, doesn't cover what it opened.
+            assertFalse(shows(button("Settings")))
             assertEquals(1, requested.count { it == "/api/v1/notifications/n1/read" })
         }
 
@@ -345,7 +369,7 @@ class ShellTest {
 
             waitFor(heading("Notifications"))
             pressBack()
-            waitFor(heading("Nowakowie"))
+            waitFor(todaysGreeting)
             onNode(tab("Today")).assertIsSelected()
         }
 
@@ -362,20 +386,19 @@ class ShellTest {
 
             waitFor(heading("Notifications"))
             pressBack()
-            waitFor(heading("Nowakowie"))
+            waitFor(todaysGreeting)
             onNode(tab("Today")).assertIsSelected()
         }
 
     @Test
-    fun theMoreSheetOpensItsModulesAsTabRootsWithMoreActive() =
+    fun moreOpensItsModulesAsTabRootsWithMoreActive() =
         runComposeUiTest {
             openTheShell()
             waitFor(tab("More"))
             clickOnUiThread(tab("More"))
             waitFor(button("Settings"))
             onNode(button("Notes")).assertIsDisplayed()
-            onNode(hasText("Notifications, theme, language")).assertIsDisplayed()
-            onNode(hasText("2 due today")).assertIsDisplayed()
+            onNode(button("Members")).assertIsDisplayed()
 
             clickOnUiThread(button("Tasks"))
 
@@ -398,7 +421,7 @@ class ShellTest {
             waitFor(heading("Test tasks, done shown"))
 
             clickOnUiThread(tab("Today"))
-            waitFor(heading("Nowakowie"))
+            waitFor(todaysGreeting)
             clickOnUiThread(tab("More"))
             waitFor(button("Tasks"))
             clickOnUiThread(button("Tasks"))
@@ -424,74 +447,53 @@ class ShellTest {
         }
 
     @Test
-    fun theAccountSheetShowsWhoIsSignedInAndOpensProfile() =
+    fun moreShowsWhoIsSignedInAndOpensProfile() =
         runComposeUiTest {
             openTheShell()
-            clickOnUiThread(hasContentDescription("Account: Anna Nowak") and hasRole(Role.Button))
-            waitFor(button("Profile"))
+            clickOnUiThread(tab("More"))
+            val member = button("Anna Nowak")
+            waitFor(member)
+            onNode(hasText("Nowakowie · profile and sign-out")).assertIsDisplayed()
 
-            onNode(hasText("Anna Nowak")).assertIsDisplayed()
-            onNode(hasText("Parent · Admin · Nowakowie")).assertIsDisplayed()
-            onNode(hasText("Signed in to home.nowak.family")).assertIsDisplayed()
-            onNode(button("Settings")).assertIsDisplayed()
-            onNode(button("Sign out")).assertIsDisplayed()
-
-            clickOnUiThread(button("Profile"))
+            clickOnUiThread(member)
 
             waitFor(heading("Profile"))
-            onNode(button("Save changes")).assertIsDisplayed()
         }
 
     @Test
-    fun theBellSaysTheUnreadCountAndOpensNotifications() =
+    fun moreSaysHowManyNotificationsAreNewAndOpensThem() =
         runComposeUiTest {
             unreadNotifications = 3
             openTheShell()
-            val bell = hasContentDescription("Notifications, 3 unread") and hasRole(Role.Button)
-            waitFor(bell)
-
-            clickOnUiThread(bell)
+            // With the two tasks due.
+            waitFor(hasContentDescription("5 unread"))
+            clickOnUiThread(tab("More"))
+            waitFor(hasText("3 new"))
+            clickOnUiThread(button("Notifications"))
 
             waitFor(heading("Notifications"))
         }
 
     @Test
-    fun todayWithNothingOnHidesTheCalendarCardAndOffersTheCalendar() =
+    fun todayWithNothingOnSaysSo() =
         runComposeUiTest {
             openTheShell()
-            waitFor(hasText("Nothing needs your attention."))
-            onNode(hasText("Anna", substring = true) and isHeading()).assertIsDisplayed()
+
+            waitFor(hasText("Nothing for today"))
             onNode(heading("Today's events")).assertDoesNotExist()
-
-            clickOnUiThread(button("Open the calendar"))
-
-            waitFor(heading("Calendar"))
-            onNode(tab("Calendar")).assertIsSelected()
         }
 
     @Test
-    fun todayWithTheCalendarOffOffersNoWayToIt() =
-        runComposeUiTest {
-            modulesOn = setOf(ModuleKeys.SHOPPING_LIST)
-            openTheShell()
-            waitFor(tab("Shopping"))
-
-            onNode(heading("Nothing for today")).assertIsDisplayed()
-            onNode(button("Open the calendar")).assertDoesNotExist()
-        }
-
-    @Test
-    fun goingOfflineShowsOneBannerUnderTheTabRootsTopBar() =
+    fun offlineIsInTodaysStatusLineAndABannerOnAScreenNotYetMoved() =
         runComposeUiTest {
             openTheShell()
             waitFor(tab("Calendar"))
             val banner = hasText("Offline. Showing what was loaded at", substring = true)
-            onNode(banner).assertDoesNotExist()
 
             runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = null }
 
-            waitFor(banner)
-            onAllNodes(banner).assertCountEquals(1)
+            waitFor(hasText("Offline · as of", substring = true))
+            onNode(banner).assertDoesNotExist()
             clickOnUiThread(tab("Calendar"))
             waitFor(heading("Calendar"))
             onAllNodes(banner).assertCountEquals(1)
@@ -501,7 +503,7 @@ class ShellTest {
         }
 
     @Test
-    fun aDeprecatedApiShowsTheNewerAppBannerUntilHidden() =
+    fun aDeprecatedApiShowsTheNewerAppOnTodayUntilHiddenInItsOptions() =
         runComposeUiTest {
             deprecation = "@1700000000"
             openTheShell()
@@ -509,14 +511,16 @@ class ShellTest {
             waitFor(banner)
             onAllNodes(banner).assertCountEquals(1)
 
-            clickOnUiThread(hasContentDescription("Dismiss") and hasRole(Role.Button))
+            clickOnUiThread(hasContentDescription("More options") and hasRole(Role.Button))
+            val dismiss = button("Dismiss")
+            waitFor(dismiss)
+            clickOnUiThread(dismiss)
 
             waitUntil(timeoutMillis = 5_000) { onAllNodes(banner).fetchSemanticsNodes().isEmpty() }
         }
 
     private companion object {
-        /** Far more frames than a cut between two screens takes. */
-        const val MAX_FRAMES = 60
+        const val MILLIS_A_FRAME = 16
     }
 }
 
@@ -539,9 +543,11 @@ internal object TestShopping : ModuleEntry {
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) {
         composable<TestListsRoute> {
-            Column {
-                TabRootTopBar(title = "Test lists")
-                Button(text = "Open Weekly shop", onClick = { navigator.push(TestListRoute) })
+            UnmovedMainScreen {
+                Column {
+                    TabRootTopBar(title = "Test lists")
+                    Button(text = "Open Weekly shop", onClick = { navigator.push(TestListRoute) })
+                }
             }
         }
         composable<TestListRoute> {
@@ -566,14 +572,13 @@ internal object TestTasks : ModuleEntry {
             Res.drawable.ic_list_checks,
             TabPlace.More,
             order = 1,
-            moreSupporting = { count -> "$count due today" },
         )
     override val rootRoute: Any = TestTasksRoute
     override val unreadCount: Flow<Int> = flowOf(2)
     override val opensAfresh: Boolean = true
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) {
-        composable<TestTasksRoute> { TestTasksRoot() }
+        composable<TestTasksRoute> { UnmovedMainScreen { TestTasksRoot() } }
     }
 }
 

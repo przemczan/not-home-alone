@@ -12,6 +12,7 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_trophy
 import com.nothomealone.resources.rewards_name
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.tasks.TasksEvents
@@ -29,6 +30,7 @@ import com.nothomealone.time.familyTimeZone
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -54,6 +56,8 @@ class RewardsModuleEntry : ModuleEntry {
     override val tab: ModuleTab? = null
 
     override val name: StringResource = Res.string.rewards_name
+
+    override val icon: DrawableResource = Res.drawable.ic_trophy
 
     override val rootRoute: Any = RewardsRoute
 

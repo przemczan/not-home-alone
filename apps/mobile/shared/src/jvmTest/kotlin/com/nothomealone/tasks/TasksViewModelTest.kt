@@ -29,7 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** The Tasks screen's and Today card's view models: today on the family's clock, and a ticked task kept in place. */
+/** The view models of the Tasks screen and of Tasks on Today: today on the family's clock, and a ticked task kept in place. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TasksViewModelTest {
     @BeforeTest

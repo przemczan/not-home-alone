@@ -178,8 +178,6 @@
     "next": "{{name}}, {{when}}",
     "mobile": {
       "profile": "{{name}}'s birthday",
-      "inDays_one": "In {{count}} day",
-      "inDays_other": "In {{count}} days",
       "noneHint": "Birthdays from profiles and Birthday events show here."
     }
   },
@@ -346,6 +344,21 @@
     "title": "Today's events",
     "none": "Nothing on today",
     "birthdays": "Birthdays in the next 7 days",
-    "showAll": "Show all birthdays"
+    "showAll": "Show all birthdays",
+    "mobile": {
+      "later": "Later today",
+      "now": "Now",
+      "inMinutes_one": "In {{count}} minute",
+      "inMinutes_other": "In {{count}} minutes",
+      "inHours_one": "In {{count}} hour",
+      "inHours_other": "In {{count}} hours",
+      "birthdayTomorrow": "{{name}} tomorrow",
+      "birthdayInDays_one": "{{name}} in {{count}} day",
+      "birthdayInDays_other": "{{name}} in {{count}} days",
+      "event": "Event",
+      "eventToday": "Event today",
+      "addEventToday": "Add an event today",
+      "added": "{{title}} added to today"
+    }
   }
 }

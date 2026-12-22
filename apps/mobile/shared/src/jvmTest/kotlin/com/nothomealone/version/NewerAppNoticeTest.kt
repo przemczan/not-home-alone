@@ -66,14 +66,16 @@ class NewerAppNoticeTest {
                 )
             setContent {
                 NhaTheme {
-                    NewerAppBannerSlot(
-                        onOpenAppUpdates = { appUpdatesOpened++ },
-                        apiDeprecation = apiDeprecation,
-                        devicePreferences = preferences,
-                        appInfo = appInfo,
-                        browserLauncher = browser,
-                        clock = Clock.System,
-                    )
+                    val notice =
+                        newerAppNotice(
+                            onOpenAppUpdates = { appUpdatesOpened++ },
+                            apiDeprecation = apiDeprecation,
+                            devicePreferences = preferences,
+                            appInfo = appInfo,
+                            browserLauncher = browser,
+                            clock = Clock.System,
+                        )
+                    if (notice != null) NewerAppNotice(notice.banner, notice.onUpdate, notice.onDismiss)
                 }
             }
             waitFor(hasText("Update") and hasRole(Role.Button))

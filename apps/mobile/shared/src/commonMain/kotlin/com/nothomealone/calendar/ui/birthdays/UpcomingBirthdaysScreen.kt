@@ -26,7 +26,6 @@ import com.nothomealone.calendar.data.UpcomingBirthday
 import com.nothomealone.calendar.ui.FAB_ROOM
 import com.nothomealone.calendar.ui.SectionHeader
 import com.nothomealone.calendar.ui.components.BirthdayRow
-import com.nothomealone.calendar.ui.components.BirthdayRowStyle
 import com.nothomealone.calendar.ui.components.birthdayTag
 import com.nothomealone.calendar.ui.components.monthTitle
 import com.nothomealone.calendar.ui.event.EventFormRequest
@@ -61,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Upcoming birthdays, pushed from Today's card and the calendar's overflow: [UpcomingBirthdaysContent] wired to
+ * Upcoming birthdays, pushed from Today's options and the calendar's overflow: [UpcomingBirthdaysContent] wired to
  * [viewModel], with the event sheets it opens. A profile birthday opens the member's profile, where it is
  * changed; a Birthday event its sheet (design 10.6) at that occurrence. "Add birthday" opens the form (10.7) on a
  * new Birthday, all day and every year.
@@ -163,7 +162,6 @@ private fun BirthdayMonths(
                     birthday = birthday,
                     today = today,
                     member = (birthday as? UpcomingBirthday.Profile)?.let { uiState.members[it.memberId] },
-                    style = BirthdayRowStyle.Dated,
                     onClick = onOpen,
                 )
             }

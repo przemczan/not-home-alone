@@ -12,6 +12,7 @@ import com.nothomealone.location.setup.LocationSetupScreen
 import com.nothomealone.location.ui.LocationScreen
 import com.nothomealone.location.ui.history.LocationHistoryScreen
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.UnmovedMainScreen
 import kotlinx.serialization.Serializable
 
 /**
@@ -96,7 +97,9 @@ data object LocationSetupRoute
  * the root again, with the place's card or Your location open, as the root itself is never pushed.
  */
 fun NavGraphBuilder.locationGraph(navigator: ShellNavigator) {
-    composable<LocationRoute> { entry -> LocationScreen(route = entry.toRoute<LocationRoute>(), navigator = navigator) }
+    composable<LocationRoute> { entry ->
+        UnmovedMainScreen { LocationScreen(route = entry.toRoute<LocationRoute>(), navigator = navigator) }
+    }
     composable<LocationHistoryRoute> { entry ->
         LocationHistoryScreen(memberId = entry.toRoute<LocationHistoryRoute>().memberId, navigator = navigator)
     }

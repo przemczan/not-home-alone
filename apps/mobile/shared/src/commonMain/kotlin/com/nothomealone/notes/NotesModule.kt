@@ -9,6 +9,7 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.TabPlace
+import com.nothomealone.modules.TodayAdding
 import com.nothomealone.notes.data.ApiNotesRepository
 import com.nothomealone.notes.data.NotesPermissions
 import com.nothomealone.notes.data.NotesQueries
@@ -18,6 +19,7 @@ import com.nothomealone.notes.ui.NewNoteViewModel
 import com.nothomealone.notes.ui.NoteViewModel
 import com.nothomealone.notes.ui.NotesListViewModel
 import com.nothomealone.notes.ui.history.NoteHistoryViewModel
+import com.nothomealone.notes.ui.today.NotesTodayAdding
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_notebook_pen
 import com.nothomealone.resources.notes_name
@@ -61,6 +63,8 @@ object NotesModuleEntry : ModuleEntry {
     override val tab: ModuleTab = ModuleTab(Res.string.notes_name, Res.drawable.ic_notebook_pen, TabPlace.More, order = 2)
 
     override val rootRoute: Any = NotesRoute
+
+    override val todayAdding: TodayAdding = NotesTodayAdding
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = notesGraph(navigator)
 

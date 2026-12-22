@@ -31,6 +31,7 @@ import com.nothomealone.today.monthName
 import com.nothomealone.today.weekdayName
 import com.nothomealone.ui.components.clockText
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -139,6 +140,18 @@ fun participantNames(
     members: Map<String, Member>,
 ): String = event.participantIds.mapNotNull { members[it]?.displayName?.let(::greetingName) }.joinToString(", ")
 
+/** When a timed item starts on [day]: "09:30"; one that began the day before is on from midnight. */
+fun viewEventStart(
+    event: ViewEvent,
+    day: LocalDate,
+): String = clockText(if (event.start.date < day) LocalTime(0, 0) else event.start.time)
+
+/** Who takes part and where: "Ola · Dance studio"; empty when neither is known. */
+fun peopleAndPlace(
+    event: ViewEvent,
+    members: Map<String, Member>,
+): String = listOf(participantNames(event, members), event.place).filter(String::isNotBlank).joinToString(" · ")
+
 /**
  * The line under an item's title: an all-day one's "All day", with "Turns 12" on a birthday whose year is
  * known; a timed one's people and place, "Ola · Dance studio", led by [times] when given.
@@ -153,5 +166,5 @@ fun viewEventDetails(
         val turns = event.turns?.let { pluralStringResource(Res.plurals.calendar_birthdays_turns, it, it) }
         return listOfNotNull(stringResource(Res.string.calendar_all_day), turns).joinToString(" · ")
     }
-    return listOfNotNull(times, participantNames(event, members).ifEmpty { null }, event.place.ifBlank { null }).joinToString(" · ")
+    return listOfNotNull(times, peopleAndPlace(event, members).ifEmpty { null }).joinToString(" · ")
 }

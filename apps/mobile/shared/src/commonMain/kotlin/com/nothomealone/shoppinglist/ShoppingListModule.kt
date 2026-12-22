@@ -11,6 +11,8 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.ShellBanner
 import com.nothomealone.modules.TabPlace
+import com.nothomealone.modules.TodayAdding
+import com.nothomealone.modules.TodaySection
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.resources.mobile_shell_tabs_shopping
@@ -25,6 +27,9 @@ import com.nothomealone.shoppinglist.ui.OutboxSendingBanner
 import com.nothomealone.shoppinglist.ui.ShoppingHistoryViewModel
 import com.nothomealone.shoppinglist.ui.ShoppingListViewModel
 import com.nothomealone.shoppinglist.ui.ShoppingListsViewModel
+import com.nothomealone.shoppinglist.ui.today.ShoppingTodayAdding
+import com.nothomealone.shoppinglist.ui.today.ShoppingTodaySection
+import com.nothomealone.shoppinglist.ui.today.ShoppingTodayViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
@@ -61,6 +66,10 @@ object ShoppingListModuleEntry : ModuleEntry {
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = shoppingListGraph(navigator)
 
     override val banner: ShellBanner = OutboxSendingBanner
+
+    override val todaySection: TodaySection = ShoppingTodaySection
+
+    override val todayAdding: TodayAdding = ShoppingTodayAdding
 
     // The lists screen shows every list's counts, so any change to a list or an item loads both again.
     private val listsAndItems = setOf(ShoppingQueries.LISTS, ShoppingQueries.LISTS_OF_ITEMS)
@@ -134,6 +143,8 @@ val shoppingListModule: Module =
         }
         // The lists screen and the archived lists share one ViewModel class, each screen its own instance.
         viewModel { ShoppingListsViewModel(get(), get()) }
+        // Today's status line and adding an item from its dock.
+        viewModel { ShoppingTodayViewModel(get(), get()) }
         // One list and its shopping mode, by the route's list id.
         viewModel { params -> ShoppingListViewModel(params.get(), get(), get(), get(), get()) }
         viewModel { ShoppingHistoryViewModel(get(), get()) }

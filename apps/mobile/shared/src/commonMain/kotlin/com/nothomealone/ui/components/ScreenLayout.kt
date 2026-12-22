@@ -171,7 +171,7 @@ private fun Modifier.fadeBehindDock(
 
 /** Darkens the page as the panel opens; a tap closes the panel. The dock's cross does it for screen readers. */
 @Composable
-private fun Scrim(state: DockState) {
+internal fun Scrim(state: DockState) {
     val overlay = NhaTheme.colors.overlay
     Box(
         modifier =
@@ -227,7 +227,8 @@ private fun ScreenHeader(
                 text = title,
                 style = if (pushed) DesignLook.panelTitle else DesignLook.screenTitle,
                 color = NhaTheme.colors.foreground,
-                maxLines = 1,
+                // A main screen's title shows in full nowhere else, and Today's greeting ends with the name.
+                maxLines = if (pushed) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
             )

@@ -10,20 +10,13 @@ class UpcomingBirthdaysTest {
     private val today = LocalDate(2026, 12, 15)
 
     @Test
-    fun todaysCardAsksForTodayAndTheSixDaysAfterIt() {
+    fun todayAsksForTodayAndTheSixDaysAfterIt() {
         assertEquals(BirthdayRange(today, LocalDate(2026, 12, 21)), birthdayWeekFrom(today))
     }
 
     @Test
     fun upcomingBirthdaysAsksForTwelveMonths() {
         assertEquals(BirthdayRange(today, LocalDate(2027, 12, 14)), birthdayYearFrom(today))
-    }
-
-    @Test
-    fun theCardNamesAtMostThreeOfTheNearest() {
-        val birthdays = (15..20).map { profile("m$it", LocalDate(2026, 12, it)) }
-        assertEquals(birthdays.take(3), nearestBirthdays(birthdays))
-        assertEquals(birthdays.take(2), nearestBirthdays(birthdays.take(2)))
     }
 
     @Test

@@ -4,6 +4,7 @@
   "general": "General",
   "unknownMember": "someone no longer in the family",
   "today": {
+    "message": "Message",
     "title": "Unread messages",
     "none": "You're all caught up",
     "more_one": "{{count}} more",

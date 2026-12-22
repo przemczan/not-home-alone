@@ -7,12 +7,12 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 /*
- * The calendar's card on Today (docs/modules/spec.md#today-cards), as the web's today-card.tsx: today's events in
- * the device's zone, as the month's day list shows them. Birthdays have their own list on the card, so neither a
+ * The calendar's part of Today (docs/calendar/spec.md#today-card), as the web's today-card.tsx: today's events in
+ * the device's zone, as the month's day list shows them. Birthdays are loaded on their own, so neither a
  * Birthday event nor a profile birthday is among them. Today moves on at midnight.
  */
 
-/** The occurrences the card loads: [today]'s, cut in [zone], every event the member sees. */
+/** The occurrences Today loads: [today]'s, cut in [zone], every event the member sees. */
 fun todayRangeOf(
     today: LocalDate,
     zone: TimeZone,

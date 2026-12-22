@@ -139,7 +139,7 @@ fun rememberSnackbarHostState(): SnackbarHostState = remember { SnackbarHostStat
 
 /**
  * The system bars a snackbar keeps clear of: the navigation bar below and, in landscape, at the sides.
- * Insets an ancestor already consumed, such as under the shell's BottomBar or a sheet, count as none.
+ * Insets an ancestor already consumed, such as above the dock's tabs or in a sheet, count as none.
  */
 private val SnackbarInsets: WindowInsets
     @Composable get() =
@@ -149,7 +149,7 @@ private val SnackbarInsets: WindowInsets
 
 /**
  * Draws the [state]'s current snackbar and times it out. It goes in the screen's scaffold slot above
- * the BottomBar (docs/mobile-app/decisions/0015), the width of the screen: it pads itself 12 dp at the
+ * the dock (docs/mobile-app/decisions/0015), the width of the screen: it pads itself 12 dp at the
  * sides and 16 dp below, as on the design, clear of the system's navigation bar ([SnackbarInsets]). It
  * fades and slides in and out, and simply appears and goes under reduced motion. With TalkBack on, the
  * system may ask for a longer time, and it gets it.

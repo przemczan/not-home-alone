@@ -64,7 +64,7 @@ internal class CheckInActions(
 /**
  * Design 5.1: Check in, in a sheet over the map. Whether the phone's position is known yet; why the last send was
  * refused; the five texts; "To", the members picked among those who can see the map; "Also post to the family chat",
- * only while the member may post there; and Send with the text picked, at the foot.
+ * only while the member may post there; and Send with the text picked, at the foot. [onDismiss] is called once it closed.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -72,11 +72,12 @@ internal fun CheckInSheet(
     state: BottomSheetState,
     uiState: CheckInUiState,
     actions: CheckInActions,
+    onDismiss: () -> Unit = {},
 ) {
     val text = stringResource(textLabel(uiState.text))
     BottomSheet(
         state = state,
-        onDismiss = {},
+        onDismiss = onDismiss,
         title = stringResource(Res.string.location_check_in_title),
         footer = {
             Button(

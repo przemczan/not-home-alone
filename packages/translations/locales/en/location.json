@@ -412,6 +412,9 @@
     }
   },
   "today": {
+    "family": "Family",
+    "map": "Map",
+    "checkIn": "Check-in",
     "title": "Who is where",
     "emptyTitle": "Nobody shares their location with you yet",
     "emptyBody": "Share yours, and ask your family to share theirs in the app.",

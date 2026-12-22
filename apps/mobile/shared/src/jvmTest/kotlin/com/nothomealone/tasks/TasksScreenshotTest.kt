@@ -2,9 +2,7 @@ package com.nothomealone.tasks
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -45,13 +43,10 @@ import com.nothomealone.tasks.ui.sheet.TaskSheetActions
 import com.nothomealone.tasks.ui.sheet.TaskSheetContent
 import com.nothomealone.tasks.ui.sheet.TaskUiState
 import com.nothomealone.tasks.ui.sheet.rememberTaskItemActions
-import com.nothomealone.tasks.ui.today.TasksTodayCardContent
-import com.nothomealone.tasks.ui.today.TasksTodayUiState
 import com.nothomealone.ui.components.BottomSheetValue
 import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.mentions.mentionToken
-import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.waitFor
@@ -71,8 +66,8 @@ import kotlin.time.Instant
 
 /**
  * Tasks (designs 9.1, 9.2 with its overflow holding Send to chat, 9.6), a Parent's tasks waiting for approval and Send back (9.4), a Child's Done! sheet
- * (9.7), its empty My tasks (11.6), a task ticked with Undo (11.11) and its card on Today
- * (3.1) in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`,
+ * (9.7), its empty My tasks (11.6) and a task ticked with Undo (11.11)
+ * in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`,
  * with [TasksStates]' family on Monday 21 December 2026.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -94,12 +89,6 @@ class TasksScreenshotTest {
     }
 
     private val ticked = TasksStates.all.first { it.id == "boiler" }.copy(status = TaskStatus.Done, doneBy = ME)
-
-    /** Anna's overdue task, the card's first. */
-    private val stairs = TasksStates.all.first { it.id == "stairs" }.copy(assigneeId = ME)
-
-    /** Ticked on the card a moment ago: it stays, struck through, while its snackbar shows. */
-    private val watered = ticked.copy(id = "plants", title = "Water the plants", dueTime = null)
 
     /** The bins' sheet over the list, as a Parent sees it; with [sendToChat], chat offers Send to chat on it. */
     @Composable
@@ -171,27 +160,6 @@ class TasksScreenshotTest {
                     snackbar = snackbar,
                     actions = TasksScreenActions(),
                 )
-            },
-            "3.1-tasks-card" to {
-                Column(modifier = Modifier.fillMaxSize().padding(NhaSpacing.space4)) {
-                    TasksTodayCardContent(
-                        uiState =
-                            TasksTodayUiState(
-                                tasks =
-                                    LoadState.Content(
-                                        listOf(stairs) + TasksStates.all.filter { it.id in setOf("boiler", "cat") } + watered,
-                                        FakeTasksRepository.LOADED_AT,
-                                    ),
-                                today = TasksStates.today,
-                                members = TasksStates.members.associateBy { it.id },
-                                viewer = TasksStates.parent,
-                            ),
-                        onOpenTasks = {},
-                        onOpenTask = {},
-                        onTick = { _, _ -> },
-                        onRetry = {},
-                    )
-                }
             },
         )
 

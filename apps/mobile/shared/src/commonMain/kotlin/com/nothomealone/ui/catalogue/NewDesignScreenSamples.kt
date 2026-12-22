@@ -29,8 +29,8 @@ import com.nothomealone.resources.chat_composer_label
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_cloud_off
-import com.nothomealone.resources.ic_ellipsis
 import com.nothomealone.resources.ic_house
+import com.nothomealone.resources.ic_layout_grid
 import com.nothomealone.resources.ic_locate_fixed
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_message_circle
@@ -305,6 +305,8 @@ internal fun DockSamples() {
     }
     DockSample { DockButtonRow(text = checkIn, onClick = {}, onOptions = {}, busy = true) }
     DockSample { DockButtonRow(text = checkIn, onClick = {}, enabled = false) }
+    // Under a main screen that hasn't moved to the new design.
+    DockSample(tabs = sampleTabs(), row = null)
 }
 
 /** What opens from the dock: options, a form and the question before deleting. */
@@ -399,7 +401,7 @@ private fun DockSample(
     tabs: List<DockTab> = emptyList(),
     nextStep: DockNextStep? = null,
     snackbar: SnackbarHostState? = null,
-    row: @Composable () -> Unit,
+    row: (@Composable () -> Unit)?,
 ) {
     val unusedBack =
         remember {
@@ -509,7 +511,7 @@ private fun sampleTabs(): List<DockTab> =
         ),
         DockTab(
             label = stringResource(Res.string.mobile_catalogue_bottom_bar_more),
-            icon = Res.drawable.ic_ellipsis,
+            icon = Res.drawable.ic_layout_grid,
             selected = false,
             news = stringResource(Res.string.mobile_catalogue_bottom_bar_new_messages),
             onClick = {},

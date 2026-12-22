@@ -16,6 +16,7 @@ import com.nothomealone.chat.ui.ConversationsViewModel
 import com.nothomealone.chat.ui.sendtochat.SendToChatAction
 import com.nothomealone.chat.ui.share.SendToViewModel
 import com.nothomealone.chat.ui.share.chatAccessOf
+import com.nothomealone.chat.ui.today.MessageTodayAdding
 import com.nothomealone.chat.upload.TusUploadQueue
 import com.nothomealone.chat.upload.UploadQueue
 import com.nothomealone.data.local.AppDatabase
@@ -30,6 +31,7 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.TabPlace
+import com.nothomealone.modules.TodayAdding
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_name
 import com.nothomealone.resources.ic_message_circle
@@ -80,6 +82,8 @@ class ChatModuleEntry(
     override val unreadCount: Flow<Int> = repository.unreadCount
 
     override val itemAction: ItemActionSlot = sendToChat
+
+    override val todayAdding: TodayAdding = MessageTodayAdding
 
     override val invalidations: Map<String, Set<String>> =
         listOf(ChatEvents.CONVERSATION_SHOWN, ChatEvents.CONVERSATION_CHANGED, ChatEvents.CONVERSATION_HIDDEN).associateWith {

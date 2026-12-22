@@ -29,6 +29,9 @@ import com.nothomealone.location.sharing.LocationSharingViewModel
 import com.nothomealone.location.sharing.SharingSwitchedOff
 import com.nothomealone.location.ui.history.LocationHistoryViewModel
 import com.nothomealone.location.ui.map.LocationMapViewModel
+import com.nothomealone.location.ui.today.CheckInTodayAdding
+import com.nothomealone.location.ui.today.LocationTodaySection
+import com.nothomealone.location.ui.today.LocationTodayViewModel
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
@@ -36,6 +39,8 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.PlacePickerSlot
 import com.nothomealone.modules.TabPlace
+import com.nothomealone.modules.TodayAdding
+import com.nothomealone.modules.TodaySection
 import com.nothomealone.notifications.push.PushRegistrar
 import com.nothomealone.notifications.push.PushState
 import com.nothomealone.resources.Res
@@ -64,12 +69,13 @@ object LocationEvents {
 }
 
 /**
- * Location in the shell (design 1): its More row, its screens, the picker of the family's places it offers other
- * modules' forms, and what each live event loads again, as the web's location-surface.tsx maps them. A member's
- * event is about one member, whose position or whose state shown to the caller changed: the map's list and every
- * history, as the app's invalidations are by event type. A place's event loads the places again, the caller's alerts
- * (a deleted place's go with it) and the map's list, whose lines name the places. The map's event, as an admin changes
- * its source or its map file is made, loads the map's description again, in every look.
+ * Location in the shell (design 1): its More row, its screens, who is where and Check in on Today, the picker of the
+ * family's places it offers other modules' forms, and what each live event loads again, as the web's
+ * location-surface.tsx maps them. A member's event is about one member, whose position or whose state shown to the
+ * caller changed: the map's list and every history, as the app's invalidations are by event type. A place's event
+ * loads the places again, the caller's alerts (a deleted place's go with it) and the map's list, whose lines name the
+ * places. The map's event, as an admin changes its source or its map file is made, loads the map's description again,
+ * in every look.
  */
 object LocationModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.LOCATION
@@ -82,6 +88,10 @@ object LocationModuleEntry : ModuleEntry {
     override val opensAfresh: Boolean = true
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = locationGraph(navigator)
+
+    override val todaySection: TodaySection = LocationTodaySection
+
+    override val todayAdding: TodayAdding = CheckInTodayAdding
 
     /** The family's places, for another module's form, such as a Calendar event's place. */
     override val placePicker: PlacePickerSlot = LocationPlacePicker
@@ -134,7 +144,8 @@ val locationModule: Module =
         viewModel {
             LocationMapViewModel(get(), get(), ownPosition(get(), get()), get<EnabledModules>().permissionOf(ModuleKeys.LOCATION))
         }
-        // Check in, from the map: posting to the family chat too is offered only with edit on it.
+        viewModel { LocationTodayViewModel(get(), get()) }
+        // Check in, from the map or Today: posting to the family chat too is offered only with edit on it.
         viewModel {
             CheckInViewModel(
                 repository = get(),

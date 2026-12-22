@@ -170,6 +170,8 @@ The card `to-buy` on the Today screen ([modules](../modules/spec.md#today-cards)
 - **Reads:** only `listShoppingLists` and `getShoppingList`.
 - Kept current by the shopping list's `liveQueries`. It has loading, empty and
   error states, in English and Polish.
+- **In the mobile app** Today has no shopping rows. Its status line says when
+  changes are being sent or wait to be sent, and its dock adds an item.
 
 ## Later
 

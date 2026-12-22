@@ -27,7 +27,6 @@ import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.clockText
 import com.nothomealone.ui.theme.NhaMemberColor
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
@@ -90,10 +89,8 @@ fun EventRow(
                     Icon(icon = icon, contentDescription = null, size = NhaSpacing.space5, tint = colour.foreground)
                 }
 
-                // An item that began the day before is on from midnight.
                 else -> {
-                    val start = if (event.start.date < day) "00:00" else clockText(event.start.time)
-                    Text(text = start, style = NhaTheme.typography.mono, color = colour.foreground)
+                    Text(text = viewEventStart(event, day), style = NhaTheme.typography.mono, color = colour.foreground)
                 }
             }
         }

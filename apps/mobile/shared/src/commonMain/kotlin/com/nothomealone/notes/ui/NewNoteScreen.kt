@@ -117,7 +117,7 @@ internal fun NewNoteContent(
     val offline by guard.isOffline.collectAsState()
     val checklist = draft.checklist
     val editor = rememberNoteEditorState("")
-    val title = rememberTextFieldState()
+    val title = rememberTextFieldState(draft.initialTitle)
     val titleFocus = remember { FocusRequester() }
     var editorFocused by remember { mutableStateOf(false) }
     val enabled = !offline && !state.making

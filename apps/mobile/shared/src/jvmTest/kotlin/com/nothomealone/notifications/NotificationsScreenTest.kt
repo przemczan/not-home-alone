@@ -6,14 +6,17 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.nothomealone.calendar.FakeMembersRepository
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.settings.NotificationSettingsRoute
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
@@ -57,19 +60,27 @@ class NotificationsScreenTest {
         )
     private val navigator = RecordingNavigator()
 
-    private fun ComposeUiTest.showTheList() {
+    private fun ComposeUiTest.showTheScreen() {
         setContent {
             NhaTheme {
                 NotificationsScreen(
                     navigator = navigator,
                     repository = server.repository,
+                    membersRepository = FakeMembersRepository(emptyList()),
+                    offlineState = OfflineState(JvmNetworkMonitor()),
                     now = { Instant.parse("2026-12-16T10:00:00Z") },
                     timeZone = TimeZone.UTC,
                 )
             }
         }
+    }
+
+    private fun ComposeUiTest.showTheList() {
+        showTheScreen()
         waitFor(hasText("An admin was reset"))
     }
+
+    private fun button(text: String): SemanticsMatcher = hasText(text) and hasRole(Role.Button)
 
     private fun row(title: String): SemanticsMatcher = hasText(title, substring = true) and hasClickAction()
 
@@ -79,15 +90,16 @@ class NotificationsScreenTest {
             .map { (request, body) -> request.url.encodedPath to body.filterNot(Char::isWhitespace) }
 
     @Test
-    fun unreadAndEarlierAreSectionsWithTheirTimes() =
+    fun newAndEarlierAreSectionsWithTheirTimes() =
         runComposeUiTest {
             showTheList()
 
-            onNode(hasText("Unread") and isHeading()).assertIsDisplayed()
+            onNode(hasText("2 new")).assertIsDisplayed()
+            onNode(hasText("New") and isHeading()).assertIsDisplayed()
             onNode(hasText("Earlier") and isHeading()).assertIsDisplayed()
             onNode(hasText("09:12", substring = true)).assertIsDisplayed()
-            onNode(hasText("Yesterday, 18:05", substring = true)).assertIsDisplayed()
-            onNode(hasText("Mon 03:10", substring = true)).assertIsDisplayed()
+            onNode(hasText("Yesterday")).assertIsDisplayed()
+            onNode(hasText("Mon")).assertIsDisplayed()
             onNode(row("the backup destination is full")).assertIsDisplayed()
         }
 
@@ -98,6 +110,33 @@ class NotificationsScreenTest {
 
             waitFor(hasText("2 November 2025", substring = true))
             assertEquals(listOf(null, null, "c1"), server.listCursors)
+        }
+
+    @Test
+    fun aNextPageThatFailedIsTriedAgainFromTheListsEnd() =
+        runComposeUiTest {
+            server.failingCursors += "c1"
+            showTheList()
+            val failed = button("Couldn't load older notifications")
+            waitFor(failed)
+
+            server.failingCursors.clear()
+            onNode(failed).performClick()
+
+            waitFor(hasText("2 November 2025"))
+        }
+
+    @Test
+    fun aListThatCouldntLoadIsTriedAgainFromTheDock() =
+        runComposeUiTest {
+            server.failingCursors += null
+            showTheScreen()
+            waitFor(hasText("Couldn't load"))
+
+            server.failingCursors.clear()
+            onNode(button("Try again")).performClick()
+
+            waitFor(hasText("An admin was reset"))
         }
 
     @Test
@@ -113,11 +152,21 @@ class NotificationsScreenTest {
         }
 
     @Test
-    fun swipingAnUnreadNotificationMarksItRead() =
+    fun tappingOneWithNoLinkShowsItsWholeTextInTheDock() =
         runComposeUiTest {
             showTheList()
 
-            onNode(row("A backup failed")).performTouchInput { swipeLeft() }
+            onNode(row("A backup failed")).performClick()
+
+            waitFor(hasText("A backup failed") and isHeading())
+        }
+
+    @Test
+    fun swipingANewNotificationMarksItRead() =
+        runComposeUiTest {
+            showTheList()
+
+            onNode(row("A backup failed")).performTouchInput { swipeRight() }
             waitUntil { posts().isNotEmpty() }
 
             assertEquals("/api/v1/notifications/n2/read", posts().single().first)
@@ -125,37 +174,37 @@ class NotificationsScreenTest {
         }
 
     @Test
-    fun markAllReadSendsTheNewestShownAndEmptiesUnread() =
+    fun markAllReadSendsTheNewestShownAndLeavesTheSettingsInTheDock() =
         runComposeUiTest {
             showTheList()
 
-            onNode(hasContentDescription("Mark all as read") and hasRole(Role.Button)).performClick()
+            onNode(button("Mark all as read")).performClick()
             waitUntil { posts().isNotEmpty() }
 
             assertEquals("/api/v1/notifications/read" to """{"until":"2026-12-16T09:12:00Z"}""", posts().single())
-            waitUntil { onAllNodes(hasText("Unread") and isHeading()).fetchSemanticsNodes().isEmpty() }
-            onNode(hasContentDescription("Mark all as read")).assertDoesNotExist()
+            waitFor(hasText("Nothing new"))
+            onNode(hasText("New") and isHeading()).assertDoesNotExist()
+            onNode(button("Notification settings")).performClick()
+            assertEquals(listOf<Any>(NotificationSettingsRoute), navigator.pushed)
         }
 
     @Test
-    fun aMarkTheServerRefusesShowsUnreadAgainWithASnackbar() =
+    fun aMarkTheServerRefusesShowsNewAgainWithASnackbar() =
         runComposeUiTest {
             server.marksFail = true
             showTheList()
 
-            onNode(row("A backup failed")).performTouchInput { swipeLeft() }
+            onNode(row("A backup failed")).performTouchInput { swipeRight() }
 
             waitFor(hasText("The notification couldn't be marked read. Try again."))
-            onNode(hasText("Unread") and isHeading()).assertIsDisplayed()
+            onNode(hasText("2 new")).assertIsDisplayed()
         }
 
     @Test
     fun noNotificationsShowsTheEmptyState() =
         runComposeUiTest {
             server.pages = mapOf(null to pageJson(emptyList()))
-            setContent {
-                NhaTheme { NotificationsScreen(navigator = navigator, repository = server.repository, timeZone = TimeZone.UTC) }
-            }
+            showTheScreen()
 
             waitFor(hasText("No notifications yet"))
         }
@@ -163,8 +212,11 @@ class NotificationsScreenTest {
 
 private class RecordingNavigator : ShellNavigator {
     val links = mutableListOf<String>()
+    val pushed = mutableListOf<Any>()
 
-    override fun push(route: Any) = Unit
+    override fun push(route: Any) {
+        pushed += route
+    }
 
     override fun back() = Unit
 

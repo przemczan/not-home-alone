@@ -221,5 +221,9 @@
     "description": "The last 20 versions. Restoring one adds a new version, so nothing is lost.",
     "isCurrent": "This is the note as it is now.",
     "nowAt": "The note is at version {{number}} now."
+  },
+  "today": {
+    "note": "Note",
+    "start": "Start a note"
   }
 }
