@@ -3,7 +3,8 @@
 The rules every new or changed screen of the mobile app follows, so that a
 person who knows one screen knows them all. [design/new-design.html](design/new-design.html)
 draws them on a working phone, and
-[0027](decisions/0027-one-dock-on-every-screen.md) says why.
+[0027](decisions/0027-one-dock-on-every-screen.md) and
+[0028](decisions/0028-the-dock-in-editors-steps-and-settings.md) say why.
 
 - **Must** and **never** are rules. To break one, change it here and in a new
   ADR first, then on every screen it touches.
@@ -25,17 +26,31 @@ draws them on a working phone, and
 
 ## 2. The dock has three places
 
-| Situation                   | Left             | Middle                          | Right                                      |
-| --------------------------- | ---------------- | ------------------------------- | ------------------------------------------ |
-| A list you can add to       | Dots: options    | Field: "Add an item"            | Orange plus: the full form                 |
-| Typing in the field         | Cross            | What you typed                  | Orange arrow: add or send it               |
-| Nothing to type             | Dots             | Orange wide button: main action | Grey: the second most used action, or none |
-| A form or a choice is open  | Cross            | Orange wide button: Save, Send  | None                                       |
-| A question before deleting  | Cross            | Red wide button naming the act  | None                                       |
+| Situation                     | Left          | Middle                              | Right                                      |
+| ----------------------------- | ------------- | ----------------------------------- | ------------------------------------------ |
+| A list you can add to         | Dots: options | Field: "Add an item"                | Orange plus: the full form                 |
+| A list you can only look at   | Dots          | Field: "Find a reward"              | Grey: the second most used action, or none |
+| A checklist in a note         | Dots          | Field: "Add an item"                | Grey pencil: edit the note                 |
+| Typing in the field           | Cross         | What you typed                      | Orange arrow: add or send it               |
+| Writing a longer text         | Dots          | Format tools, which scroll sideways | Orange check: done writing                 |
+| Nothing to type               | Dots          | Orange wide button: main action     | Grey: the second most used action, or none |
+| A form or a choice is open    | Cross         | Orange wide button: Save, Send      | None                                       |
+| A step, such as a permission  | None          | Orange wide button: Continue        | None                                       |
+| Settings, saved as you change | Dots, or none | Field: "Find a setting"             | None                                       |
+| A question before deleting    | Cross         | Red wide button naming the act      | None                                       |
 
+- **A place with nothing in it is left out**, and the middle takes its room.
+- **A second choice that needs words**, such as "Not now" or "Send back", is a
+  grey wide button above the orange one. Two at most.
+- **The format tools take the field's place** while someone writes a note.
+  They never sit in a second bar above the keyboard. The text saves itself, so
+  the status line says "Saved" and the check only closes the keyboard.
+- **A list with nothing to add and no main action**, such as the category order,
+  keeps the field to find in it.
 - **Tabs** show under the dock's row on main screens only: Today, Shopping,
-  Calendar, Chat and More. Pushed screens don't have them. Until people can
-  pick their own tabs, a new module goes into More.
+  Calendar, Chat, and the first screen of everything in More. Pushed screens
+  don't have them. Until people can pick their own tabs, a new module goes
+  into More.
 - **One next step** may float just above the dock, such as "Start shopping"
   or "128 new". A snackbar takes the same place, so only one shows at a time.
 - The end of every list must scroll clear of the dock and the next step.
@@ -50,6 +65,8 @@ draws them on a working phone, and
 | Do the row's main action   | Tap its circle, or swipe right: tick off, mark done, reply                               |
 | See other options          | The dots. Holding a row is a shortcut to the same options                                |
 | Change                     | The wide button: Edit where you read first, Save where it opens ready to change          |
+| Finish something to do     | The wide button: "Mark as done", or "Approve". Edit is then the first option             |
+| Put in order               | Drag the handle at the row's end, or tap the row for Move up and Move down               |
 | Delete                     | Last in the options, in red                                                              |
 | Close                      | Back, swipe down, tap outside, or the cross                                              |
 
@@ -68,13 +85,21 @@ draws them on a working phone, and
   wait as chips under "Add more". The main action stays in the dock, and a
   form with unsaved changes asks before it closes.
 - **Controls:** chips to pick from a set, a segmented control for two or
-  three choices, a switch for on and off.
+  three choices, a switch for on and off. A long set, such as members, chats or
+  time zones, is a list of rows with a check at the end of the picked ones. The
+  circle at a row's start only ever means done.
+- **Pickers**, such as a date, a repeat or a place, open in the same panel over
+  the form. Their wide button names what it sets, and Back returns to the form.
+- **Settings** show their value at the row's end. A switch or a pick saves at
+  once. What is typed has a Save button.
+- **Shown only once**, such as a link or recovery codes: the panel stays until
+  the wide button closes it. Swiping down and tapping outside do nothing.
 - **Questions:** what can be undone is done at once, with Undo for 6 s. What
   can't be undone asks in the dock first: the act in the title, the
   consequence in one sentence, the act on the red button. There are no
   centred dialogs, except Android's own.
 
-## 5. Maps and other full-screen content
+## 5. Maps, pictures and other full-screen content
 
 - The map fills the screen behind the header and the dock. It is what people
   came for, so everything else gives way to it.
@@ -89,6 +114,9 @@ draws them on a working phone, and
   only the map" is also in the options.
 - When the panel changes, the map moves and zooms so that what it showed stays
   in the part still free.
+- **A picture** fills the screen on black, in light and dark. The header says
+  who sent it and when, and the dock keeps its places. A tap hides both, and
+  swiping sideways shows the next one.
 
 ## 6. Lots of data
 
@@ -115,6 +143,11 @@ The header and the dock never leave, whatever the state
   Read-only modules keep a greyed dock that says why.
 - **Couldn't load:** what is cached stays, with its age in the status line.
   With nothing cached, "Try again" is the wide button.
+- **Not allowed:** what a person may not do isn't shown, rather than greyed. If
+  they may not see the screen at all, it says so and whom to ask.
+- **Working:** the status line names the step. Work with several steps lists
+  them, with the running one marked. The dock's field turns grey and says what
+  the person can do meanwhile, such as "You can leave this screen".
 
 ## 8. Look
 
@@ -139,6 +172,8 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 - **Orange has one meaning:** the main action, what is new, and today. One
   orange button per screen. Never for a tick, a tab or a selection.
 - **Member colours** show only on people and what belongs to them.
+- **A colour someone picked** for a note or a folder shows only in its tile at
+  the row's start, never behind the whole row.
 - **Spacing:** 20 dp at the sides, 12 dp inside the dock's panel. A row is at
   least 56 dp, or 64 dp with two lines, with a 44 dp lead slot and a 14 dp
   gap, so text starts on the same line on every screen.
@@ -147,7 +182,7 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 - **Text:** title 30 sp, 22 sp on a pushed screen and in a panel, row title
   and body 16 sp, everything else 14 or 15 sp.
 - **Icons:** Lucide only, with a label unless it is in the dock's left or
-  right place. The same icon always means the same thing.
+  right place or is a format tool. The same icon always means the same thing.
 - **Motion:** a panel rises in 280 ms, a pushed screen slides in 240 ms, and
   nothing moves when the phone asks for reduced motion.
 
@@ -165,7 +200,7 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   which the back gesture does too.
 - Touch areas are at least 48 × 48 dp and text follows the font size setting
   ([0014](decisions/0014-sizes-in-dp-and-sp.md)). A date in a week or month
-  grid is 48 dp high and a seventh of the width.
+  grid is 48 dp high and a seventh of the width, or of what the hours leave.
 - At the largest text sizes only the active tab keeps its label, a tab's
   count stops at "9+", and a value at a row's end moves under the title. An
   avatar's initials keep their size.
