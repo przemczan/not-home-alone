@@ -4,6 +4,7 @@ import {
   mentionedMemberIds,
   problemTypes,
   type ChatConversation,
+  type ChatFoundFile,
   type ChatMessage,
   type ChatMessageFile,
   type ChatPin,
@@ -31,6 +32,7 @@ import type { EditMessage } from "../../application/edit-message.ts";
 import type { GetConversation } from "../../application/get-conversation.ts";
 import type { LeaveConversation } from "../../application/leave-conversation.ts";
 import type { ListConversations } from "../../application/list-conversations.ts";
+import type { ListFiles } from "../../application/list-files.ts";
 import type { ListMessages } from "../../application/list-messages.ts";
 import type { ListPins } from "../../application/list-pins.ts";
 import type { ListReadPositions } from "../../application/list-read-positions.ts";
@@ -41,6 +43,7 @@ import type { PostMessage } from "../../application/post-message.ts";
 import type { ReadChatFile } from "../../application/read-chat-file.ts";
 import type { ReactToMessage } from "../../application/react-to-message.ts";
 import type { RenameConversation } from "../../application/rename-conversation.ts";
+import type { SearchMessages } from "../../application/search-messages.ts";
 import { ruled, type SeenConversation } from "../../application/seen-conversation.ts";
 import type { ShownMessage, ShownSeenMessage } from "../../application/shown-message.ts";
 import type { SendTyping } from "../../application/typing.ts";
@@ -50,6 +53,7 @@ import { fileKindOf } from "../../domain/file-kind.ts";
 import type { FileCopy, MessageFile, MessageLink } from "../../domain/message.ts";
 import type { PlatformLinkedItems } from "../links/platform-linked-items.ts";
 import type { ReadPosition } from "../../domain/read-position.ts";
+import type { PostedFile } from "../../ports/chat-repository.ts";
 import type { Members } from "../../ports/members.ts";
 import type { FileStorage } from "../../../../platform/storage/file-storage.ts";
 import { answeringProblems } from "./problems.ts";
@@ -65,6 +69,8 @@ export interface ChatServices {
   readonly addMembers: AddMembers;
   readonly leaveConversation: LeaveConversation;
   readonly listMessages: ListMessages;
+  readonly searchMessages: SearchMessages;
+  readonly listFiles: ListFiles;
   readonly postMessage: PostMessage;
   readonly editMessage: EditMessage;
   readonly deleteMessage: DeleteMessage;
@@ -245,6 +251,21 @@ function messageRoutes(services: ChatServices, actor: ActorOf, linksOf: LinksOf)
         };
       }),
     ),
+    moduleRoute(chatRoutes.searchMessages, async ({ query }, context) =>
+      answeringProblems(() => {
+        const caller = actor(context);
+        const page = services.searchMessages.execute(caller, query);
+        const links = linksOf(caller);
+        return {
+          status: 200,
+          body: {
+            messages: page.messages.map((found) => seenMessageBody(caller, found, links)),
+            total: page.total,
+            nextCursor: page.nextCursor,
+          },
+        };
+      }),
+    ),
     moduleRoute(chatRoutes.postMessage, async ({ params, body }, context) =>
       answeringProblems(async () => {
         const caller = actor(context);
@@ -387,6 +408,19 @@ function fileRoutes(
     return sendChatFile(fileBytes, caller, copyId, "by-type", request, reply);
   };
   return [
+    moduleRoute(chatRoutes.listFiles, async ({ params, query }, context) =>
+      answeringProblems(() => {
+        const page = services.listFiles.execute(actor(context), params.conversationId, query);
+        return {
+          status: 200,
+          body: {
+            files: page.files.map(foundFileBody),
+            total: page.total,
+            nextCursor: page.nextCursor,
+          },
+        };
+      }),
+    ),
     moduleRoute(chatRoutes.downloadFile, async ({ params }, context, { request, reply }) => {
       const caller = actor(context);
       const file = await answeringProblems(() =>
@@ -554,6 +588,15 @@ function fileBody(file: MessageFile): ChatMessageFile {
     displayUrl: chatCopyPath(file, "display"),
     width: file.copies?.width ?? null,
     height: file.copies?.height ?? null,
+  };
+}
+
+function foundFileBody({ file, authorId, postedAt }: PostedFile): ChatFoundFile {
+  return {
+    file: fileBody(file),
+    messageId: file.messageId,
+    authorId,
+    createdAt: postedAt.toISOString(),
   };
 }
 

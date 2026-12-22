@@ -1,4 +1,4 @@
-import { CHAT_MODULE_KEY, chatEvents, chatRoutes } from "@nothomealone/contracts";
+import { CHAT_MODULE_KEY, chatEvents, chatRoutes, SEARCH_PAGE_SIZE } from "@nothomealone/contracts";
 import {
   type ModuleDefinition,
   type ModuleNotificationType,
@@ -35,6 +35,7 @@ import { EditMessage } from "./application/edit-message.ts";
 import { GetConversation } from "./application/get-conversation.ts";
 import { LeaveConversation } from "./application/leave-conversation.ts";
 import { ListConversations } from "./application/list-conversations.ts";
+import { ListFiles } from "./application/list-files.ts";
 import { ListMessages } from "./application/list-messages.ts";
 import { ListPins } from "./application/list-pins.ts";
 import { ListReadPositions } from "./application/list-read-positions.ts";
@@ -50,6 +51,7 @@ import { ReactToMessage } from "./application/react-to-message.ts";
 import { ReadChatFile } from "./application/read-chat-file.ts";
 import { RemoveMemberFromChat } from "./application/remove-member.ts";
 import { RenameConversation } from "./application/rename-conversation.ts";
+import { SearchMessages } from "./application/search-messages.ts";
 import { SendTyping } from "./application/typing.ts";
 import type { Members } from "./ports/members.ts";
 
@@ -137,6 +139,8 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
           conversationDeletion,
         }),
         listMessages: new ListMessages(reading),
+        searchMessages: new SearchMessages(reading, SEARCH_PAGE_SIZE),
+        listFiles: new ListFiles(reading, SEARCH_PAGE_SIZE),
         postMessage,
         editMessage: new EditMessage(writing),
         deleteMessage: new DeleteMessage({ ...writing, messageDeletion }),

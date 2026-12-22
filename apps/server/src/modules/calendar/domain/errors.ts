@@ -75,6 +75,14 @@ export class InvalidEvent extends CalendarError {
   override readonly name = "InvalidEvent";
 }
 
+/** A cursor no page of a search gave. */
+export class InvalidSearchCursor extends CalendarError {
+  override readonly name = "InvalidSearchCursor";
+  constructor() {
+    super("The cursor isn't one a page gave.");
+  }
+}
+
 /**
  * A place link the saver may not open: its module off or not theirs to see, or the item gone or
  * another's (docs/modules/decisions/0017-links-as-built.md).

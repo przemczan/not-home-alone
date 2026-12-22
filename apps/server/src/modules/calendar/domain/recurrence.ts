@@ -24,8 +24,8 @@ const WALL_CLOCK = "UTC";
 const RFC_WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"] as const;
 const FREQUENCIES = { day: "DAILY", week: "WEEKLY", month: "MONTHLY", year: "YEARLY" } as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** How far to look for the next occurrence, step by step: a month, a year, ten, a hundred. */
-const NEXT_OCCURRENCE_HORIZONS_DAYS = [31, 366, 3660, 36_600] as const;
+/** How far to look for an occurrence, step by step: a month, a year, ten, a hundred. */
+const OCCURRENCE_HORIZONS_DAYS = [31, 366, 3660, 36_600] as const;
 
 /** One occurrence of an event, as a screen, the feed or a reminder takes it. */
 export interface Occurrence extends EventFields {
@@ -100,12 +100,48 @@ export function nextOccurrence(
   after: Date,
   timeZone: string = WALL_CLOCK,
 ): Occurrence | undefined {
-  for (const days of NEXT_OCCURRENCE_HORIZONS_DAYS) {
+  for (const days of OCCURRENCE_HORIZONS_DAYS) {
     const range = { from: after, to: new Date(after.getTime() + days * DAY_MS), timeZone };
     const next = expandOccurrences(series, range).find((occurrence) => occurrence.start > after);
     if (next !== undefined) return next;
   }
   return undefined;
+}
+
+/**
+ * The occurrence to show an event at as it stands at `now`: the one going on, otherwise the next,
+ * otherwise its last. Leaves out the occurrences with the keys given; undefined when none is left.
+ */
+export function currentOccurrence(
+  series: EventSeries,
+  now: Date,
+  timeZone: string,
+  leftOut: ReadonlySet<string>,
+): Occurrence | undefined {
+  const { event } = series;
+  if (event.repeat === null) return occurrenceAt(series, null, timeZone);
+  const isKept = ({ key }: Occurrence): boolean => key === null || !leftOut.has(key);
+  for (const days of OCCURRENCE_HORIZONS_DAYS) {
+    const range = { from: now, to: new Date(now.getTime() + days * DAY_MS), timeZone };
+    const next = expandOccurrences(series, range).find(isKept);
+    if (next !== undefined) return next;
+  }
+  // Over, so looked for back from the schedule's end; each step takes all of its range, as the
+  // last one is wanted. A changed occurrence may have moved past that end.
+  const lastKey = lastOccurrenceKey(event);
+  if (lastKey === null) return undefined;
+  const scheduleEnd = instantOf(lastKey, WALL_CLOCK).getTime();
+  for (const days of OCCURRENCE_HORIZONS_DAYS) {
+    const range = { from: new Date(scheduleEnd - days * DAY_MS), to: now, timeZone };
+    const last = expandOccurrences(series, range, Number.POSITIVE_INFINITY).findLast(isKept);
+    if (last !== undefined) return last;
+  }
+  return undefined;
+}
+
+/** Whether the occurrence is over at the moment; one with no length only after its start. */
+export function isOver({ start, end }: Pick<Occurrence, "start" | "end">, at: Date): boolean {
+  return end <= at && start < at;
 }
 
 /**

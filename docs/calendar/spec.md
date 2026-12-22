@@ -107,6 +107,24 @@ The layout follows the [redesign mockup](redesign-mockup.html).
   link target
   ([modules 0017](../modules/decisions/0017-links-as-built.md)).
 
+## Search
+
+The server finds events, past and future, by title, description and place, 50 a
+page with how many there are in all. Each word typed must be the start of a word
+of these, without case, accents or punctuation: "lodz" finds "Łódź". A place
+that is a link is found by its title only by a member who may open it.
+
+- Events that aren't over come first, the soonest first; then past ones, the
+  latest first.
+- A repeating event is found once, at the occurrence going on or the next one,
+  or at its last once the series has ended.
+- An occurrence changed apart from its series is found by itself when its own
+  text matches and the series' doesn't, such as one renamed.
+- A private event is found by its owner only, as everywhere.
+- Members' profile birthdays aren't among them: the app has them already.
+
+Search needs only view.
+
 ## Birthdays
 
 From [0001](decisions/0001-birthdays.md) and

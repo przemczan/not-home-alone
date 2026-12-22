@@ -16,6 +16,7 @@ import {
   InvalidComment,
   InvalidEvent,
   InvalidReminderChoice,
+  InvalidSearchCursor,
   OccurrenceNotFound,
   ParticipantNotAllowed,
   PlaceLinkNotAvailable,
@@ -83,7 +84,8 @@ export function problemOf(error: unknown): unknown {
   if (
     error instanceof InvalidEvent ||
     error instanceof InvalidOccurrenceRange ||
-    error instanceof InvalidReminderChoice
+    error instanceof InvalidReminderChoice ||
+    error instanceof InvalidSearchCursor
   ) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
   }

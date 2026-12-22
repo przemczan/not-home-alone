@@ -3,6 +3,7 @@ import { timeZoneSchema } from "../family-settings.ts";
 import { resolvedLinkSchema, storedLinkSchema } from "../links.ts";
 import { repeatSchema } from "../repeat.ts";
 import { defineRoute, noContent } from "../route.ts";
+import { searchCursorSchema, searchPageFields, searchQuerySchema } from "../search.ts";
 import {
   calendarReminderSettingsSchema,
   ownRemindersSchema,
@@ -432,6 +433,30 @@ export const calendarRoutes = {
         .describe("The range and filter."),
     },
     responses: { 200: calendarOccurrenceListSchema },
+  }),
+  searchCalendarEvents: defineRoute({
+    method: "get",
+    path: "/api/v1/calendar/search",
+    operationId: "searchCalendarEvents",
+    description:
+      "Finds the events the caller sees, past and future, by title, description and place, 50 a page. An event that repeats is found once, at its current or next occurrence, or its last when it has ended; an occurrence renamed apart from its series is found by its own text. Events not over yet come first, the soonest first, then past ones, the latest first. Members' profile birthdays aren't searched.",
+    module: CALENDAR_MODULE_KEY,
+    access: "view",
+    request: {
+      query: z
+        .strictObject({ query: searchQuerySchema, cursor: searchCursorSchema.optional() })
+        .describe("What to find, and which page."),
+    },
+    responses: {
+      200: z
+        .strictObject({
+          occurrences: z
+            .array(calendarOccurrenceSchema)
+            .describe("Up to 50 events found, each at one of its occurrences when it repeats."),
+          ...searchPageFields,
+        })
+        .describe("One page of the events found."),
+    },
   }),
   listUpcomingBirthdays: defineRoute({
     method: "get",

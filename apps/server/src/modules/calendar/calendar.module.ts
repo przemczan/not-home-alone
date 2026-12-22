@@ -3,6 +3,7 @@ import {
   calendarEvents,
   calendarRoutes,
   OCCURRENCE_RANGE_MAX_DAYS,
+  SEARCH_PAGE_SIZE,
 } from "@nothomealone/contracts";
 import {
   noFilesToRemove,
@@ -62,6 +63,7 @@ import { ListOccurrences } from "./application/list-occurrences.ts";
 import { OwnReminders } from "./application/own-reminders.ts";
 import { ListParticipants } from "./application/participants.ts";
 import { GetReminderSettings, SetReminderSettings } from "./application/reminder-settings.ts";
+import { SearchEvents } from "./application/search-events.ts";
 import { ShareEvent } from "./application/share-event.ts";
 import type { CalendarWriting } from "./application/writing.ts";
 import { parseProfileBirthdayId } from "./domain/birthdays.ts";
@@ -173,6 +175,10 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
             members,
             timeZones,
             OCCURRENCE_RANGE_MAX_DAYS,
+          ),
+          searchEvents: new SearchEvents(
+            { events, placeLinks, timeZones, clock: platform.clock },
+            SEARCH_PAGE_SIZE,
           ),
           listUpcomingBirthdays: new ListUpcomingBirthdays(
             { events, members, timeZones },

@@ -425,6 +425,7 @@ export * from "./location/index.ts";
 export * from "./notes/index.ts";
 export * from "./repeat.ts";
 export * from "./rewards/index.ts";
+export { SEARCH_PAGE_SIZE, SEARCH_QUERY_MAX_LENGTH, searchQuerySchema } from "./search.ts";
 export * from "./shopping-list/index.ts";
 export * from "./tasks/index.ts";
 export {

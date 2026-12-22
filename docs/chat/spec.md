@@ -245,6 +245,26 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
   ([architecture 0008](../architecture/decisions/0008-file-storage.md),
   [architecture 0009](../architecture/decisions/0009-backups-cover-files.md)).
 
+## Search
+
+The server finds messages the app hasn't loaded, and a conversation's files, 50
+a page with how many there are in all. Each word typed must be the start of a
+word of the text, without case, accents or punctuation: "lodz" finds "Łódź".
+
+- **Messages** are found by their text, newest first, in one conversation or in
+  every one the member sees. A deleted message is never found, nor a mention by
+  the name it shows, as the text holds only the member's id.
+- **Files** of one conversation are found by name, or all listed when nothing is
+  typed, the newest message's first. They come in two groups: photos and videos,
+  and other files, audio among them. A photo the server couldn't prepare is one
+  of the other files, as it shows in its message.
+
+Nobody finds anything in a private room or direct message they aren't in, a
+Parent or an admin included. Search needs only view.
+
+A search reads every message it looks through, with no index: 50,000 messages
+take about half a second.
+
 ## Clearing chat history
 
 An admin frees space in Settings › Files › Clear chat history, shown while chat

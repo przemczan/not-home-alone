@@ -7,6 +7,7 @@ import {
   type CalendarComment as CalendarCommentBody,
   type CalendarEvent as CalendarEventBody,
   type CalendarEventChanges,
+  type CalendarOccurrence,
   type CalendarOccurrenceItem,
   type CalendarParticipant,
   type CalendarReminderSettings as ReminderSettingsBody,
@@ -31,13 +32,18 @@ import type { DeleteEvent } from "../../application/delete-event.ts";
 import type { FieldChanges } from "../../application/field-changes.ts";
 import type { GetEvent } from "../../application/get-event.ts";
 import type { ListComments } from "../../application/list-comments.ts";
-import type { CalendarItem, ListOccurrences } from "../../application/list-occurrences.ts";
+import type {
+  CalendarItem,
+  EventItem,
+  ListOccurrences,
+} from "../../application/list-occurrences.ts";
 import type { OwnReminders, OwnRemindersView } from "../../application/own-reminders.ts";
 import type { ListParticipants } from "../../application/participants.ts";
 import type {
   GetReminderSettings,
   SetReminderSettings,
 } from "../../application/reminder-settings.ts";
+import type { SearchEvents } from "../../application/search-events.ts";
 import type { ShareEvent } from "../../application/share-event.ts";
 import type { ShownEvent } from "../../application/shown-event.ts";
 import type { EventComment } from "../../domain/comment.ts";
@@ -59,6 +65,7 @@ import { answeringProblems } from "./problems.ts";
 
 export interface CalendarServices {
   readonly listOccurrences: ListOccurrences;
+  readonly searchEvents: SearchEvents;
   readonly listUpcomingBirthdays: ListUpcomingBirthdays;
   readonly listParticipants: ListParticipants;
   readonly createEvent: CreateEvent;
@@ -106,6 +113,21 @@ export function calendarRouteHandlers(
         return {
           status: 200,
           body: { occurrences: occurrences.map((item) => itemBody(item, placeLinkOf)) },
+        };
+      }),
+    ),
+    moduleRoute(calendarRoutes.searchCalendarEvents, async ({ query }, context) =>
+      answeringProblems(() => {
+        const caller = actor(context);
+        const page = services.searchEvents.execute(caller, query.query, query.cursor);
+        const placeLinkOf = linksOf(caller);
+        return {
+          status: 200,
+          body: {
+            occurrences: page.items.map((item) => eventItemBody(item, placeLinkOf)),
+            total: page.total,
+            nextCursor: page.nextCursor,
+          },
         };
       }),
     ),
@@ -351,7 +373,13 @@ function itemBody(item: CalendarItem, placeLinkOf: PlaceLinkOf): CalendarOccurre
       turns: item.turns,
     };
   }
-  const { occurrence } = item;
+  return eventItemBody(item, placeLinkOf);
+}
+
+function eventItemBody(
+  { occurrence, turns }: EventItem,
+  placeLinkOf: PlaceLinkOf,
+): CalendarOccurrence {
   return {
     kind: "event",
     eventId: occurrence.eventId,
@@ -369,7 +397,7 @@ function itemBody(item: CalendarItem, placeLinkOf: PlaceLinkOf): CalendarOccurre
     end: occurrence.endLocal,
     timeZone: occurrence.timeZone,
     ...momentsOf(occurrence),
-    turns: item.turns,
+    turns,
   };
 }
 

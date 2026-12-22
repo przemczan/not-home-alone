@@ -14,6 +14,7 @@ import {
   sql,
   sum,
   type SQL,
+  type SQLWrapper,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Db } from "../../../../platform/database/open.ts";
@@ -21,6 +22,7 @@ import { files as storedFiles } from "../../../../platform/database/schema.ts";
 import { directKeyOf, type Conversation } from "../../domain/conversation.ts";
 import { lastMessageOf, type LastMessage } from "../../domain/last-message.ts";
 import type { Message, MessageFile, MessageLink } from "../../domain/message.ts";
+import type { FileGroup } from "../../domain/file-kind.ts";
 import type { GivenReaction } from "../../domain/reactions.ts";
 import type {
   MessagePlace,
@@ -33,10 +35,14 @@ import type {
   ChangedMessage,
   ChatRepository,
   DeletedMessages,
+  FileCursor,
+  FilesSearched,
   FilesSize,
   MessageCursor,
   MessageDetailRows,
   MessagesOf,
+  MessagesSearched,
+  PostedFile,
 } from "../../ports/chat-repository.ts";
 import {
   chatConversationMembers,
@@ -253,6 +259,82 @@ export class SqliteChatRepository implements ChatRepository {
       .limit(limit)
       .all()
       .map(messageOf);
+  }
+
+  searchMessages(
+    familyId: string,
+    searched: MessagesSearched,
+    before: MessageCursor | null,
+    limit: number,
+  ): { readonly messages: readonly Message[]; readonly total: number } {
+    if (searched.words.length === 0) return { messages: [], total: 0 };
+    const found = and(
+      eq(chatMessages.familyId, familyId),
+      inArray(chatMessages.conversationId, [...searched.conversationIds]),
+      isNull(chatMessages.deletedAt),
+      textMatches(chatMessages.text, searched.words),
+    );
+    const total = this.#db.select({ total: count() }).from(chatMessages).where(found).get();
+    const rows = this.#db
+      .select()
+      .from(chatMessages)
+      .where(and(before === null ? undefined : olderThan(before), found))
+      .orderBy(desc(chatMessages.createdAt), desc(chatMessages.id))
+      .limit(limit)
+      .all();
+    return { messages: rows.map(messageOf), total: total?.total ?? 0 };
+  }
+
+  listFiles(
+    familyId: string,
+    searched: FilesSearched,
+    after: FileCursor | null,
+    limit: number,
+  ): { readonly files: readonly PostedFile[]; readonly total: number } {
+    if (searched.words?.length === 0) return { files: [], total: 0 };
+    const ofMessage = and(
+      eq(chatMessages.familyId, chatMessageFiles.familyId),
+      eq(chatMessages.id, chatMessageFiles.messageId),
+    );
+    const found = and(
+      eq(chatMessageFiles.familyId, familyId),
+      eq(chatMessages.conversationId, searched.conversationId),
+      isNull(chatMessages.deletedAt),
+      searched.group === null ? undefined : inGroup(searched.group),
+      searched.words === null ? undefined : textMatches(chatMessageFiles.name, searched.words),
+    );
+    const total = this.#db
+      .select({ total: count() })
+      .from(chatMessageFiles)
+      .innerJoin(chatMessages, ofMessage)
+      .where(found)
+      .get();
+    const rows = this.#db
+      .select({
+        file: chatMessageFiles,
+        authorId: chatMessages.authorId,
+        postedAt: chatMessages.createdAt,
+      })
+      .from(chatMessageFiles)
+      .innerJoin(chatMessages, ofMessage)
+      .where(
+        and(
+          after === null
+            ? undefined
+            : or(
+                olderThan(after),
+                and(eq(chatMessages.id, after.id), gt(chatMessageFiles.position, after.position)),
+              ),
+          found,
+        ),
+      )
+      .orderBy(desc(chatMessages.createdAt), desc(chatMessages.id), asc(chatMessageFiles.position))
+      .limit(limit)
+      .all();
+    return {
+      files: rows.map(({ file, ...posted }) => ({ file: messageFileOf(file), ...posted })),
+      total: total?.total ?? 0,
+    };
   }
 
   findMessage(familyId: string, messageId: string): Message | undefined {
@@ -993,6 +1075,22 @@ function olderThan(before: MessageCursor): SQL | undefined {
     lt(chatMessages.createdAt, before.createdAt),
     and(eq(chatMessages.createdAt, before.createdAt), lt(chatMessages.id, before.id)),
   );
+}
+
+/** The text has every word at the start of one of its own, by platform/search/word-match.ts. */
+function textMatches(text: SQLWrapper, words: readonly string[]): SQL {
+  return sql`text_matches(${text}, ${words.join(" ")})`;
+}
+
+/** The files of the group, told apart by the rule of `fileKindOf` in domain/file-kind.ts. */
+function inGroup(group: FileGroup): SQL {
+  const isPhotoOrVideo = sql`(${isOfType("video")} OR (NOT ${isOfType("audio")} AND ${chatMessageFiles.thumbnailFileId} IS NOT NULL))`;
+  return group === "photos-and-videos" ? isPhotoOrVideo : sql`NOT ${isPhotoOrVideo}`;
+}
+
+function isOfType(type: "video" | "audio"): SQL {
+  const mediaType = sql`lower(trim(${chatMessageFiles.mediaType}))`;
+  return sql`(${mediaType} GLOB ${`${type}/?*`} AND ${mediaType} NOT GLOB ${`${type}/*[/ ]*`})`;
 }
 
 type MessageRow = typeof chatMessages.$inferSelect;

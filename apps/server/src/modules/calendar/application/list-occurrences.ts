@@ -69,14 +69,7 @@ export class ListOccurrences {
         (occurrence) =>
           request.takingPart !== true || occurrence.participantIds.includes(actor.memberId),
       )
-      .map((occurrence): EventItem => ({
-        kind: "event",
-        occurrence,
-        turns:
-          occurrence.category === "birthday"
-            ? turnsOn(occurrence.birthYear, dateOf(occurrence.startLocal))
-            : null,
-      }));
+      .map(eventItemOf);
     const birthdays = profileBirthdayItems(this.#members.list(), request);
     const startOf = (item: CalendarItem): Date =>
       item.kind === "event" ? item.occurrence.start : instantOf(item.date, timeZone);
@@ -84,6 +77,17 @@ export class ListOccurrences {
       (one, other) => startOf(one).getTime() - startOf(other).getTime() || byShownOrder(one, other),
     );
   }
+}
+
+export function eventItemOf(occurrence: Occurrence): EventItem {
+  return {
+    kind: "event",
+    occurrence,
+    turns:
+      occurrence.category === "birthday"
+        ? turnsOn(occurrence.birthYear, dateOf(occurrence.startLocal))
+        : null,
+  };
 }
 
 /** On the same start, all-day items first, then by title or name, then by event. */
