@@ -245,6 +245,29 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
   ([architecture 0008](../architecture/decisions/0008-file-storage.md),
   [architecture 0009](../architecture/decisions/0009-backups-cover-files.md)).
 
+## Clearing chat history
+
+An admin frees space in Settings › Files › Clear chat history, shown while chat
+is on. It takes from every conversation of the family, private rooms and
+direct messages included, and can't be undone. One of three:
+
+- **Files older than 30 days:** the files of messages posted more than 30 days
+  ago go; the messages keep their text and link. A message with only files is
+  deleted.
+- **Messages and files older than 30 days:** those messages are deleted as a
+  member deletes one: each shows "Message deleted", with its files, reactions,
+  pin and mentions' notifications gone.
+- **Everything:** every conversation is deleted with all its messages and
+  files, as deleting a room does. General is made again, empty, on first use.
+
+Before clearing, the dialog says how many files, bytes, messages and
+conversations it takes (`GET /api/v1/chat/history/clearing`); clearing
+(`POST`) needs a recent sign-in, and "Everything" an extra "I understand" tick.
+Files leave the disk after the commit, unless a snapshot holds them. Members
+see the change live: one message event per conversation, so their apps reload
+its messages. The clearing goes in the audit log as `chat.history-cleared`,
+with what was cleared and how much. Anyone but an admin is `forbidden`.
+
 ## Images
 
 - **Formats:** JPEG, PNG, WebP, AVIF, GIF (an animated one stays animated) and

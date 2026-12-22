@@ -3,8 +3,11 @@ package com.nothomealone.location.ui.map
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -349,7 +352,15 @@ internal fun LocationMapContent(
                     onShareMyLocation = openYourLocation,
                 )
             }
-            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = sheet.height))
+            // The sheet below already keeps clear of the navigation bar.
+            SnackbarHost(
+                state = snackbar,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = sheet.height)
+                        .consumeWindowInsets(WindowInsets.navigationBars),
+            )
         }
     }
     slots.yourLocationNotices(yourLocation.isVisible, turnedOff, snackbar)

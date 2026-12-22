@@ -448,7 +448,7 @@ describe("messages", () => {
       editedAt: new Date(2000),
     });
 
-    chats.deleteMessage(rows.familyId, posted.id, rows.ben, new Date(3000));
+    chats.deleteMessages(rows.familyId, { messageIds: [posted.id] }, rows.ben, new Date(3000));
     expect(chats.findMessage(rows.familyId, posted.id)).toMatchObject({
       text: "",
       deletedAt: new Date(3000),
@@ -473,7 +473,7 @@ describe("messages", () => {
     expect(chats.listMessages(rows.familyId, family.id, null, 50)[0]?.link).toEqual(noteLink);
     expect(chats.listPinned(rows.familyId, family.id)[0]?.link).toEqual(noteLink);
 
-    chats.deleteMessage(rows.familyId, posted.id, rows.ann, new Date(2000));
+    chats.deleteMessages(rows.familyId, { messageIds: [posted.id] }, rows.ann, new Date(2000));
     expect(chats.findMessage(rows.familyId, posted.id)?.link).toBeNull();
     expect(
       opened.sqlite
@@ -575,8 +575,8 @@ describe("a conversation's last message", () => {
     const only = message(lonely, rows.ann, 1000, "Only");
     for (const each of [before, newest, only]) chats.addMessage(each);
 
-    chats.deleteMessage(rows.familyId, newest.id, rows.ben, new Date(3000));
-    chats.deleteMessage(rows.familyId, only.id, rows.ann, new Date(3000));
+    chats.deleteMessages(rows.familyId, { messageIds: [newest.id] }, rows.ben, new Date(3000));
+    chats.deleteMessages(rows.familyId, { messageIds: [only.id] }, rows.ann, new Date(3000));
 
     const found = chats.find(rows.familyId, family.id);
     expect(found?.lastMessage).toMatchObject({ id: before.id, text: "Before" });
@@ -657,7 +657,7 @@ describe("replies, mentions, reactions and pins", () => {
     expect(chats.findMessage(rows.familyId, reply.id)).toEqual(reply);
     expect(chats.detailsOf(rows.familyId, [original, reply]).repliedTo).toEqual([original]);
     chats.editMessage(rows.familyId, reply.id, "Edited", new Date(2000));
-    chats.deleteMessage(rows.familyId, original.id, rows.ann, new Date(3000));
+    chats.deleteMessages(rows.familyId, { messageIds: [original.id] }, rows.ann, new Date(3000));
     expect(chats.findMessage(rows.familyId, reply.id)?.replyToId).toBe(original.id);
     expect(chats.detailsOf(rows.familyId, [reply]).repliedTo).toEqual([
       { ...original, text: "", deletedAt: new Date(3000), deletedBy: rows.ann },
@@ -772,12 +772,14 @@ describe("replies, mentions, reactions and pins", () => {
     decorate(chats, rows, family, pinned);
     decorate(chats, rows, family, kept);
 
-    expect(chats.deleteMessage(rows.familyId, pinned.id, rows.ann, new Date(4000))).toEqual({
-      unpinned: true,
-    });
-    expect(chats.deleteMessage(rows.familyId, plain.id, rows.ann, new Date(4000))).toEqual({
-      unpinned: false,
-    });
+    expect(
+      chats.deleteMessages(rows.familyId, { messageIds: [pinned.id] }, rows.ann, new Date(4000))
+        .unpinnedIds,
+    ).toEqual([pinned.id]);
+    expect(
+      chats.deleteMessages(rows.familyId, { messageIds: [plain.id] }, rows.ann, new Date(4000))
+        .unpinnedIds,
+    ).toEqual([]);
 
     const details = chats.detailsOf(rows.familyId, [pinned, kept]);
     expect(details.mentions.map((each) => each.messageId)).toEqual([kept.id, kept.id]);
@@ -901,7 +903,7 @@ describe("files", () => {
     expect(chats.fileIdsOfMessages(rows.familyId, { messageIds: [gone.id] }).toSorted()).toEqual(
       goneFiles.map((file) => file.id).toSorted(),
     );
-    chats.deleteMessage(rows.familyId, gone.id, rows.ann, new Date(2000));
+    chats.deleteMessages(rows.familyId, { messageIds: [gone.id] }, rows.ann, new Date(2000));
 
     expect(chats.fileIdsOfMessages(rows.familyId, { messageIds: [gone.id] })).toEqual([]);
     expect(chats.fileIdsOfMessages(rows.familyId, { messageIds: [kept.id] })).toEqual(
@@ -949,7 +951,7 @@ describe("files", () => {
     attach(opened, chats, rows, anns, ["a.pdf", "b.pdf"], 300);
     attach(opened, chats, rows, bens, ["c.pdf"], 50);
     attach(opened, chats, rows, annsDeleted, ["d.pdf"], 1000);
-    chats.deleteMessage(rows.familyId, annsDeleted.id, rows.ann, new Date(2000));
+    chats.deleteMessages(rows.familyId, { messageIds: [annsDeleted.id] }, rows.ann, new Date(2000));
     opened.sqlite.prepare("UPDATE members SET removed_at = 3000 WHERE id = ?").run(rows.ben);
 
     const use = definition.files?.storageUse({ tx: opened.db, familyId: rows.familyId });
@@ -1093,7 +1095,7 @@ describe("read positions", () => {
     const unreadOld = message(family, rows.cat, 1003);
     const unreadNew = message(family, rows.ann, 1004);
     for (const each of [before, own, deleted, unreadOld, unreadNew]) chats.addMessage(each);
-    chats.deleteMessage(rows.familyId, deleted.id, rows.ann, new Date(2000));
+    chats.deleteMessages(rows.familyId, { messageIds: [deleted.id] }, rows.ann, new Date(2000));
     chats.addMessage(message(other, rows.ann, 1005));
 
     expect(
@@ -1387,7 +1389,7 @@ describe("another family's chat", () => {
 
     chats.rename(ours.familyId, theirRoom.id, "Mine", new Date(2));
     chats.editMessage(ours.familyId, theirMessage.id, "Changed", new Date(2));
-    chats.deleteMessage(ours.familyId, theirMessage.id, ours.ann, new Date(2));
+    chats.deleteMessages(ours.familyId, { messageIds: [theirMessage.id] }, ours.ann, new Date(2));
     chats.removeMember(ours.familyId, theirRoom.id, theirs.ann, new Date(2));
     decorate(chats, theirs, theirRoom, theirMessage);
     expect(chats.detailsOf(ours.familyId, [theirMessage])).toEqual({

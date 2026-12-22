@@ -60,6 +60,7 @@ function iconOf(entry: AuditEntry): IconName {
     case "update.branch-switched":
       return "refresh-cw";
     case "location.history-deleted":
+    case "chat.history-cleared":
       return "trash-2";
     case "second-factor.added":
     case "second-factor.removed":

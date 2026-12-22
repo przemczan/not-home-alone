@@ -522,3 +522,99 @@ describe("Settings › Files › Files folder", () => {
     expect(card.queryByRole("button", { name: "Use the data folder" })).toBeNull();
   });
 });
+
+const clearingUrl = "/api/v1/chat/history/clearing";
+
+/** Opens Settings › Files as an admin with chat on or off, the clearing answered as given. */
+function showClearChat(chatOn: boolean, routes: Parameters<typeof stubApi>[0] = {}) {
+  const calls = stubApi({
+    "GET /api/v1/session": () => signedInAs(),
+    "GET /api/v1/modules": () => ({
+      modules: [{ key: "chat", on: chatOn, requires: [], permission: "edit" }],
+    }),
+    [`GET ${url}`]: () => defaults,
+    [`GET ${url}/storage-use`]: () => ({ modules: [] }),
+    ...routes,
+  });
+  const app = renderApp("/settings/files");
+  return { calls, ...app };
+}
+
+describe("Settings › Files › Clear chat history", () => {
+  it("measures old files, then clears them and says what it took", async () => {
+    const size = {
+      conversationCount: 0,
+      messageCount: 2,
+      fileCount: 120,
+      bytes: Math.round(2.3 * GIB),
+    };
+    const { calls, user } = showClearChat(true, {
+      [`GET ${clearingUrl}`]: () => size,
+      [`POST ${clearingUrl}`]: () => size,
+    });
+
+    const card = within(await screen.findByRole("region", { name: "Clear chat history" }));
+    expect(card.getByRole("radio", { name: /^Files older than 30 days/ })).toBeChecked();
+    await user.click(card.getByRole("button", { name: "Clear chat history…" }));
+
+    const dialog = within(await screen.findByRole("dialog", { name: "Clear chat history?" }));
+    expect(
+      await dialog.findByText(
+        "This deletes 120 files (2.3 GB) and 2 messages from messages older than 30 days, in every conversation, private rooms and direct messages included. The messages keep their text. This can't be undone.",
+      ),
+    ).toBeVisible();
+    expect(calls.find((call) => call.path === clearingUrl)?.query.get("clearing")).toBe(
+      "old-files",
+    );
+    const storageUseLoads = calls.filter((call) => call.path === `${url}/storage-use`).length;
+    await user.click(dialog.getByRole("button", { name: "Clear chat history" }));
+
+    expect(
+      await screen.findByText("Chat history cleared: 120 files (2.3 GB) and 2 messages."),
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ clearing: "old-files" });
+    await waitFor(() => {
+      expect(calls.filter((call) => call.path === `${url}/storage-use`).length).toBeGreaterThan(
+        storageUseLoads,
+      );
+    });
+  });
+
+  it("asks for an explicit I understand before clearing everything, and offers nothing to clear when empty", async () => {
+    const { user } = showClearChat(true, {
+      [`GET ${clearingUrl}`]: (call) =>
+        call.query.get("clearing") === "everything"
+          ? { conversationCount: 3, messageCount: 15, fileCount: 0, bytes: 0 }
+          : { conversationCount: 0, messageCount: 0, fileCount: 0, bytes: 0 },
+    });
+
+    const card = within(await screen.findByRole("region", { name: "Clear chat history" }));
+    await user.click(card.getByRole("button", { name: "Clear chat history…" }));
+    const empty = within(await screen.findByRole("dialog"));
+    expect(
+      await empty.findByText("Nothing to clear: no message older than 30 days has files."),
+    ).toBeVisible();
+    expect(empty.queryByRole("button", { name: "Clear chat history" })).toBeNull();
+    await user.click(empty.getByRole("button", { name: "Cancel" }));
+
+    await user.click(card.getByRole("radio", { name: /^Everything/ }));
+    await user.click(card.getByRole("button", { name: "Clear chat history…" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const understand = await dialog.findByRole("checkbox", {
+      name: "I understand this deletes every conversation",
+    });
+    const clear = dialog.getByRole("button", { name: "Clear chat history" });
+    expect(clear).toBeDisabled();
+    await user.click(understand);
+    expect(clear).toBeEnabled();
+  });
+
+  it("is hidden while chat is off", async () => {
+    const { calls } = showClearChat(false);
+
+    expect(await screen.findByRole("region", { name: "Storage use" })).toBeVisible();
+    expect(calls.some((call) => call.path === "/api/v1/modules")).toBe(true);
+    expect(screen.queryByRole("region", { name: "Clear chat history" })).toBeNull();
+  });
+});

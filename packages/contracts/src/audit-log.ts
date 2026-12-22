@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chatHistoryClearingSchema, chatHistoryClearingSizeSchema } from "./chat/routes.ts";
 import { emailSendingFailures, mailServerSecurities } from "./email-settings.ts";
 import { moduleKeySchema, permissionSchema } from "./modules.ts";
 import { defineRoute } from "./route.ts";
@@ -63,6 +64,7 @@ export const auditEventTypes = [
   "update.finished",
   "update.branch-switched",
   "location.history-deleted",
+  "chat.history-cleared",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
 
@@ -91,6 +93,7 @@ export const auditEventAreas = [
   "admin",
   "update",
   "location",
+  "chat",
 ] as const satisfies readonly [AuditEventArea, ...AuditEventArea[]];
 
 /** Whether an event type belongs to an area: its own name, or its part before the dot. */
@@ -662,6 +665,11 @@ export const auditEventSchemas = {
   "location.history-deleted": noDetails.describe(
     "A Parent deleted the location history of a Child who doesn't decide about their own location (docs/location/data.md#who-deletes-history).",
   ),
+  "chat.history-cleared": chatHistoryClearingSizeSchema
+    .extend({ clearing: chatHistoryClearingSchema })
+    .describe(
+      "An admin cleared chat history from every conversation: what, and how much it took (docs/chat/spec.md#clearing-chat-history).",
+    ),
 } as const satisfies Record<AuditEventType, z.ZodType>;
 
 /** An event's type and details, as {@link auditEventSchemas} has them. */

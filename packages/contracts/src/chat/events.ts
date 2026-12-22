@@ -26,7 +26,10 @@ export const conversationHiddenEvent = defineLiveEvent(
 /** A message was posted. */
 export const messagePostedEvent = defineLiveEvent("chat.message-posted", messageFields);
 
-/** A message's text was edited. */
+/**
+ * A message's text was edited, or an admin's clearing of chat history took its files; a clearing
+ * sends one, for the conversation's newest changed message, as a client reloads the page on any.
+ */
 export const messageEditedEvent = defineLiveEvent("chat.message-edited", messageFields);
 
 /** A message was deleted; deleting it again sends none. */

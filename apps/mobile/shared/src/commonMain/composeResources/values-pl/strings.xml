@@ -15,6 +15,7 @@
   <string name="accounts_audit_actors_unknown_member">Nieznana osoba</string>
   <string name="accounts_audit_areas_admin">Wszystkie resety administratorów</string>
   <string name="accounts_audit_areas_app_sign_in">Wszystkie zdarzenia logowania w aplikacji</string>
+  <string name="accounts_audit_areas_chat">Wszystkie czyszczenia historii czatu</string>
   <string name="accounts_audit_areas_invitation">Wszystkie zdarzenia zaproszeń</string>
   <string name="accounts_audit_areas_location">Wszystkie usunięcia historii lokalizacji</string>
   <string name="accounts_audit_areas_member">Wszystkie zmiany członków</string>
@@ -173,6 +174,7 @@
   <string name="accounts_audit_events_admin_reset">Reset administratora</string>
   <string name="accounts_audit_events_app_sign_in_code_issued">Wydano kod logowania do aplikacji</string>
   <string name="accounts_audit_events_app_sign_in_code_reused">Ponowne użycie kodu logowania do aplikacji</string>
+  <string name="accounts_audit_events_chat_history_cleared">Wyczyszczono historię czatu</string>
   <string name="accounts_audit_events_invitation_accepted">Przyjęto zaproszenie</string>
   <string name="accounts_audit_events_invitation_created">Utworzono zaproszenie</string>
   <string name="accounts_audit_events_invitation_emailed">Wysłano zaproszenie e-mailem</string>
@@ -1890,6 +1892,50 @@
   <string name="common_settings_family_saved">Zapisano ustawienia rodziny.</string>
   <string name="common_settings_family_time_zone_hint">Używają jej nowe wydarzenia i terminy.</string>
   <string name="common_settings_family_time_zone_label">Strefa czasowa</string>
+  <string name="common_settings_files_clear_chat_choice">Co wyczyścić</string>
+  <string name="common_settings_files_clear_chat_cleared">Historia czatu wyczyszczona: %1$s.</string>
+  <string name="common_settings_files_clear_chat_cleared_nothing">Historia czatu wyczyszczona. Nie było już nic do usunięcia.</string>
+  <string name="common_settings_files_clear_chat_confirm_needed">Potwierdź hasło, aby wyczyścić historię czatu.</string>
+  <plurals name="common_settings_files_clear_chat_conversations">
+    <item quantity="one">%1$d rozmowa</item>
+    <item quantity="few">%1$d rozmowy</item>
+    <item quantity="many">%1$d rozmów</item>
+    <item quantity="other">%1$d rozmowy</item>
+  </plurals>
+  <string name="common_settings_files_clear_chat_dialog_cancel">Anuluj</string>
+  <string name="common_settings_files_clear_chat_dialog_close">Zamknij</string>
+  <string name="common_settings_files_clear_chat_dialog_confirm">Wyczyść historię czatu</string>
+  <string name="common_settings_files_clear_chat_dialog_measuring">Liczenie, co zostanie wyczyszczone</string>
+  <string name="common_settings_files_clear_chat_dialog_title">Wyczyścić historię czatu?</string>
+  <string name="common_settings_files_clear_chat_everything_body">Zostanie usunięte: %1$s, czyli każda rozmowa, także pokoje prywatne i wiadomości prywatne, ze wszystkimi wiadomościami i plikami. Ogólny zacznie się od nowa, pusty. Tego nie da się cofnąć.</string>
+  <string name="common_settings_files_clear_chat_everything_description">Każda rozmowa zostanie usunięta ze wszystkimi wiadomościami i plikami. Ogólny zacznie się od nowa, pusty.</string>
+  <string name="common_settings_files_clear_chat_everything_label">Wszystko</string>
+  <string name="common_settings_files_clear_chat_everything_nothing">Nie ma czego czyścić: na czacie nie ma jeszcze wiadomości ani plików.</string>
+  <string name="common_settings_files_clear_chat_everything_understand">Rozumiem, że to usunie każdą rozmowę</string>
+  <plurals name="common_settings_files_clear_chat_files">
+    <item quantity="one">%1$d plik (%2$s)</item>
+    <item quantity="few">%1$d pliki (%2$s)</item>
+    <item quantity="many">%1$d plików (%2$s)</item>
+    <item quantity="other">%1$d pliku (%2$s)</item>
+  </plurals>
+  <string name="common_settings_files_clear_chat_forbidden">Tylko administrator może wyczyścić historię czatu.</string>
+  <string name="common_settings_files_clear_chat_intro">Zwolnij miejsce, usuwając pliki i wiadomości czatu ze wszystkich rozmów rodziny, także z pokojów prywatnych i wiadomości prywatnych. Usuniętej historii nie da się przywrócić.</string>
+  <plurals name="common_settings_files_clear_chat_messages">
+    <item quantity="one">%1$d wiadomość</item>
+    <item quantity="few">%1$d wiadomości</item>
+    <item quantity="many">%1$d wiadomości</item>
+    <item quantity="other">%1$d wiadomości</item>
+  </plurals>
+  <string name="common_settings_files_clear_chat_old_files_body">Zostanie usunięte: %1$s z wiadomości starszych niż %2$s dni, we wszystkich rozmowach, także w pokojach prywatnych i wiadomościach prywatnych. Wiadomości zachowają tekst. Tego nie da się cofnąć.</string>
+  <string name="common_settings_files_clear_chat_old_files_description">Wiadomości zachowują tekst. Wiadomość, która ma tylko pliki, zostanie usunięta.</string>
+  <string name="common_settings_files_clear_chat_old_files_label">Pliki starsze niż %1$s dni</string>
+  <string name="common_settings_files_clear_chat_old_files_nothing">Nie ma czego czyścić: żadna wiadomość starsza niż %1$s dni nie ma plików.</string>
+  <string name="common_settings_files_clear_chat_old_messages_body">Zostanie usunięte: %1$s starsze niż %2$s dni, ze wszystkich rozmów, także z pokojów prywatnych i wiadomości prywatnych. W ich miejscu pojawi się „Wiadomość usunięta”. Tego nie da się cofnąć.</string>
+  <string name="common_settings_files_clear_chat_old_messages_description">W miejscu każdej wiadomości pojawi się „Wiadomość usunięta”.</string>
+  <string name="common_settings_files_clear_chat_old_messages_label">Wiadomości i pliki starsze niż %1$s dni</string>
+  <string name="common_settings_files_clear_chat_old_messages_nothing">Nie ma czego czyścić: żadna wiadomość nie jest starsza niż %1$s dni.</string>
+  <string name="common_settings_files_clear_chat_open">Wyczyść historię czatu…</string>
+  <string name="common_settings_files_clear_chat_title">Czyszczenie historii czatu</string>
   <string name="common_settings_files_confirm_needed">Potwierdź hasło, aby zmienić ustawienia plików.</string>
   <string name="common_settings_files_folder_access_choose_files">Wybierz tutaj folder /files: nic innego w kontenerze go nie używa.</string>
   <string name="common_settings_files_folder_access_container">Serwer nie może jeszcze zapisywać w tym folderze. Dodaj ten wiersz w sekcji volumes usługi nothomealone w pliku Compose, wpisując zamiast /path/on/host swój folder na serwerze:</string>

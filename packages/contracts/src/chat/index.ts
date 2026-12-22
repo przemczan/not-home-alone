@@ -23,8 +23,12 @@ export {
   type ReactionGroup,
 } from "./reactions.ts";
 export {
+  CHAT_HISTORY_CLEARING_AGE_DAYS,
   CHAT_MODULE_KEY,
   chatConversationSchema,
+  chatHistoryClearings,
+  chatHistoryClearingSchema,
+  chatHistoryClearingSizeSchema,
   chatFileIdSchema,
   chatFileKinds,
   chatMessageFileSchema,
@@ -47,6 +51,8 @@ export {
   roomNameSchema,
   type ChatConversation,
   type ChatFileKind,
+  type ChatHistoryClearing,
+  type ChatHistoryClearingSize,
   type ChatMessage,
   type ChatMessageFile,
   type ChatPin,

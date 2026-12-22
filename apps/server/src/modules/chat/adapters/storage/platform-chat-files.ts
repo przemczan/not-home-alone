@@ -105,6 +105,9 @@ function copiesOf(copies: MediaCopies<StoredFile>): FileCopies {
   };
 }
 
+/** How many files one statement of the storage port removes. */
+const REMOVAL_BATCH = 1000;
+
 /** Removes files through the storage port, whose pending unlinks wait for any snapshot hold. */
 export class PlatformFileRemoval implements FileRemoval {
   readonly #files: ModulePlatform["files"];
@@ -116,8 +119,11 @@ export class PlatformFileRemoval implements FileRemoval {
   }
 
   remove(familyId: string, fileIds: readonly string[]): void {
-    if (fileIds.length === 0) return;
-    this.#files.recordDeletions(this.#db, familyId, fileIds);
+    // In batches, as clearing chat history may remove tens of thousands, more than one statement's
+    // parameters SQLite takes.
+    for (let start = 0; start < fileIds.length; start += REMOVAL_BATCH) {
+      this.#files.recordDeletions(this.#db, familyId, fileIds.slice(start, start + REMOVAL_BATCH));
+    }
   }
 
   unlinkRemoved(): void {

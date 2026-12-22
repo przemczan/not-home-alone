@@ -13,10 +13,11 @@ import {
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import { sendStoredFile, type Disposition } from "../../../../platform/http/send-stored-file.ts";
-import type { RequestContext } from "../../../../platform/http/request-context.ts";
+import { auditOriginOf, type RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import { actorOf, type Actor } from "../../application/actor.ts";
 import type { AddMembers } from "../../application/add-members.ts";
+import type { ClearChatHistory } from "../../application/clear-chat-history.ts";
 import type {
   ConversationReading,
   ConversationReadings,
@@ -75,6 +76,7 @@ export interface ChatServices {
   readonly listReadPositions: ListReadPositions;
   readonly countUnread: CountUnread;
   readonly readChatFile: ReadChatFile;
+  readonly clearChatHistory: ClearChatHistory;
 }
 
 /** Where chat's file rows point: the stored files' bytes, through the storage port. */
@@ -103,6 +105,7 @@ export function chatRouteHandlers(
     ...reactionAndPinRoutes(services, actor, linksOf),
     ...readingRoutes(services, actor),
     ...fileRoutes(services, actor, fileBytes),
+    ...historyRoutes(services, actor),
   ];
 }
 
@@ -398,6 +401,27 @@ function fileRoutes(
     ),
     moduleRoute(chatRoutes.downloadFileDisplay, async ({ params }, context, { request, reply }) =>
       sendCopy("display", params.fileId, context, request, reply),
+    ),
+  ];
+}
+
+function historyRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
+  return [
+    moduleRoute(chatRoutes.measureChatHistoryClearing, async ({ query }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: services.clearChatHistory.measure(actor(context), query.clearing),
+      })),
+    ),
+    moduleRoute(chatRoutes.clearChatHistory, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: services.clearChatHistory.execute(
+          actor(context),
+          body.clearing,
+          auditOriginOf(context),
+        ),
+      })),
     ),
   ];
 }

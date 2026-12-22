@@ -30,7 +30,10 @@ import type {
 } from "../../domain/read-position.ts";
 import type {
   AuthorStorageUse,
+  ChangedMessage,
   ChatRepository,
+  DeletedMessages,
+  FilesSize,
   MessageCursor,
   MessageDetailRows,
   MessagesOf,
@@ -91,6 +94,10 @@ export class SqliteChatRepository implements ChatRepository {
 
   find(familyId: string, conversationId: string): Conversation | undefined {
     return this.#conversations(familyId, eq(chatConversations.id, conversationId))[0];
+  }
+
+  listAll(familyId: string): Conversation[] {
+    return this.#conversations(familyId, undefined);
   }
 
   listMembershipsOf(familyId: string, memberId: string): Conversation[] {
@@ -188,7 +195,7 @@ export class SqliteChatRepository implements ChatRepository {
       .where(
         and(
           eq(chatMessageFiles.familyId, familyId),
-          inArray(chatMessageFiles.messageId, this.#messageIdsOf(familyId, conversationId)),
+          inArray(chatMessageFiles.messageId, this.#messageIdsWhere(familyId, { conversationId })),
         ),
       )
       .run();
@@ -277,16 +284,7 @@ export class SqliteChatRepository implements ChatRepository {
   }
 
   fileIdsOfMessages(familyId: string, messages: MessagesOf): string[] {
-    let condition: SQL | undefined;
-    if ("messageIds" in messages) {
-      if (messages.messageIds.length === 0) return [];
-      condition = inArray(chatMessageFiles.messageId, messages.messageIds);
-    } else if ("conversationId" in messages) {
-      condition = inArray(
-        chatMessageFiles.messageId,
-        this.#messageIdsOf(familyId, messages.conversationId),
-      );
-    }
+    if ("messageIds" in messages && messages.messageIds.length === 0) return [];
     return this.#db
       .select({
         fileId: chatMessageFiles.fileId,
@@ -294,7 +292,7 @@ export class SqliteChatRepository implements ChatRepository {
         displayFileId: chatMessageFiles.displayFileId,
       })
       .from(chatMessageFiles)
-      .where(and(eq(chatMessageFiles.familyId, familyId), condition))
+      .where(this.#filesOf(familyId, messages))
       .all()
       .flatMap((row) =>
         [row.fileId, row.thumbnailFileId, row.displayFileId].filter((id) => id !== null),
@@ -329,6 +327,30 @@ export class SqliteChatRepository implements ChatRepository {
   }
 
   storageUse(familyId: string): AuthorStorageUse[] {
+    return this.#storageUseOf(familyId, { wholeFamily: true });
+  }
+
+  filesSize(familyId: string, messages: MessagesOf): FilesSize {
+    return this.#storageUseOf(familyId, messages).reduce(
+      (size, author) => ({
+        fileCount: size.fileCount + author.fileCount,
+        bytes: size.bytes + author.bytes,
+      }),
+      { fileCount: 0, bytes: 0 },
+    );
+  }
+
+  countMessages(familyId: string, messages: MessagesOf): number {
+    const counted = this.#db
+      .select({ messages: count() })
+      .from(chatMessages)
+      .where(and(this.#messagesWhere(familyId, messages), isNull(chatMessages.deletedAt)))
+      .get();
+    return counted?.messages ?? 0;
+  }
+
+  /** The files of the messages and their bytes, by the author of their message. */
+  #storageUseOf(familyId: string, messages: MessagesOf): AuthorStorageUse[] {
     // The copies' sizes are the storage port's, as a row copies only its original's. They add to
     // the bytes but not to the count, which is of the files members sent, as Settings › Files shows.
     const thumbnails = alias(storedFiles, "thumbnails");
@@ -363,7 +385,7 @@ export class SqliteChatRepository implements ChatRepository {
           eq(displays.id, chatMessageFiles.displayFileId),
         ),
       )
-      .where(eq(chatMessageFiles.familyId, familyId))
+      .where(this.#filesOf(familyId, messages))
       .groupBy(chatMessages.authorId)
       .all();
   }
@@ -376,24 +398,77 @@ export class SqliteChatRepository implements ChatRepository {
       .run();
   }
 
-  deleteMessage(
+  deleteMessages(
     familyId: string,
-    messageId: string,
+    messages: MessagesOf,
     deletedBy: string,
     at: Date,
-  ): { readonly unpinned: boolean } {
-    this.#db
+  ): DeletedMessages {
+    const undeleted = and(this.#messagesWhere(familyId, messages), isNull(chatMessages.deletedAt));
+    // The rows hanging on the messages first, while the selection, which may read their text, still
+    // finds them.
+    const ofThem = (
+      table:
+        | typeof chatMessageMentions
+        | typeof chatMessageReactions
+        | typeof chatMessagePins
+        | typeof chatMessageFiles,
+    ) =>
+      and(
+        eq(table.familyId, familyId),
+        inArray(
+          table.messageId,
+          this.#db.select({ id: chatMessages.id }).from(chatMessages).where(undeleted),
+        ),
+      );
+    const mentioned = this.#db
+      .delete(chatMessageMentions)
+      .where(ofThem(chatMessageMentions))
+      .returning({ messageId: chatMessageMentions.messageId })
+      .all();
+    const unpinned = this.#db
+      .delete(chatMessagePins)
+      .where(ofThem(chatMessagePins))
+      .returning({ messageId: chatMessagePins.messageId })
+      .all();
+    this.#db.delete(chatMessageReactions).where(ofThem(chatMessageReactions)).run();
+    this.#db.delete(chatMessageFiles).where(ofThem(chatMessageFiles)).run();
+    const deleted = this.#db
       .update(chatMessages)
       .set({ text: "", deletedAt: at, deletedBy, linkModule: null, linkItemId: null })
-      .where(and(eq(chatMessages.familyId, familyId), eq(chatMessages.id, messageId)))
-      .run();
-    for (const table of [chatMessageMentions, chatMessageReactions, chatMessageFiles]) {
-      this.#db
-        .delete(table)
-        .where(and(eq(table.familyId, familyId), eq(table.messageId, messageId)))
-        .run();
-    }
-    return { unpinned: this.unpin(familyId, messageId) };
+      .where(undeleted)
+      .returning({
+        id: chatMessages.id,
+        conversationId: chatMessages.conversationId,
+        createdAt: chatMessages.createdAt,
+      })
+      .all();
+    return {
+      deleted,
+      mentionedIds: [...new Set(mentioned.map((row) => row.messageId))],
+      unpinnedIds: unpinned.map((row) => row.messageId),
+    };
+  }
+
+  removeFiles(familyId: string, messages: MessagesOf): ChangedMessage[] {
+    const changed = this.#db
+      .selectDistinct({
+        id: chatMessages.id,
+        conversationId: chatMessages.conversationId,
+        createdAt: chatMessages.createdAt,
+      })
+      .from(chatMessages)
+      .innerJoin(
+        chatMessageFiles,
+        and(
+          eq(chatMessageFiles.familyId, chatMessages.familyId),
+          eq(chatMessageFiles.messageId, chatMessages.id),
+        ),
+      )
+      .where(this.#messagesWhere(familyId, messages))
+      .all();
+    this.#db.delete(chatMessageFiles).where(this.#filesOf(familyId, messages)).run();
+    return changed;
   }
 
   replaceMentions(
@@ -813,14 +888,40 @@ export class SqliteChatRepository implements ChatRepository {
       .all();
   }
 
-  /** The ids of the conversation's messages, as a subquery. */
-  #messageIdsOf(familyId: string, conversationId: string) {
+  /** The family's messages given, as a condition on the messages' table. */
+  #messagesWhere(familyId: string, messages: MessagesOf): SQL | undefined {
+    const family = eq(chatMessages.familyId, familyId);
+    if ("messageIds" in messages) return and(family, inArray(chatMessages.id, messages.messageIds));
+    if ("conversationId" in messages) {
+      return and(family, eq(chatMessages.conversationId, messages.conversationId));
+    }
+    if ("wholeFamily" in messages) return family;
+    return and(
+      family,
+      lt(chatMessages.createdAt, messages.postedBefore),
+      isNull(chatMessages.deletedAt),
+      messages.filesAlone === true
+        ? and(eq(chatMessages.text, ""), isNull(chatMessages.linkModule))
+        : undefined,
+    );
+  }
+
+  /** The ids of the family's messages given, as a subquery. */
+  #messageIdsWhere(familyId: string, messages: MessagesOf) {
     return this.#db
       .select({ id: chatMessages.id })
       .from(chatMessages)
-      .where(
-        and(eq(chatMessages.familyId, familyId), eq(chatMessages.conversationId, conversationId)),
-      );
+      .where(this.#messagesWhere(familyId, messages));
+  }
+
+  /** The file rows of the family's messages given, as a condition on the files' table. */
+  #filesOf(familyId: string, messages: MessagesOf): SQL | undefined {
+    return and(
+      eq(chatMessageFiles.familyId, familyId),
+      "wholeFamily" in messages
+        ? undefined
+        : inArray(chatMessageFiles.messageId, this.#messageIdsWhere(familyId, messages)),
+    );
   }
 
   /** The ids of the conversations the member is in, as a subquery. */

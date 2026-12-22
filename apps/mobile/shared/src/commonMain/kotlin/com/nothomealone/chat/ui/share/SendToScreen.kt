@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -185,7 +186,11 @@ internal fun SendToContent(
                 ChatAccess.Unavailable -> Unavailable()
                 ChatAccess.Allowed -> Conversations(uiState = uiState, actions = actions)
             }
-            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+            // The message bar below keeps clear of the navigation bar.
+            SnackbarHost(
+                state = snackbar,
+                modifier = Modifier.align(Alignment.BottomCenter).consumeWindowInsets(WindowInsets.navigationBars),
+            )
         }
         val items = uiState.items
         if (uiState.access == ChatAccess.Allowed && items != null) {

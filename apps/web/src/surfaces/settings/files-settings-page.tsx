@@ -29,6 +29,7 @@ import { AdminGate } from "../../shell/admin-gate.tsx";
 import { memberName } from "../../shell/member-name.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
+import { ClearChatHistorySection } from "./clear-chat-history-section.tsx";
 import { FilesFolderSection } from "./files-folder-section.tsx";
 import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
@@ -42,7 +43,8 @@ import {
 
 /**
  * Settings › Files: an admin sets the largest file and the free space uploads must leave, chooses
- * the folder the files are kept in, and sees how much each module's files take, per member.
+ * the folder the files are kept in, sees how much each module's files take, per member, and clears
+ * chat history to free space.
  */
 export function FilesSettingsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   return (
@@ -68,6 +70,7 @@ function FilesSettings({ surfaces }: { readonly surfaces: readonly WebSurface[] 
       )}
       <FilesFolderSection />
       <StorageUseSection surfaces={surfaces} />
+      <ClearChatHistorySection />
     </SettingsLayout>
   );
 }

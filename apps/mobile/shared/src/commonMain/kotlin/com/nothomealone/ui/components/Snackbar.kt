@@ -16,9 +16,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -130,10 +137,21 @@ class SnackbarHostState {
 fun rememberSnackbarHostState(): SnackbarHostState = remember { SnackbarHostState() }
 
 /**
+ * The system bars a snackbar keeps clear of: the navigation bar below and, in landscape, at the sides.
+ * Insets an ancestor already consumed, such as under the shell's BottomBar or a sheet, count as none.
+ */
+private val SnackbarInsets: WindowInsets
+    @Composable get() =
+        WindowInsets.navigationBars
+            .union(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+
+/**
  * Draws the [state]'s current snackbar and times it out. It goes in the screen's scaffold slot above
  * the BottomBar (docs/mobile-app/decisions/0015), the width of the screen: it pads itself 12 dp at the
- * sides and 16 dp below, as on the design. It fades and slides in and out, and simply appears and goes
- * under reduced motion. With TalkBack on, the system may ask for a longer time, and it gets it.
+ * sides and 16 dp below, as on the design, clear of the system's navigation bar ([SnackbarInsets]). It
+ * fades and slides in and out, and simply appears and goes under reduced motion. With TalkBack on, the
+ * system may ask for a longer time, and it gets it.
  */
 @Composable
 fun SnackbarHost(
@@ -157,7 +175,13 @@ fun SnackbarHost(
         current.dismiss()
     }
     val reducedMotion = NhaTheme.reducedMotion
-    Box(modifier = modifier.fillMaxWidth().padding(start = NhaSpacing.space3, end = NhaSpacing.space3, bottom = NhaSpacing.space4)) {
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(SnackbarInsets)
+                .padding(start = NhaSpacing.space3, end = NhaSpacing.space3, bottom = NhaSpacing.space4),
+    ) {
         AnimatedContent(
             targetState = current,
             // No size animation: the host grows to the snackbar at once, and the snackbar fades and slides in it.

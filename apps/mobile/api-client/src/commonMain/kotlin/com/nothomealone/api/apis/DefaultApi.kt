@@ -82,6 +82,8 @@ import com.nothomealone.api.models.CheckForUpdates200Response
 import com.nothomealone.api.models.CheckSetupSecondFactor200Response
 import com.nothomealone.api.models.CheckSetupSecondFactorRequest
 import com.nothomealone.api.models.ClearBoughtShoppingItems200Response
+import com.nothomealone.api.models.ClearChatHistory200Response
+import com.nothomealone.api.models.ClearChatHistoryRequest
 import com.nothomealone.api.models.CompleteSetup200Response
 import com.nothomealone.api.models.CompleteSetupRequest
 import com.nothomealone.api.models.ConfirmEmailRequest
@@ -211,6 +213,7 @@ import com.nothomealone.api.models.MarkAllNotificationsReadRequest
 import com.nothomealone.api.models.MarkChatConversationRead200Response
 import com.nothomealone.api.models.MarkChatConversationReadRequest
 import com.nothomealone.api.models.MarkTaskDone200Response
+import com.nothomealone.api.models.MeasureChatHistoryClearing200Response
 import com.nothomealone.api.models.MeasureLocationMap200Response
 import com.nothomealone.api.models.MeasureLocationMapRequest
 import com.nothomealone.api.models.MoveChecklistItemRequest
@@ -1745,6 +1748,39 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Clears chat history from every conversation of the family, private rooms and direct messages included, for good: the files leave the disk once no snapshot holds them. Admins only, with a recent sign-in; anyone else is &#x60;forbidden&#x60;.
+     * @param clearChatHistoryRequest What to clear.
+     * @return ClearChatHistory200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun clearChatHistory(clearChatHistoryRequest: ClearChatHistoryRequest): HttpResponse<ClearChatHistory200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = clearChatHistoryRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/chat/history/clearing",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**
@@ -5287,7 +5323,10 @@ open class DefaultApi : ApiClient {
         updatePeriodBranchMinusSwitched("update.branch-switched"),
         
         @SerialName(value = "location.history-deleted")
-        locationPeriodHistoryMinusDeleted("location.history-deleted");
+        locationPeriodHistoryMinusDeleted("location.history-deleted"),
+        
+        @SerialName(value = "chat.history-cleared")
+        chatPeriodHistoryMinusCleared("chat.history-cleared");
         
         override fun toString(): kotlin.String = value
     }
@@ -5354,7 +5393,10 @@ open class DefaultApi : ApiClient {
         update("update"),
         
         @SerialName(value = "location")
-        location("location");
+        location("location"),
+        
+        @SerialName(value = "chat")
+        chat("chat");
         
         override fun toString(): kotlin.String = value
     }
@@ -6806,6 +6848,59 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/tasks/{taskId}/done".replace("{" + "taskId" + "}", "$taskId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * enum for parameter clearing
+     */
+    @Serializable
+    enum class ClearingMeasureChatHistoryClearing(val value: kotlin.String) {
+        
+        @SerialName(value = "old-files")
+        oldMinusFiles("old-files"),
+        
+        @SerialName(value = "old-messages")
+        oldMinusMessages("old-messages"),
+        
+        @SerialName(value = "everything")
+        everything("everything");
+        
+        override fun toString(): kotlin.String = value
+    }
+
+    /**
+     * 
+     * Counts what clearing chat history would take now, from every conversation of the family, to show before clearing it. Admins only; anyone else is &#x60;forbidden&#x60;.
+     * @param clearing What to clear: &#x60;old-files&#x60; the files of messages older than 30 days, &#x60;old-messages&#x60; those messages with their files, &#x60;everything&#x60; every conversation with all its messages and files.
+     * @return MeasureChatHistoryClearing200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun measureChatHistoryClearing(clearing: ClearingMeasureChatHistoryClearing): HttpResponse<MeasureChatHistoryClearing200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        clearing?.apply { localVariableQuery["clearing"] = listOf("${ clearing.value }") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/chat/history/clearing",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

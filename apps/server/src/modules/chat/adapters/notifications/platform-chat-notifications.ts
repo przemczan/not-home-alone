@@ -79,12 +79,12 @@ export class PlatformChatNotifications implements ChatNotifications {
     }
   }
 
-  messageDeleted(
+  messagesDeleted(
     conversationId: string,
-    messageId: string,
+    mentionedMessageIds: readonly string[],
     readUpMemberIds: readonly string[],
   ): void {
-    this.#withdraw(messageId);
+    for (const messageId of mentionedMessageIds) this.#withdraw(messageId);
     if (readUpMemberIds.length > 0) this.#withdraw(conversationId, readUpMemberIds);
   }
 

@@ -34,11 +34,45 @@ export interface MessageDetailRows {
   readonly files: readonly MessageFile[];
 }
 
-/** Which messages' files: the messages given, a conversation's, or the whole family's. */
+/** Which messages: the messages given, a conversation's, the whole family's, or its old ones. */
 export type MessagesOf =
   | { readonly messageIds: readonly string[] }
   | { readonly conversationId: string }
-  | { readonly wholeFamily: true };
+  | { readonly wholeFamily: true }
+  | OldMessages;
+
+/**
+ * The family's messages of every conversation posted before `postedBefore` and not deleted yet, as
+ * clearing chat history takes them: all of them, or with `filesAlone` only those with neither text
+ * nor a link, which have files alone, as a message can't be without all three.
+ */
+export interface OldMessages {
+  readonly postedBefore: Date;
+  readonly filesAlone?: true;
+}
+
+/** A message a change took or changed, with its conversation and its place in it. */
+export interface ChangedMessage extends MessagePlace {
+  readonly conversationId: string;
+}
+
+/** What a delete of messages took, for whoever it tells. */
+export interface DeletedMessages {
+  /** The messages deleted, each once; one deleted already isn't among them. */
+  readonly deleted: readonly ChangedMessage[];
+  /** The ids of those of them that mentioned someone. */
+  readonly mentionedIds: readonly string[];
+  /** The ids of those of them that were pinned. */
+  readonly unpinnedIds: readonly string[];
+}
+
+/** How many chat files there are and their bytes, as {@link ChatRepository.storageUse} counts them. */
+export interface FilesSize {
+  /** A file's copies are no files of their own. */
+  readonly fileCount: number;
+  /** Copies' bytes included. */
+  readonly bytes: number;
+}
 
 /** One member's files in chat, as the authors of the messages they are attached to. */
 export interface AuthorStorageUse {
@@ -61,6 +95,8 @@ export interface ChatRepository {
   listSeenBy(familyId: string, memberId: string): Conversation[];
   /** Any conversation of the family; whether the caller sees it is the domain's rule. */
   find(familyId: string, conversationId: string): Conversation | undefined;
+  /** Every conversation of the family, whoever is in it, such as for clearing chat history. */
+  listAll(familyId: string): Conversation[];
   /** The private rooms and direct messages the member is in, such as for their removal. */
   listMembershipsOf(familyId: string, memberId: string): Conversation[];
   /** Adds a family or private room, with its members added by its maker when it was made. */
@@ -116,17 +152,27 @@ export interface ChatRepository {
    * message, removed members included; a file's copies are no files of their own in the count.
    */
   storageUse(familyId: string): AuthorStorageUse[];
+  /** The messages' files and their bytes, counted as {@link storageUse} counts them. */
+  filesSize(familyId: string, messages: MessagesOf): FilesSize;
+  /** How many of the messages are not deleted yet. */
+  countMessages(familyId: string, messages: MessagesOf): number;
   editMessage(familyId: string, messageId: string, text: string, at: Date): void;
   /**
-   * Clears the message's text and marks it deleted, by whom and when; its mentions, reactions, pin
-   * and file rows go with it. Answers whether it was pinned.
+   * Clears the text of each of the messages not deleted yet and marks it deleted, by whom and when;
+   * its link goes, and its mentions, reactions, pin and file rows with it. By set, so tens of
+   * thousands of messages take a few statements.
    */
-  deleteMessage(
+  deleteMessages(
     familyId: string,
-    messageId: string,
+    messages: MessagesOf,
     deletedBy: string,
     at: Date,
-  ): { readonly unpinned: boolean };
+  ): DeletedMessages;
+  /**
+   * Takes the messages' file rows, the messages staying as they are; answers those that had any.
+   * The files themselves are the caller's.
+   */
+  removeFiles(familyId: string, messages: MessagesOf): ChangedMessage[];
   /** The message's mentions become exactly the members given, as its text was posted or edited. */
   replaceMentions(
     familyId: string,

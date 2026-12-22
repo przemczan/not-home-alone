@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -129,7 +130,11 @@ fun CommentsScreen(
         )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             CommentsThread(viewModel = viewModel, modifier = Modifier.fillMaxSize(), timeZone = timeZone, clock = clock)
-            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+            // The composer below keeps clear of the navigation bar.
+            SnackbarHost(
+                state = snackbar,
+                modifier = Modifier.align(Alignment.BottomCenter).consumeWindowInsets(WindowInsets.navigationBars),
+            )
         }
         CommentComposer(
             viewModel = viewModel,

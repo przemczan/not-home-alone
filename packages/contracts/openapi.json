@@ -18026,7 +18026,8 @@
                 "update.requested",
                 "update.finished",
                 "update.branch-switched",
-                "location.history-deleted"
+                "location.history-deleted",
+                "chat.history-cleared"
               ],
               "description": "The event's type."
             }
@@ -18058,7 +18059,8 @@
                 "settings",
                 "admin",
                 "update",
-                "location"
+                "location",
+                "chat"
               ]
             }
           },
@@ -22577,6 +22579,113 @@
                             ],
                             "additionalProperties": false,
                             "description": "A location.history-deleted entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "chat.history-cleared",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "conversationCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "The conversations it deletes; 0 unless `everything`."
+                                  },
+                                  "messageCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "The messages it deletes, not counting those deleted already."
+                                  },
+                                  "fileCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "The files it deletes; a file's copies are no files of their own."
+                                  },
+                                  "bytes": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "The bytes those files take, their copies included."
+                                  },
+                                  "clearing": {
+                                    "type": "string",
+                                    "enum": ["old-files", "old-messages", "everything"],
+                                    "description": "What to clear: `old-files` the files of messages older than 30 days, `old-messages` those messages with their files, `everything` every conversation with all its messages and files."
+                                  }
+                                },
+                                "required": [
+                                  "conversationCount",
+                                  "messageCount",
+                                  "fileCount",
+                                  "bytes",
+                                  "clearing"
+                                ],
+                                "additionalProperties": false,
+                                "description": "An admin cleared chat history from every conversation: what, and how much it took (docs/chat/spec.md#clearing-chat-history)."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A chat.history-cleared entry."
                           }
                         ],
                         "description": "One security event."
@@ -27112,6 +27221,113 @@
                             ],
                             "additionalProperties": false,
                             "description": "A location.history-deleted entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "chat.history-cleared",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "conversationCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "The conversations it deletes; 0 unless `everything`."
+                                  },
+                                  "messageCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "The messages it deletes, not counting those deleted already."
+                                  },
+                                  "fileCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "The files it deletes; a file's copies are no files of their own."
+                                  },
+                                  "bytes": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "The bytes those files take, their copies included."
+                                  },
+                                  "clearing": {
+                                    "type": "string",
+                                    "enum": ["old-files", "old-messages", "everything"],
+                                    "description": "What to clear: `old-files` the files of messages older than 30 days, `old-messages` those messages with their files, `everything` every conversation with all its messages and files."
+                                  }
+                                },
+                                "required": [
+                                  "conversationCount",
+                                  "messageCount",
+                                  "fileCount",
+                                  "bytes",
+                                  "clearing"
+                                ],
+                                "additionalProperties": false,
+                                "description": "An admin cleared chat history from every conversation: what, and how much it took (docs/chat/spec.md#clearing-chat-history)."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A chat.history-cleared entry."
                           }
                         ],
                         "description": "One security event."
@@ -59337,6 +59553,215 @@
                   "type": "string",
                   "const": "private, no-cache",
                   "description": "Kept by the browser alone, and checked again before each use."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/history/clearing": {
+      "get": {
+        "operationId": "measureChatHistoryClearing",
+        "description": "Counts what clearing chat history would take now, from every conversation of the family, to show before clearing it. Admins only; anyone else is `forbidden`.",
+        "x-module": "chat",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "clearing",
+            "in": "query",
+            "description": "What to clear: `old-files` the files of messages older than 30 days, `old-messages` those messages with their files, `everything` every conversation with all its messages and files.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["old-files", "old-messages", "everything"],
+              "description": "What to clear: `old-files` the files of messages older than 30 days, `old-messages` those messages with their files, `everything` every conversation with all its messages and files."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How much a clearing of chat history takes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "conversationCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The conversations it deletes; 0 unless `everything`."
+                    },
+                    "messageCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The messages it deletes, not counting those deleted already."
+                    },
+                    "fileCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The files it deletes; a file's copies are no files of their own."
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The bytes those files take, their copies included."
+                    }
+                  },
+                  "required": ["conversationCount", "messageCount", "fileCount", "bytes"],
+                  "additionalProperties": false,
+                  "description": "How much a clearing of chat history takes."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "clearChatHistory",
+        "description": "Clears chat history from every conversation of the family, private rooms and direct messages included, for good: the files leave the disk once no snapshot holds them. Admins only, with a recent sign-in; anyone else is `forbidden`.",
+        "x-module": "chat",
+        "x-access": "view",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "What to clear.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clearing": {
+                    "type": "string",
+                    "enum": ["old-files", "old-messages", "everything"],
+                    "description": "What to clear: `old-files` the files of messages older than 30 days, `old-messages` those messages with their files, `everything` every conversation with all its messages and files."
+                  }
+                },
+                "required": ["clearing"],
+                "additionalProperties": false,
+                "description": "What to clear."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What it took.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "conversationCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The conversations it deletes; 0 unless `everything`."
+                    },
+                    "messageCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The messages it deletes, not counting those deleted already."
+                    },
+                    "fileCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The files it deletes; a file's copies are no files of their own."
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "The bytes those files take, their copies included."
+                    }
+                  },
+                  "required": ["conversationCount", "messageCount", "fileCount", "bytes"],
+                  "additionalProperties": false,
+                  "description": "What it took."
                 }
               }
             }

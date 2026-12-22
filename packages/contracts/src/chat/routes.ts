@@ -347,6 +347,44 @@ const messagesPageSchema = z
   })
   .describe("One page of a conversation's messages.");
 
+/** How old a message must be, in days, before "Clear chat history" takes it or its files. */
+export const CHAT_HISTORY_CLEARING_AGE_DAYS = 30;
+
+/**
+ * What "Clear chat history" takes, from every conversation of the family, private rooms and direct
+ * messages included (docs/chat/spec.md#clearing-chat-history):
+ * - `old-files`: the files of messages older than 30 days; a message left with no text is deleted.
+ * - `old-messages`: messages older than 30 days, with their files; each shows as Message deleted.
+ * - `everything`: every conversation, with all its messages and files; General starts empty.
+ */
+export const chatHistoryClearings = ["old-files", "old-messages", "everything"] as const;
+export type ChatHistoryClearing = (typeof chatHistoryClearings)[number];
+
+export const chatHistoryClearingSchema = z
+  .enum(chatHistoryClearings)
+  .describe(
+    "What to clear: `old-files` the files of messages older than 30 days, `old-messages` those messages with their files, `everything` every conversation with all its messages and files.",
+  );
+
+export const chatHistoryClearingSizeSchema = z
+  .strictObject({
+    conversationCount: z
+      .int()
+      .min(0)
+      .describe("The conversations it deletes; 0 unless `everything`."),
+    messageCount: z
+      .int()
+      .min(0)
+      .describe("The messages it deletes, not counting those deleted already."),
+    fileCount: z
+      .int()
+      .min(0)
+      .describe("The files it deletes; a file's copies are no files of their own."),
+    bytes: z.int().min(0).describe("The bytes those files take, their copies included."),
+  })
+  .describe("How much a clearing of chat history takes.");
+export type ChatHistoryClearingSize = z.infer<typeof chatHistoryClearingSizeSchema>;
+
 const conversationResponse = chatConversationSchema.describe("The conversation as it is now.");
 const messageResponse = chatMessageSchema.describe("The message as it is now.");
 
@@ -731,5 +769,32 @@ export const chatRoutes = {
       headers: storedFileRequestHeaders,
     },
     ...storedFileResponses("Always `inline`, as the copy is a WebP the server made."),
+  }),
+  measureChatHistoryClearing: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/history/clearing",
+    operationId: "measureChatHistoryClearing",
+    description:
+      "Counts what clearing chat history would take now, from every conversation of the family, to show before clearing it. Admins only; anyone else is `forbidden`.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: {
+      query: z.strictObject({ clearing: chatHistoryClearingSchema }).describe("What to clear."),
+    },
+    responses: { 200: chatHistoryClearingSizeSchema },
+  }),
+  clearChatHistory: defineRoute({
+    method: "post",
+    path: "/api/v1/chat/history/clearing",
+    operationId: "clearChatHistory",
+    description:
+      "Clears chat history from every conversation of the family, private rooms and direct messages included, for good: the files leave the disk once no snapshot holds them. Admins only, with a recent sign-in; anyone else is `forbidden`.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    recentSignIn: true,
+    request: {
+      body: z.strictObject({ clearing: chatHistoryClearingSchema }).describe("What to clear."),
+    },
+    responses: { 200: chatHistoryClearingSizeSchema.describe("What it took.") },
   }),
 } as const;

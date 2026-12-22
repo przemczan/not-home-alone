@@ -246,6 +246,54 @@
         "empty": "Nie ma jeszcze plików",
         "unknownMember": "Nieznana osoba",
         "loadFailed": "Nie udało się wczytać zajętego miejsca."
+      },
+      "clearChat": {
+        "title": "Czyszczenie historii czatu",
+        "intro": "Zwolnij miejsce, usuwając pliki i wiadomości czatu ze wszystkich rozmów rodziny, także z pokojów prywatnych i wiadomości prywatnych. Usuniętej historii nie da się przywrócić.",
+        "choice": "Co wyczyścić",
+        "old-files": {
+          "label": "Pliki starsze niż {{days}} dni",
+          "description": "Wiadomości zachowują tekst. Wiadomość, która ma tylko pliki, zostanie usunięta.",
+          "body": "Zostanie usunięte: {{what}} z wiadomości starszych niż {{days}} dni, we wszystkich rozmowach, także w pokojach prywatnych i wiadomościach prywatnych. Wiadomości zachowają tekst. Tego nie da się cofnąć.",
+          "nothing": "Nie ma czego czyścić: żadna wiadomość starsza niż {{days}} dni nie ma plików."
+        },
+        "old-messages": {
+          "label": "Wiadomości i pliki starsze niż {{days}} dni",
+          "description": "W miejscu każdej wiadomości pojawi się „Wiadomość usunięta”.",
+          "body": "Zostanie usunięte: {{what}} starsze niż {{days}} dni, ze wszystkich rozmów, także z pokojów prywatnych i wiadomości prywatnych. W ich miejscu pojawi się „Wiadomość usunięta”. Tego nie da się cofnąć.",
+          "nothing": "Nie ma czego czyścić: żadna wiadomość nie jest starsza niż {{days}} dni."
+        },
+        "everything": {
+          "label": "Wszystko",
+          "description": "Każda rozmowa zostanie usunięta ze wszystkimi wiadomościami i plikami. Ogólny zacznie się od nowa, pusty.",
+          "body": "Zostanie usunięte: {{what}}, czyli każda rozmowa, także pokoje prywatne i wiadomości prywatne, ze wszystkimi wiadomościami i plikami. Ogólny zacznie się od nowa, pusty. Tego nie da się cofnąć.",
+          "nothing": "Nie ma czego czyścić: na czacie nie ma jeszcze wiadomości ani plików.",
+          "understand": "Rozumiem, że to usunie każdą rozmowę"
+        },
+        "files_one": "{{count}} plik ({{size}})",
+        "files_few": "{{count}} pliki ({{size}})",
+        "files_many": "{{count}} plików ({{size}})",
+        "files_other": "{{count}} pliku ({{size}})",
+        "messages_one": "{{count}} wiadomość",
+        "messages_few": "{{count}} wiadomości",
+        "messages_many": "{{count}} wiadomości",
+        "messages_other": "{{count}} wiadomości",
+        "conversations_one": "{{count}} rozmowa",
+        "conversations_few": "{{count}} rozmowy",
+        "conversations_many": "{{count}} rozmów",
+        "conversations_other": "{{count}} rozmowy",
+        "open": "Wyczyść historię czatu…",
+        "dialog": {
+          "title": "Wyczyścić historię czatu?",
+          "measuring": "Liczenie, co zostanie wyczyszczone",
+          "cancel": "Anuluj",
+          "confirm": "Wyczyść historię czatu",
+          "close": "Zamknij"
+        },
+        "cleared": "Historia czatu wyczyszczona: {{what}}.",
+        "clearedNothing": "Historia czatu wyczyszczona. Nie było już nic do usunięcia.",
+        "forbidden": "Tylko administrator może wyczyścić historię czatu.",
+        "confirmNeeded": "Potwierdź hasło, aby wyczyścić historię czatu."
       }
     },
     "email": {

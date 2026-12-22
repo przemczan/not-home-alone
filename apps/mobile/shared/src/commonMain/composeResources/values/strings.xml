@@ -15,6 +15,7 @@
   <string name="accounts_audit_actors_unknown_member">Unknown member</string>
   <string name="accounts_audit_areas_admin">All admin resets</string>
   <string name="accounts_audit_areas_app_sign_in">All app sign-in events</string>
+  <string name="accounts_audit_areas_chat">All chat history clearings</string>
   <string name="accounts_audit_areas_invitation">All invitation events</string>
   <string name="accounts_audit_areas_location">All location history deletions</string>
   <string name="accounts_audit_areas_member">All member changes</string>
@@ -161,6 +162,7 @@
   <string name="accounts_audit_events_admin_reset">Admin reset</string>
   <string name="accounts_audit_events_app_sign_in_code_issued">App sign-in code issued</string>
   <string name="accounts_audit_events_app_sign_in_code_reused">App sign-in code used again</string>
+  <string name="accounts_audit_events_chat_history_cleared">Chat history cleared</string>
   <string name="accounts_audit_events_invitation_accepted">Invitation accepted</string>
   <string name="accounts_audit_events_invitation_created">Invitation created</string>
   <string name="accounts_audit_events_invitation_emailed">Invitation emailed</string>
@@ -1814,6 +1816,44 @@
   <string name="common_settings_family_saved">Family settings saved.</string>
   <string name="common_settings_family_time_zone_hint">New events and due times use it.</string>
   <string name="common_settings_family_time_zone_label">Time zone</string>
+  <string name="common_settings_files_clear_chat_choice">What to clear</string>
+  <string name="common_settings_files_clear_chat_cleared">Chat history cleared: %1$s.</string>
+  <string name="common_settings_files_clear_chat_cleared_nothing">Chat history cleared. There was nothing left to delete.</string>
+  <string name="common_settings_files_clear_chat_confirm_needed">Confirm your password to clear chat history.</string>
+  <plurals name="common_settings_files_clear_chat_conversations">
+    <item quantity="one">%1$d conversation</item>
+    <item quantity="other">%1$d conversations</item>
+  </plurals>
+  <string name="common_settings_files_clear_chat_dialog_cancel">Cancel</string>
+  <string name="common_settings_files_clear_chat_dialog_close">Close</string>
+  <string name="common_settings_files_clear_chat_dialog_confirm">Clear chat history</string>
+  <string name="common_settings_files_clear_chat_dialog_measuring">Counting what would be cleared</string>
+  <string name="common_settings_files_clear_chat_dialog_title">Clear chat history?</string>
+  <string name="common_settings_files_clear_chat_everything_body">This deletes %1$s: every conversation, private rooms and direct messages included, with all their messages and files. General starts empty. This can't be undone.</string>
+  <string name="common_settings_files_clear_chat_everything_description">Every conversation is deleted with all its messages and files. General starts empty.</string>
+  <string name="common_settings_files_clear_chat_everything_label">Everything</string>
+  <string name="common_settings_files_clear_chat_everything_nothing">Nothing to clear: chat has no messages or files yet.</string>
+  <string name="common_settings_files_clear_chat_everything_understand">I understand this deletes every conversation</string>
+  <plurals name="common_settings_files_clear_chat_files">
+    <item quantity="one">%1$d file (%2$s)</item>
+    <item quantity="other">%1$d files (%2$s)</item>
+  </plurals>
+  <string name="common_settings_files_clear_chat_forbidden">Only an admin can clear chat history.</string>
+  <string name="common_settings_files_clear_chat_intro">Free up space by deleting chat files and messages from every conversation of the family, private rooms and direct messages included. Deleted history can't be brought back.</string>
+  <plurals name="common_settings_files_clear_chat_messages">
+    <item quantity="one">%1$d message</item>
+    <item quantity="other">%1$d messages</item>
+  </plurals>
+  <string name="common_settings_files_clear_chat_old_files_body">This deletes %1$s from messages older than %2$s days, in every conversation, private rooms and direct messages included. The messages keep their text. This can't be undone.</string>
+  <string name="common_settings_files_clear_chat_old_files_description">Messages keep their text. A message with only files is deleted.</string>
+  <string name="common_settings_files_clear_chat_old_files_label">Files older than %1$s days</string>
+  <string name="common_settings_files_clear_chat_old_files_nothing">Nothing to clear: no message older than %1$s days has files.</string>
+  <string name="common_settings_files_clear_chat_old_messages_body">This deletes %1$s older than %2$s days, from every conversation, private rooms and direct messages included. Each shows as Message deleted. This can't be undone.</string>
+  <string name="common_settings_files_clear_chat_old_messages_description">Each message shows as Message deleted.</string>
+  <string name="common_settings_files_clear_chat_old_messages_label">Messages and files older than %1$s days</string>
+  <string name="common_settings_files_clear_chat_old_messages_nothing">Nothing to clear: no message is older than %1$s days.</string>
+  <string name="common_settings_files_clear_chat_open">Clear chat history…</string>
+  <string name="common_settings_files_clear_chat_title">Clear chat history</string>
   <string name="common_settings_files_confirm_needed">Confirm your password to change the file settings.</string>
   <string name="common_settings_files_folder_access_choose_files">Choose /files as the folder here: nothing else in the container uses it.</string>
   <string name="common_settings_files_folder_access_container">The server can't write this folder yet. Add this line under the nothomealone service's volumes in the Compose file, with your folder on the server in place of /path/on/host:</string>

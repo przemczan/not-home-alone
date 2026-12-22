@@ -238,6 +238,48 @@
         "empty": "No files yet",
         "unknownMember": "Unknown member",
         "loadFailed": "Couldn't load the storage use."
+      },
+      "clearChat": {
+        "title": "Clear chat history",
+        "intro": "Free up space by deleting chat files and messages from every conversation of the family, private rooms and direct messages included. Deleted history can't be brought back.",
+        "choice": "What to clear",
+        "old-files": {
+          "label": "Files older than {{days}} days",
+          "description": "Messages keep their text. A message with only files is deleted.",
+          "body": "This deletes {{what}} from messages older than {{days}} days, in every conversation, private rooms and direct messages included. The messages keep their text. This can't be undone.",
+          "nothing": "Nothing to clear: no message older than {{days}} days has files."
+        },
+        "old-messages": {
+          "label": "Messages and files older than {{days}} days",
+          "description": "Each message shows as Message deleted.",
+          "body": "This deletes {{what}} older than {{days}} days, from every conversation, private rooms and direct messages included. Each shows as Message deleted. This can't be undone.",
+          "nothing": "Nothing to clear: no message is older than {{days}} days."
+        },
+        "everything": {
+          "label": "Everything",
+          "description": "Every conversation is deleted with all its messages and files. General starts empty.",
+          "body": "This deletes {{what}}: every conversation, private rooms and direct messages included, with all their messages and files. General starts empty. This can't be undone.",
+          "nothing": "Nothing to clear: chat has no messages or files yet.",
+          "understand": "I understand this deletes every conversation"
+        },
+        "files_one": "{{count}} file ({{size}})",
+        "files_other": "{{count}} files ({{size}})",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "conversations_one": "{{count}} conversation",
+        "conversations_other": "{{count}} conversations",
+        "open": "Clear chat history…",
+        "dialog": {
+          "title": "Clear chat history?",
+          "measuring": "Counting what would be cleared",
+          "cancel": "Cancel",
+          "confirm": "Clear chat history",
+          "close": "Close"
+        },
+        "cleared": "Chat history cleared: {{what}}.",
+        "clearedNothing": "Chat history cleared. There was nothing left to delete.",
+        "forbidden": "Only an admin can clear chat history.",
+        "confirmNeeded": "Confirm your password to clear chat history."
       }
     },
     "email": {

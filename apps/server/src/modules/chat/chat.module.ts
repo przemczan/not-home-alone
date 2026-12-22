@@ -4,6 +4,7 @@ import {
   type ModuleNotificationType,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { PlatformChatAudit } from "./adapters/audit/platform-chat-audit.ts";
 import { chatRouteHandlers } from "./adapters/http/chat-handlers.ts";
 import { PlatformLinkedItems } from "./adapters/links/platform-linked-items.ts";
 import { LiveChatChanges } from "./adapters/live-updates/live-chat-changes.ts";
@@ -22,6 +23,7 @@ import {
   PlatformUploadClaims,
 } from "./adapters/storage/platform-chat-files.ts";
 import { AddMembers } from "./application/add-members.ts";
+import { ClearChatHistory } from "./application/clear-chat-history.ts";
 import { ConversationDeletion } from "./application/conversation-deletion.ts";
 import { ConversationReadings } from "./application/conversation-reading.ts";
 import { CountUnread } from "./application/count-unread.ts";
@@ -54,8 +56,8 @@ import type { Members } from "./ports/members.ts";
 /**
  * The composition root of chat: General, family rooms, private rooms and direct messages, with
  * plain-text messages with files and a link to another module's item its authors may edit and
- * delete, replies, mentions, reactions, pins, the typing line, read positions and notifications
- * (docs/chat/spec.md). Building it touches no table: General is made on first use.
+ * delete, replies, mentions, reactions, pins, the typing line, read positions and notifications,
+ * and an admin's clearing of chat history (docs/chat/spec.md). Building it touches no table: General is made on first use.
  */
 export function createChatModule(platform: ModulePlatform): ModuleDefinition {
   const chats = new SqliteChatRepository(platform.database.db);
@@ -146,6 +148,13 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
         listReadPositions: new ListReadPositions(reading),
         countUnread: new CountUnread({ chats, readings }),
         readChatFile: new ReadChatFile(reading),
+        clearChatHistory: new ClearChatHistory({
+          ...writing,
+          messageDeletion,
+          conversationDeletion,
+          files: fileRemoval,
+          audit: new PlatformChatAudit(platform.audit),
+        }),
       },
       members,
       readings,

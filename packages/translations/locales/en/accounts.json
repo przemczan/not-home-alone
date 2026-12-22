@@ -482,6 +482,9 @@
       },
       "location": {
         "history-deleted": "Location history deleted"
+      },
+      "chat": {
+        "history-cleared": "Chat history cleared"
       }
     },
     "areas": {
@@ -501,7 +504,8 @@
       "recovery-code": "All recovery codes used",
       "passkey": "All passkey renames",
       "update": "All updates",
-      "location": "All location history deletions"
+      "location": "All location history deletions",
+      "chat": "All chat history clearings"
     },
     "outcomes": {
       "succeeded": "Succeeded",

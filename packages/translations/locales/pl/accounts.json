@@ -488,6 +488,9 @@
       },
       "location": {
         "history-deleted": "Usunięto historię lokalizacji"
+      },
+      "chat": {
+        "history-cleared": "Wyczyszczono historię czatu"
       }
     },
     "areas": {
@@ -507,7 +510,8 @@
       "recovery-code": "Wszystkie użyte kody odzyskiwania",
       "passkey": "Wszystkie zmiany nazw kluczy dostępu",
       "update": "Wszystkie aktualizacje",
-      "location": "Wszystkie usunięcia historii lokalizacji"
+      "location": "Wszystkie usunięcia historii lokalizacji",
+      "chat": "Wszystkie czyszczenia historii czatu"
     },
     "outcomes": {
       "succeeded": "Powodzenie",

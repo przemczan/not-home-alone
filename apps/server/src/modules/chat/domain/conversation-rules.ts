@@ -113,6 +113,14 @@ export function mayDeleteMessage(
 }
 
 /**
+ * Clearing chat history, from every conversation, private rooms and direct messages included: an
+ * admin only, with view, as the route gate asks (docs/chat/spec.md#clearing-chat-history).
+ */
+export function mayClearHistory(actor: ChatActor): boolean {
+  return actor.isAdmin && actor.permission !== "none";
+}
+
+/**
  * Replying to, reacting to and pinning or unpinning a message all take what posting does: edit, a
  * conversation seen and not closed. Never a deleted message; any member may unpin any pin.
  */

@@ -85,6 +85,13 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   },
   "update.branch-switched": { fromBranch: "feature/maps", toBranch: "main" },
   "location.history-deleted": {},
+  "chat.history-cleared": {
+    clearing: "old-files",
+    conversationCount: 0,
+    messageCount: 2,
+    fileCount: 5,
+    bytes: 12000,
+  },
 };
 
 function entryOf(type: string, details: unknown): unknown {

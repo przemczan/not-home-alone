@@ -24,12 +24,12 @@ export interface ChatNotifications {
    */
   messagePosted(notice: PostedMessageNotice): Promise<void>;
   /**
-   * Withdraws the deleted message's mentions, for everyone, and the message notification of the
-   * conversation for the members given, whose unread count there is now 0.
+   * Withdraws the mentions of the conversation's deleted messages given, for everyone, and its
+   * message notification for the members given, whose unread count there is now 0.
    */
-  messageDeleted(
+  messagesDeleted(
     conversationId: string,
-    messageId: string,
+    mentionedMessageIds: readonly string[],
     readUpMemberIds: readonly string[],
   ): void;
   /** Withdraws every notification of the deleted conversation and of its mentioned messages. */

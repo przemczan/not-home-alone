@@ -2,8 +2,11 @@ package com.nothomealone.shell
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -165,7 +168,12 @@ internal fun SignedInShell(
             NavHost(
                 navController = navController,
                 graph = graph,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                // Above the BottomBar the screen is clear of the navigation bar, which the BottomBar pads for.
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .then(if (barShown) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
                 enterTransition = transitions.enter,
                 exitTransition = transitions.exit,
                 popEnterTransition = transitions.enter,

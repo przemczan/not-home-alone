@@ -1,6 +1,7 @@
 import {
   chatRoutes,
   type ChatConversation,
+  type ChatHistoryClearing,
   type ChatMessage,
   type StoredLink,
 } from "@nothomealone/contracts";
@@ -16,6 +17,7 @@ import {
 } from "@tanstack/react-query";
 import { useRef } from "react";
 import { callRoute } from "./client.ts";
+import { storageUseQueryKey } from "./file-settings.ts";
 import { notificationsQueryKey } from "./notifications.ts";
 
 // Every query of chat starts with the module's key, so the live-updates provider refetches them
@@ -245,6 +247,41 @@ export function useDeleteConversation(conversationId: string) {
   return useMutation({
     mutationFn: () => callRoute(chatRoutes.deleteConversation, { params: { conversationId } }),
     onSuccess: () => refreshConversations(queryClient),
+  });
+}
+
+/** What clearing chat history would take now, measured afresh each time it is asked. */
+export function chatHistoryClearingQueryKey(clearing: ChatHistoryClearing) {
+  return ["chat", "history-clearing", clearing] as const;
+}
+
+/**
+ * What clearing chat history would take now, from every conversation of the family. Admins only.
+ * Never cached: each confirmation measures again.
+ */
+export function useChatHistoryClearingSize(clearing: ChatHistoryClearing) {
+  return useQuery({
+    queryKey: chatHistoryClearingQueryKey(clearing),
+    queryFn: () => callRoute(chatRoutes.measureChatHistoryClearing, { query: { clearing } }),
+    gcTime: 0,
+    staleTime: 0,
+  });
+}
+
+/**
+ * Clears chat history from every conversation, for good, answering what it took. Admins only, with
+ * a recent sign-in. Every chat query and the storage use are refetched, as both changed.
+ */
+export function useClearChatHistory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (clearing: ChatHistoryClearing) =>
+      callRoute(chatRoutes.clearChatHistory, { body: { clearing } }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["chat"] }),
+        queryClient.invalidateQueries({ queryKey: storageUseQueryKey }),
+      ]),
   });
 }
 
