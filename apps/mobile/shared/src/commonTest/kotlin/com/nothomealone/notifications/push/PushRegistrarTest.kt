@@ -194,6 +194,22 @@ class PushRegistrarTest {
         }
 
     @Test
+    fun aSignOutDuringARegistrationsCallToTheServerDoesntWaitForIt() =
+        runTest {
+            val registrar = startRegistrar()
+            api.whileAnswering = {
+                registrar.clear()
+                session.value = SessionState.SignedOut(testServer)
+            }
+
+            session.value = signedIn
+            runCurrent()
+
+            assertTrue(connector.unregistered > 0)
+            assertEquals(PushState.NotAvailable, registrar.state.value)
+        }
+
+    @Test
     fun registersAgainWhenTheDistributorDropsTheRegistration() =
         runTest {
             session.value = signedIn

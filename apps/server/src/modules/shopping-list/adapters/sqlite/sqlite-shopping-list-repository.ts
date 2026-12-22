@@ -209,7 +209,8 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
       .run();
   }
 
-  deleteBoughtItems(familyId: string, listId: string): number {
+  deleteBoughtItems(familyId: string, listId: string, itemIds?: readonly string[]): number {
+    if (itemIds?.length === 0) return 0;
     return this.#db
       .delete(shoppingItems)
       .where(
@@ -217,6 +218,7 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
           eq(shoppingItems.familyId, familyId),
           eq(shoppingItems.listId, listId),
           isNotNull(shoppingItems.boughtAt),
+          itemIds === undefined ? undefined : inArray(shoppingItems.id, [...itemIds]),
         ),
       )
       .run().changes;

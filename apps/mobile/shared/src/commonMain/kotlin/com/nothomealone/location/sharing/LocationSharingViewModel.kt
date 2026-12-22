@@ -33,7 +33,8 @@ import kotlin.time.Instant
  * Your location (redesign B.3) and its capsule: the member's own sharing on, paused or off, who sees them, "Share for
  * a while", whom their check-ins go to, and their history, as the web's Sharing page changes them. A change of
  * the settings shows at once while it is saved and goes back if the server refuses it. Once the server accepts a
- * change that turns the member's sharing on, [SharingNotice.SwitchedOn] says so, so the phone starts sending.
+ * change that turns the member's sharing on, [SharingNotice.SwitchedOn] says so, so the phone starts sending; one that
+ * leaves it not on, a pause, a stop or nobody left to see them, goes to [switchedOff] at once, so the phone stops.
  * Times are on the phone's clock in [timeZone].
  */
 class LocationSharingViewModel(
@@ -44,6 +45,7 @@ class LocationSharingViewModel(
     permission: Flow<ModulePermission?>,
     private val clock: Clock,
     private val timeZone: TimeZone,
+    private val switchedOff: SharingSwitchedOff,
 ) : ViewModel() {
     private val local = MutableStateFlow(LocalState())
     private val noticeChannel = Channel<SharingNotice>(Channel.BUFFERED)
@@ -129,8 +131,14 @@ class LocationSharingViewModel(
         }
     }
 
-    /** "End" on one of the member's temporary shares. */
-    fun onEndTemporaryShare(shareId: String) = run { repository.endTemporaryShare(shareId) }
+    /** "End" on one of the member's temporary shares; the last one to see the member switches sharing off. */
+    fun onEndTemporaryShare(shareId: String) {
+        val before = shown
+        run {
+            repository.endTemporaryShare(shareId)
+            if (before != null && before.on && !before.ending(shareId).on) switchedOff.switchedOff(pausedUntil = null)
+        }
+    }
 
     /**
      * Saves the settings with [edit] made, shown at once while saving; [done] tells the tab once it is saved. A
@@ -147,7 +155,10 @@ class LocationSharingViewModel(
         run(onEnd = { local.update { it.copy(saving = null) } }) {
             repository.changeSharing(change)
             done?.let { noticeChannel.send(it) }
-            if (!before.on && before.with(change).on) noticeChannel.send(SharingNotice.SwitchedOn)
+            val after = before.with(change)
+            if (!before.on && after.on) noticeChannel.send(SharingNotice.SwitchedOn)
+            // Off from on, or a pause that is new or ends at another time: the phone stops, and wakes when it ends.
+            if (!after.on && (before.on || after.pausedUntil != before.pausedUntil)) switchedOff.switchedOff(after.pausedUntil)
         }
     }
 

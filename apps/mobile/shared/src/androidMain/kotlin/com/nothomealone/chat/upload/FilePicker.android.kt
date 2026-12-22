@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.nothomealone.chat.share.isOtherAppsContent
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_attach_camera_hint
 import com.nothomealone.resources.chat_share_photo
@@ -162,7 +163,8 @@ private fun ResolveInfo.componentName(): ComponentName = ComponentName(activityI
 
 /**
  * What the camera app took, from the [pending] files it was given: on OK, the first it filled, the others
- * deleted; else every one deleted. A camera app that wrote elsewhere and answered with its own URI gives that.
+ * deleted; else every one deleted. A camera app that wrote elsewhere and answered with its own URI gives that,
+ * when it is another app's content, as a shared file must be.
  */
 private fun captured(
     context: Context,
@@ -173,9 +175,10 @@ private fun captured(
     val ok = result.resultCode == Activity.RESULT_OK
     val taken = if (ok) pending.firstOrNull { (ChatCaptureFiles.fileOf(context, it)?.length() ?: 0L) > 0L } else null
     pending.filter { it != taken }.forEach { ChatCaptureFiles.fileOf(context, it)?.delete() }
+    val answered = result.data?.data
     return when {
         taken != null -> PickedFile(taken.toString(), isCapture = true)
-        ok -> result.data?.data?.let { PickedFile(it.toString()) }
+        ok && answered != null && isOtherAppsContent(answered, context.packageName) -> PickedFile(answered.toString())
         else -> null
     }
 }

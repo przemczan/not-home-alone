@@ -672,6 +672,31 @@ describe("a conversation", () => {
     expect(box).toHaveValue("");
   });
 
+  it("sends once, and clears the box when sent, though the member types on while it sends", async () => {
+    const answer = Promise.withResolvers<Response>();
+    const calls = stubApi({
+      ...platform(),
+      ...opened(general()),
+      [`POST ${CONVERSATIONS}/${GENERAL_ID}/messages`]: () => answer.promise,
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const box = await screen.findByRole("combobox", { name: "Message" });
+    await user.type(box, "Hi{Enter}");
+    await waitFor(() => {
+      expect(posts(calls)).toHaveLength(1);
+    });
+    await user.type(box, "!{Enter}");
+    answer.resolve(
+      Response.json(message({ id: MESSAGE_IDS[3], authorId: ANNA, text: "Hi" }), { status: 201 }),
+    );
+
+    await waitFor(() => {
+      expect(box).toHaveValue("");
+    });
+    expect(posts(calls)).toHaveLength(1);
+  });
+
   it("loads older messages above the ones shown", async () => {
     const calls = stubApi({
       ...platform(),
@@ -1314,6 +1339,32 @@ describe("pins", () => {
       expect(calls.filter((call) => call.path.endsWith("/pin")).map((call) => call.method)).toEqual(
         ["PUT", "DELETE"],
       );
+    });
+  });
+
+  it("says when a pin or a reaction fails", async () => {
+    wideScreen();
+    stubApi({
+      ...platform(),
+      ...opened(general(), () => [
+        message({
+          reactions: [{ emoji: "👍", memberIds: [BEN] }],
+          can: allowed({ pin: true, react: true }),
+        }),
+      ]),
+      [`PUT ${CHAT}/messages/${MESSAGE_IDS[0]}/pin`]: () => problem("/problems/internal", 500),
+      [`PUT ${reactionPath(encodeURIComponent("👍"))}`]: () => problem("/problems/internal", 500),
+    });
+    const { user } = renderApp(`/chat/${GENERAL_ID}`, surfaces);
+
+    const [item] = await messageItems();
+    await user.click(within(item!).getByRole("button", { name: "Message actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Pin" }));
+    expect(await screen.findByText("Something went wrong. Try again.")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Thumbs up: Ben" }));
+    await waitFor(() => {
+      expect(screen.getAllByText("Something went wrong. Try again.")).toHaveLength(2);
     });
   });
 

@@ -93,10 +93,15 @@ one departure ([0004](decisions/0004-ticking-off-and-clearing.md)):
 | **Clear bought items from a shared list** (departure) | edit |
 | Delete an item or a list | its owner, a Parent or an admin |
 
-- **Departure:** clearing removes every bought item from the list, including
+- **Departure:** clearing removes the bought items from the list, including
   other members' items, which the delete default would keep to their owner, a
   Parent or an admin. Cleared items leave the list for good and stay in the
   history.
+- **What a clear removes:** only the bought items the member saw when they
+  cleared: the web's dialog and the phone's tap send those items' ids. An
+  item ticked off after that, by them or another member, stays on the list.
+  An app released before the ids were sent clears every item bought when its
+  clear arrives, as before; the route keeps taking a clear with no ids.
 - A private list is seen and changed only by its owner.
 - The shopping list doesn't share lists with chosen members.
 
@@ -140,8 +145,9 @@ The mobile app's shopping list behaves as the web's, with the same rules and
 permissions ([mobile-app design 6](../mobile-app/design/mobile-app.html)).
 
 - **Clearing** hides the bought items at once and offers Undo on a snackbar;
-  the clear is sent only once it goes. The web asks in a dialog first
-  ([mobile-app 0015](../mobile-app/decisions/0015-sheets-and-dialogs.md)).
+  the clear is sent only once it goes, and names only the items it hid, so an
+  item ticked off while the snackbar shows stays. The web asks in a dialog
+  first ([mobile-app 0015](../mobile-app/decisions/0015-sheets-and-dialogs.md)).
 - **Offline**, the pinned lists and those opened before show from the phone's
   copy. Adding, ticking, unticking and editing items wait in an outbox, marked
   "Waiting to be sent"; the rest is off with "Needs a connection". On

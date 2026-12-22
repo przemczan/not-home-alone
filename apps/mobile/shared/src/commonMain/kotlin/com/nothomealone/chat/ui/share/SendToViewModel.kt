@@ -97,8 +97,9 @@ data class SharedItems(
  * Send with files queues them in the chosen conversation's tray and keeps the message as its draft, to go
  * by itself once every file is uploaded ([ComposerDraft.sendWhenUploaded]). When the conversation already
  * holds a draft or files of the member's, the message joins them and waits for the member's own Send, so
- * nothing they left there goes unseen; and files past [MAX_FILES_PER_MESSAGE] in the tray are left out.
- * Text alone is posted at once. Either way the share is done, and [opened] names the conversation to open.
+ * nothing they left there goes unseen; and files past [MAX_FILES_PER_MESSAGE] in the tray are left out,
+ * the share staying when that leaves nothing to send. Text alone is posted at once. Either way the share
+ * is done, and [opened] names the conversation to open.
  *
  * Close and back drop the share, and the activity goes back to the app that shared. Files that can't be
  * read or copied, more files than a message takes and a failed post come back as [notices].
@@ -177,13 +178,17 @@ class SendToViewModel(
         sending.value = true
         viewModelScope.launch {
             try {
-                if (shared.files.isEmpty()) {
-                    repository.postMessage(conversationId, text, replyToId = null)
-                } else {
-                    queue(conversationId, shared.files.map { it.file }, text)
+                val went =
+                    if (shared.files.isEmpty()) {
+                        repository.postMessage(conversationId, text, replyToId = null)
+                        true
+                    } else {
+                        queue(conversationId, shared.files.map { it.file }, text)
+                    }
+                if (went) {
+                    inbox.sent()
+                    openedChannel.send(conversationId)
                 }
-                inbox.sent()
-                openedChannel.send(conversationId)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
@@ -197,15 +202,21 @@ class SendToViewModel(
     /** Close, or back: the share goes unsent. */
     fun onClose() = inbox.dismiss()
 
-    /** Queues [files] in [conversationId]'s tray, then keeps [text] as its draft, as the class says. */
+    /**
+     * Queues [files] in [conversationId]'s tray, then keeps [text] as its draft, as the class says, with a
+     * [ChatNotice.TooManyFiles] when some are left out. False when nothing goes, a full tray and no text,
+     * so the share stays for another conversation.
+     */
     private suspend fun queue(
         conversationId: String,
         files: List<PickedFile>,
         text: String,
-    ) {
+    ): Boolean {
         val tray = uploadQueue.uploads(conversationId).first()
         val room = (MAX_FILES_PER_MESSAGE - tray.size).coerceAtLeast(0)
         val taken = files.take(room)
+        if (taken.size < files.size) noticeChannel.send(ChatNotice.TooManyFiles(MAX_FILES_PER_MESSAGE))
+        if (taken.isEmpty() && text.isEmpty()) return false
         if (taken.isNotEmpty()) uploadQueue.add(conversationId, taken)
         val kept = drafts.draftOf(conversationId).let { if (it.editing != null) it.afterEdit() else it }
         val untouched = kept.isEmpty && tray.isEmpty()
@@ -216,6 +227,7 @@ class SendToViewModel(
                 else -> MentionValue(kept.value.text.trimEnd() + "\n" + text, kept.value.mentions)
             }
         drafts.keep(conversationId, kept.copy(value = value, sendWhenUploaded = untouched))
+        return true
     }
 
     /** The share's files as read now, while the grant the app that shared gave holds; those that can't be read are left out. */

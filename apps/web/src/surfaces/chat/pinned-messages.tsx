@@ -1,8 +1,9 @@
 import type { ChatConversation, ChatPin } from "@nothomealone/contracts";
-import { Alert, Button, Drawer, Icon } from "@nothomealone/design-system";
+import { Alert, Button, Drawer, Icon, useToast } from "@nothomealone/design-system";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { usePins, useUnpin } from "../../api/chat.ts";
+import { commonErrorKey } from "../../shell/errors.ts";
 import { ModuleLink } from "../../shell/module-link.tsx";
 import { MessageSummary, summarised } from "./message-summary.tsx";
 import type { ChatMembers } from "./use-chat-members.ts";
@@ -140,6 +141,7 @@ function PinItem({
   readonly onShowMessage: (messageId: string) => void;
 }) {
   const { t } = useTranslation("chat");
+  const toast = useToast();
   const unpin = useUnpin(conversationId);
   const { message } = pin;
   const author = members.nameOf(message.authorId);
@@ -168,7 +170,11 @@ function PinItem({
           iconLeft={<Icon name="pin-off" size={14} />}
           loading={unpin.isPending}
           onClick={() => {
-            unpin.mutate(message.id);
+            // A failure shows as a toast; mutateAsync, as the drawer may close meanwhile, and an
+            // unmounted mutate calls nothing.
+            unpin.mutateAsync(message.id).catch((error: unknown) => {
+              toast.show({ tone: "danger", title: t(commonErrorKey(error), { ns: "common" }) });
+            });
           }}
         >
           {t("pins.unpin")}

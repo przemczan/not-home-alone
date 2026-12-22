@@ -101,7 +101,9 @@ export function Items({
           count={bought.length}
           open={showBought}
           onOpenChange={onShowBoughtChange}
-          clear={canEdit ? <ClearBought listId={listId} count={bought.length} /> : null}
+          clear={
+            canEdit ? <ClearBought listId={listId} itemIds={bought.map((item) => item.id)} /> : null
+          }
         >
           {bought.map(row)}
         </BoughtGroup>

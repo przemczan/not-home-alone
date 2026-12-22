@@ -257,7 +257,8 @@ function EditableNote({
   function change(content: NoteContent) {
     setDraft({ ...content, baseVersion: shown.baseVersion });
     setNeedsContent(false);
-    save.reset();
+    // Only a failed save is cleared: one in flight must still rebase what is typed meanwhile.
+    if (save.isError) save.reset();
   }
 
   function send(edited: NoteSave) {

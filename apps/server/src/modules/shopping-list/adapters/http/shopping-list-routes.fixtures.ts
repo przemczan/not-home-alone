@@ -120,9 +120,11 @@ export const calls = {
     method: "DELETE",
     url: `/api/v1/shopping-list/items/${itemId}`,
   }),
-  clearBought: (listId: string): Call => ({
+  /** Clears the items named, or with none every bought item, as apps before the ids send it. */
+  clearBought: (listId: string, itemIds?: readonly string[]): Call => ({
     method: "DELETE",
     url: `/api/v1/shopping-list/lists/${listId}/bought-items`,
+    ...(itemIds === undefined ? {} : { payload: { itemIds } }),
   }),
   getCategoryOrder: (): Call => ({ method: "GET", url: "/api/v1/shopping-list/category-order" }),
   changeCategoryOrder: (categories: readonly string[]): Call => ({

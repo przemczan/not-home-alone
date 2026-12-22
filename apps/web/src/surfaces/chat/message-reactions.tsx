@@ -9,10 +9,12 @@ import {
   IconButton,
   ReactionChips,
   ReactionPicker,
+  useToast,
   type ReactionChip,
 } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useReact, useUnreact } from "../../api/chat.ts";
+import { commonErrorKey } from "../../shell/errors.ts";
 import type { ChatMembers } from "./use-chat-members.ts";
 
 /** The emoji the viewer reacted to the message with. */
@@ -30,12 +32,20 @@ function useToggleReaction(
   message: ChatMessage,
   viewerId: string | undefined,
 ): (emoji: string) => void {
+  const { t } = useTranslation("chat");
+  const toast = useToast();
   const react = useReact(conversationId);
   const unreact = useUnreact(conversationId);
   return (emoji) => {
     const reaction = { messageId: message.id, emoji };
-    if (ownEmoji(message, viewerId).has(emoji)) unreact.mutate(reaction);
-    else react.mutate(reaction);
+    const toggled = ownEmoji(message, viewerId).has(emoji)
+      ? unreact.mutateAsync(reaction)
+      : react.mutateAsync(reaction);
+    // A reaction takes no confirmation, so a failure shows as a toast; mutateAsync, as mutate's
+    // callbacks follow only the latest of several reactions in flight.
+    void toggled.catch((error: unknown) => {
+      toast.show({ tone: "danger", title: t(commonErrorKey(error), { ns: "common" }) });
+    });
   };
 }
 

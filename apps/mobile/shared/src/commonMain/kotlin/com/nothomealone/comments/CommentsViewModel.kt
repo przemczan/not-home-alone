@@ -55,7 +55,10 @@ class CommentsViewModel(
 
     fun onValueChange(value: MentionValue) = composer.update { it.copy(value = value) }
 
-    /** Sends what the composer holds, its mentions as tokens, and empties it once the server took it. */
+    /**
+     * Sends what the composer holds, its mentions as tokens, and empties it once the server took it, unless
+     * the member typed on meanwhile.
+     */
     fun send() {
         val state = composer.value
         if (state.sending || state.value.isBlank) return
@@ -68,7 +71,7 @@ class CommentsViewModel(
         viewModelScope.launch {
             try {
                 source.add(body)
-                composer.update { it.copy(value = MentionValue()) }
+                composer.update { if (it.value == state.value) it.copy(value = MentionValue()) else it }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

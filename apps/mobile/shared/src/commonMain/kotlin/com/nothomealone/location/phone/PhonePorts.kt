@@ -3,6 +3,7 @@ package com.nothomealone.location.phone
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlin.time.Instant
 
 /** What the phone senses of the member moving (docs/location/android.md#modes). */
 enum class MovementSignal {
@@ -82,4 +83,23 @@ sealed interface ServiceStart {
 /** Whether the member let the app take positions with no screen of its own open: background location. */
 fun interface BackgroundLocationPermission {
     fun granted(): Boolean
+}
+
+/**
+ * Wakes the app when the member's pause ends, with the app closed too, so the location service starts again
+ * ([PauseEnd]). Inexact: a few minutes late is fine, and it needs no permission to set.
+ */
+interface PauseEndAlarm {
+    /** Wakes the app at about [time], in place of the wake-up set before. */
+    fun set(time: Instant)
+
+    /** No wake-up; nothing when none is set. */
+    fun cancel()
+
+    /** A platform with no location service to start again. */
+    object None : PauseEndAlarm {
+        override fun set(time: Instant) = Unit
+
+        override fun cancel() = Unit
+    }
 }

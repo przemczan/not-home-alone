@@ -17,7 +17,8 @@ class BearerAuthConfig {
 
     /**
      * Called when the server answers `401` to a request that carried the token: it is no longer valid, so
-     * the member signs in again. A 401 to a request sent signed out ends nothing.
+     * the member signs in again. A 401 to a request sent signed out ends nothing. It runs in the request's
+     * coroutine, which waits for it.
      */
     var onUnauthorized: suspend () -> Unit = {}
 }

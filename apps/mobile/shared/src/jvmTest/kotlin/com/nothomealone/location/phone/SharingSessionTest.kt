@@ -362,6 +362,18 @@ class SharingSessionTest {
         }
 
     @Test
+    fun anAnswerSayingPausedAsksTheCheckOnceMoreForWhenThePauseEnds() =
+        runTest {
+            val rig = Rig(this)
+            rig.queue.add(rig.queued(1), LocationTuning.QUEUE_CAP)
+            rig.api.upload = { stored(sharing = UploadLocationPositions200Response.Sharing.paused) }
+
+            assertEquals(StopReason.SharingPaused, started(rig).await())
+            // Once before sending, and once for the end the answer doesn't carry, which the server's check keeps.
+            assertEquals(2, rig.checks)
+        }
+
+    @Test
     fun sendsNothingAndStopsWithTheQueueClearedWhenTheCheckSaysItMayNotShare() =
         runTest {
             for (reason in listOf(StopReason.SharedDevice, StopReason.SharingPaused, StopReason.SharingOff)) {

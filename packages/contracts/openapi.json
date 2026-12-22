@@ -30861,7 +30861,7 @@
     "/api/v1/shopping-list/lists/{listId}/bought-items": {
       "delete": {
         "operationId": "clearBoughtShoppingItems",
-        "description": "Clears every bought item from a list for good, other members' items included; unbought items stay. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
+        "description": "Clears bought items from a list for good, other members' items included: those named that are still bought on the list or, with no body, every bought item. Unbought items stay, and so do items ticked off after the caller chose what to clear. On an archived list it is `list-archived`. A private list, and its items, are `not-found` to anyone but its owner.",
         "x-module": "shopping-list",
         "x-access": "edit",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -30879,6 +30879,33 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "description": "The items to clear. Left out, as apps released before it leave it, every bought item of the list is cleared.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "The items to clear. Left out, as apps released before it leave it, every bought item of the list is cleared.",
+                "type": "object",
+                "properties": {
+                  "itemIds": {
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The item's id."
+                    },
+                    "description": "The bought items the caller chose to clear, at most 1000; an id not of a bought item on the list is ignored."
+                  }
+                },
+                "required": ["itemIds"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "What was cleared.",

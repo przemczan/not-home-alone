@@ -117,13 +117,22 @@ function useNow(sharing: LocationSharing): Date {
   const next = Math.min(...ends.filter((end) => end > now.getTime()));
   useEffect(() => {
     if (!Number.isFinite(next)) return undefined;
-    const timer = setTimeout(
-      () => {
-        setNow(new Date());
-        void queryClient.invalidateQueries({ queryKey: locationSharingQueryKey });
-      },
-      Math.min(next - Date.now(), MAX_TIMER_MS),
-    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // A timer capped short of the end sets the next itself: `next` is unchanged, so this effect
+    // wouldn't run again.
+    const wait = () => {
+      const left = next - Date.now();
+      timer = setTimeout(
+        left > MAX_TIMER_MS
+          ? wait
+          : () => {
+              setNow(new Date());
+              void queryClient.invalidateQueries({ queryKey: locationSharingQueryKey });
+            },
+        Math.min(left, MAX_TIMER_MS),
+      );
+    };
+    wait();
     return () => {
       clearTimeout(timer);
     };

@@ -204,7 +204,8 @@ class ShoppingListViewModel(
         val ids = pendingClear ?: return
         pendingClear = null
         appScope.launch {
-            attempt(onFailure = { clearedItemIds.update { it - ids } }) { repository.clearBought(listId) }
+            // Only the items hidden at the tap: one ticked off during the Undo window stays.
+            attempt(onFailure = { clearedItemIds.update { it - ids } }) { repository.clearBought(listId, ids) }
         }
     }
 

@@ -163,7 +163,7 @@ function Release({
   const { t } = useTranslation();
   const formatMoment = useFormatMoment();
   const { check, latest } = overview;
-  const { runningItems, lastUpdateItem } = useBuildItems(overview, run);
+  const { runningItems, lastUpdateItem } = useBuildItems(overview, run, overview.repository);
   return (
     <>
       <DescriptionList
@@ -226,8 +226,15 @@ function Release({
   );
 }
 
-/** The rows of the build running and of the last run, the release's and git mode's alike. */
-function useBuildItems(overview: UpdatesOverview, run: UpdateRun | null) {
+/**
+ * The rows of the build running and of the last run, the release's and git mode's alike; its
+ * commit links to `repository`, the GitHub repository the build came from.
+ */
+function useBuildItems(
+  overview: UpdatesOverview,
+  run: UpdateRun | null,
+  repository: string | null,
+) {
   const { t } = useTranslation();
   const runningItems = [
     {
@@ -241,7 +248,7 @@ function useBuildItems(overview: UpdatesOverview, run: UpdateRun | null) {
       : [
           {
             label: t("settings.updates.release.commit"),
-            value: <CommitLink commit={overview.running.commit} repository={overview.repository} />,
+            value: <CommitLink commit={overview.running.commit} repository={repository} />,
           },
         ]),
     ...(overview.running.branch === null
@@ -275,7 +282,8 @@ function GitBranch({
 }) {
   const { t } = useTranslation();
   const formatMoment = useFormatMoment();
-  const { runningItems, lastUpdateItem } = useBuildItems(overview, run);
+  const repository = githubRepositoryOf(git.repository);
+  const { runningItems, lastUpdateItem } = useBuildItems(overview, run, repository);
   const guide = gitModeGuide(overview.repository);
   return (
     <>
@@ -298,10 +306,7 @@ function GitBranch({
               git.latestCommit === null ? (
                 t("settings.updates.release.noneFound")
               ) : (
-                <CommitLink
-                  commit={git.latestCommit}
-                  repository={githubRepositoryOf(git.repository)}
-                />
+                <CommitLink commit={git.latestCommit} repository={repository} />
               ),
           },
           {

@@ -76,18 +76,27 @@ export function wallClockAt(minutes: number): WallClock {
   return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
 }
 
+/** How many minutes the wall clock in `timeZone` is ahead of UTC at `minutes` after 1970. */
+function offsetAt(minutes: number, timeZone: string): number {
+  return wallMinutes(wallClockIn(new Date(minutes * 60_000), timeZone)) - minutes;
+}
+
 /**
  * The moment the wall clock in `timeZone` shows `clock`. A time the clock skips, as it springs
- * forward, lands just after the gap.
+ * forward, lands just after the gap; a time it shows twice, as it falls back, is the first.
  */
 export function instantAt(clock: WallClock, timeZone: string): Date {
   const wanted = wallMinutes(clock);
-  let guess = wanted * 60_000;
-  // Each step corrects by the zone's offset at the guess; two settle across a change of offset.
-  for (let step = 0; step < 2; step += 1) {
-    guess += (wanted - wallMinutes(wallClockIn(new Date(guess), timeZone))) * 60_000;
-  }
-  return new Date(guess);
+  // The offsets a day either side: the moment is within 14 hours of `wanted` read as UTC, and
+  // no zone changes its offset twice in two days.
+  const before = wanted - offsetAt(wanted - 1440, timeZone);
+  const after = wanted - offsetAt(wanted + 1440, timeZone);
+  const [earlier, later] = before <= after ? [before, after] : [after, before];
+  const shows = (minutes: number) => wallMinutes(wallClockIn(new Date(minutes * 60_000), timeZone));
+  if (shows(earlier) === wanted) return new Date(earlier * 60_000);
+  // Otherwise the later shows it, or, in a gap where neither does, reads it on the offset from
+  // before the gap, which lands after it.
+  return new Date(later * 60_000);
 }
 
 /** A zone as people say it: "New York" for America/New_York, "UTC" for UTC. */

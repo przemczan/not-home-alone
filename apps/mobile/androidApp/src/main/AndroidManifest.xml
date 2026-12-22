@@ -91,6 +91,13 @@
             </intent-filter>
         </activity>
 
+        <!-- What a push's tap opens: MainActivity, but only for the app, so no other app can fake a tap
+             (NotificationTapIntents.kt). -->
+        <activity-alias
+            android:name="com.nothomealone.NotificationTapActivity"
+            android:targetActivity=".MainActivity"
+            android:exported="false" />
+
         <!-- Hands the camera app a file to write the profile photo into; needs no camera permission. -->
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -146,6 +153,15 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!--
+            Starts sharing again when the member's pause ends, from the app's own inexact alarm, with
+            background location granted (docs/location/android.md#the-location-service). Not exported: only
+            the alarm's explicit intent reaches it.
+        -->
+        <receiver
+            android:name="com.nothomealone.location.phone.PauseEndReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

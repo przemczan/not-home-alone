@@ -37,6 +37,7 @@ import com.nothomealone.resources.mobile_today_empty_open_calendar
 import com.nothomealone.resources.mobile_today_empty_title
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.TabRootTopBar
+import com.nothomealone.time.nowEachMinute
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.EmptyState
@@ -67,15 +68,16 @@ fun TodayScreen(
     enabledModules: EnabledModules = koinInject(),
     authRepository: AuthRepository = koinInject(),
     clock: Clock = koinInject(),
-    now: () -> LocalDateTime = { clock.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
 ) {
     val session by authRepository.session.collectAsStateWithLifecycle()
+    // Each minute, so the date and the greeting move on while Today stays open, overnight too.
+    val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
     val signedIn = session as? SessionState.SignedIn ?: return
     val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
     TodayContent(
         familyName = signedIn.family.name,
         memberName = signedIn.member.displayName,
-        now = remember { now() },
+        now = now.toLocalDateTime(TimeZone.currentSystemDefault()),
         enabled = enabled,
         navigator = navigator,
     )

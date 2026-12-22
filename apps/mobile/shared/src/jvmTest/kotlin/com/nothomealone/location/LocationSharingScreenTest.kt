@@ -70,7 +70,7 @@ class LocationSharingScreenTest {
                 override fun now(): Instant = LocationStates.NOW
             }
         val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, me, Family("Nowakowie")))
-        model = LocationSharingViewModel(repository, members, session, flowOf(ModulePermission.Edit), clock, TimeZone.UTC)
+        model = LocationSharingViewModel(repository, members, session, flowOf(ModulePermission.Edit), clock, TimeZone.UTC) {}
         setContent {
             LocationHost {
                 val switchedOn = SharingSwitchedOn { switchedOnFrom += it }

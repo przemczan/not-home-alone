@@ -31,11 +31,7 @@ export function dueText(
   if (task.dueDate === null) return undefined;
   const date = formatDay(task.dueDate, language);
   if (task.dueTime === null) return t("task.due", { date });
-  const [hours = 0, minutes = 0] = task.dueTime.split(":").map(Number);
-  const at = localDate(task.dueDate);
-  at.setHours(hours, minutes);
-  const time = new Intl.DateTimeFormat(language, { timeStyle: "short" }).format(at);
-  return t("task.dueAt", { date, time });
+  return t("task.dueAt", { date, time: shortTime(task.dueTime, language) });
 }
 
 /** How many of the checklist's steps are ticked, "2 of 5 steps"; undefined without a checklist. */
@@ -245,12 +241,15 @@ export function shortDay(day: string, today: string, language: string): string {
   }).format(localDate(day));
 }
 
-/** A `HH:MM` wall-clock time as the language writes it. */
-export function shortTime(day: string, time: string, language: string): string {
+/**
+ * A `HH:MM` wall-clock time as the language writes it. It is formatted as UTC, never through the
+ * device's zone, whose clock may skip that time on the day.
+ */
+export function shortTime(time: string, language: string): string {
   const [hours = 0, minutes = 0] = time.split(":").map(Number);
-  const at = localDate(day);
-  at.setHours(hours, minutes);
-  return new Intl.DateTimeFormat(language, { timeStyle: "short" }).format(at);
+  return new Intl.DateTimeFormat(language, { timeStyle: "short", timeZone: "UTC" }).format(
+    new Date(Date.UTC(1970, 0, 1, hours, minutes)),
+  );
 }
 
 /**
@@ -264,7 +263,7 @@ export function rowDue(
   language: string,
 ): { readonly text: string; readonly overdue: boolean } | undefined {
   if (task.dueDate === null) return undefined;
-  const time = task.dueTime === null ? undefined : shortTime(task.dueDate, task.dueTime, language);
+  const time = task.dueTime === null ? undefined : shortTime(task.dueTime, language);
   const group = dueGroupOf(task, today);
   if (group === "today") {
     return {

@@ -15,7 +15,7 @@ import {
 } from "@nothomealone/contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import type { z } from "zod";
+import { z } from "zod";
 import { systemClock, type Clock } from "../clock.ts";
 import { accessRefusal, type ModuleAccessGuard } from "./access-guard.ts";
 import type { Caller } from "./caller.ts";
@@ -266,6 +266,16 @@ function headerValues(headers: Readonly<Record<string, unknown>>): Record<string
   );
 }
 
+/**
+ * The body schema Fastify validates with. Fastify hands the validator `null` for a request with no
+ * body, so a body the route lets be left out, such as one added after the route was released, takes
+ * `null` as left out too.
+ */
+function bodyValidator(body: z.ZodType): z.ZodType {
+  if (!body.safeParse(undefined).success) return body;
+  return z.union([z.null().transform(() => undefined), body]);
+}
+
 /** The response schemas Fastify serializes with: those of the statuses with a JSON body. */
 function bodySchemas(route: RouteDefinition): Record<string, z.ZodType> {
   return Object.fromEntries(
@@ -353,7 +363,7 @@ export function registerRoutes(
         ...(query === undefined ? {} : { querystring: query }),
         // Loose, as Fastify puts the parsed headers in place of the request's own.
         ...(headers === undefined ? {} : { headers: headers.loose() }),
-        ...(body === undefined ? {} : { body }),
+        ...(body === undefined ? {} : { body: bodyValidator(body) }),
         response: bodySchemas(route),
       },
       onRequest: async (request) => {

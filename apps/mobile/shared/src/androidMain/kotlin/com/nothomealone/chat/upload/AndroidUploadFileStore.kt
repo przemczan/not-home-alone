@@ -17,7 +17,7 @@ import kotlin.uuid.Uuid
  * The [UploadFileStore] on Android: a picked file is read through the [ContentResolver] (its name and size
  * from [OpenableColumns], its kind from the provider) and copied into `cacheDir/chat-uploads/`, under a new
  * name keeping its extension. A camera capture, in `cacheDir/chat-captures/` behind the app's own
- * FileProvider, is deleted once copied.
+ * FileProvider, is deleted once copied, or once its copy fails.
  */
 class AndroidUploadFileStore(
     private val context: Context,
@@ -31,18 +31,22 @@ class AndroidUploadFileStore(
     override suspend fun copyIn(file: PickedFile): CachedFile =
         withContext(Dispatchers.IO) {
             val uri = Uri.parse(file.uri)
-            val description = describe(uri)
-            val folder = directory.apply { mkdirs() }
-            val copy = File(folder, "${Uuid.random()}${extensionOf(description)}")
             try {
-                val input = resolver.openInputStream(uri) ?: throw FileNotFoundException("No stream for $uri")
-                input.use { source -> copy.outputStream().use { source.copyTo(it) } }
-            } catch (exception: Exception) {
-                copy.delete()
-                throw exception
+                val description = describe(uri)
+                val folder = directory.apply { mkdirs() }
+                val copy = File(folder, "${Uuid.random()}${extensionOf(description)}")
+                try {
+                    val input = resolver.openInputStream(uri) ?: throw FileNotFoundException("No stream for $uri")
+                    input.use { source -> copy.outputStream().use { source.copyTo(it) } }
+                } catch (exception: Exception) {
+                    copy.delete()
+                    throw exception
+                }
+                CachedFile(copy.absolutePath, description.copy(size = copy.length()))
+            } finally {
+                // A capture that could not be copied is not picked again, so it goes either way.
+                if (file.isCapture) deleteCapture(uri)
             }
-            if (file.isCapture) deleteCapture(uri)
-            CachedFile(copy.absolutePath, description.copy(size = copy.length()))
         }
 
     override fun read(
@@ -59,7 +63,12 @@ class AndroidUploadFileStore(
     }
 
     override suspend fun deleteAll() {
-        withContext(Dispatchers.IO) { directory.listFiles()?.forEach { it.deleteRecursively() } }
+        withContext(Dispatchers.IO) {
+            // Captures too, so none left behind, such as one whose camera app never answered, outlives the sign-out.
+            listOf(directory, File(context.cacheDir, CAPTURES_FOLDER)).forEach { folder ->
+                folder.listFiles()?.forEach { it.deleteRecursively() }
+            }
+        }
     }
 
     /** The name and size the provider gives, or the URI's last segment and an unknown size (-1). */

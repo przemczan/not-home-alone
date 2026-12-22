@@ -6,7 +6,13 @@ internal class FakePushApi : PushApi {
     var sharedDevice = false
     val saved = mutableListOf<PushSubscription>()
 
-    override suspend fun pushInfo() = PushInfo(VAPID_KEY, sharedDevice, serverEndpoint)
+    /** Runs while the server answers, as a `401` signing out from the request does. */
+    var whileAnswering: suspend () -> Unit = {}
+
+    override suspend fun pushInfo(): PushInfo {
+        whileAnswering()
+        return PushInfo(VAPID_KEY, sharedDevice, serverEndpoint)
+    }
 
     override suspend fun saveSubscription(subscription: PushSubscription) {
         saved += subscription

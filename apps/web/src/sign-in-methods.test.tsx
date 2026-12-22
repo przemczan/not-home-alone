@@ -317,6 +317,27 @@ describe("Account › Sign-in methods", () => {
     expect(await screen.findByRole("dialog", { name: "Save your recovery codes" })).toBeVisible();
   });
 
+  it("shows new recovery codes even when the methods can't be read again after", async () => {
+    let made = false;
+    stubApi({
+      "GET /api/v1/session": () => signedInAs(),
+      [`GET ${url}`]: () => (made ? problem("/problems/internal", 500) : withPhone),
+      "POST /api/v1/account/recovery-codes": () => {
+        made = true;
+        return { recoveryCodes };
+      },
+    });
+    const { user } = renderApp(path);
+
+    await user.click(await screen.findByRole("button", { name: "Make new codes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Make new recovery codes?" });
+    await user.click(within(dialog).getByRole("button", { name: "Make new codes" }));
+
+    const codes = await screen.findByRole("dialog", { name: "Save your recovery codes" });
+    expect(within(codes).getAllByRole("listitem")).toHaveLength(recoveryCodes.length);
+    expect(await screen.findByText("Couldn't load your sign-in methods.")).toBeInTheDocument();
+  });
+
   it("says a change needs the password confirmed when the member cancels", async () => {
     stubApi({
       "GET /api/v1/session": () => signedInAs(),

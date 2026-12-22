@@ -86,8 +86,13 @@ class PushRegistrar(
             forgetRegistration()
         }
 
-    /** Signing out, or a `401`. */
-    override suspend fun clear() = unregister()
+    /**
+     * Signing out, or a `401`: unregisters in [scope], after any reconcile under way, so the sign-out never
+     * waits on that reconcile's call to the server, nor deadlocks with one whose `401` is the sign-out.
+     */
+    override suspend fun clear() {
+        scope.launch { unregister() }
+    }
 
     /** The distributor's answer to [PushConnector.register]: sent to the server unless it holds it already. */
     fun onNewEndpoint(subscription: PushSubscription) {

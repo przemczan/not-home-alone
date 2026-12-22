@@ -435,6 +435,8 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
             onChange={(event) => {
               setUsername(event.target.value);
               validation.changed("username");
+              // A passkey made already carries the name as it was, so it is made again.
+              setPasskey(undefined);
             }}
             onBlur={() => {
               validation.blurred("username");
@@ -452,6 +454,7 @@ function SetupForm({ token, details, onLinkUsedUp, onRecoveryCodes }: SetupFormP
             onChange={(event) => {
               setDisplayName(event.target.value);
               validation.changed("displayName");
+              setPasskey(undefined);
             }}
             onBlur={() => {
               validation.blurred("displayName");

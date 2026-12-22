@@ -125,8 +125,11 @@ class FakeShoppingRepository(
         itemId: String,
     ) = record("deleteItem $listId $itemId")
 
-    override suspend fun clearBought(listId: String): Int {
-        record("clearBought $listId")
+    override suspend fun clearBought(
+        listId: String,
+        itemIds: Set<String>,
+    ): Int {
+        record("clearBought $listId ${itemIds.sorted().joinToString(",")}")
         return 0
     }
 

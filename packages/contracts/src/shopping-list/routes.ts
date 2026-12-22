@@ -17,6 +17,9 @@ export const DEFAULT_QUANTITY = 1;
 /** How many names one quick add takes. */
 export const QUICK_ADD_MAX_NAMES = 50;
 
+/** How many items one clear of bought items names; a client with more sends several clears. */
+export const CLEAR_BOUGHT_MAX_ITEMS = 1000;
+
 /**
  * The fixed categories, as stable keys; their labels come from the translations. Their order here
  * is the family's order until a member changes it.
@@ -411,10 +414,26 @@ export const shoppingListRoutes = {
     method: "delete",
     path: "/api/v1/shopping-list/lists/:listId/bought-items",
     operationId: "clearBoughtShoppingItems",
-    description: `Clears every bought item from a list for good, other members' items included; unbought items stay. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
+    description: `Clears bought items from a list for good, other members' items included: those named that are still bought on the list or, with no body, every bought item. Unbought items stay, and so do items ticked off after the caller chose what to clear. ${ARCHIVED_LIST_REFUSES} ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "edit",
-    request: { params: listParams },
+    request: {
+      params: listParams,
+      // Optional, so an app released before the body was added still clears every bought item.
+      body: z
+        .strictObject({
+          itemIds: z
+            .array(itemIdSchema)
+            .max(CLEAR_BOUGHT_MAX_ITEMS)
+            .describe(
+              `The bought items the caller chose to clear, at most ${String(CLEAR_BOUGHT_MAX_ITEMS)}; an id not of a bought item on the list is ignored.`,
+            ),
+        })
+        .optional()
+        .describe(
+          "The items to clear. Left out, as apps released before it leave it, every bought item of the list is cleared.",
+        ),
+    },
     responses: {
       200: z
         .strictObject({

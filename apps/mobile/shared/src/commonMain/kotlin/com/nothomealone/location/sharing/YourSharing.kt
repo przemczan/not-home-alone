@@ -98,6 +98,12 @@ data class YourSharing(
 
     /** These settings once [share] starts. */
     fun with(share: TemporaryShare): YourSharing = copy(settings = settings.copy(temporaryShares = settings.temporaryShares + share))
+
+    /** These settings once the temporary share [shareId] ends. */
+    fun ending(shareId: String): YourSharing {
+        val left = settings.temporaryShares.filter { it.id != shareId }
+        return copy(settings = settings.copy(temporaryShares = left))
+    }
 }
 
 /** Your location's state as its On / Paused / Off control shows it (redesign B.3). */

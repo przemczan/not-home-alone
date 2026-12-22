@@ -17,7 +17,7 @@ import { callRoute } from "../client.ts";
 import { instanceQueryKey } from "../instance.ts";
 import { membersQueryKey } from "../members.ts";
 import { modulesQueryKey } from "../modules.ts";
-import { sessionQueryKey } from "../session.ts";
+import { forgetMemberQueries, sessionQueryKey } from "../session.ts";
 import { keepOnlyMemberData, listenForClearingElsewhere } from "./clear-offline-data.ts";
 import { inTransaction, settled, stores } from "./database.ts";
 import {
@@ -25,7 +25,6 @@ import {
   listKey,
   listQueriesKey,
   listsKey,
-  shoppingListModuleKey,
   suggestionsKey,
 } from "./query-keys.ts";
 
@@ -235,16 +234,6 @@ export interface OfflineCopyOptions {
 }
 
 /**
- * Forgets the queries that hold what the previous member could see, once another member's session
- * answers: an ended session leaves them in the query client, where the next save would put them in
- * the new member's copy.
- */
-function forgetPreviousMember(queryClient: QueryClient): void {
-  void queryClient.resetQueries({ queryKey: shoppingListModuleKey });
-  void queryClient.resetQueries({ queryKey: membersQueryKey });
-}
-
-/**
  * Keeps the offline copy up to date for the app's life: saved shortly after each kept query is
  * answered or removed. It also fetches the lists and the pinned lists, deletes another member's
  * records and queries once someone else signs in, and forgets what another tab cleared. Answers the
@@ -280,7 +269,9 @@ export function startOfflineCopy(
     if (hash !== hashKey(sessionQueryKey)) return;
     const memberId = signedInSession(data)?.member.id;
     if (memberId === undefined) return;
-    if (shownMember !== undefined && memberId !== shownMember) forgetPreviousMember(queryClient);
+    // An ended session leaves what the previous member could see in the query client, where the
+    // new member would see it and the next save would put it in their copy.
+    if (shownMember !== undefined && memberId !== shownMember) forgetMemberQueries(queryClient);
     shownMember = memberId;
     if (memberId !== keptMember) {
       keptMember = memberId;

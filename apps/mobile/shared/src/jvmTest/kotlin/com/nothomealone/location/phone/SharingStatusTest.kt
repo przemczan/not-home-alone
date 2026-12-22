@@ -63,8 +63,10 @@ class SharingStatusTest {
         val paused = sharingJson(shareWith = listOf("m2"), pausedUntil = START + 1.hours)
         assertEquals(OwnSharing.Paused, ownSharingStatus(anna, paused, family, START).sharing)
         assertEquals(emptyList(), ownSharingStatus(anna, paused, family, START).viewers)
+        assertEquals(START + 1.hours, ownSharingStatus(anna, paused, family, START).pausedUntil)
         // A pause that passed is no pause.
         assertEquals(OwnSharing.On, ownSharingStatus(anna, paused, family, START + 2.hours).sharing)
+        assertEquals(null, ownSharingStatus(anna, paused, family, START + 2.hours).pausedUntil)
         // Nobody chosen, or only a removed member, is off.
         assertEquals(OwnSharing.Off, ownSharingStatus(anna, sharingJson(shareWith = listOf("m6")), family, START).sharing)
     }

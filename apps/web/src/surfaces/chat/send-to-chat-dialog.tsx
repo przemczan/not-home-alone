@@ -130,10 +130,11 @@ export function SendToChatDialog({ link, title, suggestedText, onClose }: ItemAc
     );
   }
 
-  // Another conversation may take what this one refused, so its error goes.
+  // Another conversation may take what this one refused, so its error goes; a send in flight is
+  // kept, as resetting it would drop its onSuccess.
   function pick(conversationId: string) {
     setPicked(conversationId);
-    post.reset();
+    if (post.isError) post.reset();
   }
 
   const options = (list: readonly ChatConversation[]) =>

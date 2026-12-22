@@ -26,6 +26,7 @@ import {
   MessageQuote,
   cn,
   useMediaQuery,
+  useToast,
   type MentionValue,
   type ChatMessageGrouped,
   type MenuItem,
@@ -339,6 +340,7 @@ function Message({
 }) {
   const { t, i18n } = useTranslation("chat");
   const [open, setOpen] = useState<"edit" | "delete" | "sheet" | undefined>(undefined);
+  const toast = useToast();
   const pin = usePin(conversation.id);
   const unpin = useUnpin(conversation.id);
   // On a phone a long press opens the actions in a sheet, in place of a toolbar on every message.
@@ -357,6 +359,11 @@ function Message({
   const time = new Intl.DateTimeFormat(i18n.language, { timeStyle: "short" }).format(
     new Date(message.createdAt),
   );
+
+  // Pinning takes no confirmation, so a failure shows as a toast.
+  function showError(error: unknown) {
+    toast.show({ tone: "danger", title: t(commonErrorKey(error), { ns: "common" }) });
+  }
 
   if (open === "edit" && !deleted) {
     return (
@@ -387,14 +394,14 @@ function Message({
                 label: t("messages.pin"),
                 icon: <Icon name="pin" size={14} />,
                 onSelect: () => {
-                  pin.mutate(message.id);
+                  pin.mutate(message.id, { onError: showError });
                 },
               }
             : {
                 label: t("messages.unpin"),
                 icon: <Icon name="pin-off" size={14} />,
                 onSelect: () => {
-                  unpin.mutate(message.id);
+                  unpin.mutate(message.id, { onError: showError });
                 },
               },
         ]

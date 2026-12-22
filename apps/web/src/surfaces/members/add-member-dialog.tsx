@@ -332,6 +332,8 @@ function useCreateForm(me: SignedInMember): WayForm<AddedMember> {
             value={username}
             onChange={(event) => {
               setUsername(event.target.value);
+              // The server's verdict was on the username as it was.
+              if (errorType === problemTypes.usernameTaken) addMember.reset();
             }}
           />
         </Field>

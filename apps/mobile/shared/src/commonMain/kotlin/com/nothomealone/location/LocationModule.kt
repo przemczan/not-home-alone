@@ -26,6 +26,7 @@ import com.nothomealone.location.setup.StepsOnFirstOpen
 import com.nothomealone.location.setup.childWithoutControl
 import com.nothomealone.location.setup.phoneShouldShare
 import com.nothomealone.location.sharing.LocationSharingViewModel
+import com.nothomealone.location.sharing.SharingSwitchedOff
 import com.nothomealone.location.ui.history.LocationHistoryViewModel
 import com.nothomealone.location.ui.map.LocationMapViewModel
 import com.nothomealone.members.MembersRepository
@@ -185,10 +186,16 @@ val locationModule: Module =
                 permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
                 clock = get(),
                 timeZone = deviceTimeZone(),
+                switchedOff = get(),
             )
         }
         // Sharing went on from the Sharing tab: design 6's steps first while the phone needs any, else it starts at once.
         single<SharingSwitchedOn> { StepsBeforeSharing(get(), get<LocationSharingStarter>()::switchedOn) }
+        // A pause or a stop saved there stops the phone's sharing at once, and a pause starts it again when it ends.
+        single {
+            val starter = get<LocationSharingStarter>()
+            SharingSwitchedOff { pausedUntil -> starter.switchedOff(pausedUntil) }
+        }
         viewModel {
             LocationSetupViewModel(
                 phone = get(),

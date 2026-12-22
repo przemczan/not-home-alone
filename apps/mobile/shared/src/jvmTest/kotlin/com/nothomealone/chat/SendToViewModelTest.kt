@@ -162,16 +162,37 @@ class SendToViewModelTest {
         }
 
     @Test
-    fun aFullTrayTakesOnlyTheFilesItHasRoomFor() =
+    fun aFullTrayTakesOnlyTheFilesItHasRoomForAndSaysSo() =
         runTest {
             queue.trays.value = (1 until MAX_FILES_PER_MESSAGE).map { FakeUploadQueue.upload(GENERAL, "u-$it", "IMG_$it.jpg") }
             inbox.deliver(SharedContent(listOf(photo, video), null))
             val model = model()
+            val notices = notices(model)
 
             model.onSelect(GENERAL)
             model.onSend("")
 
             assertEquals(listOf("add $GENERAL ${photo.uri}"), queue.calls)
+            assertEquals(listOf(ChatNotice.TooManyFiles(MAX_FILES_PER_MESSAGE)), notices)
+        }
+
+    @Test
+    fun aTrayWithNoRoomAndNoTextKeepsTheShare() =
+        runTest {
+            queue.trays.value = (0 until MAX_FILES_PER_MESSAGE).map { FakeUploadQueue.upload(GENERAL, "u-$it", "IMG_$it.jpg") }
+            inbox.deliver(SharedContent(listOf(photo), null))
+            val model = model()
+            val opened = opened(model)
+            val notices = notices(model)
+
+            model.onSelect(GENERAL)
+            model.onSend("")
+
+            assertEquals(emptyList(), queue.calls)
+            assertEquals(listOf(ChatNotice.TooManyFiles(MAX_FILES_PER_MESSAGE)), notices)
+            assertEquals(emptyList(), opened)
+            assertEquals(listOf(photo), inbox.pending.value?.files)
+            assertFalse(model.uiState.value.sending)
         }
 
     @Test

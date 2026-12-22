@@ -418,6 +418,9 @@ describe("deleting items", () => {
     };
     repository.addItem(boughtElsewhere);
 
+    // Named, only bought items of the list go: none, nor one bought on another list.
+    expect(repository.deleteBoughtItems(ours.familyId, ours.listId, [])).toBe(0);
+    expect(repository.deleteBoughtItems(ours.familyId, ours.listId, [boughtElsewhere.id])).toBe(0);
     expect(repository.deleteBoughtItems(ours.familyId, ours.listId)).toBe(1);
     expect(repository.deleteBoughtItems(ours.familyId, ours.listId)).toBe(0);
     // Another family's list by its id is never cleared.

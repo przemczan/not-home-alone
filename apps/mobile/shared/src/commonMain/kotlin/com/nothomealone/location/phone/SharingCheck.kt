@@ -13,15 +13,19 @@ fun interface SharingCheck {
 
 /**
  * The server's word: the session's `sharedDevice` from `GET /api/v1/notifications/push`, then the member's
- * sharing as [SharingStatus] tells it, which says on whenever the server could.
+ * sharing as [SharingStatus] tells it, which says on whenever the server could. A pause it finds goes to
+ * [pauseEnd], so sharing starts again when it ends; sharing on or off forgets one.
  */
 class ServerSharingCheck(
     private val pushApi: PushApi,
     private val status: SharingStatus,
+    private val pauseEnd: PauseEnd,
 ) : SharingCheck {
     override suspend fun whyNot(): StopReason? {
         if (pushApi.pushInfo().sharedDevice) return StopReason.SharedDevice
-        return when (status.load().sharing) {
+        val loaded = status.load()
+        pauseEnd.pausedUntil(loaded.pausedUntil)
+        return when (loaded.sharing) {
             OwnSharing.On -> null
             OwnSharing.Paused -> StopReason.SharingPaused
             OwnSharing.Off -> StopReason.SharingOff

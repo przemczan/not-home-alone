@@ -7,7 +7,6 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -32,14 +31,6 @@ class NotificationPresenterTest {
     @Before
     fun setUp() {
         shadowOf(application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        // The app's launcher activity, which the shared module's test manifest doesn't have.
-        val launcher = ComponentName(context.packageName, "com.nothomealone.MainActivity")
-        val packages = shadowOf(context.packageManager)
-        packages.addActivityIfNotPresent(launcher)
-        packages.addIntentFilterForActivity(
-            launcher,
-            IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
-        )
     }
 
     @Test
@@ -118,9 +109,21 @@ class NotificationPresenterTest {
             presenter.show(payload(id = "n-42", link = "/chat/room-1"))
 
             val tap = shadowOf(onlyShown().contentIntent).savedIntent
-            assertEquals(context.packageName, tap.component?.packageName)
+            assertEquals(ComponentName(context.packageName, NOTIFICATION_TAP_ACTIVITY), tap.component)
             assertEquals(NotificationTap(id = "n-42", link = "/chat/room-1"), tap.notificationTap())
         }
+
+    @Test
+    fun anotherAppStartingTheActivityWithATapsExtrasIsNoTap() {
+        val spoofed =
+            Intent()
+                .setClassName(context, "com.nothomealone.MainActivity")
+                .putExtra(NotificationTapExtras.ID, "p-1")
+                .putExtra(NotificationTapExtras.LINK, "/location")
+                .putExtra(NotificationTapExtras.ACTION, PushPayload.ACTION_LOCATE)
+
+        assertNull(spoofed.notificationTap())
+    }
 
     @Test
     fun aPushWithAnActionShowsSilentlyInItsOwnChannelAndItsTapCarriesTheAction() =

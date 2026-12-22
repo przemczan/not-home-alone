@@ -357,7 +357,8 @@ describe("Settings › Updates", () => {
       },
       source: "git",
       git: {
-        repository: "git@github.com:family-apps/nothomealone.git",
+        // A fork, which both commits link to rather than the releases' repository.
+        repository: "git@github.com:anna/nothomealone.git",
         branch: "feature/week",
         branches: ["feature/week", "main"],
         allowedBranches: "*",
@@ -376,7 +377,11 @@ describe("Settings › Updates", () => {
     const release = screen.getByRole("region", { name: "Release" });
     expect(within(release).getByRole("link", { name: "89abcde" })).toHaveAttribute(
       "href",
-      `https://github.com/family-apps/nothomealone/commit/${latestCommit}`,
+      `https://github.com/anna/nothomealone/commit/${latestCommit}`,
+    );
+    expect(within(release).getByRole("link", { name: "0123456" })).toHaveAttribute(
+      "href",
+      "https://github.com/anna/nothomealone/commit/0123456789abcdef0123456789abcdef01234567",
     );
     expect(
       within(release).getByText("The last build warned: the ffmpeg recipe differs"),

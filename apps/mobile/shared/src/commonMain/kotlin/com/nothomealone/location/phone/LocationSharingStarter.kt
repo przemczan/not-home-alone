@@ -5,13 +5,24 @@ import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleAccess
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
+import com.nothomealone.platform.AppForeground
 import com.nothomealone.platform.NetworkMonitor
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * Starts and stops the `location` service from the app (docs/location/android.md#the-location-service).
@@ -22,7 +33,9 @@ import kotlinx.coroutines.flow.map
  * answer, which ends it there.
  *
  * The app's root runs it with [run] (App.kt); a check that fails, such as offline, is tried again when the
- * connection comes back. The sharing switch calls [switchedOn].
+ * connection comes back. Each return to the foreground checks again, as sharing may have been switched on on
+ * another device, which tells this phone nothing; and once a pause the phone learnt of ends ([PauseEnd]), it
+ * checks then. The sharing switch calls [switchedOn], and a pause or a stop on this phone [switchedOff].
  */
 class LocationSharingStarter(
     private val session: StateFlow<SessionState>,
@@ -32,19 +45,48 @@ class LocationSharingStarter(
     private val phoneState: PhoneStateReporter,
     private val service: LocationServiceControl,
     private val networkMonitor: NetworkMonitor,
+    private val foreground: AppForeground,
+    private val pauseEnd: PauseEnd,
+    private val queue: LocationQueueDao,
+    private val clock: Clock,
 ) {
     /** Follows the session and the member's access until cancelled. */
     suspend fun run() {
         val memberId = session.map { (it as? SessionState.SignedIn)?.member?.id }.distinctUntilChanged()
         val online = networkMonitor.network.map { it != null }.distinctUntilChanged()
-        combine(memberId, enabledModules.accessOf(ModuleKeys.LOCATION), online) { member, access, isOnline ->
-            Check(member, access, isOnline)
+        // Counts the returns to the foreground after the first state, so each one makes a new check.
+        val returns =
+            foreground.inForeground
+                .drop(1)
+                .filter { it }
+                .runningFold(0) { count, _ -> count + 1 }
+        combine(memberId, enabledModules.accessOf(ModuleKeys.LOCATION), online, returns) { member, access, isOnline, returned ->
+            Check(member, access, isOnline, returned)
         }.distinctUntilChanged()
-            .collectLatest { apply(it) }
+            .collectLatest { check ->
+                apply(check)
+                if (check.mayStart) startWhenPauseEnds()
+            }
     }
 
-    /** The member switched sharing on: the service starts at once. */
-    fun switchedOn() = service.start()
+    /** The member switched sharing on: the service starts at once, and no pause is left to wake from. */
+    fun switchedOn() {
+        pauseEnd.forget()
+        service.start()
+    }
+
+    /**
+     * The member paused or stopped on this phone, or left nobody to see them: the service stops at once rather than at
+     * its next upload's answer, a "locate now" run with it, and what it queued goes unsent, as the server would refuse
+     * it. A pause, until [pausedUntil], starts it again when it ends.
+     */
+    suspend fun switchedOff(pausedUntil: Instant?) {
+        pauseEnd.pausedUntil(pausedUntil)
+        service.stop()
+        // Cleared once it stopped, so a fix it took meanwhile doesn't stay behind.
+        withTimeoutOrNull(STOP_WAIT) { service.running.first { !it } }
+        queue.clear()
+    }
 
     private suspend fun apply(check: Check) {
         when {
@@ -55,13 +97,29 @@ class LocationSharingStarter(
             // Not known yet: what runs stays as it is.
             check.access == null -> {}
 
-            (check.access as? ModuleAccess.Open)?.permission != ModulePermission.Edit -> {
+            !check.mayEdit -> {
                 service.stop()
+                pauseEnd.forget()
             }
 
             check.online && !service.running.value -> {
                 startIfSharing()
             }
+        }
+    }
+
+    /** Checks again when the pause the phone learnt of last ends, unless the service runs by then. */
+    private suspend fun startWhenPauseEnds() {
+        pauseEnd.at.collectLatest { end ->
+            // No pause, or one that ended already, which the check just before saw.
+            if (end == null || end <= clock.now()) return@collectLatest
+            // Again until the clock says so: a delay may end a moment before the wall clock gets there.
+            while (true) {
+                val wait = end - clock.now()
+                if (wait <= Duration.ZERO) break
+                delay(wait)
+            }
+            if (!service.running.value) startIfSharing()
         }
     }
 
@@ -89,5 +147,17 @@ class LocationSharingStarter(
         val memberId: String?,
         val access: ModuleAccess?,
         val online: Boolean,
-    )
+        /** How many times the app came back to the foreground, so each return checks again. */
+        val returns: Int,
+    ) {
+        val mayEdit: Boolean get() = (access as? ModuleAccess.Open)?.permission == ModulePermission.Edit
+
+        /** Signed in with edit and online: the service may start, now or when a pause ends. */
+        val mayStart: Boolean get() = memberId != null && mayEdit && online
+    }
+
+    private companion object {
+        /** How long a stop waits for the service to end before clearing what it queued anyway. */
+        val STOP_WAIT = 5.seconds
+    }
 }

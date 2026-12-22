@@ -36,7 +36,7 @@ interface Response {
 }
 
 interface RequestBody {
-  readonly required: true;
+  readonly required: boolean;
   readonly description?: string;
   readonly content: Content;
 }
@@ -167,7 +167,8 @@ function requestBodyOf(route: RouteDefinition): RequestBody | undefined {
   if (stream) return streamBody(stream);
   if (body) {
     return {
-      required: true,
+      // A body the schema lets be left out, such as one added after a route was released.
+      required: !body.safeParse(undefined).success,
       ...(body.description !== undefined && { description: body.description }),
       content: jsonContent(body, "input"),
     };

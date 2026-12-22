@@ -182,6 +182,7 @@ class EventFormViewModel(
     /** The scope dialog's Save, with the scope chosen. */
     fun onScopeChosen(scope: EventScope) {
         val event = (request as? EventFormRequest.Edit)?.event ?: return
+        if (form.value.saving) return
         val question = form.value.asking ?: return
         send { repository.changeEvent(event.id, changesFor(scope, question.changes), scope, event.occurrence) }
     }

@@ -50,21 +50,21 @@ function byteCountOf(value: string | null): number | undefined {
   return Number(value.trim());
 }
 
-/** Settles when the signal aborts, failing with `UploadAborted`; never without one. */
-function abortedBy(signal: AbortSignal | undefined): Promise<never> {
-  return new Promise<never>((_resolve, reject) => {
-    if (signal === undefined) return;
-    if (signal.aborted) {
+/**
+ * Settles as `work` does, or fails with `UploadAborted` as soon as the signal aborts. Its listener
+ * is removed once `work` settles, so a long upload doesn't leave one on the signal per request.
+ */
+function abortable<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (signal === undefined) return work;
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
       reject(new UploadAborted());
-      return;
-    }
-    signal.addEventListener(
-      "abort",
-      () => {
-        reject(new UploadAborted());
-      },
-      { once: true },
-    );
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    if (signal.aborted) onAbort();
+    void work.then(resolve, reject).finally(() => {
+      signal.removeEventListener("abort", onAbort);
+    });
   });
 }
 
@@ -83,7 +83,7 @@ async function send(url: string, init: RequestInit, signal?: AbortSignal): Promi
       headers,
       ...(signal === undefined ? {} : { signal }),
     });
-    response = await (signal === undefined ? request : Promise.race([request, abortedBy(signal)]));
+    response = await abortable(request, signal);
   } catch (error) {
     if (error instanceof UploadAborted || signal?.aborted === true) throw new UploadAborted();
     throw new ServerUnreachable({ cause: error });
@@ -100,7 +100,7 @@ function pause(ms: number, signal: AbortSignal | undefined): Promise<void> {
   const waited = new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-  return signal === undefined ? waited : Promise.race([waited, abortedBy(signal)]);
+  return abortable(waited, signal);
 }
 
 /** Where an upload stands: how many bytes the server holds, and its file once finished. */

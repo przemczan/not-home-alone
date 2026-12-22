@@ -226,6 +226,8 @@ function OneTimePasswordAction({ member }: { readonly member: Member }) {
           value={password}
           onChange={(event) => {
             setPasswordText(event.target.value);
+            // The server's rejection was of the password as it was.
+            if (rejections.length > 0) setPassword.reset();
           }}
           hint={t("passwordHint")}
           error={passwordError}

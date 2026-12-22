@@ -180,6 +180,22 @@ describe("startUpload", () => {
     expect(requests.at(-1)?.headers.get("Tus-Resumable")).toBe("1.0.0");
   });
 
+  it("leaves no listener on the signal once each request is answered", async () => {
+    const { signal } = new AbortController();
+    const listening = new Set<unknown>();
+    vi.spyOn(signal, "addEventListener").mockImplementation((_type, listener) => {
+      listening.add(listener);
+    });
+    vi.spyOn(signal, "removeEventListener").mockImplementation((_type, listener) => {
+      listening.delete(listener);
+    });
+    const size = UPLOAD_CHUNK_MAX_BYTES + 10;
+    stubTus({ POST: [created], PATCH: [stored(size), stored(size)] });
+
+    await expect(startUpload(fileOf(size), { signal })).resolves.toBe(FILE_ID);
+    expect(listening.size).toBe(0);
+  });
+
   it("keeps the problem type and the server's size limit of a refusal", async () => {
     stubTus({
       POST: [

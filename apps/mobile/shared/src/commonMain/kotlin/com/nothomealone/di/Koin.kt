@@ -52,6 +52,7 @@ import com.nothomealone.version.ApiDeprecation
 import com.nothomealone.version.VersionGate
 import com.nothomealone.version.installApiDeprecation
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.launch
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -96,7 +97,9 @@ val appModule: Module =
                 engine = get(),
                 appInfo = get(),
                 tokenProvider = get(),
-                onUnauthorized = { scope.get<SessionEnded>().sessionEnded() },
+                // In the app's scope, not the request's: the sign-out cancels the screens' loads, the one that got
+                // the 401 among them, and waits on cleaners that may wait on that request's own work.
+                onUnauthorized = { scope.get<AppScope>().launch { scope.get<SessionEnded>().sessionEnded() } },
                 onProblem = { problem -> scope.get<VersionGate>().onProblem(problem) },
                 configure = { installApiDeprecation(scope.get()) },
             )

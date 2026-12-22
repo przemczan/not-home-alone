@@ -175,7 +175,7 @@ describe("LiveUpdatesClient", () => {
     ]);
   });
 
-  it("takes the stream's head from subscribed, so replayed events don't lower it", () => {
+  it("resumes after the last replayed event it saw when the socket drops mid-replay", () => {
     const { client, lastSocket, runReconnect } = setUp();
     client.start();
     lastSocket().open();
@@ -183,6 +183,7 @@ describe("LiveUpdatesClient", () => {
     lastSocket().serverClose();
     runReconnect();
     lastSocket().open();
+    // The head is 9, but only the replayed event 5 arrives before the socket drops.
     lastSocket().receive(subscribed(9, "replayed"));
     lastSocket().receive(event(5));
     lastSocket().serverClose();
@@ -190,7 +191,7 @@ describe("LiveUpdatesClient", () => {
     lastSocket().open();
 
     expect(lastSocket().sent).toEqual([
-      { type: "subscribe", events: [], resume: { streamId: STREAM, sequence: 9 } },
+      { type: "subscribe", events: [], resume: { streamId: STREAM, sequence: 5 } },
     ]);
   });
 

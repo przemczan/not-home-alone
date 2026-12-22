@@ -105,6 +105,22 @@ describe("openApiDocument", () => {
     });
   });
 
+  it("marks a body the route lets be left out as not required", () => {
+    const document = openApiDocument([
+      {
+        method: "delete",
+        path: "/api/v1/things",
+        operationId: "clearThings",
+        description: "Clears things.",
+        access: "public",
+        request: { body: z.object({ ids: z.array(z.string()) }).optional() },
+        responses: { 204: noContent("Cleared.") },
+      },
+    ]);
+
+    expect(document.paths["/api/v1/things"]?.["delete"]?.requestBody?.required).toBe(false);
+  });
+
   it("takes a signed-in route's session by its cookie or a bearer token, and a public route's by neither", () => {
     const route = {
       method: "post",

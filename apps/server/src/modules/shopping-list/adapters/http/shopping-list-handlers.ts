@@ -140,11 +140,15 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
         return { status: 204 };
       }),
     ),
-    moduleRoute(shoppingListRoutes.clearBoughtShoppingItems, async ({ params }, context) =>
+    moduleRoute(shoppingListRoutes.clearBoughtShoppingItems, async ({ params, body }, context) =>
       answeringProblems(() => ({
         status: 200,
         body: {
-          clearedCount: services.clearBoughtItems.execute(actorOf(context), params.listId),
+          clearedCount: services.clearBoughtItems.execute(
+            actorOf(context),
+            params.listId,
+            body?.itemIds,
+          ),
         },
       })),
     ),

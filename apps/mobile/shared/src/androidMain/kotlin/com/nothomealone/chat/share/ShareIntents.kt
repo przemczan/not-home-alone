@@ -12,9 +12,7 @@ import com.nothomealone.chat.upload.PickedFile
  * any other intent or one with nothing usable: the files of `EXTRA_STREAM`, one or a list, and of the
  * intent's ClipData, which some apps fill instead, and the text of `EXTRA_TEXT`.
  *
- * Only `content://` files of other apps are taken. A `file://` path, or a content URI of the app's own
- * providers, could make the app read and send its own private files, such as its database, so either is
- * left out; [ownPackage] is the app's package, which its providers' authorities start with.
+ * Only `content://` files of other apps are taken, as [isOtherAppsContent] says.
  */
 fun sharedContentOf(
     intent: Intent,
@@ -31,12 +29,23 @@ fun sharedContentOf(
     val files =
         (streams + clipped)
             .filterNotNull()
-            .filter { it.scheme == ContentResolver.SCHEME_CONTENT && !isOwn(it.authority, ownPackage) }
+            .filter { isOtherAppsContent(it, ownPackage) }
             .map { it.toString() }
             .distinct()
             .map(::PickedFile)
     return SharedContent.of(files, intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString())
 }
+
+/**
+ * Whether [uri] is a `content://` file of another app's, the only kind the app takes from one. A `file://`
+ * path, or a content URI of the app's own providers, could make the app read and send its own private
+ * files, such as its database, so neither is; [ownPackage] is the app's package, which its providers'
+ * authorities start with.
+ */
+fun isOtherAppsContent(
+    uri: Uri,
+    ownPackage: String,
+): Boolean = uri.scheme == ContentResolver.SCHEME_CONTENT && !isOwn(uri.authority, ownPackage)
 
 /** Whether [authority] is one of the app's own providers', or missing. */
 private fun isOwn(

@@ -70,7 +70,8 @@ enum class StopReason {
  * - **Answers:** see [UploadAnswer]. A retry backs off from [LocationTuning.retryFirst] up to
  *   [LocationTuning.retryMax]; the connection coming back sends at once. An answer saying `watched` keeps
  *   the phone live; one saying sharing is paused or off ends the run with the queue cleared, as do 403 and a
- *   switched-off module.
+ *   switched-off module. A pause's end isn't in the answer: the [SharingCheck] asked once more finds it, and
+ *   [PauseEnd] wakes the phone then.
  * - **Phone state:** sent through [PhoneStateReporter] as the [PhoneLocationMonitor] sees it change.
  * - **For "locate now" alone** (`run(locateOnly = true)`, the service started by the push while it didn't
  *   run): live from the start; once live mode ends it stops, the positions it queued removed unsent, unless
@@ -282,6 +283,7 @@ class SharingSession(
                         OwnSharing.On -> {}
 
                         OwnSharing.Paused -> {
+                            findPauseEnd()
                             return stopWithQueueCleared(StopReason.SharingPaused)
                         }
 
@@ -328,6 +330,17 @@ class SharingSession(
         if (whyNot != null) return stopWithQueueCleared(whyNot)
         mayShare = true
         return null
+    }
+
+    /** An answer said paused, without until when: the check, asked again, reads the pause's end for [PauseEnd]. */
+    private suspend fun findPauseEnd() {
+        try {
+            sharingCheck.whyNot()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // The app finds it at its next check, as when it next opens.
+        }
     }
 
     private suspend fun stopWithQueueCleared(reason: StopReason): Pass {

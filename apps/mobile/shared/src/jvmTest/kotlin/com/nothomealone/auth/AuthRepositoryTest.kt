@@ -26,6 +26,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -53,6 +54,7 @@ class AuthRepositoryTest {
     private var cleaned = 0
     private var handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { respond("", HttpStatusCode.NotFound) }
     private val counters = mutableListOf<QueuedChangesCounter>()
+    private val cleaners = mutableListOf<SignOutCleaner>()
     private lateinit var settings: DeviceSettings
     private lateinit var repository: AuthRepository
     private lateinit var dataStore: DataStore<Preferences>
@@ -89,7 +91,7 @@ class AuthRepositoryTest {
                 tokenStore = tokens,
                 deviceSettings = settings,
                 redirectUri = REDIRECT,
-                signOutCleaners = { listOf(tokens, SignOutCleaner { cleaned++ }) },
+                signOutCleaners = { listOf(SignOutCleaner { cleaned++ }) + cleaners + tokens },
                 queuedChangesCounters = { counters },
                 phoneAccountSignIn = phone,
                 nativePasskeys = NativePasskeys(passkeyPrompt, serverMeta),
@@ -233,6 +235,25 @@ class AuthRepositoryTest {
             assertNull(settings.signedInProfile())
             assertEquals(SessionState.SignedOut(testServer), repository.session.value)
             assertEquals("home.nowak.family", settings.serverHost())
+            assertEquals(1, cleaned)
+        }
+
+    @Test
+    fun aSignOutThatCancelsTheRequestWhose401EndedItStillFinishesOnce() =
+        runTest {
+            setUp()
+            happyPath()
+            signIn()
+            handler = { respond("", HttpStatusCode.Unauthorized) }
+            val loads = List(2) { launch { runCatching { client.get("https://home.nowak.family/api/v1/items") } } }
+            // As the query cache's clearing cancels the screen's load that got the 401.
+            cleaners += SignOutCleaner { loads.forEach { it.cancel() } }
+
+            loads.joinAll()
+
+            assertNull(tokens.bearerToken())
+            assertNull(settings.signedInProfile())
+            assertEquals(SessionState.SignedOut(testServer), repository.session.value)
             assertEquals(1, cleaned)
         }
 

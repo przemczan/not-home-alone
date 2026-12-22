@@ -891,7 +891,10 @@ describe("grouping and display", () => {
     });
     expect(screen.queryByRole("button", { name: /^Bought/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Clear bought items" })).toBeNull();
-    expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+    const clears = calls.filter((call) => call.method === "DELETE");
+    expect(clears).toHaveLength(1);
+    // It names the items the member saw bought, so one ticked off after that stays.
+    expect(clears[0]?.body).toEqual({ itemIds: [BREAD_ID, EGGS_ID] });
   });
 });
 

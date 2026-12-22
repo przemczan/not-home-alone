@@ -99,7 +99,8 @@ class NotificationPresenter(
 
     private fun tapIntent(payload: PushPayload): PendingIntent {
         val open =
-            (context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent().setPackage(context.packageName))
+            Intent()
+                .setClassName(context, NOTIFICATION_TAP_ACTIVITY)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(NotificationTapExtras.ID, payload.id)
                 .putExtra(NotificationTapExtras.LINK, payload.link)

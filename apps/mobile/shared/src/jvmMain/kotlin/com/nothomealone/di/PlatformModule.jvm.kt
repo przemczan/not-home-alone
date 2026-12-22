@@ -27,6 +27,7 @@ import com.nothomealone.location.phone.LocationJournal
 import com.nothomealone.location.phone.LocationServiceControl
 import com.nothomealone.location.phone.LocationSource
 import com.nothomealone.location.phone.MovementDetector
+import com.nothomealone.location.phone.PauseEndAlarm
 import com.nothomealone.location.phone.PhoneLocationMonitor
 import com.nothomealone.location.setup.JvmPhoneSetup
 import com.nothomealone.location.setup.PhoneSetup
@@ -98,6 +99,7 @@ actual val platformModule: Module =
         single<PhoneLocationMonitor> { JvmPhoneLocationMonitor() }
         single<LocationServiceControl> { JvmLocationServiceControl() }
         single { BackgroundLocationPermission { true } }
+        single<PauseEndAlarm> { PauseEndAlarm.None }
         single<PhoneSetup> { JvmPhoneSetup }
         single { LocationJournal.None }
         single { FamilyMapRenderers(mapLibre = PlainFamilyMap) }

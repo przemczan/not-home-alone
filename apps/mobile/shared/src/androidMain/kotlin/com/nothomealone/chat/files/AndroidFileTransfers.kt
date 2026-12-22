@@ -11,6 +11,8 @@ import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.chat.upload.ChatCaptureFiles
 import com.nothomealone.platform.ShownActivity
@@ -138,7 +140,7 @@ class AndroidFileTransfers(
 
     /**
      * The system's save dialog, from the activity on screen, for a new document named [name]; null when the
-     * member closes it, or when no activity is there to show it.
+     * member closes it, when no activity is there to show it, or when that activity is destroyed before it answers.
      */
     private suspend fun chooseDocument(
         name: String,
@@ -148,14 +150,22 @@ class AndroidFileTransfers(
             val activity = shownActivity.current as? ComponentActivity ?: return@withContext null
             suspendCancellableCoroutine { continuation ->
                 // Registered for this one result, outside composition, so the view model's call can wait for it.
-                var unregister: () -> Unit = {}
+                var finish: (Uri?) -> Unit = {}
                 val launcher =
                     activity.activityResultRegistry.register(SAVE_KEY, ActivityResultContracts.CreateDocument(mediaType)) { uri ->
-                        unregister()
-                        if (continuation.isActive) continuation.resume(uri)
+                        finish(uri)
                     }
-                unregister = launcher::unregister
-                continuation.invokeOnCancellation { launcher.unregister() }
+                // The answer comes only to this activity's registry: once the activity is destroyed, as on a
+                // rotation while the dialog is open, none will, so the save ends as closed rather than waiting on.
+                val destroyed = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_DESTROY) finish(null) }
+                finish = { uri ->
+                    launcher.unregister()
+                    activity.lifecycle.removeObserver(destroyed)
+                    if (continuation.isActive) continuation.resume(uri)
+                }
+                activity.lifecycle.addObserver(destroyed)
+                // The lifecycle is the main thread's only, and cancelling may come from another.
+                continuation.invokeOnCancellation { activity.runOnUiThread { finish(null) } }
                 launcher.launch(name)
             }
         }

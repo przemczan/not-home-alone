@@ -2,6 +2,7 @@ package com.nothomealone.shoppinglist.data
 
 import com.nothomealone.api.apis.DefaultApi
 import com.nothomealone.api.models.ChangeShoppingCategoryOrderRequest
+import com.nothomealone.api.models.ClearBoughtShoppingItemsRequest
 import com.nothomealone.api.models.CreateShoppingListRequest
 import com.nothomealone.api.models.GetShoppingCategoryOrder200Response
 import com.nothomealone.api.models.GetShoppingSuggestions200Response
@@ -131,8 +132,14 @@ interface ShoppingRepository {
         itemId: String,
     )
 
-    /** Clears every bought item of [listId]; answers how many went. */
-    suspend fun clearBought(listId: String): Int
+    /**
+     * Clears the bought items [itemIds] of [listId], those the member chose; one ticked off since, here or by
+     * another member, stays. Answers how many went.
+     */
+    suspend fun clearBought(
+        listId: String,
+        itemIds: Set<String>,
+    ): Int
 
     /** Stars [name] as a favourite; a name already starred stays as it is. */
     suspend fun starFavourite(name: String)
@@ -251,16 +258,22 @@ class ApiShoppingRepository(
         itemId: String,
     ) = changeList(listId) { api -> api.deleteShoppingItem(itemId) }
 
-    override suspend fun clearBought(listId: String): Int =
+    override suspend fun clearBought(
+        listId: String,
+        itemIds: Set<String>,
+    ): Int =
         online(
             ShoppingQueries.list(listId),
             ShoppingQueries.LISTS,
         ) { api ->
-            api
-                .clearBoughtShoppingItems(listId)
-                .body()
-                .clearedCount
-                .toInt()
+            // The server takes so many ids at once; more go in several clears.
+            itemIds.chunked(CLEAR_BOUGHT_MAX_ITEMS).sumOf { chunk ->
+                api
+                    .clearBoughtShoppingItems(listId, ClearBoughtShoppingItemsRequest(chunk))
+                    .body()
+                    .clearedCount
+                    .toInt()
+            }
         }
 
     override suspend fun starFavourite(name: String) {
@@ -431,6 +444,9 @@ class ApiShoppingRepository(
 
     private companion object {
         const val NOT_FOUND = "/problems/not-found"
+
+        /** How many items one clear names, as the server's contract allows (`CLEAR_BOUGHT_MAX_ITEMS`). */
+        const val CLEAR_BOUGHT_MAX_ITEMS = 1000
 
         /** How long a list opened but not pinned keeps its items on the phone without being opened again. */
         val OPENED_LIST_KEPT = 30.days

@@ -3,6 +3,7 @@ import {
   boughtItemsClearedEvent,
   CATEGORY_KEYS,
   categoryOrderChangedEvent,
+  CLEAR_BOUGHT_MAX_ITEMS,
   itemAddedEvent,
   itemChangedEvent,
   itemDeletedEvent,
@@ -634,6 +635,54 @@ describe("clearing bought items", () => {
       await call(family, parent, calls.tick(childsItem.id)),
       404,
       problemTypes.notFound,
+    );
+  });
+
+  it("clears only the items named that are still bought on the list", async () => {
+    const family = await shoppingFamily();
+    const parent = await family.makeSignedInMember({ role: "parent" });
+    const list = await created<ShoppingList>(call(family, parent, calls.createList("Shop")));
+    const other = await created<ShoppingList>(call(family, parent, calls.createList("Other")));
+    const add = async (listId: string, name: string) =>
+      created<ShoppingItem>(call(family, parent, calls.addItem(listId, name)));
+    const chosen = await add(list.id, "milk");
+    const unticked = await add(list.id, "jam");
+    const tickedMeanwhile = await add(list.id, "eggs");
+    const elsewhere = await add(other.id, "bread");
+    for (const item of [chosen, unticked, tickedMeanwhile, elsewhere]) {
+      await created(call(family, parent, calls.tick(item.id)), 200);
+    }
+    // Unticked after the member chose it: it stays, unbought.
+    await created(call(family, parent, calls.untick(unticked.id)), 200);
+
+    const named = [chosen.id, unticked.id, elsewhere.id, randomUUID()];
+    expect(await created(call(family, parent, calls.clearBought(list.id, named)), 200)).toEqual({
+      clearedCount: 1,
+    });
+
+    const details = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(list.id)),
+      200,
+    );
+    expect(details.items.map((item) => item.id).toSorted()).toEqual(
+      [unticked.id, tickedMeanwhile.id].toSorted(),
+    );
+    const otherDetails = await created<ShoppingListDetails>(
+      call(family, parent, calls.getList(other.id)),
+      200,
+    );
+    expect(otherDetails.items.map((item) => item.id)).toEqual([elsewhere.id]);
+    expectProblem(
+      await call(
+        family,
+        parent,
+        calls.clearBought(
+          list.id,
+          Array.from({ length: CLEAR_BOUGHT_MAX_ITEMS + 1 }, () => randomUUID()),
+        ),
+      ),
+      400,
+      problemTypes.validationFailed,
     );
   });
 });

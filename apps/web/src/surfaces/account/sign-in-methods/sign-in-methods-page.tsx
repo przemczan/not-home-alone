@@ -30,25 +30,29 @@ const sections: readonly (readonly [key: string, Section: SignInMethodsSection])
 export function SignInMethodsPage() {
   const { t } = useTranslation("accounts");
   const methods = useOwnSignInMethods();
+  const loadFailed = methods.isError ? (
+    <ErrorState
+      title={t("signInMethods.loadFailed")}
+      retryLabel={t("signInMethods.tryAgain")}
+      retrying={methods.isFetching}
+      onRetry={() => {
+        void methods.refetch();
+      }}
+    />
+  ) : null;
   return (
     <AccountLayout current="sign-in-methods" intro={t("signInMethods.intro")}>
-      {methods.isSuccess ? (
-        sections.map(([key, Section]) => <Section key={key} methods={methods.data} />)
+      {methods.data === undefined ? (
+        <Card>{loadFailed ?? <LoadingState label={t("signInMethods.loading")} rows={3} />}</Card>
       ) : (
-        <Card>
-          {methods.isError ? (
-            <ErrorState
-              title={t("signInMethods.loadFailed")}
-              retryLabel={t("signInMethods.tryAgain")}
-              retrying={methods.isFetching}
-              onRetry={() => {
-                void methods.refetch();
-              }}
-            />
-          ) : (
-            <LoadingState label={t("signInMethods.loading")} rows={3} />
-          )}
-        </Card>
+        <>
+          {/* A failed refetch after a change keeps the sections, whose dialogs may be showing
+              new recovery codes, and shows the failure above them. */}
+          {loadFailed === null ? null : <Card>{loadFailed}</Card>}
+          {sections.map(([key, Section]) => (
+            <Section key={key} methods={methods.data} />
+          ))}
+        </>
       )}
     </AccountLayout>
   );

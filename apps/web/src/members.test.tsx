@@ -610,6 +610,21 @@ describe("Members", () => {
     });
   });
 
+  it("says a username is taken until it is changed", async () => {
+    familyApi({ "POST /api/v1/members": () => problem(problemTypes.usernameTaken, 409) });
+    const { user } = renderApp("/members");
+
+    const dialog = await openAddMember(user);
+    await user.type(within(dialog).getByLabelText("Display name"), "Zosia");
+    await user.type(within(dialog).getByLabelText("Username"), "zosia");
+    await user.click(within(dialog).getByRole("button", { name: "Add member" }));
+    const taken = "That username is taken. Choose another.";
+    expect(await within(dialog).findByText(taken)).toBeVisible();
+
+    await user.type(within(dialog).getByLabelText("Username"), "2");
+    expect(within(dialog).queryByText(taken)).toBeNull();
+  });
+
   it("copies the link and says so", async () => {
     familyApi({ "POST /api/v1/members": () => Response.json(zosia, { status: 201 }) });
     const { user } = renderApp("/members");
@@ -902,6 +917,8 @@ describe("a member's page", () => {
 
     await user.clear(field);
     await user.type(field, "blue kite over the river");
+    // The rejection was of the password as it was.
+    expect(within(dialog).queryByText(/turned up in a data breach/)).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: "Set password" }));
 
     expect(

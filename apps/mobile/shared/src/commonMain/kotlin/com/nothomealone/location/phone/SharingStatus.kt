@@ -24,6 +24,8 @@ import kotlin.time.Instant
  */
 data class OwnSharingStatus(
     val sharing: OwnSharing,
+    /** The end of the pause while [sharing] is paused; else null. */
+    val pausedUntil: Instant?,
     /** The members who see the member's position now, in the family's order; none unless [sharing] is on. */
     val viewers: List<Member>,
     /** A Child whom no Parent lets decide: shares with every Parent, can't pause or stop (location 0002). */
@@ -75,11 +77,12 @@ internal fun ownSharingStatus(
     now: Instant,
 ): OwnSharingStatus {
     val childWithoutControl = me.role == MemberRole.Child && sharing.decidesOwnLocation != true
+    val pausedUntil = sharing.pausedUntil?.takeIf { !childWithoutControl && !sharing.stopped && it > now }
     val held =
         when {
             childWithoutControl -> null
             sharing.stopped -> OwnSharing.Off
-            sharing.pausedUntil?.let { it > now } == true -> OwnSharing.Paused
+            pausedUntil != null -> OwnSharing.Paused
             else -> null
         }
     val eligible = family.filter { it.id != me.id && it.state == MemberState.Active }
@@ -100,6 +103,7 @@ internal fun ownSharingStatus(
         }
     return OwnSharingStatus(
         sharing = held ?: if (viewers.isEmpty()) OwnSharing.Off else OwnSharing.On,
+        pausedUntil = pausedUntil,
         viewers = viewers,
         childWithoutControl = childWithoutControl,
         noticeShown = sharing.noticeShown,

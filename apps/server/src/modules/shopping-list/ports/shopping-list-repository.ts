@@ -42,8 +42,11 @@ export interface ShoppingListRepository {
   updateFields(item: ShoppingItem): void;
   /** Deletes the item for good; an item not of the family is left. */
   deleteItem(familyId: string, itemId: string): void;
-  /** Deletes the list's bought items for good, and says how many. */
-  deleteBoughtItems(familyId: string, listId: string): number;
+  /**
+   * Deletes the list's bought items for good, and says how many: only those of `itemIds` when given,
+   * every one otherwise. An id not of a bought item on the list is left.
+   */
+  deleteBoughtItems(familyId: string, listId: string, itemIds?: readonly string[]): number;
 
   /** The family's stored category order, as saved; undefined when it has none (the default). */
   categoryOrder(familyId: string): readonly string[] | undefined;

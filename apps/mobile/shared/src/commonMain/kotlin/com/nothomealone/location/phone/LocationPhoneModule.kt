@@ -1,6 +1,7 @@
 package com.nothomealone.location.phone
 
 import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.notifications.push.PushActionHandler
 import org.koin.core.module.Module
@@ -10,8 +11,8 @@ import org.koin.dsl.module
 /**
  * Sharing the phone's location (docs/location/android.md): what starts the `location` service, and a
  * [SharingSession] for each of its runs. The platform module gives the phone's side: the [LocationSource],
- * [MovementDetector], [BatteryLevel], [PhoneLocationMonitor], [LocationServiceControl], [BackgroundLocationPermission]
- * and [LocationJournal]. "Locate now" handles its push's action for notifications.
+ * [MovementDetector], [BatteryLevel], [PhoneLocationMonitor], [LocationServiceControl], [BackgroundLocationPermission],
+ * [PauseEndAlarm] and [LocationJournal]. "Locate now" handles its push's action for notifications.
  */
 val locationPhoneModule: Module =
     module {
@@ -25,7 +26,9 @@ val locationPhoneModule: Module =
         } bind PushActionHandler::class
         single { SharingStatus(get(), get(), get<AuthRepository>().session, get()) }
         single { LocationNotice(get(), get()) }
-        single<SharingCheck> { ServerSharingCheck(get(), get()) }
+        // Sign-out forgets the pause, with its wake-up.
+        single { PauseEnd(get(), get()) } bind SignOutCleaner::class
+        single<SharingCheck> { ServerSharingCheck(get(), get(), get()) }
         single {
             LocationSharingStarter(
                 session = get<AuthRepository>().session,
@@ -35,6 +38,10 @@ val locationPhoneModule: Module =
                 phoneState = get(),
                 service = get(),
                 networkMonitor = get(),
+                foreground = get(),
+                pauseEnd = get(),
+                queue = get(),
+                clock = get(),
             )
         }
         factory {

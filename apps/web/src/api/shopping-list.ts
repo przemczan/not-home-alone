@@ -1,4 +1,5 @@
 import {
+  CLEAR_BOUGHT_MAX_ITEMS,
   problemTypes,
   QUICK_ADD_MAX_NAMES,
   shoppingListRoutes,
@@ -282,14 +283,26 @@ export function useDeleteShoppingItem(listId: string) {
   });
 }
 
-/** Clears every bought item from a list; answers how many went. */
+/**
+ * Clears the bought items the member chose from a list, by their ids, and answers how many went:
+ * an item ticked off since, by another member too, stays. More than `CLEAR_BOUGHT_MAX_ITEMS` go
+ * in several clears.
+ */
 export function useClearBoughtItems(listId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      whenOutboxEmpty(() =>
-        callRoute(shoppingListRoutes.clearBoughtShoppingItems, { params: { listId } }),
-      ),
+    mutationFn: (itemIds: readonly string[]) =>
+      whenOutboxEmpty(async () => {
+        let clearedCount = 0;
+        for (let start = 0; start < itemIds.length; start += CLEAR_BOUGHT_MAX_ITEMS) {
+          const cleared = await callRoute(shoppingListRoutes.clearBoughtShoppingItems, {
+            params: { listId },
+            body: { itemIds: itemIds.slice(start, start + CLEAR_BOUGHT_MAX_ITEMS) },
+          });
+          clearedCount += cleared.clearedCount;
+        }
+        return { clearedCount };
+      }),
     onSuccess: () => invalidateList(queryClient, listId),
   });
 }

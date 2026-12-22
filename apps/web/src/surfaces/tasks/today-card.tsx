@@ -38,7 +38,7 @@ function dueLine(
     text:
       task.dueTime === null
         ? t("today.dueToday")
-        : t("today.dueTodayAt", { time: shortTime(task.dueDate, task.dueTime, language) }),
+        : t("today.dueTodayAt", { time: shortTime(task.dueTime, language) }),
     overdue: false,
   };
 }

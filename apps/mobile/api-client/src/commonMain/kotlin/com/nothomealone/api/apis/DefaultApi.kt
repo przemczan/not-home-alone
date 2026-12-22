@@ -82,6 +82,7 @@ import com.nothomealone.api.models.CheckForUpdates200Response
 import com.nothomealone.api.models.CheckSetupSecondFactor200Response
 import com.nothomealone.api.models.CheckSetupSecondFactorRequest
 import com.nothomealone.api.models.ClearBoughtShoppingItems200Response
+import com.nothomealone.api.models.ClearBoughtShoppingItemsRequest
 import com.nothomealone.api.models.ClearChatHistory200Response
 import com.nothomealone.api.models.ClearChatHistoryRequest
 import com.nothomealone.api.models.CompleteSetup200Response
@@ -1719,17 +1720,17 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Clears every bought item from a list for good, other members&#39; items included; unbought items stay. On an archived list it is &#x60;list-archived&#x60;. A private list, and its items, are &#x60;not-found&#x60; to anyone but its owner.
+     * Clears bought items from a list for good, other members&#39; items included: those named that are still bought on the list or, with no body, every bought item. Unbought items stay, and so do items ticked off after the caller chose what to clear. On an archived list it is &#x60;list-archived&#x60;. A private list, and its items, are &#x60;not-found&#x60; to anyone but its owner.
      * @param listId The list&#39;s id.
+     * @param clearBoughtShoppingItemsRequest The items to clear. Left out, as apps released before it leave it, every bought item of the list is cleared. (optional)
      * @return ClearBoughtShoppingItems200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun clearBoughtShoppingItems(listId: kotlin.String): HttpResponse<ClearBoughtShoppingItems200Response> {
+    open suspend fun clearBoughtShoppingItems(listId: kotlin.String, clearBoughtShoppingItemsRequest: ClearBoughtShoppingItemsRequest? = null): HttpResponse<ClearBoughtShoppingItems200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 
-        val localVariableBody = 
-            io.ktor.client.utils.EmptyContent
+        val localVariableBody = clearBoughtShoppingItemsRequest
 
         val localVariableQuery = mutableMapOf<String, List<String>>()
         val localVariableHeaders = mutableMapOf<String, String>()
@@ -1742,12 +1743,13 @@ open class DefaultApi : ApiClient {
             requiresAuthentication = true,
         )
 
-        return request(
+        return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
         ).wrap()
     }
+
 
 
     /**

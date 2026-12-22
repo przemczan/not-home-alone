@@ -59,11 +59,12 @@ class LocationSharingViewModelTest {
         Dispatchers.resetMain()
     }
 
-    /** The Sharing tab of [me] on [repository], its notices gathered in [notices]. */
+    /** The Sharing tab of [me] on [repository], its notices gathered in [notices], and each switch off in [switchedOff]. */
     private class Tab(
         val model: LocationSharingViewModel,
         val repository: FakeLocationRepository,
         val notices: List<SharingNotice>,
+        val switchedOff: List<Instant?>,
     ) {
         val shown: YourSharing get() = (model.uiState.value.sharing as LoadState.Content).data
         val switchedOn: Int get() = notices.count { it == SharingNotice.SwitchedOn }
@@ -76,12 +77,13 @@ class LocationSharingViewModelTest {
     ): Tab {
         val repository = FakeLocationRepository(sharing = sharing)
         val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, me, Family("Nowakowie")))
-        val model = LocationSharingViewModel(repository, members, session, flowOf(permission), clock, TimeZone.UTC)
+        val switchedOff = mutableListOf<Instant?>()
+        val model = LocationSharingViewModel(repository, members, session, flowOf(permission), clock, TimeZone.UTC) { switchedOff += it }
         val notices = mutableListOf<SharingNotice>()
         // Keeps the state flow live and gathers the notices, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.notices.collect { notices += it } }
-        return Tab(model, repository, notices)
+        return Tab(model, repository, notices, switchedOff)
     }
 
     @Test
@@ -115,6 +117,7 @@ class LocationSharingViewModelTest {
             assertEquals(listOf("m3", "m5", "m2"), tab.shown.settings.shareWith)
             assertEquals(listOf("m3", "m4"), tab.shown.settings.checkInRecipients)
             assertEquals(0, tab.switchedOn)
+            assertEquals(emptyList(), tab.switchedOff)
         }
 
     @Test
@@ -138,6 +141,8 @@ class LocationSharingViewModelTest {
 
             assertEquals(Instant.parse("2026-12-19T15:35:00Z"), tab.shown.pausedUntil)
             assertEquals(listOf<SharingNotice>(SharingNotice.Paused), tab.notices)
+            // The phone stops sending at once, and starts again when the pause ends.
+            assertEquals(listOf<Instant?>(Instant.parse("2026-12-19T15:35:00Z")), tab.switchedOff)
         }
 
     @Test
@@ -177,8 +182,9 @@ class LocationSharingViewModelTest {
 
             assertFalse(tab.shown.stopped)
             assertEquals(Instant.parse("2026-12-19T18:00:00Z"), tab.shown.pausedUntil)
-            // Back to a pause: nothing goes on yet.
+            // Back to a pause: nothing goes on yet, and the phone starts again when it ends.
             assertEquals(0, tab.switchedOn)
+            assertEquals(listOf(null, Instant.parse("2026-12-19T18:00:00Z")), tab.switchedOff)
         }
 
     @Test
@@ -226,6 +232,7 @@ class LocationSharingViewModelTest {
             assertEquals(listOf("m3", "m5"), tab.shown.settings.shareWith)
             assertEquals(listOf<SharingNotice>(SharingNotice.Failed(refused)), tab.notices)
             assertFalse(tab.model.uiState.value.busy)
+            assertEquals(emptyList(), tab.switchedOff)
         }
 
     @Test

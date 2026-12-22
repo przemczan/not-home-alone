@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -40,6 +42,9 @@ class AuthRepository(
 ) : SessionEnded {
     private val state = MutableStateFlow<SessionState>(SessionState.Starting)
     val session: StateFlow<SessionState> = state.asStateFlow()
+
+    /** Held while the session ends on the phone, and while a profile is kept, which mustn't outlive it. */
+    private val ending = Mutex()
 
     /** Reads the kept server, token and profile: the app opens signed in, offline too, when they are there. */
     suspend fun restore() {
@@ -70,11 +75,7 @@ class AuthRepository(
             } catch (_: Exception) {
                 null
             } ?: return
-        val profile = profileOf(session)
-        // Signed out meanwhile: nothing of the ended session is kept.
-        if (state.value != signedIn) return
-        deviceSettings.setSignedInProfile(json.encodeToString(SignedInProfile.serializer(), profile))
-        state.value = signedIn.copy(member = profile.member, family = profile.family)
+        keepProfile(signedIn, profileOf(session))
     }
 
     /**
@@ -83,10 +84,20 @@ class AuthRepository(
      */
     suspend fun familyChanged(family: Family) {
         val signedIn = state.value as? SessionState.SignedIn ?: return
-        deviceSettings.setSignedInProfile(json.encodeToString(SignedInProfile.serializer(), SignedInProfile(signedIn.member, family)))
-        // Signed out meanwhile: nothing of the ended session is kept.
-        if (state.value != signedIn) return
-        state.value = signedIn.copy(family = family)
+        keepProfile(signedIn, SignedInProfile(signedIn.member, family))
+    }
+
+    /**
+     * Keeps [profile] as [signedIn]'s, unless the session ended meanwhile: nothing of an ended session is kept.
+     * Under [ending], so a sign-out under way can't clear the profile and then have this write it back.
+     */
+    private suspend fun keepProfile(
+        signedIn: SessionState.SignedIn,
+        profile: SignedInProfile,
+    ) = ending.withLock {
+        if (state.value != signedIn) return@withLock
+        deviceSettings.setSignedInProfile(json.encodeToString(SignedInProfile.serializer(), profile))
+        state.value = signedIn.copy(member = profile.member, family = profile.family)
     }
 
     /** Keeps the server the member confirmed on design 1.1, to sign in to next (1.3). */
@@ -269,13 +280,23 @@ class AuthRepository(
         clearLocally()
     }
 
-    /** A `401` from any call: the token no longer works, so the member signs in again on the same server. */
-    override suspend fun sessionEnded() = clearLocally()
+    /**
+     * A `401` from any call: the token no longer works, so the member signs in again on the same server. The
+     * requests under way may all answer `401`; the first ends the session, and the others find it ended.
+     */
+    override suspend fun sessionEnded() =
+        withContext(NonCancellable) {
+            ending.withLock { if (state.value is SessionState.SignedIn) clearLocallyLocked() }
+        }
 
     /** The member's changes not sent yet, which Profile's sign-out dialog warns about; 0 with none queued. */
     suspend fun queuedChanges(): Int = queuedChangesCounters().sumOf { it.queuedChanges() }
 
-    private suspend fun clearLocally() {
+    // Never cut short once begun, as by a cleaner cancelling the load whose 401 ended the session: that would
+    // leave the token half-cleared and the app on the signed-in shell.
+    private suspend fun clearLocally() = withContext(NonCancellable) { ending.withLock { clearLocallyLocked() } }
+
+    private suspend fun clearLocallyLocked() {
         signOutCleaners().forEach { cleaner -> cleaner.clear() }
         deviceSettings.setSignedInProfile(null)
         val server = currentServer()

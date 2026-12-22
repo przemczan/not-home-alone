@@ -667,6 +667,55 @@ describe("setting up with a passkey", () => {
     ]);
   });
 
+  it("makes the first admin's passkey again once their username changes", async () => {
+    window.history.replaceState(null, "", "/setup#first-token");
+    let attempts = 0;
+    const calls = stubApi({
+      "GET /api/v1/session": () => signedOut(true),
+      "POST /api/v1/setup-links/inspect": () => ({
+        purpose: "first-admin",
+        familyName: null,
+        serverTimeZone: "Europe/Warsaw",
+      }),
+      "POST /api/v1/setup/second-factor/start": () => ({
+        enrolmentToken: "started-enrolment",
+        qrCode: "data:image/svg+xml;base64,PHN2Zy8+",
+        setupKey: "JBSWY3DPEHPK3PXP",
+        otpauthUri: "otpauth://totp/NotHomeAlone:anna?secret=JBSWY3DPEHPK3PXP&issuer=NotHomeAlone",
+        expiresAt: "2026-12-12T10:15:00.000Z",
+      }),
+      "POST /api/v1/setup/passkey/options": () => creationOptions,
+      "POST /api/v1/setup": () => {
+        attempts += 1;
+        return attempts === 1
+          ? problem(problemTypes.usernameTaken, 409)
+          : { ...signedInAs(), recoveryCodes };
+      },
+    });
+    const { user } = renderApp("/setup");
+
+    await user.type(await screen.findByLabelText("Username"), "anna");
+    await user.type(screen.getByLabelText("Display name"), "Anna");
+    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    const choice = await screen.findByRole("radiogroup", { name: "Your second step" });
+    await user.click(within(choice).getByRole("radio", { name: "Passkey" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("button", { name: "Create account" }));
+    // The taken username sends them back to the account step, where they change it.
+    expect(await screen.findByText("That username is taken. Choose another.")).toBeVisible();
+    await user.type(screen.getByLabelText("Username"), "2");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByRole("list", { name: "Your recovery codes" })).toBeVisible();
+    expect(bodiesTo(calls, "/api/v1/setup/passkey/options")).toEqual([
+      { token: "first-token", username: "anna", displayName: "Anna" },
+      { token: "first-token", username: "anna2", displayName: "Anna" },
+    ]);
+  });
+
   it("joins with a passkey instead of a password", async () => {
     window.history.replaceState(null, "", "/join#invite-token");
     let session = signedOut();

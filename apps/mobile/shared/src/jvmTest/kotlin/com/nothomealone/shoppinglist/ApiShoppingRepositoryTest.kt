@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -244,6 +245,28 @@ class ApiShoppingRepositoryTest {
 
             repository.deleteList("l1")
             assertEquals(true, deleted)
+        }
+
+    @Test
+    fun clearingNamesTheItemsChosen() =
+        runTest {
+            val fixture = fixture()
+            var sent: String? = null
+            fixture.signedIn.handler = { request ->
+                when ("${request.method.value} ${request.url.encodedPath}") {
+                    "DELETE /api/v1/shopping-list/lists/l1/bought-items" -> {
+                        sent = request.body.toByteArray().decodeToString()
+                        respondJson("""{"clearedCount":2}""")
+                    }
+
+                    else -> {
+                        respond("", HttpStatusCode.NotFound)
+                    }
+                }
+            }
+
+            assertEquals(2, fixture.repository().clearBought("l1", setOf("i1", "i2")))
+            assertEquals(Json.parseToJsonElement("""{"itemIds":["i1","i2"]}"""), sent?.let(Json::parseToJsonElement))
         }
 
     @Test

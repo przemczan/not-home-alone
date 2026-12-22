@@ -400,6 +400,32 @@ describe("the note screen", () => {
     expect(save).not.toBeInTheDocument();
   });
 
+  it("keeps what was typed while saving as a change, from the version saved", async () => {
+    const answer = Promise.withResolvers<Note>();
+    const calls = stubApi({
+      ...platform(),
+      [`GET ${NOTES}/${BEN_NOTE_ID}`]: () => bensNote(),
+      [`PUT ${NOTES}/${BEN_NOTE_ID}/content`]: () => answer.promise,
+    });
+    const { user } = renderApp(`/notes/${BEN_NOTE_ID}`, surfaces);
+
+    const title = await screen.findByRole("textbox", { name: "Title" });
+    await user.type(title, "!");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.type(title, "?");
+    answer.resolve(bensNote({ title: "Games!", version: 2 }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Games!" })).toBeVisible();
+    expect(title).toHaveValue("Games!?");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      expect(calls.filter((call) => call.method === "PUT").map((call) => call.body)).toEqual([
+        { title: "Games!", text: "Book the train", baseVersion: 1 },
+        { title: "Games!?", text: "Book the train", baseVersion: 2 },
+      ]);
+    });
+  });
+
   it("shares the owner's note and makes it private again", async () => {
     let shared = false;
     const calls = stubApi({

@@ -166,10 +166,12 @@ export class LiveUpdatesClient implements LiveUpdatesConnection {
     const message = parsed.data;
     switch (message.type) {
       case "subscribed": {
-        // The stream's head now: replayed events that follow are at most this, so they can't
-        // lower it, and a new stream starts its count afresh.
+        // A replay follows this answer, so the stream resumes where it did until each replayed
+        // event moves it on: a socket lost mid-replay then resumes with the events it missed.
+        // Otherwise there is nothing to replay, and it resumes from the stream's head now, which
+        // starts a new stream's count afresh.
         this.#streamId = message.streamId;
-        this.#lastSequence = message.sequence;
+        if (message.catchUp !== "replayed") this.#lastSequence = message.sequence;
         this.#failedAttempts = 0;
         if (message.catchUp === "refetch-all") this.#options.onRefetchAll();
         this.#options.onConnected?.();

@@ -113,7 +113,8 @@ export function Composer({
   }
 
   function attach(files: readonly File[]) {
-    post.reset();
+    // Only a failed post is cleared: resetting one in flight would drop send()'s callbacks.
+    if (post.isError) post.reset();
     setAttachAgain(false);
     uploads.add(files);
   }
@@ -206,7 +207,7 @@ export function Composer({
               onValueChange={(next) => {
                 setValue(next);
                 keepDraft(conversation.id, next);
-                post.reset();
+                if (post.isError) post.reset();
                 if (next.text.trim() !== "") sendTyping();
               }}
               onKeyDown={keyDown}

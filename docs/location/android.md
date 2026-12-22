@@ -28,12 +28,31 @@ Android 8.0 (API 26) and newer
 A `location` foreground service runs while the member shares.
 
 - **Starts:** when the member switches sharing on (or a Child without control
-  first opens the app with sharing set), on `BOOT_COMPLETED` and on
-  `MY_PACKAGE_REPLACED`; the last two need background permission.
+  first opens the app with sharing set), when a pause ends, on
+  `BOOT_COMPLETED` and on `MY_PACKAGE_REPLACED`; the last two need background
+  permission. The app checks again each time it comes back to the
+  foreground: sharing switched on on another device tells the phone nothing,
+  as no live event or push reaches the member's own phone for it.
+- **When a pause ends:** the phone learns the end when the member pauses on
+  it, and from `GET /api/v1/location/sharing` whenever a check finds sharing
+  paused, as after an upload's answer saying `paused`, which doesn't carry
+  the end. While the app runs, it checks again then. With the app closed, an
+  inexact alarm (`setAndAllowWhileIdle`: it may come some minutes late, in
+  Doze too, and needs no permission, which an exact one would) wakes it, and
+  it starts the service as at boot, with background permission; the server's
+  answer decides as ever.
+  On Android 12 and newer Android lets the service start from that alarm
+  only with battery optimisation off ([step 3](#permissions-in-steps));
+  otherwise sharing starts again when the app next opens. A reboot drops the
+  alarm, and the start at boot finds the pause again. A stop, sharing off,
+  losing edit and sign-out cancel it.
 - **Stops:** when the member pauses or stops, signs out, loses edit, or the
-  module is switched off. The app learns the last two from an upload's answer
-  (403, or 404 `module-switched-off`) or from a permissions-changed event; a
-  pause or stop set on another device, from `sharing` in the answer
+  module is switched off. A pause or stop on this phone, or a change leaving
+  nobody to see the member, stops it as soon as the server accepts the
+  change, a "locate now" run too, and the positions it queued go unsent. The
+  app learns of losing edit or the module from an upload's answer (403, or
+  404 `module-switched-off`) or from a permissions-changed event; a pause or
+  stop set on another device, from `sharing` in the answer
   ([api.md](api.md#routes)).
 - **Its notification** says that the member shares and with whom, in a
   low-importance channel.
@@ -88,8 +107,8 @@ Each step is explained before it is asked:
 6. **"Physical activity"**, in `play` only, optional.
 
 - A member who declines background still shares while a service started in
-  the app runs; sharing doesn't come back after a reboot or a kill, and
-  "locate now" needs a tap.
+  the app runs; sharing doesn't come back after a reboot, a kill, or a pause
+  that ends with the app closed, and "locate now" needs a tap.
 - What is missing shows in the app, never silently: background permission,
   battery optimisation, location switched off, and Battery Saver limiting
   location (`PowerManager.getLocationPowerSaverMode()`), as "Sharing may

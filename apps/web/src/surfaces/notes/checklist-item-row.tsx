@@ -89,20 +89,17 @@ export function ChecklistItemRow({
       setEdited(undefined);
       return;
     }
-    change.mutate(
-      { itemId: item.id, text },
-      {
-        // What was typed while saving stays a change not saved yet.
-        onSuccess: () => {
-          setEdited((current) => (current === edited ? undefined : current));
-        },
-        onError: showError,
-      },
+    // mutateAsync, not mutate: mutate's callbacks follow only the latest call, and an indent may
+    // follow while the text saves.
+    void change.mutateAsync({ itemId: item.id, text }).then(
+      // What was typed while saving stays a change not saved yet.
+      () => setEdited((current) => (current === edited ? undefined : current)),
+      showError,
     );
   }
 
   function indent(by: 1 | -1) {
-    change.mutate({ itemId: item.id, indent: item.indent + by }, { onError: showError });
+    void change.mutateAsync({ itemId: item.id, indent: item.indent + by }).catch(showError);
   }
 
   function moveAfter(afterItemId: string | null) {

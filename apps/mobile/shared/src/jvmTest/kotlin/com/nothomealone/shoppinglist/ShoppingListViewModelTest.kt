@@ -87,8 +87,31 @@ class ShoppingListViewModelTest {
             assertTrue(repository.calls.isEmpty())
 
             model.onClearKept(notice.itemIds)
-            assertEquals(listOf("clearBought l2"), repository.calls)
+            assertEquals(listOf("clearBought l2 i10,i8,i9"), repository.calls)
             assertTrue(model.shownBought().isEmpty())
+        }
+
+    @Test
+    fun anItemTickedOffDuringTheUndoWindowIsNotCleared() =
+        runTest {
+            val model = model()
+
+            model.onClearBought()
+            val notice = assertIs<ShoppingNotice.BoughtCleared>(model.notices.first())
+            // Milk is ticked off, here or by another member, while the snackbar shows: it shows as bought.
+            repository.listState.value =
+                LoadState.Content(
+                    ShoppingStates.listScreen(
+                        ShoppingStates.items.map {
+                            if (it.item.id == "i3") ShoppingStates.item("i3", "Milk", Category.Dairy, bought = true) else it
+                        },
+                    ),
+                    LOADED_AT,
+                )
+            assertEquals(setOf("i3"), model.shownBought())
+            model.onClearKept(notice.itemIds)
+
+            assertEquals(listOf("clearBought l2 i10,i8,i9"), repository.calls)
         }
 
     @Test
@@ -115,7 +138,7 @@ class ShoppingListViewModelTest {
             // The snackbar going later sends nothing more.
             model.onClearKept(bought)
 
-            assertEquals(listOf("clearBought l2"), repository.calls)
+            assertEquals(listOf("clearBought l2 i10,i8,i9"), repository.calls)
         }
 
     @Test

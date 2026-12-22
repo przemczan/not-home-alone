@@ -29,15 +29,20 @@ export function rememberSession(queryClient: QueryClient, session: Session): voi
   queryClient.setQueryData<Session>(sessionQueryKey, session);
 }
 
+/** Removes every query a member could see: all but the instance's and the session's. */
+export function forgetMemberQueries(queryClient: QueryClient): void {
+  queryClient.removeQueries({
+    predicate: (query) =>
+      query.queryKey[0] !== instanceQueryKey[0] && query.queryKey[0] !== sessionQueryKey[0],
+  });
+}
+
 /**
  * Forgets everything the signed-out member could see: every query but the instance's, and the
  * session becomes the signed-out one the server answered.
  */
 export function forgetMember(queryClient: QueryClient, session: Session): void {
-  queryClient.removeQueries({
-    predicate: (query) =>
-      query.queryKey[0] !== instanceQueryKey[0] && query.queryKey[0] !== sessionQueryKey[0],
-  });
+  forgetMemberQueries(queryClient);
   rememberSession(queryClient, session);
 }
 

@@ -200,10 +200,12 @@ describe("the offline copy", () => {
     expect(await outboxEntries(MEMBER_ID)).toHaveLength(1);
   });
 
-  it("forgets the previous member's lists once someone else signs in, and never saves them", async () => {
+  it("forgets the previous member's queries once someone else signs in, and never saves them", async () => {
     const queryClient = copyingClient();
     await answer(queryClient, sessionQueryKey, signedInAs(OTHER_MEMBER_ID));
+    await answer(queryClient, instanceQueryKey, { defaultLanguage: "en" });
     await answer(queryClient, listKey(LIST_ID), listDetails([milk]));
+    await answer(queryClient, ["notes"], { notes: [] });
     // Their session ended; the sign-in page then answers someone else's.
     await answer(queryClient, sessionQueryKey, {
       signedIn: false,
@@ -214,6 +216,8 @@ describe("the offline copy", () => {
     await answer(queryClient, sessionQueryKey, signedInAs(MEMBER_ID));
 
     expect(queryClient.getQueryData(listKey(LIST_ID))).toBeUndefined();
+    expect(queryClient.getQueryData(["notes"])).toBeUndefined();
+    expect(queryClient.getQueryData(instanceQueryKey)).toEqual({ defaultLanguage: "en" });
     await waitFor(async () => {
       expect(await savedCopy()).toMatchObject({ memberId: MEMBER_ID });
     });
