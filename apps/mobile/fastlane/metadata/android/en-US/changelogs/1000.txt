@@ -1,0 +1,5 @@
+New:
+• Clear chat history to free space, and keep snackbars above the navigation bar
+
+Fixed:
+• Defects found in a code review of the web and mobile apps
