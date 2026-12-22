@@ -1,0 +1,349 @@
+package com.nothomealone.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.composeunstyled.Text
+import com.composeunstyled.TextInput
+import com.composeunstyled.UnstyledButton
+import com.composeunstyled.UnstyledTextField
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_arrow_up
+import com.nothomealone.resources.ic_ellipsis
+import com.nothomealone.resources.ic_plus
+import com.nothomealone.resources.ic_refresh_cw
+import com.nothomealone.resources.ic_x
+import com.nothomealone.resources.mobile_components_bottom_sheet_close
+import com.nothomealone.resources.mobile_components_dock_clear
+import com.nothomealone.resources.mobile_components_menu_more
+import com.nothomealone.resources.mobile_states_try_again
+import com.nothomealone.ui.theme.NhaColors
+import com.nothomealone.ui.theme.NhaFontWeight
+import com.nothomealone.ui.theme.NhaRadius
+import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.nhaFocusRing
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.stringResource
+
+/** How many lines a field that takes several grows to before it scrolls. */
+private const val MAX_FIELD_LINES = 5
+
+/** An icon button in the dock's right place, named by its [label] for screen readers. */
+class DockAction(
+    val label: String,
+    val icon: DrawableResource = Res.drawable.ic_plus,
+    val onClick: () -> Unit,
+)
+
+/**
+ * The dock's row for a list you can add to and for a chat: options at the left, the field, and an orange
+ * plus that opens the [fullForm]. While the field holds text or the focus, the left place is a cross that
+ * clears it and stops typing, and with text in it the right place is an arrow that calls [onSend] with the
+ * trimmed text and empties the field. The keyboard's own Send does the same on a [singleLine] field.
+ *
+ * While not [enabled], as in a read-only module offline, the field and the plus are greyed and the
+ * [placeholder] says why; the options stay, since reading still works.
+ */
+@Composable
+fun DockFieldRow(
+    state: TextFieldState,
+    placeholder: String,
+    sendLabel: String,
+    onSend: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onOptions: (() -> Unit)? = null,
+    fullForm: DockAction? = null,
+    sendIcon: DrawableResource = Res.drawable.ic_arrow_up,
+    enabled: Boolean = true,
+    singleLine: Boolean = true,
+) {
+    val focusManager = LocalFocusManager.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val closePanel = LocalDockClose.current
+    val hasText = state.text.isNotBlank()
+
+    fun send() {
+        val text = state.text.toString().trim()
+        if (text.isEmpty() || !enabled) return
+        state.clearText()
+        onSend(text)
+    }
+    DockRowLayout(modifier) {
+        if (focused || (state.text.isNotEmpty() && closePanel == null)) {
+            DockRoundButton(
+                icon = Res.drawable.ic_x,
+                label =
+                    if (state.text.isEmpty()) {
+                        stringResource(Res.string.mobile_components_bottom_sheet_close)
+                    } else {
+                        stringResource(Res.string.mobile_components_dock_clear)
+                    },
+                onClick = {
+                    state.clearText()
+                    focusManager.clearFocus()
+                },
+            )
+        } else {
+            DockLeftPlace(onOptions)
+        }
+        DockField(state, placeholder, enabled, singleLine, focused, interactionSource, ::send)
+        if (hasText) {
+            DockRoundButton(icon = sendIcon, label = sendLabel, onClick = ::send, main = true, enabled = enabled)
+        } else if (fullForm != null) {
+            DockRoundButton(icon = fullForm.icon, label = fullForm.label, onClick = fullForm.onClick, main = true, enabled = enabled)
+        }
+    }
+}
+
+/**
+ * The dock's row where there is nothing to type: options at the left, one wide orange button with the main
+ * action, and at the right, in grey, the [secondary] one or none. In an open panel the left place is a
+ * cross. A [destructive] button is red and names the act. While [busy] it waits with a spinner.
+ */
+@Composable
+fun DockButtonRow(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: DrawableResource? = null,
+    onOptions: (() -> Unit)? = null,
+    secondary: DockAction? = null,
+    destructive: Boolean = false,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+) {
+    val colors = NhaTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val active = enabled && !busy
+    val content = if (active) colors.brandForeground else colors.disabledForeground
+    DockRowLayout(modifier) {
+        DockLeftPlace(onOptions)
+        UnstyledButton(
+            onClick = onClick,
+            enabled = active,
+            role = Role.Button,
+            interactionSource = interactionSource,
+            contentPadding = PaddingValues(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space1),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = NhaSpacing.controlLg)
+                    .nhaFocusRing(interactionSource, ControlShape)
+                    .clip(ControlShape)
+                    .background(mainColor(colors, active, pressed, destructive)),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (busy) {
+                    Spinner()
+                } else if (icon != null) {
+                    Icon(icon = icon, contentDescription = null, size = NhaSpacing.space5, tint = content)
+                }
+                Text(
+                    text = text,
+                    style = DesignLook.rowTitle,
+                    fontWeight = NhaFontWeight.weightSemibold,
+                    color = content,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        if (secondary != null) DockRoundButton(icon = secondary.icon, label = secondary.label, onClick = secondary.onClick)
+    }
+}
+
+/** The dock's row when a screen couldn't load and has nothing cached to show: "Try again" is the wide button. */
+@Composable
+fun DockTryAgainRow(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOptions: (() -> Unit)? = null,
+    busy: Boolean = false,
+) {
+    DockButtonRow(
+        text = stringResource(Res.string.mobile_states_try_again),
+        onClick = onClick,
+        modifier = modifier,
+        icon = Res.drawable.ic_refresh_cw,
+        onOptions = onOptions,
+        busy = busy,
+    )
+}
+
+/** The corners of the dock's controls: concentric with the dock's own, 8 dp in. */
+private val ControlShape = RoundedCornerShape(NhaRadius.dock - NhaSpacing.space2)
+
+@Composable
+private fun DockRowLayout(
+    modifier: Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(NhaSpacing.space2),
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+        verticalAlignment = Alignment.Bottom,
+        content = content,
+    )
+}
+
+/** The left place: a cross while a panel is open, else the options, or nothing on a screen with none. */
+@Composable
+private fun DockLeftPlace(onOptions: (() -> Unit)?) {
+    val closePanel = LocalDockClose.current
+    if (closePanel != null) {
+        DockRoundButton(Res.drawable.ic_x, stringResource(Res.string.mobile_components_bottom_sheet_close), closePanel)
+    } else if (onOptions != null) {
+        DockRoundButton(Res.drawable.ic_ellipsis, stringResource(Res.string.mobile_components_menu_more), onOptions)
+    }
+}
+
+/** A round 48 dp button in the dock's left or right place: grey, or orange as the [main] action. */
+@Composable
+private fun DockRoundButton(
+    icon: DrawableResource,
+    label: String,
+    onClick: () -> Unit,
+    main: Boolean = false,
+    enabled: Boolean = true,
+) {
+    val colors = NhaTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val background =
+        when {
+            main -> mainColor(colors, enabled, pressed, destructive = false)
+            pressed -> colors.accentPressed
+            else -> DesignLook.fill
+        }
+    val content =
+        when {
+            !enabled -> colors.disabledForeground
+            main -> colors.brandForeground
+            else -> colors.foreground
+        }
+    UnstyledButton(
+        onClick = onClick,
+        enabled = enabled,
+        role = Role.Button,
+        interactionSource = interactionSource,
+        contentPadding = PaddingValues(NhaSpacing.space0),
+        modifier =
+            Modifier
+                .size(NhaSpacing.controlLg)
+                .nhaFocusRing(interactionSource, CircleShape)
+                .clip(CircleShape)
+                .background(background),
+    ) {
+        Icon(icon = icon, contentDescription = label, tint = content)
+    }
+}
+
+private fun mainColor(
+    colors: NhaColors,
+    enabled: Boolean,
+    pressed: Boolean,
+    destructive: Boolean,
+): Color =
+    when {
+        !enabled -> colors.accentPressed
+        destructive -> if (pressed) colors.destructivePressed else colors.destructive
+        else -> if (pressed) colors.brandPressed else colors.brand
+    }
+
+@Composable
+private fun RowScope.DockField(
+    state: TextFieldState,
+    placeholder: String,
+    enabled: Boolean,
+    singleLine: Boolean,
+    focused: Boolean,
+    interactionSource: MutableInteractionSource,
+    onSend: () -> Unit,
+) {
+    val colors = NhaTheme.colors
+    val typography = NhaTheme.typography
+    UnstyledTextField(
+        state = state,
+        enabled = enabled,
+        accessibilityLabel = placeholder,
+        interactionSource = interactionSource,
+        cursorBrush = SolidColor(colors.indicator),
+        selectionColors = TextSelectionColors(handleColor = colors.indicator, backgroundColor = colors.ringHalo),
+        textStyle = typography.body,
+        textColor = colors.foreground,
+        lineLimits =
+            if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_FIELD_LINES),
+        keyboardOptions =
+            KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = if (singleLine) ImeAction.Send else ImeAction.Default,
+            ),
+        onKeyboardAction = { performDefault -> if (singleLine) onSend() else performDefault() },
+        modifier =
+            Modifier
+                .weight(1f)
+                .heightIn(min = NhaSpacing.controlLg)
+                .background(if (focused) colors.page else DesignLook.fill, ControlShape)
+                .then(if (focused) Modifier.border(NhaSpacing.space0Point5, colors.foreground, ControlShape) else Modifier),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = NhaSpacing.controlLg)
+                    .padding(horizontal = NhaSpacing.space4Point5, vertical = NhaSpacing.space2),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            TextInput(
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    Text(
+                        text = placeholder,
+                        style = typography.body,
+                        // A quieter hint falls short of 4.5:1 on the dock's fill in dark.
+                        color = colors.mutedForeground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
+        }
+    }
+}

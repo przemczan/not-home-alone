@@ -1,0 +1,237 @@
+package com.nothomealone.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationEventHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.nothomealone.ui.theme.NhaBorderWidth
+import com.nothomealone.ui.theme.NhaRadius
+import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.NhaTheme
+import kotlinx.coroutines.flow.filterNotNull
+
+/**
+ * What a [ScreenLayout] and its [Dock] know of each other: how far the dock's panel is open, how much
+ * of the screen's foot the dock takes, and how to close the panel from the screen. The layout makes it.
+ */
+@Stable
+class DockState internal constructor() {
+    /** How much of the panel shows, from 0 (closed) to 1 (open). */
+    internal var openShare by mutableFloatStateOf(0f)
+
+    /** Whether a panel is open or on its way out. */
+    internal var panelShown by mutableStateOf(false)
+
+    /** The dock's height with no panel, its insets included. */
+    internal var dockHeight by mutableIntStateOf(0)
+
+    /** The height of the next step above the dock, 0 without one. */
+    internal var nextStepHeight by mutableIntStateOf(0)
+
+    /** Asks the open panel to close, as Back does. */
+    internal var close: () -> Unit by mutableStateOf({})
+
+    /** What the end of a list must scroll clear of, in pixels. It stays the same while a panel is open. */
+    internal val restingHeight: Int get() = dockHeight + nextStepHeight
+}
+
+/** Closes the panel open above the dock's row, whose left place is then a cross; null while none is open. */
+internal val LocalDockClose = compositionLocalOf<(() -> Unit)?> { null }
+
+/**
+ * The dock: every action of a screen, at its bottom (docs/mobile-app/ui-guidelines.md, sections 2 to 4).
+ * A [ScreenLayout] places it.
+ *
+ * - [row] is its one row of three places: a [DockFieldRow], a [DockButtonRow] or a [DockTryAgainRow].
+ * - [tabs], on main screens only, show under the row. They hide while typing and while the panel has a
+ *   row of its own.
+ * - [panel] opens upwards from the row: options, details, a form or a question. The row's left place is a
+ *   cross while it is open. Setting it to null closes it.
+ * - [nextStep] and the [snackbar] share the place just above the dock: a snackbar first, and no next step
+ *   while a panel is open or the member types.
+ *
+ * Back closes one layer at a time: the keyboard, then the panel, then the screen. A swipe down on the
+ * panel, a tap outside it and the cross close it too. A panel with unsaved changes asks first, in its
+ * own place, and the cross and Back return from the question to the form.
+ *
+ * It keeps clear of the navigation bar, the keyboard and a cutout, and never grows past the height it is
+ * given: a taller panel scrolls. It needs a bounded height, which a [ScreenLayout] gives it.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun Dock(
+    state: DockState,
+    modifier: Modifier = Modifier,
+    panel: DockPanel? = null,
+    tabs: List<DockTab> = emptyList(),
+    nextStep: DockNextStep? = null,
+    snackbar: SnackbarHostState? = null,
+    row: @Composable () -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val textInput = remember { TextInputSessions() }
+    val layer = rememberDockPanelLayer(state, panel)
+
+    fun stopTyping() {
+        keyboard?.hide()
+        focusManager.clearFocus()
+    }
+    SideEffect { state.close = layer::close }
+
+    NavigationEventHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = textInput.active || panel != null,
+        onBackCompleted = { if (textInput.active) stopTyping() else layer.close() },
+    )
+    // Before the panel's own content, so a form may still take the focus as it opens.
+    LaunchedEffect(panel?.key) { if (panel != null) stopTyping() }
+    ClearFocusWithKeyboard()
+
+    val shown = layer.shown
+    val typing = textInput.active
+    val ownRow = layer.row
+    InterceptPlatformTextInput(textInput) {
+        CompositionLocalProvider(LocalDesignSurface provides DesignSurface.Dock) {
+            Column(
+                modifier =
+                    modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(DockInsets.only(WindowInsetsSides.Horizontal))
+                        .padding(horizontal = NhaSpacing.space2),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AboveDock(
+                    snackbar = snackbar,
+                    nextStep = nextStep?.takeIf { panel == null && !typing },
+                    // Kept while a panel is open or the member types, so the list behind doesn't move.
+                    onNextStepHeight = { state.nextStepHeight = it },
+                    hasNextStep = nextStep != null,
+                )
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .restingHeight(state)
+                            .windowInsetsPadding(DockInsets.only(WindowInsetsSides.Bottom))
+                            .padding(bottom = NhaSpacing.space2),
+                ) {
+                    DockSurface(open = shown != null) {
+                        if (shown != null) {
+                            DockPanelContent(
+                                layer = layer,
+                                panel = shown,
+                                modifier =
+                                    Modifier
+                                        .weight(
+                                            1f,
+                                            fill = false,
+                                        ).then(if (shown.fullHeight) Modifier.fillMaxHeight() else Modifier),
+                            )
+                        }
+                        CompositionLocalProvider(LocalDockClose provides if (panel != null) layer::close else null) {
+                            if (ownRow != null) key(panel?.key, layer.asking) { ownRow() } else row()
+                        }
+                        if (tabs.isNotEmpty() && ownRow == null && !typing) DockTabs(tabs)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The dock's rounded surface: see-through over the list, solid once a panel is [open]. */
+@Composable
+private fun DockSurface(
+    open: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = NhaTheme.colors
+    val shape = RoundedCornerShape(NhaRadius.dock)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(NhaTheme.shadows.lg.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(shape, shadow) })
+                .clip(shape)
+                .background(if (open) colors.popover else colors.dock)
+                .border(NhaBorderWidth.borderWidth, colors.dockBorder, shape)
+                // A tap between the controls must not reach the list or the scrim behind.
+                .pointerInput(Unit) {},
+        content = content,
+    )
+}
+
+/** The system bars, the cutout and the keyboard, which pushes the dock up. */
+private val DockInsets: WindowInsets
+    @Composable get() = WindowInsets.navigationBars.union(WindowInsets.displayCutout).union(WindowInsets.ime)
+
+/** Tells [state] the dock's height whenever no panel is in it. */
+@Composable
+private fun Modifier.restingHeight(state: DockState): Modifier {
+    var height by remember { mutableIntStateOf(0) }
+    LaunchedEffect(state) {
+        snapshotFlow { height.takeUnless { state.panelShown } }.filterNotNull().collect { state.dockHeight = it }
+    }
+    return onSizeChanged {
+        height = it.height
+        // In the same frame, so a list isn't drawn once with the wrong padding.
+        if (!state.panelShown) state.dockHeight = it.height
+    }
+}
+
+/** Android's Back closes the keyboard by itself but leaves the field focused: the field lets go with it. */
+@Composable
+private fun ClearFocusWithKeyboard() {
+    val focusManager = LocalFocusManager.current
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val open by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    var wasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(open) {
+        if (wasOpen && !open) focusManager.clearFocus()
+        wasOpen = open
+    }
+}

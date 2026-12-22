@@ -23,12 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import com.composeunstyled.RadioButton
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledRadioGroup
@@ -55,6 +58,9 @@ import org.jetbrains.compose.resources.stringResource
  * node with the RadioButton role, its selected state, disabled and its label; the pill is drawn inside
  * it, 4 dp in from the bar's outer edge as the design's 1 dp border and 3 dp padding. Labels wrap and
  * the bar grows with the font scale. While not [enabled] it fades to the design's disabled opacity.
+ *
+ * On a [LocalDesignSurface] it has the new design's look: a borderless 56 dp bar in the grey fill, the selected
+ * segment in ink, and the dock's own padding around it.
  */
 @Composable
 fun <T> SegmentedControl(
@@ -65,37 +71,38 @@ fun <T> SegmentedControl(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val colors = NhaTheme.colors
-    val barShape = RoundedCornerShape(NhaRadius.md)
-    // The design's segment radius is 9 dp; NhaRadius.sm (8 dp) is the nearest token.
-    val segmentShape = RoundedCornerShape(NhaRadius.sm)
+    val look = if (LocalDesignSurface.current != null) newSegmentLook() else segmentLook()
 
     UnstyledRadioGroup(
         value = selected,
         onValueChange = onSelectedChange,
-        modifier = if (enabled) modifier.fillMaxWidth() else modifier.fillMaxWidth().alpha(DisabledAlpha),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(look.around)
+                .then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha)),
     ) {
         SegmentRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = MinimumTouchTarget)
-                    .background(colors.muted, barShape)
-                    .border(NhaBorderWidth.borderWidth, colors.border, barShape)
+                    .heightIn(min = look.height)
+                    .background(look.bar, look.barShape)
+                    .border(NhaBorderWidth.borderWidth, look.barBorder, look.barShape)
                     .padding(horizontal = NhaSpacing.space1),
         ) {
             options.forEach { option ->
                 key(option) {
                     val interactionSource = remember { MutableInteractionSource() }
                     val isSelected = option == selected
-                    val shadows = if (isSelected) NhaTheme.shadows.xs else emptyList()
+                    val shadows = if (isSelected && look.raised) NhaTheme.shadows.xs else emptyList()
                     RadioButton(
                         value = option,
                         enabled = enabled,
                         interactionSource = interactionSource,
                         modifier =
                             Modifier
-                                .heightIn(min = MinimumTouchTarget)
+                                .heightIn(min = look.height)
                                 .semantics { this.selected = isSelected },
                     ) {
                         Box(
@@ -103,17 +110,17 @@ fun <T> SegmentedControl(
                                 Modifier
                                     .fillMaxSize()
                                     .padding(vertical = NhaSpacing.space1)
-                                    .then(shadows.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(segmentShape, shadow) })
-                                    .nhaFocusRing(interactionSource, segmentShape)
-                                    .background(if (isSelected) colors.popover else Color.Transparent, segmentShape)
+                                    .then(shadows.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(look.segmentShape, shadow) })
+                                    .nhaFocusRing(interactionSource, look.segmentShape)
+                                    .background(if (isSelected) look.selected else Color.Transparent, look.segmentShape)
                                     .padding(horizontal = NhaSpacing.space2, vertical = NhaSpacing.space1),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = optionLabel(option),
-                                style = NhaTheme.typography.label,
+                                style = look.label,
                                 fontWeight = if (isSelected) NhaFontWeight.weightSemibold else NhaFontWeight.weightMedium,
-                                color = if (isSelected) colors.foreground else colors.mutedForeground,
+                                color = if (isSelected) look.selectedText else look.text,
                                 textAlign = TextAlign.Center,
                             )
                         }
@@ -122,6 +129,57 @@ fun <T> SegmentedControl(
             }
         }
     }
+}
+
+private class SegmentLook(
+    val height: Dp,
+    val bar: Color,
+    val barBorder: Color,
+    val barShape: Shape,
+    val segmentShape: Shape,
+    val selected: Color,
+    val selectedText: Color,
+    val text: Color,
+    val label: TextStyle,
+    val raised: Boolean,
+    val around: Modifier,
+)
+
+@Composable
+private fun segmentLook(): SegmentLook {
+    val colors = NhaTheme.colors
+    return SegmentLook(
+        height = MinimumTouchTarget,
+        bar = colors.muted,
+        barBorder = colors.border,
+        barShape = RoundedCornerShape(NhaRadius.md),
+        // The design's segment radius is 9 dp; NhaRadius.sm (8 dp) is the nearest token.
+        segmentShape = RoundedCornerShape(NhaRadius.sm),
+        selected = colors.popover,
+        selectedText = colors.foreground,
+        text = colors.mutedForeground,
+        label = NhaTheme.typography.label,
+        raised = true,
+        around = Modifier,
+    )
+}
+
+@Composable
+private fun newSegmentLook(): SegmentLook {
+    val colors = NhaTheme.colors
+    return SegmentLook(
+        height = NhaSpacing.space14,
+        bar = DesignLook.fill,
+        barBorder = Color.Transparent,
+        barShape = RoundedCornerShape(NhaRadius.xl + NhaSpacing.space1),
+        segmentShape = RoundedCornerShape(NhaRadius.xl),
+        selected = colors.primary,
+        selectedText = colors.primaryForeground,
+        text = colors.foreground,
+        label = DesignLook.status,
+        raised = false,
+        around = Modifier.padding(horizontal = DesignLook.sidePadding, vertical = NhaSpacing.space1),
+    )
 }
 
 /**

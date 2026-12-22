@@ -1,0 +1,274 @@
+package com.nothomealone.ui.components
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import com.nothomealone.SystemBack
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_check
+import com.nothomealone.resources.ic_house
+import com.nothomealone.ui.theme.NhaTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+@OptIn(ExperimentalTestApi::class)
+class DockTest {
+    private lateinit var scope: CoroutineScope
+    private val back = SystemBack()
+    private val item = TextFieldState()
+    private val eventName = TextFieldState("Ice skating")
+    private val snackbar = SnackbarHostState()
+    private val sent = mutableListOf<String>()
+    private var panel by mutableStateOf<String?>(null)
+    private var changed by mutableStateOf(false)
+    private var nextStep by mutableStateOf<DockNextStep?>(null)
+
+    private fun ComposeUiTest.showScreen(
+        fontScale: Float = 1f,
+        tabs: List<DockTab> = emptyList(),
+    ) {
+        setContent {
+            scope = rememberCoroutineScope()
+            back.Provide {
+                NhaTheme {
+                    WithFontScale(fontScale) {
+                        ScreenLayout(
+                            title = "Weekly shop",
+                            modifier = Modifier.size(360.dp, 640.dp),
+                            dock = { state ->
+                                Dock(
+                                    state = state,
+                                    panel = panel?.let(::formPanel),
+                                    tabs = tabs,
+                                    nextStep = nextStep,
+                                    snackbar = snackbar,
+                                ) {
+                                    DockFieldRow(
+                                        state = item,
+                                        placeholder = "Add an item",
+                                        sendLabel = "Add it",
+                                        onSend = { sent += it },
+                                        onOptions = { panel = "Event" },
+                                    )
+                                }
+                            },
+                        ) { padding ->
+                            Column(Modifier.padding(padding)) { ScreenRow(title = "Milk", value = "2 l") }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+    }
+
+    private fun formPanel(name: String) =
+        DockPanel(
+            key = name,
+            title = name,
+            onClose = { panel = null },
+            row = { DockButtonRow(text = "Save the event", onClick = {}) },
+            hasUnsavedChanges = changed,
+        ) {
+            PanelTitle(name)
+            PanelNameField(state = eventName, placeholder = "Name")
+        }
+
+    private fun ComposeUiTest.pressBack() {
+        runOnUiThread { back.press() }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.field(): SemanticsNodeInteraction = onNode(hasSetTextAction())
+
+    @Test
+    fun backClosesTheKeyboardThenThePanel() =
+        runComposeUiTest {
+            panel = "Event"
+            showScreen()
+            field().performClick()
+            waitForIdle()
+            field().assertIsFocused()
+
+            pressBack()
+            field().assertIsNotFocused()
+            onNodeWithText("Event").assertIsDisplayed()
+
+            pressBack()
+            onNodeWithText("Event").assertDoesNotExist()
+            onNodeWithText("Milk").assertIsDisplayed()
+        }
+
+    @Test
+    fun aChangedFormAsksFirstAndComesBackAsItWas() =
+        runComposeUiTest {
+            panel = "Event"
+            changed = true
+            showScreen()
+            field().performClick()
+            waitForIdle()
+
+            // The cross, as Back would close the keyboard first.
+            onNodeWithContentDescription("Close").performClick()
+            waitForIdle()
+            onNodeWithText("Discard your changes?").assertIsDisplayed()
+            onNodeWithText("Save the event").assertDoesNotExist()
+            field().assertDoesNotExist()
+
+            onNodeWithContentDescription("Close").performClick()
+            onNodeWithText("Discard your changes?").assertDoesNotExist()
+            onNodeWithText("Ice skating").assertIsDisplayed()
+
+            pressBack()
+            // The question sinks with the panel; the form doesn't show again.
+            mainClock.autoAdvance = false
+            onNodeWithText("Discard the changes").performClick()
+            mainClock.advanceTimeBy(64)
+            onNodeWithText("Discard your changes?").assertExists()
+            onNodeWithText("Ice skating").assertDoesNotExist()
+            mainClock.autoAdvance = true
+            waitForIdle()
+            assertNull(panel)
+            onNodeWithText("Milk").assertIsDisplayed()
+        }
+
+    @Test
+    fun aSwipeDownOrATapOutsideClosesThePanel() =
+        runComposeUiTest {
+            showScreen()
+            onNodeWithContentDescription("More options").performClick()
+            waitForIdle()
+            onNodeWithText("Milk").assertDoesNotExist()
+            onNodeWithText("Event").performTouchInput { swipeDown(startY = centerY, endY = centerY + 400f, durationMillis = 100) }
+            waitForIdle()
+            assertNull(panel)
+
+            onNodeWithContentDescription("More options").performClick()
+            waitForIdle()
+            onRoot().performTouchInput { click(Offset(20f, 40f)) }
+            waitForIdle()
+            assertNull(panel)
+        }
+
+    @Test
+    fun theFieldSendsWithTheArrowAndClearsWithTheCross() =
+        runComposeUiTest {
+            showScreen()
+            field().performTextInput(" Eggs ")
+            onNodeWithContentDescription("Add it").performClick()
+            assertEquals(listOf("Eggs"), sent)
+            assertEquals("", item.text.toString())
+
+            field().performTextInput("Bread")
+            onNodeWithContentDescription("Clear what you typed").performClick()
+            waitForIdle()
+            assertEquals("", item.text.toString())
+            field().assertIsNotFocused()
+            assertEquals(listOf("Eggs"), sent)
+        }
+
+    @Test
+    fun aSnackbarTakesTheNextStepsPlace() =
+        runComposeUiTest {
+            nextStep = DockNextStep("Start shopping", Res.drawable.ic_check) {}
+            showScreen()
+            onNodeWithText("Start shopping").assertIsDisplayed()
+
+            scope.launch { snackbar.show("Milk deleted", "Undo") }
+            waitForIdle()
+            onNodeWithText("Milk deleted").assertIsDisplayed()
+            onNodeWithText("Start shopping").assertDoesNotExist()
+
+            onNodeWithText("Undo").performClick()
+            waitForIdle()
+            onNodeWithText("Start shopping").assertIsDisplayed()
+        }
+
+    @Test
+    fun atLargeTextOnlyTheActiveTabKeepsItsLabel() =
+        runComposeUiTest {
+            showScreen(
+                fontScale = 2f,
+                tabs =
+                    listOf("Today", "Shopping", "Calendar", "Chat", "More").map {
+                        DockTab(it, Res.drawable.ic_house, selected = it == "Chat") {}
+                    },
+            )
+
+            onNodeWithText("Chat").assertIsDisplayed()
+            onNodeWithText("Calendar").assertDoesNotExist()
+            onNodeWithContentDescription("Calendar").assertMinimumTouchTarget()
+        }
+
+    @Test
+    fun aLongValueLeavesTheTitleItsRoom() =
+        runComposeUiTest {
+            setContent {
+                NhaTheme {
+                    ScreenRow(
+                        title = "Repeat",
+                        value = "Every second Tuesday and Thursday of the month until June",
+                        modifier = Modifier.width(360.dp),
+                    )
+                }
+            }
+
+            onNodeWithText("Repeat", useUnmergedTree = true).assertWidthIsAtLeast(40.dp)
+        }
+
+    @Test
+    fun aRowOffersItsSwipeToScreenReaders() =
+        runComposeUiTest {
+            var bought = 0
+            setContent {
+                NhaTheme {
+                    ScreenRow(
+                        title = "Milk",
+                        swipe = RowSwipe("Mark as bought", Res.drawable.ic_check) { bought++ },
+                        onClick = {},
+                    )
+                }
+            }
+
+            val actions =
+                onNodeWithText("Milk")
+                    .fetchSemanticsNode()
+                    .config
+                    .getOrNull(SemanticsActions.CustomActions)
+                    .orEmpty()
+            assertEquals(listOf("Mark as bought"), actions.map { it.label })
+            runOnUiThread { actions.single().action() }
+            assertEquals(1, bought)
+        }
+}

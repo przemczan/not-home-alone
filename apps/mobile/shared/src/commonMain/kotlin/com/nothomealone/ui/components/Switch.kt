@@ -104,11 +104,15 @@ fun Switch(
 // The track keeps a 2 dp inset inside its 2 dp border; the thumb's 24 dp slot slides across it and
 // centres the thumb, 16 dp while off (6 dp from the border, as the design) and 24 dp while on.
 @Composable
-private fun SwitchScope.SwitchTrack(interactionSource: MutableInteractionSource) {
+internal fun SwitchScope.SwitchTrack(interactionSource: MutableInteractionSource) {
     val colors = NhaTheme.colors
-    val trackColor by animateColorAsState(if (checked) colors.indicator else colors.card, switchMotion())
-    val borderColor by animateColorAsState(if (checked) colors.indicator else colors.input, switchMotion())
-    val thumbColor by animateColorAsState(if (checked) colors.brandForeground else colors.input, switchMotion())
+    // In the new design orange never means "on" (docs/mobile-app/ui-guidelines.md, section 8).
+    val newDesign = LocalDesignSurface.current != null
+    val onColor = if (newDesign) colors.primary else colors.indicator
+    val onThumbColor = if (newDesign) colors.primaryForeground else colors.brandForeground
+    val trackColor by animateColorAsState(if (checked) onColor else colors.card, switchMotion())
+    val borderColor by animateColorAsState(if (checked) onColor else colors.input, switchMotion())
+    val thumbColor by animateColorAsState(if (checked) onThumbColor else colors.input, switchMotion())
     val thumbSize by animateDpAsState(if (checked) NhaSpacing.space6 else NhaSpacing.space4, switchMotion())
 
     Track(

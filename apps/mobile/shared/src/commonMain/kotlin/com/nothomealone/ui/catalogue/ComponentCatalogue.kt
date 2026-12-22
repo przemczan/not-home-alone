@@ -28,8 +28,11 @@ import com.nothomealone.resources.mobile_catalogue_sections_button
 import com.nothomealone.resources.mobile_catalogue_sections_card
 import com.nothomealone.resources.mobile_catalogue_sections_checkbox
 import com.nothomealone.resources.mobile_catalogue_sections_chip
+import com.nothomealone.resources.mobile_catalogue_sections_choices
 import com.nothomealone.resources.mobile_catalogue_sections_count
 import com.nothomealone.resources.mobile_catalogue_sections_dialog
+import com.nothomealone.resources.mobile_catalogue_sections_dock
+import com.nothomealone.resources.mobile_catalogue_sections_dock_panel
 import com.nothomealone.resources.mobile_catalogue_sections_dot
 import com.nothomealone.resources.mobile_catalogue_sections_empty_state
 import com.nothomealone.resources.mobile_catalogue_sections_fab
@@ -38,10 +41,16 @@ import com.nothomealone.resources.mobile_catalogue_sections_icon_button
 import com.nothomealone.resources.mobile_catalogue_sections_input
 import com.nothomealone.resources.mobile_catalogue_sections_list_row
 import com.nothomealone.resources.mobile_catalogue_sections_menu
+import com.nothomealone.resources.mobile_catalogue_sections_next_step
 import com.nothomealone.resources.mobile_catalogue_sections_offline_banner
+import com.nothomealone.resources.mobile_catalogue_sections_options
 import com.nothomealone.resources.mobile_catalogue_sections_progress_bar
 import com.nothomealone.resources.mobile_catalogue_sections_pull_to_refresh
 import com.nothomealone.resources.mobile_catalogue_sections_radio
+import com.nothomealone.resources.mobile_catalogue_sections_screen_layout
+import com.nothomealone.resources.mobile_catalogue_sections_screen_row
+import com.nothomealone.resources.mobile_catalogue_sections_screen_states
+import com.nothomealone.resources.mobile_catalogue_sections_section_title
 import com.nothomealone.resources.mobile_catalogue_sections_segmented_control
 import com.nothomealone.resources.mobile_catalogue_sections_skeleton
 import com.nothomealone.resources.mobile_catalogue_sections_snackbar
@@ -104,7 +113,7 @@ internal class CatalogueEntry(
     val samples: @Composable () -> Unit,
 )
 
-/** Every component, in the design's component board order. */
+/** Every component: the old design's in its component board order, then the new design's. */
 internal val catalogueEntries: List<CatalogueEntry> =
     listOf(
         CatalogueEntry("button", Res.string.mobile_catalogue_sections_button) { ButtonSamples() },
@@ -140,6 +149,16 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("skeleton", Res.string.mobile_catalogue_sections_skeleton) { SkeletonSamples() },
         CatalogueEntry("pull-to-refresh", Res.string.mobile_catalogue_sections_pull_to_refresh) { PullToRefreshSamples() },
         CatalogueEntry("time-wheel", Res.string.mobile_catalogue_sections_time_wheel) { TimeWheelSamples() },
+        // The new design's parts (docs/mobile-app/ui-guidelines.md); the ones above go once every screen has moved.
+        CatalogueEntry("screen-layout", Res.string.mobile_catalogue_sections_screen_layout) { ScreenLayoutSamples() },
+        CatalogueEntry("dock", Res.string.mobile_catalogue_sections_dock) { DockSamples() },
+        CatalogueEntry("dock-panel", Res.string.mobile_catalogue_sections_dock_panel) { DockPanelSamples() },
+        CatalogueEntry("next-step", Res.string.mobile_catalogue_sections_next_step) { NextStepSamples() },
+        CatalogueEntry("screen-row", Res.string.mobile_catalogue_sections_screen_row) { ScreenRowSamples() },
+        CatalogueEntry("section-title", Res.string.mobile_catalogue_sections_section_title) { SectionTitleSamples() },
+        CatalogueEntry("options", Res.string.mobile_catalogue_sections_options) { OptionsSamples() },
+        CatalogueEntry("choices", Res.string.mobile_catalogue_sections_choices) { ChoicesSamples() },
+        CatalogueEntry("screen-states", Res.string.mobile_catalogue_sections_screen_states) { ScreenStatesSamples() },
     )
 
 /**

@@ -40,6 +40,25 @@ export function unprefixed(token: Token): string {
   return token.name.slice(tokenPrefix.length);
 }
 
+/**
+ * Tokens only the phone draws with (docs/mobile-app/ui-guidelines.md, section 8). They live in the one
+ * token source, but give the web no theme variable or utility.
+ */
+const phoneOnlyTokens: ReadonlySet<string> = new Set([
+  "page",
+  "fill",
+  "fill-dock",
+  "dock",
+  "dock-border",
+  "dock-tab-height",
+  "option-tile-height",
+  "option-tile-height-tall",
+  "dock-radius",
+  "lead-radius",
+  "text-status",
+  "text-panel",
+]);
+
 const layoutSizes: Readonly<Record<string, string>> = {
   "space-1": "--spacing",
   "control-md": "--spacing-control-md",
@@ -145,6 +164,8 @@ const exposureByGroup: Readonly<Record<GroupKey, (token: Token) => Exposure>> = 
 };
 
 export function exposureOf(group: GroupKey, token: Token): Exposure {
+  if (phoneOnlyTokens.has(unprefixed(token)))
+    return notExposed("Phone only: the web has no dock to draw with it.");
   return exposureByGroup[group](token);
 }
 

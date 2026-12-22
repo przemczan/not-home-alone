@@ -1,6 +1,7 @@
 package com.nothomealone.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -159,6 +160,36 @@ fun SnackbarHost(
     modifier: Modifier = Modifier,
 ) {
     val current = state.currentSnackbar
+    SnackbarTimeout(state)
+    val reducedMotion = NhaTheme.reducedMotion
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(SnackbarInsets)
+                .padding(start = NhaSpacing.space3, end = NhaSpacing.space3, bottom = NhaSpacing.space4),
+    ) {
+        AnimatedContent(
+            targetState = current,
+            transitionSpec = { snackbarMotion(reducedMotion) },
+            contentAlignment = Alignment.BottomCenter,
+        ) { data ->
+            if (data != null) {
+                Snackbar(
+                    message = data.message,
+                    actionLabel = data.actionLabel,
+                    onAction = data::performAction,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+/** Dismisses the [state]'s current snackbar once its time is up; TalkBack may ask for a longer one. */
+@Composable
+internal fun SnackbarTimeout(state: SnackbarHostState) {
+    val current = state.currentSnackbar
     val accessibilityManager = LocalAccessibilityManager.current
     LaunchedEffect(current) {
         if (current == null) return@LaunchedEffect
@@ -174,44 +205,26 @@ fun SnackbarHost(
         delay(recommended)
         current.dismiss()
     }
-    val reducedMotion = NhaTheme.reducedMotion
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(SnackbarInsets)
-                .padding(start = NhaSpacing.space3, end = NhaSpacing.space3, bottom = NhaSpacing.space4),
-    ) {
-        AnimatedContent(
-            targetState = current,
-            // No size animation: the host grows to the snackbar at once, and the snackbar fades and slides in it.
-            transitionSpec = {
-                val transform =
-                    if (reducedMotion) {
-                        EnterTransition.None togetherWith ExitTransition.None
-                    } else {
-                        val enter =
-                            fadeIn(tween(NhaDuration.durationBase, easing = NhaEasing.easeOut)) +
-                                slideInVertically(tween(NhaDuration.durationBase, easing = NhaEasing.easeOut)) { it / 2 }
-                        val exit =
-                            fadeOut(tween(NhaDuration.durationExit, easing = NhaEasing.easeIn)) +
-                                slideOutVertically(tween(NhaDuration.durationExit, easing = NhaEasing.easeIn)) { it / 2 }
-                        enter togetherWith exit
-                    }
-                transform using null
-            },
-            contentAlignment = Alignment.BottomCenter,
-        ) { data ->
-            if (data != null) {
-                Snackbar(
-                    message = data.message,
-                    actionLabel = data.actionLabel,
-                    onAction = data::performAction,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+}
+
+/**
+ * How what floats above the bottom of a screen comes and goes: it fades and slides, or simply changes
+ * under reduced motion. No size animation: the host grows at once, and the content fades and slides in it.
+ */
+internal fun snackbarMotion(reducedMotion: Boolean): ContentTransform {
+    val transform =
+        if (reducedMotion) {
+            EnterTransition.None togetherWith ExitTransition.None
+        } else {
+            val enter =
+                fadeIn(tween(NhaDuration.durationBase, easing = NhaEasing.easeOut)) +
+                    slideInVertically(tween(NhaDuration.durationBase, easing = NhaEasing.easeOut)) { it / 2 }
+            val exit =
+                fadeOut(tween(NhaDuration.durationExit, easing = NhaEasing.easeIn)) +
+                    slideOutVertically(tween(NhaDuration.durationExit, easing = NhaEasing.easeIn)) { it / 2 }
+            enter togetherWith exit
         }
-    }
+    return ContentTransform(transform.targetContentEnter, transform.initialContentExit, sizeTransform = null)
 }
 
 /**
@@ -256,7 +269,7 @@ fun Snackbar(
 }
 
 @Composable
-private fun SnackbarAction(
+internal fun SnackbarAction(
     label: String,
     onClick: () -> Unit,
 ) {

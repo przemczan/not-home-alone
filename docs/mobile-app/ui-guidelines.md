@@ -124,16 +124,18 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 
 | Use                                              | Colour token                         |
 | ------------------------------------------------ | ------------------------------------ |
-| The page                                         | `card` in light, `background` in dark |
-| Fields, chips, tiles, grey buttons               | `fill`, new: see below               |
+| The page                                         | `page`: `card` in light, `background` in dark |
+| Fields, chips, tiles, grey buttons               | `fill`, or `fillDock` on the dock    |
 | Text, second line, hint                          | `foreground`, `mutedForeground`, `subtleForeground` |
+| Hint in the dock's field                         | `mutedForeground`                    |
 | Main action, count of new things, today          | `brand`                              |
 | Ticks, selected chips, segments, the next step   | `primary`                            |
-| Delete                                           | `destructiveText`                    |
+| Delete                                           | `destructiveText`, `destructive` for the red button |
 
-- **`fill`** is added to `tokens.json` with the first rebuilt screen: `#f4f4f2`
-  in light, `#1c1c1a` in dark and `#2b2b28` on the dock in dark. Today's
-  `muted` is darker than the page in dark, so it can't stand in.
+- **`fill`** is `#f4f4f2` in light and `#1c1c1a` in dark, and `fillDock` is
+  `#2b2b28` in dark. `muted` is darker than the page in dark, so it can't
+  stand in. `subtleForeground` is under 4.5:1 on `fillDock` in dark, so the
+  dock's hint doesn't use it.
 - **Orange has one meaning:** the main action, what is new, and today. One
   orange button per screen. Never for a tick, a tab or a selection.
 - **Member colours** show only on people and what belongs to them.
@@ -164,8 +166,9 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 - Touch areas are at least 48 × 48 dp and text follows the font size setting
   ([0014](decisions/0014-sizes-in-dp-and-sp.md)). A date in a week or month
   grid is 48 dp high and a seventh of the width.
-- At the largest text sizes only the active tab keeps its label, and a value
-  at a row's end moves under the title.
+- At the largest text sizes only the active tab keeps its label, a tab's
+  count stops at "9+", and a value at a row's end moves under the title. An
+  avatar's initials keep their size.
 - Every icon button has a spoken label. Colour is never the only sign.
 
 ## 11. Building and changing screens

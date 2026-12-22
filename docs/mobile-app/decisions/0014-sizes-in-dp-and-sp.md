@@ -34,7 +34,8 @@ Android 14.
     tile.
   - Buttons and fields are 48 dp. The floating action button is 56 dp.
   - Radii, spacing and shadows are the tokens' pixel values, read as dp.
-- **Font scale:** respected, never capped.
+- **Font scale:** respected, never capped. An avatar's initials are part of a
+  picture of fixed size, so in the new design they keep theirs.
   - Rows, buttons and bars grow with their text. No text sits in a fixed
     height.
   - Labels wrap rather than truncate where the meaning would be lost. Long

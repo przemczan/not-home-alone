@@ -362,11 +362,46 @@ draws them in both themes.
 | Crop                      | Foundation                                | square crop for the profile photo                                              |
 | EmptyState                | Foundation                                | icon, line, action                                                             |
 
+### Components of the new design
+
+Every rebuilt screen is made of these, by the [UI guidelines](ui-guidelines.md)
+([0027](decisions/0027-one-dock-on-every-screen.md)). The components above that
+they replace stay until the last screen has moved. The debug build's catalogue
+shows both.
+
+| Component                                    | Built on                          | Note                                                              |
+| -------------------------------------------- | --------------------------------- | ----------------------------------------------------------------- |
+| ScreenLayout                                 | Foundation                        | header with one status line, the list, the dock                   |
+| Dock                                         | Foundation                        | one row, tabs on main screens, the panel, what floats above       |
+| DockFieldRow, DockButtonRow, DockTryAgainRow | Unstyled `TextField` and `Button` | the dock's row in each situation                                  |
+| DockPanel, questionPanel                     | Foundation                        | options, details, forms and questions; asks before losing changes |
+| DockNextStep                                 | Unstyled `Button`                 | floats above the dock; a snackbar takes its place                 |
+| ScreenRow, LeadTile, LeadTime                | Foundation                        | 56 dp, 64 dp with two lines; swipe right for the main action      |
+| OptionTiles, OptionRow, OptionSwitchRow      | Unstyled `Button`                 | a panel's options                                                 |
+| SectionTitle, SectionMoreRow                 | Unstyled `Button`                 | folds; shows 5 rows, then "9 more in Produce"                     |
+| ChoiceChip, ActiveFilterChip, AddMoreChip    | Foundation                        | in a `ChipRow` that scrolls or a `ChipGroup` that wraps           |
+| LoadingRows, EmptyMessage                    | Foundation                        | with `offlineStatus` and `couldNotLoadStatus` for the status line |
+
+- **The look follows the surface.** `ScreenLayout` and `Dock` say what their
+  content stands on, which sets the grey fill and the side padding. Switch,
+  Checkbox, SegmentedControl and Avatar take their new look there, and keep
+  the old one on a screen that hasn't moved.
+- **Back closes one layer at a time:** the keyboard, the question about
+  unsaved changes, the panel, then the screen. The cross, a swipe down and a
+  tap outside close the panel too.
+- **While a panel is open,** screen readers find only the dock, and the list
+  behind stays where it was.
+- **Reduced motion:** the panel and what floats above the dock appear and go
+  at once.
+- **At large text** a row's value moves under its title, only the active tab
+  keeps its label, and a tab's count stops at "9+".
+
 ### Sizes
 
 Every control and tappable row is at least 48 × 48 dp. Body text is 16 sp,
 and no text is under 14 sp. Text follows the system font scale and is never
-capped; rows and bars grow with it. Other sizes are the tokens' pixels read
+capped; rows and bars grow with it. Only an avatar's initials, part of a
+picture of fixed size, keep theirs in the new design. Other sizes are the tokens' pixels read
 as dp ([0014](decisions/0014-sizes-in-dp-and-sp.md)).
 
 ### Sheets and dialogs

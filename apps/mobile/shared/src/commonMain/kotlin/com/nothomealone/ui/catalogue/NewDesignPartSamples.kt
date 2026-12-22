@@ -1,0 +1,329 @@
+package com.nothomealone.ui.catalogue
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_check
+import com.nothomealone.resources.ic_file_text
+import com.nothomealone.resources.ic_history
+import com.nothomealone.resources.ic_inbox
+import com.nothomealone.resources.ic_list_ordered
+import com.nothomealone.resources.ic_map_pin
+import com.nothomealone.resources.ic_pencil
+import com.nothomealone.resources.ic_pin
+import com.nothomealone.resources.ic_repeat
+import com.nothomealone.resources.ic_send
+import com.nothomealone.resources.ic_shopping_basket
+import com.nothomealone.resources.ic_shopping_cart
+import com.nothomealone.resources.ic_sun
+import com.nothomealone.resources.ic_trash_2
+import com.nothomealone.resources.mobile_catalogue_new_design_add_more
+import com.nothomealone.resources.mobile_catalogue_new_design_all_day
+import com.nothomealone.resources.mobile_catalogue_new_design_bought
+import com.nothomealone.resources.mobile_catalogue_new_design_clear
+import com.nothomealone.resources.mobile_catalogue_new_design_dairy
+import com.nothomealone.resources.mobile_catalogue_new_design_delete_list
+import com.nothomealone.resources.mobile_catalogue_new_design_description
+import com.nothomealone.resources.mobile_catalogue_new_design_everyone
+import com.nothomealone.resources.mobile_catalogue_new_design_from
+import com.nothomealone.resources.mobile_catalogue_new_design_history
+import com.nothomealone.resources.mobile_catalogue_new_design_list
+import com.nothomealone.resources.mobile_catalogue_new_design_list_status
+import com.nothomealone.resources.mobile_catalogue_new_design_message
+import com.nothomealone.resources.mobile_catalogue_new_design_message_time
+import com.nothomealone.resources.mobile_catalogue_new_design_milk
+import com.nothomealone.resources.mobile_catalogue_new_design_milk_amount
+import com.nothomealone.resources.mobile_catalogue_new_design_milk_note
+import com.nothomealone.resources.mobile_catalogue_new_design_ola
+import com.nothomealone.resources.mobile_catalogue_new_design_order
+import com.nothomealone.resources.mobile_catalogue_new_design_order_value
+import com.nothomealone.resources.mobile_catalogue_new_design_pin
+import com.nothomealone.resources.mobile_catalogue_new_design_place
+import com.nothomealone.resources.mobile_catalogue_new_design_produce
+import com.nothomealone.resources.mobile_catalogue_new_design_rename
+import com.nothomealone.resources.mobile_catalogue_new_design_repeat
+import com.nothomealone.resources.mobile_catalogue_new_design_send_to_chat
+import com.nothomealone.resources.mobile_catalogue_new_design_shop
+import com.nothomealone.resources.mobile_catalogue_new_design_swimming
+import com.nothomealone.resources.mobile_catalogue_new_design_swimming_place
+import com.nothomealone.resources.mobile_catalogue_new_design_to
+import com.nothomealone.resources.mobile_catalogue_new_design_tomatoes
+import com.nothomealone.resources.mobile_catalogue_new_design_tomatoes_amount
+import com.nothomealone.resources.mobile_catalogue_new_design_unread_only
+import com.nothomealone.resources.mobile_catalogue_new_design_who
+import com.nothomealone.ui.components.ActiveFilterChip
+import com.nothomealone.ui.components.AddMoreChip
+import com.nothomealone.ui.components.Avatar
+import com.nothomealone.ui.components.AvatarSize
+import com.nothomealone.ui.components.Checkbox
+import com.nothomealone.ui.components.CheckboxShape
+import com.nothomealone.ui.components.ChipGroup
+import com.nothomealone.ui.components.ChipRow
+import com.nothomealone.ui.components.ChoiceChip
+import com.nothomealone.ui.components.Count
+import com.nothomealone.ui.components.DesignSurface
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.LeadTime
+import com.nothomealone.ui.components.LocalDesignSurface
+import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.OptionSwitchRow
+import com.nothomealone.ui.components.OptionTile
+import com.nothomealone.ui.components.OptionTiles
+import com.nothomealone.ui.components.PanelLabel
+import com.nothomealone.ui.components.RowEmphasis
+import com.nothomealone.ui.components.RowSwipe
+import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.components.SectionMoreRow
+import com.nothomealone.ui.components.SectionTitle
+import com.nothomealone.ui.components.SegmentedControl
+import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.NhaTheme
+import org.jetbrains.compose.resources.stringResource
+
+/** Parts on a [ScreenLayout][com.nothomealone.ui.components.ScreenLayout]'s page. */
+@Composable
+private fun PageSample(content: @Composable ColumnScope.() -> Unit) {
+    CompositionLocalProvider(LocalDesignSurface provides DesignSurface.Page) {
+        Column(modifier = Modifier.fillMaxWidth().background(NhaTheme.colors.page), content = content)
+    }
+}
+
+/** Parts in the panel that opens from the dock. */
+@Composable
+private fun PanelSample(content: @Composable ColumnScope.() -> Unit) {
+    CompositionLocalProvider(LocalDesignSurface provides DesignSurface.Dock) {
+        Column(
+            modifier = Modifier.fillMaxWidth().background(NhaTheme.colors.popover).padding(vertical = NhaSpacing.space2),
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun ScreenRowSamples() {
+    val colors = NhaTheme.colors
+    val ola = stringResource(Res.string.mobile_catalogue_new_design_ola)
+    val milk = stringResource(Res.string.mobile_catalogue_new_design_milk)
+    var bought by remember { mutableStateOf(false) }
+    PageSample {
+        ScreenRow(
+            title = stringResource(Res.string.mobile_catalogue_new_design_list),
+            supporting = stringResource(Res.string.mobile_catalogue_new_design_list_status),
+            lead = { LeadTile(Res.drawable.ic_shopping_basket) },
+            onClick = {},
+        )
+        ScreenRow(
+            title = milk,
+            supporting = stringResource(Res.string.mobile_catalogue_new_design_milk_note),
+            value = stringResource(Res.string.mobile_catalogue_new_design_milk_amount),
+            emphasis = if (bought) RowEmphasis.Done else RowEmphasis.Plain,
+            lead = {
+                Checkbox(
+                    checked = bought,
+                    onCheckedChange = { bought = it },
+                    label = milk,
+                    shape = CheckboxShape.Round,
+                    showLabel = false,
+                )
+            },
+            swipe =
+                RowSwipe(stringResource(Res.string.mobile_catalogue_new_design_bought), Res.drawable.ic_check) { bought = !bought },
+            onOptions = {},
+            onClick = {},
+        )
+        val tomatoes = stringResource(Res.string.mobile_catalogue_new_design_tomatoes)
+        ScreenRow(
+            title = tomatoes,
+            value = stringResource(Res.string.mobile_catalogue_new_design_tomatoes_amount),
+            emphasis = RowEmphasis.Done,
+            lead = {
+                Checkbox(checked = true, onCheckedChange = {}, label = tomatoes, shape = CheckboxShape.Round, showLabel = false)
+            },
+            onClick = {},
+        )
+        ScreenRow(
+            title = stringResource(Res.string.mobile_catalogue_new_design_swimming),
+            supporting = stringResource(Res.string.mobile_catalogue_new_design_swimming_place),
+            bar = colors.members.teal.color,
+            lead = {
+                LeadTime(
+                    start = stringResource(Res.string.mobile_catalogue_new_design_from),
+                    end = stringResource(Res.string.mobile_catalogue_new_design_to),
+                )
+            },
+            onClick = {},
+        )
+        ScreenRow(
+            title = ola,
+            supporting = stringResource(Res.string.mobile_catalogue_new_design_message),
+            value = stringResource(Res.string.mobile_catalogue_new_design_message_time),
+            emphasis = RowEmphasis.New,
+            lead = { Avatar(name = ola, color = colors.members.violet) },
+            trailing = { Count(count = 2) },
+            onClick = {},
+        )
+    }
+}
+
+@Composable
+internal fun SectionTitleSamples() {
+    var expanded by remember { mutableStateOf(false) }
+    val history = stringResource(Res.string.mobile_catalogue_new_design_history)
+    PageSample {
+        SectionTitle(title = stringResource(Res.string.mobile_catalogue_new_design_produce))
+        SectionTitle(title = stringResource(Res.string.mobile_catalogue_new_design_dairy), count = 4)
+        SectionTitle(
+            title = stringResource(Res.string.mobile_catalogue_new_design_bought),
+            action = stringResource(Res.string.mobile_catalogue_new_design_clear),
+        )
+        SectionTitle(title = history, count = 12, expanded = expanded, onExpandedChange = { expanded = it })
+        SectionTitle(title = history, count = 12, expanded = true, onExpandedChange = {})
+        SectionMoreRow(hidden = 7, section = history, onClick = {})
+    }
+}
+
+@Composable
+internal fun OptionsSamples() {
+    PanelSample { ListOptions(onDelete = {}) }
+}
+
+/** A list's options: what is used most as tiles, the rest as rows, and the red one last. */
+@Composable
+internal fun ListOptions(onDelete: () -> Unit) {
+    var pinned by remember { mutableStateOf(true) }
+    var unreadOnly by remember { mutableStateOf(false) }
+    OptionTiles(
+        tiles =
+            listOf(
+                OptionTile(stringResource(Res.string.mobile_catalogue_new_design_shop), Res.drawable.ic_shopping_cart, onClick = {}),
+                OptionTile(
+                    label = stringResource(Res.string.mobile_catalogue_new_design_pin),
+                    icon = Res.drawable.ic_pin,
+                    selected = pinned,
+                    onClick = { pinned = !pinned },
+                ),
+                OptionTile(
+                    stringResource(Res.string.mobile_catalogue_new_design_history),
+                    Res.drawable.ic_history,
+                    count = 3,
+                    onClick = {},
+                ),
+                OptionTile(stringResource(Res.string.mobile_catalogue_new_design_rename), Res.drawable.ic_pencil, onClick = {}),
+            ),
+    )
+    OptionRow(
+        text = stringResource(Res.string.mobile_catalogue_new_design_order),
+        icon = Res.drawable.ic_list_ordered,
+        value = stringResource(Res.string.mobile_catalogue_new_design_order_value),
+        onClick = {},
+    )
+    OptionRow(text = stringResource(Res.string.mobile_catalogue_new_design_send_to_chat), icon = Res.drawable.ic_send, onClick = {})
+    OptionSwitchRow(
+        text = stringResource(Res.string.mobile_catalogue_new_design_unread_only),
+        icon = Res.drawable.ic_inbox,
+        checked = unreadOnly,
+        onCheckedChange = { unreadOnly = it },
+    )
+    OptionRow(
+        text = stringResource(Res.string.mobile_catalogue_new_design_delete_list),
+        icon = Res.drawable.ic_trash_2,
+        destructive = true,
+        onClick = onDelete,
+    )
+}
+
+/** An event's form under its name: the choices most often made as chips, the rest behind "add" chips. */
+@Composable
+internal fun EventForm() {
+    var allDay by remember { mutableStateOf(false) }
+    PanelLabel(stringResource(Res.string.mobile_catalogue_new_design_who))
+    WhoChips()
+    OptionSwitchRow(
+        text = stringResource(Res.string.mobile_catalogue_new_design_all_day),
+        icon = Res.drawable.ic_sun,
+        checked = allDay,
+        onCheckedChange = { allDay = it },
+    )
+    PanelLabel(stringResource(Res.string.mobile_catalogue_new_design_add_more))
+    ChipGroup {
+        AddMoreChip(stringResource(Res.string.mobile_catalogue_new_design_place), icon = Res.drawable.ic_map_pin, onClick = {})
+        AddMoreChip(stringResource(Res.string.mobile_catalogue_new_design_repeat), icon = Res.drawable.ic_repeat, onClick = {})
+        AddMoreChip(stringResource(Res.string.mobile_catalogue_new_design_description), icon = Res.drawable.ic_file_text, onClick = {})
+    }
+}
+
+@Composable
+private fun WhoChips() {
+    val everyone = stringResource(Res.string.mobile_catalogue_new_design_everyone)
+    val ola = stringResource(Res.string.mobile_catalogue_new_design_ola)
+    var chosen by remember { mutableStateOf(setOf(ola)) }
+
+    fun choose(name: String) {
+        chosen = if (name in chosen) chosen - name else chosen + name
+    }
+    ChipGroup {
+        ChoiceChip(text = everyone, selected = everyone in chosen, onSelectedChange = { choose(everyone) })
+        ChoiceChip(
+            text = ola,
+            selected = ola in chosen,
+            onSelectedChange = { choose(ola) },
+            leading = { Avatar(name = ola, color = NhaTheme.colors.members.violet, size = AvatarSize.Xs) },
+        )
+    }
+}
+
+@Composable
+internal fun ChoicesSamples() {
+    val orders =
+        listOf(
+            stringResource(Res.string.mobile_catalogue_new_design_order_value),
+            stringResource(Res.string.mobile_catalogue_new_design_history),
+        )
+    var order by remember { mutableStateOf(orders.first()) }
+    val choices: @Composable ColumnScope.() -> Unit = {
+        WhoChips()
+        ChipRow {
+            orders.forEach { ChoiceChip(text = it, selected = it == order, onSelectedChange = { _ -> order = it }, onlyOne = true) }
+            ChoiceChip(
+                text = stringResource(Res.string.mobile_catalogue_new_design_repeat),
+                selected = false,
+                onSelectedChange = {},
+                enabled = false,
+            )
+            ActiveFilterChip(text = stringResource(Res.string.mobile_catalogue_new_design_unread_only), onRemove = {})
+            AddMoreChip(text = stringResource(Res.string.mobile_catalogue_new_design_add_more), onClick = {})
+        }
+        SegmentedControl(
+            options = orders,
+            selected = order,
+            onSelectedChange = { order = it },
+            optionLabel = { it },
+            modifier = Modifier.padding(vertical = NhaSpacing.space2),
+        )
+    }
+    PageSample(choices)
+    PanelSample(choices)
+}
+
+@Preview
+@Composable
+private fun NewDesignPartsPreview() {
+    ComponentPreview {
+        ScreenRowSamples()
+        SectionTitleSamples()
+        OptionsSamples()
+        ChoicesSamples()
+    }
+}

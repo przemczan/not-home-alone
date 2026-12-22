@@ -121,7 +121,11 @@ private fun CheckboxScope.CheckboxBox(
     val round = shape == CheckboxShape.Round
     val outline = if (round) CircleShape else RoundedCornerShape(NhaRadius.xs)
     val boxSize = if (round) NhaSpacing.space7 else NhaSpacing.space6
-    val borderColor = if (checked) colors.indicator else colors.input
+    // In the new design a tick is never orange (docs/mobile-app/ui-guidelines.md, section 8).
+    val newDesign = LocalDesignSurface.current != null
+    val checkedColor = if (newDesign) colors.primary else colors.indicator
+    val checkColor = if (newDesign) colors.primaryForeground else colors.brandForeground
+    val borderColor = if (checked) checkedColor else colors.input
     val borderWidth = NhaSpacing.space0Point5
     val edge =
         if (queued) {
@@ -135,7 +139,7 @@ private fun CheckboxScope.CheckboxBox(
             Modifier
                 .size(boxSize)
                 .nhaFocusRing(interactionSource, outline)
-                .background(if (checked) colors.indicator else colors.card, outline)
+                .background(if (checked) checkedColor else colors.card, outline)
                 .then(edge),
         contentAlignment = Alignment.Center,
     ) {
@@ -147,7 +151,7 @@ private fun CheckboxScope.CheckboxBox(
                 icon = Res.drawable.ic_check,
                 contentDescription = null,
                 size = if (round) NhaSpacing.space4Point5 else NhaSpacing.space4,
-                tint = colors.brandForeground,
+                tint = checkColor,
             )
         }
     }

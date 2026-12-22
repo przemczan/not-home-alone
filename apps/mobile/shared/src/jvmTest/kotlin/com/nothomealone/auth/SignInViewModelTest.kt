@@ -449,9 +449,7 @@ class SignInViewModelTest {
 
             model.onContinueInBrowser()
 
-            val state = checkNotNull(model.uiState.value)
-            assertFalse(state.passkeyHandOff)
-            assertEquals(SignInNotice.PasskeyInBrowser, state.notice)
+            model.uiState.first { it?.passkeyHandOff == false && it.notice == SignInNotice.PasskeyInBrowser }
             assertEquals("/app-sign-in", Url(opened.single()).encodedPath)
             assertEquals(emptyMap(), secure.secrets)
         }
@@ -468,9 +466,8 @@ class SignInViewModelTest {
             model.onCancelHandOff()
             model.onContinueInBrowser()
 
-            val state = checkNotNull(model.uiState.value)
-            assertFalse(state.passkeyHandOff)
-            assertEquals(SignInStep.Ready, state.step)
+            val state = model.uiState.first { it?.passkeyHandOff == false }
+            assertEquals(SignInStep.Ready, state?.step)
             assertEquals(emptyList(), opened)
         }
 

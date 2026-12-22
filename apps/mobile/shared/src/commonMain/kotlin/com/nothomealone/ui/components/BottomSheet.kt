@@ -35,7 +35,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,9 +61,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.PlatformTextInputInterceptor
-import androidx.compose.ui.platform.PlatformTextInputMethodRequest
-import androidx.compose.ui.platform.PlatformTextInputSession
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -375,26 +371,6 @@ private fun SheetBackHandling(
                 }.focusRequester(sheetFocus)
                 .focusTarget(),
         )
-    }
-}
-
-/** Counts the text input sessions open inside the sheet: one is open while a field is edited. */
-@OptIn(ExperimentalComposeUiApi::class)
-private class TextInputSessions : PlatformTextInputInterceptor {
-    private var open by mutableIntStateOf(0)
-
-    val active: Boolean get() = open > 0
-
-    override suspend fun interceptStartInputMethod(
-        request: PlatformTextInputMethodRequest,
-        nextHandler: PlatformTextInputSession,
-    ): Nothing {
-        open++
-        try {
-            nextHandler.startInputMethod(request)
-        } finally {
-            open--
-        }
     }
 }
 

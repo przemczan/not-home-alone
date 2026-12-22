@@ -13,10 +13,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import com.composeunstyled.Text
@@ -59,10 +61,15 @@ enum class AvatarSize(
     Xxl(NhaSpacing.space24, NhaFontSize.text4xl),
 }
 
+/** This size at the default font scale, whatever the phone's is. */
+@Composable
+private fun TextUnit.atAnyFontScale(): TextUnit = with(LocalDensity.current) { value.dp.toSp() }
+
 /**
  * A member's avatar on Unstyled Avatar: their photo from [photoUrl], loaded through Coil, or their
  * initials in their [color]'s text tone on its tint, inside a ring in its strong tone. The initials
- * show while the photo loads and when it fails. Screen readers say the member's [name].
+ * show while the photo loads and when it fails. On a screen of the new design they keep their size at large
+ * text, as the circle does, so they are never cut off. Screen readers say the member's [name].
  */
 @Composable
 fun Avatar(
@@ -92,7 +99,7 @@ fun Avatar(
                 Text(
                     text = initials(name),
                     style = NhaTheme.typography.label,
-                    fontSize = size.fontSize,
+                    fontSize = if (LocalDesignSurface.current != null) size.fontSize.atAnyFontScale() else size.fontSize,
                     fontWeight = NhaFontWeight.weightSemibold,
                     color = color.foreground,
                     textAlign = TextAlign.Center,
