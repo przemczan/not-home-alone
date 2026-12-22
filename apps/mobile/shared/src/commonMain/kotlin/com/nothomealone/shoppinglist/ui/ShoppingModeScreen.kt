@@ -18,10 +18,10 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.itemactions.ItemActions
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
-import com.nothomealone.ui.components.ListMessage
 import com.nothomealone.ui.components.ProgressRing
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
@@ -87,7 +87,7 @@ internal fun ShoppingModeContent(
         title = list?.name ?: stringResource(Res.string.shopping_list_list_title),
         status = listStatus(uiState, StatusDot.Live) { stringResource(Res.string.shopping_list_list_screen_screen_stays_on) },
         onBack = actions.onBack,
-        progress = shown?.takeUnless { it.isEmpty }?.let { { ProgressRing(left = it.left, done = it.done) } },
+        trailing = shown?.takeUnless { it.isEmpty }?.let { { ProgressRing(left = it.left, done = it.done) } },
         dock = { dock ->
             Dock(state = dock, snackbar = snackbar, panel = openPanel(panels, uiState, actions, itemActions)) {
                 if (uiState.list is LoadState.Error) {
@@ -106,7 +106,7 @@ internal fun ShoppingModeContent(
         RefreshableLists(onRefresh = actions.onRefresh) {
             OneListBody(uiState, padding) { groups ->
                 if (groups.toBuy.isEmpty() && uiState.outbox.dropped.isEmpty()) {
-                    ListMessage(
+                    ScreenMessage(
                         icon = Res.drawable.ic_shopping_basket,
                         title = stringResource(Res.string.shopping_list_screens_everything_bought),
                         text = stringResource(Res.string.shopping_list_list_screen_nothing_to_shop_text),

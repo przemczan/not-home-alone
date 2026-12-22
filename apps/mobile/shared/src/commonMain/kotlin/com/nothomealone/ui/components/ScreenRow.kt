@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,6 +100,7 @@ class RowSwipe(
  *
  * A tap opens it ([onClick]), holding it opens its options ([onOptions]), which the dots must offer too, and a
  * [swipe] to the right does its main action. A [bar] in a member's colour before the text says whose it is.
+ * A search marks the letters it found, [titleMarks] and [supportingMarks].
  * At large text the value goes under the title. A [large] row is for reading at arm's length, as in shopping mode.
  * With [wrap] both texts show in full on as many lines as they need, as in an explanation.
  */
@@ -113,6 +116,8 @@ fun ScreenRow(
     bar: Color? = null,
     swipe: RowSwipe? = null,
     large: Boolean = false,
+    titleMarks: List<IntRange> = emptyList(),
+    supportingMarks: List<IntRange> = emptyList(),
     wrap: Boolean = false,
     onOptions: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -132,7 +137,17 @@ fun ScreenRow(
             verticalAlignment = if (wrap) Alignment.Top else Alignment.CenterVertically,
         ) {
             LeadSlot { lead?.invoke() }
-            RowWords(title = title, supporting = supporting, value = value, emphasis = emphasis, wrap = wrap, bar = bar, large = large)
+            RowWords(
+                title = title,
+                supporting = supporting,
+                value = value,
+                emphasis = emphasis,
+                wrap = wrap,
+                bar = bar,
+                large = large,
+                titleMarks = titleMarks,
+                supportingMarks = supportingMarks,
+            )
             RowValue(value, Modifier.align(Alignment.CenterVertically))
             if (trailing != null) Box(modifier = Modifier.align(Alignment.CenterVertically)) { trailing() }
         }
@@ -221,7 +236,7 @@ fun PickRow(
     enabled: Boolean = true,
 ) {
     RowBox(
-        minHeight = NhaSpacing.space13,
+        minHeight = if (supporting != null) NhaSpacing.space16 else NhaSpacing.space13,
         shape = RoundedCornerShape(NhaRadius.lg),
         onClick = onPick,
         onOptions = null,
@@ -351,6 +366,8 @@ internal fun RowScope.RowWords(
     wrap: Boolean = false,
     bar: Color? = null,
     large: Boolean = false,
+    titleMarks: List<IntRange> = emptyList(),
+    supportingMarks: List<IntRange> = emptyList(),
 ) {
     val colors = NhaTheme.colors
     val done = emphasis == RowEmphasis.Done
@@ -364,7 +381,7 @@ internal fun RowScope.RowWords(
     val lines = if (wrap) Int.MAX_VALUE else 1
     Column(modifier = Modifier.weight(1f).then(if (bar != null) Modifier.memberBar(bar) else Modifier)) {
         Text(
-            text = title,
+            text = marked(title, titleMarks),
             style =
                 (if (large) DesignLook.largeRowTitle else DesignLook.rowTitle).copy(
                     textDecoration = if (done) TextDecoration.LineThrough else null,
@@ -374,7 +391,7 @@ internal fun RowScope.RowWords(
             maxLines = lines,
             overflow = TextOverflow.Ellipsis,
         )
-        listOfNotNull(supporting, value.takeIf { largeText }).forEach { line ->
+        listOfNotNull(supporting?.let { marked(it, supportingMarks) }, value.takeIf { largeText }?.let(::AnnotatedString)).forEach { line ->
             Text(
                 text = line,
                 style = if (large) NhaTheme.typography.body else NhaTheme.typography.bodySm,
@@ -384,6 +401,16 @@ internal fun RowScope.RowWords(
             )
         }
     }
+}
+
+/** [text] with the letters a search found set off, the [marks]. */
+@Composable
+private fun marked(
+    text: String,
+    marks: List<IntRange>,
+): AnnotatedString {
+    val mark = SpanStyle(color = NhaTheme.colors.foreground, background = DesignLook.fill, fontWeight = NhaFontWeight.weightSemibold)
+    return AnnotatedString(text, marks.map { AnnotatedString.Range(mark, it.first, it.last + 1) })
 }
 
 /** A row's value at its end, on at most half the room so the title keeps its own; at large text [RowWords] shows it under the title instead. */

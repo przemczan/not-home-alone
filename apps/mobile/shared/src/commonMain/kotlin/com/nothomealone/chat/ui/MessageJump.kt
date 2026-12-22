@@ -27,8 +27,19 @@ internal class MessageJumpState {
     var highlighted: String? by mutableStateOf(null)
         private set
 
+    // The oldest loaded message as older ones were last asked for on the way to the pending one.
+    private var askedBefore: Any? = null
+
     fun jumpTo(messageId: String) {
+        askedBefore = null
         pending = messageId
+    }
+
+    /** Whether to ask for messages older than [oldest]: once each, so a page that failed isn't asked for over and over. */
+    fun mayAskBefore(oldest: Any?): Boolean {
+        if (oldest == askedBefore) return false
+        askedBefore = oldest
+        return true
     }
 
     /** The list brought [messageId] into view, or gave up on it when null. */

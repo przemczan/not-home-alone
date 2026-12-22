@@ -1,7 +1,5 @@
 package com.nothomealone.chat
 
-import com.nothomealone.auth.MemberRole
-import com.nothomealone.auth.SignedInMember
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationCan
 import com.nothomealone.chat.data.ConversationKind
@@ -21,7 +19,6 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.ResolvedLink
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
-import com.nothomealone.shell.ShellChrome
 import com.nothomealone.ui.mentions.mentionToken
 import kotlin.time.Instant
 
@@ -289,10 +286,4 @@ object ChatStates {
         viewerId = ANNA,
         mayStart = mayStart,
     )
-
-    /** What the shell gives a tab root's top bar. */
-    val chrome =
-        ShellChrome(
-            member = SignedInMember(ANNA, "Anna", isAdmin = true, role = MemberRole.Parent, colour = "teal"),
-        )
 }

@@ -16,7 +16,6 @@ import com.nothomealone.calendar.CalendarRemindersRoute
 import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.UpcomingBirthday
 import com.nothomealone.calendar.ui.CalendarMessage
-import com.nothomealone.calendar.ui.FOUND_SHOWN
 import com.nothomealone.calendar.ui.components.BirthdayRow
 import com.nothomealone.calendar.ui.components.birthdayAhead
 import com.nothomealone.calendar.ui.components.birthdayName
@@ -62,6 +61,7 @@ import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow

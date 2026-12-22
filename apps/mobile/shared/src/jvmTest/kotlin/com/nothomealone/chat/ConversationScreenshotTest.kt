@@ -7,32 +7,44 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.chat.ChatStates.GENERAL
 import com.nothomealone.chat.data.ComposerDraft
+import com.nothomealone.chat.data.ConversationMessages
 import com.nothomealone.chat.ui.ConversationContent
 import com.nothomealone.chat.ui.ConversationScreenActions
 import com.nothomealone.chat.ui.ConversationUiState
+import com.nothomealone.chat.upload.FilesBeingSent
+import com.nothomealone.chat.upload.UploadFailure
+import com.nothomealone.chat.upload.UploadState
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.mentions.MENTION_LIST_TAG
+import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.waitFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.datetime.TimeZone
+import java.io.IOException
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * One conversation (design 7.2, 7.3, 7.9) in light and dark, on a 360 × 780 dp phone, as
@@ -42,19 +54,96 @@ import kotlin.test.fail
 class ConversationScreenshotTest {
     private class Scene(
         val uiState: ConversationUiState,
+        val fontScale: Float = 1f,
+        val draft: ComposerDraft = ComposerDraft(),
         val act: ComposeUiTest.() -> Unit = {},
     )
+
+    private val quiet = ConversationFixture.uiState(typing = emptyList())
+
+    private val messageOptions: ComposeUiTest.() -> Unit = {
+        onNode(hasText("Sure, after 16:00")).performTouchInput { click(percentOffset(0.5f, 0.9f)) }
+        waitFor(hasText("Copy") and hasRole(Role.Button))
+    }
+
+    private fun tapping(
+        label: String,
+        shown: String,
+    ): ComposeUiTest.() -> Unit =
+        {
+            onNode(hasContentDescription(label) and hasRole(Role.Button)).performClick()
+            waitFor(hasText(shown))
+        }
+
+    private val parents = ChatStates.conversations.first { it.id == ChatStates.PARENTS }
+
+    /** A busy day of Tomek's and Jan's, all of it unread from the first. */
+    private val busy =
+        quiet.copy(
+            messages =
+                LoadState.Content(
+                    ConversationMessages(
+                        List(128) {
+                            ChatStates.message(
+                                id = "b$it",
+                                authorId = if (it / 3 % 2 == 0) ChatStates.TOMEK else ChatStates.JAN,
+                                text = "Message ${it + 1}",
+                                at = (ChatStates.NOW - (128 - it).minutes).toString(),
+                            )
+                        },
+                        hasOlder = true,
+                    ),
+                    LOADED_AT,
+                ),
+            newMessagesFrom = "b0",
+            newMessagesCount = 128,
+        )
+
+    private val sending =
+        quiet.copy(
+            beingSent =
+                FilesBeingSent(
+                    listOf(
+                        FakeUploadQueue.upload(GENERAL, "u1", "IMG_2041.jpg", state = UploadState.Uploaded("f1")),
+                        FakeUploadQueue.upload(
+                            GENERAL,
+                            "u2",
+                            "VID_2043.mp4",
+                            mediaType = "video/mp4",
+                            state = UploadState.Uploading(1_250_000),
+                        ),
+                        FakeUploadQueue.upload(
+                            GENERAL,
+                            "u3",
+                            "swimming-timetable.pdf",
+                            mediaType = "application/pdf",
+                            state = UploadState.Failed(UploadFailure.Failed),
+                        ),
+                    ),
+                ),
+        )
 
     private val scenes: Map<String, Scene> =
         mapOf(
             "7.2-conversation" to Scene(ConversationFixture.uiState()),
-            "7.3-message-actions" to
-                Scene(ConversationFixture.uiState(typing = emptyList())) {
-                    onNode(hasText("Sure, after 16:00")).performTouchInput { longClick(percentOffset(0.5f, 0.9f)) }
-                    waitFor(hasText("Copy") and hasRole(Role.Button))
-                },
+            "7.2-conversation-text-200" to Scene(ConversationFixture.uiState(), fontScale = 2f),
+            "7.2-conversation-busy" to Scene(busy),
+            "7.2-conversation-empty" to
+                Scene(quiet.copy(messages = LoadState.Content(ConversationMessages(emptyList(), hasOlder = false), LOADED_AT))),
+            "7.2-conversation-loading" to Scene(ConversationUiState()),
+            "7.2-conversation-could-not-load" to Scene(quiet.copy(messages = LoadState.Error(IOException("No route")))),
+            "7.2-conversation-offline" to Scene(quiet.copy(offline = true)),
+            "7.2-conversation-options" to
+                Scene(quiet.copy(conversation = LoadState.Content(parents, LOADED_AT)), act = tapping("More options", "Add members")),
+            "7.2-conversation-options-general" to Scene(quiet, act = tapping("More options", "Members")),
+            "7.2-conversation-reply" to
+                Scene(quiet, draft = ComposerDraft(MentionValue("Yes, of course"), replyTo = ChatStates.generalMessages.last())),
+            "7.3-message-actions" to Scene(quiet, act = messageOptions),
+            "7.3-message-actions-text-200" to Scene(quiet, fontScale = 2f, act = messageOptions),
+            "7.4-attach" to Scene(quiet, act = tapping("Attach files", "Camera")),
+            "7.5-being-sent" to Scene(sending),
             "7.9-mentions" to
-                Scene(ConversationFixture.uiState(typing = emptyList())) {
+                Scene(quiet) {
                     onNode(hasSetTextAction()).performTextInput("Who's free? @To")
                     waitFor(hasTestTag(MENTION_LIST_TAG))
                 },
@@ -74,16 +163,22 @@ class ConversationScreenshotTest {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
                         setContent {
                             NhaTheme(mode) {
-                                // The composer holds what is typed, as the view model would.
-                                var draft by remember { mutableStateOf(ComposerDraft()) }
-                                ConversationContent(
-                                    uiState = scene.uiState,
-                                    draft = draft,
-                                    now = ChatStates.NOW,
-                                    timeZone = TimeZone.UTC,
-                                    snackbar = rememberSnackbarHostState(),
-                                    actions = ConversationScreenActions(onValueChange = { draft = draft.copy(value = it) }),
-                                )
+                                WithFontScale(scene.fontScale) {
+                                    // The field holds what is typed, as the view model would.
+                                    var draft by remember { mutableStateOf(scene.draft) }
+                                    ConversationContent(
+                                        uiState = scene.uiState,
+                                        draft = draft,
+                                        now = ChatStates.NOW,
+                                        timeZone = TimeZone.UTC,
+                                        snackbar = rememberSnackbarHostState(),
+                                        actions =
+                                            ConversationScreenActions(
+                                                onValueChange = { draft = draft.copy(value = it) },
+                                                links = ConversationFixture.links,
+                                            ),
+                                    )
+                                }
                             }
                         }
                         waitForIdle()

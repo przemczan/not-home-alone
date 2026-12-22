@@ -168,7 +168,7 @@ the Android way ([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
 | [Profile](design/mobile-app.html#a-profile)           | profile, photo from camera or gallery, crop, email states and confirming, sign out with queued changes                                                                                                   |
 | [Settings](design/mobile-app.html#a-settings)         | notifications (in the app, push, email), quiet hours, theme, language, sessions, the Family group, about ([0019](decisions/0019-theme-and-language-per-device.md))                                       |
 | [Shopping list](design/new-design.html)               | rebuilt: lists, archived lists, one list, an item, options, shopping mode, history and favourites, category order                                                                                        |
-| [Chat](design/mobile-app.html#a-chat)                 | conversations, one conversation, actions, attach, upload queue and errors, image viewer, share in, mentions                                                                                              |
+| [Chat](design/new-design.html)                        | rebuilt: chats, one chat, message and chat options, attach, search, pins, files, members, a picture, Send to chat, share in                                                                              |
 | [Notes](design/mobile-app.html#a-notes)               | notes, a folder, editor, checklist, version history, save conflict, actions                                                                                                                              |
 | [Tasks](design/mobile-app.html#a-tasks)               | My / All / Completed, a task, new task, approval, points and rewards, comments, "Done!", repeat                                                                                                          |
 | [Calendar](design/new-design.html)                    | rebuilt: agenda, month, week, day, an event, new event, options, birthdays, reminders, the phone calendar link                                                                                           |
@@ -208,8 +208,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   - **Calendar** → the agenda, or month, week or day from the options. An event,
     its comments and a new event open from the dock; birthdays, reminders and
     the phone calendar are pushed ([calendar](../calendar/spec.md#on-the-phone)).
-  - **Chat** → Conversations → one conversation → image viewer; actions and
-    attach sheets.
+  - **Chat** → the chats → one chat → its search, pins, files and members; a
+    picture. A new chat, attaching and every option open from the dock
+    ([chat](../chat/spec.md#on-the-phone)).
   - **More** (a panel over the tabs) → the member's row → Profile, with Sign
     out. → Notifications, with how many are new. → Tasks → task sheet → edit;
     New task. → Notes → folder → note → version history. → Location. →
@@ -269,8 +270,8 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   on a tab root it goes to Today, and on Today it leaves the app.
 - **A push notification** opens its item with the module's root under it.
 - **A share from another app** opens a screen over that app to pick the
-  conversation and add a message; Send opens the conversation with the upload
-  in the composer.
+  conversation and add a message; Send opens the conversation, where the files
+  show until they are sent.
 
 ### What the admin screens rely on
 
@@ -372,9 +373,7 @@ draws them in both themes.
 | DateGrid                  | Foundation                                | a week or a month of dates, with event dots                                    |
 | TimeGrid                  | Foundation                                | our own week and day grid                                                      |
 | ChatMessage               | Foundation                                | replies, reactions, attachments, "Seen by"                                     |
-| Composer, MentionInput    | Unstyled `TextField`                      | our own mention popup and ranges                                               |
-| ReactionPicker            | Unstyled `Drawer`                         | our own emoji grid                                                             |
-| UploadQueue               | Unstyled `Progress`                       | in our own rows, with retry                                                    |
+| MentionInput              | Unstyled `TextField`                      | our own mention popup and ranges                                               |
 | ImageViewer               | Foundation                                | zoom, pan and swipe; a library is an open question                             |
 | NoteEditor, FormatToolbar | Foundation                                | our own Markdown editor on `BasicTextField`; the toolbar docks on the keyboard |
 | Crop                      | Foundation                                | square crop for the profile photo                                              |

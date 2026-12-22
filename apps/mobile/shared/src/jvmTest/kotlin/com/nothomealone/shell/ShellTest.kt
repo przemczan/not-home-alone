@@ -487,15 +487,17 @@ class ShellTest {
     fun offlineIsInTodaysStatusLineAndABannerOnAScreenNotYetMoved() =
         runComposeUiTest {
             openTheShell()
-            waitFor(tab("Chat"))
+            waitFor(tab("More"))
             val banner = hasText("Offline. Showing what was loaded at", substring = true)
 
             runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = null }
 
             waitFor(hasText("Offline · as of", substring = true))
             onNode(banner).assertDoesNotExist()
-            clickOnUiThread(tab("Chat"))
-            waitFor(heading("Chat"))
+            clickOnUiThread(tab("More"))
+            waitFor(button("Notes"))
+            clickOnUiThread(button("Notes"))
+            waitFor(heading("Notes"))
             onAllNodes(banner).assertCountEquals(1)
 
             runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = "jvm" }

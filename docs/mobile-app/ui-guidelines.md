@@ -169,6 +169,7 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 | Main action, count of new things, today          | `brand`                              |
 | Ticks, selected chips, segments, the next step   | `primary`                            |
 | Delete                                           | `destructiveText`, `destructive` for the red button |
+| Behind a picture that fills the screen           | `stage`                              |
 
 - **`fill`** is `#f4f4f2` in light and `#1c1c1a` in dark, and `fillDock` is
   `#2b2b28` in dark. `muted` is darker than the page in dark, so it can't
@@ -207,8 +208,9 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   ([0014](decisions/0014-sizes-in-dp-and-sp.md)). A date in a week or month
   grid is 48 dp high and a seventh of the width, or of what the hours leave.
 - At the largest text sizes only the active tab keeps its label, a tab's
-  count stops at "9+", and a value at a row's end moves under the title. An
-  avatar's initials keep their size.
+  count stops at "9+", and a value at a row's end moves under the title. The
+  faces at a header's end go, so the title has the room. An avatar's initials
+  keep their size, and an emoji to react with grows only to fit its button.
 - Every icon button has a spoken label. Colour is never the only sign.
 
 ## 11. Building and changing screens

@@ -53,9 +53,9 @@ import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
+import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.ListMessage
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelLabel
@@ -65,6 +65,7 @@ import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SnackbarHostState
@@ -187,7 +188,7 @@ private fun HistoryBody(
         }
 
         uiState.suggestions is LoadState.Error -> {
-            ListMessage(
+            ScreenMessage(
                 icon = Res.drawable.ic_history,
                 title = stringResource(Res.string.shopping_list_history_screen_load_failed),
                 text = stringResource(Res.string.shopping_list_screens_load_failed_text),
@@ -196,7 +197,7 @@ private fun HistoryBody(
         }
 
         uiState.all.isEmpty() -> {
-            ListMessage(
+            ScreenMessage(
                 icon = Res.drawable.ic_history,
                 title = stringResource(Res.string.shopping_list_history_screen_empty_title),
                 text = stringResource(Res.string.shopping_list_history_screen_empty_text),

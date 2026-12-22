@@ -1,5 +1,6 @@
 package com.nothomealone.chat
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
@@ -7,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.ui.ConversationContent
@@ -32,11 +34,22 @@ class MessageFilesScreenshotTest {
     private val scenes: Map<String, ComposeUiTest.() -> Unit> =
         mapOf(
             "7.2-attachments" to {},
-            "7.7-image-viewer" to {
-                onNode(hasContentDescription("Open IMG_2041.jpg")).performClick()
-                waitFor(hasText("1 of 3"))
+            "7.7-picture" to { openPicture() },
+            "7.7-picture-only" to {
+                openPicture()
+                onNode(hasContentDescription("IMG_2041.jpg")).performSemanticsAction(SemanticsActions.OnClick)
+            },
+            "7.7-picture-options" to {
+                openPicture()
+                onNode(hasContentDescription("More options")).performClick()
+                waitFor(hasText("Save the original"))
             },
         )
+
+    private fun ComposeUiTest.openPicture() {
+        onNode(hasContentDescription("Open IMG_2041.jpg")).performClick()
+        waitFor(hasText("Today at 09:31 · 1 of 3"))
+    }
 
     @BeforeTest
     fun images() = TestImages.install()

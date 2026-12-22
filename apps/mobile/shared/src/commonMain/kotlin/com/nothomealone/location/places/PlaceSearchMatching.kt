@@ -1,36 +1,12 @@
 package com.nothomealone.location.places
 
 import com.nothomealone.location.map.LatLng
+import com.nothomealone.text.foldForSearch
 import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
-
-/**
- * [text] as a search compares it: lower-case, with accents removed letter by letter ("Puławska" as "pulawska").
- */
-fun foldForSearch(text: String): String = buildString(text.length) { text.forEach { append(foldLetter(it.lowercaseChar())) } }
-
-private fun foldLetter(letter: Char): Char = FOLDED[letter] ?: letter
-
-private val FOLDED: Map<Char, Char> =
-    listOf(
-        "ąàáâãäåā" to 'a',
-        "ćçčĉ" to 'c',
-        "ďđ" to 'd',
-        "ęèéêëěē" to 'e',
-        "ìíîïī" to 'i',
-        "ł" to 'l',
-        "ńñňņ" to 'n',
-        "óòôõöøō" to 'o',
-        "ř" to 'r',
-        "śšş" to 's',
-        "ťţ" to 't',
-        "ùúûüůū" to 'u',
-        "ýÿ" to 'y',
-        "źżž" to 'z',
-    ).flatMap { (letters, plain) -> letters.map { it to plain } }.toMap()
 
 /** Whether [text] holds [query], accents and case aside: "pulawska" finds "Puławska". */
 fun matchesSearch(

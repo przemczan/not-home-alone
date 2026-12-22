@@ -1,6 +1,7 @@
 package com.nothomealone.ui.catalogue
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +20,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventDispatcher
@@ -27,16 +30,20 @@ import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_composer_label
+import com.nothomealone.resources.ic_arrow_up
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_cloud_off
 import com.nothomealone.resources.ic_house
+import com.nothomealone.resources.ic_image
 import com.nothomealone.resources.ic_layout_grid
 import com.nothomealone.resources.ic_locate_fixed
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_message_circle
+import com.nothomealone.resources.ic_send
 import com.nothomealone.resources.ic_shopping_basket
 import com.nothomealone.resources.ic_shopping_cart
+import com.nothomealone.resources.ic_x
 import com.nothomealone.resources.mobile_catalogue_avatar_jan
 import com.nothomealone.resources.mobile_catalogue_bottom_bar_calendar
 import com.nothomealone.resources.mobile_catalogue_bottom_bar_chat
@@ -86,6 +93,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_tomatoes
 import com.nothomealone.resources.mobile_catalogue_new_design_typed
 import com.nothomealone.resources.mobile_catalogue_new_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_snackbar_undo
+import com.nothomealone.resources.mobile_components_dock_clear
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.Checkbox
@@ -97,18 +105,22 @@ import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockChoice
 import com.nothomealone.ui.components.DockFieldRow
+import com.nothomealone.ui.components.DockMessageRow
 import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.DockTab
 import com.nothomealone.ui.components.DockTryAgainRow
+import com.nothomealone.ui.components.DockWritingRow
 import com.nothomealone.ui.components.EmptyMessage
+import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PanelNameField
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PanelView
+import com.nothomealone.ui.components.PictureLayout
 import com.nothomealone.ui.components.RestingPanel
 import com.nothomealone.ui.components.RestingPanelLine
 import com.nothomealone.ui.components.RowEmphasis
@@ -124,6 +136,8 @@ import com.nothomealone.ui.components.dateTimePanel
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.mentions.MentionInput
+import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.isActive
@@ -142,6 +156,42 @@ private val DockMaxHeight = 900.dp
 internal fun ScreenLayoutSamples() {
     MainScreenSample()
     ListScreenSample()
+    PictureScreenSample()
+}
+
+/** A picture that fills the screen, black in light and dark; a tap on it hides the header and the dock. */
+@Composable
+private fun PictureScreenSample() {
+    var partsShown by remember { mutableStateOf(true) }
+    PictureLayout(
+        title = stringResource(Res.string.mobile_catalogue_new_design_ola),
+        status = ScreenStatus(stringResource(Res.string.mobile_catalogue_new_design_time)),
+        onBack = {},
+        partsShown = partsShown,
+        dock = { state ->
+            Dock(state = state) {
+                DockButtonRow(
+                    text = stringResource(Res.string.mobile_catalogue_new_design_send_to_chat),
+                    icon = Res.drawable.ic_send,
+                    onClick = {},
+                    onOptions = {},
+                )
+            }
+        },
+        modifier = Modifier.height(ScreenHeight),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { partsShown = !partsShown } },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon = Res.drawable.ic_image,
+                contentDescription = null,
+                size = NhaSpacing.space18,
+                tint = NhaTheme.colors.mutedForeground,
+            )
+        }
+    }
 }
 
 /** A main screen: tabs in the dock, one active filter under the header, something new in the status line. */
@@ -305,6 +355,16 @@ internal fun DockSamples() {
         )
     }
     DockSample { AddItemRow(state = rememberTextFieldState(), onSend = {}, onOptions = {}, enabled = false) }
+    DockSample { WritingRow() }
+    DockSample {
+        DockMessageRow(
+            state = rememberTextFieldState(),
+            placeholder = stringResource(Res.string.chat_composer_label),
+            onClose = {},
+            sendLabel = stringResource(Res.string.mobile_catalogue_new_design_send_to_chat),
+            onSend = {},
+        )
+    }
     DockSample(tabs = sampleTabs()) {
         DockButtonRow(
             text = checkIn,
@@ -326,6 +386,30 @@ internal fun DockSamples() {
     DockSample { DockButtonRow(text = checkIn, onClick = {}, choice = notNow) }
     // Under a main screen that hasn't moved to the new design.
     DockSample(tabs = sampleTabs(), row = null)
+}
+
+/** Writing in a field that names members, as a message does. */
+@Composable
+private fun WritingRow() {
+    val typed = stringResource(Res.string.mobile_catalogue_new_design_typed)
+    var value by remember { mutableStateOf(MentionValue(typed)) }
+    DockWritingRow(
+        main =
+            DockAction(
+                label = stringResource(Res.string.mobile_catalogue_new_design_send_item),
+                icon = Res.drawable.ic_arrow_up,
+                onClick = {},
+            ),
+        onStop =
+            DockAction(
+                label = stringResource(Res.string.mobile_components_dock_clear),
+                icon = Res.drawable.ic_x,
+                onClick = { value = MentionValue() },
+            ),
+        mainEnabled = !value.isBlank,
+    ) { modifier ->
+        MentionInput(value = value, onValueChange = { value = it }, candidates = emptyList(), modifier = modifier)
+    }
 }
 
 /** What opens from the dock: options, a form, its date, the question before deleting and what shows only once. */

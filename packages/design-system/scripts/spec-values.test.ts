@@ -128,6 +128,7 @@ describe("tokens.json against spec.md", () => {
   it.each([
     ["nha-fill", "#f4f4f2", "#1c1c1a"],
     ["nha-fill-dock", "#f4f4f2", "#2b2b28"],
+    ["nha-stage", "#000000", "#000000"],
     ["nha-dock-radius", "32px", "32px"],
     ["nha-dock-tab-height", "54px", "54px"],
     ["nha-text-panel", "22px", "22px"],

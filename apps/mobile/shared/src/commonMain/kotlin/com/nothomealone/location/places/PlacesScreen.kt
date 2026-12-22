@@ -67,7 +67,6 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.ListMessage
 import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDesignSurface
@@ -76,6 +75,7 @@ import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionedList
@@ -263,7 +263,7 @@ private fun PlacesBody(
         }
 
         is LoadState.Error -> {
-            ListMessage(
+            ScreenMessage(
                 icon = Res.drawable.ic_map_pin,
                 title = stringResource(Res.string.location_places_load_failed),
                 text = stringResource(loadErrorReason(places.cause)),
@@ -273,7 +273,7 @@ private fun PlacesBody(
 
         is LoadState.Content -> {
             if (places.data.isEmpty()) {
-                ListMessage(
+                ScreenMessage(
                     icon = Res.drawable.ic_map_pin,
                     title = stringResource(Res.string.location_places_empty_title),
                     text =

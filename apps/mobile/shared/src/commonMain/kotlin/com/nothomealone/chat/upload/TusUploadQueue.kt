@@ -41,7 +41,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * The [UploadQueue] on tus (docs/mobile-app/decisions/0005, design 7.5 and 7.6). Uploads run in [scope], the
+ * The [UploadQueue] on tus (docs/mobile-app/decisions/0005). Uploads run in [scope], the
  * app's, so they go on when the member leaves the conversation: two at a time, the others waiting in the
  * order they were picked, across every conversation. Each one's row in Room ([UploadResumeDao]) keeps its
  * location and offset, so a resumed upload asks the server's offset first and goes on from there.
@@ -412,7 +412,7 @@ class TusUploadQueue(
         )
 
     private companion object {
-        /** Uploads that run at once (design 7.5). */
+        /** Uploads that run at once. */
         const val MAX_RUNNING = 2
 
         /** How often an upload's offset is asked again in a row before it counts as failed. */

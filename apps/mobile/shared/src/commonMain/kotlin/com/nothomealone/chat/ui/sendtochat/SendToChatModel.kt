@@ -2,12 +2,11 @@ package com.nothomealone.chat.ui.sendtochat
 
 import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.Conversation
-import com.nothomealone.chat.data.ConversationKind
-import com.nothomealone.chat.ui.share.postable
+import com.nothomealone.chat.data.LastUsedChat
+import com.nothomealone.chat.ui.share.ChatsToSendTo
+import com.nothomealone.chat.ui.share.ChatsToSendToSource
 import com.nothomealone.data.api.ApiProblemException
-import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.StoredLink
-import com.nothomealone.members.Member
 import com.nothomealone.modules.ModuleAccess
 import com.nothomealone.modules.ModulePermission
 import kotlinx.coroutines.CancellationException
@@ -27,7 +26,7 @@ import kotlinx.coroutines.launch
 /** The contracts' `MESSAGE_TEXT_MAX_LENGTH`: the most a message's text may hold. */
 internal const val MESSAGE_TEXT_MAX_LENGTH = 4000
 
-/** Why the member can't send from chat any more, the sheet being open. */
+/** Why the member can't send from chat any more, the panel being open. */
 enum class SendToChatBlock {
     /** Chat was switched off. */
     SwitchedOff,
@@ -56,38 +55,34 @@ sealed interface SendToChatRefusal {
 
 /**
  * Chat's item action, "Send to chat" (docs/chat/spec.md › Send to chat): the conversations the member may
- * post in, General chosen until they pick another, and Send, which posts the [link] with the text and
+ * post in, the one used last chosen until they pick another, and Send, which posts the [link] with the text and
  * names the conversation it went to in [sent]. A refusal shows in [SendToChatUiState.refusal] and goes once
  * another conversation is picked; chat switched off, or the member's permission on it lowered, while it is
- * open blocks Send. It lives as long as its sheet, in the sheet's [scope].
+ * open blocks Send. It lives as long as its panel, in the panel's [scope].
  */
 class SendToChatModel(
     private val repository: ChatRepository,
     private val link: StoredLink,
     chatAccess: Flow<ModuleAccess?>,
     online: Flow<Boolean>,
+    private val lastUsedChat: LastUsedChat,
     private val scope: CoroutineScope,
 ) {
     private val sentChannel = Channel<Conversation>(Channel.BUFFERED)
     private val form = MutableStateFlow(Form())
 
-    /** The conversation the item was sent to; the sheet then closes and says so. */
+    /** The conversation the item was sent to; the panel then closes and says so. */
     val sent: Flow<Conversation> = sentChannel.receiveAsFlow()
 
-    private val audience =
-        combine(
-            repository.conversations.map(::postable),
-            // The rows still show while the members fail to load, naming nobody.
-            repository.members.map { (it as? LoadState.Content)?.data.orEmpty() },
-            repository.viewerId,
-        ) { conversations, members, viewerId -> Audience(conversations, members, viewerId) }
-
     val uiState: StateFlow<SendToChatUiState> =
-        combine(audience, chatAccess.map(::blockOf), online, form) { audience, blocked, online, form ->
+        combine(
+            ChatsToSendToSource(repository, lastUsedChat).chats,
+            chatAccess.map(::blockOf),
+            online,
+            form,
+        ) { chats, blocked, online, form ->
             SendToChatUiState(
-                conversations = audience.conversations,
-                members = audience.members,
-                viewerId = audience.viewerId,
+                chats = chats,
                 picked = form.picked,
                 blocked = blocked,
                 online = online,
@@ -113,6 +108,7 @@ class SendToChatModel(
         scope.launch {
             try {
                 repository.postMessage(conversation.id, message.trim(), replyToId = null, link = link)
+                lastUsedChat.onUsed(conversation.id)
                 sentChannel.send(conversation)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -129,39 +125,21 @@ class SendToChatModel(
         val sending: Boolean = false,
         val refusal: SendToChatRefusal? = null,
     )
-
-    private data class Audience(
-        val conversations: LoadState<List<Conversation>>,
-        val members: List<Member>,
-        val viewerId: String?,
-    )
 }
 
 data class SendToChatUiState(
-    /** The conversations the member may post in, General first, then by latest message. */
-    val conversations: LoadState<List<Conversation>> = LoadState.Loading,
-    /** Every member of the family, removed ones too; empty until loaded. */
-    val members: List<Member> = emptyList(),
-    val viewerId: String? = null,
+    val chats: ChatsToSendTo = ChatsToSendTo(),
     /** The conversation the member picked; null until they pick one. */
     val picked: String? = null,
-    /** Why Send is off for good while the sheet is open; null while the member may post. */
+    /** Why Send is off for good while the panel is open; null while the member may post. */
     val blocked: SendToChatBlock? = null,
     val online: Boolean = true,
     val sending: Boolean = false,
     /** Why the last send was refused; null before one, or once another conversation is picked. */
     val refusal: SendToChatRefusal? = null,
 ) {
-    private val listed: List<Conversation> = (conversations as? LoadState.Content)?.data.orEmpty()
-
-    /** The rooms, General first. */
-    val rooms: List<Conversation> = listed.filter { it.kind != ConversationKind.Direct }
-
-    /** The direct messages, named after the other member. */
-    val people: List<Conversation> = listed.filter { it.kind == ConversationKind.Direct }
-
-    /** Where Send posts: the picked conversation while it is listed, else the first room, General. */
-    val chosen: Conversation? = listed.firstOrNull { it.id == picked } ?: rooms.firstOrNull()
+    /** Where Send posts; null when no conversation takes it. */
+    val chosen: Conversation? = chats.chosen(picked)
 
     val canSend: Boolean = online && blocked == null && !sending && chosen != null
 }

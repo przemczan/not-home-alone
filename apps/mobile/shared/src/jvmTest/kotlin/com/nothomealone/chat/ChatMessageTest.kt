@@ -57,7 +57,7 @@ class ChatMessageTest {
                         position = position,
                         time = "09:15",
                         nameOf = ChatComponentFixture::nameOf,
-                        onLongPress = { events += "long press" },
+                        onOptions = { events += "options" },
                         onToggleReaction = { events += "toggle $it" },
                         onOpenQuote = { events += "open $it" },
                         onOpenLink = { events += "open link $it" },
@@ -139,21 +139,21 @@ class ChatMessageTest {
         }
 
     @Test
-    fun aLinkIntoASwitchedOffModuleSaysSoAndOpensNothing() =
+    fun aLinkIntoASwitchedOffModuleSaysSoAndOpensOnlyTheMessagesOptions() =
         runComposeUiTest {
             show(message("", authorId = JAN, link = MessageLinksFixture.switchedOff))
             onNode(hasText("Shopping is switched off"), useUnmergedTree = true).performClick()
 
-            assertEquals(emptyList(), events)
+            assertEquals(listOf("options"), events)
         }
 
     @Test
-    fun aLinkTheViewerCantOpenSaysNotAvailableAndOpensNothing() =
+    fun aLinkTheViewerCantOpenSaysNotAvailableAndOpensOnlyTheMessagesOptions() =
         runComposeUiTest {
             show(message("", authorId = JAN, link = MessageLinksFixture.notAvailable))
             onNode(hasText("Not available"), useUnmergedTree = true).performClick()
 
-            assertEquals(emptyList(), events)
+            assertEquals(listOf("options"), events)
         }
 
     @Test

@@ -1,5 +1,6 @@
 package com.nothomealone.chat.data
 
+import com.nothomealone.api.apis.DefaultApi
 import com.nothomealone.api.models.AddChatMembersRequest
 import com.nothomealone.api.models.CreateChatPrivateRoomRequest
 import com.nothomealone.api.models.CreateChatRoomRequest
@@ -74,6 +75,31 @@ interface ChatRepository {
     suspend fun refreshConversation(conversationId: String)
 
     suspend fun refreshMessages(conversationId: String)
+
+    suspend fun refreshPins(conversationId: String)
+
+    suspend fun refreshMembers()
+
+    /**
+     * Finds messages by their text on the server, newest first, a page at a time: in one conversation, or in
+     * every one the member sees when [conversationId] is null. Not cached, as each text typed asks anew.
+     */
+    suspend fun searchMessages(
+        query: String,
+        conversationId: String? = null,
+        cursor: String? = null,
+    ): FoundMessages
+
+    /**
+     * The conversation's files on the server, the newest message's first, a page at a time: those whose name
+     * matches [query], and of one [group], when given. Not cached.
+     */
+    suspend fun files(
+        conversationId: String,
+        group: ConversationFileGroup? = null,
+        query: String? = null,
+        cursor: String? = null,
+    ): ConversationFiles
 
     /** Makes a family room, which everyone with view sees. */
     suspend fun createRoom(name: String): Conversation
@@ -197,7 +223,7 @@ class ApiChatRepository(
     override val members: Flow<LoadState<List<Member>>> = membersRepository.members
 
     // Made once, as the repository is, so each unknown id loads the members again once in the app's life.
-    private val memberReloads = MemberReloads { queryCache.refresh(MembersQueries.MEMBERS) }
+    private val memberReloads = MemberReloads(::refreshMembers)
 
     override suspend fun reloadMembersFor(memberIds: Set<String>) = memberReloads.reloadFor(memberIds)
 
@@ -257,6 +283,10 @@ class ApiChatRepository(
 
     override suspend fun refreshMessages(conversationId: String) = queryCache.refresh(ChatQueries.messages(conversationId))
 
+    override suspend fun refreshPins(conversationId: String) = queryCache.refresh(ChatQueries.pins(conversationId))
+
+    override suspend fun refreshMembers() = queryCache.refresh(MembersQueries.MEMBERS)
+
     /** The newest [pages] pages, oldest message first; the server pages from the newest, each page newest first. */
     private suspend fun loadPages(
         conversationId: String,
@@ -273,6 +303,35 @@ class ApiChatRepository(
         }
         return ConversationMessages(messages = newestFirst.asReversed().toList(), hasOlder = cursor != null)
     }
+
+    override suspend fun searchMessages(
+        query: String,
+        conversationId: String?,
+        cursor: String?,
+    ): FoundMessages =
+        signedInApi
+            .api()
+            .searchChatMessages(query = query, conversationId = conversationId, cursor = cursor)
+            .body()
+            .toFoundMessages(origin())
+
+    override suspend fun files(
+        conversationId: String,
+        group: ConversationFileGroup?,
+        query: String?,
+        cursor: String?,
+    ): ConversationFiles =
+        signedInApi
+            .api()
+            .listChatFiles(conversationId = conversationId, query = query, group = group?.toApi(), cursor = cursor)
+            .body()
+            .toConversationFiles(origin())
+
+    private fun ConversationFileGroup.toApi(): DefaultApi.GroupListChatFiles =
+        when (this) {
+            ConversationFileGroup.PhotosAndVideos -> DefaultApi.GroupListChatFiles.photosMinusAndMinusVideos
+            ConversationFileGroup.OtherFiles -> DefaultApi.GroupListChatFiles.otherMinusFiles
+        }
 
     override suspend fun createRoom(name: String): Conversation =
         signedInApi

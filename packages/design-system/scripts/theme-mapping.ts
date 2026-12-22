@@ -50,6 +50,7 @@ const phoneOnlyTokens: ReadonlySet<string> = new Set([
   "fill-dock",
   "dock",
   "dock-border",
+  "stage",
   "dock-tab-height",
   "option-tile-height",
   "option-tile-height-tall",

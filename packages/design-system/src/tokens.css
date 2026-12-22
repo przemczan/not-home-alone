@@ -73,6 +73,7 @@
     0.9
   ); /* Phone only: the dock's surface over the list. Its open panel is popover. */
   --nha-dock-border: rgba(15, 15, 14, 0.08); /* Phone only: the hairline around the dock. */
+  --nha-stage: #000000; /* Phone only: behind a picture that fills the screen, black in both themes. */
   --nha-row-hover: var(--nha-gray-25); /* Table row hover. */
   --nha-row-selected: var(
     --nha-ember-50
@@ -381,6 +382,7 @@
   --nha-fill-dock: #2b2b28;
   --nha-dock: rgba(30, 30, 28, 0.92);
   --nha-dock-border: rgba(255, 255, 255, 0.1);
+  --nha-stage: #000000;
   --nha-row-hover: #1e1e1c;
   --nha-row-selected: #301f1a;
   --nha-inverse: var(--nha-gray-50);

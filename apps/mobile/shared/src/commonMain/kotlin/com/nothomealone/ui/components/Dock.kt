@@ -77,6 +77,9 @@ class DockState internal constructor() {
     /** Asks the open panel to close, as Back does. */
     internal var close: () -> Unit by mutableStateOf({})
 
+    /** Does what Back does in the dock: ends the typing, else closes the panel's topmost layer, else folds the resting panel. */
+    internal var back: () -> Unit by mutableStateOf({})
+
     /** What the end of a list must scroll clear of, in pixels. It stays the same while a panel is open. */
     internal val restingHeight: Int get() = dockHeight + nextStepHeight
 }
@@ -88,8 +91,8 @@ internal val LocalDockClose = compositionLocalOf<(() -> Unit)?> { null }
  * The dock: every action of a screen, at its bottom (docs/mobile-app/ui-guidelines.md, sections 2 to 4).
  * A [ScreenLayout] places it.
  *
- * - [row] is its one row of three places: a [DockFieldRow], a [DockButtonRow] or a [DockTryAgainRow]. Only a
- *   [DockTabsFrame]'s dock has none.
+ * - [row] is its one row of three places: a [DockFieldRow], a [DockWritingRow], a [DockMessageRow], a [DockButtonRow] or a
+ *   [DockTryAgainRow]. Only a [DockTabsFrame]'s dock has none.
  * - [tabs], on main screens only, show under the row. They hide while typing and while the panel has a
  *   row of its own.
  * - [panel] opens upwards from the row: options, details, a form or a question. The row's left place is a
@@ -128,18 +131,23 @@ fun Dock(
         keyboard?.hide()
         focusManager.clearFocus()
     }
-    SideEffect { state.close = layer::close }
+
+    fun goBack() {
+        when {
+            textInput.active -> stopTyping()
+            panel != null -> layer.close()
+            else -> resting?.back()
+        }
+    }
+    SideEffect {
+        state.close = layer::close
+        state.back = ::goBack
+    }
 
     NavigationEventHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = textInput.active || panel != null || resting?.takesBack == true,
-        onBackCompleted = {
-            when {
-                textInput.active -> stopTyping()
-                panel != null -> layer.close()
-                else -> resting?.back()
-            }
-        },
+        onBackCompleted = ::goBack,
     )
     // Before the panel's own content, so a form may still take the focus as it opens.
     LaunchedEffect(panel?.key) { if (panel != null && !panel.keepsTyping) stopTyping() }

@@ -1,22 +1,34 @@
 package com.nothomealone.chat
 
 import androidx.navigation.NavGraphBuilder
+import com.nothomealone.admin.FamilyRow
+import com.nothomealone.admin.familyRows
 import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.chat.data.ApiChatRepository
+import com.nothomealone.chat.data.AttachRequests
 import com.nothomealone.chat.data.CHAT_TYPING_EVENT
 import com.nothomealone.chat.data.ChatDrafts
 import com.nothomealone.chat.data.ChatQueries
 import com.nothomealone.chat.data.ChatRepository
+import com.nothomealone.chat.data.LastUsedChat
+import com.nothomealone.chat.data.MessageJumps
 import com.nothomealone.chat.data.TypingStore
 import com.nothomealone.chat.data.TypingThrottle
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.ui.ConversationViewModel
 import com.nothomealone.chat.ui.ConversationsViewModel
+import com.nothomealone.chat.ui.files.ConversationFilesViewModel
+import com.nothomealone.chat.ui.members.ConversationMembersViewModel
+import com.nothomealone.chat.ui.pins.ConversationPinsViewModel
+import com.nothomealone.chat.ui.search.ConversationSearchViewModel
+import com.nothomealone.chat.ui.search.MessageSearchViewModel
 import com.nothomealone.chat.ui.sendtochat.SendToChatAction
 import com.nothomealone.chat.ui.share.SendToViewModel
 import com.nothomealone.chat.ui.share.chatAccessOf
 import com.nothomealone.chat.ui.today.MessageTodayAdding
+import com.nothomealone.chat.upload.FileMessages
 import com.nothomealone.chat.upload.TusUploadQueue
 import com.nothomealone.chat.upload.UploadQueue
 import com.nothomealone.data.local.AppDatabase
@@ -121,9 +133,12 @@ class ChatModuleEntry(
 
 val chatModule: Module =
     module {
-        single { SendToChatAction(get(), get<EnabledModules>().accessOf(ModuleKeys.CHAT), get<ItemActionRouter>().online) }
+        single { LastUsedChat() } bind SignOutCleaner::class
+        single { SendToChatAction(get(), get<EnabledModules>().accessOf(ModuleKeys.CHAT), get<ItemActionRouter>().online, get()) }
         single { ChatModuleEntry(get(), get()) } bind ModuleEntry::class
         single { ChatDrafts() } bind SignOutCleaner::class
+        single { MessageJumps() } bind SignOutCleaner::class
+        single { AttachRequests() } bind SignOutCleaner::class
         single {
             val scope = get<AppScope>()
             TypingStore(scope).also { store ->
@@ -145,6 +160,7 @@ val chatModule: Module =
                 clock = get(),
             )
         } binds arrayOf(UploadQueue::class, SignOutCleaner::class)
+        single { FileMessages(get(), get(), get<AppScope>()) } binds arrayOf(FileMessages::class, SignOutCleaner::class)
         single<ChatRepository> {
             ApiChatRepository(
                 queryCache = get(),
@@ -156,10 +172,23 @@ val chatModule: Module =
         }
         viewModel {
             val mayStart = get<EnabledModules>().permissionOf(ModuleKeys.CHAT).map { it == ModulePermission.Edit }
-            ConversationsViewModel(get(), get(), mayStart)
+            ConversationsViewModel(get(), get(), get(), mayStart)
         }
+        viewModel { MessageSearchViewModel(get(), get(), get(), get()) }
         // One conversation, by the route's id.
-        viewModel { params -> ConversationViewModel(params.get(), get(), get(), get(), get(), get(), get()) }
+        viewModel { params ->
+            ConversationViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        }
+        viewModel { params -> ConversationSearchViewModel(params.get(), get(), get(), get(), get()) }
+        viewModel { params -> ConversationFilesViewModel(params.get(), get(), get(), get(), get(), get(), get()) }
+        viewModel { params -> ConversationPinsViewModel(params.get(), get(), get(), get(), get(), get()) }
+        viewModel { params ->
+            val mayOpenPages =
+                get<AuthRepository>().session.map { session ->
+                    (session as? SessionState.SignedIn)?.member?.let { FamilyRow.Members in familyRows(it) } == true
+                }
+            ConversationMembersViewModel(params.get(), get(), get(), mayOpenPages)
+        }
         // The activity delivers what another app shares; it waits here through a sign-in until Send to takes it.
         single { ShareInbox() }
         viewModel {

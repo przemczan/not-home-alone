@@ -2,7 +2,6 @@ package com.nothomealone.chat
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -89,9 +88,8 @@ class ShareSignInTest {
             val signedOut = auth.session.value as SessionState.SignedOut
             assertTrue(runBlocking { auth.completeSignIn(signedOut.server, "code-1", "verifier-1") })
 
-            waitFor(hasText("Share") and isHeading())
-            waitFor(hasText("SEND TO") and isHeading())
-            waitFor(hasSetTextAction() and hasText("https://family.example/recipe"))
+            waitFor(hasText("Send to a chat") and isHeading())
+            waitFor(hasText("Text") and hasText("https://family.example/recipe"))
             // Send to has it now; it leaves the inbox once sent or closed.
             assertEquals(share, inbox.pending.value)
         }

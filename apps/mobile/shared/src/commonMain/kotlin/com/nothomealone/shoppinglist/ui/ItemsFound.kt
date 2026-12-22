@@ -15,6 +15,7 @@ import com.nothomealone.shoppinglist.data.Suggestion
 import com.nothomealone.shoppinglist.data.normaliseName
 import com.nothomealone.shoppinglist.data.suggestionsFor
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.OptionRow

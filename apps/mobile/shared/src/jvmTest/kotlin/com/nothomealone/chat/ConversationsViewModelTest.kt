@@ -9,9 +9,11 @@ import com.nothomealone.chat.ui.chatFailureText
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_dialog_failed
 import com.nothomealone.resources.common_server_unreachable
+import com.nothomealone.states.OfflineState
 import io.ktor.http.Headers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,7 +56,7 @@ class ConversationsViewModelTest {
     }
 
     private fun TestScope.model(): ConversationsViewModel {
-        val model = ConversationsViewModel(repository, clock, mayStart)
+        val model = ConversationsViewModel(repository, clock, OfflineState(JvmNetworkMonitor(), clock), mayStart)
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
@@ -122,9 +124,9 @@ class ConversationsViewModelTest {
             val model = model()
             val parents = conversation.getValue(ChatStates.PARENTS)
 
-            model.onRename(parents, " Parents ")
-            model.onRename(parents, "   ")
-            model.onRename(parents, "Mum and dad ")
+            model.changes.onRename(parents, " Parents ")
+            model.changes.onRename(parents, "   ")
+            model.changes.onRename(parents, "Mum and dad ")
 
             assertEquals(listOf("renameConversation ${ChatStates.PARENTS} Mum and dad"), repository.calls)
         }
@@ -135,10 +137,10 @@ class ConversationsViewModelTest {
             val model = model()
             val parents = conversation.getValue(ChatStates.PARENTS)
 
-            model.onAddMembers(parents, emptyList())
-            model.onAddMembers(parents, listOf(OLA))
-            model.onLeave(parents)
-            model.onDelete(conversation.getValue(ChatStates.BIRTHDAY))
+            model.changes.onAddMembers(parents, emptyList())
+            model.changes.onAddMembers(parents, listOf(OLA))
+            model.changes.onLeave(parents)
+            model.changes.onDelete(conversation.getValue(ChatStates.BIRTHDAY))
 
             assertEquals(
                 listOf(

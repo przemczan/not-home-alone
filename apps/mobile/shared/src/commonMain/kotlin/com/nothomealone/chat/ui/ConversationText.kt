@@ -26,7 +26,7 @@ import kotlinx.datetime.daysUntil
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The words of one conversation's screen (design 7.2), after the web's conversation-header.tsx,
+// The words of one conversation's screen, after the web's conversation-header.tsx,
 // message-list.tsx and typing-line.tsx.
 
 /** Names a member by id: their display name, or "someone no longer in the family" for one nobody knows. */
@@ -81,14 +81,24 @@ internal fun conversationSubtitle(conversation: Conversation): String =
 internal fun dayLabel(
     date: LocalDate,
     today: LocalDate,
+): String =
+    when (date.daysUntil(today)) {
+        0 -> stringResource(Res.string.chat_messages_today)
+        1 -> stringResource(Res.string.chat_messages_yesterday)
+        else -> dayAndMonth(date, today)
+    }
+
+/** "13 December", with the year when it isn't this one. */
+@Composable
+internal fun dayAndMonth(
+    date: LocalDate,
+    today: LocalDate,
 ): String {
-    val daysAgo = date.daysUntil(today)
     val month = stringResource(monthName(date.month))
-    return when {
-        daysAgo == 0 -> stringResource(Res.string.chat_messages_today)
-        daysAgo == 1 -> stringResource(Res.string.chat_messages_yesterday)
-        date.year == today.year -> stringResource(Res.string.mobile_notifications_day_and_month, date.day.toString(), month)
-        else -> stringResource(Res.string.mobile_newer_app_date, date.day.toString(), month, date.year.toString())
+    return if (date.year == today.year) {
+        stringResource(Res.string.mobile_notifications_day_and_month, date.day.toString(), month)
+    } else {
+        stringResource(Res.string.mobile_newer_app_date, date.day.toString(), month, date.year.toString())
     }
 }
 

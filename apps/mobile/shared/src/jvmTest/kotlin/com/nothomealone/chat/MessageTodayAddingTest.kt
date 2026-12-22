@@ -6,12 +6,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.chat.ui.ConversationsViewModel
 import com.nothomealone.chat.ui.today.NewConversationForm
+import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
@@ -50,7 +51,7 @@ class MessageTodayAddingTest {
     @Test
     fun theFormGivesWayToTheConversationPicked() =
         runComposeUiTest {
-            val model = ConversationsViewModel(FakeChatRepository(), clock, flowOf(true))
+            val model = ConversationsViewModel(FakeChatRepository(), clock, OfflineState(JvmNetworkMonitor(), clock), flowOf(true))
             val snackbar = SnackbarHostState()
             var open by mutableStateOf(true)
             val onClosed: () -> Unit = {
@@ -59,10 +60,6 @@ class MessageTodayAddingTest {
             }
             setContent { NhaTheme { if (open) NewConversationForm(navigator, snackbar, onClosed, model) } }
 
-            val directMessage = hasText("Direct message") and hasRole(Role.Button)
-            waitFor(directMessage)
-            onNode(directMessage).performClick()
-            waitFor(hasText("Direct message") and isHeading())
             val ola = hasText("Ola") and hasRole(Role.Button)
             waitFor(ola)
             onNode(ola).performClick()

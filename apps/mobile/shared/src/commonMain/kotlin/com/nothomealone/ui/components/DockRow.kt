@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -27,7 +28,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,11 +95,11 @@ class DockChoice(
  * clears it and stops typing, and with text in it the right place is an arrow that calls [onSend] with the
  * trimmed text and empties the field. The keyboard's own Send does the same on a [singleLine] field. A list you
  * can only look at gives no [onSend]: its field only finds, so the right place stays empty and the keyboard
- * offers Search, which closes it.
+ * offers Search, which closes it. A screen or panel that is there to type in, such as a search or a place, takes
+ * the focus as it opens ([focusOnOpen]).
  *
  * While not [enabled], as in a read-only module offline, the field and the plus are greyed and the
- * [placeholder] says why; the options stay, since reading still works. A panel that is there to type in, such as
- * a place's, takes the focus as it opens ([focusOnOpen]).
+ * [placeholder] says why; the options stay, since reading still works.
  */
 @Composable
 fun DockFieldRow(
@@ -165,13 +169,80 @@ fun DockFieldRow(
             focused = focused,
             interactionSource = interactionSource,
             onSend = ::send,
-            focusOnOpen = focusOnOpen,
+            modifier = if (focusOnOpen) Modifier.focusOnceOpen() else Modifier,
         )
         if (hasText && onSend != null) {
             DockRoundButton(icon = sendIcon, label = sendLabel.orEmpty(), onClick = ::send, main = true, enabled = enabled)
         } else if (!hasText && fullForm != null) {
             DockRoundButton(icon = fullForm.icon, label = fullForm.label, onClick = fullForm.onClick, main = true, enabled = enabled)
         }
+    }
+}
+
+/**
+ * The dock's row for writing in a [field] of the screen's own, such as a message that names members. The field
+ * takes the modifier it is given and the look of [dockField]. Options sit at the left, or while the member
+ * writes, a cross that does [onStop]; at the right is the [main] action, orange: a plus, then Send in the
+ * same spot. A [note] over the row says what the text is for, such as the message it answers.
+ */
+@Composable
+fun DockWritingRow(
+    main: DockAction,
+    modifier: Modifier = Modifier,
+    onStop: DockAction? = null,
+    onOptions: (() -> Unit)? = null,
+    mainEnabled: Boolean = true,
+    note: (@Composable () -> Unit)? = null,
+    field: @Composable (Modifier) -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        note?.invoke()
+        DockRowLayout(Modifier) {
+            if (onStop != null && LocalDockClose.current == null) {
+                DockRoundButton(icon = onStop.icon, label = onStop.label, onClick = onStop.onClick)
+            } else {
+                DockLeftPlace(onOptions)
+            }
+            field(Modifier.weight(1f))
+            DockRoundButton(icon = main.icon, label = main.label, onClick = main.onClick, main = true, enabled = mainEnabled)
+        }
+    }
+}
+
+/**
+ * The dock's row of a screen that only asks where to send something: a cross at the left that drops it ([onClose]),
+ * a field for a few words with it, and the orange arrow, which sends without any words too while [sendEnabled]. The
+ * field may take several lines, so the keyboard's Enter starts a new one.
+ */
+@Composable
+fun DockMessageRow(
+    state: TextFieldState,
+    placeholder: String,
+    onClose: () -> Unit,
+    sendLabel: String,
+    onSend: () -> Unit,
+    modifier: Modifier = Modifier,
+    sendEnabled: Boolean = true,
+    enabled: Boolean = true,
+    maxLength: Int? = null,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    DockRowLayout(modifier) {
+        DockRoundButton(Res.drawable.ic_x, stringResource(Res.string.mobile_components_bottom_sheet_close), onClose)
+        DockField(
+            state = state,
+            placeholder = placeholder,
+            enabled = enabled,
+            singleLine = false,
+            maxLength = maxLength,
+            onlyFinds = false,
+            focused = focused,
+            interactionSource = interactionSource,
+            onSend = onSend,
+            modifier = Modifier,
+        )
+        DockRoundButton(icon = Res.drawable.ic_arrow_up, label = sendLabel, onClick = onSend, main = true, enabled = sendEnabled)
     }
 }
 
@@ -297,6 +368,18 @@ fun DockTryAgainRow(
 /** The corners of the dock's controls: concentric with the dock's own, 8 dp in. */
 private val ControlShape = RoundedCornerShape(NhaRadius.dock - NhaSpacing.space2)
 
+/** The look of a field in the dock's middle: grey, or while [focused] the page's colour in a clear outline. */
+@Composable
+internal fun Modifier.dockField(focused: Boolean): Modifier {
+    val colors = NhaTheme.colors
+    return heightIn(min = NhaSpacing.controlLg)
+        .background(if (focused) colors.page else DesignLook.fill, ControlShape)
+        .then(if (focused) Modifier.border(NhaSpacing.space0Point5, colors.foreground, ControlShape) else Modifier)
+}
+
+/** From the edge of a field in the dock's middle to its text. */
+internal val DockFieldPadding = PaddingValues(horizontal = NhaSpacing.space4Point5, vertical = NhaSpacing.space2)
+
 @Composable
 private fun DockRowLayout(
     modifier: Modifier,
@@ -383,6 +466,18 @@ private fun mainColor(
         else -> if (pressed) colors.brandPressed else colors.brand
     }
 
+/** Takes the focus when the screen opens, not when the member comes back to it. */
+@Composable
+private fun Modifier.focusOnceOpen(): Modifier {
+    val focus = remember { FocusRequester() }
+    var taken by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(focus) {
+        if (!taken) focus.requestFocus()
+        taken = true
+    }
+    return focusRequester(focus)
+}
+
 @Composable
 private fun RowScope.DockField(
     state: TextFieldState,
@@ -394,12 +489,10 @@ private fun RowScope.DockField(
     focused: Boolean,
     interactionSource: MutableInteractionSource,
     onSend: () -> Unit,
-    focusOnOpen: Boolean,
+    modifier: Modifier,
 ) {
     val colors = NhaTheme.colors
     val typography = NhaTheme.typography
-    val focus = remember { FocusRequester() }
-    if (focusOnOpen) LaunchedEffect(focus) { focus.requestFocus() }
     UnstyledTextField(
         state = state,
         enabled = enabled,
@@ -424,19 +517,16 @@ private fun RowScope.DockField(
         onKeyboardAction = { performDefault -> if (singleLine) onSend() else performDefault() },
         inputTransformation = maxLength?.let { InputTransformation.maxLength(it) },
         modifier =
-            Modifier
-                .focusRequester(focus)
+            modifier
                 .weight(1f)
-                .heightIn(min = NhaSpacing.controlLg)
-                .background(if (focused) colors.page else DesignLook.fill, ControlShape)
-                .then(if (focused) Modifier.border(NhaSpacing.space0Point5, colors.foreground, ControlShape) else Modifier),
+                .dockField(focused),
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = NhaSpacing.controlLg)
-                    .padding(horizontal = NhaSpacing.space4Point5, vertical = NhaSpacing.space2),
+                    .padding(DockFieldPadding),
             contentAlignment = Alignment.CenterStart,
         ) {
             TextInput(

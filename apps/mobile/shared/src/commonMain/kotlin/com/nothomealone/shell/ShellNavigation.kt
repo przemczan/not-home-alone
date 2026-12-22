@@ -106,6 +106,8 @@ internal class ShellNavigation(
 
     override fun push(route: Any) = navController.navigate(route)
 
+    override fun backTo(route: Any): Boolean = navController.popBackStack(route, inclusive = false)
+
     override fun replace(route: Any) {
         val current = navController.currentBackStackEntry?.destination?.id ?: return push(route)
         navController.navigate(route) { popUpTo(current) { inclusive = true } }

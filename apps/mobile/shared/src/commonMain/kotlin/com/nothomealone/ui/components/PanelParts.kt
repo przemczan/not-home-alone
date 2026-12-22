@@ -136,22 +136,28 @@ fun PanelError(
     )
 }
 
-/** The small label over a group of controls in a dock's panel, such as "Who takes part". */
+/** The small label over a group of controls in a dock's panel, such as "Members", with an optional [value] at its end, such as how many are picked. */
 @Composable
 fun PanelLabel(
     text: String,
     modifier: Modifier = Modifier,
+    value: String? = null,
 ) {
-    Text(
-        text = text,
-        style = NhaTheme.typography.label,
-        color = NhaTheme.colors.mutedForeground,
+    Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(start = NhaSpacing.space3, end = NhaSpacing.space3, top = NhaSpacing.space3Point5, bottom = NhaSpacing.space1)
-                .semantics { heading() },
-    )
+                .padding(start = NhaSpacing.space3, end = NhaSpacing.space3, top = NhaSpacing.space3Point5, bottom = NhaSpacing.space1),
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+    ) {
+        Text(
+            text = text,
+            style = NhaTheme.typography.label,
+            color = NhaTheme.colors.mutedForeground,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (value != null) Text(text = value, style = NhaTheme.typography.label, color = NhaTheme.colors.mutedForeground)
+    }
 }
 
 /** One of a [FactRow]'s facts: its [value], such as "64%", over what it is, such as "battery". */

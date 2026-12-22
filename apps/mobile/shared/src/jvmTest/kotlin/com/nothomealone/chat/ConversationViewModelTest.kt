@@ -10,15 +10,19 @@ import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationMessages
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageFileKind
-import com.nothomealone.chat.data.TypingStore
+import com.nothomealone.chat.data.MessageJumps
 import com.nothomealone.chat.files.SaveOutcome
 import com.nothomealone.chat.ui.ChatNotice
 import com.nothomealone.chat.ui.ConversationViewModel
+import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
+import com.nothomealone.chat.upload.PickedFile
+import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.ui.mentions.MentionRange
 import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.mentions.mentionToken
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -38,8 +42,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConversationViewModelTest {
@@ -47,10 +49,7 @@ class ConversationViewModelTest {
     private val drafts = ChatDrafts()
     private val uploadQueue = FakeUploadQueue()
     private val fileTransfers = FakeFileTransfers()
-    private val clock =
-        object : Clock {
-            override fun now(): Instant = ChatStates.NOW
-        }
+    private val messageJumps = MessageJumps()
 
     @BeforeTest
     fun setMain() {
@@ -64,7 +63,15 @@ class ConversationViewModelTest {
 
     private fun TestScope.model(conversationId: String = GENERAL): ConversationViewModel {
         val model =
-            ConversationViewModel(conversationId, repository, drafts, TypingStore(backgroundScope), uploadQueue, fileTransfers, clock)
+            ConversationFixture.viewModel(
+                scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+                repository = repository,
+                conversationId = conversationId,
+                drafts = drafts,
+                uploadQueue = uploadQueue,
+                fileTransfers = fileTransfers,
+                messageJumps = messageJumps,
+            )
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         // Every visit reads the conversation again first, so a cached copy doesn't place "New messages".
@@ -177,6 +184,57 @@ class ConversationViewModelTest {
 
             assertEquals(listOf("refreshMessages $GENERAL"), repository.calls)
             assertEquals(2, repository.pagesAsked[GENERAL])
+        }
+
+    @Test
+    fun onTheWayBackToOneMessageTwiceAsManyPagesAreAskedForEachTime() =
+        runTest {
+            repository.messagesState(GENERAL).value =
+                LoadState.Content(ConversationMessages(ChatStates.generalMessages, hasOlder = true), LOADED_AT)
+            val model = model()
+
+            repeat(3) { model.loadOlder(far = true) }
+
+            assertEquals(8, repository.pagesAsked[GENERAL])
+        }
+
+    @Test
+    fun aMessageAnotherScreenAskedForIsShownUntilTaken() =
+        runTest {
+            messageJumps.ask(GENERAL, "g1")
+            val model = model()
+            assertEquals("g1", model.uiState.value.requestedMessageId)
+
+            model.onRequestTaken("g1")
+
+            assertNull(model.uiState.value.requestedMessageId)
+        }
+
+    @Test
+    fun pickedFilesGoAsTheReplyAndLeaveTheTypedTextToTheMember() =
+        runTest {
+            val model = model()
+            model.onReply(g1)
+            model.onValueChange(MentionValue("Half-written"))
+
+            model.onPicked(listOf(PickedFile("content://picked/IMG_2041.jpg")))
+            uploadQueue.setState("u1", UploadState.Uploaded("file-u1"))
+
+            assertEquals("postMessage $GENERAL  reply=g1 files=file-u1", repository.calls.last())
+            assertEquals(ComposerDraft(MentionValue("Half-written")), model.draft.value)
+        }
+
+    @Test
+    fun filesPastTenAndFilesThatCantBeCopiedComeBackAsNotices() =
+        runTest {
+            val model = model()
+            model.onPicked(List(MAX_FILES_PER_MESSAGE + 1) { PickedFile("content://picked/a$it.jpg") })
+            assertEquals(ChatNotice.TooManyFiles(MAX_FILES_PER_MESSAGE), model.notices.first())
+
+            uploadQueue.trays.value = emptyList()
+            uploadQueue.addFailure = IOException()
+            model.onPicked(listOf(PickedFile("content://picked/gone.pdf")))
+            assertEquals(ChatNotice.FilesNotUsable, model.notices.first())
         }
 
     @Test
@@ -295,10 +353,10 @@ class ConversationViewModelTest {
             val file = ChatStates.file("f9", "timetable.pdf", MessageFileKind.File, "application/pdf")
             fileTransfers.hold = CompletableDeferred()
 
-            model.onDownload(file)
+            model.downloads.onDownload(file)
             assertEquals(setOf("f9"), model.uiState.value.saving)
             // A second tap while it is saved saves it once.
-            model.onDownload(file)
+            model.downloads.onDownload(file)
             fileTransfers.hold?.complete(Unit)
 
             assertEquals(ChatNotice.Saved(inDownloads = true), model.notices.first())
@@ -313,9 +371,9 @@ class ConversationViewModelTest {
             val file = ChatStates.file("f9", "timetable.pdf", MessageFileKind.File, "application/pdf")
 
             fileTransfers.outcome = SaveOutcome.Cancelled
-            model.onDownload(file)
+            model.downloads.onDownload(file)
             fileTransfers.outcome = SaveOutcome.ChosenPlace
-            model.onDownload(file)
+            model.downloads.onDownload(file)
 
             assertEquals(ChatNotice.Saved(inDownloads = false), model.notices.first())
         }
@@ -326,7 +384,7 @@ class ConversationViewModelTest {
             val model = model()
             fileTransfers.failure = IOException()
 
-            model.onDownload(ChatStates.file("f9", "timetable.pdf", MessageFileKind.File, "application/pdf"))
+            model.downloads.onDownload(ChatStates.file("f9", "timetable.pdf", MessageFileKind.File, "application/pdf"))
 
             assertEquals(ChatNotice.SaveFailed, model.notices.first())
             assertEquals(emptySet(), model.uiState.value.saving)
@@ -338,7 +396,7 @@ class ConversationViewModelTest {
             val model = model()
             val photo = ChatStates.photo("f9", "IMG_2041.jpg")
 
-            model.onShare(photo)
+            model.downloads.onShare(photo)
 
             assertEquals(listOf(photo.displayUrl), fileTransfers.shared)
         }

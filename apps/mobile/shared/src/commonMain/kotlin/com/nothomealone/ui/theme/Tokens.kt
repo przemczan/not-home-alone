@@ -70,6 +70,8 @@ data class NhaColors(
     val dock: Color,
     /** Phone only: the hairline around the dock. */
     val dockBorder: Color,
+    /** Phone only: behind a picture that fills the screen, black in both themes. */
+    val stage: Color,
     /** Table row hover. */
     val rowHover: Color,
     /** Selected table rows (ember-50 tint). Dark value is ember-500 mixed 12% into gray-900 in oklab. */
@@ -218,6 +220,7 @@ val LightColors: NhaColors =
         fillDock = Color(0xFFF4F4F2),
         dock = Color(0xE6FFFFFF),
         dockBorder = Color(0x140F0F0E),
+        stage = Color(0xFF000000),
         rowHover = Color(0xFFFAFAF9),
         rowSelected = Color(0xFFFFF2ED),
         inverse = Color(0xFF181817),
@@ -303,6 +306,7 @@ val DarkColors: NhaColors =
         fillDock = Color(0xFF2B2B28),
         dock = Color(0xEB1E1E1C),
         dockBorder = Color(0x1AFFFFFF),
+        stage = Color(0xFF000000),
         rowHover = Color(0xFF1E1E1C),
         rowSelected = Color(0xFF301F1A),
         inverse = Color(0xFFF4F4F2),

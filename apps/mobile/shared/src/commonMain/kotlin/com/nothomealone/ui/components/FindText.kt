@@ -12,6 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 
+/** How many matches show over the field, so "Add …" stays in sight. */
+internal const val FOUND_SHOWN = 5
+
 /**
  * What the member types in the dock's field to find or add something ([input]), and whether the panel with
  * what it found is [open]. Made with [rememberFindText].

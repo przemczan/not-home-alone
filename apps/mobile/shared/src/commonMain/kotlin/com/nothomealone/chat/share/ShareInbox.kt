@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 
 /**
- * What another app shared through Android's share sheet (design 7.8): its [files], at most
+ * What another app shared through Android's share sheet: its [files], at most
  * [MAX_FILES_PER_MESSAGE], and its [text]. [leftOut] counts the files past that limit, which Send to tells
  * the member about.
  */
@@ -38,7 +38,7 @@ data class SharedContent(
 
 /**
  * The share the app was opened with, which waits here until it is sent or closed: the activity delivers it,
- * and the signed-in shell shows Send to for it (design 7.8). Signed out, it waits through the sign-in, so
+ * and the signed-in shell shows Send to for it. Signed out, it waits through the sign-in, so
  * the shell finds it once the member is in. It lives as long as the process; the activity keeps it in its
  * saved state too, for a process Android ends meanwhile.
  */
@@ -57,8 +57,8 @@ class ShareInbox {
         share.value = content
     }
 
-    /** The share was sent: nothing waits any more, and the member stays in the app. */
-    fun sent() {
+    /** The share was sent, or had nowhere to go: nothing waits any more, and the member stays in the app. */
+    fun settle() {
         share.value = null
     }
 

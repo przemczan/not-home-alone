@@ -93,7 +93,6 @@ import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.ListMessage
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
@@ -102,6 +101,7 @@ import com.nothomealone.ui.components.PanelView
 import com.nothomealone.ui.components.RestingPanel
 import com.nothomealone.ui.components.RestingPanelLine
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.couldNotLoadStatus
@@ -532,7 +532,7 @@ internal fun PlaceUnavailable(
             }
 
             is LoadState.Error -> {
-                ListMessage(
+                ScreenMessage(
                     icon = Res.drawable.ic_map_pin,
                     title = stringResource(Res.string.location_places_load_failed),
                     text = stringResource(loadErrorReason(state.cause)),
@@ -541,7 +541,7 @@ internal fun PlaceUnavailable(
             }
 
             is LoadState.Content -> {
-                ListMessage(
+                ScreenMessage(
                     icon = Res.drawable.ic_map_pin_off,
                     title = stringResource(Res.string.location_places_place_gone_title),
                     text = stringResource(Res.string.location_places_place_gone_body),

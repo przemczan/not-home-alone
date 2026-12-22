@@ -21,15 +21,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,7 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
@@ -107,7 +104,7 @@ import kotlin.math.roundToInt
  * ([position]), then the content as wide as the screen, with no bubble. The viewer's own looks the same,
  * their name in Ember text; the avatar carries the member's colour, the name and the text never do
  * (decision 0007). A message mentioning the viewer, not their own, takes the soft Ember tint with a bar
- * at its edge. The following messages of a group leave the gutter empty; a tap shows their time there.
+ * at its edge. The following messages of a group leave the gutter empty.
  *
  * In order: the quote of the message it replies to (a tap calls [onOpenQuote] with its id, to jump to
  * it), the item it links to as a card (a tap on one the member may open calls [onOpenLink] with its path),
@@ -117,7 +114,7 @@ import kotlin.math.roundToInt
  * the message may be reacted to. Then, at the end of the line, the avatars of [seenBy], the members
  * whose newest read message this is.
  *
- * A long-press calls [onLongPress]: the screen lifts the message, ticks and opens its actions. Given
+ * A tap or a long-press calls [onOptions], which opens the message's options in the dock. Given
  * [onReply], swiping the row right past a threshold replies, the web's Reply; with reduced motion it
  * snaps back rather than springing. Screen readers hear the message as one node, "Anna, 08:10, text",
  * with Reply and Message actions as its actions. [highlighted] rings it, as after a jump to it. Given
@@ -131,7 +128,7 @@ fun ChatMessage(
     position: GroupPosition,
     time: String,
     nameOf: (memberId: String) -> String,
-    onLongPress: () -> Unit,
+    onOptions: () -> Unit,
     onToggleReaction: (emoji: String) -> Unit,
     onOpenQuote: (messageId: String) -> Unit,
     onOpenLink: (path: String) -> Unit,
@@ -162,7 +159,7 @@ fun ChatMessage(
                 time = time,
                 nameOf = nameOf,
                 highlighted = highlighted,
-                onLongPress = onLongPress,
+                onOptions = onOptions,
                 onReply = if (canReply) onReply else null,
                 onOpenAuthor = onOpenAuthor,
                 onToggleReaction = onToggleReaction,
@@ -198,7 +195,7 @@ private fun MessageRow(
     time: String,
     nameOf: (memberId: String) -> String,
     highlighted: Boolean,
-    onLongPress: () -> Unit,
+    onOptions: () -> Unit,
     onReply: (() -> Unit)?,
     onOpenAuthor: (() -> Unit)?,
     onToggleReaction: (emoji: String) -> Unit,
@@ -208,19 +205,15 @@ private fun MessageRow(
 ) {
     val colors = NhaTheme.colors
     val heads = position == GroupPosition.Single || position == GroupPosition.First
-    val ends = position == GroupPosition.Single || position == GroupPosition.Last
     val name = nameOf(message.authorId)
     val replyLabel = stringResource(Res.string.chat_messages_reply)
     val menuLabel = stringResource(Res.string.chat_messages_menu)
-    // A tap shows a following message's time in the gutter, as a tap focuses the web's row.
-    var timeShown by remember { mutableStateOf(false) }
     val ring = colors.ring
     val bar = colors.indicator
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(top = if (heads) NhaSpacing.space1Point5 else NhaSpacing.space0)
                 .then(if (mentionsViewer) Modifier.background(colors.brandSubtle) else Modifier)
                 .drawBehind {
                     if (mentionsViewer) drawRect(bar, size = Size(BarWidth.toPx(), size.height))
@@ -237,17 +230,15 @@ private fun MessageRow(
                     if (message.deleted) {
                         Modifier
                     } else {
-                        Modifier.pointerInput(onLongPress, heads) {
-                            detectTapGestures(
-                                onTap = if (heads) null else ({ timeShown = !timeShown }),
-                                onLongPress = { onLongPress() },
-                            )
+                        // Pointer input rather than a click: the row's own semantics below say what it does.
+                        Modifier.pointerInput(onOptions) {
+                            detectTapGestures(onTap = { onOptions() }, onLongPress = { onOptions() })
                         }
                     },
                 ).semantics(mergeDescendants = true) {
                     if (!message.deleted) {
-                        onLongClick(label = menuLabel) {
-                            onLongPress()
+                        onClick(label = menuLabel) {
+                            onOptions()
                             true
                         }
                         if (onReply != null) {
@@ -255,21 +246,20 @@ private fun MessageRow(
                         }
                     }
                 }.padding(
-                    start = NhaSpacing.space4,
-                    end = NhaSpacing.space4,
-                    top = if (heads) NhaSpacing.space2 else NhaSpacing.space0Point5,
-                    bottom = if (ends) NhaSpacing.space2 else NhaSpacing.space0Point5,
+                    start = NhaSpacing.space5,
+                    end = NhaSpacing.space5,
+                    top = if (heads) NhaSpacing.space2Point5 else NhaSpacing.space0Point5,
+                    bottom = NhaSpacing.space0Point5,
                 ),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3Point5),
     ) {
         Gutter(
             author = author,
             name = name,
             heads = heads,
             time = time,
-            timeShown = timeShown,
             onOpen = onOpenAuthor,
-            onLongPress = onLongPress,
+            onOptions = onOptions,
         )
         Column(modifier = Modifier.weight(1f)) {
             if (heads) {
@@ -283,13 +273,13 @@ private fun MessageRow(
                 Deleted()
             } else {
                 message.replyTo?.let { quote ->
-                    Quote(quote = quote, nameOf = nameOf, onOpen = { onOpenQuote(quote.messageId) }, onLongPress = onLongPress)
+                    Quote(quote = quote, nameOf = nameOf, onOpen = { onOpenQuote(quote.messageId) }, onOptions = onOptions)
                 }
                 message.link?.let { link ->
                     ModuleLink(
                         link = link,
                         onOpen = onOpenLink,
-                        onLongClick = onLongPress,
+                        onLongClick = onOptions,
                         // Spaced as the files' column, so a link over files sits as one more of them.
                         modifier =
                             Modifier
@@ -324,8 +314,8 @@ private fun MessageRow(
 }
 
 /**
- * The avatar on the first message of a group, a button calling [onOpen] when given; on the others, the time
- * once the message is tapped.
+ * The avatar in the row's 44 dp slot on the first message of a group, a button calling [onOpen] when given. On
+ * the others it is empty, with the time for screen readers alone: the message's options show it to all.
  */
 @Composable
 private fun Gutter(
@@ -333,37 +323,29 @@ private fun Gutter(
     name: String,
     heads: Boolean,
     time: String,
-    timeShown: Boolean,
     onOpen: (() -> Unit)?,
-    onLongPress: () -> Unit,
+    onOptions: () -> Unit,
 ) {
-    Box(modifier = Modifier.width(AvatarSize.Sm.diameter), contentAlignment = Alignment.TopEnd) {
+    Box(modifier = Modifier.width(NhaSpacing.controlMd), contentAlignment = Alignment.TopCenter) {
         if (heads) {
             Box(modifier = Modifier.padding(top = NhaSpacing.space0Point5)) {
                 if (onOpen == null) {
                     // The header names the author; the avatar adds nothing for a screen reader.
                     Box(modifier = Modifier.clearAndSetSemantics {}) {
-                        Avatar(name = name, color = memberColor(author?.colour), size = AvatarSize.Sm, photoUrl = author?.avatarUrl)
+                        Avatar(name = name, color = memberColor(author?.colour), size = AvatarSize.Md, photoUrl = author?.avatarUrl)
                     }
                 } else {
-                    AuthorButton(author = author, name = name, onOpen = onOpen, onLongPress = onLongPress)
+                    AuthorButton(author = author, name = name, onOpen = onOpen, onOptions = onOptions)
                 }
             }
         } else {
-            // Hidden rather than left out, so screen readers hear every message's time.
-            Text(
-                text = time,
-                style = NhaTheme.typography.mono,
-                color = NhaTheme.colors.subtleForeground,
-                maxLines = 1,
-                modifier = Modifier.wrapContentWidth(Alignment.End, unbounded = true).alpha(if (timeShown) 1f else 0f),
-            )
+            Box(modifier = Modifier.semantics { contentDescription = time })
         }
     }
 }
 
 /**
- * The author's avatar as a button, "Message Anna", dimmed while pressed. It keeps its 32 dp so the row
+ * The author's avatar as a button, "Message Anna", dimmed while pressed. It keeps its 40 dp so the row
  * doesn't move; Compose's touch bounds reach the 48 dp target around it where nothing nearer takes the
  * touch. It takes the row's long-press too, which its own click handling would otherwise swallow.
  */
@@ -372,7 +354,7 @@ private fun AuthorButton(
     author: Member?,
     name: String,
     onOpen: () -> Unit,
-    onLongPress: () -> Unit,
+    onOptions: () -> Unit,
 ) {
     val label = stringResource(Res.string.chat_direct_message, author?.displayName ?: name)
     val interactionSource = remember { MutableInteractionSource() }
@@ -386,14 +368,14 @@ private fun AuthorButton(
                     interactionSource = interactionSource,
                     indication = null,
                     role = Role.Button,
-                    onLongClick = onLongPress,
+                    onLongClick = onOptions,
                     onClick = onOpen,
                 ).semantics { contentDescription = label },
     ) {
         Avatar(
             name = name,
             color = memberColor(author?.colour),
-            size = AvatarSize.Sm,
+            size = AvatarSize.Md,
             photoUrl = author?.avatarUrl,
             modifier = Modifier.clearAndSetSemantics {},
         )
@@ -423,8 +405,8 @@ private fun Header(
         )
         Text(
             text = time,
-            style = NhaTheme.typography.mono,
-            color = colors.subtleForeground,
+            style = NhaTheme.typography.bodySm,
+            color = colors.mutedForeground,
             maxLines = 1,
             modifier = Modifier.alignByBaseline(),
         )
@@ -489,7 +471,7 @@ private fun Quote(
     quote: ReplyQuote,
     nameOf: (memberId: String) -> String,
     onOpen: () -> Unit,
-    onLongPress: () -> Unit,
+    onOptions: () -> Unit,
 ) {
     val colors = NhaTheme.colors
     val name = nameOf(quote.authorId)
@@ -513,7 +495,7 @@ private fun Quote(
                     indication = null,
                     onClickLabel = stringResource(Res.string.chat_reply_go_to, name),
                     role = Role.Button,
-                    onLongClick = onLongPress,
+                    onLongClick = onOptions,
                     onClick = onOpen,
                 ).drawBehind { drawRect(bar, size = Size(BarWidth.toPx(), size.height)) }
                 .padding(
@@ -601,7 +583,7 @@ private fun SeenBy(
         members = members.map { AvatarStackMember(name = it.displayName, color = memberColor(it.colour), photoUrl = it.avatarUrl) },
         modifier =
             modifier
-                .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space0Point5, bottom = NhaSpacing.space1)
+                .padding(start = NhaSpacing.space5, end = NhaSpacing.space5, top = NhaSpacing.space0Point5, bottom = NhaSpacing.space1)
                 .clearAndSetSemantics { contentDescription = description },
     )
 }
@@ -630,7 +612,7 @@ private fun SwipeToReply(
             contentDescription = null,
             size = NhaSpacing.space5,
             tint = NhaTheme.colors.mutedForeground,
-            modifier = Modifier.padding(start = NhaSpacing.space4).alpha((offset.value / threshold).coerceIn(0f, 1f)),
+            modifier = Modifier.padding(start = NhaSpacing.space5).alpha((offset.value / threshold).coerceIn(0f, 1f)),
         )
         Box(
             modifier =

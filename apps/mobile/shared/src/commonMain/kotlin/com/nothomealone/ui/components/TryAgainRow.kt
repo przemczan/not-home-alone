@@ -8,7 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 
-/** The dock's "Try again", which loads again once at a time. */
+/** [DockTryAgainRow], which loads again once at a time. */
 @Composable
 internal fun TryAgainRow(
     onRefresh: suspend () -> Unit,

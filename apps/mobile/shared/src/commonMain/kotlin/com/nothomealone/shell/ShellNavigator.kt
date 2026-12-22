@@ -11,6 +11,9 @@ interface ShellNavigator {
     /** One back, as the system's back and the top bar's arrow. */
     fun back()
 
+    /** Back to [route], with its arguments, when it is beneath the current screen; else stays and answers false. */
+    fun backTo(route: Any): Boolean = false
+
     /** Puts [route] in place of the current screen, so Back doesn't land on it, as a new note once made does. */
     fun replace(route: Any) {
         back()

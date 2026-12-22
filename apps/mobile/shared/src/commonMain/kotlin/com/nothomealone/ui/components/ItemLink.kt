@@ -41,8 +41,7 @@ import org.jetbrains.compose.resources.DrawableResource
  * A link to another module's item, as the design system's ItemLink: an icon tile, the item's [title], its
  * module's name and a chevron, the whole card one button as wide as it may grow. [onLongClick] lets a
  * long-press reach what the card sits in, such as a message's actions, which the card's own click handling
- * would otherwise swallow. With [onClick] null it is a preview of what is sent, as in Send to chat: no
- * chevron, nothing to tap.
+ * would otherwise swallow. With [onClick] null there is no chevron and nothing to tap.
  */
 @Composable
 fun ItemLink(

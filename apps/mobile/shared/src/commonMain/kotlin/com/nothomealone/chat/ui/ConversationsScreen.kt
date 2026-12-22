@@ -1,71 +1,87 @@
 package com.nothomealone.chat.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.chat.ConversationRoute
+import com.nothomealone.chat.MessageSearchRoute
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationRow
+import com.nothomealone.chat.data.ROOM_NAME_MAX_LENGTH
 import com.nothomealone.chat.data.conversationRowsOf
 import com.nothomealone.chat.data.otherMembers
+import com.nothomealone.chat.data.unreadLabel
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.chat_list_empty
-import com.nothomealone.resources.chat_list_empty_description
 import com.nothomealone.resources.chat_list_empty_view_only
-import com.nothomealone.resources.chat_list_load_failed
 import com.nothomealone.resources.chat_list_loading
-import com.nothomealone.resources.chat_list_new_conversation
 import com.nothomealone.resources.chat_list_title
+import com.nothomealone.resources.chat_screens_empty_text
+import com.nothomealone.resources.chat_screens_empty_title
+import com.nothomealone.resources.chat_screens_filtered_text
+import com.nothomealone.resources.chat_screens_find
+import com.nothomealone.resources.chat_screens_find_or_start
+import com.nothomealone.resources.chat_screens_load_failed_text
+import com.nothomealone.resources.chat_screens_load_failed_title
+import com.nothomealone.resources.chat_screens_make_room
+import com.nothomealone.resources.chat_screens_new_chat
+import com.nothomealone.resources.chat_screens_no_people
+import com.nothomealone.resources.chat_screens_no_rooms
+import com.nothomealone.resources.chat_screens_nothing_unread
+import com.nothomealone.resources.chat_screens_nothing_unread_text
+import com.nothomealone.resources.chat_screens_people_only
+import com.nothomealone.resources.chat_screens_rooms_only
+import com.nothomealone.resources.chat_screens_unread_in_chats
+import com.nothomealone.resources.chat_screens_unread_only
 import com.nothomealone.resources.chat_unknown_member
+import com.nothomealone.resources.ic_bell
 import com.nothomealone.resources.ic_message_circle
-import com.nothomealone.resources.ic_plus
+import com.nothomealone.resources.ic_user
+import com.nothomealone.resources.ic_users
+import com.nothomealone.settings.NotificationSettingsRoute
+import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.TabRootTopBar
-import com.nothomealone.states.ScreenState
-import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.Fab
-import com.nothomealone.ui.components.PullToRefresh
-import com.nothomealone.ui.components.Skeleton
-import com.nothomealone.ui.components.SkeletonGroup
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.states.clockTime
+import com.nothomealone.text.foldForSearch
+import com.nothomealone.ui.components.ActiveFilterChip
+import com.nothomealone.ui.components.ChipRow
+import com.nothomealone.ui.components.DockAction
+import com.nothomealone.ui.components.DockFieldRow
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.DockState
+import com.nothomealone.ui.components.FOUND_SHOWN
+import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
+import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.offlineStatus
+import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaBorderWidth
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
-import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Instant
 
 /**
- * Design 7.1, the Chat tab's root: [ConversationsContent] wired to [viewModel], its failures shown as
- * snackbars, and a conversation made or opened here pushed at once.
+ * The Chat tab's root: [ConversationsContent] wired to [viewModel], its failures shown as snackbars, and a
+ * chat made or opened here pushed at once.
  */
 @Composable
 internal fun ConversationsScreen(
@@ -85,13 +101,10 @@ internal fun ConversationsScreen(
             ConversationsActions(
                 onRefresh = viewModel::refresh,
                 onOpen = { navigator.push(ConversationRoute(it)) },
-                conversation =
-                    ConversationActions(
-                        onRename = viewModel::onRename,
-                        onAddMembers = viewModel::onAddMembers,
-                        onLeave = viewModel::onLeave,
-                        onDelete = viewModel::onDelete,
-                    ),
+                onSearchMessages = { navigator.push(MessageSearchRoute(it)) },
+                onOpenNotificationSettings = { navigator.push(NotificationSettingsRoute) },
+                conversation = viewModel.changes.actions(),
+                links = conversationLinksTo(navigator),
                 new =
                     NewConversationActions(
                         onCreateRoom = viewModel::onCreateRoom,
@@ -102,19 +115,58 @@ internal fun ConversationsScreen(
     )
 }
 
-/** What the conversations screen's controls do: [ConversationsScreen] wires them; tests pass only those they follow. */
+/** What the chats screen's controls do: [ConversationsScreen] wires them; tests pass only those they follow. */
 internal class ConversationsActions(
     /** Pull to refresh and "Try again". */
     val onRefresh: suspend () -> Unit = {},
     val onOpen: (conversationId: String) -> Unit = {},
+    val onSearchMessages: (query: String) -> Unit = {},
+    val onOpenNotificationSettings: () -> Unit = {},
+    /** What a held chat's options change. */
     val conversation: ConversationActions = ConversationActions(),
+    /** The screens a held chat's options lead to. */
+    val links: ConversationLinks = ConversationLinks(),
     val new: NewConversationActions = NewConversationActions(),
 )
 
+/** What is open over the chats' dock. */
+private sealed interface ChatsPanel {
+    data object Options : ChatsPanel
+
+    data object NewChat : ChatsPanel
+
+    data class NewRoom(
+        val name: String = "",
+    ) : ChatsPanel
+
+    data class OfChat(
+        val conversationId: String,
+        val panel: ConversationPanel,
+    ) : ChatsPanel
+}
+
+/** Which chats show, and which panel is open. */
+@Stable
+private class ChatsScreenState(
+    filter: ChatsFilter,
+) {
+    var filter by mutableStateOf(filter)
+    var panel: ChatsPanel? by mutableStateOf(null)
+
+    fun close() {
+        panel = null
+    }
+
+    fun openOptions(row: ConversationRow) {
+        panel = ChatsPanel.OfChat(row.conversation.id, ConversationPanel.Options)
+    }
+}
+
 /**
- * The conversations as drawn from [uiState] (design 7.1): General first, then the rest by their latest
- * message, each row opening its conversation and its long-press opening its actions; and New conversation
- * for a member who may start one. Times are told against [now] in [timeZone].
+ * The chats as drawn from [uiState]: General first, then the rest by their latest message, or those of one filter.
+ * The dock's field finds a chat, a message or a name for a room, and the plus starts a chat. Holding a row opens
+ * the chat's options. Times are told against [now] in [timeZone]. Offline, finding a chat still works and the
+ * changes are away.
  */
 @Composable
 internal fun ConversationsContent(
@@ -122,169 +174,267 @@ internal fun ConversationsContent(
     now: Instant,
     actions: ConversationsActions,
     snackbar: SnackbarHostState,
-    modifier: Modifier = Modifier,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
-    val newConversation = rememberNewConversationState()
-    val conversationActions = rememberConversationActionsState()
-    val others = remember(uiState.members, uiState.viewerId) { otherMembers(uiState.members, uiState.viewerId) }
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-            TabRootTopBar(title = stringResource(Res.string.chat_list_title))
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                ScreenState(
-                    state = uiState.conversations,
-                    errorTitle = stringResource(Res.string.chat_list_load_failed),
-                    onRetry = actions.onRefresh,
-                    skeleton = { ConversationsSkeleton() },
-                    isEmpty = { it.isEmpty() },
-                    empty = { NoConversations(mayStart = uiState.mayStart) },
-                    timeZone = timeZone,
-                ) { conversations ->
-                    Refreshable(onRefresh = actions.onRefresh) {
-                        Conversations(
-                            rows = rememberRows(conversations, uiState),
-                            now = now,
-                            timeZone = timeZone,
-                            onOpen = actions.onOpen,
-                            onLongPress = conversationActions::open,
-                        )
-                    }
-                }
-                if (uiState.mayStart) {
-                    Fab(
-                        icon = Res.drawable.ic_plus,
-                        contentDescription = stringResource(Res.string.chat_list_new_conversation),
-                        onClick = newConversation::open,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(NhaSpacing.space4),
-                    )
-                }
-                SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+    var savedFilter by rememberSaveable { mutableStateOf(ChatsFilter.All) }
+    val state = remember { ChatsScreenState(savedFilter) }
+    LaunchedEffect(state.filter) { savedFilter = state.filter }
+    val find = rememberFindText()
+    val rows = rememberRows(uiState)
+    val row: @Composable (ConversationRow, onPicked: () -> Unit) -> Unit = { shown, onPicked ->
+        ConversationListRow(
+            row = shown,
+            now = now,
+            timeZone = timeZone,
+            onOpen = {
+                onPicked()
+                actions.onOpen(shown.conversation.id)
+            },
+            onOptions = {
+                onPicked()
+                state.openOptions(shown)
+            },
+        )
+    }
+    ScreenLayout(
+        title = stringResource(Res.string.chat_list_title),
+        status = chatsStatus(uiState, timeZone),
+        filters =
+            filterName(state.filter)?.let { name ->
+                { ChipRow { ActiveFilterChip(name, onRemove = { state.filter = ChatsFilter.All }) } }
+            },
+        dock = { dock -> ChatsDock(dock, state, find, uiState, rows, actions, snackbar) { row(it, find::clear) } },
+    ) { padding ->
+        RefreshableLists(onRefresh = actions.onRefresh) {
+            ChatsBody(uiState, state.filter, rows, padding) { row(it) {} }
+        }
+    }
+}
+
+@Composable
+private fun rememberRows(uiState: ConversationsUiState): List<ConversationRow> {
+    val unknownName = stringResource(Res.string.chat_unknown_member)
+    return remember(uiState.loaded, uiState.members, uiState.viewerId, unknownName) {
+        conversationRowsOf(uiState.loaded.orEmpty(), uiState.members, uiState.viewerId, unknownName)
+    }
+}
+
+@Composable
+private fun chatsStatus(
+    uiState: ConversationsUiState,
+    timeZone: TimeZone,
+): ScreenStatus {
+    val content = uiState.conversations as? LoadState.Content
+    val loadedAt = content?.let { clockTime(it.loadedAt, timeZone) }
+    return when {
+        uiState.offline -> offlineStatus(asOf = loadedAt)
+        uiState.conversations is LoadState.Error -> couldNotLoadStatus()
+        content == null -> ScreenStatus(stringResource(Res.string.chat_list_loading))
+        content.staleError != null -> couldNotLoadStatus(asOf = loadedAt)
+        else -> ScreenStatus(unreadStatus(content.data))
+    }
+}
+
+/** "5 unread in 2 chats". */
+@Composable
+private fun unreadStatus(conversations: List<Conversation>): String {
+    val chats = conversations.count(ChatsFilter.Unread::shows)
+    if (chats == 0) return stringResource(Res.string.chat_screens_nothing_unread)
+    val messages = unreadLabel(conversations.sumOf { it.unreadCount })
+    return pluralStringResource(Res.plurals.chat_screens_unread_in_chats, chats, messages, chats)
+}
+
+/** What the chip under the title says; null while every chat shows. */
+@Composable
+private fun filterName(filter: ChatsFilter): String? =
+    when (filter) {
+        ChatsFilter.All -> null
+        ChatsFilter.Unread -> stringResource(Res.string.chat_screens_unread_only)
+        ChatsFilter.Rooms -> stringResource(Res.string.chat_screens_rooms_only)
+        ChatsFilter.People -> stringResource(Res.string.chat_screens_people_only)
+    }
+
+@Composable
+private fun ChatsBody(
+    uiState: ConversationsUiState,
+    filter: ChatsFilter,
+    rows: List<ConversationRow>,
+    padding: PaddingValues,
+    row: @Composable (ConversationRow) -> Unit,
+) {
+    val shown = rows.filter { filter.shows(it.conversation) }
+    when {
+        uiState.conversations == LoadState.Loading -> {
+            LoadingRows()
+        }
+
+        uiState.conversations is LoadState.Error -> {
+            ScreenMessage(
+                icon = Res.drawable.ic_message_circle,
+                title = stringResource(Res.string.chat_screens_load_failed_title),
+                text = stringResource(Res.string.chat_screens_load_failed_text),
+                padding = padding,
+            )
+        }
+
+        shown.isEmpty() -> {
+            NoChats(filter, uiState.mayStart, padding)
+        }
+
+        else -> {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = padding) {
+                items(shown, key = { it.conversation.id }) { row(it) }
             }
         }
-        NewConversationLayer(state = newConversation, others = others, actions = actions.new)
-        ConversationActionsLayer(state = conversationActions, others = others, actions = actions.conversation)
     }
 }
 
 @Composable
-private fun rememberRows(
-    conversations: List<Conversation>,
-    uiState: ConversationsUiState,
-): List<ConversationRow> {
-    val unknownName = stringResource(Res.string.chat_unknown_member)
-    return remember(conversations, uiState.members, uiState.viewerId, unknownName) {
-        conversationRowsOf(conversations, uiState.members, uiState.viewerId, unknownName)
-    }
-}
-
-/** Pull to refresh over the rows: [onRefresh] loads them again while the handle spins. */
-@Composable
-private fun Refreshable(
-    onRefresh: suspend () -> Unit,
-    content: @Composable () -> Unit,
+private fun NoChats(
+    filter: ChatsFilter,
+    mayStart: Boolean,
+    padding: PaddingValues,
 ) {
-    val scope = rememberCoroutineScope()
-    var refreshing by remember { mutableStateOf(false) }
-    PullToRefresh(
-        refreshing = refreshing,
-        onRefresh = {
-            scope.launch {
-                refreshing = true
-                try {
-                    onRefresh()
-                } finally {
-                    refreshing = false
-                }
+    val icon =
+        when (filter) {
+            ChatsFilter.All -> Res.drawable.ic_message_circle
+            ChatsFilter.Unread -> Res.drawable.ic_bell
+            ChatsFilter.Rooms -> Res.drawable.ic_users
+            ChatsFilter.People -> Res.drawable.ic_user
+        }
+    val (title, text) =
+        when (filter) {
+            ChatsFilter.All -> {
+                Res.string.chat_screens_empty_title to
+                    if (mayStart) Res.string.chat_screens_empty_text else Res.string.chat_list_empty_view_only
             }
-        },
-        modifier = Modifier.fillMaxWidth(),
-        content = content,
-    )
+
+            ChatsFilter.Unread -> {
+                Res.string.chat_screens_nothing_unread to Res.string.chat_screens_nothing_unread_text
+            }
+
+            ChatsFilter.Rooms -> {
+                Res.string.chat_screens_no_rooms to Res.string.chat_screens_filtered_text
+            }
+
+            ChatsFilter.People -> {
+                Res.string.chat_screens_no_people to Res.string.chat_screens_filtered_text
+            }
+        }
+    ScreenMessage(icon, stringResource(title), stringResource(text), padding)
 }
 
-/** The rows on the surface, a hairline between them from the text's start (`.rows.inset`) and one under the last. */
 @Composable
-private fun Conversations(
+private fun ChatsDock(
+    dock: DockState,
+    state: ChatsScreenState,
+    find: FindText,
+    uiState: ConversationsUiState,
     rows: List<ConversationRow>,
-    now: Instant,
-    timeZone: TimeZone,
-    onOpen: (String) -> Unit,
-    onLongPress: (ConversationRow) -> Unit,
+    actions: ConversationsActions,
+    snackbar: SnackbarHostState,
+    foundRow: @Composable (ConversationRow) -> Unit,
 ) {
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = FAB_ROOM)) {
-        itemsIndexed(rows, key = { _, row -> row.conversation.id }) { index, row ->
-            Column(modifier = Modifier.background(NhaTheme.colors.card)) {
-                if (index > 0) InsetDivider()
-                ConversationListRow(
-                    row = row,
-                    now = now,
-                    timeZone = timeZone,
-                    onOpen = { onOpen(row.conversation.id) },
-                    onLongPress = if (hasConversationActions(row.conversation.can)) ({ onLongPress(row) }) else null,
+    val mayStart = uiState.mayStart && !uiState.offline && uiState.loaded != null
+    val placeholder = stringResource(if (mayStart) Res.string.chat_screens_find_or_start else Res.string.chat_screens_find)
+    val onMakeRoom: (String) -> Unit = { name ->
+        find.clear()
+        state.panel = ChatsPanel.NewRoom(name)
+    }
+    val found =
+        if (find.open && uiState.loaded != null) {
+            val typed = foldForSearch(find.text)
+            chatsFoundPanel(
+                title = placeholder,
+                text = find.text,
+                found = rows.filter { typed in foldForSearch(conversationTitle(it)) }.take(FOUND_SHOWN),
+                row = foundRow,
+                onSearchMessages =
+                    { query: String ->
+                        find.clear()
+                        actions.onSearchMessages(query)
+                    }.takeUnless { uiState.offline },
+                onMakeRoom = onMakeRoom.takeIf { mayStart },
+                onClose = find::close,
+            )
+        } else {
+            null
+        }
+    MainScreenDock(state = dock, snackbar = snackbar, panel = openPanel(state, uiState, rows, actions) ?: found) {
+        val onOptions = { state.panel = ChatsPanel.Options }
+        if (uiState.conversations is LoadState.Error) {
+            TryAgainRow(actions.onRefresh, onOptions)
+        } else {
+            DockFieldRow(
+                state = find.input,
+                placeholder = placeholder,
+                sendLabel = stringResource(Res.string.chat_screens_make_room),
+                onSend = onMakeRoom.takeIf { mayStart },
+                onOptions = onOptions,
+                fullForm =
+                    if (mayStart) {
+                        DockAction(stringResource(Res.string.chat_screens_new_chat)) { state.panel = ChatsPanel.NewChat }
+                    } else {
+                        null
+                    },
+                maxLength = ROOM_NAME_MAX_LENGTH,
+            )
+        }
+    }
+}
+
+@Composable
+private fun openPanel(
+    state: ChatsScreenState,
+    uiState: ConversationsUiState,
+    rows: List<ConversationRow>,
+    actions: ConversationsActions,
+): DockPanel? {
+    val others = remember(uiState.members, uiState.viewerId) { otherMembers(uiState.members, uiState.viewerId) }
+    return when (val panel = state.panel) {
+        null -> {
+            null
+        }
+
+        ChatsPanel.Options -> {
+            chatsOptionsPanel(
+                filter = state.filter,
+                onFilter = { state.filter = it },
+                onOpenNotificationSettings = actions.onOpenNotificationSettings,
+                onClose = state::close,
+            )
+        }
+
+        ChatsPanel.NewChat -> {
+            newChatPanel(
+                others = others,
+                onPick = { member ->
+                    state.close()
+                    actions.new.onOpenDirectMessage(member.id)
+                },
+                onMakeRoom = { state.panel = ChatsPanel.NewRoom() },
+                onClose = state::close,
+            )
+        }
+
+        is ChatsPanel.NewRoom -> {
+            newRoomPanel(name = panel.name, others = others, actions = actions.new, onClose = state::close)
+        }
+
+        is ChatsPanel.OfChat -> {
+            // As it is now: another member may have renamed or deleted it.
+            rows.firstOrNull { it.conversation.id == panel.conversationId }?.let { row ->
+                conversationPanel(
+                    panel = panel.panel,
+                    conversation = row.conversation,
+                    name = conversationTitle(row),
+                    others = others,
+                    needsConnection = uiState.offline,
+                    actions = actions.conversation,
+                    links = actions.links,
+                    onPanel = { next -> state.panel = next?.let { panel.copy(panel = it) } },
                 )
             }
         }
-        item(key = "end") {
-            Box(modifier = Modifier.fillMaxWidth().height(NhaBorderWidth.borderWidth).background(NhaTheme.colors.border))
-        }
     }
 }
-
-/** A hairline from where the rows' text starts: the row's padding, the 40 dp icon and the gap after it. */
-@Composable
-private fun InsetDivider() {
-    Box(
-        modifier =
-            Modifier
-                .padding(start = NhaSpacing.space18)
-                .fillMaxWidth()
-                .height(NhaBorderWidth.borderWidth)
-                .background(NhaTheme.colors.borderSubtle),
-    )
-}
-
-@Composable
-private fun NoConversations(mayStart: Boolean) {
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        EmptyState(
-            icon = Res.drawable.ic_message_circle,
-            title = stringResource(Res.string.chat_list_empty),
-            text = stringResource(if (mayStart) Res.string.chat_list_empty_description else Res.string.chat_list_empty_view_only),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-/** Rows shaped like the conversations', while they first load (design 11.1). */
-@Composable
-private fun ConversationsSkeleton() {
-    SkeletonGroup(contentDescription = stringResource(Res.string.chat_list_loading)) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            repeat(SKELETON_ROWS) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = NhaSpacing.space18)
-                            .padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2),
-                    horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space4),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Skeleton(modifier = Modifier.size(NhaSpacing.space10), shape = CircleShape)
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
-                        Skeleton(modifier = Modifier.fillMaxWidth(TITLE_WIDTH).height(NhaSpacing.space4))
-                        Skeleton(modifier = Modifier.fillMaxWidth(PREVIEW_WIDTH).height(NhaSpacing.space3))
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Room under the last row, so New conversation covers none of it. */
-private val FAB_ROOM = NhaSpacing.space24
-
-private const val SKELETON_ROWS = 5
-private const val TITLE_WIDTH = 0.45f
-private const val PREVIEW_WIDTH = 0.75f

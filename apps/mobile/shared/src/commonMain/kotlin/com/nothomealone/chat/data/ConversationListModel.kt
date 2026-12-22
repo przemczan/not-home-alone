@@ -5,7 +5,7 @@ import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.ui.mentions.plainMessageText
 
-// The conversation list on the phone (design 7.1), after the web's conversation-list-model.ts: one list,
+// The conversation list on the phone, after the web's conversation-list-model.ts: one list,
 // not the web's Rooms and People, as the phone has no room beside the conversation for two.
 
 /**
@@ -17,7 +17,7 @@ fun orderConversations(conversations: List<Conversation>): List<Conversation> {
     return general + others.sortedByDescending { it.lastMessageAt ?: it.createdAt }
 }
 
-/** A conversation's latest message as its row shows it (design 7.1): who wrote it and its first line. */
+/** A conversation's latest message as its row shows it: who wrote it and its first line. */
 data class RowPreview(
     /** The author's name; null when the viewer wrote it, which shows as "You". */
     val authorName: String?,
@@ -90,6 +90,13 @@ fun otherMembers(
     members: List<Member>,
     viewerId: String?,
 ): List<Member> = members.filter { it.state == MemberState.Active && it.id != viewerId }.sortedBy { it.displayName.lowercase() }
+
+/** Who is in a room, the viewer first and then the others by name: those they may mention in it, and themselves. */
+fun membersInRoom(
+    conversation: Conversation,
+    members: List<Member>,
+    viewerId: String?,
+): List<Member> = listOfNotNull(members.firstOrNull { it.id == viewerId }) + mentionCandidates(conversation, members, viewerId)
 
 /**
  * Whom the viewer may mention in [conversation]: those who see it, active and not the viewer. Everyone in

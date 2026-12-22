@@ -62,6 +62,7 @@ import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
+import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LeadTime
@@ -78,9 +79,6 @@ import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.clockText
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
-
-/** How many matches show over the field, so "Add …" stays in sight. */
-internal const val FOUND_SHOWN = 5
 
 /** The calendar's own panels, beside what the dock's field finds. */
 internal sealed interface CalendarPanel {

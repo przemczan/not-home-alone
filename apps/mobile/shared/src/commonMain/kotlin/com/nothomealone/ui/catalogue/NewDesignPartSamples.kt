@@ -22,7 +22,9 @@ import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_circle_alert
 import com.nothomealone.resources.ic_circle_dashed
 import com.nothomealone.resources.ic_clock
+import com.nothomealone.resources.ic_file_image
 import com.nothomealone.resources.ic_file_text
+import com.nothomealone.resources.ic_file_video_camera
 import com.nothomealone.resources.ic_history
 import com.nothomealone.resources.ic_inbox
 import com.nothomealone.resources.ic_list_ordered
@@ -95,6 +97,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_tomatoes_amount
 import com.nothomealone.resources.mobile_catalogue_new_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_new_design_who
 import com.nothomealone.resources.mobile_components_input_invalid
+import com.nothomealone.text.wordStartRanges
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.AddMoreChip
 import com.nothomealone.ui.components.Avatar
@@ -117,6 +120,7 @@ import com.nothomealone.ui.components.Face
 import com.nothomealone.ui.components.FaceRow
 import com.nothomealone.ui.components.Fact
 import com.nothomealone.ui.components.FactRow
+import com.nothomealone.ui.components.GridPicture
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LeadTime
 import com.nothomealone.ui.components.LocalDesignSurface
@@ -133,6 +137,8 @@ import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTextField
 import com.nothomealone.ui.components.PersonChip
 import com.nothomealone.ui.components.PickRow
+import com.nothomealone.ui.components.PictureGridRow
+import com.nothomealone.ui.components.PictureStrip
 import com.nothomealone.ui.components.ProgressRing
 import com.nothomealone.ui.components.QuantityRow
 import com.nothomealone.ui.components.RowEmphasis
@@ -243,6 +249,15 @@ internal fun ScreenRowSamples() {
             trailing = { Count(count = 2) },
             onClick = {},
         )
+        val message = stringResource(Res.string.mobile_catalogue_new_design_message)
+        ScreenRow(
+            title = ola,
+            supporting = message,
+            value = stringResource(Res.string.mobile_catalogue_new_design_message_time),
+            lead = { Avatar(name = ola, color = colors.members.violet) },
+            supportingMarks = wordStartRanges(message, message.substringBefore(' ')),
+            onClick = {},
+        )
         ScreenRow(
             title = milk,
             supporting = stringResource(Res.string.mobile_catalogue_new_design_milk_amount),
@@ -343,6 +358,7 @@ internal fun ItemFormSamples() {
             text = ola,
             picked = true,
             onPick = {},
+            supporting = stringResource(Res.string.mobile_catalogue_new_design_family),
             lead = { Avatar(name = ola, color = NhaTheme.colors.members.violet) },
         )
     }
@@ -362,6 +378,20 @@ internal fun SectionTitleSamples() {
         SectionTitle(title = history, count = 12, expanded = expanded, onExpandedChange = { expanded = it })
         SectionTitle(title = history, count = 12, expanded = true, onExpandedChange = {})
         SectionMoreRow(hidden = 7, section = history, onClick = {})
+    }
+}
+
+/** Two rows as in a list, the last one short. The catalogue has no server, so each shows its icon instead of a picture. */
+@Composable
+internal fun PictureGridSamples() {
+    val label = stringResource(Res.string.mobile_catalogue_new_design_swimming)
+    val photo = GridPicture(label, url = null, fallback = Res.drawable.ic_file_image, onClick = {})
+    val video = GridPicture(label, url = null, fallback = Res.drawable.ic_file_video_camera, video = true, onClick = {})
+    PageSample {
+        PictureGridRow(listOf(photo, video, photo), first = true, last = false)
+        PictureGridRow(listOf(photo, photo), first = false, last = true)
+        PictureStrip(urls = List(2) { null }, label = label)
+        PictureStrip(urls = List(7) { null }, label = label)
     }
 }
 
@@ -495,7 +525,10 @@ internal fun ListOptions(onDelete: () -> Unit) {
 @Composable
 internal fun EventForm() {
     var allDay by remember { mutableStateOf(false) }
-    PanelLabel(stringResource(Res.string.mobile_catalogue_new_design_who))
+    PanelLabel(
+        text = stringResource(Res.string.mobile_catalogue_new_design_who),
+        value = stringResource(Res.string.mobile_catalogue_new_design_ola),
+    )
     WhoChips()
     OptionSwitchRow(
         text = stringResource(Res.string.mobile_catalogue_new_design_all_day),

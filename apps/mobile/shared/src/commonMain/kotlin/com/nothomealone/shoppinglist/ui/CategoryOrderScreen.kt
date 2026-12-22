@@ -50,9 +50,9 @@ import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DragHandle
+import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.ListMessage
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
@@ -60,6 +60,7 @@ import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
@@ -163,7 +164,7 @@ private fun OrderBody(
         }
 
         is LoadState.Error -> {
-            ListMessage(
+            ScreenMessage(
                 icon = Res.drawable.ic_list_ordered,
                 title = stringResource(Res.string.shopping_list_order_screen_load_failed),
                 text = stringResource(Res.string.shopping_list_screens_load_failed_text),

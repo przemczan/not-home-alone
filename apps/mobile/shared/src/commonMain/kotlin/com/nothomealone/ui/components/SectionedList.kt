@@ -1,6 +1,5 @@
 package com.nothomealone.ui.components
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -8,8 +7,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -20,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.nothomealone.ui.theme.NhaTheme
-import org.jetbrains.compose.resources.DrawableResource
 
 /** Some of a list's [rows] under a [title], or under none when they are all there is. */
 internal class RowsSection<T>(
@@ -137,19 +133,6 @@ private fun <T> LazyListScope.section(
     val hidden = section.foldedAway(whole)
     if (title != null && hidden > 0) {
         item(key = "${section.key}-more") { SectionMoreRow(hidden, title, onClick = onUnfold) }
-    }
-}
-
-/** What stands in the rows' place. It scrolls, so it can be pulled to refresh. */
-@Composable
-internal fun ListMessage(
-    icon: DrawableResource,
-    title: String,
-    text: String,
-    padding: PaddingValues,
-) {
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
-        EmptyMessage(icon = icon, title = title, text = text)
     }
 }
 

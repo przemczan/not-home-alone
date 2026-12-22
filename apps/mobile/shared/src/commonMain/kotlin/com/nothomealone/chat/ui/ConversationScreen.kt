@@ -1,24 +1,17 @@
 package com.nothomealone.chat.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,44 +22,65 @@ import com.nothomealone.chat.data.ConversationKind
 import com.nothomealone.chat.data.ConversationMessages
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageFile
+import com.nothomealone.chat.data.directMessagePartner
 import com.nothomealone.chat.data.seenByOf
-import com.nothomealone.chat.ui.components.viewerImages
+import com.nothomealone.chat.ui.components.BeingSentActions
+import com.nothomealone.chat.ui.components.isShown
+import com.nothomealone.chat.upload.FilesBeingSent
+import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
 import com.nothomealone.chat.upload.PickedFile
-import com.nothomealone.data.api.ApiProblemException
+import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.data.cache.isNotFound
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
-import com.nothomealone.platform.plainTextClipEntry
-import com.nothomealone.platform.systemConfirmsCopy
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.chat_conversation_load_failed
-import com.nothomealone.resources.chat_messages_copied
-import com.nothomealone.resources.chat_viewer_sent_at
+import com.nothomealone.resources.chat_conversation_loading
+import com.nothomealone.resources.chat_direct_say_hi
+import com.nothomealone.resources.chat_direct_start
+import com.nothomealone.resources.chat_messages_empty
+import com.nothomealone.resources.chat_room_empty_family
+import com.nothomealone.resources.chat_room_empty_private
+import com.nothomealone.resources.chat_screens_load_failed_text
+import com.nothomealone.resources.chat_screens_messages_load_failed_title
+import com.nothomealone.resources.chat_screens_new_count
+import com.nothomealone.resources.chat_screens_not_sent_title
+import com.nothomealone.resources.chat_screens_sending_files
+import com.nothomealone.resources.ic_chevron_up
+import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.states.ScreenState
+import com.nothomealone.shell.memberColor
 import com.nothomealone.states.clockTime
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.AvatarStack
+import com.nothomealone.ui.components.AvatarStackMember
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DockNextStep
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
+import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.TopBar
-import com.nothomealone.ui.components.TopBarBackButton
-import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.StatusDot
+import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.largeText
+import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.mentions.plainMessageText
 import com.nothomealone.ui.theme.NhaTheme
-import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.time.Instant
 
 /**
- * Design 7.2: one conversation, [ConversationContent] wired to its [ConversationViewModel], which marks
- * it read while the screen is resumed; failures and copies show as snackbars, and a direct message opened
- * from an avatar is pushed at once.
+ * One chat, [ConversationContent] wired to its [ConversationViewModel], which marks it read while the screen is
+ * resumed; failures and copies show as snackbars, a direct message opened from an avatar is pushed at once,
+ * and leaving or deleting the chat goes back.
  */
 @Composable
 fun ConversationScreen(
@@ -77,10 +91,9 @@ fun ConversationScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
     ChatNotices(notices = viewModel.notices, snackbar = snackbar)
-    LaunchedEffect(viewModel) { viewModel.opened.collect { navigator.push(ConversationRoute(it)) } }
+    LaunchedEffect(viewModel) { viewModel.directMessages.opened.collect { navigator.push(ConversationRoute(it)) } }
+    LaunchedEffect(viewModel) { viewModel.gone.collect { navigator.back() } }
     LifecycleResumeEffect(viewModel) {
         viewModel.onResumed()
         onPauseOrDispose { viewModel.onPaused() }
@@ -91,24 +104,25 @@ fun ConversationScreen(
         now = viewModel.now(),
         snackbar = snackbar,
         actions =
-            conversationActionsOf(viewModel, onBack = navigator::back, onOpenLink = navigator::openLink) { text ->
-                scope.launch {
-                    clipboard.setClipEntry(plainTextClipEntry(text))
-                    // Android 13 and later confirm a copy themselves.
-                    if (!systemConfirmsCopy) snackbar.show(getString(Res.string.chat_messages_copied))
-                }
-            },
+            conversationActionsOf(
+                viewModel,
+                onBack = navigator::back,
+                onOpenLink = navigator::openLink,
+                links = conversationLinksTo(navigator),
+                onCopy = rememberCopyText(snackbar),
+            ),
     )
 }
 
 /**
- * The screen's actions on [viewModel]; [onOpenLink] opens a message's linked item over the conversation, and
- * [onCopy] puts a message's text on the clipboard.
+ * The screen's actions on [viewModel]; [onOpenLink] opens a message's linked item over the conversation, [links]
+ * the chat's other screens, and [onCopy] puts a message's text on the clipboard.
  */
 internal fun conversationActionsOf(
     viewModel: ConversationViewModel,
     onBack: () -> Unit,
     onOpenLink: (path: String) -> Unit,
+    links: ConversationLinks = ConversationLinks(),
     onCopy: (String) -> Unit,
 ) = ConversationScreenActions(
     onBack = onBack,
@@ -129,9 +143,14 @@ internal fun conversationActionsOf(
     onNoCameraApp = viewModel::onNoCameraApp,
     onRetryUpload = viewModel::onRetryUpload,
     onRemoveUpload = viewModel::onRemoveUpload,
-    onDownload = viewModel::onDownload,
-    onShare = viewModel::onShare,
-    onOpenDirectMessage = viewModel::onOpenDirectMessage,
+    onRetryFiles = viewModel::onRetryFiles,
+    onDownload = viewModel.downloads::onDownload,
+    onShare = viewModel.downloads::onShare,
+    onOpenDirectMessage = viewModel.directMessages::onOpen,
+    onRequestTaken = viewModel::onRequestTaken,
+    onAttachRequestTaken = viewModel::onAttachRequestTaken,
+    conversation = viewModel.changes.actions(),
+    links = links,
 )
 
 /** What the conversation screen's controls do: [ConversationScreen] wires them; tests pass only those they follow. */
@@ -141,7 +160,7 @@ internal class ConversationScreenActions(
     val onOpenLink: (path: String) -> Unit = {},
     /** "Try again" on the conversation or its messages. */
     val onRefresh: suspend () -> Unit = {},
-    val onLoadOlder: () -> Unit = {},
+    val onLoadOlder: (far: Boolean) -> Unit = {},
     val onValueChange: (MentionValue) -> Unit = {},
     val onSend: () -> Unit = {},
     val onCancelReply: () -> Unit = {},
@@ -154,24 +173,46 @@ internal class ConversationScreenActions(
     val onTogglePin: (Message) -> Unit = {},
     val onDelete: (Message) -> Unit = {},
     val onToggleReaction: (Message, String) -> Unit = { _, _ -> },
-    /** Files taken or picked through the attach sheet. */
+    /** Files taken or picked through the attach panel. */
     val onPicked: (List<PickedFile>) -> Unit = {},
     val onNoCameraApp: () -> Unit = {},
     val onRetryUpload: (uploadId: String) -> Unit = {},
     val onRemoveUpload: (uploadId: String) -> Unit = {},
+    val onRetryFiles: () -> Unit = {},
     /** A file's original saved on the phone, from its bubble or the image viewer. */
     val onDownload: (MessageFile) -> Unit = {},
-    /** The image viewer's Share. */
+    /** The image viewer's "Share outside the app". */
     val onShare: (MessageFile) -> Unit = {},
     /** A tap on another active member's avatar by their message: the direct message with them opens. */
     val onOpenDirectMessage: (Member) -> Unit = {},
+    /** The list is on its way to the message another screen asked for. */
+    val onRequestTaken: (messageId: String) -> Unit = {},
+    /** The attach panel another screen asked for is open. */
+    val onAttachRequestTaken: () -> Unit = {},
+    /** What the chat's options change. */
+    val conversation: ConversationActions = ConversationActions(),
+    /** The screens the chat's options lead to. */
+    val links: ConversationLinks = ConversationLinks(),
 )
 
+/** What is open over the chat's dock. */
+private sealed interface OpenPanel {
+    data object Attach : OpenPanel
+
+    data class OfChat(
+        val panel: ConversationPanel,
+    ) : OpenPanel
+
+    data class OfMessage(
+        val messageId: String,
+        val panel: MessagePanel,
+    ) : OpenPanel
+}
+
 /**
- * The conversation as drawn from [uiState] and [draft] (design 7.2, 7.3, 7.9): the top bar, the pinned
- * strip, the messages, who is typing and the composer, or why there is none; one that is gone says so.
- * Over it all, a message's images in the viewer (design 7.7) once one is tapped, and the snackbars above
- * both. Day labels are told against [now] in [timeZone].
+ * The chat as drawn from [uiState] and [draft]: the header with who is typing or what is being sent, the message
+ * pinned last, the messages, and the dock to write in, or why the member can't. Over it all, a message's
+ * images in the viewer once one is tapped. Day labels are told against [now] in [timeZone].
  */
 @Composable
 internal fun ConversationContent(
@@ -184,37 +225,114 @@ internal fun ConversationContent(
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
     val conversation = (uiState.conversation as? LoadState.Content)?.data
+    val gone = uiState.conversation.isNotFound()
+    val nameOf = rememberNameOf(uiState.members)
+    val people =
+        remember(uiState.members, uiState.viewerId, nameOf) {
+            MessagePeople(uiState.members.associateBy { it.id }, uiState.viewerId, nameOf)
+        }
     // The message whose images the viewer shows, and at which one; kept as the screen is recreated.
     var viewedMessageId by rememberSaveable { mutableStateOf<String?>(null) }
     var viewedIndex by rememberSaveable { mutableIntStateOf(0) }
-    val onOpenImage = { message: Message, index: Int ->
-        viewedMessageId = message.id
-        viewedIndex = index
+    var panel by remember { mutableStateOf<OpenPanel?>(null) }
+    val jump = rememberMessageJumpState()
+    val newMessagesSeen = remember { NewMessagesSeen() }
+    LaunchedEffect(uiState.requestedMessageId) {
+        uiState.requestedMessageId?.let {
+            jump.jumpTo(it)
+            actions.onRequestTaken(it)
+        }
     }
-    Box(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        // Under the viewer the conversation stays as it was, but screen readers don't reach it.
-        val covered = if (viewedMessageId != null) Modifier.clearAndSetSemantics {} else Modifier
-        Column(modifier = Modifier.fillMaxSize().then(covered)) {
-            TopBar(
-                title = conversation?.let { conversationName(it, uiState.members, uiState.viewerId) }.orEmpty(),
-                subtitle = conversation?.let { conversationSubtitle(it) },
-                navigation = { TopBarBackButton(onClick = actions.onBack) },
-            )
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                if (isGone(uiState.conversation)) {
-                    ConversationGone(onBack = actions.onBack)
+    LaunchedEffect(uiState.attachRequested) {
+        if (uiState.attachRequested) {
+            panel = OpenPanel.Attach
+            actions.onAttachRequestTaken()
+        }
+    }
+    val onOpenPins = actions.links.onOpenPins
+    Box(modifier = modifier.fillMaxSize()) {
+        ScreenLayout(
+            title = conversation?.let { conversationName(it, uiState.members, uiState.viewerId) }.orEmpty(),
+            // Under the viewer the chat stays as it was, but screen readers don't reach it.
+            modifier = if (viewedMessageId != null) Modifier.clearAndSetSemantics {} else Modifier,
+            status = if (gone) null else conversationStatus(uiState, nameOf, timeZone),
+            onBack = actions.onBack,
+            // At large text the title needs the room, and the options still lead to the members.
+            trailing =
+                if (conversation == null || gone || conversation.kind == ConversationKind.Direct || largeText) {
+                    null
                 } else {
-                    ScreenState(
-                        state = uiState.conversation,
-                        errorTitle = stringResource(Res.string.chat_conversation_load_failed),
-                        onRetry = actions.onRefresh,
-                        skeleton = { ConversationLoading() },
-                        timeZone = timeZone,
-                    ) { loaded ->
-                        ConversationBody(loaded, uiState, draft, now, actions, snackbar, timeZone, onOpenImage)
+                    { ConversationFaces(conversation, uiState) }
+                },
+            filters =
+                if (conversation == null || gone || onOpenPins == null || uiState.pins.isEmpty()) {
+                    null
+                } else {
+                    { PinnedLine(pins = uiState.pins, nameOf = nameOf, onOpen = { onOpenPins(conversation) }) }
+                },
+            dock = { dock ->
+                Dock(
+                    state = dock,
+                    panel =
+                        conversation?.takeUnless { gone }?.let {
+                            openPanel(panel, it, uiState, people, timeZone, actions) { next ->
+                                panel =
+                                    next
+                            }
+                        },
+                    nextStep = newMessagesStep(uiState, newMessagesSeen, jump),
+                    snackbar = snackbar,
+                ) {
+                    when {
+                        gone -> {
+                            BackToChatsRow(actions.onBack)
+                        }
+
+                        uiState.conversation is LoadState.Error || uiState.messages is LoadState.Error -> {
+                            TryAgainRow(onRefresh = actions.onRefresh)
+                        }
+
+                        else -> {
+                            ConversationDockRow(
+                                conversation = conversation,
+                                uiState = uiState,
+                                draft = draft,
+                                people = people,
+                                actions = actions,
+                                onAttach = { panel = OpenPanel.Attach },
+                                onOptions = { panel = OpenPanel.OfChat(ConversationPanel.Options) },
+                            )
+                        }
                     }
                 }
-            }
+            },
+        ) { padding ->
+            Messages(
+                uiState = uiState,
+                gone = gone,
+                people = people,
+                now = now,
+                timeZone = timeZone,
+                jump = jump,
+                newMessagesSeen = newMessagesSeen,
+                padding = padding,
+                actions =
+                    MessageRowActions(
+                        onOptions = { panel = OpenPanel.OfMessage(it.id, MessagePanel.Options) },
+                        onReply = actions.onReply.takeIf { conversation?.mayWrite == true },
+                        onToggleReaction = actions.onToggleReaction,
+                        onLoadOlder = actions.onLoadOlder,
+                        onOpenImage = { message, index ->
+                            viewedMessageId = message.id
+                            viewedIndex = index
+                        },
+                        onDownload = actions.onDownload,
+                        onOpenLink = actions.onOpenLink,
+                        // In a direct message the other member's is the one already open.
+                        onOpenDirectMessage = actions.onOpenDirectMessage.takeIf { conversation?.kind != ConversationKind.Direct },
+                        sending = BeingSentActions(actions.onRetryUpload, actions.onRemoveUpload, actions.onRetryFiles),
+                    ),
+            )
         }
         viewedMessageId?.let { messageId ->
             ViewedImages(
@@ -223,12 +341,165 @@ internal fun ConversationContent(
                 uiState = uiState,
                 now = now,
                 timeZone = timeZone,
+                snackbar = snackbar,
                 actions = actions,
+                onShowInChat = jump::jumpTo,
                 onPageChange = { viewedIndex = it },
                 onClose = { viewedMessageId = null },
             )
         }
-        SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** Whether the member may post in it now; nobody may once the other member of a direct message was removed. */
+internal val Conversation.mayWrite: Boolean get() = can.post && !closed
+
+/** The header's one line: what is wrong first, then what is being sent, who is typing, and else what chat it is. */
+@Composable
+private fun conversationStatus(
+    uiState: ConversationUiState,
+    nameOf: (String) -> String,
+    timeZone: TimeZone,
+): ScreenStatus {
+    val content = uiState.conversation as? LoadState.Content
+    val messages = uiState.messages as? LoadState.Content
+    val typing = typingText(uiState.typing.map(nameOf))
+    return when {
+        uiState.offline -> {
+            offlineStatus(asOf = messages?.let { clockTime(it.loadedAt, timeZone) })
+        }
+
+        uiState.conversation is LoadState.Error || uiState.messages is LoadState.Error -> {
+            couldNotLoadStatus()
+        }
+
+        content == null -> {
+            ScreenStatus(stringResource(Res.string.chat_conversation_loading))
+        }
+
+        messages?.staleError != null -> {
+            couldNotLoadStatus(asOf = clockTime(messages.loadedAt, timeZone))
+        }
+
+        else -> {
+            sendingStatus(uiState.beingSent)
+                ?: ScreenStatus(typing ?: conversationSubtitle(content.data), StatusDot.Live.takeIf { typing != null })
+        }
+    }
+}
+
+/** "Sending 2 of 4", or that they didn't go through once only the member can move them on; null with none on the way. */
+@Composable
+private fun sendingStatus(files: FilesBeingSent): ScreenStatus? {
+    val uploads = files.uploads
+    if (uploads.isEmpty()) return null
+    val done = uploads.count { it.state is UploadState.Uploaded }
+    val failed = uploads.count { it.state is UploadState.Failed }
+    return if (files.postFailed || (failed > 0 && done + failed == uploads.size)) {
+        ScreenStatus(stringResource(Res.string.chat_screens_not_sent_title), StatusDot.Warning)
+    } else {
+        val current = (done + 1).coerceAtMost(uploads.size)
+        ScreenStatus(stringResource(Res.string.chat_screens_sending_files, current.toString(), uploads.size.toString()), StatusDot.Live)
+    }
+}
+
+/** Who is in the chat, at the header's end; the whole family in General and in a family room. */
+@Composable
+private fun ConversationFaces(
+    conversation: Conversation,
+    uiState: ConversationUiState,
+) {
+    val everyone = conversation.kind != ConversationKind.PrivateRoom
+    val faces =
+        uiState.members
+            .filter { it.state == MemberState.Active && (everyone || it.id in conversation.memberIds) }
+            .map { AvatarStackMember(it.displayName, memberColor(it.colour), it.avatarUrl) }
+    AvatarStack(members = faces, ring = NhaTheme.colors.page)
+}
+
+/** "128 new" until the member has seen where the unread messages began. */
+@Composable
+private fun newMessagesStep(
+    uiState: ConversationUiState,
+    seen: NewMessagesSeen,
+    jump: MessageJumpState,
+): DockNextStep? {
+    val from = uiState.newMessagesFrom
+    if (from == null || uiState.newMessagesCount == 0 || !seen.waiting) return null
+    return DockNextStep(
+        text = stringResource(Res.string.chat_screens_new_count, uiState.newMessagesCount.toString()),
+        // Up, as they are above what shows.
+        icon = Res.drawable.ic_chevron_up,
+        onClick = { jump.jumpTo(from) },
+    )
+}
+
+@Composable
+private fun openPanel(
+    open: OpenPanel?,
+    conversation: Conversation,
+    uiState: ConversationUiState,
+    people: MessagePeople,
+    timeZone: TimeZone,
+    actions: ConversationScreenActions,
+    onOpen: (OpenPanel?) -> Unit,
+): DockPanel? {
+    val attach = rememberAttachActions(actions, filesLeft = MAX_FILES_PER_MESSAGE - uiState.beingSent.uploads.size)
+    return when (open) {
+        null -> {
+            null
+        }
+
+        OpenPanel.Attach -> {
+            attachPanel(attach, onClose = { onOpen(null) })
+        }
+
+        is OpenPanel.OfChat -> {
+            conversationPanel(
+                panel = open.panel,
+                conversation = conversation,
+                name = conversationName(conversation, uiState.members, uiState.viewerId),
+                others = uiState.members.filter { it.state == MemberState.Active && it.id != uiState.viewerId },
+                needsConnection = uiState.offline,
+                actions = actions.conversation,
+                links = actions.links,
+                onPanel = { next -> onOpen(next?.let(OpenPanel::OfChat)) },
+            )
+        }
+
+        is OpenPanel.OfMessage -> {
+            // Deleted meanwhile, it has no options left.
+            val message =
+                (uiState.messages as? LoadState.Content)
+                    ?.data
+                    ?.messages
+                    ?.firstOrNull { it.id == open.messageId && !it.deleted }
+            LaunchedEffect(message == null) { if (message == null) onOpen(null) }
+            message?.let {
+                messagePanel(
+                    panel = open.panel,
+                    about =
+                        MessageInPanel(
+                            message = it,
+                            author = people.nameOf(it.authorId),
+                            sentAt = clockTime(it.createdAt, timeZone),
+                            given = reactedBy(it, uiState.viewerId),
+                            mayWrite = conversation.mayWrite,
+                            needsConnection = uiState.offline,
+                        ),
+                    actions =
+                        MessageActions(
+                            onReply = actions.onReply,
+                            onCopy = { copied -> actions.onCopy(plainMessageText(copied.text, people.nameOf)) },
+                            onTogglePin = actions.onTogglePin,
+                            onEdit = { edited -> actions.onEdit(edited, people.nameOf) },
+                            onDelete = actions.onDelete,
+                            onToggleReaction = actions.onToggleReaction,
+                        ),
+                    onPanel = { next -> onOpen(next?.let { OpenPanel.OfMessage(open.messageId, it) }) },
+                )
+            }
+        }
     }
 }
 
@@ -243,146 +514,122 @@ private fun ViewedImages(
     uiState: ConversationUiState,
     now: Instant,
     timeZone: TimeZone,
+    snackbar: SnackbarHostState,
     actions: ConversationScreenActions,
+    onShowInChat: (messageId: String) -> Unit,
     onPageChange: (Int) -> Unit,
     onClose: () -> Unit,
 ) {
     val messages = (uiState.messages as? LoadState.Content)?.data?.messages
     val message = messages?.firstOrNull { it.id == messageId }
-    val images = message?.let { viewerImages(it.files) }.orEmpty()
+    val images = remember(message) { message?.let(::picturesOf).orEmpty() }
     // While the messages load again, as after a refresh, the viewer stays; once they are loaded without it, it goes.
     val gone = messages != null && images.isEmpty()
     LaunchedEffect(gone) { if (gone) onClose() }
     if (message == null || images.isEmpty()) return
-    val nameOf = rememberNameOf(uiState.members)
-    val sent = message.createdAt.toLocalDateTime(timeZone).date
-    val today = remember(now, timeZone) { now.toLocalDateTime(timeZone).date }
-    ImageViewer(
-        images = images,
-        initialIndex = index,
-        sender = nameOf(message.authorId),
-        sentAt = stringResource(Res.string.chat_viewer_sent_at, dayLabel(sent, today), clockTime(message.createdAt, timeZone)),
-        onPageChange = onPageChange,
-        onShare = actions.onShare,
-        onDownload = actions.onDownload,
+    val mayWrite = (uiState.conversation as? LoadState.Content)?.data?.mayWrite == true
+    ViewedPicture(
+        pictures = images,
+        fileId = images[index.coerceAtMost(images.lastIndex)].file.id,
+        nameOf = rememberNameOf(uiState.members),
+        now = now,
+        timeZone = timeZone,
+        onView = { onPageChange(images.indexOf(it)) },
+        snackbar = snackbar,
+        actions =
+            ViewedPictureActions(
+                onReply = { actions.onReply(message) }.takeIf { mayWrite && message.can.reply },
+                onShowInChat = onShowInChat,
+                onShare = actions.onShare,
+                onDownload = actions.onDownload,
+            ),
         onClose = onClose,
     )
 }
 
-/** The loaded conversation: its pins, messages, typing line and composer, and the layers over them. */
-@Composable
-private fun ConversationBody(
-    conversation: Conversation,
-    uiState: ConversationUiState,
-    draft: ComposerDraft,
-    now: Instant,
-    actions: ConversationScreenActions,
-    snackbar: SnackbarHostState,
-    timeZone: TimeZone,
-    onOpenImage: (Message, index: Int) -> Unit,
-) {
-    val nameOf = rememberNameOf(uiState.members)
-    val people =
-        remember(
-            uiState.members,
-            uiState.viewerId,
-            nameOf,
-        ) { MessagePeople(uiState.members.associateBy { it.id }, uiState.viewerId, nameOf) }
-    val mayWrite = conversation.can.post && !conversation.closed
-    val jump = rememberMessageJumpState()
-    val messageActions = rememberMessageActionsState()
-    val pinsSheet = rememberBottomSheetState()
-    val scope = rememberCoroutineScope()
-    val haptics = LocalHapticFeedback.current
-    Column(modifier = Modifier.fillMaxSize()) {
-        PinnedStrip(pins = uiState.pins, nameOf = nameOf, onOpen = { scope.launch { pinsSheet.show() } })
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            Messages(
-                conversation = conversation,
-                uiState = uiState,
-                people = people,
-                now = now,
-                timeZone = timeZone,
-                jump = jump,
-                liftedId = messageActions.lifted?.message?.id,
-                actions =
-                    MessageRowActions(
-                        onLongPress = { message, top ->
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            messageActions.lift(message, top)
-                        },
-                        onReply = if (mayWrite) actions.onReply else null,
-                        onToggleReaction = actions.onToggleReaction,
-                        onLoadOlder = actions.onLoadOlder,
-                        onOpenImage = onOpenImage,
-                        onDownload = actions.onDownload,
-                        onOpenLink = actions.onOpenLink,
-                        // In a direct message the other member's is the one already open.
-                        onOpenDirectMessage = actions.onOpenDirectMessage.takeIf { conversation.kind != ConversationKind.Direct },
-                    ),
-                onRetry = actions.onRefresh,
-            )
-        }
-        TypingLine(names = uiState.typing.map(nameOf))
-        ComposerArea(conversation, uiState, draft, people, actions)
-    }
-    PinnedMessagesSheet(
-        state = pinsSheet,
-        pins = uiState.pins,
-        nameOf = nameOf,
-        onShow = jump::jumpTo,
-        onUnpin = actions.onTogglePin,
-        onOpenLink = actions.onOpenLink,
-    )
-    MessageActionsLayer(
-        state = messageActions,
-        people = people,
-        timeZone = timeZone,
-        mayWrite = mayWrite,
-        actions =
-            MessageActions(
-                onReply = actions.onReply,
-                onCopy = { actions.onCopy(plainMessageText(it.text, nameOf)) },
-                onTogglePin = actions.onTogglePin,
-                onEdit = { actions.onEdit(it, nameOf) },
-                onDelete = actions.onDelete,
-                onToggleReaction = actions.onToggleReaction,
-            ),
-    )
-}
-
-/** The messages in their states: loading, failed, none yet, or the list. */
+/** The messages in their states: gone, loading, failed, none yet, or the list. */
 @Composable
 private fun Messages(
-    conversation: Conversation,
     uiState: ConversationUiState,
+    gone: Boolean,
     people: MessagePeople,
     now: Instant,
     timeZone: TimeZone,
     jump: MessageJumpState,
-    liftedId: String?,
+    newMessagesSeen: NewMessagesSeen,
+    padding: PaddingValues,
     actions: MessageRowActions,
-    onRetry: suspend () -> Unit,
 ) {
-    ScreenState(
-        state = uiState.messages,
-        errorTitle = stringResource(Res.string.chat_conversation_load_failed),
-        onRetry = onRetry,
-        skeleton = { ConversationLoading() },
-        isEmpty = { it.messages.isEmpty() },
-        empty = { NoMessagesYet(conversation, people) },
-        timeZone = timeZone,
-    ) { loaded: ConversationMessages ->
-        val items = rememberItems(loaded, uiState, timeZone)
-        MessageList(
-            model = MessageListModel(items, loaded.hasOlder, uiState.loadingOlder, uiState.anchorFixed, liftedId, uiState.saving),
-            people = people,
-            today = remember(now, timeZone) { now.toLocalDateTime(timeZone).date },
-            timeZone = timeZone,
-            jump = jump,
-            actions = actions,
-        )
+    val conversation = (uiState.conversation as? LoadState.Content)?.data
+    val loaded = (uiState.messages as? LoadState.Content)?.data
+    when {
+        gone -> {
+            GoneMessage(padding)
+        }
+
+        uiState.conversation is LoadState.Error || uiState.messages is LoadState.Error -> {
+            ScreenMessage(
+                icon = Res.drawable.ic_message_circle,
+                title = stringResource(Res.string.chat_screens_messages_load_failed_title),
+                text = stringResource(Res.string.chat_screens_load_failed_text),
+                padding = padding,
+            )
+        }
+
+        conversation == null || loaded == null -> {
+            LoadingRows()
+        }
+
+        loaded.messages.isEmpty() && !uiState.beingSent.isShown -> {
+            NoMessagesYet(conversation, people, padding)
+        }
+
+        else -> {
+            MessageList(
+                model =
+                    MessageListModel(
+                        items = rememberItems(loaded, uiState, timeZone),
+                        hasOlder = loaded.hasOlder,
+                        loadingOlder = uiState.loadingOlder,
+                        saving = uiState.saving,
+                        beingSent = uiState.beingSent,
+                        maxFileSize = uiState.maxFileSize,
+                    ),
+                people = people,
+                today = remember(now, timeZone) { now.toLocalDateTime(timeZone).date },
+                timeZone = timeZone,
+                jump = jump,
+                newMessagesSeen = newMessagesSeen,
+                actions = actions,
+                padding = padding,
+            )
+        }
     }
+}
+
+/** No message yet: "Say hi to Tomek" in a direct message, else who sees the room. */
+@Composable
+private fun NoMessagesYet(
+    conversation: Conversation,
+    people: MessagePeople,
+    padding: PaddingValues,
+) {
+    val partner = people.nameOf(directMessagePartner(conversation, people.viewerId).orEmpty())
+    val (title, text) =
+        when (conversation.kind) {
+            ConversationKind.Direct -> {
+                stringResource(Res.string.chat_direct_say_hi, partner) to stringResource(Res.string.chat_direct_start, partner)
+            }
+
+            ConversationKind.PrivateRoom -> {
+                stringResource(Res.string.chat_messages_empty) to stringResource(Res.string.chat_room_empty_private)
+            }
+
+            else -> {
+                stringResource(Res.string.chat_messages_empty) to stringResource(Res.string.chat_room_empty_family)
+            }
+        }
+    ScreenMessage(icon = Res.drawable.ic_message_circle, title = title, text = text, padding = padding)
 }
 
 @Composable
@@ -400,11 +647,3 @@ private fun rememberItems(
         val seenBy = seenByOf(loaded.messages, uiState.readPositions, uiState.viewerId, active)
         conversationItems(loaded.messages, uiState.newMessagesFrom, seenBy, timeZone)
     }
-
-/** Whether the conversation is no longer the member's to see: deleted, or they left it. */
-private fun isGone(state: LoadState<Conversation>): Boolean {
-    val cause = (state as? LoadState.Error)?.cause
-    return cause is ApiProblemException && cause.problem.type == NOT_FOUND
-}
-
-private const val NOT_FOUND = "/problems/not-found"

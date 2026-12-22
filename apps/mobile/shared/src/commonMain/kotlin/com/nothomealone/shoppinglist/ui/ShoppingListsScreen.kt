@@ -62,8 +62,8 @@ import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
+import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
-import com.nothomealone.ui.components.ListMessage
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
@@ -72,6 +72,7 @@ import com.nothomealone.ui.components.ROWS_WITHOUT_COUNTS
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.SnackbarHostState
@@ -236,7 +237,7 @@ private fun ListsBody(
         }
 
         uiState.lists is LoadState.Error -> {
-            ListMessage(
+            ScreenMessage(
                 icon = Res.drawable.ic_shopping_basket,
                 title = stringResource(Res.string.shopping_list_screens_lists_load_failed),
                 text = stringResource(Res.string.shopping_list_screens_load_failed_text),
@@ -246,7 +247,7 @@ private fun ListsBody(
 
         shown.isEmpty() && uiState.outbox.dropped.isEmpty() -> {
             if (archived) {
-                ListMessage(
+                ScreenMessage(
                     icon = Res.drawable.ic_archive,
                     title = stringResource(Res.string.shopping_list_lists_no_archived),
                     text = stringResource(Res.string.shopping_list_screens_no_archived_text),
@@ -319,7 +320,7 @@ private fun NoCurrentLists(
                 Res.string.shopping_list_screens_empty_title to Res.string.shopping_list_screens_empty_text
             }
         }
-    ListMessage(Res.drawable.ic_shopping_basket, stringResource(title), stringResource(text), padding)
+    ScreenMessage(Res.drawable.ic_shopping_basket, stringResource(title), stringResource(text), padding)
 }
 
 @Composable
@@ -511,6 +512,3 @@ private fun foundPanel(
         }
     }
 }
-
-/** How many matches show over the field, so "Add …" stays in sight. */
-internal const val FOUND_SHOWN = 5

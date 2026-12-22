@@ -3,6 +3,7 @@ package com.nothomealone.ui.mentions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -74,7 +76,11 @@ import com.nothomealone.resources.chat_mentions_list_label
 import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
+import com.nothomealone.ui.components.DesignSurface
 import com.nothomealone.ui.components.DisabledAlpha
+import com.nothomealone.ui.components.DockFieldPadding
+import com.nothomealone.ui.components.LocalDesignSurface
+import com.nothomealone.ui.components.dockField
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
@@ -176,7 +182,7 @@ fun MentionInput(
     }
 }
 
-/** The field itself: the design's round composer box, mentions styled by [mentionStyles]. */
+/** The field itself, mentions styled by [mentionStyles]: a [dockField] in the dock, else the design's round composer box. */
 @Composable
 private fun MentionField(
     value: TextFieldValue,
@@ -190,7 +196,24 @@ private fun MentionField(
     val colors = NhaTheme.colors
     val typography = NhaTheme.typography
     val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val inDock = LocalDesignSurface.current == DesignSurface.Dock
     val shape = RoundedCornerShape(NhaRadius.xl)
+    val look =
+        if (inDock) {
+            Modifier.dockField(focused)
+        } else {
+            Modifier
+                .heightIn(min = NhaSpacing.controlLg)
+                .background(if (enabled) colors.card else colors.muted, shape)
+                .border(NhaBorderWidth.borderWidth, colors.input, shape)
+        }
+    val padding =
+        if (inDock) {
+            DockFieldPadding
+        } else {
+            PaddingValues(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2Point5 + NhaSpacing.spacePx)
+        }
     val mentionStyle =
         SpanStyle(color = colors.brandSubtleForeground, background = colors.brandSubtle, fontWeight = NhaFontWeight.weightMedium)
     BasicTextField(
@@ -206,18 +229,22 @@ private fun MentionField(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = NhaSpacing.controlLg)
                 .semantics { if (contentDescription != null) this.contentDescription = contentDescription }
                 .then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha))
-                .background(if (enabled) colors.card else colors.muted, shape)
-                .border(NhaBorderWidth.borderWidth, colors.input, shape),
+                .then(look),
         decorationBox = { inner ->
             Box(
-                modifier = Modifier.padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2Point5 + NhaSpacing.spacePx),
+                modifier = Modifier.padding(padding),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (value.text.isEmpty() && placeholder != null) {
-                    Text(text = placeholder, style = typography.body, color = colors.subtleForeground, maxLines = 1)
+                    Text(
+                        text = placeholder,
+                        style = typography.body,
+                        color = if (inDock) colors.mutedForeground else colors.subtleForeground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 inner()
             }

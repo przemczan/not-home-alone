@@ -7,6 +7,8 @@ import com.nothomealone.api.models.GetChatConversation200ResponseLastMessage
 import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInner
 import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerCan
 import com.nothomealone.api.models.ListChatConversations200ResponseConversationsInnerLastMessage
+import com.nothomealone.api.models.ListChatFiles200Response
+import com.nothomealone.api.models.ListChatFiles200ResponseFilesInnerFile
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInner
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerCan
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerFilesInner
@@ -19,6 +21,8 @@ import com.nothomealone.api.models.OpenChatDirectMessage200Response
 import com.nothomealone.api.models.PostChatMessage201Response
 import com.nothomealone.api.models.PostChatMessage201ResponseFilesInner
 import com.nothomealone.api.models.RenameChatConversation200Response
+import com.nothomealone.api.models.SearchChatMessages200Response
+import com.nothomealone.api.models.SearchChatMessages200ResponseMessagesInner
 import com.nothomealone.links.toResolvedLink
 import kotlin.time.Instant
 
@@ -253,6 +257,34 @@ private fun ListChatPins200ResponsePinsInnerMessage.toMessage(origin: String): M
         can = can.toMessageCan(),
     )
 
+internal fun SearchChatMessages200Response.toFoundMessages(origin: String): FoundMessages =
+    FoundMessages(messages = messages.map { it.toMessage(origin) }, total = total.toInt(), nextCursor = nextCursor)
+
+private fun SearchChatMessages200ResponseMessagesInner.toMessage(origin: String): Message =
+    Message(
+        id = requireId(id),
+        conversationId = conversationId,
+        authorId = authorId,
+        text = text,
+        files = files.map { it.toMessageFile(origin) },
+        link = link?.toResolvedLink(),
+        createdAt = createdAt,
+        editedAt = editedAt,
+        deletedAt = deletedAt,
+        replyTo = replyTo?.toReplyQuote(),
+        mentionIds = mentionIds,
+        reactions = reactions.map { Reaction(it.emoji, it.memberIds) },
+        pinned = pinned?.toPinMark(),
+        can = can.toMessageCan(),
+    )
+
+internal fun ListChatFiles200Response.toConversationFiles(origin: String): ConversationFiles =
+    ConversationFiles(
+        files = files.map { ConversationFile(it.file.toMessageFile(origin), it.messageId, it.authorId, sentAt = it.createdAt) },
+        total = total.toInt(),
+        nextCursor = nextCursor,
+    )
+
 internal fun ListChatReadPositions200ResponseReadPositionsInner.toReadPosition(): ReadPosition = ReadPosition(memberId, messageId, readAt)
 
 private fun ListChatMessages200ResponseMessagesInnerReplyTo.toReplyQuote(): ReplyQuote =
@@ -278,6 +310,20 @@ private fun ListChatMessages200ResponseMessagesInnerFilesInner.toMessageFile(ori
     )
 
 private fun PostChatMessage201ResponseFilesInner.toMessageFile(origin: String): MessageFile =
+    MessageFile(
+        id,
+        name,
+        mediaType,
+        propertySize,
+        fileKindOf(kind.value),
+        origin + url,
+        thumbnailUrl?.let { origin + it },
+        displayUrl?.let { origin + it },
+        width?.toInt(),
+        height?.toInt(),
+    )
+
+private fun ListChatFiles200ResponseFilesInnerFile.toMessageFile(origin: String): MessageFile =
     MessageFile(
         id,
         name,

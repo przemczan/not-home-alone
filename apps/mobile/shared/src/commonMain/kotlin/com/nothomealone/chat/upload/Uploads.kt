@@ -2,11 +2,11 @@ package com.nothomealone.chat.upload
 
 import kotlinx.coroutines.flow.Flow
 
-/** At most this many files go in one message (docs/chat/decisions/0013, design 7.5). */
+/** At most this many files go in one message (docs/chat/decisions/0013). */
 const val MAX_FILES_PER_MESSAGE: Int = 10
 
 /**
- * A file in a conversation's upload tray (design 7.5), from the moment it is picked until its message is
+ * A file in a conversation's upload tray, from the moment it is picked until its message is
  * sent. [id] is the phone's own, kept across a restart; [sentBytes] is what the server confirmed.
  */
 data class Upload(
@@ -46,7 +46,7 @@ sealed interface UploadState {
     ) : UploadState
 }
 
-/** Why an upload failed (design 7.6). */
+/** Why an upload failed. */
 sealed interface UploadFailure {
     /** Whether Retry is offered: a 413 would fail the same way, so only Remove is. */
     val retryable: Boolean

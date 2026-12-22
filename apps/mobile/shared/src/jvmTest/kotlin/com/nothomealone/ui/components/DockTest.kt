@@ -20,7 +20,9 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
@@ -356,6 +358,32 @@ class DockTest {
             assertEquals(listOf("Mark as bought"), actions.map { it.label })
             runOnUiThread { actions.single().action() }
             assertEquals(1, bought)
+        }
+
+    @Test
+    fun aWritingRowSwapsTheOptionsForACrossAndHoldsBackAnEmptyMessage() =
+        runComposeUiTest {
+            var writing by mutableStateOf(false)
+            setContent {
+                NhaTheme {
+                    DockWritingRow(
+                        main = DockAction("Send") {},
+                        onStop = DockAction("Stop writing") { writing = false }.takeIf { writing },
+                        onOptions = {},
+                        mainEnabled = writing,
+                    ) { modifier -> Box(modifier) }
+                }
+            }
+            onNodeWithContentDescription("Send").assertIsNotEnabled()
+            onNodeWithContentDescription("Stop writing").assertDoesNotExist()
+
+            writing = true
+            waitForIdle()
+            onNodeWithContentDescription("Send").assertIsEnabled()
+            onNodeWithContentDescription("Stop writing").performClick()
+            waitForIdle()
+
+            onNodeWithContentDescription("Stop writing").assertDoesNotExist()
         }
 
     @Test

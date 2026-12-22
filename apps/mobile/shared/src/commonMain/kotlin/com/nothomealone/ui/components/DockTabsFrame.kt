@@ -55,7 +55,7 @@ fun DockTabsFrame(
                 { if (covered) Scrim(state) },
                 {
                     if (!dockAway) {
-                        Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = NhaSpacing.space2)) {
+                        Box(modifier = Modifier.belowStatusBar()) {
                             Dock(state = state, panel = panel, tabs = tabs, row = null)
                         }
                     }
