@@ -872,6 +872,7 @@
     "loadFailed": "Nie udało się wczytać miejsc.",
     "retry": "Spróbuj ponownie",
     "empty": "Rodzina nie ma jeszcze miejsc. Dodaj je w Lokalizacji.",
-    "unlisted": "Miejsce, którego nie ma już na liście"
+    "unlisted": "Miejsce, którego nie ma już na liście",
+    "family": "Jedno z miejsc twojej rodziny"
   }
 }

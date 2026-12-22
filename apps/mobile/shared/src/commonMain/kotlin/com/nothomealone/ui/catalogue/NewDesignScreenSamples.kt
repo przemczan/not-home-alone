@@ -59,6 +59,10 @@ import com.nothomealone.resources.mobile_catalogue_new_design_error_title
 import com.nothomealone.resources.mobile_catalogue_new_design_event_name
 import com.nothomealone.resources.mobile_catalogue_new_design_event_title
 import com.nothomealone.resources.mobile_catalogue_new_design_find_me
+import com.nothomealone.resources.mobile_catalogue_new_design_link_address
+import com.nothomealone.resources.mobile_catalogue_new_design_link_once
+import com.nothomealone.resources.mobile_catalogue_new_design_link_saved
+import com.nothomealone.resources.mobile_catalogue_new_design_link_title
 import com.nothomealone.resources.mobile_catalogue_new_design_list
 import com.nothomealone.resources.mobile_catalogue_new_design_list_status
 import com.nothomealone.resources.mobile_catalogue_new_design_loading_status
@@ -74,6 +78,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_save_event
 import com.nothomealone.resources.mobile_catalogue_new_design_send_item
 import com.nothomealone.resources.mobile_catalogue_new_design_send_to_chat
 import com.nothomealone.resources.mobile_catalogue_new_design_start_shopping
+import com.nothomealone.resources.mobile_catalogue_new_design_starts
 import com.nothomealone.resources.mobile_catalogue_new_design_time
 import com.nothomealone.resources.mobile_catalogue_new_design_tomatoes
 import com.nothomealone.resources.mobile_catalogue_new_design_typed
@@ -98,6 +103,7 @@ import com.nothomealone.ui.components.EmptyMessage
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PanelNameField
+import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowSwipe
@@ -108,12 +114,16 @@ import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.dateTimePanel
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.isActive
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringResource
 
 /** A phone's screen in the catalogue, short enough to see several on one page. */
@@ -299,6 +309,7 @@ internal fun DockSamples() {
                 DockAction(
                     label = stringResource(Res.string.mobile_catalogue_new_design_find_me),
                     icon = Res.drawable.ic_locate_fixed,
+                    count = 2,
                     onClick = {},
                 ),
         )
@@ -309,14 +320,16 @@ internal fun DockSamples() {
     DockSample(tabs = sampleTabs(), row = null)
 }
 
-/** What opens from the dock: options, a form and the question before deleting. */
+/** What opens from the dock: options, a form, its date, the question before deleting and what shows only once. */
 @Composable
 internal fun DockPanelSamples() {
     DockSample(panel = listOptionsPanel(onDelete = {}, onClose = {})) {
         AddItemRow(state = rememberTextFieldState(), onSend = {}, onOptions = {})
     }
     DockSample(panel = eventFormPanel()) {}
+    DockSample(panel = eventDatePanel()) {}
     DockSample(panel = deleteListPanel(onClose = {})) {}
+    DockSample(panel = privateLinkPanel()) {}
 }
 
 @Composable
@@ -479,6 +492,35 @@ private fun eventFormPanel(): DockPanel {
     ) {
         PanelNameField(state = nameState, placeholder = name)
         EventForm()
+    }
+}
+
+@Composable
+private fun eventDatePanel(): DockPanel =
+    dateTimePanel(
+        key = "event-date",
+        title = stringResource(Res.string.mobile_catalogue_new_design_starts),
+        date = SampleToday.plus(1, DateTimeUnit.DAY),
+        time = LocalTime(hour = 16, minute = 0),
+        today = SampleToday,
+        onSet = { _, _ -> },
+        onClose = {},
+        minDate = SampleToday,
+    )
+
+/** Only its wide button closes it. */
+@Composable
+private fun privateLinkPanel(): DockPanel {
+    val title = stringResource(Res.string.mobile_catalogue_new_design_link_title)
+    return DockPanel(
+        key = "private-link",
+        title = title,
+        onClose = {},
+        locked = true,
+        row = { DockButtonRow(text = stringResource(Res.string.mobile_catalogue_new_design_link_saved), onClick = {}) },
+    ) {
+        PanelTitle(title = title, supporting = stringResource(Res.string.mobile_catalogue_new_design_link_once))
+        PanelText(stringResource(Res.string.mobile_catalogue_new_design_link_address))
     }
 }
 

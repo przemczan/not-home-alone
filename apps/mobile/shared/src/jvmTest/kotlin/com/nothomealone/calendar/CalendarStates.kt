@@ -22,7 +22,9 @@ import com.nothomealone.calendar.view.memberColoursOf
 import com.nothomealone.calendar.view.viewEventsOf
 import com.nothomealone.calendar.view.visibleRange
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.shell.LocalMainTabs
 import com.nothomealone.shell.LocalShellChrome
+import com.nothomealone.shell.MainTabs
 import com.nothomealone.shell.ShellChrome
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
@@ -218,7 +220,11 @@ object CalendarStates {
         content: @Composable () -> Unit,
     ) {
         NhaTheme(mode) {
-            CompositionLocalProvider(LocalShellChrome provides chrome, content = content)
+            CompositionLocalProvider(
+                LocalShellChrome provides chrome,
+                LocalMainTabs provides MainTabs(emptyList(), more = null),
+                content = content,
+            )
         }
     }
 }

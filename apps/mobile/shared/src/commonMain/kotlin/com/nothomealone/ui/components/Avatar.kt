@@ -63,7 +63,7 @@ enum class AvatarSize(
 
 /** This size at the default font scale, whatever the phone's is. */
 @Composable
-private fun TextUnit.atAnyFontScale(): TextUnit = with(LocalDensity.current) { value.dp.toSp() }
+internal fun TextUnit.atAnyFontScale(): TextUnit = with(LocalDensity.current) { value.dp.toSp() }
 
 /**
  * A member's avatar on Unstyled Avatar: their photo from [photoUrl], loaded through Coil, or their

@@ -1,17 +1,24 @@
 package com.nothomealone.calendar
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.UpcomingBirthday
+import com.nothomealone.calendar.ui.birthdays.BirthdaysActions
 import com.nothomealone.calendar.ui.birthdays.UpcomingBirthdaysContent
+import com.nothomealone.calendar.ui.birthdays.UpcomingBirthdaysUiState
 import com.nothomealone.calendar.ui.birthdays.UpcomingBirthdaysViewModel
 import com.nothomealone.calendar.ui.components.birthdayTag
 import com.nothomealone.calendar.view.BirthdayMonth
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.states.OfflineState
 import com.nothomealone.waitFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,6 +61,7 @@ class UpcomingBirthdaysScreenTest {
                 permissions = flowOf(CalendarFixture.viewer),
                 clock = CalendarFixture.clock,
                 zone = CalendarStates.zone,
+                offlineState = OfflineState(JvmNetworkMonitor()),
             )
 
         val state = runBlocking { withTimeout(5_000) { viewModel.uiState.first { it.months is LoadState.Content } } }
@@ -66,58 +74,61 @@ class UpcomingBirthdaysScreenTest {
         assertEquals("birthdays 2026-12-21 2027-12-20", repository.refreshes.last())
     }
 
-    private fun upcoming(
-        permissions: CalendarPermissions,
-        opened: MutableList<UpcomingBirthday> = mutableListOf(),
-        added: MutableList<Unit> = mutableListOf(),
-    ) = runDesktopComposeUiTest(width = 360, height = 1400) {
+    private val opened = mutableListOf<UpcomingBirthday>()
+    private val added = mutableListOf<String>()
+
+    private fun test(
+        uiState: UpcomingBirthdaysUiState,
+        block: ComposeUiTest.() -> Unit,
+    ) = runDesktopComposeUiTest(width = 360, height = 1000) {
         setContent {
             CalendarStates.Host {
-                UpcomingBirthdaysContent(
-                    uiState = CalendarStates.upcomingBirthdays(permissions),
-                    onBack = {},
-                    onOpen = { opened += it },
-                    onAdd = { added += Unit },
-                    onRefresh = {},
-                )
+                UpcomingBirthdaysContent(uiState, BirthdaysActions(onOpen = { opened += it }, onAdd = { added += it }))
             }
         }
-        waitFor(hasTestTag("birthdays-list"))
-        listOf("birthdays-month-2026-12", "birthdays-month-2027-3", "birthdays-month-2027-5").forEach {
-            onNode(hasTestTag(it)).assertExists()
-        }
-        // Tomorrow's birthday says so; a later one its day, with the age turned when it is known.
-        onNode(hasText("Tomorrow")).assertExists()
-        onNode(hasText("Saturday 26 December · Turns 9")).assertExists()
-
-        CalendarStates.birthdays.take(3).forEach { onNode(hasTestTag(birthdayTag(it))).performClick() }
-        if (permissions.mayEdit) onNode(hasTestTag("birthdays-add")).performClick()
-        assertEquals(permissions.mayEdit, onAllNodes(hasTestTag("birthdays-add")).fetchSemanticsNodes().isNotEmpty())
-        assertEquals(CalendarStates.birthdays.take(3), opened)
-        assertEquals(if (permissions.mayEdit) 1 else 0, added.size)
+        waitForIdle()
+        block()
     }
 
     @Test
-    fun eachRowOpensItsBirthdayAndAnEditorAddsOne() = upcoming(CalendarFixture.editor)
+    fun eachRowSaysWhenAndOpensItsBirthday() =
+        test(CalendarStates.upcomingBirthdays()) {
+            listOf("birthdays-month-2026-12", "birthdays-month-2027-3", "birthdays-month-2027-5").forEach {
+                onNode(hasTestTag(it)).assertExists()
+            }
+            onNode(hasText("Tomorrow")).assertExists()
+            onNode(hasText("Turns 9 · Sat 26 Dec") and hasText("In 5 days")).assertExists()
+
+            CalendarStates.birthdays.take(3).forEach { onNode(hasTestTag(birthdayTag(it))).performClick() }
+
+            assertEquals(CalendarStates.birthdays.take(3), opened)
+        }
 
     @Test
-    fun withViewOnlyThereIsNoAddBirthday() = upcoming(CalendarFixture.viewer)
+    fun anEditorFindsOneOrAddsTheNameTyped() =
+        test(CalendarStates.upcomingBirthdays()) {
+            onNodeWithContentDescription("Add birthday").performClick()
+            onNode(hasSetTextAction()).performTextInput("Ola")
+            waitFor(hasTestTag("birthdays-add-typed"))
+            onNode(hasTestTag(birthdayTag(CalendarStates.birthdays[1]))).assertExists()
+            onNode(hasTestTag(birthdayTag(CalendarStates.birthdays[0]))).assertDoesNotExist()
+            onNode(hasTestTag("birthdays-add-typed")).performClick()
+
+            assertEquals(listOf("", "Ola"), added)
+        }
+
+    @Test
+    fun withViewOnlyTheFieldOnlyFinds() =
+        test(CalendarStates.upcomingBirthdays(CalendarFixture.viewer)) {
+            onNodeWithContentDescription("Add birthday").assertDoesNotExist()
+            onNode(hasSetTextAction()).performTextInput("Zosia")
+            waitFor(hasText("No birthday matches"))
+            onNode(hasTestTag("birthdays-add-typed")).assertDoesNotExist()
+        }
 
     @Test
     fun withNoBirthdaysTheScreenSaysSo() =
-        runDesktopComposeUiTest(width = 360, height = 780) {
-            setContent {
-                CalendarStates.Host {
-                    UpcomingBirthdaysContent(
-                        uiState = CalendarStates.upcomingBirthdays(shown = emptyList()),
-                        onBack = {},
-                        onOpen = {},
-                        onAdd = {},
-                        onRefresh = {},
-                    )
-                }
-            }
-            waitFor(hasTestTag("birthdays-none"))
-            onNode(hasText("No birthdays in the next 12 months")).assertExists()
+        test(CalendarStates.upcomingBirthdays(shown = emptyList())) {
+            onNode(hasText("No birthdays yet")).assertExists()
         }
 }

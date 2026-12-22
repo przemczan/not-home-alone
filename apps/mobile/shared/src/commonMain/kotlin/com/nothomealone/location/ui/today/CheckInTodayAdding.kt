@@ -14,6 +14,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_map_pin_check
 import com.nothomealone.resources.location_today_check_in
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.rememberBottomSheetState
 import org.jetbrains.compose.resources.DrawableResource
@@ -29,11 +30,14 @@ object CheckInTodayAdding : TodayAdding {
     override val icon: DrawableResource = Res.drawable.ic_map_pin_check
 
     @Composable
-    override fun Form(
+    override fun form(
         navigator: ShellNavigator,
         snackbar: SnackbarHostState,
         onClosed: () -> Unit,
-    ) = CheckInForm(snackbar = snackbar, onClosed = onClosed, viewModel = koinViewModel())
+    ): DockPanel? {
+        CheckInForm(snackbar = snackbar, onClosed = onClosed, viewModel = koinViewModel())
+        return null
+    }
 }
 
 /** The check-in sheet, open from the start; [onClosed] once it closed with nothing on its way. */

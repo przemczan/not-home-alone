@@ -1,39 +1,20 @@
 package com.nothomealone.calendar.ui.components
 
 import androidx.compose.runtime.Composable
-import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.ViewEvent
-import com.nothomealone.calendar.view.ViewRange
 import com.nothomealone.calendar.view.ViewTarget
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_all_day
 import com.nothomealone.resources.calendar_birthdays_mobile_profile
 import com.nothomealone.resources.calendar_birthdays_turns
-import com.nothomealone.resources.calendar_views_mobile_month_title
-import com.nothomealone.resources.calendar_views_mobile_months_april
-import com.nothomealone.resources.calendar_views_mobile_months_august
-import com.nothomealone.resources.calendar_views_mobile_months_december
-import com.nothomealone.resources.calendar_views_mobile_months_february
-import com.nothomealone.resources.calendar_views_mobile_months_january
-import com.nothomealone.resources.calendar_views_mobile_months_july
-import com.nothomealone.resources.calendar_views_mobile_months_june
-import com.nothomealone.resources.calendar_views_mobile_months_march
-import com.nothomealone.resources.calendar_views_mobile_months_may
-import com.nothomealone.resources.calendar_views_mobile_months_november
-import com.nothomealone.resources.calendar_views_mobile_months_october
-import com.nothomealone.resources.calendar_views_mobile_months_september
-import com.nothomealone.resources.mobile_dates_date
-import com.nothomealone.resources.mobile_today_date
+import com.nothomealone.text.monthTitle
 import com.nothomealone.text.shortMonthName
+import com.nothomealone.text.standaloneMonthName
 import com.nothomealone.today.greetingName
-import com.nothomealone.today.monthName
-import com.nothomealone.today.weekdayName
 import com.nothomealone.ui.components.clockText
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.Month
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -41,90 +22,24 @@ import org.jetbrains.compose.resources.stringResource
  * The calendar root's words for days, ranges and items, in the app's language.
  */
 
-/** The month's name standing alone, as a title: "December", "Grudzień". */
-private fun standaloneMonthName(month: Month): StringResource =
-    when (month) {
-        Month.JANUARY -> Res.string.calendar_views_mobile_months_january
-        Month.FEBRUARY -> Res.string.calendar_views_mobile_months_february
-        Month.MARCH -> Res.string.calendar_views_mobile_months_march
-        Month.APRIL -> Res.string.calendar_views_mobile_months_april
-        Month.MAY -> Res.string.calendar_views_mobile_months_may
-        Month.JUNE -> Res.string.calendar_views_mobile_months_june
-        Month.JULY -> Res.string.calendar_views_mobile_months_july
-        Month.AUGUST -> Res.string.calendar_views_mobile_months_august
-        Month.SEPTEMBER -> Res.string.calendar_views_mobile_months_september
-        Month.OCTOBER -> Res.string.calendar_views_mobile_months_october
-        Month.NOVEMBER -> Res.string.calendar_views_mobile_months_november
-        Month.DECEMBER -> Res.string.calendar_views_mobile_months_december
-    }
-
-/** "19 Dec 2026", the day's place standing for [day] text such as "14–20". */
+/** The month of [date] over the calendar: "December", with its year when that isn't [today]'s. */
 @Composable
-private fun shortDate(
-    day: String,
+fun calendarTitle(
     date: LocalDate,
-): String = stringResource(Res.string.mobile_dates_date, day, stringResource(shortMonthName(date.month)), date.year.toString())
+    today: LocalDate,
+): String = if (date.year == today.year) stringResource(standaloneMonthName(date.month)) else monthTitle(date.year, date.month)
 
-/**
- * The title over a view: "December 2026" for the month and the list, "14–20 Dec 2026" for a week (across two
- * months "30 Nov – 6 Dec 2026"), "Saturday 19 Dec" for a day.
- */
+/** A week in a few letters: "21–27", and across two months "28 Dec – 3 Jan". */
 @Composable
-fun rangeTitle(
-    view: CalendarView,
-    date: LocalDate,
-    range: ViewRange,
+fun shortWeek(
+    from: LocalDate,
+    to: LocalDate,
 ): String =
-    when (view) {
-        CalendarView.Month, CalendarView.List -> {
-            monthTitle(date.year, date.month)
-        }
-
-        CalendarView.Day -> {
-            stringResource(
-                Res.string.mobile_today_date,
-                stringResource(weekdayName(date.dayOfWeek)),
-                date.day.toString(),
-                stringResource(shortMonthName(date.month)),
-            )
-        }
-
-        CalendarView.Week -> {
-            weekTitle(range)
-        }
+    if (from.month == to.month) {
+        "${from.day}–${to.day}"
+    } else {
+        "${from.day} ${stringResource(shortMonthName(from.month))} – ${to.day} ${stringResource(shortMonthName(to.month))}"
     }
-
-/** A month with its year, as a title: "December 2026". */
-@Composable
-fun monthTitle(
-    year: Int,
-    month: Month,
-): String =
-    stringResource(
-        Res.string.calendar_views_mobile_month_title,
-        stringResource(standaloneMonthName(month)),
-        year.toString(),
-    )
-
-@Composable
-private fun weekTitle(range: ViewRange): String {
-    val (from, to) = range.from to range.to
-    return when {
-        from.month == to.month -> shortDate("${from.day}–${to.day}", to)
-        from.year == to.year -> "${from.day} ${stringResource(shortMonthName(from.month))} – ${shortDate(to.day.toString(), to)}"
-        else -> "${shortDate(from.day.toString(), from)} – ${shortDate(to.day.toString(), to)}"
-    }
-}
-
-/** A day's heading over its items: "Saturday 19 December". */
-@Composable
-fun dayHeading(date: LocalDate): String =
-    stringResource(
-        Res.string.mobile_today_date,
-        stringResource(weekdayName(date.dayOfWeek)),
-        date.day.toString(),
-        stringResource(monthName(date.month)),
-    )
 
 /** An item's title: a profile birthday's is "Jan's birthday", any other its own. */
 @Composable

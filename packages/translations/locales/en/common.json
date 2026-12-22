@@ -1009,7 +1009,12 @@
     "times_other": "{{rule}}, {{count}} times",
     "fewer": "Fewer",
     "more": "More",
-    "done": "Done"
+    "done": "Done",
+    "panel": {
+      "set": "Set the repeat",
+      "endsOn": "On {{date}}",
+      "times": "Times"
+    }
   },
   "comments": {
     "title": "Comments",
@@ -1031,6 +1036,16 @@
       "sendFailed": "The comment couldn't be sent. Try again.",
       "forbidden": "Only the comment's author, a Parent or an admin can delete it.",
       "deleteFailed": "The comment couldn't be deleted. Try again."
+    },
+    "panel": {
+      "write": "Write a comment",
+      "add": "Add the comment",
+      "noneYet": "none yet",
+      "hint": "Everyone who can open this reads what you write here.",
+      "yours": "Your comment",
+      "copy": "Copy the text",
+      "copied": "Text copied",
+      "notLoaded": "The comments didn't load"
     }
   }
 }

@@ -11,6 +11,7 @@ import com.nothomealone.resources.common_modules_switched_off_title
 import com.nothomealone.resources.ic_circle_off
 import com.nothomealone.resources.ic_link
 import com.nothomealone.resources.ic_lock
+import com.nothomealone.ui.components.DetailRow
 import com.nothomealone.ui.components.ItemLink
 import com.nothomealone.ui.components.ItemLinkNotOpen
 import org.jetbrains.compose.resources.DrawableResource
@@ -64,6 +65,31 @@ fun ModuleLink(
             ItemLinkNotOpen(text = moduleLinkLabel(link), icon = Res.drawable.ic_lock, modifier = modifier)
         }
     }
+}
+
+/**
+ * A link to another module's item as a row in the dock's panel: the item over its module's name, which opens it
+ * ([onOpen], with its path) while the member may, else why not.
+ */
+@Composable
+fun ModuleLinkRow(
+    link: ResolvedLink,
+    onOpen: (path: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val available = link as? ResolvedLink.Available
+    DetailRow(
+        text = moduleLinkLabel(link),
+        icon =
+            when (link) {
+                is ResolvedLink.Available -> LocalLinkedModules.current[link.moduleKey]?.icon ?: Res.drawable.ic_link
+                is ResolvedLink.SwitchedOff -> Res.drawable.ic_circle_off
+                is ResolvedLink.NotAvailable -> Res.drawable.ic_lock
+            },
+        modifier = modifier,
+        supporting = available?.let { moduleName(it.moduleKey) },
+        onClick = available?.let { { onOpen(it.path) } },
+    )
 }
 
 /**

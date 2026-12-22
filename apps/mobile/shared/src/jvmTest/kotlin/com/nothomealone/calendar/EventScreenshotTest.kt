@@ -9,72 +9,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import com.nothomealone.auth.Family
-import com.nothomealone.auth.MemberRole
-import com.nothomealone.auth.ServerAddress
-import com.nothomealone.auth.SessionState
-import com.nothomealone.auth.SignedInMember
-import com.nothomealone.calendar.data.CalendarCommentsSource
 import com.nothomealone.calendar.data.CalendarEvent
-import com.nothomealone.calendar.data.CalendarEventChanges
-import com.nothomealone.calendar.data.EventScope
-import com.nothomealone.calendar.data.ReminderChoice
-import com.nothomealone.calendar.ui.event.EventFormActions
-import com.nothomealone.calendar.ui.event.EventFormContent
-import com.nothomealone.calendar.ui.event.EventFormUiState
-import com.nothomealone.calendar.ui.event.EventSheetActions
-import com.nothomealone.calendar.ui.event.EventSheetContent
-import com.nothomealone.calendar.ui.event.EventUiState
-import com.nothomealone.calendar.ui.event.ScopeQuestion
-import com.nothomealone.calendar.ui.event.rememberEventItemActions
-import com.nothomealone.calendar.view.EventDraft
+import com.nothomealone.calendar.data.CalendarPermissions
+import com.nothomealone.calendar.data.EventCategory
+import com.nothomealone.calendar.ui.event.EventFormRequest
+import com.nothomealone.calendar.ui.event.EventSubPanel
 import com.nothomealone.calendar.view.NewEventStart
-import com.nothomealone.calendar.view.PlaceKind
-import com.nothomealone.calendar.view.eventDraftOf
-import com.nothomealone.calendar.view.newEventDraft
-import com.nothomealone.calendar.view.withPlaceKind
-import com.nothomealone.calendar.view.withPlaceLink
-import com.nothomealone.clickOnUiThread
 import com.nothomealone.comments.Comment
-import com.nothomealone.comments.CommentsScreen
-import com.nothomealone.comments.CommentsViewModel
+import com.nothomealone.comments.commentRowTag
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.LinkedModule
 import com.nothomealone.links.LocalLinkedModules
 import com.nothomealone.links.ResolvedLink
-import com.nothomealone.links.StoredLink
-import com.nothomealone.modules.ModulePermission
-import com.nothomealone.modules.PlacePickerSlot
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.location_name
-import com.nothomealone.shell.itemactions.NoNavigation
 import com.nothomealone.shell.itemactions.fakeItemActionRouter
-import com.nothomealone.ui.components.BottomSheetValue
-import com.nothomealone.ui.components.PickerField
-import com.nothomealone.ui.components.rememberBottomSheetState
-import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.mentions.mentionToken
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
-import com.nothomealone.waitFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -83,10 +53,9 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /**
- * An event (design 10.6) with its overflow holding Send to chat, its place as a link to a family place, the member's reminders and the sheet that changes them, its Comments row and the
- * thread it pushes, the event form (10.7) with
- * its reminders field and a family place picked, and the scope a change of a repeating event asks (10.8) in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`,
- * with [CalendarFixture]'s family and events.
+ * An event's panels over the calendar (design 10.6): the event, its options, the member's reminders and its comments,
+ * the event form with its pickers (10.7), and the scope a delete and a change of a repeating event ask (10.8), in light and dark, on a 360 × 780 dp phone, as
+ * `screenshots/screens/<design number>-<name>-<light|dark>.png`, with [CalendarFixture]'s family and events.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class EventScreenshotTest {
@@ -101,30 +70,6 @@ class EventScreenshotTest {
         Dispatchers.resetMain()
     }
 
-    /** Ice skating on Sunday 20 December from 11:00 to 13:00, Anna, Jan and Ola taking part, as the design has it. */
-    private val iceSkating: EventDraft =
-        newEventDraft(CalendarFixture.NOW, CalendarFixture.FAMILY_ZONE, NewEventStart(LocalDateTime(2026, 12, 20, 11, 0)))
-            .copy(title = "Ice skating", endTime = LocalTime(13, 0), participantIds = listOf("m1", "m3", "m4"), place = "Hala Orbita")
-
-    private fun form(
-        draft: EventDraft,
-        isNew: Boolean,
-        asking: ScopeQuestion? = null,
-        reminders: List<ReminderChoice> = emptyList(),
-    ): EventFormUiState =
-        EventFormUiState(
-            draft = draft,
-            isNew = isNew,
-            asking = asking,
-            participants = CalendarFixture.participants,
-            members = CalendarFixture.members,
-            memberId = CalendarFixture.editor.memberId,
-            familyZone = CalendarFixture.FAMILY_ZONE,
-            reminders = reminders,
-        )
-
-    private val swimmingDraft = eventDraftOf(CalendarFixture.swimming, CalendarFixture.FAMILY_ZONE)
-
     /** Swimming at School, a family place, as a link to it. */
     private val swimmingAtSchool: CalendarEvent =
         CalendarFixture.swimming.copy(
@@ -132,171 +77,129 @@ class EventScreenshotTest {
             placeLink = ResolvedLink.Available("location", "p-school", "School", "/location/places/p-school"),
         )
 
-    /** A picker of places as another module offers one: the field with the place picked. */
-    private val placePicker =
-        object : PlacePickerSlot {
-            override val needs: ModulePermission = ModulePermission.View
-
-            @Composable
-            override fun Picker(
-                label: String,
-                value: StoredLink?,
-                onChange: (StoredLink?) -> Unit,
-                modifier: Modifier,
-                error: String?,
-            ) {
-                PickerField(
-                    label = label,
-                    value = "School",
-                    icon = Res.drawable.ic_map_pin,
-                    onClick = {},
-                    modifier = modifier,
-                    error = error,
-                )
-            }
-        }
-
     /** Location as a link to one of its items names it. */
     private val linkedModules = mapOf("location" to LinkedModule(Res.string.location_name, Res.drawable.ic_map_pin))
 
-    /** Swimming's sheet, or [event]'s; with [sendToChat], chat offers Send to chat on it. */
-    @Composable
+    /** Swimming's panels, or [event]'s, with [over] open over it; with [sendToChat], chat offers Send to chat on it. */
     private fun eventScene(
-        sendToChat: Boolean = false,
+        over: EventSubPanel? = null,
         event: CalendarEvent = CalendarFixture.swimming,
-    ) {
-        val snackbar = rememberSnackbarHostState()
-        val zone = TimeZone.of(CalendarFixture.FAMILY_ZONE)
-        val router = remember { fakeItemActionRouter(chatOn = sendToChat) }
-        EventSheetContent(
-            itemActions = rememberEventItemActions(event, zone, NoNavigation, snackbar, router),
-            snackbar = snackbar,
-            state = rememberBottomSheetState(BottomSheetValue.Expanded),
-            uiState =
-                EventUiState(
-                    event = LoadState.Content(event, FakeCalendarRepository.LOADED_AT),
-                    members = CalendarFixture.members,
-                    permissions = CalendarFixture.editor,
-                    reminders = LoadState.Content(FakeCalendarRepository.DEFAULT_REMINDERS, FakeCalendarRepository.LOADED_AT),
-                    commentCount = 2,
-                ),
-            shownZone = TimeZone.of(CalendarFixture.FAMILY_ZONE),
-            actions = EventSheetActions(),
-        )
+        permissions: CalendarPermissions = CalendarFixture.editor,
+        sendToChat: Boolean = false,
+    ): @Composable () -> Unit =
+        {
+            val host =
+                remember {
+                    val repository = CalendarFixture.repository(event).apply { commentsState.value = comments }
+                    EventPanelHost(event, permissions, repository, fakeItemActionRouter(chatOn = sendToChat))
+                        .apply { state.over = over }
+                }
+            CompositionLocalProvider(LocalLinkedModules provides linkedModules) { host.Content() }
+        }
+
+    /** A new event on Tuesday 22 December at 11:00, an empty hour tapped. */
+    private val iceSkating = EventFormRequest.New(NewEventStart(LocalDateTime(2026, 12, 22, 11, 0)))
+
+    /** The form open for [request] over the calendar, with the family's places to pick from. */
+    private fun formScene(request: EventFormRequest): @Composable () -> Unit =
+        { remember { EventPanelHost(form = request, placePicker = TestPlaces) }.Content() }
+
+    private fun ComposeUiTest.nameIt() {
+        onNode(hasTestTag("event-form-title")).performTextInput("Ice skating")
+        onNode(hasText("Anna")).performClick()
+        onNode(hasText("Ola")).performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.tap(node: SemanticsMatcher) {
+        onNode(node).performScrollTo().performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.addEverything() {
+        nameIt()
+        tap(hasText("Place"))
+        onNode(hasText("Aquapark")).performClick()
+        waitForIdle()
+        tap(hasText("Repeat"))
+        onNode(hasTestTag("repeat-set")).performClick()
+        waitForIdle()
+        tap(hasText("Private"))
+        tap(hasText("Category"))
+        tap(hasText("Description"))
     }
 
     private val scenes: Map<String, @Composable () -> Unit> =
         mapOf(
-            "10.6-event" to { eventScene() },
-            // The overflow with Share and, as chat is on, Send to chat.
-            "10.6-event-menu" to { eventScene(sendToChat = true) },
-            // Change on My reminders: the default the member gets, to change up to three.
-            "10.6-event-my-reminders" to { eventScene() },
-            // Scrolled to the foot of the sheet: Comments, with how many.
-            "10.6-event-comments-row" to { eventScene() },
-            // Its place one of the family's, as a link that opens it on the map.
-            "10.6-event-place-link" to
-                { CompositionLocalProvider(LocalLinkedModules provides linkedModules) { eventScene(event = swimmingAtSchool) } },
-            // Comments pushes the occurrence's thread, as a task's (9.6).
-            "10.6-event-comments" to { comments() },
-            // Anna takes part, so her default for a timed event, 1 hour before, is chosen to start with.
-            "10.7-event-form" to { formScene(form(iceSkating, isNew = true, reminders = listOf(ReminderChoice.Timed(60)))) },
-            // Scrolled to My reminders, the field that sums them up.
-            "10.7-event-form-reminders" to { formScene(form(iceSkating, isNew = true, reminders = listOf(ReminderChoice.Timed(60)))) },
-            // Where another module offers its places, the place given as a family place, picked.
-            "10.7-event-form-family-place" to {
-                val draft = iceSkating.withPlaceKind(PlaceKind.Link).withPlaceLink(StoredLink("location", "p-school"))
-                formScene(form(draft, isNew = true, reminders = listOf(ReminderChoice.Timed(60))), placePicker = placePicker)
-            },
-            "10.7-event-form-edit-repeat" to { formScene(form(swimmingDraft, isNew = false), eventTitle = "Swimming") },
-            "10.8-scope" to {
-                val changed = swimmingDraft.copy(startTime = LocalTime(17, 0), endTime = LocalTime(18, 0))
-                val asking = ScopeQuestion(CalendarEventChanges(start = "2026-12-22T17:00", end = "2026-12-22T18:00"), EventScope.entries)
-                formScene(form(changed, isNew = false, asking = asking), eventTitle = "Swimming")
-            },
+            "10.6-event" to eventScene(),
+            // Its place one of the family's, as a link that opens it on the map, seen by a member who may not edit.
+            "10.6-event-view-only" to eventScene(event = swimmingAtSchool, permissions = CalendarFixture.viewer),
+            // The options as chat is on, with Send to chat.
+            "10.6-event-options" to eventScene(EventSubPanel.Options, sendToChat = true),
+            // The default the member gets, to change up to three.
+            "10.6-event-my-reminders" to eventScene(EventSubPanel.Reminders),
+            "10.6-event-comments" to eventScene(EventSubPanel.Comments),
+            "10.6-event-comment-options" to eventScene(EventSubPanel.Comments),
+            "10.7-event-form" to formScene(iceSkating),
+            // What "Add more" holds, set.
+            "10.7-event-form-more" to formScene(iceSkating),
+            "10.7-event-form-edit" to formScene(EventFormRequest.Edit(CalendarFixture.swimming)),
+            "10.7-event-form-birthday" to formScene(EventFormRequest.New(category = EventCategory.Birthday)),
+            "10.7-event-date" to formScene(iceSkating),
+            "10.7-event-repeat" to formScene(EventFormRequest.Edit(CalendarFixture.swimming)),
+            "10.7-event-repeat-months" to formScene(iceSkating),
+            "10.7-event-place" to formScene(iceSkating),
+            "10.7-event-time-zone" to formScene(iceSkating),
+            "10.7-event-form-reminders" to formScene(iceSkating),
+            "10.8-scope-change" to formScene(EventFormRequest.Edit(CalendarFixture.swimming)),
+            "10.8-scope" to eventScene(EventSubPanel.Delete),
         )
 
     /** What a scene does once shown, as a tap that opens a sheet. */
     private val acts: Map<String, ComposeUiTest.() -> Unit> =
         mapOf(
-            "10.6-event-menu" to {
-                onNode(hasTestTag("event-more")).performClick()
-                waitFor(hasText("Send to chat"))
+            "10.6-event-comment-options" to { onNode(hasTestTag(commentRowTag("c2"))).performClick() },
+            "10.7-event-form" to { nameIt() },
+            "10.7-event-form-more" to { addEverything() },
+            "10.7-event-date" to { tap(hasTestTag("event-form-starts")) },
+            "10.7-event-repeat" to { tap(hasTestTag("event-form-repeat")) },
+            "10.7-event-repeat-months" to {
+                tap(hasText("Repeat"))
+                onNode(hasTestTag("repeat-unit-Month")).performClick()
+                onNode(hasText("After a number of times")).performClick()
             },
-            "10.6-event-my-reminders" to {
-                clickOnUiThread(hasTestTag("my-reminders-change"))
-                waitFor(hasText("Change my reminders"))
+            "10.7-event-place" to {
+                tap(hasText("Place"))
+                onNode(hasSetTextAction()).performTextInput("aqua")
             },
-            "10.6-event-comments-row" to { onNode(hasTestTag("event-comments")).performScrollTo() },
-            "10.7-event-form-reminders" to { onNode(hasText("1 hour before")).performScrollTo() },
-            "10.7-event-form-family-place" to { onNode(hasTestTag("event-form-place-picker")).performScrollTo() },
+            "10.7-event-time-zone" to { tap(hasText("Time zone")) },
+            "10.7-event-form-reminders" to {
+                nameIt()
+                tap(hasTestTag("event-form-other-reminder"))
+            },
+            "10.8-scope-change" to {
+                onNode(hasTestTag("event-form-title")).performTextReplacement("Swimming lesson")
+                onNode(hasTestTag("event-form-save")).performClick()
+            },
         )
 
-    /**
-     * Swimming's comments as Anna, a Parent: Tomek asks, mentioning her, and she answers. Ola, a Child, may take
-     * part, so Anna may mention her.
-     */
-    @Composable
-    private fun comments() {
-        val viewModel =
-            remember {
-                val repository =
-                    CalendarFixture.repository().apply {
-                        commentsState.value =
-                            LoadState.Content(
-                                listOf(
-                                    Comment(
-                                        "c1",
-                                        "m2",
-                                        "${mentionToken("m1")} can you take Ola? I'm at work until 17:00.",
-                                        Instant.parse("2026-12-21T08:12:00Z"),
-                                    ),
-                                    Comment("c2", "m1", "Yes, I'll bring her goggles too.", Instant.parse("2026-12-21T08:40:00Z")),
-                                ),
-                                FakeCalendarRepository.LOADED_AT,
-                            )
-                    }
-                val swimming = CalendarFixture.swimming
-                val source =
-                    CalendarCommentsSource(
-                        swimming.id,
-                        swimming.occurrence,
-                        repository,
-                        FakeMembersRepository(),
-                        MutableStateFlow(CalendarFixture.editor),
-                    )
-                CommentsViewModel(source, FakeMembersRepository(), MutableStateFlow(signedIn))
-            }
-        CommentsScreen(
-            title = CalendarFixture.swimming.title,
-            viewModel = viewModel,
-            onBack = {},
-            timeZone = CalendarStates.zone,
-            clock = CalendarFixture.clock,
-        )
-    }
-
-    private val signedIn =
-        SessionState.SignedIn(
-            server = checkNotNull(ServerAddress.fromSaved("home.nowak.family")),
-            member = SignedInMember("m1", "Anna", isAdmin = false, role = MemberRole.Parent, colour = "teal"),
-            family = Family(name = "Nowakowie"),
+    /** Swimming's comments as Anna, a Parent, reads them: Tomek asks, and she answers in two. */
+    private val comments =
+        LoadState.Content(
+            listOf(
+                comment("c1", "m2", "Can you take Ola? I'm at work until 17:00.", "2026-12-21T08:12:00Z"),
+                comment("c2", "m1", "Yes, I'll bring her goggles too.", "2026-12-21T08:40:00Z"),
+                comment("c3", "m1", "And the blue towel.", "2026-12-21T08:41:00Z"),
+            ),
+            FakeCalendarRepository.LOADED_AT,
         )
 
-    @Composable
-    private fun formScene(
-        uiState: EventFormUiState,
-        eventTitle: String = "",
-        placePicker: PlacePickerSlot? = null,
-    ) {
-        EventFormContent(
-            state = rememberBottomSheetState(BottomSheetValue.Expanded, fullHeight = true),
-            uiState = uiState,
-            eventTitle = eventTitle,
-            actions = EventFormActions(),
-            placePicker = placePicker,
-        )
-    }
+    private fun comment(
+        id: String,
+        authorId: String,
+        body: String,
+        at: String,
+    ) = Comment(id, authorId, body, Instant.parse(at))
 
     @Test
     fun everyScreenLooksAsRecorded() {
@@ -307,7 +210,7 @@ class EventScreenshotTest {
                 try {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
                         setContent {
-                            NhaTheme(mode) {
+                            CalendarStates.Host(mode) {
                                 Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) { scene() }
                             }
                         }

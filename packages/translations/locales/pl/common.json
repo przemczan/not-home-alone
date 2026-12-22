@@ -1045,7 +1045,12 @@
     "times_other": "{{rule}}, {{count}} razu",
     "fewer": "Mniej",
     "more": "Więcej",
-    "done": "Gotowe"
+    "done": "Gotowe",
+    "panel": {
+      "set": "Ustaw powtarzanie",
+      "endsOn": "{{date}}",
+      "times": "Ile razy"
+    }
   },
   "comments": {
     "title": "Komentarze",
@@ -1067,6 +1072,16 @@
       "sendFailed": "Nie udało się wysłać komentarza. Spróbuj ponownie.",
       "forbidden": "Komentarz może usunąć tylko jego autor, rodzic lub administrator.",
       "deleteFailed": "Nie udało się usunąć komentarza. Spróbuj ponownie."
+    },
+    "panel": {
+      "write": "Napisz komentarz",
+      "add": "Dodaj komentarz",
+      "noneYet": "jeszcze żadnego",
+      "hint": "To, co tu napiszesz, przeczyta każdy, kto może to otworzyć.",
+      "yours": "Twój komentarz",
+      "copy": "Skopiuj tekst",
+      "copied": "Skopiowano tekst",
+      "notLoaded": "Komentarze się nie wczytały"
     }
   }
 }

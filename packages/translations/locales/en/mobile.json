@@ -231,7 +231,16 @@
       "faceWork": "At work",
       "faceOnTheWay": "On the way",
       "quantity": "Quantity",
-      "family": "Everyone in the family"
+      "family": "Everyone in the family",
+      "starts": "Starts",
+      "day": "Tue 22 Dec",
+      "openMonth": "Show the month",
+      "linkTitle": "Your private link",
+      "linkOnce": "It's shown only this once",
+      "linkAddress": "https://home.example/link/7Qm2vX9t",
+      "linkSaved": "I've saved the link",
+      "screenText": "Everyone in the family sees these lists. A private one shows only to you.",
+      "hint": "It shows under the name on the list."
     },
     "sections": {
       "button": "Button",
@@ -275,7 +284,8 @@
       "screenStates": "Loading, empty, offline, couldn't load",
       "nextEventCard": "Next event",
       "faceRow": "People",
-      "itemForm": "Quantity, longer text and a long set"
+      "itemForm": "Quantity, longer text and a long set",
+      "dateGrid": "Dates"
     },
     "theme": {
       "label": "Theme",
@@ -345,6 +355,14 @@
     "quantity": {
       "less": "Less",
       "more": "More"
+    },
+    "date": {
+      "earlierMonth": "Earlier month",
+      "laterMonth": "Later month",
+      "time": "Time",
+      "anotherTime": "Another time",
+      "setDay": "Set {{day}}",
+      "setDayAt": "Set {{day}} at {{time}}"
     }
   },
   "signIn": {
@@ -604,5 +622,12 @@
       "refused": "Android refused the update: {{reason}}",
       "refusedNoReason": "Android refused the update."
     }
+  },
+  "placePanel": {
+    "title": "Place",
+    "find": "Find a place or write it",
+    "write": "Write the place",
+    "useTyped": "Use “{{text}}” as written",
+    "remove": "Remove the place"
   }
 }

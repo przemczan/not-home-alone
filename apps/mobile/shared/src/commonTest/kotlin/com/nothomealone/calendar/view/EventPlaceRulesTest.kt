@@ -97,31 +97,10 @@ class EventPlaceRulesTest {
     fun clearingTheEventsLinkSendsNone() {
         val event = event().copy(placeLink = ResolvedLink.NotAvailable("places"))
 
-        val withPicker = eventDraftOf(event, family).withEventLinkCleared(hasPicker = true)
-        assertEquals(PlaceKind.Link, withPicker.placeKind)
-        assertEquals(FieldChange<StoredLink>(null), changesOf(event, withPicker).placeLink)
+        val cleared = eventDraftOf(event, family).withPlaceText("")
 
-        val withoutPicker = eventDraftOf(event, family).withEventLinkCleared(hasPicker = false)
-        assertEquals(PlaceKind.Text, withoutPicker.placeKind)
-        assertEquals(FieldChange<StoredLink>(null), changesOf(event, withoutPicker).placeLink)
-    }
-
-    @Test
-    fun theFieldIsTheTextThePickerOrTheEventsOwnLink() {
-        val notAvailable = ResolvedLink.NotAvailable("places")
-        val newDraft = eventDraftOf(event(), family)
-        assertEquals(PlaceField.Text, newDraft.placeField(null, hasPicker = true))
-        assertEquals(PlaceField.Picker, newDraft.withPlaceKind(PlaceKind.Link).placeField(null, hasPicker = true))
-        // Without a picker, the toggle isn't offered: the text shows.
-        assertEquals(PlaceField.Text, newDraft.withPlaceKind(PlaceKind.Link).placeField(null, hasPicker = false))
-
-        val linkedDraft = eventDraftOf(linked, family)
-        assertEquals(PlaceField.Picker, linkedDraft.placeField(schoolLink, hasPicker = true))
-        // An existing link still shows with no picker to change it.
-        assertEquals(PlaceField.Kept(schoolLink), linkedDraft.placeField(schoolLink, hasPicker = false))
-
-        val unopenable = event().copy(placeLink = notAvailable)
-        assertEquals(PlaceField.Kept(notAvailable), eventDraftOf(unopenable, family).placeField(notAvailable, hasPicker = true))
+        assertEquals(PlaceKind.Text, cleared.placeKind)
+        assertEquals(FieldChange<StoredLink>(null), changesOf(event, cleared).placeLink)
     }
 
     @Test

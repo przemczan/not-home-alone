@@ -3,12 +3,12 @@ package com.nothomealone.calendar
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -27,6 +27,9 @@ import com.nothomealone.calendar.ui.feed.CalendarFeedViewModel
 import com.nothomealone.calendar.ui.feed.FeedConfirm
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.states.OfflineState
+import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
@@ -47,7 +50,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The phone calendar link: what it writes, what it asks first, and that its address shows only in its sheet, once. */
+/** The phone calendar link: what it writes, what it asks first, and that its address shows only in its panel, once. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class CalendarFeedTest {
     private val repository = FakeCalendarRepository()
@@ -71,13 +74,13 @@ class CalendarFeedTest {
 
     /** The model with its state collected, as the screen collects it. */
     private fun TestScope.model(): CalendarFeedViewModel {
-        val model = CalendarFeedViewModel(repository, browser)
+        val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }
 
     @Test
-    fun aMadeLinkIsKeptOnlyUntilDone() =
+    fun aMadeLinkIsKeptOnlyUntilSaved() =
         runTest {
             val model = model()
 
@@ -94,7 +97,7 @@ class CalendarFeedTest {
             val cached = assertNotNull((repository.feedLinkState.value as LoadState.Content).data)
             assertFalse(url in cached.toString())
 
-            model.onMadeLinkDone()
+            model.onLinkSaved()
 
             assertNull(model.uiState.value.made)
             assertFalse(url in model.uiState.value.toString())
@@ -117,13 +120,13 @@ class CalendarFeedTest {
             model.onRenew()
             model.onConfirmed()
             assertEquals(listOf("make true"), repository.feedWrites)
-            model.onMadeLinkDone()
+            model.onLinkSaved()
 
             model.onTurnOff()
             assertEquals(FeedConfirm.TurnOff, model.uiState.value.confirming)
             model.onConfirmed()
             assertEquals(listOf("make true", "off"), repository.feedWrites)
-            assertEquals(listOf<CalendarFeedNotice>(CalendarFeedNotice.TurnedOff), notices)
+            assertEquals(listOf(CalendarFeedNotice.TurnedOn, CalendarFeedNotice.TurnedOff), notices)
         }
 
     @Test
@@ -172,7 +175,7 @@ class CalendarFeedTest {
                             onConfirmed = model::onConfirmed,
                             onConfirmDismissed = model::onConfirmDismissed,
                             onAddToCalendar = model::onAddToCalendar,
-                            onMadeLinkDone = model::onMadeLinkDone,
+                            onLinkSaved = model::onLinkSaved,
                         ),
                 )
             }
@@ -180,40 +183,38 @@ class CalendarFeedTest {
         waitForIdle()
     }
 
-    private val sheetTitle = hasText("Your phone calendar link")
+    private val panelTitle = hasText("Your private link")
 
     @Test
-    fun theMadeLinkSheetClosesOnlyOnDone() =
+    fun theMadeLinkPanelClosesOnlyOnceSaved() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            val model = CalendarFeedViewModel(repository, browser)
+            val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()))
             showScreen(model)
 
             onNode(hasTestTag("feed-make")).performClick()
-            waitFor(sheetTitle)
+            waitFor(panelTitle)
 
             // Back, which on the desktop is Escape.
-            onNode(sheetTitle).performKeyInput { pressKey(Key.Escape) }
+            onNode(panelTitle).performKeyInput { pressKey(Key.Escape) }
             waitForIdle()
-            // A tap on the scrim above the sheet, the last root.
-            onAllNodes(isRoot()).let { roots ->
-                roots[roots.fetchSemanticsNodes().size - 1].performTouchInput { click(Offset(centerX, 4f)) }
-            }
+            // A tap on the scrim above the panel.
+            onNode(isRoot()).performTouchInput { click(Offset(centerX, 4f)) }
             waitForIdle()
             // A swipe down from the title.
-            onNode(sheetTitle).performTouchInput { swipeDown() }
+            onNode(panelTitle).performTouchInput { swipeDown() }
             waitForIdle()
 
-            onNode(sheetTitle).assertIsDisplayed()
+            onNode(panelTitle).assertIsDisplayed()
             assertEquals(
                 url,
                 model.uiState.value.made
                     ?.url,
             )
 
-            onNode(hasTestTag("feed-made-done")).performClick()
+            onNode(hasTestTag("feed-link-saved")).performClick()
             waitForIdle()
 
-            onNode(sheetTitle).assertDoesNotExist()
+            onNode(panelTitle).assertDoesNotExist()
             assertNull(model.uiState.value.made)
         }
 
@@ -221,37 +222,37 @@ class CalendarFeedTest {
     fun makeANewLinkAsksToConfirm() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
             active()
-            val model = CalendarFeedViewModel(repository, browser)
+            val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()))
             showScreen(model)
 
             onNode(hasTestTag("feed-renew")).performClick()
             waitFor(hasText("Make a new link?"))
             assertTrue(repository.feedWrites.isEmpty())
 
-            onNode(hasText("Make new link")).performClick()
-            waitFor(sheetTitle)
+            onNode(hasText("Make a new link") and hasRole(Role.Button) and !hasTestTag("feed-renew")).performClick()
+            waitFor(panelTitle)
 
             assertEquals(listOf("make false"), repository.feedWrites)
         }
 
     @Test
-    fun theAddressShowsOnlyInTheSheet() =
+    fun theAddressShowsOnlyInThePanel() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            val model = CalendarFeedViewModel(repository, browser)
+            val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()))
             showScreen(model)
             val address = hasText(url, substring = true)
             onAllNodes(address, useUnmergedTree = true).assertCountEquals(0)
 
             onNode(hasTestTag("feed-make")).performClick()
-            waitFor(sheetTitle)
+            waitFor(panelTitle)
             val shown = onAllNodes(address, useUnmergedTree = true).fetchSemanticsNodes().size
             assertEquals(1, shown)
-            onAllNodes(address and hasAnyAncestor(hasTestTag("feed-made-sheet")), useUnmergedTree = true).assertCountEquals(shown)
+            onNode(address and hasTestTag("feed-link-url"), useUnmergedTree = true).assertExists()
 
-            onNode(hasTestTag("feed-made-done")).performClick()
+            onNode(hasTestTag("feed-link-saved")).performClick()
             waitForIdle()
 
-            onNode(hasTestTag("feed-status")).assertIsDisplayed()
+            onNode(hasText("On · not read yet")).assertIsDisplayed()
             onAllNodes(address, useUnmergedTree = true).assertCountEquals(0)
         }
 

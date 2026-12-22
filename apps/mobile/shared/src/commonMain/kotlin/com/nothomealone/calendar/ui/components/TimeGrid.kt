@@ -6,9 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,38 +17,57 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
-import com.nothomealone.calendar.view.TimedBlock
+import com.nothomealone.calendar.view.DayBlock
 import com.nothomealone.calendar.view.ViewEvent
+import com.nothomealone.calendar.view.dayBlocksOn
 import com.nothomealone.calendar.view.eventsOn
-import com.nothomealone.calendar.view.timedBlocksOn
 import com.nothomealone.members.Member
-import com.nothomealone.notifications.shortWeekday
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.calendar_all_day
+import com.nothomealone.resources.calendar_screens_all_day_on
+import com.nothomealone.resources.calendar_screens_more
+import com.nothomealone.resources.calendar_screens_more_on
 import com.nothomealone.resources.ic_cake
+import com.nothomealone.resources.ic_calendar
+import com.nothomealone.shell.memberColor
+import com.nothomealone.text.dayHeading
+import com.nothomealone.today.greetingName
+import com.nothomealone.ui.components.AddMoreChip
+import com.nothomealone.ui.components.Avatar
+import com.nothomealone.ui.components.AvatarSize
+import com.nothomealone.ui.components.ChipRow
+import com.nothomealone.ui.components.DesignLook
 import com.nothomealone.ui.components.Icon
+import com.nothomealone.ui.components.atAnyFontScale
 import com.nothomealone.ui.components.clockText
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaRadius
@@ -59,26 +77,48 @@ import com.nothomealone.ui.theme.tappable
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** An hour's height on the grid. */
-private val HOUR_HEIGHT = 48.dp
-
 /** Room above midnight, so its label isn't cut. */
-private val GRID_TOP = 10.dp
+private val GRID_TOP = NhaSpacing.space3
 
 private const val HOURS_IN_DAY = 24
 private const val MINUTES_IN_HOUR = 60
-private val ALL_DAY_HEIGHT = 28.dp
 private val MIN_BLOCK_HEIGHT = 20.dp
-private val FADE_WIDTH = 14.dp
+private val BAR = 3.dp
+
+/** How many all-day items the Day names before the rest go behind "3 more". */
+private const val ALL_DAY_NAMED = 2
+
+/** Blocks side by side in a day's column: titles fit in thirds of the screen, faces in halves of a week's day. */
+private const val DAY_COLUMNS = 3
+private const val WEEK_COLUMNS = 2
+
+/** The measures of the Day's hours, which name what is on them, and of the Week's, which only show whose they are. */
+private class HoursLook(
+    val hourHeight: Dp,
+    val gutter: Dp,
+    val detailed: Boolean,
+) {
+    fun height(minutes: Int): Dp = hourHeight * minutes / MINUTES_IN_HOUR
+}
+
+/** What the hours' items and empty hours do. */
+class TimeGridActions(
+    val onEvent: (ViewEvent) -> Unit,
+    /** "2 more" on a day: those left out. */
+    val onMore: (LocalDate, List<ViewEvent>) -> Unit,
+    /** An empty hour, with its start; null without edit. */
+    val onEmptySlot: ((LocalDateTime) -> Unit)?,
+)
 
 /**
- * The Week and Day views' grid (design 10.2, 10.3) for [days]: on the Week, a header per day, today filled,
- * whose tap opens that day ([onOpenDay]); the all-day items above the hours ([AllDayStrip]); and the hours,
- * scrolled at first to [firstHour], with each timed item an [EventBlock] side by side with those it overlaps,
- * and on [today] the accent line at [now]. A tap on an empty hour calls [onEmptySlot] with its start, when
- * given (with edit).
+ * The Day's and the Week's hours for [days] under their all-day items: scrolled at first to [firstHour], each timed
+ * item a block side by side with those it overlaps, and on [today] a line at [now]. One day names its items; a
+ * week's columns are too narrow for words, so its blocks carry the faces of who takes part. Where more overlap than
+ * fit, the last block says how many more there are.
  */
 @Composable
 fun TimeGrid(
@@ -88,186 +128,162 @@ fun TimeGrid(
     today: LocalDate,
     now: LocalDateTime,
     firstHour: Int,
-    onEvent: (ViewEvent) -> Unit,
-    onOpenDay: (LocalDate) -> Unit,
-    onEmptySlot: ((LocalDateTime) -> Unit)?,
+    actions: TimeGridActions,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val detailed = days.size == 1
-    val gutter = rememberHourGutter()
+    // The Day's hours grow with the text, so an hour always holds an item's two lines.
+    val dayHour = (NhaSpacing.space16 - NhaSpacing.space1) * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val look =
+        HoursLook(
+            hourHeight = if (detailed) dayHour else NhaSpacing.space12 - NhaSpacing.space0Point5,
+            gutter = rememberHourGutter(detailed),
+            detailed = detailed,
+        )
     Column(modifier = modifier.fillMaxSize()) {
-        if (!detailed) WeekHeader(days = days, today = today, gutter = gutter, onOpenDay = onOpenDay)
-        AllDayStrip(days = days, events = events, members = members, gutter = gutter, onEvent = onEvent)
-        val firstPx = with(LocalDensity.current) { (HOUR_HEIGHT * firstHour.coerceIn(0, HOURS_IN_DAY - 1)).roundToPx() }
-        Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState(firstPx))) {
-            Hours(days, events, members, now.takeIf { it.date == today && it.date in days }, detailed, gutter, onEvent, onEmptySlot)
+        if (detailed) AllDayChips(days.single(), events, actions) else AllDayIcons(days, events, look.gutter, actions)
+        val firstPx = with(LocalDensity.current) { (look.hourHeight * firstHour.coerceIn(0, HOURS_IN_DAY - 1)).roundToPx() }
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState(firstPx))
+                    .padding(contentPadding),
+        ) {
+            Hours(days, events, members, now.takeIf { it.date == today }, look, actions)
         }
     }
 }
 
+/** The room left of a week's days, which its dates over the hours keep too. */
+@Composable
+internal fun weekGutter(): Dp = rememberHourGutter(detailed = false)
+
+private fun hourLabel(
+    hour: Int,
+    detailed: Boolean,
+): String = clockText(LocalTime(hour, 0)).let { if (detailed) it else it.substringBefore(':') }
+
 /**
- * The hours' column on the left: as wide as an hour's label at the user's text size, with room either side,
- * so a large text size never wraps its last digit. Every label is as wide, as the clock font is monospaced.
+ * The hours' column on the left: as wide as an hour's label at the user's text size, with room either side, so a
+ * large text size never wraps its last digit. Every label is as wide, as its digits are.
  */
 @Composable
-private fun rememberHourGutter(): Dp {
+private fun rememberHourGutter(detailed: Boolean): Dp {
     val measurer = rememberTextMeasurer()
     val style = hourLabelStyle()
     val density = LocalDensity.current
-    return remember(measurer, style, density) {
-        val label = measurer.measure(clockText(LocalTime(0, 0)), style, softWrap = false, maxLines = 1)
-        with(density) { label.size.width.toDp() } + NhaSpacing.space1 * 2
+    return remember(measurer, style, density, detailed) {
+        val label = measurer.measure(hourLabel(0, detailed), style, softWrap = false, maxLines = 1)
+        with(density) { label.size.width.toDp() } + NhaSpacing.space3 + NhaSpacing.space2
     }
 }
 
 @Composable
-private fun hourLabelStyle(): TextStyle = NhaTheme.typography.mono.copy(lineHeight = NhaTheme.typography.mono.fontSize)
+private fun hourLabelStyle(): TextStyle = NhaTheme.typography.bodySm.copy(fontFeatureSettings = "tnum")
 
-/** Each day's short weekday over its number; today's is filled in the accent. Tapping one opens the day. */
+/** The day's all-day items over its hours, as chips that open them; past [ALL_DAY_NAMED] the rest wait behind one. */
 @Composable
-private fun WeekHeader(
-    days: List<LocalDate>,
-    today: LocalDate,
-    gutter: Dp,
-    onOpenDay: (LocalDate) -> Unit,
+private fun AllDayChips(
+    day: LocalDate,
+    events: List<ViewEvent>,
+    actions: TimeGridActions,
 ) {
-    val colors = NhaTheme.colors
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Spacer(modifier = Modifier.width(gutter))
-        days.forEach { day ->
-            val isToday = day == today
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .tappable { onOpenDay(day) }
-                        .padding(top = NhaSpacing.space0Point5, bottom = NhaSpacing.space1Point5)
-                        .testTag("calendar-day-header-$day"),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5),
-            ) {
-                Text(
-                    text = stringResource(shortWeekday(day.dayOfWeek)),
-                    style = NhaTheme.typography.bodySm,
-                    color = if (isToday) colors.brandSubtleForeground else colors.subtleForeground,
-                )
-                Box(
-                    modifier = Modifier.size(32.dp).then(if (isToday) Modifier.background(colors.brand, CircleShape) else Modifier),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = day.day.toString(),
-                        style = NhaTheme.typography.body.copy(fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium),
-                        color = if (isToday) colors.brandForeground else colors.foreground,
-                    )
+    val allDay = eventsOn(events.filter { it.allDay }, day)
+    if (allDay.isEmpty()) return
+    val named = if (allDay.size > ALL_DAY_NAMED + 1) allDay.take(ALL_DAY_NAMED) else allDay
+    val rest = allDay.drop(named.size)
+    ChipRow(modifier = Modifier.padding(bottom = NhaSpacing.space2)) {
+        named.forEach { event ->
+            AddMoreChip(
+                text = viewEventTitle(event),
+                icon = allDayIcon(event),
+                onClick = { actions.onEvent(event) },
+                modifier = Modifier.testTag("calendar-event-${event.key}"),
+            )
+        }
+        if (rest.isNotEmpty()) {
+            AddMoreChip(
+                text = pluralStringResource(Res.plurals.calendar_screens_more, rest.size, rest.size),
+                icon = Res.drawable.ic_calendar,
+                onClick = { actions.onMore(day, rest) },
+            )
+        }
+    }
+}
+
+private fun allDayIcon(event: ViewEvent): DrawableResource = if (event.birthday) Res.drawable.ic_cake else Res.drawable.ic_calendar
+
+/** Each day's all-day item over the week's hours, as its icon in its member's colour; with several, how many. */
+@Composable
+private fun AllDayIcons(
+    days: List<LocalDate>,
+    events: List<ViewEvent>,
+    gutter: Dp,
+    actions: TimeGridActions,
+) {
+    val byDay = days.map { day -> day to eventsOn(events.filter { it.allDay }, day) }
+    if (byDay.all { it.second.isEmpty() }) return
+    Row(modifier = Modifier.fillMaxWidth().padding(start = gutter, end = NhaSpacing.space3)) {
+        byDay.forEach { (day, allDay) ->
+            Box(modifier = Modifier.weight(1f)) {
+                val single = allDay.singleOrNull()
+                when {
+                    single != null -> {
+                        val colour = eventColour(single.colour)
+                        AllDayCell(
+                            label = "${viewEventTitle(single)}, ${stringResource(Res.string.calendar_all_day)}",
+                            fill = colour.subtle,
+                            onClick = { actions.onEvent(single) },
+                            modifier = Modifier.testTag("calendar-event-${single.key}"),
+                        ) {
+                            Icon(allDayIcon(single), contentDescription = null, size = NhaSpacing.space4Point5, tint = colour.foreground)
+                        }
+                    }
+
+                    allDay.isNotEmpty() -> {
+                        AllDayCell(
+                            label =
+                                pluralStringResource(
+                                    Res.plurals.calendar_screens_all_day_on,
+                                    allDay.size,
+                                    allDay.size,
+                                    dayHeading(day),
+                                ),
+                            fill = DesignLook.fill,
+                            onClick = { actions.onMore(day, allDay) },
+                        ) {
+                            Text(text = allDay.size.toString(), style = NhaTheme.typography.label, color = NhaTheme.colors.foreground)
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-/**
- * The all-day items and birthdays above the hours, over a hairline: on the Day view as rows, whole; on the
- * Week view a slim tag in each day's column, a birthday's only its cake.
- */
+/** A tile as wide as its day, in a touch area 48 dp high. */
 @Composable
-fun AllDayStrip(
-    days: List<LocalDate>,
-    events: List<ViewEvent>,
-    members: Map<String, Member>,
-    gutter: Dp,
-    onEvent: (ViewEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val byDay = days.map { day -> eventsOn(events.filter { it.allDay }, day) }
-    if (byDay.all { it.isEmpty() }) return
-    val hairline = NhaTheme.colors.border
-    val strip =
-        modifier
-            .fillMaxWidth()
-            .drawBehind {
-                val y = size.height - NhaBorderWidth.borderWidth.toPx() / 2
-                drawLine(hairline, Offset(0f, y), Offset(size.width, y), NhaBorderWidth.borderWidth.toPx())
-            }
-    if (days.size == 1) {
-        Column(
-            modifier =
-                strip.padding(
-                    start = gutter + NhaSpacing.space1,
-                    end = NhaSpacing.space2,
-                    top = NhaSpacing.space1,
-                    bottom = NhaSpacing.space2,
-                ),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-        ) {
-            byDay.single().forEach { event -> EventRow(event = event, day = days.single(), members = members, onClick = onEvent) }
-        }
-        return
-    }
-    Row(modifier = strip.padding(top = NhaSpacing.space1, bottom = NhaSpacing.space1Point5)) {
-        Spacer(modifier = Modifier.width(gutter))
-        byDay.forEach { dayEvents ->
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5)) {
-                dayEvents.forEach { event -> AllDayTag(event = event, onClick = { onEvent(event) }) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AllDayTag(
-    event: ViewEvent,
+private fun AllDayCell(
+    label: String,
+    fill: Color,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
-    val colour = eventColour(event.colour)
-    val title = viewEventTitle(event)
     Box(
         modifier =
-            Modifier
-                .padding(horizontal = 1.dp)
+            modifier
                 .fillMaxWidth()
-                .height(ALL_DAY_HEIGHT)
-                .eventTint(colour, bar = 3.dp, radius = NhaRadius.md)
+                .height(NhaSpacing.controlLg)
                 .tappable(onClick)
-                .semantics { contentDescription = title }
-                .testTag("calendar-event-${event.key}")
-                .padding(start = 3.dp + NhaSpacing.space1, end = NhaSpacing.space0Point5),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        if (event.birthday) {
-            Icon(icon = Res.drawable.ic_cake, contentDescription = null, size = NhaSpacing.space4, tint = colour.foreground)
-        } else {
-            FadedLine(text = title, colour = colour.foreground, fade = colour.subtle)
-        }
-    }
-}
-
-/** One line of text that fades out at the right edge rather than breaking mid-word, for a narrow column. */
-@Composable
-private fun FadedLine(
-    text: String,
-    colour: Color,
-    fade: Color,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text,
-        style = NhaTheme.typography.bodySm.copy(fontWeight = FontWeight.Medium),
-        color = colour,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Clip,
-        modifier =
-            modifier.fillMaxWidth().drawWithContent {
-                drawContent()
-                val width = FADE_WIDTH.toPx()
-                drawRect(
-                    brush = Brush.horizontalGradient(listOf(fade.copy(alpha = 0f), fade), startX = size.width - width, endX = size.width),
-                    topLeft = Offset(size.width - width, 0f),
-                    size = Size(width, size.height),
-                )
-            },
-    )
+                .semantics { contentDescription = label }
+                .padding(horizontal = NhaSpacing.space0Point5, vertical = NhaSpacing.space2)
+                .background(fill, RoundedCornerShape(NhaRadius.lg)),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 /** The day's 24 hours, the items placed on them, the now line, and the empty hours' taps. */
@@ -277,177 +293,288 @@ private fun Hours(
     events: List<ViewEvent>,
     members: Map<String, Member>,
     now: LocalDateTime?,
-    detailed: Boolean,
-    gutter: Dp,
-    onEvent: (ViewEvent) -> Unit,
-    onEmptySlot: ((LocalDateTime) -> Unit)?,
+    look: HoursLook,
+    actions: TimeGridActions,
 ) {
     val colors = NhaTheme.colors
+    val side = NhaSpacing.space3
+    val nowColumn = now?.let { days.indexOf(it.date) }?.takeIf { it >= 0 }
     BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(GRID_TOP + HOUR_HEIGHT * HOURS_IN_DAY)
+                .height(GRID_TOP + look.hourHeight * HOURS_IN_DAY)
                 .testTag("calendar-time-grid")
-                .hourLines(columns = if (detailed) 0 else days.size, gutter = gutter, line = colors.borderSubtle)
-                .then(
-                    if (onEmptySlot == null) {
-                        Modifier
-                    } else {
-                        Modifier.pointerInput(days, gutter, onEmptySlot) {
-                            detectTapGestures { tap ->
-                                // The hours' labels are no day's.
-                                if (tap.x < gutter.toPx()) return@detectTapGestures
-                                val hour = ((tap.y - GRID_TOP.toPx()) / HOUR_HEIGHT.toPx()).toInt().coerceIn(0, HOURS_IN_DAY - 1)
-                                val column = ((tap.x - gutter.toPx()) / ((size.width - gutter.toPx()) / days.size)).toInt()
-                                days.getOrNull(column)?.let { day -> onEmptySlot(LocalDateTime(day, LocalTime(hour, 0))) }
-                            }
-                        }
-                    },
-                ),
+                .hourLines(look, end = side, line = colors.borderSubtle)
+                .emptyHours(days, look, side, actions.onEmptySlot),
     ) {
-        val columnWidth = (maxWidth - gutter) / days.size
-        HourLabels(gutter)
+        val columnWidth = (maxWidth - look.gutter - side) / days.size
+        if (nowColumn != null && !look.detailed) {
+            Box(
+                modifier =
+                    Modifier
+                        .offset(x = look.gutter + columnWidth * nowColumn, y = GRID_TOP)
+                        .size(columnWidth, look.hourHeight * HOURS_IN_DAY)
+                        .background(colors.brandSubtle.copy(alpha = colors.brandSubtle.alpha * TODAY_TINT)),
+            )
+        }
+        HourLabels(look)
         days.forEachIndexed { index, day ->
-            timedBlocksOn(events, day).forEach { block ->
-                val left = if (detailed) gutter + NhaSpacing.space1 else gutter + columnWidth * index + 1.dp
-                val width = if (detailed) maxWidth - gutter - NhaSpacing.space3 else columnWidth - 2.dp
-                val blockWidth = width / block.columns
-                EventBlock(
-                    block = block,
-                    members = members,
-                    detailed = detailed,
-                    onClick = { onEvent(block.event) },
-                    modifier =
-                        Modifier
-                            .offset(x = left + blockWidth * block.column, y = GRID_TOP + minutesHeight(block.startMinute) + 1.dp)
-                            .width(blockWidth - if (block.columns > 1) 1.dp else 0.dp)
-                            .height(maxOf(minutesHeight(block.endMinute - block.startMinute) - 2.dp, MIN_BLOCK_HEIGHT)),
-                )
+            dayBlocksOn(events, day, maxColumns = if (look.detailed) DAY_COLUMNS else WEEK_COLUMNS).forEach { block ->
+                val blockWidth = columnWidth / block.columns
+                val height = maxOf(look.height(block.endMinute - block.startMinute) - 2.dp, MIN_BLOCK_HEIGHT)
+                val place =
+                    Modifier
+                        .offset(
+                            x = look.gutter + columnWidth * index + blockWidth * block.column + 1.dp,
+                            y = GRID_TOP + look.height(block.startMinute) + 1.dp,
+                        ).size(blockWidth - 2.dp, height)
+                when (block) {
+                    is DayBlock.More -> {
+                        MoreBlock(block, day, members, look.detailed, onClick = { actions.onMore(day, block.events) }, modifier = place)
+                    }
+
+                    is DayBlock.Item -> {
+                        val event = block.block.event
+                        if (look.detailed) {
+                            EventBlock(event, members, onClick = { actions.onEvent(event) }, modifier = place)
+                        } else {
+                            FacesBlock(block, height, members, onClick = { actions.onEvent(event) }, modifier = place)
+                        }
+                    }
+                }
             }
         }
-        if (now != null) {
-            NowLine(y = GRID_TOP + minutesHeight(now.hour * MINUTES_IN_HOUR + now.minute), gutter = gutter, colour = colors.indicator)
+        if (now != null && nowColumn != null) {
+            NowLine(
+                x = look.gutter + columnWidth * nowColumn,
+                y = GRID_TOP + look.height(now.hour * MINUTES_IN_HOUR + now.minute),
+                width = columnWidth,
+                colour = colors.indicator,
+            )
         }
     }
 }
 
-private fun minutesHeight(minutes: Int): Dp = HOUR_HEIGHT * minutes / MINUTES_IN_HOUR
+private const val TODAY_TINT = 0.6f
 
-/** The hours' hairlines across, and on the Week a hairline between each of the [columns] days. */
+/** A tap on an hour with nothing on it calls [onEmptySlot] with its start. */
+private fun Modifier.emptyHours(
+    days: List<LocalDate>,
+    look: HoursLook,
+    end: Dp,
+    onEmptySlot: ((LocalDateTime) -> Unit)?,
+): Modifier =
+    if (onEmptySlot == null) {
+        this
+    } else {
+        pointerInput(days, look.gutter, onEmptySlot) {
+            detectTapGestures { tap ->
+                // The hours' labels are no day's.
+                if (tap.x < look.gutter.toPx()) return@detectTapGestures
+                val hour = ((tap.y - GRID_TOP.toPx()) / look.hourHeight.toPx()).toInt().coerceIn(0, HOURS_IN_DAY - 1)
+                val column = ((tap.x - look.gutter.toPx()) / ((size.width - look.gutter.toPx() - end.toPx()) / days.size)).toInt()
+                days.getOrNull(column)?.let { day -> onEmptySlot(LocalDateTime(day, LocalTime(hour, 0))) }
+            }
+        }
+    }
+
+/** A hairline across at each hour, right of its label. */
 private fun Modifier.hourLines(
-    columns: Int,
-    gutter: Dp,
+    look: HoursLook,
+    end: Dp,
     line: Color,
 ): Modifier =
     drawBehind {
-        val width = NhaBorderWidth.borderWidth.toPx()
-        val top = GRID_TOP.toPx()
-        val hour = HOUR_HEIGHT.toPx()
-        for (h in 0 until HOURS_IN_DAY) {
-            drawLine(line, Offset(0f, top + h * hour), Offset(size.width, top + h * hour), width)
-        }
-        val gutterPx = gutter.toPx()
-        val column = (size.width - gutterPx) / columns.coerceAtLeast(1)
-        for (c in 0 until columns) {
-            val x = gutterPx + c * column
-            drawLine(line, Offset(x, top), Offset(x, size.height), width)
+        for (hour in 0 until HOURS_IN_DAY) {
+            val y = (GRID_TOP + look.hourHeight * hour).toPx()
+            drawLine(line, Offset(look.gutter.toPx(), y), Offset(size.width - end.toPx(), y), NhaBorderWidth.borderWidth.toPx())
         }
     }
 
 @Composable
-private fun HourLabels(gutter: Dp) {
-    val background = NhaTheme.colors.background
+private fun HourLabels(look: HoursLook) {
     for (hour in 0 until HOURS_IN_DAY) {
         Text(
-            text = clockText(LocalTime(hour, 0)),
+            text = hourLabel(hour, look.detailed),
             style = hourLabelStyle(),
             color = NhaTheme.colors.subtleForeground,
             softWrap = false,
             maxLines = 1,
             modifier =
                 Modifier
-                    .offset(y = GRID_TOP + HOUR_HEIGHT * hour - 9.dp)
-                    .width(gutter)
-                    .background(background)
-                    .padding(start = NhaSpacing.space1),
+                    .offset(y = GRID_TOP + look.hourHeight * hour - NhaSpacing.space2Point5)
+                    .width(look.gutter)
+                    .padding(start = NhaSpacing.space3),
         )
     }
 }
 
-/**
- * A timed item on the grid, in its first participant's colour: on the Week only its title, fading out at the
- * edge; on the Day its title whole, then its times, people and place.
- */
+/** An item on the Day's hours in its first participant's colour: its title, then its people and place. */
 @Composable
-fun EventBlock(
-    block: TimedBlock,
+private fun EventBlock(
+    event: ViewEvent,
     members: Map<String, Member>,
-    detailed: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
 ) {
-    val event = block.event
     val colour = eventColour(event.colour)
-    val title = viewEventTitle(event)
-    Box(
+    val times = viewEventTimes(event)
+    Column(
         modifier =
             modifier
-                .eventTint(colour, bar = 3.dp, radius = NhaRadius.md)
+                .eventTint(colour, bar = BAR, radius = NhaRadius.lg)
                 .tappable(onClick)
-                .testTag("calendar-event-${event.key}"),
+                .semantics(mergeDescendants = true) { stateDescription = times }
+                .testTag("calendar-event-${event.key}")
+                .padding(start = BAR + NhaSpacing.space2, end = NhaSpacing.space1, top = NhaSpacing.space1),
     ) {
-        if (detailed) {
-            Column(
-                modifier =
-                    Modifier.fillMaxSize().padding(
-                        start = 3.dp + NhaSpacing.space1Point5,
-                        end = NhaSpacing.space1Point5,
-                        top = NhaSpacing.space1,
-                    ),
-            ) {
-                Text(
-                    text = title,
-                    style = NhaTheme.typography.bodySm.copy(fontWeight = FontWeight.SemiBold),
-                    color = colour.foreground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = viewEventDetails(event, members, times = viewEventTimes(event)),
-                    style = NhaTheme.typography.bodySm,
-                    color = colour.foreground,
-                )
-            }
+        BlockWords(viewEventTitle(event), peopleAndPlace(event, members), colour.foreground)
+    }
+}
+
+@Composable
+private fun BlockWords(
+    title: String,
+    supporting: String,
+    colour: Color,
+) {
+    Text(
+        text = title,
+        style = NhaTheme.typography.bodySm.copy(fontWeight = FontWeight.SemiBold),
+        color = colour,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    if (supporting.isNotEmpty()) {
+        val style = NhaTheme.typography.bodySm
+        Text(
+            text = supporting,
+            style = style,
+            color = colour,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.onlyWithRoomFor(style.fontSize * style.lineHeight.value),
+        )
+    }
+}
+
+/** Leaves the text out where not even one [line] of it fits, rather than cutting it in half. */
+private fun Modifier.onlyWithRoomFor(line: TextUnit): Modifier =
+    layout { measurable, constraints ->
+        if (constraints.maxHeight < line.roundToPx()) {
+            layout(0, 0) {}
         } else {
-            Box(
-                modifier =
-                    Modifier.fillMaxHeight().padding(start = 3.dp + NhaSpacing.space1, top = NhaSpacing.space1).semantics {
-                        contentDescription =
-                            title
-                    },
-            ) {
-                FadedLine(text = title, colour = colour.foreground, fade = colour.subtle)
+            val text = measurable.measure(constraints)
+            layout(text.width, text.height) { text.place(0, 0) }
+        }
+    }
+
+/**
+ * An item on the Week's hours: the faces of who takes part, as many as its height holds. Half a day wide or short,
+ * it shows their initials instead.
+ */
+@Composable
+private fun FacesBlock(
+    block: DayBlock.Item,
+    height: Dp,
+    members: Map<String, Member>,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val event = block.block.event
+    val colour = eventColour(event.colour)
+    val label = "${viewEventTitle(event)}, ${viewEventTimes(event)}"
+    val people = event.participantIds.mapNotNull(members::get)
+    val small = block.columns > 1 || height < AvatarSize.Xs.diameter + NhaSpacing.space2
+    val each = if (small) NhaSpacing.space5 else AvatarSize.Xs.diameter + NhaSpacing.space0Point5
+    val room = ((height - NhaSpacing.space1) / each).toInt().coerceAtLeast(1)
+    Column(
+        modifier =
+            modifier
+                .eventTint(colour, bar = BAR, radius = NhaRadius.lg, onTop = true)
+                .tappable(onClick)
+                .clearAndSetSemantics {
+                    contentDescription = label
+                    role = Role.Button
+                    onClick {
+                        onClick()
+                        true
+                    }
+                }.testTag("calendar-event-${event.key}")
+                .padding(top = if (height > each + NhaSpacing.space1) NhaSpacing.space1 else NhaSpacing.space0),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (small) NhaSpacing.space0 else NhaSpacing.space0Point5),
+    ) {
+        if (people.isEmpty()) {
+            Icon(Res.drawable.ic_calendar, contentDescription = null, size = NhaSpacing.space4, tint = colour.foreground)
+        }
+        people.take(room).forEach { member ->
+            if (small) {
+                Text(text = member.displayName.take(1), style = narrowBlockStyle(), color = colour.foreground, maxLines = 1)
+            } else {
+                Avatar(member.displayName, memberColor(member.colour), size = AvatarSize.Xs, photoUrl = member.avatarUrl)
             }
         }
     }
 }
 
-/** Now, in the accent: a dot at the hours' edge and a line across the days. */
+/** A letter or a count in a block of the Week too narrow for a larger text size, which keeps its size as an avatar's initials do. */
+@Composable
+private fun narrowBlockStyle(): TextStyle = NhaTheme.typography.label.let { it.copy(fontSize = it.fontSize.atAnyFontScale()) }
+
+/** Those that don't fit side by side: "2 more" and whose they are on the Day, "+2" on the Week. */
+@Composable
+private fun MoreBlock(
+    block: DayBlock.More,
+    day: LocalDate,
+    members: Map<String, Member>,
+    detailed: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val count = block.events.size
+    val label = pluralStringResource(Res.plurals.calendar_screens_more_on, count, count, dayHeading(day))
+    Column(
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(NhaRadius.lg))
+                .background(DesignLook.fill)
+                .tappable(onClick)
+                .semantics { contentDescription = label }
+                .testTag("calendar-more-$day-${block.startMinute}")
+                .padding(horizontal = if (detailed) NhaSpacing.space2 else NhaSpacing.space0, vertical = NhaSpacing.space1),
+        horizontalAlignment = if (detailed) Alignment.Start else Alignment.CenterHorizontally,
+        verticalArrangement = if (detailed) Arrangement.Top else Arrangement.Center,
+    ) {
+        if (detailed) {
+            val people = block.events.flatMap { it.participantIds }.distinct()
+            BlockWords(
+                title = pluralStringResource(Res.plurals.calendar_screens_more, count, count),
+                supporting = people.mapNotNull { members[it]?.displayName?.let(::greetingName) }.joinToString(", "),
+                colour = NhaTheme.colors.foreground,
+            )
+        } else {
+            Text(text = "+$count", style = narrowBlockStyle(), color = NhaTheme.colors.foreground, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/** Now: a dot at the day's edge and a line across it. */
 @Composable
 private fun NowLine(
+    x: Dp,
     y: Dp,
-    gutter: Dp,
+    width: Dp,
     colour: Color,
 ) {
+    Box(modifier = Modifier.offset(x = x, y = y - 1.dp).size(width, 2.dp).background(colour))
     Box(
         modifier =
             Modifier
-                .fillMaxWidth()
-                .offset(y = y - 1.dp)
-                .height(2.dp)
-                .padding(start = gutter)
-                .background(colour),
+                .offset(
+                    x = x - NhaSpacing.space1,
+                    y = y - NhaSpacing.space1,
+                ).size(NhaSpacing.space2)
+                .background(colour, CircleShape),
     )
-    Box(modifier = Modifier.offset(x = gutter - 5.dp, y = y - 5.dp).size(10.dp).background(colour, CircleShape))
 }

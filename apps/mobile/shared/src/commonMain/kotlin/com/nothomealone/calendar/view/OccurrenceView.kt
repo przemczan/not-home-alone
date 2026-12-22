@@ -254,3 +254,54 @@ private fun blocksOf(group: List<DaySpan>): List<TimedBlock> {
         }
     return group.zip(columns) { span, column -> TimedBlock(span.event, span.start, span.end, column, columnEnds.size) }
 }
+
+/** What stands in a day's column once no more than some blocks go side by side: an item, or those left out. */
+sealed interface DayBlock {
+    val startMinute: Int
+    val endMinute: Int
+    val column: Int
+    val columns: Int
+
+    data class Item(
+        val block: TimedBlock,
+    ) : DayBlock {
+        override val startMinute: Int get() = block.startMinute
+        override val endMinute: Int get() = block.endMinute
+        override val column: Int get() = block.column
+        override val columns: Int get() = block.columns
+    }
+
+    /** "2 more": [events] that overlap one another, with no room of their own. */
+    data class More(
+        val events: List<ViewEvent>,
+        override val startMinute: Int,
+        override val endMinute: Int,
+        override val column: Int,
+        override val columns: Int,
+    ) : DayBlock
+}
+
+/**
+ * [timedBlocksOn] with at most [maxColumns] side by side: where more overlap, the last column stands for those that
+ * don't fit, each run of overlapping ones as one [DayBlock.More].
+ */
+fun dayBlocksOn(
+    events: List<ViewEvent>,
+    day: LocalDate,
+    maxColumns: Int,
+): List<DayBlock> {
+    val (fitting, crowded) = timedBlocksOn(events, day).partition { it.columns <= maxColumns }
+    val last = maxColumns - 1
+    val (kept, rest) = crowded.map { it.copy(columns = maxColumns) }.partition { it.column < last }
+    val runs = mutableListOf<MutableList<TimedBlock>>()
+    for (block in rest.sortedBy { it.startMinute }) {
+        if (runs.isEmpty() || block.startMinute >= runs.last().maxOf { it.endMinute }) runs.add(mutableListOf())
+        runs.last().add(block)
+    }
+    val stacked =
+        runs.map { run ->
+            run.singleOrNull()?.let { DayBlock.Item(it.copy(column = last)) }
+                ?: DayBlock.More(run.map { it.event }, run.first().startMinute, run.maxOf { it.endMinute }, last, maxColumns)
+        }
+    return ((fitting + kept).map(DayBlock::Item) + stacked).sortedWith(compareBy({ it.startMinute }, { it.column }))
+}

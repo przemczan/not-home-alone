@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.IntOffset
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
+import com.nothomealone.resources.ic_chevron_right
 import com.nothomealone.resources.mobile_components_menu_more
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
@@ -135,7 +137,7 @@ fun ScreenRow(
 
 /**
  * An option in the dock's panel: an [icon], its [text] and, for one that opens a choice, the [value] chosen
- * now. A [destructive] one, such as Delete, is red and comes last.
+ * now. A [destructive] one, such as Delete, is red and comes last. One not [enabled] says why in [supporting].
  */
 @Composable
 fun OptionRow(
@@ -146,6 +148,7 @@ fun OptionRow(
     supporting: String? = null,
     value: String? = null,
     destructive: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val color = if (destructive) NhaTheme.colors.destructiveText else NhaTheme.colors.foreground
     RowBox(
@@ -154,6 +157,7 @@ fun OptionRow(
         onClick = onClick,
         onOptions = null,
         modifier = modifier,
+        enabled = enabled,
     ) {
         LeadSlot { Icon(icon = icon, contentDescription = null, tint = color) }
         RowWords(title = text, supporting = supporting, value = value, color = color, wrap = true)
@@ -162,8 +166,41 @@ fun OptionRow(
 }
 
 /**
- * One of a long set to pick from, such as the lists: its [text], with a check at its end while [picked]
- * (docs/mobile-app/ui-guidelines.md, section 4). A short set is chips instead.
+ * One thing known about what the panel shows, such as an event's place: an [icon] and its [text], whole however
+ * long, over a [supporting] line that says what it is. One that opens something ([onClick]) has an arrow at its end.
+ */
+@Composable
+fun DetailRow(
+    text: String,
+    icon: DrawableResource,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    RowBox(
+        minHeight = NhaSpacing.space13,
+        shape = RoundedCornerShape(NhaRadius.lg),
+        onClick = onClick,
+        onOptions = null,
+        modifier = modifier,
+    ) {
+        LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
+        RowWords(title = text, supporting = supporting, value = null, wrap = true)
+        if (onClick != null) {
+            Icon(
+                icon = Res.drawable.ic_chevron_right,
+                contentDescription = null,
+                size = NhaSpacing.space5,
+                tint = NhaTheme.colors.subtleForeground,
+            )
+        }
+    }
+}
+
+/**
+ * One of a long set to pick from, such as the lists: its [text] over a [supporting] line, with a check at its end
+ * while [picked] (docs/mobile-app/ui-guidelines.md, section 4). A short set is chips instead. One not [enabled] can't
+ * be picked now, as when enough are.
  */
 @Composable
 fun PickRow(
@@ -171,7 +208,9 @@ fun PickRow(
     picked: Boolean,
     onPick: () -> Unit,
     modifier: Modifier = Modifier,
+    supporting: String? = null,
     icon: DrawableResource? = null,
+    enabled: Boolean = true,
 ) {
     RowBox(
         minHeight = NhaSpacing.space13,
@@ -179,9 +218,10 @@ fun PickRow(
         onClick = onPick,
         onOptions = null,
         modifier = modifier.semantics { selected = picked },
+        enabled = enabled,
     ) {
         if (icon != null) LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
-        RowWords(title = text, supporting = null, value = null)
+        RowWords(title = text, supporting = supporting, value = null, wrap = largeText)
         // The row says it is picked, so the check isn't read too.
         if (picked) Icon(icon = Res.drawable.ic_check, contentDescription = null, tint = NhaTheme.colors.foreground)
     }
@@ -250,6 +290,8 @@ internal fun RowBox(
     onClick: (() -> Unit)?,
     onOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -263,6 +305,7 @@ internal fun RowBox(
             Modifier.nhaFocusRing(interactionSource, shape).combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
+                enabled = enabled,
                 role = Role.Button,
                 onLongClickLabel = options.takeIf { onOptions != null },
                 onLongClick = onOptions,
@@ -273,12 +316,13 @@ internal fun RowBox(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha))
                 .then(tap)
                 .background(if (pressed) fill else Color.Transparent, shape)
                 .heightIn(min = minHeight)
                 .padding(horizontal = DesignLook.sidePadding, vertical = NhaSpacing.space2),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3Point5),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = verticalAlignment,
         content = content,
     )
 }

@@ -15,6 +15,7 @@ import com.nothomealone.shell.OwnViewModelStore
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.tasks.ui.form.TaskFormRequest
 import com.nothomealone.tasks.ui.form.TaskFormSheet
+import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.SnackbarHostState
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -31,16 +32,17 @@ object TasksTodayAdding : TodayAdding {
     override val icon: DrawableResource = Res.drawable.ic_square_check
 
     @Composable
-    override fun Form(
+    override fun form(
         navigator: ShellNavigator,
         snackbar: SnackbarHostState,
         onClosed: () -> Unit,
-    ) {
+    ): DockPanel? {
         // Said through TasksTodaySection's notices, as this form is gone before its snackbar is.
         val actions = koinViewModel<TasksTodayViewModel>().actions
         OwnViewModelStore {
             TaskFormSheet(request = TaskFormRequest.New, onDismiss = onClosed, onSaved = actions::sayAdded)
         }
+        return null
     }
 
     @Composable

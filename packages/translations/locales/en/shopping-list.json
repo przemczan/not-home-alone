@@ -96,11 +96,7 @@
     "deleteCancel": "Keep it",
     "needsName": "Give the item a name.",
     "newTitle": "New item",
-    "add": "Add the item",
-    "discardTitle": "Discard your changes?",
-    "discardBody": "Your changes to this item aren't saved yet.",
-    "discard": "Discard",
-    "keepEditing": "Keep editing"
+    "add": "Add the item"
   },
   "units": {
     "pieces": "pieces",

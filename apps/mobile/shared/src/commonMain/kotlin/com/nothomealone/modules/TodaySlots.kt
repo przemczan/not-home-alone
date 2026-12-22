@@ -2,6 +2,7 @@ package com.nothomealone.modules
 
 import androidx.compose.runtime.Composable
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import org.jetbrains.compose.resources.DrawableResource
@@ -76,15 +77,16 @@ interface TodayAdding {
     val worksOffline: Boolean get() = false
 
     /**
-     * The form the tile opens over Today, gone once it calls [onClosed]. One that has its form on a screen of its
-     * own pushes that screen and calls [onClosed] at once.
+     * The form the tile opens, as the panel of Today's dock, gone once it calls [onClosed]. One still in the old design
+     * draws its sheet over Today and returns null, and one that has its form on a screen of its own pushes that screen
+     * and calls [onClosed] at once.
      */
     @Composable
-    fun Form(
+    fun form(
         navigator: ShellNavigator,
         snackbar: SnackbarHostState,
         onClosed: () -> Unit,
-    )
+    ): DockPanel?
 
     /** What a line of text typed in Today's dock becomes; null while it can't become anything here. */
     @Composable

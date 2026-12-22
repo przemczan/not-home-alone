@@ -16,6 +16,7 @@ import com.nothomealone.resources.calendar_categories_holiday
 import com.nothomealone.resources.calendar_categories_meeting
 import com.nothomealone.resources.calendar_categories_other
 import com.nothomealone.resources.calendar_categories_sport
+import com.nothomealone.resources.calendar_event_all_day_dates
 import com.nothomealone.resources.calendar_event_mobile_ends
 import com.nothomealone.resources.mobile_today_date
 import com.nothomealone.today.monthName
@@ -87,6 +88,25 @@ fun eventWhenLine(
     val end = wallClockIn(endsAt, shownZone)
     if (start.date == end.date) return "${longDate(start.date)}, ${clockText(start.time)}–${clockText(end.time)}"
     return "${moment(start)} – ${moment(end)}"
+}
+
+/** When [event] is, on one line that says an all-day one is: "Tuesday 15 December, all day" ([eventWhenLine]). */
+@Composable
+fun eventWhenStatus(
+    event: CalendarEvent,
+    shownZone: TimeZone,
+): String {
+    val line = eventWhenLine(event, shownZone)
+    return if (event.allDay) stringResource(Res.string.calendar_event_all_day_dates, line) else line
+}
+
+/** The day [event] starts on: an all-day one's the same everywhere, a timed one's on the wall clock of [shownZone]. */
+fun eventStartDay(
+    event: CalendarEvent,
+    shownZone: TimeZone,
+): LocalDate {
+    val startsAt = event.startsAt
+    return if (event.allDay || startsAt == null) eventLocalTimeOf(event.start).date else wallClockIn(startsAt, shownZone).date
 }
 
 /** An all-day event's dates, the same everywhere: "Tuesday 15 December", or the first and last day. */

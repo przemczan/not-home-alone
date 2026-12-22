@@ -23,6 +23,7 @@ import com.nothomealone.resources.shopping_list_item_quantity
 import com.nothomealone.resources.shopping_list_item_save
 import com.nothomealone.resources.shopping_list_list_unknown_member
 import com.nothomealone.shell.memberColor
+import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.ShoppingItem
 import com.nothomealone.shoppinglist.data.favouriteNamed
 import com.nothomealone.ui.components.Avatar
@@ -86,6 +87,14 @@ private fun newItemPanel(
     uiState: ShoppingListUiState,
     actions: ShoppingListActions,
     onClose: () -> Unit,
+): DockPanel = newItemPanel(uiState.categoryOrder, onAdd = { actions.onAdd(newItemOf(it)) }, onClose = onClose)
+
+/** A new item's form, which starts on its name; its wide button answers through [onAdd] once it closed. */
+@Composable
+internal fun newItemPanel(
+    categoryOrder: List<Category>,
+    onAdd: (ItemFields) -> Unit,
+    onClose: () -> Unit,
 ): DockPanel {
     val language = quantityLanguage()
     val form = remember { ItemForm(ItemDraft.new("", language)) }
@@ -94,8 +103,8 @@ private fun newItemPanel(
         title = stringResource(Res.string.shopping_list_item_new_title),
         save = stringResource(Res.string.shopping_list_item_add),
         form = form,
-        uiState = uiState,
-        onSave = { actions.onAdd(newItemOf(it)) },
+        categoryOrder = categoryOrder,
+        onSave = onAdd,
         onClose = onClose,
         focusOnOpen = true,
     )
@@ -115,7 +124,7 @@ private fun changeItemPanel(
         title = item.name,
         save = stringResource(Res.string.shopping_list_item_save),
         form = form,
-        uiState = uiState,
+        categoryOrder = uiState.categoryOrder,
         onSave = { actions.onEdit(item, changesOf(item, it)) },
         onClose = onClose,
     ) {
@@ -140,7 +149,7 @@ private fun itemFormPanel(
     title: String,
     save: String,
     form: ItemForm,
-    uiState: ShoppingListUiState,
+    categoryOrder: List<Category>,
     onSave: (ItemFields) -> Unit,
     onClose: () -> Unit,
     focusOnOpen: Boolean = false,
@@ -158,7 +167,7 @@ private fun itemFormPanel(
         hasUnsavedChanges = form.changed,
         row = { DockButtonRow(text = save, onClick = ::save, enabled = form.fields != null) },
     ) {
-        ItemFormFields(form = form, categoryOrder = uiState.categoryOrder, onDone = ::save, focusOnOpen = focusOnOpen)
+        ItemFormFields(form = form, categoryOrder = categoryOrder, onDone = ::save, focusOnOpen = focusOnOpen)
         after()
     }
 }

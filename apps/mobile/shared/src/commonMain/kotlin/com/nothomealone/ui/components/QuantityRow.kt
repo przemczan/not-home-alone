@@ -49,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * How many or how much, in a form in the dock's panel: the [label], then the amount between less and more. A tap
  * on the amount types one the buttons don't reach, such as 0.5. [onLess] or [onMore] is null when there is no
- * less or more to go to. At large text the amount goes under the label.
+ * less or more to go to. [supporting] says what is counted, such as "weeks". At large text the amount goes under the label.
  */
 @Composable
 fun QuantityRow(
@@ -59,6 +59,7 @@ fun QuantityRow(
     onLess: (() -> Unit)?,
     onMore: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    supporting: String? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -71,7 +72,7 @@ fun QuantityRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
-            RowWords(title = label, supporting = null, value = null)
+            RowWords(title = label, supporting = supporting, value = null)
             if (!largeText) Stepper(label, state, onLess, onMore)
         }
         if (largeText) {
@@ -129,8 +130,9 @@ private fun Amount(
     }
 }
 
+/** A grey round button in a panel, such as less and more, or the month before; greyed with nothing to do ([onClick] null). */
 @Composable
-private fun StepButton(
+internal fun StepButton(
     icon: DrawableResource,
     label: String,
     onClick: (() -> Unit)?,

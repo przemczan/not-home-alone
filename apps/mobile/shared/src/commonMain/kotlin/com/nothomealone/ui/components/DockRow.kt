@@ -24,15 +24,22 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -67,6 +74,8 @@ private const val MAX_FIELD_LINES = 5
 class DockAction(
     val label: String,
     val icon: DrawableResource = Res.drawable.ic_plus,
+    /** How many there are behind it, such as comments; none for 0. They aren't new, so the number isn't orange. */
+    val count: Int = 0,
     val onClick: () -> Unit,
 )
 
@@ -79,7 +88,8 @@ class DockAction(
  * offers Search, which closes it.
  *
  * While not [enabled], as in a read-only module offline, the field and the plus are greyed and the
- * [placeholder] says why; the options stay, since reading still works.
+ * [placeholder] says why; the options stay, since reading still works. A panel that is there to type in, such as
+ * a place's, takes the focus as it opens ([focusOnOpen]).
  */
 @Composable
 fun DockFieldRow(
@@ -94,6 +104,7 @@ fun DockFieldRow(
     enabled: Boolean = true,
     singleLine: Boolean = true,
     maxLength: Int? = null,
+    focusOnOpen: Boolean = false,
 ) {
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -145,6 +156,7 @@ fun DockFieldRow(
             focused = focused,
             interactionSource = interactionSource,
             onSend = ::send,
+            focusOnOpen = focusOnOpen,
         )
         if (hasText && onSend != null) {
             DockRoundButton(icon = sendIcon, label = sendLabel.orEmpty(), onClick = ::send, main = true, enabled = enabled)
@@ -157,7 +169,8 @@ fun DockFieldRow(
 /**
  * The dock's row where there is nothing to type: options at the left, one wide orange button with the main
  * action, and at the right, in grey, the [secondary] one or none. In an open panel the left place is a
- * cross. A [destructive] button is red and names the act. While [busy] it waits with a spinner.
+ * cross, unless the panel's own row has options of its own, as an event's details do. A [destructive] button is red
+ * and names the act. While [busy] it waits with a spinner.
  */
 @Composable
 fun DockButtonRow(
@@ -211,7 +224,9 @@ fun DockButtonRow(
                 )
             }
         }
-        if (secondary != null) DockRoundButton(icon = secondary.icon, label = secondary.label, onClick = secondary.onClick)
+        if (secondary != null) {
+            DockRoundButton(icon = secondary.icon, label = secondary.label, onClick = secondary.onClick, count = secondary.count)
+        }
     }
 }
 
@@ -249,18 +264,21 @@ private fun DockRowLayout(
     )
 }
 
-/** The left place: a cross while a panel is open, else the options, or nothing on a screen with none. */
+/** Whether the row is the open panel's own, whose options are the panel's rather than the screen's. */
+internal val LocalDockPanelRow = compositionLocalOf { false }
+
+/** The left place: a cross while a panel is open, unless its own row has options; else the options, or nothing on a screen with none. */
 @Composable
 private fun DockLeftPlace(onOptions: (() -> Unit)?) {
     val closePanel = LocalDockClose.current
-    if (closePanel != null) {
+    if (closePanel != null && (onOptions == null || !LocalDockPanelRow.current)) {
         DockRoundButton(Res.drawable.ic_x, stringResource(Res.string.mobile_components_bottom_sheet_close), closePanel)
     } else if (onOptions != null) {
         DockRoundButton(Res.drawable.ic_ellipsis, stringResource(Res.string.mobile_components_menu_more), onOptions)
     }
 }
 
-/** A round 48 dp button in the dock's left or right place: grey, or orange as the [main] action. */
+/** A round 48 dp button in the dock's left or right place: grey, or orange as the [main] action, with a [count] on its corner. */
 @Composable
 private fun DockRoundButton(
     icon: DrawableResource,
@@ -268,6 +286,7 @@ private fun DockRoundButton(
     onClick: () -> Unit,
     main: Boolean = false,
     enabled: Boolean = true,
+    count: Int = 0,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -284,20 +303,25 @@ private fun DockRoundButton(
             main -> colors.brandForeground
             else -> colors.foreground
         }
-    UnstyledButton(
-        onClick = onClick,
-        enabled = enabled,
-        role = Role.Button,
-        interactionSource = interactionSource,
-        contentPadding = PaddingValues(NhaSpacing.space0),
-        modifier =
-            Modifier
-                .size(NhaSpacing.controlLg)
-                .nhaFocusRing(interactionSource, CircleShape)
-                .clip(CircleShape)
-                .background(background),
-    ) {
-        Icon(icon = icon, contentDescription = label, tint = content)
+    Box {
+        UnstyledButton(
+            onClick = onClick,
+            enabled = enabled,
+            role = Role.Button,
+            interactionSource = interactionSource,
+            contentPadding = PaddingValues(NhaSpacing.space0),
+            modifier =
+                Modifier
+                    .size(NhaSpacing.controlLg)
+                    .nhaFocusRing(interactionSource, CircleShape)
+                    .clip(CircleShape)
+                    .background(background)
+                    .semantics { if (count > 0) stateDescription = count.toString() },
+        ) {
+            Icon(icon = icon, contentDescription = label, tint = content)
+        }
+        // The button says the number, so it isn't read twice.
+        if (count > 0) Box(Modifier.align(Alignment.TopEnd).clearAndSetSemantics {}) { Count(count = count, isNew = false) }
     }
 }
 
@@ -324,9 +348,12 @@ private fun RowScope.DockField(
     focused: Boolean,
     interactionSource: MutableInteractionSource,
     onSend: () -> Unit,
+    focusOnOpen: Boolean,
 ) {
     val colors = NhaTheme.colors
     val typography = NhaTheme.typography
+    val focus = remember { FocusRequester() }
+    if (focusOnOpen) LaunchedEffect(focus) { focus.requestFocus() }
     UnstyledTextField(
         state = state,
         enabled = enabled,
@@ -352,6 +379,7 @@ private fun RowScope.DockField(
         inputTransformation = maxLength?.let { InputTransformation.maxLength(it) },
         modifier =
             Modifier
+                .focusRequester(focus)
                 .weight(1f)
                 .heightIn(min = NhaSpacing.controlLg)
                 .background(if (focused) colors.page else DesignLook.fill, ControlShape)

@@ -9,17 +9,17 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** The calendar's views (design 10.1 to 10.4): a month grid, a week's or a day's time grid, or the month as a list. */
+/** The calendar's views, as its options offer them: the agenda under the week's dates, a day's or a week's hours, or the month. */
 enum class CalendarView {
-    Month,
-    Week,
+    Agenda,
     Day,
-    List,
+    Week,
+    Month,
     ;
 
     companion object {
         /** The view the calendar opens in. */
-        val Default: CalendarView = Month
+        val Default: CalendarView = Agenda
     }
 }
 
@@ -36,8 +36,8 @@ private fun monthStart(date: LocalDate): LocalDate = LocalDate(date.year, date.m
 private fun monthEnd(date: LocalDate): LocalDate = monthStart(date).plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY)
 
 /**
- * The days [view] shows for [date]: the day; its week from Monday; its month padded to whole weeks from Monday,
- * four to six of them; or, for the list, the month's own days.
+ * The days [view] shows for [date]: the day; its week from Monday; or its month padded to whole weeks from Monday,
+ * four to six of them. The agenda covers the month's days too, so opening the month from it loads nothing.
  */
 fun visibleRange(
     view: CalendarView,
@@ -46,13 +46,12 @@ fun visibleRange(
     when (view) {
         CalendarView.Day -> ViewRange(date, date)
         CalendarView.Week -> ViewRange(weekStart(date), weekEnd(date))
-        CalendarView.Month -> ViewRange(weekStart(monthStart(date)), weekEnd(monthEnd(date)))
-        CalendarView.List -> ViewRange(monthStart(date), monthEnd(date))
+        CalendarView.Agenda, CalendarView.Month -> ViewRange(weekStart(monthStart(date)), weekEnd(monthEnd(date)))
     }
 
 /**
- * The day the view shows after [steps] moves forward (back, when negative) from [date]: a day, a week, or a month,
- * on the same day of the month or the month's last (31 January goes to 28 February).
+ * The day the view shows after [steps] moves forward (back, when negative) from [date]: a day, a week, as the agenda's
+ * dates are a week, or a month, on the same day of the month or the month's last (31 January goes to 28 February).
  */
 fun stepDate(
     view: CalendarView,
@@ -61,13 +60,13 @@ fun stepDate(
 ): LocalDate =
     when (view) {
         CalendarView.Day -> date.plus(steps, DateTimeUnit.DAY)
-        CalendarView.Week -> date.plus(steps, DateTimeUnit.WEEK)
-        CalendarView.Month, CalendarView.List -> date.plus(steps, DateTimeUnit.MONTH)
+        CalendarView.Agenda, CalendarView.Week -> date.plus(steps, DateTimeUnit.WEEK)
+        CalendarView.Month -> date.plus(steps, DateTimeUnit.MONTH)
     }
 
 /**
- * The occurrences to load for [view] at [date]: its days, cut in [shownZone]; with [takingPart], only the events
- * the member takes part in.
+ * The occurrences to load for [view] at [date]: its days, cut in [shownZone], and for a day its whole week, whose dots
+ * show over it; with [takingPart], only the events the member takes part in.
  */
 fun occurrenceRangeOf(
     view: CalendarView,
@@ -75,6 +74,6 @@ fun occurrenceRangeOf(
     shownZone: TimeZone,
     takingPart: Boolean,
 ): OccurrenceRange {
-    val range = visibleRange(view, date)
+    val range = visibleRange(if (view == CalendarView.Day) CalendarView.Week else view, date)
     return OccurrenceRange(from = range.from, to = range.to, timeZone = shownZone.id, takingPart = takingPart)
 }

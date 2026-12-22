@@ -25,13 +25,15 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A small Ember pill with a number, such as unread messages, on Foundation: at least 20 dp, a 14 sp
- * semibold tabular number, and "[max]+" above [max]. Screen readers read the whole [count].
+ * semibold tabular number, and "[max]+" above [max]. Screen readers read the whole [count]. How many there are of
+ * what isn't new ([isNew] false) is in the quiet ink rather than Ember, which only means new.
  */
 @Composable
 fun Count(
     count: Int,
     modifier: Modifier = Modifier,
     max: Int = 99,
+    isNew: Boolean = true,
 ) {
     val shown = if (count > max) stringResource(Res.string.mobile_components_count_over_max, max.toString()) else count.toString()
     Box(
@@ -39,7 +41,7 @@ fun Count(
             modifier
                 .clearAndSetSemantics { contentDescription = count.toString() }
                 .sizeIn(minWidth = NhaSpacing.space5, minHeight = NhaSpacing.space5)
-                .background(NhaTheme.colors.brand, CircleShape)
+                .background(if (isNew) NhaTheme.colors.brand else NhaTheme.colors.primary, CircleShape)
                 .padding(horizontal = NhaSpacing.space1Point5),
         contentAlignment = Alignment.Center,
     ) {
@@ -47,7 +49,7 @@ fun Count(
             text = shown,
             style = NhaTheme.typography.label.copy(fontFeatureSettings = "tnum"),
             fontWeight = NhaFontWeight.weightSemibold,
-            color = NhaTheme.colors.brandForeground,
+            color = if (isNew) NhaTheme.colors.brandForeground else NhaTheme.colors.primaryForeground,
             textAlign = TextAlign.Center,
         )
     }
@@ -60,6 +62,7 @@ internal fun CountSamples() {
         Count(count = 3)
         Count(count = 42)
         Count(count = 120)
+        Count(count = 2, isNew = false)
     }
 }
 

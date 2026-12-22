@@ -117,11 +117,21 @@ val calendarModule: Module =
         // "Show family time", kept for every calendar screen while the app runs.
         single { FamilyTimeChoice() }
         viewModel {
-            CalendarViewModel(get(), get(), get<AuthRepository>().session, calendarPermissions(), get(), get(), get(), deviceTimeZone())
+            CalendarViewModel(
+                get(),
+                get(),
+                get<AuthRepository>().session,
+                calendarPermissions(),
+                get(),
+                get(),
+                get(),
+                deviceTimeZone(),
+                get(),
+            )
         }
         viewModel { CalendarTodayViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone()) }
         viewModelOf(::CalendarReminderSettingsViewModel)
-        viewModel { UpcomingBirthdaysViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone()) }
+        viewModel { UpcomingBirthdaysViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone(), get()) }
         viewModelOf(::CalendarFeedViewModel)
         // One event at one occurrence, by the sheet's id and occurrence key (null when it doesn't repeat).
         viewModel { params -> EventViewModel(params[0], params[1], get(), get(), calendarPermissions(), get()) }

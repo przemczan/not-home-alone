@@ -231,7 +231,16 @@
       "faceWork": "W pracy",
       "faceOnTheWay": "W drodze",
       "quantity": "Ilość",
-      "family": "Cała rodzina"
+      "family": "Cała rodzina",
+      "starts": "Początek",
+      "day": "wt. 22 gru",
+      "openMonth": "Pokaż miesiąc",
+      "linkTitle": "Twój prywatny link",
+      "linkOnce": "Widzisz go tylko ten jeden raz",
+      "linkAddress": "https://home.example/link/7Qm2vX9t",
+      "linkSaved": "Link zapisany",
+      "screenText": "Te listy widzi cała rodzina. Prywatną widzisz tylko Ty.",
+      "hint": "Pokazuje się na liście pod nazwą."
     },
     "sections": {
       "button": "Przycisk",
@@ -275,7 +284,8 @@
       "screenStates": "Wczytywanie, pusto, offline, błąd",
       "nextEventCard": "Następne wydarzenie",
       "faceRow": "Osoby",
-      "itemForm": "Ilość, dłuższy tekst i długi wybór"
+      "itemForm": "Ilość, dłuższy tekst i długi wybór",
+      "dateGrid": "Daty"
     },
     "theme": {
       "label": "Motyw",
@@ -351,6 +361,14 @@
     "quantity": {
       "less": "Mniej",
       "more": "Więcej"
+    },
+    "date": {
+      "earlierMonth": "Wcześniejszy miesiąc",
+      "laterMonth": "Późniejszy miesiąc",
+      "time": "Godzina",
+      "anotherTime": "Inna godzina",
+      "setDay": "Ustaw {{day}}",
+      "setDayAt": "Ustaw {{day}} o {{time}}"
     }
   },
   "signIn": {
@@ -614,5 +632,12 @@
       "refused": "Android odrzucił aktualizację: {{reason}}",
       "refusedNoReason": "Android odrzucił aktualizację."
     }
+  },
+  "placePanel": {
+    "title": "Miejsce",
+    "find": "Znajdź miejsce albo je wpisz",
+    "write": "Wpisz miejsce",
+    "useTyped": "Wpisz tak: „{{text}}”",
+    "remove": "Usuń miejsce"
   }
 }

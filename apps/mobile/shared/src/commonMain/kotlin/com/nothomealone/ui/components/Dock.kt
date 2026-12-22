@@ -95,7 +95,8 @@ internal val LocalDockClose = compositionLocalOf<(() -> Unit)?> { null }
  *
  * Back closes one layer at a time: the keyboard, then the panel, then the screen. A swipe down on the
  * panel, a tap outside it and the cross close it too. A panel with unsaved changes asks first, in its
- * own place, and the cross and Back return from the question to the form.
+ * own place, and the cross and Back return from the question to the form. Only its wide button closes a
+ * locked panel.
  *
  * It keeps clear of the navigation bar, the keyboard and a cutout, and never grows past the height it is
  * given: a taller panel scrolls. It needs a bounded height, which a [ScreenLayout] gives it.
@@ -172,10 +173,17 @@ fun Dock(
                                         ).then(if (shown.fullHeight) Modifier.fillMaxHeight() else Modifier),
                             )
                         }
-                        CompositionLocalProvider(LocalDockClose provides if (panel != null) layer::close else null) {
+                        CompositionLocalProvider(LocalDockClose provides if (panel != null && !panel.locked) layer::close else null) {
                             when {
-                                ownRow != null -> key(panel?.key, layer.asking) { ownRow() }
-                                panel?.standsOnTabs != true -> row?.invoke()
+                                ownRow != null -> {
+                                    key(panel?.key, layer.asking) {
+                                        CompositionLocalProvider(LocalDockPanelRow provides true) { ownRow() }
+                                    }
+                                }
+
+                                panel?.standsOnTabs != true -> {
+                                    row?.invoke()
+                                }
                             }
                         }
                         if (tabs.isNotEmpty() && ownRow == null && !typing) {

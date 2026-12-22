@@ -12,21 +12,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.calendar.CalendarModuleEntry
 import com.nothomealone.calendar.UpcomingBirthdaysRoute
 import com.nothomealone.calendar.data.UpcomingBirthday
+import com.nothomealone.calendar.ui.components.AllDayEventRow
+import com.nothomealone.calendar.ui.components.TimedEventRow
+import com.nothomealone.calendar.ui.components.birthdayAhead
 import com.nothomealone.calendar.ui.components.birthdayName
 import com.nothomealone.calendar.ui.components.birthdayTag
-import com.nothomealone.calendar.ui.components.eventColour
-import com.nothomealone.calendar.ui.components.peopleAndPlace
 import com.nothomealone.calendar.ui.components.viewEventStart
 import com.nothomealone.calendar.ui.components.viewEventTitle
 import com.nothomealone.calendar.ui.openMemberProfile
 import com.nothomealone.calendar.view.AllDayItem
-import com.nothomealone.calendar.view.BirthdayWhen
 import com.nothomealone.calendar.view.CalendarToday
 import com.nothomealone.calendar.view.NextEvent
 import com.nothomealone.calendar.view.StartsIn
 import com.nothomealone.calendar.view.ViewEvent
 import com.nothomealone.calendar.view.ViewTarget
-import com.nothomealone.calendar.view.birthdayWhen
 import com.nothomealone.members.Member
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.TodayOption
@@ -37,26 +36,21 @@ import com.nothomealone.resources.calendar_all_day
 import com.nothomealone.resources.calendar_birthdays_mobile_profile
 import com.nothomealone.resources.calendar_birthdays_turns
 import com.nothomealone.resources.calendar_birthdays_upcoming
-import com.nothomealone.resources.calendar_today_mobile_birthday_in_days
-import com.nothomealone.resources.calendar_today_mobile_birthday_tomorrow
 import com.nothomealone.resources.calendar_today_mobile_in_hours
 import com.nothomealone.resources.calendar_today_mobile_in_minutes
 import com.nothomealone.resources.calendar_today_mobile_later
 import com.nothomealone.resources.calendar_today_mobile_now
 import com.nothomealone.resources.ic_cake
-import com.nothomealone.resources.ic_calendar
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarStackMember
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LeadTime
 import com.nothomealone.ui.components.NextEventCard
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionMoreRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.clockText
 import com.nothomealone.ui.components.sectionRows
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
@@ -176,21 +170,7 @@ private fun startsInText(startsIn: StartsIn): String =
 private fun nextBirthdayText(uiState: CalendarTodayUiState): String? {
     val birthday = uiState.nextBirthday ?: return null
     val today = uiState.now?.date ?: return null
-    val name = birthdayName(birthday)
-    return when (val whenItIs = birthdayWhen(birthday.date, today)) {
-        // Today's own is in the rows, never the next one.
-        BirthdayWhen.Today -> {
-            null
-        }
-
-        BirthdayWhen.Tomorrow -> {
-            stringResource(Res.string.calendar_today_mobile_birthday_tomorrow, name)
-        }
-
-        is BirthdayWhen.Later -> {
-            pluralStringResource(Res.plurals.calendar_today_mobile_birthday_in_days, whenItIs.inDays, name, whenItIs.inDays)
-        }
-    }
+    return birthdayAhead(birthday, today)
 }
 
 /** What lasts all day, then the events after the one on the card. */
@@ -208,7 +188,7 @@ private fun CalendarTodayRows(
         }
     }
     FoldedSection(stringResource(Res.string.calendar_today_mobile_later), shown.later, keyOf = ViewEvent::key) { event ->
-        LaterEventRow(event, shown.date, members, onOpenEvent)
+        TimedEventRow(event, shown.date, members, onOpenEvent)
     }
 }
 
@@ -260,38 +240,5 @@ private fun BirthdayTodayRow(
         },
         onClick = { onOpen(birthday) },
         modifier = Modifier.testTag(birthdayTag(birthday)),
-    )
-}
-
-@Composable
-private fun AllDayEventRow(
-    event: ViewEvent,
-    members: Map<String, Member>,
-    onOpen: (ViewEvent) -> Unit,
-) {
-    ScreenRow(
-        title = viewEventTitle(event),
-        supporting = peopleAndPlace(event, members).ifEmpty { null },
-        lead = { LeadTile(Res.drawable.ic_calendar) },
-        bar = eventColour(event.colour).color,
-        onClick = { onOpen(event) },
-        modifier = Modifier.testTag("calendar-event-${event.key}"),
-    )
-}
-
-@Composable
-private fun LaterEventRow(
-    event: ViewEvent,
-    today: LocalDate,
-    members: Map<String, Member>,
-    onOpen: (ViewEvent) -> Unit,
-) {
-    ScreenRow(
-        title = viewEventTitle(event),
-        supporting = peopleAndPlace(event, members).ifEmpty { null },
-        lead = { LeadTime(start = viewEventStart(event, today), end = clockText(event.end.time).takeIf { event.end > event.start }) },
-        bar = eventColour(event.colour).color,
-        onClick = { onOpen(event) },
-        modifier = Modifier.testTag("calendar-event-${event.key}"),
     )
 }

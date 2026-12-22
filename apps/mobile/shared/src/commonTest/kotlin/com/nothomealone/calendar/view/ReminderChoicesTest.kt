@@ -1,10 +1,8 @@
 package com.nothomealone.calendar.view
 
 import com.nothomealone.calendar.data.CalendarReminderSettings
-import com.nothomealone.calendar.data.MyEventReminders
 import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.calendar.data.ReminderKind
-import com.nothomealone.calendar.data.ReminderSource
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,18 +75,6 @@ class ReminderChoicesTest {
             chosen.withReminder(ReminderChoice.Day(7, LocalTime(18, 0)), chosen = true),
         )
         assertEquals(emptyList(), chosen.withReminder(ReminderChoice.Day(1, LocalTime(18, 0)), chosen = false))
-    }
-
-    @Test
-    fun theEditorStartsFromTheMembersOwnElseWhatTheyGetElseTheServersDefault() {
-        val own = listOf(ReminderChoice.Timed(5))
-        val default = listOf(ReminderChoice.Timed(60))
-        assertEquals(own, startingReminderChoices(MyEventReminders(own, ReminderKind.Timed, ReminderSource.Own, own)))
-        assertEquals(default, startingReminderChoices(MyEventReminders(null, ReminderKind.Timed, ReminderSource.Default, default)))
-        assertEquals(
-            listOf(ReminderChoice.Day(1, LocalTime(18, 0))),
-            startingReminderChoices(MyEventReminders(emptyList(), ReminderKind.AllDay, ReminderSource.Own, emptyList())),
-        )
     }
 
     @Test

@@ -100,11 +100,7 @@
     "deleteCancel": "Zostaw",
     "needsName": "Podaj nazwę pozycji.",
     "newTitle": "Nowa pozycja",
-    "add": "Dodaj pozycję",
-    "discardTitle": "Odrzucić zmiany?",
-    "discardBody": "Zmiany w tej pozycji nie są jeszcze zapisane.",
-    "discard": "Odrzuć",
-    "keepEditing": "Edytuj dalej"
+    "add": "Dodaj pozycję"
   },
   "units": {
     "pieces": "sztuki",

@@ -196,45 +196,19 @@ private fun sameLink(
     current: ResolvedLink?,
 ): Boolean = if (picked == null || current == null) picked == null && current == null else picked == storedLinkOf(current)
 
-/** How the form shows the place (design 10.7, as the web's PlaceField). */
-sealed interface PlaceField {
-    /** The text field. */
-    data object Text : PlaceField
-
-    /** The picker another module offers. */
-    data object Picker : PlaceField
-
-    /** The event's own link as its chip, with Clear: one the member can't open, or with no picker to change it. */
-    data class Kept(
-        val link: ResolvedLink,
-    ) : PlaceField
-}
-
-/**
- * The place's field for the draft of an event whose place link is [eventLink], with or without a picker of places
- * another module offers ([hasPicker]): without one, a link the member cleared leaves the text to write.
- */
-fun EventDraft.placeField(
-    eventLink: ResolvedLink?,
-    hasPicker: Boolean,
-): PlaceField {
-    val kept = eventLink?.takeIf { keepsEventLink && placeKind == PlaceKind.Link }
-    return when {
-        kept != null && (!hasPicker || kept !is ResolvedLink.Available) -> PlaceField.Kept(kept)
-        placeKind == PlaceKind.Link && hasPicker -> PlaceField.Picker
-        else -> PlaceField.Text
-    }
-}
-
 /** The place given as [kind]; what was written or picked the other way stays, for when the member switches back. */
 fun EventDraft.withPlaceKind(kind: PlaceKind): EventDraft = copy(placeKind = kind)
 
+/** Whether a place is given: written, picked, or the event's own link kept. */
+val EventDraft.hasPlace: Boolean
+    get() = if (placeKind == PlaceKind.Link) placeLink != null || keepsEventLink else place.isNotBlank()
+
+/** The place written as [text], none when blank, in place of one picked. */
+fun EventDraft.withPlaceText(text: String): EventDraft =
+    copy(place = text, placeKind = PlaceKind.Text, placeLink = null, keepsEventLink = false)
+
 /** The place [link] picked, or none, in place of the event's own. */
 fun EventDraft.withPlaceLink(link: StoredLink?): EventDraft = copy(placeLink = link, keepsEventLink = false)
-
-/** Clear on the event's own link: none picked then, and the text to write when no picker can pick another. */
-fun EventDraft.withEventLinkCleared(hasPicker: Boolean): EventDraft =
-    copy(placeLink = null, keepsEventLink = false, placeKind = if (hasPicker) PlaceKind.Link else PlaceKind.Text)
 
 /**
  * Moves the start to [date] at [time], and the end with it, so the event keeps its length; a repeat stays on the

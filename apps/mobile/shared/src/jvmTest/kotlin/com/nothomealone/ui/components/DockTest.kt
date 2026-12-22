@@ -57,6 +57,7 @@ class DockTest {
     private val sent = mutableListOf<String>()
     private var panel by mutableStateOf<String?>(null)
     private var changed by mutableStateOf(false)
+    private var locked by mutableStateOf(false)
     private var nextStep by mutableStateOf<DockNextStep?>(null)
 
     private fun ComposeUiTest.showScreen(
@@ -103,8 +104,9 @@ class DockTest {
             key = name,
             title = name,
             onClose = { panel = null },
-            row = { DockButtonRow(text = "Save the event", onClick = {}) },
+            row = { DockButtonRow(text = "Save the event", onClick = { panel = null }) },
             hasUnsavedChanges = changed,
+            locked = locked,
         ) {
             PanelTitle(name)
             PanelNameField(state = eventName, placeholder = "Name")
@@ -116,6 +118,34 @@ class DockTest {
     }
 
     private fun ComposeUiTest.field(): SemanticsNodeInteraction = onNode(hasSetTextAction())
+
+    @Test
+    fun aTapOutsideClosesAPanelThatWasOpenFromTheStart() =
+        runComposeUiTest {
+            panel = "Event"
+            showScreen()
+            onRoot().performTouchInput { click(Offset(centerX, 40.dp.toPx())) }
+            waitForIdle()
+            assertNull(panel)
+        }
+
+    @Test
+    fun onlyTheWideButtonClosesALockedPanel() =
+        runComposeUiTest {
+            locked = true
+            panel = "Event"
+            showScreen()
+            onNodeWithContentDescription("Close").assertDoesNotExist()
+
+            pressBack()
+            onRoot().performTouchInput { click(Offset(centerX, 40.dp.toPx())) }
+            onNodeWithText("Event").performTouchInput { swipeDown() }
+            waitForIdle()
+            assertEquals("Event", panel)
+
+            onNodeWithText("Save the event").performClick()
+            assertNull(panel)
+        }
 
     @Test
     fun backClosesTheKeyboardThenThePanel() =

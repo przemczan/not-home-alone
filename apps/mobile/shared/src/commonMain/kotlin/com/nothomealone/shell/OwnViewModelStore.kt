@@ -20,6 +20,18 @@ fun OwnViewModelStore(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalViewModelStoreOwner provides owner, content = content)
 }
 
+/**
+ * A ViewModelStore of its own for each [key], for a dock panel, whose view model is made outside the content it draws:
+ * pass it to `koinViewModel(viewModelStoreOwner = …)`. It is cleared once [key] changes or the caller leaves, so a
+ * panel opened again starts afresh.
+ */
+@Composable
+fun rememberOwnViewModelStoreOwner(key: Any): ViewModelStoreOwner {
+    val owner = remember(key) { ScopedViewModelStoreOwner() }
+    DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+    return owner
+}
+
 private class ScopedViewModelStoreOwner : ViewModelStoreOwner {
     override val viewModelStore: ViewModelStore = ViewModelStore()
 }

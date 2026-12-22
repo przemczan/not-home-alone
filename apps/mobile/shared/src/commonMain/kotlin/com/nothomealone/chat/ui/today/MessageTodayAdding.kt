@@ -22,6 +22,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_today_message
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.SnackbarHostState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -38,11 +39,14 @@ object MessageTodayAdding : TodayAdding {
     override val icon: DrawableResource = Res.drawable.ic_message_circle
 
     @Composable
-    override fun Form(
+    override fun form(
         navigator: ShellNavigator,
         snackbar: SnackbarHostState,
         onClosed: () -> Unit,
-    ) = NewConversationForm(navigator, snackbar, onClosed, koinViewModel())
+    ): DockPanel? {
+        NewConversationForm(navigator, snackbar, onClosed, koinViewModel())
+        return null
+    }
 }
 
 /**

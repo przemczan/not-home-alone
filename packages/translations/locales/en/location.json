@@ -824,6 +824,7 @@
     "loadFailed": "Couldn't load the places.",
     "retry": "Try again",
     "empty": "No family places yet. Add one in Location.",
-    "unlisted": "A place no longer listed"
+    "unlisted": "A place no longer listed",
+    "family": "One of your family's places"
   }
 }

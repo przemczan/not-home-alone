@@ -276,7 +276,7 @@ class ShellTest {
             openTheShell()
             waitFor(tab("Calendar"))
             clickOnUiThread(tab("Calendar"))
-            waitFor(heading("Calendar"))
+            waitFor(hasTestTag("calendar-dates-handle"))
             clickOnUiThread(tab("More"))
             waitFor(button("Settings"))
 
@@ -310,7 +310,7 @@ class ShellTest {
             openTheShell()
             waitFor(tab("Calendar"))
             clickOnUiThread(tab("Calendar"))
-            waitFor(heading("Calendar"))
+            waitFor(hasTestTag("calendar-dates-handle"))
             openNotificationsFromMore()
 
             pressBack()
@@ -338,7 +338,7 @@ class ShellTest {
             clickOnUiThread(button("Open the chat"))
             waitFor(heading("Chat"))
             clickOnUiThread(tab("Calendar"))
-            waitFor(heading("Calendar"))
+            waitFor(hasTestTag("calendar-dates-handle"))
             clickOnUiThread(tab("More"))
             waitFor(button("Settings"))
             val taps = koin.get<NotificationTaps>()
@@ -380,7 +380,7 @@ class ShellTest {
             openTheShell()
             waitFor(tab("Calendar"))
             clickOnUiThread(tab("Calendar"))
-            waitFor(heading("Calendar"))
+            waitFor(hasTestTag("calendar-dates-handle"))
 
             runOnUiThread { koin.get<NotificationTaps>().deliver(NotificationTap(id = "n3", link = "/shopping-list/weekly")) }
 
@@ -487,15 +487,15 @@ class ShellTest {
     fun offlineIsInTodaysStatusLineAndABannerOnAScreenNotYetMoved() =
         runComposeUiTest {
             openTheShell()
-            waitFor(tab("Calendar"))
+            waitFor(tab("Chat"))
             val banner = hasText("Offline. Showing what was loaded at", substring = true)
 
             runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = null }
 
             waitFor(hasText("Offline · as of", substring = true))
             onNode(banner).assertDoesNotExist()
-            clickOnUiThread(tab("Calendar"))
-            waitFor(heading("Calendar"))
+            clickOnUiThread(tab("Chat"))
+            waitFor(heading("Chat"))
             onAllNodes(banner).assertCountEquals(1)
 
             runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = "jvm" }

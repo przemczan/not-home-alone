@@ -29,6 +29,7 @@ import com.nothomealone.resources.mobile_catalogue_sections_checkbox
 import com.nothomealone.resources.mobile_catalogue_sections_chip
 import com.nothomealone.resources.mobile_catalogue_sections_choices
 import com.nothomealone.resources.mobile_catalogue_sections_count
+import com.nothomealone.resources.mobile_catalogue_sections_date_grid
 import com.nothomealone.resources.mobile_catalogue_sections_dialog
 import com.nothomealone.resources.mobile_catalogue_sections_dock
 import com.nothomealone.resources.mobile_catalogue_sections_dock_panel
@@ -155,6 +156,7 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("dock-panel", Res.string.mobile_catalogue_sections_dock_panel) { DockPanelSamples() },
         CatalogueEntry("next-step", Res.string.mobile_catalogue_sections_next_step) { NextStepSamples() },
         CatalogueEntry("screen-row", Res.string.mobile_catalogue_sections_screen_row) { ScreenRowSamples() },
+        CatalogueEntry("date-grid", Res.string.mobile_catalogue_sections_date_grid) { DateGridSamples() },
         CatalogueEntry("section-title", Res.string.mobile_catalogue_sections_section_title) { SectionTitleSamples() },
         CatalogueEntry("next-event-card", Res.string.mobile_catalogue_sections_next_event_card) { NextEventCardSamples() },
         CatalogueEntry("face-row", Res.string.mobile_catalogue_sections_face_row) { FaceRowSamples() },

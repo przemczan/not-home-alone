@@ -28,11 +28,13 @@ import com.nothomealone.calendar.view.isEmpty
 import com.nothomealone.calendar.view.newEventDraft
 import com.nothomealone.calendar.view.newEventOf
 import com.nothomealone.calendar.view.problems
+import com.nothomealone.calendar.view.wallClockIn
 import com.nothomealone.calendar.view.withPrivate
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.ResolvedLink
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
+import com.nothomealone.time.familyTimeZoneOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -45,6 +47,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 
 /** What the event form opens for (design 10.7). */
@@ -57,6 +60,8 @@ sealed interface EventFormRequest {
     data class New(
         val start: NewEventStart? = null,
         val category: EventCategory? = null,
+        /** Its name, as typed in the dock before the form opened. */
+        val title: String = "",
     ) : EventFormRequest
 
     /** [event], at the occurrence it was opened at, to edit. */
@@ -103,9 +108,10 @@ class EventFormViewModel(
 ) : ViewModel() {
     private val initial: EventDraft =
         when (request) {
-            is EventFormRequest.New -> newEventDraft(clock.now(), familyZone, request.start, request.category)
+            is EventFormRequest.New -> newEventDraft(clock.now(), familyZone, request.start, request.category).copy(title = request.title)
             is EventFormRequest.Edit -> eventDraftOf(request.event, familyZone)
         }
+    private val today: LocalDate = wallClockIn(clock.now(), familyTimeZoneOf(familyZone)).date
     private val form = MutableStateFlow(FormState(draft = initial))
     private val memberId = MutableStateFlow<String?>(null)
     private val reminderSettings = MutableStateFlow<CalendarReminderSettings?>(null)
@@ -179,7 +185,7 @@ class EventFormViewModel(
         }
     }
 
-    /** The scope dialog's Save, with the scope chosen. */
+    /** The scope question's button, with the scope chosen. */
     fun onScopeChosen(scope: EventScope) {
         val event = (request as? EventFormRequest.Edit)?.event ?: return
         if (form.value.saving) return
@@ -187,7 +193,7 @@ class EventFormViewModel(
         send { repository.changeEvent(event.id, changesFor(scope, question.changes), scope, event.occurrence) }
     }
 
-    /** The scope dialog's Cancel: back to the form, nothing saved. */
+    /** Back from the scope question: back to the form, nothing saved. */
     fun onScopeDismissed() {
         form.update { it.copy(asking = null) }
     }
@@ -270,6 +276,7 @@ class EventFormViewModel(
             members = members,
             memberId = memberId,
             familyZone = familyZone,
+            today = today,
             reminders = state.reminders ?: defaultReminders(state.draft),
             eventPlaceLink = (request as? EventFormRequest.Edit)?.event?.placeLink,
         )
@@ -346,8 +353,10 @@ data class EventFormUiState(
     val members: List<Member> = emptyList(),
     /** The member filling the form, who alone takes part in their private event. */
     val memberId: String? = null,
-    /** The family's zone, which the time zone sheet offers first. */
+    /** The family's zone, which the time zones start with. */
     val familyZone: String = "",
+    /** Today in the family's zone, which days are told from. */
+    val today: LocalDate,
     /** The member's own reminders on a new event: as chosen, else the ones their default gives them. */
     val reminders: List<ReminderChoice> = emptyList(),
     /** The place link of the event edited, as the member sees it now; null for a new event or one without. */

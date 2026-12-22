@@ -493,7 +493,6 @@ private fun SearchFailed(onRetry: () -> Unit) {
 /** Where the search ran, and where what's typed goes. */
 @Composable
 private fun SourceLine(source: AddressSearchSource) {
-    val provider = providerName(source)
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space2Point5),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
@@ -506,17 +505,19 @@ private fun SourceLine(source: AddressSearchSource) {
             modifier = Modifier.padding(top = NhaSpacing.space0Point5),
         )
         Text(
-            text =
-                if (provider == null) {
-                    stringResource(Res.string.location_places_search_source_map_file)
-                } else {
-                    stringResource(Res.string.location_places_search_source_hosted, provider)
-                },
+            text = searchSourceText(source),
             style = NhaTheme.typography.bodySm,
             color = NhaTheme.colors.mutedForeground,
             modifier = Modifier.testTag("location-add-place-source"),
         )
     }
+}
+
+/** Where an address search runs on [source], and whether what is typed leaves the family's server for it. */
+@Composable
+internal fun searchSourceText(source: AddressSearchSource): String {
+    val provider = providerName(source) ?: return stringResource(Res.string.location_places_search_source_map_file)
+    return stringResource(Res.string.location_places_search_source_hosted, provider)
 }
 
 /** A hosted provider's own name, which isn't translated; null for the family's map file. */

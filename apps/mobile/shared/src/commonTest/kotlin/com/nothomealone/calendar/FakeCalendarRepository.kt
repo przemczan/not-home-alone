@@ -12,6 +12,7 @@ import com.nothomealone.calendar.data.EventFormError
 import com.nothomealone.calendar.data.EventFormException
 import com.nothomealone.calendar.data.EventParticipant
 import com.nothomealone.calendar.data.EventScope
+import com.nothomealone.calendar.data.FoundEvents
 import com.nothomealone.calendar.data.MadeCalendarFeedLink
 import com.nothomealone.calendar.data.MyEventReminders
 import com.nothomealone.calendar.data.NewCalendarEvent
@@ -65,6 +66,10 @@ class FakeCalendarRepository(
     /** The ranges the occurrences were asked for, in order. */
     val ranges = mutableListOf<OccurrenceRange>()
     val refreshes = mutableListOf<String>()
+
+    /** The texts searched for, in order; each answers [found]. */
+    val searches = mutableListOf<String>()
+    var found = FoundEvents(events = emptyList(), total = 0)
     val created = mutableListOf<NewCalendarEvent>()
     val changes = mutableListOf<Change>()
     val deletes = mutableListOf<Delete>()
@@ -105,6 +110,12 @@ class FakeCalendarRepository(
         eventId: String,
         occurrence: String?,
     ): Flow<LoadState<CalendarEvent>> = eventState
+
+    override suspend fun findEvents(query: String): FoundEvents {
+        searches += query
+        failure?.let { throw it }
+        return found
+    }
 
     override val participants: Flow<LoadState<List<CalendarParticipant>>> = participantsState
 
@@ -243,6 +254,10 @@ class FakeCalendarRepository(
     }
 
     override val feedLink: Flow<LoadState<CalendarFeedLink?>> = feedLinkState
+
+    override suspend fun refreshReminderSettings() {
+        refreshes += "reminder settings"
+    }
 
     override suspend fun refreshFeedLink() {
         refreshes += "feed link"

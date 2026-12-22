@@ -2,6 +2,7 @@ package com.nothomealone.ui.components
 
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.Orientation
@@ -85,6 +86,10 @@ class DockPanel(
     val standsOnTabs: Boolean = false,
     /** Opens over the dock's field while the member types in it: the keyboard and the focus stay. */
     val keepsTyping: Boolean = false,
+    /** Shows something only once, such as a link: nothing but the wide button of its own [row] closes it. */
+    val locked: Boolean = false,
+    /** Kept by a form whose pickers open over it, so it comes back where it was; else each opening starts at the top. */
+    val scroll: ScrollState? = null,
     /** What the panel shows. It scrolls when it is taller than the screen allows. */
     val content: @Composable ColumnScope.() -> Unit,
 )
@@ -120,7 +125,6 @@ internal class DockPanelLayer(
         open = panel
         if (panel != null) {
             leaving = panel
-            state.panelShown = true
         }
     }
 
@@ -129,6 +133,7 @@ internal class DockPanelLayer(
         val panel = open ?: return
         when {
             asking -> asking = false
+            panel.locked -> Unit
             panel.hasUnsavedChanges -> asking = true
             else -> panel.onClose()
         }
@@ -157,7 +162,7 @@ internal class DockPanelLayer(
 
     /** Moves the panel with the finger, down for a positive [pixels], and says how much of it that took. */
     fun drag(pixels: Float): Float {
-        if (open == null || height <= 0f) return 0f
+        if (open?.locked != false || height <= 0f) return 0f
         val before = state.openShare
         val after = (before - pixels / height).coerceIn(0f, 1f)
         if (after == before) return 0f
@@ -192,6 +197,8 @@ internal fun rememberDockPanelLayer(
             DockPanelLayer(state).also { it.update(panel) }
         }
     layer.update(panel)
+    // Once composed: the layout around the dock, whose scrim follows it, misses a change made while it is first composed.
+    SideEffect { if (panel != null) state.panelShown = true }
     val reducedMotion = NhaTheme.reducedMotion
     LaunchedEffect(layer, panel == null, layer.dragging) {
         if (!layer.dragging) layer.settle(reducedMotion)
@@ -219,9 +226,11 @@ internal fun DockPanelContent(
                 .fillMaxWidth()
                 .semantics {
                     paneTitle = name
-                    dismiss {
-                        layer.close()
-                        true
+                    if (!panel.locked) {
+                        dismiss {
+                            layer.close()
+                            true
+                        }
                     }
                 },
     ) {
@@ -237,12 +246,14 @@ internal fun DockPanelContent(
                     ),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(width = NhaSpacing.space10, height = NhaSpacing.space1)
-                        .background(NhaTheme.colors.input, CircleShape),
-            )
+            if (!panel.locked) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(width = NhaSpacing.space10, height = NhaSpacing.space1)
+                            .background(NhaTheme.colors.input, CircleShape),
+                )
+            }
         }
         val pull = remember(layer, closeVelocity) { PullDownToClose(layer, closeVelocity) }
         // The form stays composed behind the question, unseen, so it comes back as it was left.
@@ -253,7 +264,7 @@ internal fun DockPanelContent(
                         .then(if (layer.asking) Modifier.unplaced() else Modifier)
                         .weight(1f, fill = false)
                         .nestedScroll(pull)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(panel.scroll ?: rememberScrollState())
                         .fillMaxWidth()
                         .padding(bottom = NhaSpacing.space1),
                 content = panel.content,

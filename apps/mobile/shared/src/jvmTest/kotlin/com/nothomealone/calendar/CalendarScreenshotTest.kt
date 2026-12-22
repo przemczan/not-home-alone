@@ -1,21 +1,30 @@
 package com.nothomealone.calendar
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.calendar.ui.CalendarActions
 import com.nothomealone.calendar.ui.CalendarContent
+import com.nothomealone.calendar.ui.CalendarOptions
 import com.nothomealone.calendar.ui.CalendarUiState
+import com.nothomealone.calendar.ui.EventsFound
+import com.nothomealone.calendar.ui.birthdays.BirthdaysActions
 import com.nothomealone.calendar.ui.birthdays.UpcomingBirthdaysContent
 import com.nothomealone.calendar.ui.feed.CalendarFeedActions
 import com.nothomealone.calendar.ui.feed.CalendarFeedContent
 import com.nothomealone.calendar.ui.feed.CalendarFeedUiState
+import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsActions
+import com.nothomealone.calendar.ui.reminders.CalendarRemindersContent
 import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.MemberFilter
-import com.nothomealone.ui.components.BottomSheetValue
-import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.ThemeMode
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -24,24 +33,32 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The calendar's root (designs 10.1 to 10.5), Upcoming birthdays, the phone calendar link with no link, an active one
- * and the sheet of one just made, in light and dark, on a 360 × 780 dp phone, as
+ * The calendar's root (designs 10.1 to 10.5) with its options, what its field finds and its states, Upcoming birthdays, the phone calendar link with no link, an active one
+ * and the panel of one just made, and the default reminders, in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`, with [CalendarStates]' December at a fixed now.
  */
 @OptIn(ExperimentalTestApi::class)
 class CalendarScreenshotTest {
-    private fun scene(
-        uiState: CalendarUiState,
-        filterOpen: Boolean = false,
-    ): @Composable () -> Unit =
+    private val agenda = CalendarStates.state(CalendarView.Agenda)
+
+    private fun scene(uiState: CalendarUiState): @Composable () -> Unit =
         {
             CalendarContent(
                 uiState = uiState,
                 now = CalendarFixture.NOW,
                 actions = CalendarActions(),
-                filterSheet = rememberBottomSheetState(if (filterOpen) BottomSheetValue.Expanded else BottomSheetValue.Hidden),
+                found = { EventsFound("bir", foundEvents) },
+                options = {
+                    CalendarOptions(CalendarStates.birthdays.first(), FakeCalendarRepository.DEFAULT_SETTINGS, phoneCalendar = true)
+                },
             )
         }
+
+    /** What "bir" finds in December. */
+    private val foundEvents =
+        (CalendarStates.state(CalendarView.Month).events as LoadState.Content)
+            .data
+            .filter { "birthday" in it.title }
 
     private fun feedScene(uiState: CalendarFeedUiState): @Composable () -> Unit =
         {
@@ -50,6 +67,7 @@ class CalendarScreenshotTest {
                 actions = CalendarFeedActions(),
                 snackbar = rememberSnackbarHostState(),
                 timeZone = CalendarStates.zone,
+                now = CalendarFixture.NOW,
             )
         }
 
@@ -58,21 +76,38 @@ class CalendarScreenshotTest {
             "10.1-month" to scene(CalendarStates.state(CalendarView.Month)),
             "10.2-week" to scene(CalendarStates.state(CalendarView.Week, date = CalendarStates.today)),
             "10.3-day" to scene(CalendarStates.state(CalendarView.Day)),
-            "10.4-list" to scene(CalendarStates.state(CalendarView.List)),
-            "10.5-filter" to
-                scene(CalendarStates.state(CalendarView.Month, filter = MemberFilter(listOf("m1", "m2", "m4"))), filterOpen = true),
-            "10.4-upcoming-birthdays" to {
-                UpcomingBirthdaysContent(
-                    uiState = CalendarStates.upcomingBirthdays(),
-                    onBack = {},
-                    onOpen = {},
-                    onAdd = {},
-                    onRefresh = {},
-                )
-            },
+            "10.4-agenda" to scene(agenda),
+            "10.4-agenda-empty" to scene(agenda.copy(events = LoadState.Content(emptyList(), FakeCalendarRepository.LOADED_AT))),
+            "10.4-agenda-loading" to scene(agenda.copy(events = LoadState.Loading)),
+            "10.4-agenda-offline" to scene(agenda.copy(offline = true)),
+            "10.4-agenda-error" to scene(agenda.copy(events = LoadState.Error(IllegalStateException("no answer")))),
+            "10.5-options" to scene(agenda),
+            "10.5-find" to scene(agenda),
+            "10.4-agenda-filtered" to
+                scene(CalendarStates.state(CalendarView.Agenda, filter = MemberFilter(listOf("m1", "m2", "m4")))),
+            "10.4-upcoming-birthdays" to { UpcomingBirthdaysContent(CalendarStates.upcomingBirthdays(), BirthdaysActions()) },
+            "10.4-upcoming-birthdays-options" to
+                { UpcomingBirthdaysContent(CalendarStates.upcomingBirthdays(), BirthdaysActions()) },
+            "10.4-upcoming-birthdays-none" to
+                { UpcomingBirthdaysContent(CalendarStates.upcomingBirthdays(shown = emptyList()), BirthdaysActions()) },
+            "10.4-reminders" to
+                {
+                    CalendarRemindersContent(
+                        settings = LoadState.Content(FakeCalendarRepository.DEFAULT_SETTINGS, FakeCalendarRepository.LOADED_AT),
+                        actions = CalendarReminderSettingsActions(),
+                    )
+                },
             "10.4-phone-calendar" to feedScene(CalendarStates.feed(link = null)),
             "10.4-phone-calendar-active" to feedScene(CalendarStates.feed()),
             "10.4-phone-calendar-made-link" to feedScene(CalendarStates.feed(made = true)),
+        )
+
+    /** What opens a scene's panel. */
+    private val acts: Map<String, ComposeUiTest.() -> Unit> =
+        mapOf(
+            "10.5-options" to { onNodeWithContentDescription("More options").performClick() },
+            "10.5-find" to { onNode(hasSetTextAction()).performTextInput("bir") },
+            "10.4-upcoming-birthdays-options" to { onNodeWithContentDescription("More options").performClick() },
         )
 
     @Test
@@ -84,6 +119,8 @@ class CalendarScreenshotTest {
                 try {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
                         setContent { CalendarStates.Host(mode) { scene() } }
+                        waitForIdle()
+                        acts[key]?.invoke(this)
                         waitForIdle()
                         // A sheet is a popup, a root of its own over the screen's: the last root shows both.
                         onAllNodes(isRoot()).onLast().captureRoboImage(path)

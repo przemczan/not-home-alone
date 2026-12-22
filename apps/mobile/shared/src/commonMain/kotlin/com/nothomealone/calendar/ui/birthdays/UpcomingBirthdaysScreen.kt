@@ -1,69 +1,89 @@
 package com.nothomealone.calendar.ui.birthdays
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nothomealone.calendar.CalendarEventCommentsRoute
+import com.nothomealone.calendar.CalendarRemindersRoute
 import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.UpcomingBirthday
-import com.nothomealone.calendar.ui.FAB_ROOM
-import com.nothomealone.calendar.ui.SectionHeader
+import com.nothomealone.calendar.ui.CalendarMessage
+import com.nothomealone.calendar.ui.FOUND_SHOWN
 import com.nothomealone.calendar.ui.components.BirthdayRow
+import com.nothomealone.calendar.ui.components.birthdayAhead
+import com.nothomealone.calendar.ui.components.birthdayName
 import com.nothomealone.calendar.ui.components.birthdayTag
-import com.nothomealone.calendar.ui.components.monthTitle
+import com.nothomealone.calendar.ui.components.loadedStatus
+import com.nothomealone.calendar.ui.components.reminderSettingText
 import com.nothomealone.calendar.ui.event.EventFormRequest
-import com.nothomealone.calendar.ui.event.EventSheets
-import com.nothomealone.calendar.ui.event.rememberEventSheetsState
+import com.nothomealone.calendar.ui.event.eventPanel
+import com.nothomealone.calendar.ui.event.rememberEventPanelsState
 import com.nothomealone.calendar.ui.openMemberProfile
 import com.nothomealone.calendar.view.BirthdayMonth
+import com.nothomealone.calendar.view.EVENT_TITLE_MAX_LENGTH
 import com.nothomealone.calendar.view.ViewTarget
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_birthdays_add
-import com.nothomealone.resources.calendar_birthdays_load_failed
 import com.nothomealone.resources.calendar_birthdays_mobile_none_hint
-import com.nothomealone.resources.calendar_birthdays_none
-import com.nothomealone.resources.calendar_birthdays_upcoming
+import com.nothomealone.resources.calendar_birthdays_screen_add_typed
+import com.nothomealone.resources.calendar_birthdays_screen_empty_text
+import com.nothomealone.resources.calendar_birthdays_screen_empty_title
+import com.nothomealone.resources.calendar_birthdays_screen_find
+import com.nothomealone.resources.calendar_birthdays_screen_find_or_add
+import com.nothomealone.resources.calendar_birthdays_screen_getting
+import com.nothomealone.resources.calendar_birthdays_screen_load_failed
+import com.nothomealone.resources.calendar_birthdays_screen_next
+import com.nothomealone.resources.calendar_birthdays_screen_next_today
+import com.nothomealone.resources.calendar_birthdays_screen_no_match
+import com.nothomealone.resources.calendar_birthdays_screen_none_status
+import com.nothomealone.resources.calendar_birthdays_screen_remind
+import com.nothomealone.resources.calendar_birthdays_screen_sources
+import com.nothomealone.resources.calendar_birthdays_screen_title
+import com.nothomealone.resources.calendar_birthdays_screen_whose
+import com.nothomealone.resources.calendar_screens_load_failed_text
+import com.nothomealone.resources.calendar_screens_offline_field
+import com.nothomealone.resources.ic_bell
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.states.ScreenState
-import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.Fab
+import com.nothomealone.text.monthTitle
+import com.nothomealone.text.standaloneMonthName
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DockAction
+import com.nothomealone.ui.components.DockFieldRow
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelText
+import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RefreshableLists
-import com.nothomealone.ui.components.Skeleton
-import com.nothomealone.ui.components.SkeletonCircle
-import com.nothomealone.ui.components.SkeletonGroup
-import com.nothomealone.ui.components.TopBar
-import com.nothomealone.ui.components.TopBarBackButton
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.SectionTitle
+import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.rememberFindText
+import com.nothomealone.ui.components.rememberSnackbarHostState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Upcoming birthdays, pushed from Today's options and the calendar's overflow: [UpcomingBirthdaysContent] wired to
- * [viewModel], with the event sheets it opens. A profile birthday opens the member's profile, where it is
- * changed; a Birthday event its sheet (design 10.6) at that occurrence. "Add birthday" opens the form (10.7) on a
- * new Birthday, all day and every year.
+ * Upcoming birthdays, pushed from Today's options and the calendar's: [UpcomingBirthdaysContent] wired to
+ * [viewModel], with the event panels it opens. A profile birthday opens the member's profile, where it is
+ * changed; a Birthday event its panel at that occurrence.
  */
 @Composable
 fun UpcomingBirthdaysScreen(
@@ -71,69 +91,175 @@ fun UpcomingBirthdaysScreen(
     viewModel: UpcomingBirthdaysViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val sheets = rememberEventSheetsState()
+    val eventPanels = rememberEventPanelsState()
+    val snackbar = rememberSnackbarHostState()
     UpcomingBirthdaysContent(
         uiState = uiState,
-        onBack = navigator::back,
-        onOpen = { birthday ->
-            when (birthday) {
-                is UpcomingBirthday.Profile -> openMemberProfile(navigator, birthday.memberId, uiState.permissions.memberId)
-                is UpcomingBirthday.Event -> sheets.open(ViewTarget.Event(birthday.eventId, birthday.occurrence))
-            }
-        },
-        onAdd = { sheets.startForm(EventFormRequest.New(category = EventCategory.Birthday)) },
-        onRefresh = viewModel::refresh,
-    )
-    EventSheets(
-        state = sheets,
-        shownZone = viewModel.zone,
-        navigator = navigator,
-        onOpenComments = { navigator.push(CalendarEventCommentsRoute(it.eventId, it.occurrence)) },
+        snackbar = snackbar,
+        actions =
+            BirthdaysActions(
+                onBack = navigator::back,
+                onRefresh = viewModel::refresh,
+                onOpen = { birthday ->
+                    when (birthday) {
+                        is UpcomingBirthday.Profile -> {
+                            openMemberProfile(navigator, birthday.memberId, uiState.permissions.memberId)
+                        }
+
+                        is UpcomingBirthday.Event -> {
+                            eventPanels.open(ViewTarget.Event(birthday.eventId, birthday.occurrence))
+                        }
+                    }
+                },
+                onAdd = { name -> eventPanels.startForm(EventFormRequest.New(category = EventCategory.Birthday, title = name)) },
+                onReminders = { navigator.push(CalendarRemindersRoute) },
+            ),
+        eventPanel = { eventPanel(eventPanels, shownZone = viewModel.zone, navigator = navigator, snackbar = snackbar) },
     )
 }
 
+/** What the screen's controls do: [UpcomingBirthdaysScreen] wires them; tests pass those they follow. */
+internal class BirthdaysActions(
+    val onBack: () -> Unit = {},
+    val onRefresh: suspend () -> Unit = {},
+    val onOpen: (UpcomingBirthday) -> Unit = {},
+    /** The form of a new birthday, with the name typed so far. */
+    val onAdd: (String) -> Unit = {},
+    val onReminders: () -> Unit = {},
+)
+
 /**
- * Upcoming birthdays as drawn from [uiState]: the top bar with Back, then the birthdays of the 12 months from
- * today under their month, each "Today", "Tomorrow" or its day, with "Turns 12" when the year is known. A pull
- * loads them again. With edit, "Add birthday" stands at the bottom.
+ * Upcoming birthdays as drawn from [uiState]: those of the 12 months from today, under their month. The dock's field
+ * finds one or, with edit, starts a new one of the name typed. A panel an event opens ([eventPanel]) goes before the
+ * screen's own.
  */
 @Composable
 internal fun UpcomingBirthdaysContent(
     uiState: UpcomingBirthdaysUiState,
-    onBack: () -> Unit,
-    onOpen: (UpcomingBirthday) -> Unit,
-    onAdd: () -> Unit,
-    onRefresh: suspend () -> Unit,
-    modifier: Modifier = Modifier,
+    actions: BirthdaysActions,
+    snackbar: SnackbarHostState = rememberSnackbarHostState(),
+    eventPanel: @Composable () -> DockPanel? = { null },
 ) {
-    Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        TopBar(
-            title = stringResource(Res.string.calendar_birthdays_upcoming),
-            navigation = { TopBarBackButton(onClick = onBack) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            ScreenState(
-                state = uiState.months,
-                errorTitle = stringResource(Res.string.calendar_birthdays_load_failed),
-                onRetry = onRefresh,
-                skeleton = { BirthdaysSkeleton() },
-                isEmpty = { it.isEmpty() },
-                empty = { NoBirthdays() },
-            ) { months ->
-                // The birthdays load for today, so it is known once they are.
-                val today = uiState.today ?: return@ScreenState
-                RefreshableLists(onRefresh = onRefresh) {
-                    BirthdayMonths(months = months, today = today, uiState = uiState, onOpen = onOpen)
-                }
+    val find = rememberFindText()
+    var options by remember { mutableStateOf(false) }
+    ScreenLayout(
+        title = stringResource(Res.string.calendar_birthdays_screen_title),
+        status = birthdaysStatus(uiState),
+        onBack = actions.onBack,
+        dock = { dock ->
+            Dock(
+                state = dock,
+                snackbar = snackbar,
+                panel =
+                    eventPanel() ?: when {
+                        options -> optionsPanel(uiState, actions, onClose = { options = false })
+                        find.open -> foundPanel(find, uiState, actions)
+                        else -> null
+                    },
+            ) {
+                BirthdaysDockRow(uiState, find, actions, onOptions = { options = true })
             }
-            if (uiState.permissions.mayEdit) {
-                Fab(
-                    icon = Res.drawable.ic_plus,
-                    contentDescription = stringResource(Res.string.calendar_birthdays_add),
-                    onClick = onAdd,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(NhaSpacing.space4).testTag("birthdays-add"),
+        },
+    ) { padding ->
+        RefreshableLists(onRefresh = actions.onRefresh) { BirthdaysBody(uiState, actions, padding) }
+    }
+}
+
+@Composable
+private fun birthdaysStatus(uiState: UpcomingBirthdaysUiState): ScreenStatus =
+    loadedStatus(uiState.months, uiState.offline, uiState.zone, Res.string.calendar_birthdays_screen_getting) { months ->
+        val next = months.firstOrNull()?.birthdays?.firstOrNull()
+        val today = uiState.today
+        ScreenStatus(
+            if (next == null || today == null) {
+                stringResource(Res.string.calendar_birthdays_screen_none_status)
+            } else {
+                birthdayAhead(next, today)?.let { stringResource(Res.string.calendar_birthdays_screen_next, it) }
+                    ?: stringResource(Res.string.calendar_birthdays_screen_next_today, birthdayName(next))
+            },
+        )
+    }
+
+@Composable
+private fun BirthdaysDockRow(
+    uiState: UpcomingBirthdaysUiState,
+    find: FindText,
+    actions: BirthdaysActions,
+    onOptions: () -> Unit,
+) {
+    if (uiState.months is LoadState.Error) {
+        TryAgainRow(actions.onRefresh, onOptions)
+        return
+    }
+    val mayEdit = uiState.permissions.mayEdit
+    val waitsForConnection = mayEdit && uiState.offline
+    DockFieldRow(
+        state = find.input,
+        placeholder =
+            stringResource(
+                when {
+                    waitsForConnection -> Res.string.calendar_screens_offline_field
+                    !mayEdit -> Res.string.calendar_birthdays_screen_find
+                    uiState.none -> Res.string.calendar_birthdays_screen_whose
+                    else -> Res.string.calendar_birthdays_screen_find_or_add
+                },
+            ),
+        sendLabel = stringResource(Res.string.calendar_birthdays_add),
+        onSend = if (mayEdit) ({ name -> addTyped(name, find, actions) }) else null,
+        onOptions = onOptions,
+        fullForm = if (mayEdit) DockAction(stringResource(Res.string.calendar_birthdays_add)) { actions.onAdd("") } else null,
+        enabled = !waitsForConnection,
+        maxLength = EVENT_TITLE_MAX_LENGTH,
+    )
+}
+
+private fun addTyped(
+    name: String,
+    find: FindText,
+    actions: BirthdaysActions,
+) {
+    find.clear()
+    actions.onAdd(name.trim())
+}
+
+@Composable
+private fun BirthdaysBody(
+    uiState: UpcomingBirthdaysUiState,
+    actions: BirthdaysActions,
+    padding: PaddingValues,
+) {
+    val today = uiState.today
+    when (val months = uiState.months) {
+        LoadState.Loading -> {
+            LoadingRows()
+        }
+
+        is LoadState.Error -> {
+            CalendarMessage(
+                icon = Res.drawable.ic_cake,
+                title = stringResource(Res.string.calendar_birthdays_screen_load_failed),
+                text = stringResource(Res.string.calendar_screens_load_failed_text),
+                padding = padding,
+            )
+        }
+
+        is LoadState.Content -> {
+            if (today == null || uiState.none) {
+                CalendarMessage(
+                    icon = Res.drawable.ic_cake,
+                    title = stringResource(Res.string.calendar_birthdays_screen_empty_title),
+                    text =
+                        stringResource(
+                            if (uiState.permissions.mayEdit) {
+                                Res.string.calendar_birthdays_screen_empty_text
+                            } else {
+                                Res.string.calendar_birthdays_mobile_none_hint
+                            },
+                        ),
+                    padding = padding,
                 )
+            } else {
+                BirthdayMonths(months.data, today, uiState, actions.onOpen, padding)
             }
         }
     }
@@ -145,64 +271,86 @@ private fun BirthdayMonths(
     today: LocalDate,
     uiState: UpcomingBirthdaysUiState,
     onOpen: (UpcomingBirthday) -> Unit,
+    padding: PaddingValues,
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("birthdays-list"),
-        contentPadding = PaddingValues(bottom = FAB_ROOM),
-    ) {
+    LazyColumn(modifier = Modifier.fillMaxSize().testTag("birthdays-list"), contentPadding = padding) {
         months.forEach { month ->
             item(key = "${month.year}-${month.month}") {
-                SectionHeader(
-                    title = monthTitle(month.year, month.month),
+                SectionTitle(
+                    title =
+                        if (month.year == today.year) {
+                            stringResource(standaloneMonthName(month.month))
+                        } else {
+                            monthTitle(month.year, month.month)
+                        },
                     modifier = Modifier.testTag("birthdays-month-${month.year}-${month.month.number}"),
                 )
             }
-            items(month.birthdays, key = ::birthdayTag) { birthday ->
-                BirthdayRow(
-                    birthday = birthday,
-                    today = today,
-                    member = (birthday as? UpcomingBirthday.Profile)?.let { uiState.members[it.memberId] },
-                    onClick = onOpen,
-                )
-            }
+            items(month.birthdays, key = ::birthdayTag) { BirthdayRow(it, today, uiState.memberOf(it), onOpen) }
         }
     }
 }
 
+private fun UpcomingBirthdaysUiState.memberOf(birthday: UpcomingBirthday): Member? =
+    (birthday as? UpcomingBirthday.Profile)?.let { members[it.memberId] }
+
 @Composable
-private fun NoBirthdays() {
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        EmptyState(
-            icon = Res.drawable.ic_cake,
-            title = stringResource(Res.string.calendar_birthdays_none),
-            text = stringResource(Res.string.calendar_birthdays_mobile_none_hint),
-            modifier = Modifier.fillMaxWidth().testTag("birthdays-none"),
+private fun optionsPanel(
+    uiState: UpcomingBirthdaysUiState,
+    actions: BirthdaysActions,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.calendar_birthdays_screen_title)
+    return DockPanel(key = "birthdays-options", title = title, onClose = onClose) {
+        PanelTitle(title, supporting = stringResource(Res.string.calendar_birthdays_screen_sources))
+        OptionRow(
+            text = stringResource(Res.string.calendar_birthdays_screen_remind),
+            icon = Res.drawable.ic_bell,
+            value = uiState.reminders?.let { reminderSettingText(it.birthdays) },
+            onClick = {
+                onClose()
+                actions.onReminders()
+            },
         )
     }
 }
 
+/** Over the field while the member types: the birthdays of that name, then a new one when they may add it. */
 @Composable
-private fun BirthdaysSkeleton() {
-    SkeletonGroup {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space5),
-        ) {
-            Skeleton(modifier = Modifier.fillMaxWidth(HEADER_WIDTH).height(NhaSpacing.space3))
-            repeat(SKELETON_ROWS) {
-                Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space4), verticalAlignment = Alignment.CenterVertically) {
-                    SkeletonCircle(size = NhaSpacing.space10)
-                    Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5)) {
-                        Skeleton(modifier = Modifier.fillMaxWidth(TITLE_WIDTH).height(NhaSpacing.space4))
-                        Skeleton(modifier = Modifier.fillMaxWidth(BODY_WIDTH).height(NhaSpacing.space3))
-                    }
-                }
+private fun foundPanel(
+    find: FindText,
+    uiState: UpcomingBirthdaysUiState,
+    actions: BirthdaysActions,
+): DockPanel {
+    val mayEdit = uiState.permissions.mayEdit
+    val text = find.text
+    val found = uiState.all.filter { birthdayName(it).contains(text, ignoreCase = true) }.take(FOUND_SHOWN)
+    return DockPanel(
+        key = "birthdays-found",
+        title =
+            stringResource(
+                if (mayEdit) Res.string.calendar_birthdays_screen_find_or_add else Res.string.calendar_birthdays_screen_find,
+            ),
+        onClose = find::close,
+        keepsTyping = true,
+    ) {
+        uiState.today?.let { today ->
+            found.forEach { birthday ->
+                BirthdayRow(birthday, today, uiState.memberOf(birthday), onClick = {
+                    find.clear()
+                    actions.onOpen(it)
+                })
             }
+        }
+        if (mayEdit) {
+            OptionRow(
+                text = stringResource(Res.string.calendar_birthdays_screen_add_typed, text),
+                icon = Res.drawable.ic_plus,
+                onClick = { addTyped(text, find, actions) },
+                modifier = Modifier.testTag("birthdays-add-typed"),
+            )
+        } else if (found.isEmpty()) {
+            PanelText(stringResource(Res.string.calendar_birthdays_screen_no_match))
         }
     }
 }
-
-private const val SKELETON_ROWS = 4
-private const val HEADER_WIDTH = 0.3f
-private const val TITLE_WIDTH = 0.5f
-private const val BODY_WIDTH = 0.8f

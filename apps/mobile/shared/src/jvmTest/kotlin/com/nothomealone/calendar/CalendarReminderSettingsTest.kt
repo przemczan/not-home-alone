@@ -1,22 +1,29 @@
 package com.nothomealone.calendar
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.calendar.data.ReminderChoice
+import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsActions
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsNotice
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsSection
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsViewModel
+import com.nothomealone.calendar.ui.reminders.CalendarRemindersContent
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.NotificationSettingsSection
+import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.settings.notifications.NotificationSettingsActions
 import com.nothomealone.settings.notifications.NotificationSettingsContent
 import com.nothomealone.settings.notifications.NotificationSettingsStates
 import com.nothomealone.settings.notifications.NotificationsDeviceSection
+import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -37,7 +44,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The default calendar reminders in Settings › Notifications (design 5.2), at the top of the Calendar group. */
+/** The default calendar reminders on their own screen, and in Settings › Notifications at the top of the Calendar group. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class CalendarReminderSettingsTest {
     private val repository = CalendarFixture.repository()
@@ -55,7 +62,7 @@ class CalendarReminderSettingsTest {
 
     /** The model with its settings collected, as the section collects them. */
     private fun TestScope.model(): CalendarReminderSettingsViewModel {
-        val model = CalendarReminderSettingsViewModel(repository)
+        val model = CalendarReminderSettingsViewModel(repository, OfflineState(JvmNetworkMonitor()))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.settings.collect {} }
         return model
     }
@@ -108,7 +115,7 @@ class CalendarReminderSettingsTest {
     @Test
     fun choosingInTheSheetSavesIt() =
         runComposeUiTest {
-            val model = CalendarReminderSettingsViewModel(repository)
+            val model = CalendarReminderSettingsViewModel(repository, OfflineState(JvmNetworkMonitor()))
             val section =
                 object : NotificationSettingsSection {
                     @Composable
@@ -134,5 +141,25 @@ class CalendarReminderSettingsTest {
             waitFor(hasText("15 minutes before"))
 
             assertEquals(listOf(defaults.copy(timed = ReminderChoice.Timed(15))), repository.settingsWrites)
+        }
+
+    @Test
+    fun aPickOnTheirOwnScreenSavesAndClosesThePanel() =
+        runComposeUiTest {
+            val model = CalendarReminderSettingsViewModel(repository, OfflineState(JvmNetworkMonitor()))
+            setContent {
+                NhaTheme {
+                    val settings by model.settings.collectAsStateWithLifecycle()
+                    CalendarRemindersContent(settings, CalendarReminderSettingsActions(onAllDayChange = model::onAllDayChange))
+                }
+            }
+            waitFor(hasText("1 day before at 18:00"))
+
+            onNode(hasTestTag("default-reminder-AllDay")).performClick()
+            waitFor(hasText("At what time"))
+            onNode(hasText("None")).performClick()
+            waitUntil { onAllNodes(hasText("At what time")).fetchSemanticsNodes().isEmpty() }
+
+            assertEquals(listOf(defaults.copy(allDay = null)), repository.settingsWrites)
         }
 }

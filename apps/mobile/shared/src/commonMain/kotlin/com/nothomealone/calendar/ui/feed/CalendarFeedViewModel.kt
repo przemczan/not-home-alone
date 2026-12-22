@@ -7,6 +7,7 @@ import com.nothomealone.calendar.data.CalendarRepository
 import com.nothomealone.calendar.data.MadeCalendarFeedLink
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -21,13 +23,14 @@ import kotlinx.coroutines.launch
 
 /**
  * The member's phone calendar link, as the web's feed-settings-page.tsx: whether one is active, never its
- * address. "Make link" makes the first; "Make a new link" and "Turn off feed" ask first, as the new link ends the
+ * address. "Make a link" makes the first; "Make a new link" and "Turn it off" ask first, as the new link ends the
  * old one. A link just made is the one time its address is given (calendar decision 0013): it is kept here only,
- * in memory, for its sheet, and gone once Done closes it; never in the cache, saved state or a route.
+ * in memory, for its panel, and gone once that closes; never in the cache, saved state or a route.
  */
 class CalendarFeedViewModel(
     private val repository: CalendarRepository,
     private val browserLauncher: BrowserLauncher,
+    offlineState: OfflineState,
 ) : ViewModel() {
     private val local = MutableStateFlow(FeedLocal())
     private val noticeChannel = Channel<CalendarFeedNotice>(Channel.BUFFERED)
@@ -36,7 +39,7 @@ class CalendarFeedViewModel(
     val notices: Flow<CalendarFeedNotice> = noticeChannel.receiveAsFlow()
 
     val uiState: StateFlow<CalendarFeedUiState> =
-        combine(repository.feedLink, local) { link, local ->
+        combine(repository.feedLink, local, offlineState.offline.map { it != null }) { link, local, offline ->
             CalendarFeedUiState(
                 link = link,
                 draftOnlyTakingPart = local.draftOnlyTakingPart,
@@ -44,6 +47,7 @@ class CalendarFeedViewModel(
                 confirming = local.confirming,
                 made = local.made,
                 noCalendarApp = local.noCalendarApp,
+                offline = offline,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CalendarFeedUiState())
 
@@ -62,7 +66,7 @@ class CalendarFeedViewModel(
         write(FeedBusy.Setting) { repository.setFeedLink(onlyTakingPart) }
     }
 
-    /** "Make link", with no link yet. */
+    /** "Make a link", with no link yet. */
     fun onMake() {
         if (currentLink != null) return
         make(local.value.draftOnlyTakingPart)
@@ -73,17 +77,17 @@ class CalendarFeedViewModel(
         local.update { if (it.busy != null) it else it.copy(confirming = FeedConfirm.Renew) }
     }
 
-    /** "Turn off feed": asks first. */
+    /** "Turn it off": asks first. */
     fun onTurnOff() {
         local.update { if (it.busy != null) it else it.copy(confirming = FeedConfirm.TurnOff) }
     }
 
-    /** The dialog's Cancel, Back or a tap outside it. */
+    /** The question's cross, Back or a tap outside it. */
     fun onConfirmDismissed() {
         local.update { it.copy(confirming = null) }
     }
 
-    /** The dialog's confirm: makes the new link, or turns the feed off. */
+    /** The question's button: makes the new link, or turns the feed off. */
     fun onConfirmed() {
         val confirming = local.value.confirming ?: return
         local.update { it.copy(confirming = null) }
@@ -107,9 +111,11 @@ class CalendarFeedViewModel(
         if (!browserLauncher.openExternally(made.webcalUrl)) local.update { it.copy(noCalendarApp = true) }
     }
 
-    /** Done, the only way the made link's sheet closes: the address is gone for good. */
-    fun onMadeLinkDone() {
+    /** "I've saved the link", the only way the made link's panel closes: the address is gone for good. */
+    fun onLinkSaved() {
+        if (local.value.made == null) return
         local.update { it.copy(made = null, noCalendarApp = false) }
+        noticeChannel.trySend(CalendarFeedNotice.TurnedOn)
     }
 
     private fun make(onlyTakingPart: Boolean) {
@@ -164,14 +170,22 @@ data class CalendarFeedUiState(
     val draftOnlyTakingPart: Boolean = false,
     val busy: FeedBusy? = null,
     val confirming: FeedConfirm? = null,
-    /** The link just made, for its sheet alone; null once Done closed it. */
+    /** The link just made, for its panel alone; null once that closed. */
     val made: MadeCalendarFeedLink? = null,
     /** "Add to calendar" found no app on the phone to take the link. */
     val noCalendarApp: Boolean = false,
-)
+    /** The phone is offline. */
+    val offline: Boolean = false,
+) {
+    /** As the link has it, or as chosen for the one to be made. */
+    val onlyTakingPart: Boolean get() = (link as? LoadState.Content)?.data?.onlyTakingPart ?: draftOnlyTakingPart
+}
 
 /** A snackbar on the phone calendar screen. */
 sealed interface CalendarFeedNotice {
+    /** A link just made was put away as saved. */
+    data object TurnedOn : CalendarFeedNotice
+
     data object TurnedOff : CalendarFeedNotice
 
     /** A write failed: the server refused, or couldn't be reached. */

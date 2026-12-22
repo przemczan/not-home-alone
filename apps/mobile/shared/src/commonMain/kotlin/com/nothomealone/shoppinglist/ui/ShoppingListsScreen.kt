@@ -8,7 +8,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,7 +62,6 @@ import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
-import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
@@ -73,9 +71,9 @@ import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -369,30 +367,6 @@ private fun ListsDock(
             )
         }
     }
-}
-
-/** "Try again", which loads again once at a time. */
-@Composable
-internal fun TryAgainRow(
-    onRefresh: suspend () -> Unit,
-    onOptions: (() -> Unit)? = null,
-) {
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    DockTryAgainRow(
-        onClick = {
-            scope.launch {
-                busy = true
-                try {
-                    onRefresh()
-                } finally {
-                    busy = false
-                }
-            }
-        },
-        onOptions = onOptions,
-        busy = busy,
-    )
 }
 
 @Composable

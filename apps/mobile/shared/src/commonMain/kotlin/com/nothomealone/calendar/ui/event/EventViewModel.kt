@@ -5,9 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.CalendarRepository
+import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.EventScope
 import com.nothomealone.calendar.data.MyEventReminders
 import com.nothomealone.calendar.data.ReminderChoice
+import com.nothomealone.calendar.data.ReminderKind
+import com.nothomealone.calendar.view.defaultRemindersFor
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
@@ -96,6 +99,19 @@ class EventViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), EventUiState())
 
+    /** The reminders "Use my default" goes back to; null until they load. */
+    val defaultReminders: StateFlow<List<ReminderChoice>?> =
+        combine(repository.event(eventId, occurrence), repository.reminderSettings, permissions) { event, settings, viewer ->
+            val shown = (event as? LoadState.Content)?.data ?: return@combine null
+            val defaults = (settings as? LoadState.Content)?.data ?: return@combine null
+            defaultRemindersFor(
+                settings = defaults,
+                kind = if (shown.allDay) ReminderKind.AllDay else ReminderKind.Timed,
+                birthday = shown.category == EventCategory.Birthday,
+                takingPart = shown.participants.any { it.memberId == viewer.memberId },
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
     /** "Try again" on the event. */
     suspend fun refresh() = repository.refreshEvent(eventId, occurrence)
 
@@ -127,6 +143,11 @@ class EventViewModel(
     /** Opens [place] in the maps app, or says none is there. */
     fun onOpenPlace(place: String) {
         notice.value = if (mapsLauncher.openPlace(place)) null else EventNotice.NoMapsApp
+    }
+
+    /** The panel said the notice, so the same one is said again the next time. */
+    fun onNoticeShown() {
+        notice.value = null
     }
 
     private fun run(

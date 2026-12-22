@@ -83,7 +83,8 @@ data class ScreenStatus(
  * Every screen of the new design (docs/mobile-app/ui-guidelines.md, section 1): a header with the [title]
  * and one [status] line, the content, and the [dock]. A pushed screen gives [onBack], which makes its title
  * smaller and shows Back before it. The header's end can show how far the screen's content is, as a
- * [ProgressRing] in [progress], but never an action. Active [filters], as a [ChipRow] of [ActiveFilterChip]s, sit under the header.
+ * [ProgressRing] in [progress], but never an action. Active [filters], as a [ChipRow] of [ActiveFilterChip]s, sit under the header,
+ * then the [dates] a calendar's list goes with ([DateGrid]), which stay while it scrolls.
  *
  * The [content] draws behind the dock: give a list the padding it is passed, so its end scrolls clear of the
  * dock and the next step. The padding doesn't change while a panel is open, so the list stays where it was.
@@ -100,6 +101,7 @@ fun ScreenLayout(
     onBack: (() -> Unit)? = null,
     progress: (@Composable () -> Unit)? = null,
     filters: (@Composable () -> Unit)? = null,
+    dates: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val colors = NhaTheme.colors
@@ -116,7 +118,8 @@ fun ScreenLayout(
                         .windowInsetsPadding(SideInsets),
             ) {
                 ScreenHeader(title = title, status = status, onBack = onBack, progress = progress)
-                if (filters != null) filters()
+                filters?.invoke()
+                dates?.invoke()
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content(contentPadding) }
             }
             Box(modifier = Modifier.fillMaxSize().fadeBehindDock(state, colors.page))

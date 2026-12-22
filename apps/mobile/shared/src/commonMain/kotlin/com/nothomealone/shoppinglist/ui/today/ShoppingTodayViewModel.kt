@@ -58,7 +58,7 @@ internal class ShoppingTodayViewModel(
             ShoppingTodayUiState(lists = lists, permissions = permissions, offline = offline, outbox = outbox)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ShoppingTodayUiState())
 
-    /** The new item sheet's order of categories. */
+    /** The new item form's order of categories. */
     val categoryOrder: Flow<LoadState<List<Category>>> = repository.categoryOrder
 
     /** Adds the typed [text] to [list] as quick add does; answers what the snackbar says. Throws for a name too long. */
@@ -71,7 +71,7 @@ internal class ShoppingTodayViewModel(
         return add(list, NewItem(name))
     }
 
-    /** The new item sheet's "Add the item". It runs here, as the sheet is gone before the item is in. */
+    /** The new item form's "Add the item". It runs here, as the form is gone before the item is in. */
     fun addFromSheet(
         list: ShoppingList,
         item: NewItem,

@@ -15,13 +15,19 @@ import com.nothomealone.location.checkin.CheckInActions
 import com.nothomealone.location.checkin.CheckInPosition
 import com.nothomealone.location.checkin.CheckInSheet
 import com.nothomealone.location.checkin.CheckInUiState
+import com.nothomealone.location.data.AddressKind
+import com.nothomealone.location.data.AddressResult
+import com.nothomealone.location.data.AddressSearchSource
 import com.nothomealone.location.data.CheckInText
-import com.nothomealone.location.data.Place
+import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.phone.LocationFix
-import com.nothomealone.location.places.PlacePickerField
+import com.nothomealone.location.places.AddressResults
+import com.nothomealone.location.places.FoundAddress
+import com.nothomealone.location.places.foundPlaces
 import com.nothomealone.location.ui.map.LocationMapActions
 import com.nothomealone.location.ui.map.LocationMapContent
 import com.nothomealone.location.ui.map.LocationMapSlots
+import com.nothomealone.modules.FoundPlaces
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.ui.components.BottomSheetValue
 import com.nothomealone.ui.components.rememberBottomSheetState
@@ -136,55 +142,28 @@ class CheckInAndPlacePickerTest {
         }
 
     @Test
-    fun thePickerPicksAPlaceAsALink() =
+    fun typedWordsFindTheFamilysPlacesAsLinksAndAddressesAsText() =
         runComposeUiTest {
-            val picked = mutableListOf<StoredLink?>()
+            val address = AddressResult("ul. Homera 4", "Wola", AddressKind.Address, LatLng(52.2, 21.0))
+            var found: FoundPlaces? = null
             setContent {
                 LocationHost {
-                    PlacePickerField(
-                        label = "Place",
-                        places = LoadState.Content(LocationStates.places, LocationStates.LOADED_AT),
-                        value = null,
-                        onChange = { picked += it },
-                        onRetry = {},
-                    )
+                    found =
+                        foundPlaces(
+                            places = LoadState.Content(LocationStates.places, LocationStates.LOADED_AT),
+                            onMap = AddressResults.Shown(AddressSearchSource.MapTiler, listOf(FoundAddress(address, null, emptyList()))),
+                            query = "home",
+                            onRetry = {},
+                        )
                 }
             }
-            onNode(hasText("None")).assertExists()
-
-            onNode(hasTestTag("place-picker")).performClick()
             waitForIdle()
-            onNode(hasText("Home")).performClick()
 
-            assertEquals(listOf<StoredLink?>(StoredLink(ModuleKeys.LOCATION, LocationStates.HOME_ID)), picked)
-        }
-
-    @Test
-    fun thePickerKeepsAPlaceNoLongerListedAndOffersTryAgain() =
-        runComposeUiTest {
-            var places by mutableStateOf<LoadState<List<Place>>>(
-                LoadState.Content(LocationStates.places, LocationStates.LOADED_AT),
+            assertEquals(
+                listOf("Home" to StoredLink(ModuleKeys.LOCATION, LocationStates.HOME_ID), "ul. Homera 4, Wola" to null),
+                found?.places?.map { it.text to it.link },
             )
-            var retried = 0
-            setContent {
-                LocationHost {
-                    PlacePickerField(
-                        label = "Place",
-                        places = places,
-                        value = StoredLink(ModuleKeys.LOCATION, "p-gone"),
-                        onChange = {},
-                        onRetry = { retried++ },
-                    )
-                }
-            }
-            onNode(hasText("A place no longer listed")).assertExists()
-
-            places = LoadState.Error(IllegalStateException("offline"))
-            waitForIdle()
-            onNode(hasText("Couldn't load the places.")).assertExists()
-            onNode(hasTestTag("place-picker-retry")).performClick()
-            waitForIdle()
-
-            assertEquals(1, retried)
+            // The member is told their words go to someone else's server.
+            assertEquals("Searched with MapTiler. What you type is sent to MapTiler.", found?.note)
         }
 }

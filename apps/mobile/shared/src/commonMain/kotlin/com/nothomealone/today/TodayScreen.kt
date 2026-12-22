@@ -361,8 +361,16 @@ private fun TodayDock(
     val choices = allowed.filter { !offline || it.adding.worksOffline }
     val typed = rememberTypedText(rememberTextFieldState(), snackbar)
     val typedChoices = choices.filter { it.typed != null }
+    val form =
+        allowed.firstOrNull { it.moduleKey == openForm }?.let { choice ->
+            key(choice.moduleKey) { choice.adding.form(navigator, snackbar, onClosed = { openForm = null }) }
+        }
     val panel: DockPanel? =
         when {
+            form != null -> {
+                form
+            }
+
             openPanel == OpenPanel.Options -> {
                 optionsPanel(uiState, options, navigator, onClose = { openPanel = null })
             }
@@ -428,9 +436,6 @@ private fun TodayDock(
                 )
             }
         }
-    }
-    allowed.firstOrNull { it.moduleKey == openForm }?.let { choice ->
-        key(choice.moduleKey) { choice.adding.Form(navigator, snackbar, onClosed = { openForm = null }) }
     }
 }
 

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -15,6 +17,7 @@ import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.then
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,10 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.composeunstyled.TextInput
 import com.composeunstyled.UnstyledTextField
@@ -76,6 +83,45 @@ fun PanelText(
         style = NhaTheme.typography.body,
         color = NhaTheme.colors.mutedForeground,
         modifier = modifier.fillMaxWidth().padding(start = NhaSpacing.space3, end = NhaSpacing.space3, bottom = NhaSpacing.space3Point5),
+    )
+}
+
+/** A smaller note under a field or a choice in a dock's panel, such as what it is for. */
+@Composable
+fun PanelHint(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = NhaTheme.typography.bodySm,
+        color = NhaTheme.colors.mutedForeground,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = NhaSpacing.space3)
+                .padding(top = NhaSpacing.space0Point5, bottom = NhaSpacing.space3),
+    )
+}
+
+/** What is wrong with the field above it in a form in a dock's panel. It comes into view and is read out as it appears. */
+@Composable
+fun PanelError(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(view, text) { view.bringIntoView() }
+    Text(
+        text = text,
+        style = NhaTheme.typography.bodySm,
+        color = NhaTheme.colors.destructiveText,
+        modifier =
+            modifier
+                .bringIntoViewRequester(view)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .fillMaxWidth()
+                .padding(horizontal = NhaSpacing.space3, vertical = NhaSpacing.space1),
     )
 }
 
@@ -145,6 +191,7 @@ fun PanelNameField(
                         fontWeight = NhaFontWeight.weightRegular,
                         color = colors.subtleForeground,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
             )
@@ -154,7 +201,8 @@ fun PanelNameField(
 
 /**
  * A longer text in a form in a dock's panel, such as a note, on a grey field that grows with it. Its [label] is
- * what screen readers call it, so a [PanelLabel] above it says the same.
+ * what screen readers call it, so a [PanelLabel] above it says the same. A year or a like number is [digitsOnly], on
+ * one line. A field the member just asked for takes the focus as it opens ([focusOnOpen]).
  */
 @Composable
 fun PanelTextField(
@@ -163,9 +211,13 @@ fun PanelTextField(
     placeholder: String,
     modifier: Modifier = Modifier,
     maxLength: Int? = null,
+    digitsOnly: Boolean = false,
+    focusOnOpen: Boolean = false,
 ) {
     val colors = NhaTheme.colors
     val style = NhaTheme.typography.body
+    val focus = remember { FocusRequester() }
+    if (focusOnOpen) LaunchedEffect(focus) { focus.requestFocus() }
     UnstyledTextField(
         state = state,
         accessibilityLabel = label,
@@ -173,10 +225,20 @@ fun PanelTextField(
         selectionColors = TextSelectionColors(handleColor = colors.indicator, backgroundColor = colors.ringHalo),
         textStyle = style,
         textColor = colors.foreground,
-        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = TEXT_FIELD_LINES),
-        inputTransformation = maxLength?.let { InputTransformation.maxLength(it) },
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        modifier = modifier.fillMaxWidth().padding(horizontal = DesignLook.sidePadding),
+        lineLimits =
+            if (digitsOnly) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = TEXT_FIELD_LINES),
+        inputTransformation =
+            remember(maxLength, digitsOnly) {
+                val limit = maxLength?.let { InputTransformation.maxLength(it) }
+                if (digitsOnly) OnlyDigits.then(limit ?: InputTransformation) else limit
+            },
+        keyboardOptions =
+            if (digitsOnly) {
+                KeyboardOptions(keyboardType = KeyboardType.Number)
+            } else {
+                KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+            },
+        modifier = modifier.focusRequester(focus).fillMaxWidth().padding(horizontal = DesignLook.sidePadding),
     ) {
         Box(
             modifier =
@@ -198,10 +260,12 @@ fun PanelTextField(
 /** How many lines of a [PanelTextField] show before it scrolls. */
 private const val TEXT_FIELD_LINES = 5
 
+private val OnlyDigits = InputTransformation { if (!asCharSequence().all(Char::isDigit)) revertAllChanges() }
+
 /**
  * The question before something that can't be undone: the act in the [title], what it does in one sentence, and
  * the [act] on the red button, such as "Delete the list". Give it to the [Dock] as its panel; the cross and Back
- * call [onClose].
+ * call [onClose]. An act that deletes nothing is not [destructive]: its button is orange.
  */
 fun questionPanel(
     key: Any,
@@ -211,12 +275,13 @@ fun questionPanel(
     onAct: () -> Unit,
     onClose: () -> Unit,
     busy: Boolean = false,
+    destructive: Boolean = true,
 ): DockPanel =
     DockPanel(
         key = key,
         title = title,
         onClose = onClose,
-        row = { DockButtonRow(text = act, onClick = onAct, destructive = true, busy = busy) },
+        row = { DockButtonRow(text = act, onClick = onAct, destructive = destructive, busy = busy) },
     ) {
         PanelTitle(title)
         PanelText(text)

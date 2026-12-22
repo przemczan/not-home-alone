@@ -8,16 +8,19 @@ import com.nothomealone.calendar.view.BirthdayWhen
 import com.nothomealone.calendar.view.birthdayWhen
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.calendar_birthdays_screen_in_days
 import com.nothomealone.resources.calendar_birthdays_today
 import com.nothomealone.resources.calendar_birthdays_tomorrow
 import com.nothomealone.resources.calendar_birthdays_turns
+import com.nothomealone.resources.calendar_today_mobile_birthday_in_days
+import com.nothomealone.resources.calendar_today_mobile_birthday_tomorrow
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.shell.memberColor
+import com.nothomealone.text.shortDayAndMonth
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
-import com.nothomealone.ui.components.IconTile
-import com.nothomealone.ui.components.ListRow
-import com.nothomealone.ui.components.ListRowChevron
+import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.ScreenRow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -37,28 +40,27 @@ fun birthdayTag(birthday: UpcomingBirthday): String =
     }
 
 /**
- * A birthday as a list row: the member's avatar for a profile birthday, the cake for a Birthday event, the name,
- * then "Today", "Tomorrow" or the day, and "Turns 12" when the year is known. Tapping it opens it.
+ * A birthday as a row: the member's avatar for a profile birthday, the cake for a Birthday event, the name, "Turns 12"
+ * when the year is known with its day, and how far off it is. Tapping it opens it.
  */
 @Composable
-fun BirthdayRow(
+internal fun BirthdayRow(
     birthday: UpcomingBirthday,
     today: LocalDate,
     member: Member?,
     onClick: (UpcomingBirthday) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val name = birthdayName(birthday)
-    val day = nearDay(birthdayWhen(birthday.date, today)) ?: dayHeading(birthday.date)
     val turns = birthday.turns?.let { pluralStringResource(Res.plurals.calendar_birthdays_turns, it, it) }
-    ListRow(
-        title = name,
-        supportingText = listOfNotNull(day, turns).joinToString(" · "),
-        leading = {
+    ScreenRow(
+        title = birthdayName(birthday),
+        supporting = listOfNotNull(turns, shortDayAndMonth(birthday.date, today)).joinToString(" · "),
+        value = farOff(birthdayWhen(birthday.date, today)),
+        lead = {
             when (birthday) {
                 is UpcomingBirthday.Profile -> {
                     Avatar(
-                        name = member?.displayName ?: name,
+                        name = member?.displayName ?: birthday.displayName,
                         color = memberColor(member?.colour),
                         size = AvatarSize.Md,
                         photoUrl = member?.avatarUrl,
@@ -66,21 +68,41 @@ fun BirthdayRow(
                 }
 
                 is UpcomingBirthday.Event -> {
-                    IconTile(icon = Res.drawable.ic_cake, accent = false)
+                    LeadTile(Res.drawable.ic_cake)
                 }
             }
         },
-        trailing = { ListRowChevron() },
         onClick = { onClick(birthday) },
         modifier = modifier.testTag(birthdayTag(birthday)),
     )
 }
 
-/** "Today" or "Tomorrow"; null for a later day. */
 @Composable
-private fun nearDay(whenItIs: BirthdayWhen): String? =
+private fun farOff(whenItIs: BirthdayWhen): String =
     when (whenItIs) {
         BirthdayWhen.Today -> stringResource(Res.string.calendar_birthdays_today)
         BirthdayWhen.Tomorrow -> stringResource(Res.string.calendar_birthdays_tomorrow)
-        is BirthdayWhen.Later -> null
+        is BirthdayWhen.Later -> pluralStringResource(Res.plurals.calendar_birthdays_screen_in_days, whenItIs.inDays, whenItIs.inDays)
     }
+
+/** "Ola in 4 days"; null on the day itself. */
+@Composable
+fun birthdayAhead(
+    birthday: UpcomingBirthday,
+    today: LocalDate,
+): String? {
+    val name = birthdayName(birthday)
+    return when (val whenItIs = birthdayWhen(birthday.date, today)) {
+        BirthdayWhen.Today -> {
+            null
+        }
+
+        BirthdayWhen.Tomorrow -> {
+            stringResource(Res.string.calendar_today_mobile_birthday_tomorrow, name)
+        }
+
+        is BirthdayWhen.Later -> {
+            pluralStringResource(Res.plurals.calendar_today_mobile_birthday_in_days, whenItIs.inDays, name, whenItIs.inDays)
+        }
+    }
+}

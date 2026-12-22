@@ -171,7 +171,7 @@ the Android way ([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
 | [Chat](design/mobile-app.html#a-chat)                 | conversations, one conversation, actions, attach, upload queue and errors, image viewer, share in, mentions                                                                                              |
 | [Notes](design/mobile-app.html#a-notes)               | notes, a folder, editor, checklist, version history, save conflict, actions                                                                                                                              |
 | [Tasks](design/mobile-app.html#a-tasks)               | My / All / Completed, a task, new task, approval, points and rewards, comments, "Done!", repeat                                                                                                          |
-| [Calendar](design/mobile-app.html#a-calendar)         | month, week, day, list, member filter, an event, new event, changing a repeating event                                                                                                                   |
+| [Calendar](design/new-design.html)                    | rebuilt: agenda, month, week, day, an event, new event, options, birthdays, reminders, the phone calendar link                                                                                           |
 | [States](design/mobile-app.html#a-states)             | skeleton, empty per module, error, offline, pull to refresh, snackbar, confirm, switched off, not available ([0017](decisions/0017-loading-empty-error-offline.md))                                      |
 | [Version prompt](design/mobile-app.html#a-version)    | update the app, the server needs an update, a newer app available ([0018](decisions/0018-version-prompt.md))                                                                                             |
 | [Account security](design/mobile-app.html#a-security) | Sign-in methods, authenticator app, recovery codes, passkeys and linked sign-ins, password, Confirm it's you, the hand-offs to the web                                                                   |
@@ -205,7 +205,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   - **Shopping** → lists → one list → shopping mode; history and favourites;
     category order. An item, a new list and the options open from the dock
     ([shopping list](../shopping-list/spec.md#on-the-phone)).
-  - **Calendar** → month, week, day or list → event sheet → edit; New event.
+  - **Calendar** → the agenda, or month, week or day from the options. An event,
+    its comments and a new event open from the dock; birthdays, reminders and
+    the phone calendar are pushed ([calendar](../calendar/spec.md#on-the-phone)).
   - **Chat** → Conversations → one conversation → image viewer; actions and
     attach sheets.
   - **More** (a panel over the tabs) → the member's row → Profile, with Sign
@@ -336,7 +338,7 @@ draws them in both themes.
 | Switch                    | Unstyled `ToggleSwitch`                   |                                                                                |
 | Checkbox                  | Unstyled `Checkbox`                       | square; round for items and tasks; dashed while queued                         |
 | Radio                     | Unstyled `RadioGroup`                     |                                                                                |
-| SegmentedControl          | Unstyled `RadioGroup`                     | our look; Tasks' My / All / Completed, Calendar's views                        |
+| SegmentedControl          | Unstyled `RadioGroup`                     | our look; Tasks' My / All / Completed                                          |
 | Chip                      | Unstyled `Checkbox` or `RadioGroup`       | filters, categories, members                                                   |
 | Badge, Count, Dot         | Foundation                                |                                                                                |
 | Avatar                    | Unstyled `Avatar`                         | photo through Coil 3, or initials on the member colour                         |
@@ -355,7 +357,7 @@ draws them in both themes.
 | Menu                      | Unstyled `DropdownMenu`                   | a top bar's overflow                                                           |
 | PullToRefresh             | Foundation                                | nested scroll and our indicator                                                |
 | TimeWheel                 | Foundation                                | snapping lazy columns; quiet hours, event and task times                       |
-| CalendarGrid              | Foundation                                | our own month grid, with a dot per member colour                               |
+| DateGrid                  | Foundation                                | a week or a month of dates, with event dots                                    |
 | TimeGrid                  | Foundation                                | our own week and day grid                                                      |
 | ChatMessage               | Foundation                                | replies, reactions, attachments, "Seen by"                                     |
 | Composer, MentionInput    | Unstyled `TextField`                      | our own mention popup and ranges                                               |

@@ -13,9 +13,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
+import com.nothomealone.resources.ic_clock
 import com.nothomealone.resources.ic_file_text
 import com.nothomealone.resources.ic_history
 import com.nothomealone.resources.ic_inbox
@@ -37,6 +39,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_all_day
 import com.nothomealone.resources.mobile_catalogue_new_design_bought
 import com.nothomealone.resources.mobile_catalogue_new_design_clear
 import com.nothomealone.resources.mobile_catalogue_new_design_dairy
+import com.nothomealone.resources.mobile_catalogue_new_design_day
 import com.nothomealone.resources.mobile_catalogue_new_design_delete_list
 import com.nothomealone.resources.mobile_catalogue_new_design_description
 import com.nothomealone.resources.mobile_catalogue_new_design_everyone
@@ -44,6 +47,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_face_on_the_way
 import com.nothomealone.resources.mobile_catalogue_new_design_face_work
 import com.nothomealone.resources.mobile_catalogue_new_design_family
 import com.nothomealone.resources.mobile_catalogue_new_design_from
+import com.nothomealone.resources.mobile_catalogue_new_design_hint
 import com.nothomealone.resources.mobile_catalogue_new_design_history
 import com.nothomealone.resources.mobile_catalogue_new_design_list
 import com.nothomealone.resources.mobile_catalogue_new_design_list_status
@@ -63,8 +67,10 @@ import com.nothomealone.resources.mobile_catalogue_new_design_produce
 import com.nothomealone.resources.mobile_catalogue_new_design_quantity
 import com.nothomealone.resources.mobile_catalogue_new_design_rename
 import com.nothomealone.resources.mobile_catalogue_new_design_repeat
+import com.nothomealone.resources.mobile_catalogue_new_design_screen_text
 import com.nothomealone.resources.mobile_catalogue_new_design_send_to_chat
 import com.nothomealone.resources.mobile_catalogue_new_design_shop
+import com.nothomealone.resources.mobile_catalogue_new_design_starts
 import com.nothomealone.resources.mobile_catalogue_new_design_swimming
 import com.nothomealone.resources.mobile_catalogue_new_design_swimming_place
 import com.nothomealone.resources.mobile_catalogue_new_design_to
@@ -72,6 +78,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_tomatoes
 import com.nothomealone.resources.mobile_catalogue_new_design_tomatoes_amount
 import com.nothomealone.resources.mobile_catalogue_new_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_new_design_who
+import com.nothomealone.resources.mobile_components_input_invalid
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.AddMoreChip
 import com.nothomealone.ui.components.Avatar
@@ -84,6 +91,7 @@ import com.nothomealone.ui.components.ChipRow
 import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.DesignSurface
+import com.nothomealone.ui.components.DetailRow
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DragHandle
 import com.nothomealone.ui.components.Face
@@ -96,6 +104,8 @@ import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
+import com.nothomealone.ui.components.PanelError
+import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelTextField
 import com.nothomealone.ui.components.PickRow
@@ -103,17 +113,23 @@ import com.nothomealone.ui.components.ProgressRing
 import com.nothomealone.ui.components.QuantityRow
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowSwipe
+import com.nothomealone.ui.components.SaidRow
+import com.nothomealone.ui.components.ScreenHint
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.components.ScreenText
 import com.nothomealone.ui.components.SectionMoreRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SegmentedControl
+import com.nothomealone.ui.components.ValueRow
+import com.nothomealone.ui.components.WeekdayPicker
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import kotlinx.datetime.DayOfWeek
 import org.jetbrains.compose.resources.stringResource
 
 /** Parts on a [ScreenLayout][com.nothomealone.ui.components.ScreenLayout]'s page. */
 @Composable
-private fun PageSample(content: @Composable ColumnScope.() -> Unit) {
+internal fun PageSample(content: @Composable ColumnScope.() -> Unit) {
     CompositionLocalProvider(LocalDesignSurface provides DesignSurface.Page) {
         Column(modifier = Modifier.fillMaxWidth().background(NhaTheme.colors.page), content = content)
     }
@@ -221,14 +237,18 @@ internal fun ScreenRowSamples() {
             trailing = { DragHandle(onStart = {}, onDrag = {}, onEnd = {}) },
             onClick = {},
         )
+        ScreenText(stringResource(Res.string.mobile_catalogue_new_design_screen_text))
+        ScreenHint(stringResource(Res.string.mobile_catalogue_new_design_hint))
     }
 }
 
-/** An item's quantity, its note and which list it goes on. */
+/** An item's quantity, when something starts, on which weekdays, what is wrong, a note and which list it goes on. */
 @Composable
 internal fun ItemFormSamples() {
     val quantity = rememberTextFieldState("2")
     val note = rememberTextFieldState()
+    var wrong by remember { mutableStateOf(false) }
+    var weekdays by remember { mutableStateOf(setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY)) }
     val list = stringResource(Res.string.mobile_catalogue_new_design_list)
     PanelSample {
         QuantityRow(
@@ -238,11 +258,25 @@ internal fun ItemFormSamples() {
             onLess = {},
             onMore = {},
         )
+        ValueRow(
+            label = stringResource(Res.string.mobile_catalogue_new_design_starts),
+            icon = Res.drawable.ic_clock,
+            values =
+                listOf(
+                    stringResource(Res.string.mobile_catalogue_new_design_day),
+                    stringResource(Res.string.mobile_catalogue_new_design_from),
+                ),
+            onClick = { wrong = !wrong },
+        )
+        // It scrolls to itself as it appears, so it waits for a tap on the row.
+        if (wrong) PanelError(stringResource(Res.string.mobile_components_input_invalid))
+        WeekdayPicker(picked = weekdays, onToggle = { weekdays = if (it in weekdays) weekdays - it else weekdays + it })
         PanelTextField(
             state = note,
             label = stringResource(Res.string.mobile_catalogue_new_design_description),
             placeholder = stringResource(Res.string.mobile_catalogue_new_design_description),
         )
+        PanelHint(stringResource(Res.string.mobile_catalogue_new_design_hint))
         PickRow(text = list, picked = true, onPick = {})
         PickRow(text = stringResource(Res.string.mobile_catalogue_new_design_family), picked = false, onPick = {})
     }
@@ -309,6 +343,26 @@ internal fun FaceRowSamples() {
 @Composable
 internal fun OptionsSamples() {
     PanelSample { ListOptions(onDelete = {}) }
+    PanelSample {
+        DetailRow(
+            text = stringResource(Res.string.mobile_catalogue_new_design_place),
+            icon = Res.drawable.ic_map_pin,
+            supporting = stringResource(Res.string.mobile_catalogue_new_design_swimming_place),
+            onClick = {},
+        )
+        DetailRow(text = stringResource(Res.string.mobile_catalogue_new_design_milk_note), icon = Res.drawable.ic_file_text)
+        val ola = stringResource(Res.string.mobile_catalogue_new_design_ola)
+        listOf(false, true).forEach { continues ->
+            SaidRow(
+                name = ola,
+                color = NhaTheme.colors.members.violet,
+                time = stringResource(Res.string.mobile_catalogue_new_design_message_time),
+                text = AnnotatedString(stringResource(Res.string.mobile_catalogue_new_design_message)),
+                continues = continues,
+                onClick = {},
+            )
+        }
+    }
 }
 
 /** A list's options: what is used most as tiles, the rest as rows, and the red one last. */

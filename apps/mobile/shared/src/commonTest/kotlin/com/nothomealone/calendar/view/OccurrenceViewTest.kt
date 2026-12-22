@@ -14,6 +14,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class OccurrenceViewTest {
     private val colours = memberColoursOf(listOf(member("ann", "red"), member("bob", "orange")))
@@ -205,7 +206,7 @@ class OccurrenceViewTest {
                 colours,
             )
 
-        val days = listDaysOf(events, visibleRange(CalendarView.List, day("2026-12-01")))
+        val days = listDaysOf(events, visibleRange(CalendarView.Agenda, day("2026-12-01")))
 
         assertEquals(listOf(day("2026-12-03"), day("2026-12-24"), day("2026-12-25")), days.map { it.date })
         assertEquals(listOf("member/bob"), days.first().events.map { it.key })
@@ -256,5 +257,34 @@ class OccurrenceViewTest {
 
         assertEquals(listOf(22 * 60 to 24 * 60), timedBlocksOn(events, day("2026-10-19")).map { it.startMinute to it.endMinute })
         assertEquals(listOf(0 to 3 * 60), timedBlocksOn(events, day("2026-10-20")).map { it.startMinute to it.endMinute })
+    }
+
+    @Test
+    fun whereMoreOverlapThanFitTheLastColumnStandsForTheRest() {
+        fun at(
+            id: String,
+            from: String,
+            to: String,
+        ) = occurrence(startsAt = "2026-10-19T$from:00Z", endsAt = "2026-10-19T$to:00Z").copy(eventId = id)
+        // On Warsaw's clock two hours on: four overlap from 10:00, and one is alone at 14:00.
+        val events =
+            viewEventsOf(
+                listOf(
+                    at("a", "08:00", "10:00"),
+                    at("b", "08:15", "10:00"),
+                    at("c", "08:30", "09:30"),
+                    at("d", "08:45", "09:45"),
+                    at("e", "12:00", "13:00"),
+                ),
+                WARSAW,
+                colours,
+            )
+
+        val blocks = dayBlocksOn(events, day("2026-10-19"), maxColumns = 3)
+
+        assertEquals(listOf(0 to 3, 1 to 3, 2 to 3, 0 to 1), blocks.map { it.column to it.columns })
+        val more = assertIs<DayBlock.More>(blocks[2])
+        assertEquals(listOf("event/c/-", "event/d/-"), more.events.map { it.key })
+        assertEquals(10 * 60 + 30 to 11 * 60 + 45, more.startMinute to more.endMinute)
     }
 }

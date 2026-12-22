@@ -5,10 +5,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.calendar.data.UpcomingBirthday
+import com.nothomealone.calendar.data.createEventOn
 import com.nothomealone.calendar.ui.today.CalendarTodayUiState
 import com.nothomealone.calendar.ui.today.CalendarTodayViewModel
 import com.nothomealone.calendar.ui.today.calendarTodayContent
-import com.nothomealone.calendar.ui.today.createEventToday
 import com.nothomealone.calendar.view.AllDayItem
 import com.nothomealone.calendar.view.EVENT_TITLE_MAX_LENGTH
 import com.nothomealone.calendar.view.StartsIn
@@ -148,11 +148,11 @@ class CalendarTodaySectionTest {
     }
 
     @Test
-    fun aTypedTitleBecomesAnEventAllOfToday() =
+    fun aTypedTitleBecomesAnEventAllOfTheDay() =
         runBlocking {
             val repository = CalendarFixture.repository()
 
-            suspend fun add(title: String) = repository.createEventToday(title, CalendarFixture.clock, CalendarStates.zone)
+            suspend fun add(title: String) = repository.createEventOn(CalendarStates.today, title, CalendarFixture.NOW, CalendarStates.zone)
 
             add("Bins out")
             val made = repository.created.single()

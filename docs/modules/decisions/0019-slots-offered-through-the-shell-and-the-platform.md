@@ -90,9 +90,11 @@ The using module names neither the filling module nor its parts.
 - **Calendar asks the shell for it** and gets a `StoredLink` back, so another
   module could fill the slot later. It never imports Location.
 - **Android** has the same slot: `ModuleEntry.placePicker`, a `PlacePickerSlot`
-  (`modules/PlacePickerSlot.kt`) with `needs` and a `Picker`, routed by the
-  shell's `PlacePicker` (`shell/placepicker/PlacePicker.kt`) and filled by
-  Location (`location/places/PlacePicker.kt`), a sheet of the family's places.
+  (`modules/PlacePickerSlot.kt`) routed by the shell's `PlacePicker`
+  (`shell/placepicker/PlacePicker.kt`) and filled by Location
+  (`location/places/PlacePicker.kt`). `found` answers what typed words find: the
+  family's places, as links, and addresses on the map, as text. The shell's
+  `placePanel` draws them in the dock.
 
 ### Calendar stores the link
 

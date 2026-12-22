@@ -10,6 +10,7 @@ import com.nothomealone.resources.ic_notebook_pen
 import com.nothomealone.resources.notes_today_note
 import com.nothomealone.resources.notes_today_start
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.SnackbarHostState
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -22,15 +23,16 @@ internal object NotesTodayAdding : TodayAdding {
     override val icon: DrawableResource = Res.drawable.ic_notebook_pen
 
     @Composable
-    override fun Form(
+    override fun form(
         navigator: ShellNavigator,
         snackbar: SnackbarHostState,
         onClosed: () -> Unit,
-    ) {
+    ): DockPanel? {
         LaunchedEffect(Unit) {
             navigator.push(NewNoteRoute())
             onClosed()
         }
+        return null
     }
 
     @Composable

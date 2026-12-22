@@ -10,10 +10,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.then
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,29 +31,17 @@ import com.nothomealone.resources.common_repeat_day_of_month_on_start
 import com.nothomealone.resources.common_repeat_doesnt_repeat
 import com.nothomealone.resources.common_repeat_done
 import com.nothomealone.resources.common_repeat_end_date
-import com.nothomealone.resources.common_repeat_end_kinds_after
-import com.nothomealone.resources.common_repeat_end_kinds_never
-import com.nothomealone.resources.common_repeat_end_kinds_on
 import com.nothomealone.resources.common_repeat_end_times
 import com.nothomealone.resources.common_repeat_ends
 import com.nothomealone.resources.common_repeat_fewer
 import com.nothomealone.resources.common_repeat_interval
-import com.nothomealone.resources.common_repeat_interval_units_day
-import com.nothomealone.resources.common_repeat_interval_units_month
-import com.nothomealone.resources.common_repeat_interval_units_week
-import com.nothomealone.resources.common_repeat_interval_units_year
 import com.nothomealone.resources.common_repeat_label
 import com.nothomealone.resources.common_repeat_more
-import com.nothomealone.resources.common_repeat_units_day
-import com.nothomealone.resources.common_repeat_units_month
-import com.nothomealone.resources.common_repeat_units_week
-import com.nothomealone.resources.common_repeat_units_year
 import com.nothomealone.resources.common_repeat_weekdays
 import com.nothomealone.resources.ic_minus
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_repeat
 import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.AlertVariant
 import com.nothomealone.ui.components.BottomSheet
 import com.nothomealone.ui.components.BottomSheetState
 import com.nothomealone.ui.components.Button
@@ -73,8 +59,6 @@ import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.PluralStringResource
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -126,32 +110,6 @@ fun RepeatSheet(
         },
     ) {
         RepeatFields(form = form, firstDate = firstDate, onFirstDate = onFirstDate)
-    }
-}
-
-/**
- * The draft as the sheet edits it: the typed numbers in their inputs' states, the rest in [draft]. A unit
- * that doesn't repeat yet starts on weeks, as the design does.
- */
-@Stable
-private class RepeatForm(
-    repeat: Repeat?,
-    firstDate: LocalDate,
-) {
-    var draft by mutableStateOf(repeatDraftOf(repeat).let { if (it.unit == null) it.withUnit(RepeatUnit.Week, firstDate) else it })
-        private set
-    val interval = TextFieldState(draft.interval)
-    val dayOfMonth = TextFieldState(draft.dayOfMonth)
-    val times = TextFieldState(draft.times)
-
-    fun current(): RepeatDraft =
-        draft.copy(interval = interval.text.toString(), dayOfMonth = dayOfMonth.text.toString(), times = times.text.toString())
-
-    fun update(next: RepeatDraft) {
-        draft = next
-        if (next.interval != interval.text.toString()) interval.setTextAndPlaceCursorAtEnd(next.interval)
-        if (next.dayOfMonth != dayOfMonth.text.toString()) dayOfMonth.setTextAndPlaceCursorAtEnd(next.dayOfMonth)
-        if (next.times != times.text.toString()) times.setTextAndPlaceCursorAtEnd(next.times)
     }
 }
 
@@ -321,26 +279,3 @@ private val digitsOnly = InputTransformation { if (!asCharSequence().all(Char::i
 
 /** The design's `.tasks-num`: a number's input, 72 dp wide. */
 private val NUMBER_WIDTH = 72.dp
-
-private fun unitName(unit: RepeatUnit): StringResource =
-    when (unit) {
-        RepeatUnit.Day -> Res.string.common_repeat_units_day
-        RepeatUnit.Week -> Res.string.common_repeat_units_week
-        RepeatUnit.Month -> Res.string.common_repeat_units_month
-        RepeatUnit.Year -> Res.string.common_repeat_units_year
-    }
-
-private fun intervalUnitName(unit: RepeatUnit): PluralStringResource =
-    when (unit) {
-        RepeatUnit.Day -> Res.plurals.common_repeat_interval_units_day
-        RepeatUnit.Week -> Res.plurals.common_repeat_interval_units_week
-        RepeatUnit.Month -> Res.plurals.common_repeat_interval_units_month
-        RepeatUnit.Year -> Res.plurals.common_repeat_interval_units_year
-    }
-
-private fun endKindName(kind: RepeatEndKind): StringResource =
-    when (kind) {
-        RepeatEndKind.Never -> Res.string.common_repeat_end_kinds_never
-        RepeatEndKind.On -> Res.string.common_repeat_end_kinds_on
-        RepeatEndKind.After -> Res.string.common_repeat_end_kinds_after
-    }

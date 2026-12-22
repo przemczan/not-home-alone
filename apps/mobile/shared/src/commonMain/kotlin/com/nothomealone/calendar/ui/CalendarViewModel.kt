@@ -7,12 +7,15 @@ import com.nothomealone.calendar.data.CalendarItem
 import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.CalendarRepository
 import com.nothomealone.calendar.data.OccurrenceRange
+import com.nothomealone.calendar.data.UpcomingBirthday
+import com.nothomealone.calendar.data.createEventOn
 import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.FamilyTimeChoice
 import com.nothomealone.calendar.view.MemberFilter
 import com.nothomealone.calendar.view.ShownTimeZone
 import com.nothomealone.calendar.view.ViewEvent
 import com.nothomealone.calendar.view.ViewRange
+import com.nothomealone.calendar.view.birthdayYearFrom
 import com.nothomealone.calendar.view.memberColoursOf
 import com.nothomealone.calendar.view.occurrenceRangeOf
 import com.nothomealone.calendar.view.pickableMembers
@@ -20,14 +23,20 @@ import com.nothomealone.calendar.view.shownTimeZoneOf
 import com.nothomealone.calendar.view.stepDate
 import com.nothomealone.calendar.view.viewEventsOf
 import com.nothomealone.calendar.view.visibleRange
+import com.nothomealone.calendar.view.wallClockIn
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.mapContent
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.states.OfflineState
 import com.nothomealone.time.todayIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -35,7 +44,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -57,9 +69,15 @@ class CalendarViewModel(
     permissions: Flow<CalendarPermissions>,
     private val preferences: DevicePreferences,
     private val familyTime: FamilyTimeChoice,
-    clock: Clock,
+    private val clock: Clock,
     deviceZone: TimeZone,
+    offlineState: OfflineState,
 ) : ViewModel() {
+    private val noticesChannel = Channel<CalendarNotice>(Channel.BUFFERED)
+
+    /** What the screen tells the member once, as a snackbar. */
+    val notices: Flow<CalendarNotice> = noticesChannel.receiveAsFlow()
+
     private val zone: Flow<ShownTimeZone> =
         combine(session, familyTime.chosen) { state, chosen -> shownTimeZoneOf(state, deviceZone, chosen) }.distinctUntilChanged()
 
@@ -99,7 +117,13 @@ class CalendarViewModel(
     private val members: Flow<List<Member>> = membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty() }
 
     val uiState: StateFlow<CalendarUiState> =
-        combine(shown, items, members, permissions) { now, loaded, family, calendarPermissions ->
+        combine(
+            shown,
+            items,
+            members,
+            permissions,
+            offlineState.offline.map { it != null },
+        ) { now, loaded, family, calendarPermissions, offline ->
             val colours = memberColoursOf(family)
             CalendarUiState(
                 view = now.choices.view,
@@ -115,8 +139,97 @@ class CalendarViewModel(
                 filter = now.choices.filter,
                 takingPart = now.choices.takingPart,
                 permissions = calendarPermissions,
+                offline = offline,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CalendarUiState())
+
+    /** The birthdays of the 12 months from today, as Upcoming birthdays loads them. */
+    private val birthdays: Flow<List<UpcomingBirthday>> =
+        today
+            .flatMapLatest { day -> birthdayYearFrom(day).let { repository.upcomingBirthdays(it.from, it.to) } }
+            .map { (it as? LoadState.Content)?.data.orEmpty() }
+
+    /** What the options say beside the screens they open; loaded while the options show. */
+    val options: StateFlow<CalendarOptions> =
+        combine(birthdays, repository.reminderSettings, repository.feedLink) { ahead, reminders, link ->
+            CalendarOptions(
+                nextBirthday = ahead.firstOrNull(),
+                reminders = (reminders as? LoadState.Content)?.data,
+                phoneCalendar = (link as? LoadState.Content)?.let { it.data != null },
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CalendarOptions())
+
+    private val findText = MutableStateFlow("")
+
+    /** What the server finds for the text typed, once the member stops typing. */
+    private val foundOnServer: Flow<ServerSearch> =
+        findText.flatMapLatest { text ->
+            if (text.isEmpty()) {
+                flowOf(ServerSearch(text))
+            } else {
+                flow {
+                    emit(ServerSearch(text, state = SearchState.Searching))
+                    delay(TYPING_PAUSE_MILLIS)
+                    emit(searchServer(text))
+                }
+            }
+        }
+
+    /**
+     * What the dock's field finds: the events and profile birthdays the phone holds at once, whosever they are, then
+     * those only the server has. A repeating event shows once.
+     */
+    val found: StateFlow<EventsFound> =
+        combine(foundOnServer, items, birthdays, shown, members) { search, loaded, ahead, now, family ->
+            val held = (loaded as? LoadState.Content)?.data.orEmpty()
+            val profiles =
+                ahead.filterIsInstance<UpcomingBirthday.Profile>().map {
+                    CalendarItem.ProfileBirthday(it.memberId, it.memberId, it.displayName, it.date, it.turns)
+                }
+            val zone = now.zone.shown
+            val colours = memberColoursOf(family)
+            EventsFound(
+                text = search.text,
+                events =
+                    foundEvents(
+                        text = search.text,
+                        onPhone = viewEventsOf(profiles + held, zone, colours),
+                        onServer = viewEventsOf(search.events, zone, colours),
+                        now = wallClockIn(clock.now(), zone),
+                    ),
+                server = search.state,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), EventsFound())
+
+    private suspend fun searchServer(text: String): ServerSearch =
+        try {
+            ServerSearch(text, repository.findEvents(text).events)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            ServerSearch(text, state = SearchState.Failed)
+        }
+
+    /** The dock's field now holds [text]. */
+    fun onFind(text: String) {
+        findText.value = text.trim()
+    }
+
+    /** Makes [title], as typed in the dock's field, an event all of the picked day. */
+    fun onAdd(title: String) {
+        val state = uiState.value
+        viewModelScope.launch {
+            val notice =
+                try {
+                    CalendarNotice.Added(repository.createEventOn(state.date, title, clock.now(), state.zone.shown).title, state.date)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    CalendarNotice.NotAdded(title)
+                }
+            noticesChannel.send(notice)
+        }
+    }
 
     fun onViewChange(view: CalendarView) = save { preferences.setCalendarView(view.name) }
 
@@ -164,8 +277,16 @@ class CalendarViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
+        const val TYPING_PAUSE_MILLIS = 300L
     }
 }
+
+/** What the server answered for [text]; [state] says whether it has. */
+private data class ServerSearch(
+    val text: String,
+    val events: List<CalendarItem.Occurrence> = emptyList(),
+    val state: SearchState = SearchState.Done,
+)
 
 /** The view kept on the phone, or the default for none or one no longer known. */
 private fun calendarViewOf(kept: String?): CalendarView = CalendarView.entries.firstOrNull { it.name == kept } ?: CalendarView.Default
@@ -198,7 +319,7 @@ private fun <T> keptWhileLoading(
 
 data class CalendarUiState(
     val view: CalendarView = CalendarView.Default,
-    /** The picked day: the Month view's ringed day, the Week view's week, the Day view's day, the List's month. */
+    /** The picked day: the Month view's ringed day, the Agenda's and the Week view's week, the Day view's day. */
     val date: LocalDate = LocalDate(1970, 1, 1),
     /** Today in the shown zone. */
     val today: LocalDate = date,
@@ -211,8 +332,10 @@ data class CalendarUiState(
     val filter: MemberFilter = MemberFilter.ShowAll,
     val takingPart: Boolean = false,
     val permissions: CalendarPermissions = CalendarPermissions.None,
+    /** The phone is offline. */
+    val offline: Boolean = false,
 ) {
-    /** Whether a filter is on, so the people action carries a dot. */
+    /** Whether the events shown are only some members' or only the member's own. */
     val filterOn: Boolean get() = !filter.showsAll || takingPart
 
     internal val occurrenceRange: OccurrenceRange get() = occurrenceRangeOf(view, date, zone.shown, takingPart)

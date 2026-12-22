@@ -33,6 +33,7 @@ import com.nothomealone.shell.LocalMainTabs
 import com.nothomealone.shell.MainTabs
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.Offline
+import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.waitFor
@@ -103,6 +104,20 @@ class TodayScreenTest {
             clickOnUiThread(hasContentDescription("Add a task"))
             waitFor(field and hasText("Milk"))
             assertEquals(listOf("Candles"), adding.added)
+        }
+
+    @Test
+    fun aModulesFormOpensInTodaysDockAndClosesWithIt() =
+        runDesktopComposeUiTest {
+            showToday(listOf(TestModule("tasks", todayAdding = TestAdding())))
+            waitFor(hasContentDescription("Add"))
+            clickOnUiThread(hasContentDescription("Add"))
+            waitFor(hasText("Today") and hasRole(Role.Button))
+            clickOnUiThread(hasText("Today") and hasRole(Role.Button))
+            waitFor(hasText("The new task's form"))
+
+            clickOnUiThread(hasContentDescription("Close"))
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("The new task's form")).fetchSemanticsNodes().isEmpty() }
         }
 
     @Test
@@ -222,11 +237,11 @@ class TodayScreenTest {
         override val icon: DrawableResource = Res.drawable.ic_sun
 
         @Composable
-        override fun Form(
+        override fun form(
             navigator: ShellNavigator,
             snackbar: SnackbarHostState,
             onClosed: () -> Unit,
-        ) = Unit
+        ): DockPanel = DockPanel(key = "form", title = "New task", onClose = onClosed) { Text("The new task's form") }
 
         @Composable
         override fun typed(navigator: ShellNavigator): TodayTypedAdding =

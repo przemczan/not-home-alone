@@ -12,6 +12,8 @@ import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.FamilyTimeChoice
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -78,6 +80,7 @@ class CalendarViewModelTest {
         familyTime = familyTime,
         clock = CalendarFixture.clock,
         deviceZone = deviceZone,
+        offlineState = OfflineState(JvmNetworkMonitor()),
     )
 
     private fun CalendarViewModel.awaitState(test: (CalendarUiState) -> Boolean): CalendarUiState =
@@ -150,8 +153,9 @@ class CalendarViewModelTest {
         viewModel.awaitState { it.events is LoadState.Content }
         repository.itemsState.value = LoadState.Loading
 
-        viewModel.onStep(1)
-        val next = viewModel.awaitState { it.date == LocalDate(2027, 1, 21) }
+        // Two weeks on is another month, which the agenda loads whole.
+        viewModel.onStep(2)
+        val next = viewModel.awaitState { it.date == LocalDate(2027, 1, 4) }
 
         assertIs<LoadState.Content<*>>(next.events)
         // The state shows the new day just before the next range is asked for.
