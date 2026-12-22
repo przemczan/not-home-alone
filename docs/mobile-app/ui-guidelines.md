@@ -1,0 +1,191 @@
+# UI guidelines
+
+The rules every new or changed screen of the mobile app follows, so that a
+person who knows one screen knows them all. [design/new-design.html](design/new-design.html)
+draws them on a working phone, and
+[0027](decisions/0027-one-dock-on-every-screen.md) says why.
+
+- **Must** and **never** are rules. To break one, change it here and in a new
+  ADR first, then on every screen it touches.
+- A screen not yet moved to this design keeps its old layout until its own
+  Task moves the whole screen. Never mix the two on one screen.
+- For the web app, the [design system spec](../design-system/spec.md) applies.
+
+## 1. Every screen has the same three parts
+
+| Part       | What it holds                                                                                                      | Never                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| **Header** | The title, one status line, and Back on a pushed screen. Active filters sit under it as chips with a cross         | An action, a menu, the bell or the avatar     |
+| **List**   | The content, as rows under small section titles. A chat, a date grid or a map can take its place                    | An add button, a border, a divider, a card    |
+| **Dock**   | Every action, at the bottom. It opens upwards for options, details, forms and questions                              | A second toolbar or a floating button beside it |
+
+- The status line is the only place for state: how much is left, who is
+  typing, sharing, offline since when, couldn't load.
+- Only the next event on Today is a card.
+
+## 2. The dock has three places
+
+| Situation                   | Left             | Middle                          | Right                                      |
+| --------------------------- | ---------------- | ------------------------------- | ------------------------------------------ |
+| A list you can add to       | Dots: options    | Field: "Add an item"            | Orange plus: the full form                 |
+| Typing in the field         | Cross            | What you typed                  | Orange arrow: add or send it               |
+| Nothing to type             | Dots             | Orange wide button: main action | Grey: the second most used action, or none |
+| A form or a choice is open  | Cross            | Orange wide button: Save, Send  | None                                       |
+| A question before deleting  | Cross            | Red wide button naming the act  | None                                       |
+
+- **Tabs** show under the dock's row on main screens only: Today, Shopping,
+  Calendar, Chat and More. Pushed screens don't have them. Until people can
+  pick their own tabs, a new module goes into More.
+- **One next step** may float just above the dock, such as "Start shopping"
+  or "128 new". A snackbar takes the same place, so only one shows at a time.
+- The end of every list must scroll clear of the dock and the next step.
+
+## 3. The same action is always in the same place
+
+| To                         | Always                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| Add                        | Type in the dock, or tap the plus for the full form                                      |
+| Find                       | Type in the same field. Matches show first, "Add …" last. In a chat, Search is an option |
+| Open                       | Tap the row                                                                              |
+| Do the row's main action   | Tap its circle, or swipe right: tick off, mark done, reply                               |
+| See other options          | The dots. Holding a row is a shortcut to the same options                                |
+| Change                     | The wide button: Edit where you read first, Save where it opens ready to change          |
+| Delete                     | Last in the options, in red                                                              |
+| Close                      | Back, swipe down, tap outside, or the cross                                              |
+
+- Every swipe and hold must have a tap that does the same.
+- An item that holds its own list opens as a pushed screen: a list, a chat, a
+  person. Any other opens from the dock: an item, an event, a message.
+
+## 4. Options, details and forms open from the dock
+
+- **Order of options:** the most used as tiles, up to four in a row or six in
+  two rows of three. Then filters as chips, then rows with an icon, then
+  Delete. A row that opens a choice shows the current value at its end.
+- **What to show first:** if a screen has more than about four options, show
+  what most people use every day and put the rest in the options.
+- **Forms** start with the fields most entries need, five at most. The others
+  wait as chips under "Add more". The main action stays in the dock, and a
+  form with unsaved changes asks before it closes.
+- **Controls:** chips to pick from a set, a segmented control for two or
+  three choices, a switch for on and off.
+- **Questions:** what can be undone is done at once, with Undo for 6 s. What
+  can't be undone asks in the dock first: the act in the title, the
+  consequence in one sentence, the act on the red button. There are no
+  centred dialogs, except Android's own.
+
+## 5. Maps and other full-screen content
+
+- The map fills the screen behind the header and the dock. It is what people
+  came for, so everything else gives way to it.
+- The panel above the dock's row has three views:
+  1. **Folded**, how it opens: one line, at most 60 dp plus the handle. The
+     dates of a history may take two lines. At least 70% of the screen is map.
+  2. **Open**: the list or the details. The dock and the panel together never
+     cover more than half the screen, and a longer list scrolls inside.
+  3. **Only the map**: a tap on the map hides the panel and the tabs. The
+     dock's row stays.
+- Pulling the handle, tapping the arrow and Back all move between them. "Show
+  only the map" is also in the options.
+- When the panel changes, the map moves and zooms so that what it showed stays
+  in the part still free.
+
+## 6. Lots of data
+
+Draw and test every list with little data and with a lot, before review.
+
+| When                        | Do                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| A list has over 20 rows     | Section titles with counts, what matters now first, load more while scrolling |
+| A section is long           | Fold it after five rows with "9 more in Produce", except in shopping mode    |
+| A list needs narrowing      | Chips in the options. The active one shows under the header                  |
+| A name is long              | One line, cut with an ellipsis. The full name shows when it is open          |
+| More than three people      | Two or three avatars, then "+4"                                              |
+| A count passes 99           | "99+"                                                                        |
+| Markers share a place       | One marker with their avatars                                                |
+
+## 7. States
+
+The header and the dock never leave, whatever the state
+([0017](decisions/0017-loading-empty-error-offline.md)).
+
+- **Loading:** grey rows the size of the real ones. Typing already works.
+- **Empty:** an icon, a title and one sentence that points at the dock.
+- **Offline:** said in the status line, with what is waiting to be sent.
+  Read-only modules keep a greyed dock that says why.
+- **Couldn't load:** what is cached stays, with its age in the status line.
+  With nothing cached, "Try again" is the wide button.
+
+## 8. Look
+
+Use the tokens in `Tokens.kt`, never a raw colour, size or duration in a
+screen. A value that has no token yet gets one in `tokens.json` first, or in
+`NhaScreenMotion` for motion the web doesn't have.
+
+| Use                                              | Colour token                         |
+| ------------------------------------------------ | ------------------------------------ |
+| The page                                         | `card` in light, `background` in dark |
+| Fields, chips, tiles, grey buttons               | `fill`, new: see below               |
+| Text, second line, hint                          | `foreground`, `mutedForeground`, `subtleForeground` |
+| Main action, count of new things, today          | `brand`                              |
+| Ticks, selected chips, segments, the next step   | `primary`                            |
+| Delete                                           | `destructiveText`                    |
+
+- **`fill`** is added to `tokens.json` with the first rebuilt screen: `#f4f4f2`
+  in light, `#1c1c1a` in dark and `#2b2b28` on the dock in dark. Today's
+  `muted` is darker than the page in dark, so it can't stand in.
+- **Orange has one meaning:** the main action, what is new, and today. One
+  orange button per screen. Never for a tick, a tab or a selection.
+- **Member colours** show only on people and what belongs to them.
+- **Spacing:** 20 dp at the sides, 12 dp inside the dock's panel. A row is at
+  least 56 dp, or 64 dp with two lines, with a 44 dp lead slot and a 14 dp
+  gap, so text starts on the same line on every screen.
+- **Dock:** 8 dp from the sides, corners 32 dp, controls 48 dp with 8 dp
+  between them, tabs 54 dp. It is 64 dp high, or 124 dp with tabs.
+- **Text:** title 30 sp, 22 sp on a pushed screen and in a panel, row title
+  and body 16 sp, everything else 14 or 15 sp.
+- **Icons:** Lucide only, with a label unless it is in the dock's left or
+  right place. The same icon always means the same thing.
+- **Motion:** a panel rises in 280 ms, a pushed screen slides in 240 ms, and
+  nothing moves when the phone asks for reduced motion.
+
+## 9. Words
+
+- Name the act on the button: "Delete the list", never "OK" or "Yes".
+- Say what happened and to what: "Milk deleted from Weekly shop".
+- Sentence case, no full stop on buttons, titles and status lines, and the
+  terms of the [glossary](../product/spec.md#glossary). Every text goes
+  through `packages/translations`.
+
+## 10. Reach and access
+
+- Everything used daily is in the bottom half. At the top there is only Back,
+  which the back gesture does too.
+- Touch areas are at least 48 × 48 dp and text follows the font size setting
+  ([0014](decisions/0014-sizes-in-dp-and-sp.md)). A date in a week or month
+  grid is 48 dp high and a seventh of the width.
+- At the largest text sizes only the active tab keeps its label, and a value
+  at a row's end moves under the title.
+- Every icon button has a spoken label. Colour is never the only sign.
+
+## 11. Building and changing screens
+
+1. **Reuse first.** Build from the components in `ui/components`. A screen
+   never styles its own button, row, chip or panel.
+2. **Extend second.** If a part is missing, add it or a variant of it to
+   `ui/components` and `ComponentCatalogue.kt`, so every module gets it.
+3. **Change everywhere.** A change to a shared part applies to every screen
+   in the same Task.
+4. **Something new?** Find the closest screen in the design and copy its
+   places. If nothing fits, propose a rule here before building it.
+
+## 12. Before review
+
+- [ ] The screen has a header, a list and a dock, and nothing else.
+- [ ] Each action is where sections 2 and 3 put it, with the same icon and word.
+- [ ] There is one orange button, and it is the screen's main action.
+- [ ] The daily action takes one tap with a thumb.
+- [ ] It was drawn with no data, little data and a lot, and in every state of section 7.
+- [ ] It was checked in light and dark, at 360 dp and at 200% text size.
+- [ ] Back closes one layer at a time.
+- [ ] No raw values, no component of its own, no text outside translations.

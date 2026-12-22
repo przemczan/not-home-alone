@@ -148,6 +148,12 @@ delivery by hand before a release:
 
 ## Design
 
+**New and changed screens follow the redesign:** the
+[UI guidelines](ui-guidelines.md), drawn in
+[design/new-design.html](design/new-design.html) and agreed in
+[0027](decisions/0027-one-dock-on-every-screen.md). The rest of this section
+describes each screen until it is rebuilt.
+
 Every screen and state, in light and dark, with a note per screen on the
 native patterns it uses and the docs it implements:
 [design/mobile-app.html](design/mobile-app.html). It opens offline, with the

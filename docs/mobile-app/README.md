@@ -6,6 +6,8 @@ app.
 
 - [spec.md](spec.md): the app, its foundations as a stack table, start, online and offline, the sources it shares with the web, and the design: screens by area, the navigation map, the components and what each is built on, sizes, sheets and dialogs, and states.
 - [design/mobile-app.html](design/mobile-app.html): the design, one self-contained file that opens offline. Every screen and state in light and dark, the component board, and a note per screen on its native patterns, new strings and the docs it implements.
+- [ui-guidelines.md](ui-guidelines.md): the rules every new or changed screen follows: where each action goes, panels, maps, lots of data, states, look, words, access, and a checklist before review.
+- [design/new-design.html](design/new-design.html): the redesign, agreed for every new or changed screen ([0027](decisions/0027-one-dock-on-every-screen.md)): a working phone, the general layout, Shopping, Calendar, Chat and Location in light and dark, screens with a lot of data, states, shared components and what changes from today.
 
 ## Decisions
 
@@ -36,6 +38,7 @@ app.
 - [0025-item-actions-through-the-shell.md](decisions/0025-item-actions-through-the-shell.md): modules 0018 in the app: a module offers an action on other modules' items through `ModuleEntry.itemAction`, the shell routes it with `rememberItemActions`, module access per module lives in `EnabledModules`, and chat's "Send to chat" is a bottom sheet with a plain state holder.
 - [0025-native-passkeys-on-android.md](decisions/0025-native-passkeys-on-android.md): the server trusts the release build (and the debug build outside production) with its passkeys through `/.well-known/assetlinks.json` and `android:apk-key-hash:` origins; the app signs in and confirms natively with Credential Manager when `/api/meta` says `appPasskeys`, and falls back to the Custom Tab otherwise.
 - [0026-in-app-updates-for-the-github-apk.md](decisions/0026-in-app-updates-for-the-github-apk.md): the direct APK from GitHub updates itself from an App updates screen: releases listed from GitHub with no token, `SHA256SUMS` checked against keys pinned in the app, installed through `PackageInstaller`; `REQUEST_INSTALL_PACKAGES` only in the `fdroid` manifest, checked for Play.
+- [0027-one-dock-on-every-screen.md](decisions/0027-one-dock-on-every-screen.md): a header, a list and one dock with all the actions on every screen, the bell and avatar in More, a map's panel folded by default; supersedes parts of 0013, 0015 and 0017.
 
 ## Research
 

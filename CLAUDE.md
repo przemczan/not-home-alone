@@ -3,6 +3,13 @@
 How to build and run the checks is in the [README](README.md#develop); the docs are in
 [docs](docs/README.md).
 
+## UI of the mobile app
+
+- Before you design, build or review a screen of `apps/mobile`, read the
+  [UI guidelines](docs/mobile-app/ui-guidelines.md) and follow them. Go through their checklist
+  before you finish.
+- A change that needs a rule broken changes the guidelines first, not only the screen.
+
 ## Tests
 
 - Keep every test quick: well under a second, since the suite runs thousands of them in parallel.

@@ -5,7 +5,7 @@ and one action. Errors keep any cached content on screen. Offline is said
 once, in a banner: the shopping list stays editable and the other modules
 are read-only from cache.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate.
+- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate. The banners, the empty state's button and the floating action button are superseded by [0027](0027-one-dock-on-every-screen.md).
 
 ## Context
 
